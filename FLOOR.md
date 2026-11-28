@@ -106,6 +106,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   can receive its first token while an earlier request is still generating, and a
   paused client can resume its own context. Eight clients on nine requests matched
   all 106 predictions from llama.cpp at the same batch width on arm64 and Rosetta.
+  On an M4 Max, eight local clients decoding eight positions on Llama 3.2 3B Q4_K_M
+  reached 635 tokens/s with the packed stream service, up from 611. llama.cpp reached
+  767 on the same weights and inputs. These are medians of 15 warm runs; all three
+  returned the same 64 tokens on every run.
   [Independent local decode streams](spec/nums.md#independent-local-decode-streams)
   On Apple Silicon, a generation request can run a model-selected Form recipe by
   ID. Two local clients elicited different operators from the same mounted Llama
@@ -222,6 +226,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   128 ASCII values, and parses with the extended range in both search evaluators. The
   general BML writer and reader recover the same class declaration, including qualified
   receiver fields, method-local bindings and nested applied types.
+- **A member read of a known shape is one operation.** A package's `(r.member S k v)` with an
+  entry for S and a number for k is lowered to the field `(child v k S)`, and the Form of
+  `nums/` and the host reads its records the same way (347 reads in 27 files); the bootstrap
+  checks the blueprint and the place in that one step, and the emitter inline. The shape is in
+  the node, so the stored form says which record's part is read. `ground/record-fields.ck`
+  holds 210 reads, of seven records by five shapes at six places, and a nothing in each of the
+  three parts, alike walked, compiled, as a field and through `nums.member-access`, to a
+  reference that is the recipe it replaced, and a lowered package read to the same; five faults
+  planted by hand each turned it red: the shape not checked, the place one past, a nothing
+  answered rather than faulted, the emitter's blueprint check left out, and the lowering
+  reading the wrong place. Measured with a region of 256 MiB, instructions retired, on main and
+  after: a named read walked 35,200 against 4,300 (a child read 2,850), compiled 480 against
+  210 (a child 205); `getpid` through the berth 1.98 M against 985,000 a call, through a door
+  cell 54,000 and 56,000; loading `host/all.ck` cold 713 M against 468 M; a member's start
+  cold 1,629 M against 1,092 M, warm 229 M against 136 M.
 - **A grammar can supply a new parse item.** `bmf/items.ck` declares the item interface,
   immutable fields, constructor templates and typed search methods. `ground/bmf-items.ck`
   defines another item and a capture action in a separate package. Direct execution and
@@ -337,10 +356,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   count that differs goes through the berth as before (`host.berth-call`), so it fails where
   the berth fails. Measured against the berth in one run, a loop of 1,000 calls against 2,000
   less the loop: `getpid` about 23,000 instructions a call against 915,000, `close` of -1
-  with its guard 49,000 against 1.31 M, `lseek` of three values 85,000 against 2.4 M. Most of
-  what is left is walking: each part a row's code reads by name (`nums.member-access`) costs
-  about 16,000 instructions walked and about 4,500 when the same recipe is compiled, and the
-  berth reads dozens of them a call.
+  with its guard 49,000 against 1.31 M, `lseek` of three values 85,000 against 2.4 M. The
+  parts a row's code reads by name are fields, one operation each (above); what is left of the
+  door's cost is the walking of the closure and its checks.
 - **The flow.** `make check-native` runs `ground/host-refused.ck` by itself, with `ck` as built
   and with a copy signed for the hardened runtime: a file is written, read back three ways and
   removed; four words, two of them differing only above bit 31, are sorted by the host through
@@ -430,7 +448,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   bootstrap's operations, 1.0 s on four machine-code leaves and 9.9 s on four written in form.
 - **From outside the run.** A binding made outside is seen at every layer and is not undone by
   a fail. A second process asks a running program to evaluate a node and gets back how it
-  ended: it put a counter on every addition, read it twice as it rose and took it off.
+  ended: it put a counter on every addition, read it twice as it rose and took it off. The
+  asker takes `region/all.ck` as its start, so where an image folder is found an ask after the
+  first enters its image: about
+  240 M instructions an ask against 2,370 M when it stepped the file itself, the same answers.
 - **The encoding.** All of it is written in form from its page: the reader and printer of the
   print, the canonical bytes, SHA-256 and the id, and the reader of bytes. Bound in place of the
   bootstrap's own they hold the 142 vectors, ids among them; on the reader and printer every
@@ -438,7 +459,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **The print left C.** The bootstrap reads stored records only; the reader and the printer of
   the canonical print are `form/read.ck` and `form/print.ck`, and entry 77 unbound is the fault
   `unbound`. Machines exchange records: the asked service, the check an image keeps, the BML and
-  ice outputs fed to `ck run`, and the Makefile's prints, made records by `form/from-print.ck`.
+  ice outputs fed to `ck run`. `region/places.ck` and `form/print.ck` are written by their
+  programs as records (`bin.write`) and `ck text` writes them out, so no print is read back to
+  make them: measured with a region of 64 MiB, 330 M instructions for the places against 638 M
+  (112 M to run and print, 526 M to read the print), and 6.8 G for the printer against 9.4 G;
+  `check-header` holds the same bytes.
   The answer line of `ck run` is printed by the recipe `form/print.ck` answers, read from beside
   the executable (a link followed) and run on the bootstrap's code alone, so what the program bound
   does not change it; a copy of `ck` takes `form/print.ck` with it, and `region/rest.ck`'s saver
@@ -588,6 +613,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `emit.floor`, the emitter's floor mode: stores anywhere in the process's own areas and the
   head, bounded by what each holds, a load or store of the head at a constant place as one
   instruction, and no entry check, since the leaves lie beneath every binding.
+  - In floor mode a comparison of values that cannot be nothing (a constant, an argument, a
+    let of one, a head place, the handle of a seeded entry, which is known when the code is
+    made) is a compare and a branch, with no status kept around it, and an `if`'s test is a
+    chain of branches. A call is skipped by one `cbnz` while the status is set, which ends the
+    process. The rows after the first are called only by the leaf itself: they keep x27 and x28
+    as the caller has them, save x19 to x26 and the arguments they read, and give the status as
+    it is. An area's base and bound are read once for a run of loads and stores of it in a
+    `seq` or `let`, and again after the slow path. An inlined callee's constant or argument is
+    put in place of its slot.
+  - In every mode, a part is spilled only when the registers it can use do not fit, a constant
+    area and width are put in registers only on the slow path, and add and sub of a constant
+    under 4,096 take it as an immediate.
   - The cell of `frame` holds `walk.ret`, the walker's return: it pops the frame as the C did
     (the frames and links above it given back when no open choice returns to them, the
     activations made since given back), takes a sequence's next step, links an argument's
@@ -608,7 +645,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - The seed is built by the system: `form/seed.ck` reads `form/walk.ck`, which compiles both
     leaves, and writes the list with `bin.write`. `make header` writes it, and `check-header`
     builds it again on the seed itself, walking with its own return, and compares the bytes:
-    the same 30,287, leaves of 11,164 and 19,020 bytes. `check-held-back` holds that leaves the
+    the same 23,839, leaves of 8,996 and 14,740 bytes. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
@@ -627,12 +664,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     process). A refusal at the stack's floor inside code is now said to the caller, where
     before the caller read the argument it gave as the answer.
   - Cost, measured with `/usr/bin/time -l`, N rounds against 2N: a round of a counting loop
-    `{n | (if (n = 0) 0 (call (self) (n - 1)))}` took about 10,200 instructions against 4,590
-    with the C return, crossing from the C walker into the leaf 7 times a round, about 800
-    instructions a crossing; a round of a range with a choice failed twice (three restores)
-    about 4,470 against 4,580. The restore cost less once a head place became one load; the
-    return is the walker's step and costs 2.2 times the C until `eval` is in compiled code too
-    and a run stays inside it.
+    `{n | (if (n = 0) 0 (call (self) (n - 1)))}` takes about 7,800 instructions against 4,420
+    with the C return of `733d27a`, and a call of `fib` about 9,100 against 4,650 (10,000 and
+    11,800 before the floor mode above). The return is the walker's step and costs about twice
+    the C until `eval` is in compiled code too and a run stays inside it.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
@@ -928,8 +963,7 @@ The same delivery and evidence boundaries now support these observed runs.
   its device and pipeline anew each time, as the C did. The compiler does not yet emit a row
   as moves and a call; code reaches a row only through `native` of a door leaf. A door is
   taken outside a search only, since resolving the address calls the host. The 64 cells are
-  never given back: a row past them goes through the berth. Loading `host/all.ck` cold costs about 47 M instructions more
-  than before the cells, for the larger package.
+  never given back: a row past them goes through the berth.
 - **A channel between members.** Members of a named substrate share settled nodes, and a handle
   names the same node in each, but nothing yet carries a handle from one to another: `swap`,
   `share`, shared rooms, the inbox served between steps, the bell and the side front are not

@@ -1188,8 +1188,18 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
-  Status why = S_OK; int64_t k = 0; H x = a[0], l = c == 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u)) { fault(S_ARITY); return; }
+  Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
+  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3)) { fault(S_ARITY); return; }
+  if (c == 3) {                           /* a field: child k of a record whose blueprint is s; a record of another */
+    H s = a[2], r[3]; uint32_t n = 1;     /* shape, a leaf, k outside it or a part that is nothing fault as */
+    int shaped = x && s && nd[x].bp == s; /* nums/access.ck says, the parts that are nothing left out */
+    if (shaped && nd[x].comp && l && geti(l, &k) && k >= 0 && (uint64_t)k < nd[x].n) { W->v = KID(x, k); return; }
+    if (shaped && nd[x].comp && l && !geti(l, &k)) { fault(S_KIND); return; }
+    r[0] = catalogue(shaped ? E_MEMBER_INDEX : E_MEMBER_SHAPE);
+    if (s) r[n++] = s;
+    if (shaped ? l : x && nd[x].bp) r[n++] = shaped ? l : nd[x].bp;
+    W->reason = mk(1, E(LIST), r, n, &why); W->mode = M_FAULT; return;
+  }
   if (!x || (c == 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
   if (op == PRINT) { fault(S_UNBOUND); return; }        /* the canonical print is form/print.ck's */
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
