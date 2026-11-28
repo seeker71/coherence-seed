@@ -62,6 +62,10 @@ define verify_packages
   distinct "$$work/cs-names" || { echo "two C# packages share a namespace and class"; exit 1; }; \
   printf 'Form.A A\nForm.A A\n' > "$$work/planted-names"; \
   if distinct "$$work/planted-names"; then echo "a class named twice was accepted"; exit 1; fi; \
+  constant_pattern() { grep -nE ' is (not )?[A-Z][A-Z_0-9]+[ ;)]' "$$@"; }; \
+  ! constant_pattern "$$work"/*.csharp || { echo "a C# pattern names a static readonly entry, which C# takes only for a constant"; exit 1; }; \
+  printf '        if (category is LITERAL)\n' > "$$work/pattern.csharp"; \
+  constant_pattern "$$work/pattern.csharp" > /dev/null || { echo "a pattern on an entry was not found"; exit 1; }; \
   says_write() { grep -l '^namespace Form\.Write;$$' "$$@"; }; \
   test "$$(says_write "$$work"/*.csharp)" = "$$work/write.csharp" || { echo "a C# file other than the writer's says Form.Write"; exit 1; }; \
   printf 'namespace Form.Write;\n' > "$$work/other.csharp"; \

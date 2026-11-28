@@ -260,7 +260,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Java, Python, C# and TypeScript rows (BML's functional style prints how often a recipe answers instead);
   every parameter and local has a name there. A package that links another imports its class. Each C#
   file names its own namespace and class from the same row (`Form.Write.Writer`, in C# casing; no two the
-  same) and links a sibling by `using static`; each TypeScript module exports. Parsed by `dotnet build`, eleven
+  same) and links a sibling by `using static`; an entry is compared with `Same(a, b)`, not a pattern (C# takes a constant there);
+  a row of a language that the package facts fill (`write.package-name`, `write.siblings`) prints as nothing where no
+  fact is given, as `write.text` called without `write-text` does; each TypeScript module exports. Parsed by `dotnet build`, eleven
   of the C# files have no syntax error; `compile`'s list expressions with no clause print `( select …)`.
   Where a JDK
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
