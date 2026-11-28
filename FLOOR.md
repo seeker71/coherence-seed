@@ -266,7 +266,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. What stays open: a parameter or member that the nodes
+  `JAVA_ERRORS`, which is lowered and never raised. Ordered choice is written `when(condition, () -> answers)` and
+  `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
+  neighbouring arm `Object` and show one more. What stays open: a parameter or member that the nodes
   call any is `Object`, and a list is `List<?>`, so a receiver of either does not compile (the nodes hold no
   row that says a list holds nodes); a parameter that the body indexes and never tests as yes or no is
   `Node`, found by a one-off pass and not by the lens; `compile` is not retyped, since its parameter types
@@ -711,7 +713,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - The seed is built by the system: `form/seed.ck` reads `form/walk.ck`, which compiles both
     leaves, and writes the list with `bin.write`. `make header` writes it, and `check-header`
     builds it again on the seed itself, walking with its own return, and compares the bytes:
-    the same 22,167 bytes. `check-held-back` holds that leaves the
+    the same bytes, and a seed built under a changed emitter is not the same. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default

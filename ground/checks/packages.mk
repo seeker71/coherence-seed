@@ -6,10 +6,11 @@
 # its siblings by using static; every TypeScript module exports. Each rule is run
 # against a planted file and must refuse it. Where a JDK is found, the twelve are also compiled against a runtime that
 # nums/runtime-text.ck writes from the nodes (the engine operations of form/operations.ck, the part names of the lexicon):
-# the errors that remain are the Java's own, and they may not exceed JAVA_ERRORS, which is lowered and never raised.
+# the errors that remain are the Java's own, and they may not exceed JAVA_ERRORS, which is lowered and never raised. Ordered
+# choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 228
+JAVA_ERRORS = 225
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -34,6 +35,14 @@ define verify_packages
   documented "$$work"/*.java; \
   printf '    static long f(long x) {\n' > "$$work/planted.java"; \
   if documented "$$work/planted.java" > /dev/null; then echo "the Javadoc rule accepted a function without one"; exit 1; fi; \
+  plain_choice() { ! grep -n 'Object\.class::cast' "$$@"; }; \
+  plain_choice "$$work"/*.java || { echo "an answer was cast to Object where ordered choice is written"; exit 1; }; \
+  printf '        () -> Stream.of(1L).map(Object.class::cast),\n' > "$$work/cast.java"; \
+  if plain_choice "$$work/cast.java" > /dev/null; then echo "a cast of an answer to Object was accepted"; exit 1; fi; \
+  chosen() { grep -q ' when(' "$$1" && ! grep -q ' : Stream\.<' "$$1"; }; \
+  chosen "$$work/write.java" || { echo "the Java of the writer does not write ordered choice with when"; exit 1; }; \
+  printf 'x = when(c, () -> a);\nreturn (c ? Stream.of(1L) : Stream.<Long>empty());\n' > "$$work/ternary.java"; \
+  if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
   refers() { grep -q '^import static form\.bmf\.Items\.\*;$$' "$$1" && ! grep -q 'record Parser' "$$1"; }; \
   refers "$$work/part.java"; refers "$$work/bml-link.java"; refers "$$work/bml-methods.java"; \
   printf 'public record Parser() {}\n' > "$$work/copy.java"; \
