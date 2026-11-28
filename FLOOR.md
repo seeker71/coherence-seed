@@ -131,6 +131,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The resident worker reads the eight token IDs in one copy and returns eight ordered
   results by ID. A second turn can reuse the layout and deliver fresh values. Only
   the selected result ranges cross the port.
+  Across 48 interleaved warm turns on the M4 Max, reading framebuffer offsets and
+  input words directly reduced eight-stream time to the first Metal command buffer
+  from 0.984 to 0.819 ms. llama.cpp took 0.061 ms on the same token positions.
+  All 468 Seed dispatches kept their launch shapes and order, and all 8,208,384
+  logits from eight positions matched the previous worker.
   On the M4 Max, one read-only mapping serves all 255 file tensors of Llama 3.2 3B
   Q4_K_M. With the file cache warm, median mount time fell from 508 to 252 ms. Two
   workers decoded independently from the same VM object with zero dirty weight pages.
