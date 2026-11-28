@@ -716,7 +716,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - The seed is built by the system: `form/seed.ck` reads `form/walk.ck`, which compiles both
     leaves, and writes the list with `bin.write`. `make header` writes it, and `check-header`
     builds it again on the seed itself, walking with its own return, and compares the bytes:
-    the same 22,167 bytes. `check-held-back` holds that leaves the
+    the same bytes, and a seed built under a changed emitter is not the same. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
@@ -737,8 +737,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - Cost, measured with `/usr/bin/time -l`, N rounds against 2N: a round of a counting loop
     `{n | (if (n = 0) 0 (call (self) (n - 1)))}` takes about 7,100 instructions against 4,420
     with the C return of `733d27a`, and a call of `fib` about 8,300 against 4,650 (10,000 and
-    11,800 before the floor mode above). The return is the walker's step and costs about twice
-    the C until `eval` is in compiled code too and a run stays inside it.
+    11,800 before the floor mode above). Of a round, the leaf's code is 3,437 (about 490 a return where the C
+    pop is about 100: every access checked on its own, every value in a frame slot, every result carrying a status),
+    C's eval steps 1,825, C around the returns about 1,600. Not built: `eval` in compiled code; on `claude/jit` it
+    takes 13,050 a round and does not land, and what reaches the C's cost is another shape of the emitter (values in
+    registers, a check proven once per run of accesses, a table of kinds), not more peepholes of the template.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
@@ -751,7 +754,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   tail block and the carries of the length field) and has the operation `id` and the walked Form
   answer alike. Planted in the leaf, each made cases differ: a wrong rotation, the pad edge one
   early (the messages of 55 and 119 bytes alone), the length taken as half, a pad byte of 129, a
-  changed start value. `form/seed.ck` needs each file that holds a cell to answer a node, so a leaf of the seed that does not compile (planted in `walk.restore` and in the digest) stops the build with nothing written, and a
+  changed start value. `form/seed.ck` steps each file that holds a cell, so what a file holds stands (a step seen from behind a choice, as `outcome` does, gives every hold back and the seed would be the one the process started with), and a leaf of the seed that does not compile (planted in `walk.restore` and in the digest) stops the build with nothing written, and a
   seed without the cell or with a leaf that does not run is refused at the first id with a plain
   line. The leaf takes about 40,000 instructions a block where the C took about 1,300
   (`/usr/bin/time -l`): a cold start of the numeric port, which makes the ids of the catalogue and of

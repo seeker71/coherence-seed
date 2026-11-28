@@ -191,6 +191,13 @@ check-header: ck
 	  for input in invalid trailing; do rc=0; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/$$input" >"$$work/refusal" || rc=$$?; \
 	    test "$$rc" = 1; case "$$input" in invalid) expected='fault [#2 73796e746178]';; trailing) expected='fault [#2 747261696c696e67]';; esac; \
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  cp -R form region lens ice "$$work"/; cp ck "$$work/ck"; \
+	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
+	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/emitter.txt" >"$$work/planted.txt"; \
+	  if cmp -s "$$work/emitter.txt" "$$work/planted.txt"; then echo "header: the planted emitter is not a change"; exit 1; fi; \
+	  cd "$$work" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >form/compile.aarch64.ck && ./ck text form/seed.ck >seed.planted && \
+	  if cmp -s seed.planted ice/seed.ck; then echo "header: a seed built under a changed emitter is the seed it was"; exit 1; fi
 	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && ./ck text form/seed.ck | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && rm -f .ck-places.run .ck-printer.run .ck-port.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
 
