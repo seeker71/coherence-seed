@@ -12,7 +12,7 @@ define verify_projection
   python3 "$$work/search.py" > "$$work/actual"; compare; echo "projection: Python matched five callback traces and the named-field case"; \
   fi; \
   if command -v deno >/dev/null 2>&1; then \
-  module typescript "$$work/search.ts"; adapter typescript-runtime > "$$work/form.ts"; adapter typescript-reader >> "$$work/search.ts"; \
+  module typescript "$$work/search.ts"; ./ck text nums/runtime-typescript.ck > "$$work/form.ts"; adapter typescript-reader >> "$$work/search.ts"; \
   deno run "$$work/search.ts" > "$$work/actual"; compare; echo "projection: TypeScript matched five callback traces and the named-field case"; \
   fi; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; java=$${jhome:+$$jhome/bin/}java; \
