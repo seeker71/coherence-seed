@@ -603,10 +603,13 @@ current base address when it needs a pointer. Host fields and stream packets sha
 reads up to eight bytes, returns zero at the end, and gives the byte operation's
 range outcome for an offset outside the leaf.
 `host.run` runs a row on a resolved address. `host.prepare-call` binds the address and row
-into a reusable recipe. When the ABI places all arguments in successive integer slots,
-the recipe binds the native entry and result reader once. Integer leaves go directly
-to those slots. Other argument shapes use the general row conversion, including copied
-bytes and text. Both paths ask the guard before writing the berth. An open choice yields
+into a reusable recipe. On AArch64, signatures that fit the direct call leaf share
+one process-local door cell per native address. Each bound recipe retains its own
+argument count, effect declaration and result convention. Two rows for the same
+address can therefore read different result types, and one row can bind two addresses.
+When the cell pool is full or the ABI needs the berth, the prepared recipe uses
+the berth. Boxed text and byte arguments use the original row and resolved address
+for conversion. Each path observes the row's effect declaration. An open choice yields
 `irreversible` outside a declared cleanup scope, but for a row whose last column,
 `host.leaves-nothing`, says the call leaves nothing a fail would have to undo: `getpid`,
 `getpagesize`, `getppid`, `sqrt`, `pow` and the clock run inside a search, and `getenv`, `strlen`
