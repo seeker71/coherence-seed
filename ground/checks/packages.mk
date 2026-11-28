@@ -10,9 +10,19 @@
 # choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
 # (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
+# Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
+# the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
+# remain may not exceed TS_ERRORS, and a kind the nodes do not say is written any, which may not be written more often than TS_ANY; both are
+# lowered and never raised. The twelve are then run where they load: ground/independent-encoder.ck and ground/independent-resolver.ck write what
+# our runtime answers for the AArch64 encoder, the identifier alphabet and the name resolver over ten packages, ground/independent-targets.ck
+# writes the TypeScript that parses those answers, runs arm.ts, bml-alphabet.ts and resolve.ts under deno and compares each answer byte for
+# byte; a case the TypeScript refuses (an int past 2^53 is not exact in a number) is counted and never taken for the same; a planted wrong
+# word, answer and tree are each found.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
 JAVA_ERRORS = 174
+TS_ERRORS = 160
+TS_ANY = 1400
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -110,5 +120,42 @@ define verify_packages
     if parses_python "$$work/planted.py"; then echo "python took an empty block"; exit 1; fi; \
     echo "packages: the Python of the twelve parses"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
+  if command -v deno > /dev/null 2>&1; then \
+    ts="$$work/ts"; mkdir "$$ts"; \
+    for p in $$packages; do cp "$$work/$$(basename $$p .ck).typescript" "$$ts/$$(basename $$p .ck).ts"; done; \
+    ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
+    grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
+    errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
+    test "$${errors:-999999}" -le $(TS_ERRORS) || { echo "packages: $$errors deno check errors in the TypeScript of the twelve, over the budget of $(TS_ERRORS)"; exit 1; }; \
+    anys=$$(for p in $$packages; do cat "$$ts/$$(basename $$p .ck).ts"; done | grep -v '^ *//' | grep -ow any | wc -l | tr -d ' '); \
+    test "$$anys" -le $(TS_ANY) || { echo "packages: $$anys kinds written any in the TypeScript of the twelve, over the budget of $(TS_ANY)"; exit 1; }; \
+    echo "packages: the TypeScript of the twelve type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, within the budget of $(TS_ERRORS), and writes $$anys kinds the nodes do not say as any, within the budget of $(TS_ANY)"; \
+    mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
+    printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
+    printf 'export const n: number = "text";\n' > "$$work/ts-probe/broken.ts"; \
+    (cd "$$work/ts-probe" && deno check clean.ts > /dev/null 2>&1) || { echo "the TypeScript runtime made from the nodes does not declare count"; exit 1; }; \
+    if (cd "$$work/ts-probe" && deno check broken.ts > /dev/null 2>&1); then echo "deno check took a type error for TypeScript"; exit 1; fi; \
+    ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
+    ./ck text ground/independent-resolver.ck > "$$work/resolver.reference"; \
+    test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
+    test "$$(grep -c '^\["resolved"' "$$work/resolver.reference")" -gt 100 || { echo "the resolver's reference answers are too few"; exit 1; }; \
+    grep '^\["package"' "$$work/resolver.reference" | sed 's/^\["package"/["X"/' > "$$work/given"; grep '^\["resolved"' "$$work/resolver.reference" | sed 's/^\["resolved"/["X"/' > "$$work/back"; \
+    cmp -s "$$work/given" "$$work/back" || { echo "resolving what the names rows named did not give back the package"; exit 1; }; \
+    printf '\n' >> "$$work/encoder.reference"; cat "$$work/encoder.reference" "$$work/resolver.reference" > "$$work/independent.reference"; \
+    printf typescript-independent | ./ck text ground/independent-targets.ck > "$$ts/driver.ts"; \
+    (cd "$$ts" && deno run --allow-read driver.ts ../independent.reference) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
+    head -1 "$$work/independent.out" | sed 's/^independent/packages: the encoder, the alphabet and the resolver written in TypeScript and run by deno, against ours/'; \
+    ran() { (cd "$$ts" && deno run --allow-read driver.ts ../planted.reference 2>&1) | head -1; }; \
+    differs() { ran | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
+    agrees() { ran | grep -Eq '^independent: .*, 0 differ$$'; }; \
+    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.reference"; \
+    differs || { echo "a planted wrong word of the encoder was not found by the independent run"; exit 1; }; \
+    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/independent.reference" > "$$work/planted.reference"; \
+    differs || { echo "a planted wrong answer of the alphabet was not found by the independent run"; exit 1; }; \
+    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.reference"; \
+    differs || { echo "a planted wrong tree of the resolver was not found by the independent run"; exit 1; }; \
+    cp "$$work/independent.reference" "$$work/planted.reference"; \
+    agrees || { echo "an unchanged reference was not accepted by the independent run"; exit 1; }; \
+  else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
