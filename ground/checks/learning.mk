@@ -1,3 +1,22 @@
+define verify_blind_intent
+(set -eu; \
+  word '(list "Keep the line break.\nI am still deciding.")' >"$$work/one"; \
+  printf '%s\n%s\n%s\n%s' "Classify the owner's statement. K = permission to release a copy. M = stop or withdraw sharing. P = correct or replace wording. V = undecided. Reply with exactly one symbol." \
+    "Owner's statement: Keep the line break." "I am still deciding." 'Symbol:' >"$$work/prompt-reference"; \
+  ./ck text learning/intent-prompt.ck <"$$work/one" | cmp - "$$work/prompt-reference"; \
+  word '(list (intent.case "Private statement" "K"))' >"$$work/labeled"; \
+  if ./ck text learning/intent-prompt.ck <"$$work/labeled" >"$$work/refusal"; then exit 1; fi; \
+  test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
+  word '(list 10 11 12 13)' >"$$work/symbols"; word '(list 3 4)' >"$$work/stops"; \
+  completion() { ./ck text learning/intent-completion.ck 3<"$$work/symbols" 4<"$$work/stops" <"$$work/observed"; }; \
+  reading() { word "(list $$1)" >"$$work/observed"; test "$$(completion)" = "$$(word "\"$$2\"")"; }; \
+  reading '10 3' K; reading '11 4' M; reading '12 3' P; reading '13 4' V; \
+  reading '' '?'; reading '10' '?'; reading '10 11 3' '?'; reading '14 3' '?'; reading '10 10' '?'; \
+  for bad in '(list 10 10 12 13)' '(list 10 11 12)' '(list 3 11 12 13)' '(list 10 11 12 "13")'; do \
+    word "$$bad" >"$$work/symbols"; if completion >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
+  done)
+endef
+
 define verify_owned_model
 @set -eu; \
   rounds=$$(mktemp -d); \
@@ -60,6 +79,7 @@ define verify_owned_model
   if score_intent "$$rounds/frozen" >"$$work/refusal"; then exit 1; fi; \
   test "$$(cat "$$work/refusal")" = "fault $$(word inbox.paused)"; \
   test "$$(./ck text ground/intent-study.ck)" = "$$(word yes)"; \
+  $(verify_blind_intent); \
   begin grammar "owned grammar round"; \
   cp ground/language-corpus.ck "$$work/data"; run parent data >"$$work/parent-model"; parent=$$(digest "$$work/parent-model"); cases=$$(digest ground/language-cases.ck); \
   printf '%s\n' "Owned grammar v1; six finite completions in canonical request order; score every next gold token and EOS using top-1 mistakes; control rotates all final verbs by one; assess all cases as protected." "$$cases" "$$(digest ground/owned-study.ck)" "$$(digest learning/network.ck)" >"$$work/protocol"; \

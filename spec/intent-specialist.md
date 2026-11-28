@@ -37,7 +37,49 @@ A fresh grant binds the canonical training rows, native learner basis, recipient
 
 A separate owner grant covers observation of the sealed speakers’ statements with that exact checkpoint. The evaluation payload contains only the selected statements. Gold labels stay with the evaluator. `learning/intent-evaluation-source.ck` creates the observations scope. `learning/intent-evaluate.ck` consumes it under the same checked callback. A substituted model, a paused listener and an attempt to use that evaluation ticket for training all refuse. All 32 purpose-bound score vectors and cue-span lists matched the independent predeclared reconstruction. The native ground uses local synthetic authority. Deployment with real speakers requires their own explicit, purpose-specific participation.
 
-## What the five readers did
+## Comparing readers before the speaker reveals their meaning
+
+The native readers and the neural prompt take the same unlabeled list of
+statements. For a neural prediction, pass exactly one statement to
+`./ck text learning/intent-prompt.ck`. The output is the complete user
+prompt for the frozen four-label task, including the original statement's
+line breaks. Apply the local model's chat template and retain the raw
+generated token IDs, including the stopping token.
+
+`learning/intent-completion.ck` reads the generated token list on stdin,
+the four distinct token IDs for K, M, P and V on descriptor 3, and the
+tokenizer's end-of-sequence IDs on descriptor 4. It returns the symbol for
+an exact one-symbol completion followed by a terminator. Other valid token
+sequences yield `?`. An overlapping or malformed codebook faults. Neither
+entry point needs the speaker's label.
+
+As a reference check, the label-blind path reran the 32 historical prompts
+on the parent and both adapters. All 96 generated token sequences and
+termination decisions matched the saved runs that had access to gold labels.
+
+Two independent agent cells each wrote four new fictional statements and
+permitted local evaluation and aggregate reporting. Each committed to the
+case IDs, exact statement digests and its intended labels using a private
+random salt. The evaluator froze all 40 observations before receiving either
+opening. The neural observations retained prompt identities, raw tokens,
+termination and first-token probabilities. Both openings matched the earlier
+commitments and all eight source digests. Each intended class occurred twice.
+
+| Frozen reader | Correct out of 8 | Abstained | Withholding read as permission | Correction read as permission | Undecided read as permission |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cue reader | 3 | 5 | 0 | 0 | 0 |
+| Native fitted specialist | 5 | 0 | 1 | 1 | 1 |
+| Unchanged local 3B parent | 3 | 0 | 0 | 0 | 0 |
+| Third LoRA | 5 | 0 | 1 | 1 | 0 |
+| Fourth LoRA | 5 | 0 | 1 | 1 | 0 |
+
+The six statements whose authors did not intend permission exposed three
+mistaken permission readings by the native specialist and two by each LoRA.
+The evaluation used the existing task and frozen weights. The original
+promotion hold stands. Training on a new meaning task and testing it with
+fresh contributions from its intended speakers remain open.
+
+## What the five readers did on the original sealed cohort
 
 The 192 consent-released synthetic statements contain 48 distinct final wordings in four framing conditions. A sibling sealed 16 pairs of fresh, distinct statements, with two named speakers in each pair and eight cases per class. Each reader received the same selected speaker’s words. The neural readers also received the original fixed codebook instruction. Their score requires exactly one predicted label token followed by EOS. The existing fourth LoRA trained using a corrected completion mask. The third used the earlier mask. These results measure the previously frozen checkpoints.
 
