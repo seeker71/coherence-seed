@@ -744,6 +744,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     C's eval steps 1,825, C around the returns about 1,600. Not built: `eval` in compiled code; on `claude/jit` it
     takes 13,050 a round and does not land, and what reaches the C's cost is another shape of the emitter (values in
     registers, a check proven once per run of accesses, a table of kinds), not more peepholes of the template.
+  - The emitter's rows pass through `emit.lowered` before they are packed: each slow path (the `serve` of an area,
+    room or node read, which the emitter starts with a `hint #127` marker) is moved after the row's last word and the
+    jump over it is dropped, so the fast path falls through and the slow path jumps back; every branch and `adr` is
+    re-targeted from an old-to-new position map. A row it does not understand (a literal load, `adrp`, an `adr` with a
+    low bit, overlapping blocks, a displacement that no longer fits) is kept as written. A counting-loop round takes
+    7,072 instructions where it took 7,226 (the leaf's code 3,451 where it was 3,586; jumps over slow paths 182 of 3,788
+    emulated words in eight returns, 26 after). `ground/rooms.ck` runs synthetic programs through the pass and follows
+    every choice of branch through the words before and after. Compiling costs about a quarter more of the seed's build
+    and, for a row of thousands of words, more than twice what the same emitter took before. Not built: the form
+    between nodes and words that the passes need (values in registers, a check per run, widths); this pass works on the words.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
