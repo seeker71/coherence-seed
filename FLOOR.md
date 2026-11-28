@@ -268,7 +268,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. Ordered choice is written `when(condition, () -> answers)` and
+  `JAVA_ERRORS`, which is lowered and never raised. The same twelve generated packages produced
+  174 javac errors on JDK 17 and 21 and 179 on JDK 27, exceeding that budget. JDK 27 reports six
+  additional inference errors in three expressions that already fail and one fewer follow-on
+  error in the BML methods package. Run the package check with the intended JDK on `PATH` or
+  selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
   neighbouring arm `Object` and show one more. A part's kind is a row beside the nodes, `(write.row (write.part-kind OWNER INDEX) KIND)` in `nums/names.ck`;
   `write.kinded` reads it, so where the nodes call the base of a subscript any it is cast to a node, in the languages that
