@@ -131,6 +131,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The resident worker reads the eight token IDs in one copy and returns eight ordered
   results by ID. A second turn can reuse the layout and deliver fresh values. Only
   the selected result ranges cross the port.
+  Across 48 interleaved warm turns on the M4 Max, reading framebuffer offsets and
+  input words directly reduced eight-stream time to the first Metal command buffer
+  from 0.984 to 0.819 ms. llama.cpp took 0.061 ms on the same token positions.
+  All 468 Seed dispatches kept their launch shapes and order, and all 8,208,384
+  logits from eight positions matched the previous worker.
   On the M4 Max, one read-only mapping serves all 255 file tensors of Llama 3.2 3B
   Q4_K_M. With the file cache warm, median mount time fell from 508 to 252 ms. Two
   workers decoded independently from the same VM object with zero dirty weight pages.
@@ -268,7 +273,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. Ordered choice is written `when(condition, () -> answers)` and
+  `JAVA_ERRORS`, which is lowered and never raised. The same twelve generated packages produced
+  174 javac errors on JDK 17 and 21 and 179 on JDK 27, exceeding that budget. JDK 27 reports six
+  additional inference errors in three expressions that already fail and one fewer follow-on
+  error in the BML methods package. Run the package check with the intended JDK on `PATH` or
+  selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
   neighbouring arm `Object` and show one more. A part's kind is a row beside the nodes, `(write.row (write.part-kind OWNER INDEX) KIND)` in `nums/names.ck`;
   `write.kinded` reads it, so where the nodes call the base of a subscript any it is cast to a node, in the languages that

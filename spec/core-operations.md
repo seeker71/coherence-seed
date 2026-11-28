@@ -595,6 +595,13 @@ receiver and the selector, and the kind of its result; `host.send` lays them aft
 slots of the `objc_msgSend` row and reads a one-byte truth as yes or no. A structure of more
 than two words goes by reference, as the convention says: the caller lays it in a room and
 passes `host.room-address` of it. `host.room-bytes` answers bytes of a room as a leaf.
+Opening the host records the region-relative origin of room payloads. Both operations
+use `host.room-offset` to locate the same bytes. `host.leaf-layout` locates immutable
+payloads from the live node and byte tables. The native boundary adds the region's
+current base address when it needs a pointer. Host fields and stream packets share
+`host.little32`, which reads four little-endian bytes at an offset. `host.bits`
+reads up to eight bytes, returns zero at the end, and gives the byte operation's
+range outcome for an offset outside the leaf.
 `host.run` runs a row on a resolved address. `host.prepare-call` binds the address and row
 into a reusable recipe. When the ABI places all arguments in successive integer slots,
 the recipe binds the native entry and result reader once. Integer leaves go directly
