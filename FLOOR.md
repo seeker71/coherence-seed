@@ -268,7 +268,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
-  neighbouring arm `Object` and show one more. What stays open: a parameter or member that the nodes
+  neighbouring arm `Object` and show one more. A part's kind is a row beside the nodes, `(write.row (write.part-kind OWNER INDEX) KIND)` in `nums/names.ck`;
+  `write.kinded` reads it, so where the nodes call the base of a subscript any it is cast to a node, in the languages that
+  cast (one row so far, which took the Java from 225 errors to 174 and added about 90 `(Node)` casts, each a place where
+  a part's kind is not yet written). What stays open: a parameter or member that the nodes
   call any is `Object`, and a list is `List<?>`, so a receiver of either does not compile (the nodes hold no
   row that says a list holds nodes); a parameter that the body indexes and never tests as yes or no is
   `Node`, found by a one-off pass and not by the lens; `compile` is not retyped, since its parameter types

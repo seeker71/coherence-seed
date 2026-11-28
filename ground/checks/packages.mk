@@ -7,10 +7,12 @@
 # against a planted file and must refuse it. Where a JDK is found, the twelve are also compiled against a runtime that
 # nums/runtime-text.ck writes from the nodes (the engine operations of form/operations.ck, the part names of the lexicon):
 # the errors that remain are the Java's own, and they may not exceed JAVA_ERRORS, which is lowered and never raised. Ordered
-# choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object.
+# choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
+# (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
+# subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 225
+JAVA_ERRORS = 174
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -43,6 +45,11 @@ define verify_packages
   chosen "$$work/write.java" || { echo "the Java of the writer does not write ordered choice with when"; exit 1; }; \
   printf 'x = when(c, () -> a);\nreturn (c ? Stream.of(1L) : Stream.<Long>empty());\n' > "$$work/ternary.java"; \
   if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
+  probe() { printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function b.any %s) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/probe-$$1.ck"; printf '%s\nnums/lang-%s.ck\n' "$$work/probe-$$1.ck" "$$2" | ./ck text nums/write-text.ck > "$$work/probe-$$1.$$2"; }; \
+  probe b.any typescript; probe node typescript; probe b.any python; \
+  grep -q '(observer as Node)\[0\]' "$$work/probe-b.any.typescript" || { echo "the base of a subscript that the nodes call any was not read as a node (the part-kind row of r.subscript)"; exit 1; }; \
+  ! grep -q ' as Node' "$$work/probe-node.typescript" || { echo "a base that is already a node was cast again"; exit 1; }; \
+  ! grep -q ' as Node' "$$work/probe-b.any.python" || { echo "a language with no cast row cast a base"; exit 1; }; \
   refers() { grep -q '^import static form\.bmf\.Items\.\*;$$' "$$1" && ! grep -q 'record Parser' "$$1"; }; \
   refers "$$work/part.java"; refers "$$work/bml-link.java"; refers "$$work/bml-methods.java"; \
   printf 'public record Parser() {}\n' > "$$work/copy.java"; \
