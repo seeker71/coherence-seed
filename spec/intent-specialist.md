@@ -37,6 +37,30 @@ A fresh grant binds the canonical training rows, native learner basis, recipient
 
 A separate owner grant covers observation of the sealed speakers’ statements with that exact checkpoint. The evaluation payload contains only the selected statements. Gold labels stay with the evaluator. `learning/intent-evaluation-source.ck` creates the observations scope. `learning/intent-evaluate.ck` consumes it under the same checked callback. A substituted model, a paused listener and an attempt to use that evaluation ticket for training all refuse. All 32 purpose-bound score vectors and cue-span lists matched the independent predeclared reconstruction. The native ground uses local synthetic authority. Deployment with real speakers requires their own explicit, purpose-specific participation.
 
+## How a new task identifies its reader
+
+A task describes the question, the part of the statement to read, ordered labels with their meanings, and cue phrases. Each cue token must be a spelling the tokenizer can produce. The learner fits one coefficient row per class. The task selects the final clause or the whole statement. A new checkpoint carries the exact task, the native reader image ID, the training-row ID and the fitted parameters. Evaluation checks those identities even for an empty request. A changed gloss or text window requires a different checkpoint.
+
+A scoped training letter contains an `intent.study(task, labeled rows)`. An observations letter contains the task and just the statements. Both use the task's native ID for the protocol. Training binds the linked image as both basis and parent. Evaluation binds that image as the basis and the serialized checkpoint as the parent. The original plain-list format remains available under its recorded four-label study protocol. The four-label checkpoint still reproduces byte for byte.
+
+`./ck text learning/intent-basis.ck` emits the binary preimage whose SHA-256 identifies the reader. The native linker captures the learner, tokenizer, schema, rules and cue data. The shared Form interchange, NUMS lenses and component loader are the trusted foundation. A remaining file or host operation in the linked application graph refuses the image. Inside the broker lock, the live grant checks the image, parent, purpose, protocol and payload before initializing that same captured program. It rechecks the letter before releasing the result. The maintained comparison changes the tokenizer during training and the cue data during evaluation. Each old grant refuses the changed image. An altered initializer that would fault also receives the basis refusal first. Historical tickets with the earlier top-level-file basis require fresh authorization.
+
+## Claimed source of knowledge
+
+Two independent agent cells contributed new public fictional fixtures. One authorized twelve labeled statements for native local training on this task. The other authorized six independently frozen statements for evaluation and publication as regression cases. Each class occurs four times in training and twice in evaluation. The labels distinguish a claim of firsthand perception, an account attributed to someone else, and an inference from signs. They describe the speaker's claim. Establishing what happened needs separate evidence.
+
+The original final-clause tokenizer gave identical features to “I saw the beacon glow. That is my account.” and “I was told the beacon glowed. That is my account.” The whole-statement task distinguishes these inputs. The trained reader still missed both attributed reports in the held-out cohort.
+
+| Reader | Correct out of 6 | Abstentions | Firsthand correct out of 2 | Report correct out of 2 | Inference correct out of 2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native fit | 2 | 0 | 1 | 0 | 1 |
+| Native fit with cyclically rotated teaching labels | 2 | 0 | 1 | 1 | 0 |
+| Fixed cue reader | 2 | 4 | 0 | 2 | 0 |
+
+An independent reconstruction reproduced all 768 coefficients for each fit, all six score vectors and the exact cue spans. All six native predictions rotated with their training labels. Correct labels gave no accuracy gain over the control on this cohort. The study used fresh grants for native fitting and observation. The specialist milestone still needs a task-specific adapter comparison and a task defined and evaluated by its intended human authors with their own permission.
+
+`make check-ice` runs the purpose-bound fit and evaluation from `ground/evidence-task.ck`, `ground/evidence-teaching.ck` and `ground/evidence-heldout.ck`. Its comparison checks numerical scores, abstention, changed task and engine identities, grant withdrawal and refusal to train on the observations ticket.
+
 ## Comparing readers before the speaker reveals their meaning
 
 The native readers and the neural prompt take the same unlabeled list of
