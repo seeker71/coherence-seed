@@ -150,3 +150,70 @@ declined steps (about 3,000). The shape that reaches C's cost is the leaf's chec
 (1 and 2) and a threaded dispatch for the kinds: after a pop the leaf jumps to the next eval's
 kind row with the node's blueprint and count already in registers, instead of returning to
 `walk.go` and loading the same head fields again.
+
+## Round 18: the split, in instructions, of main's return and of jit's compiled eval
+
+How it is known: `prof/prof-patch.py` makes a walker that reads `proc_pid_rusage` (instructions retired, exact, with the
+cost of one reading taken off) around every step of `walk` and around each call of the leaf of the cell of frame, and
+dumps the leaf's code, the head and the areas before eight consecutive calls; `prof/emu.py` runs a dump on the AArch64
+forms the emitter writes (about 35 mnemonics, a check that none leaves the leaf: a call into C would stop it) and counts each
+word executed; `prof/cats.py` sorts the words. The leaf's total from the counter and from the emulator agree within the
+host call's own 38 instructions a call. One counting-loop round (`bench.sh`), 64 MiB.
+
+| a round of the counting loop | main (compiled return) | claude/jit (compiled eval and return) |
+|---|---:|---:|
+| the round | 7,133 | 13,050 |
+| the leaf's code | 3,437 in 7 calls (258 to 732 each) | 10,839 in 5 calls (364, 412, 488, 4,651, 4,924) |
+| the host call of the leaf (trampoline) | about 270 | about 190 |
+| C's eval steps | 1,825 in 12 steps (about 155 each) | 0 |
+| C around the returns and declined steps | about 1,600 | about 2,000 |
+
+The leaf's code by what the instruction is (shares of the words executed):
+
+| | main return | jit eval and return |
+|---|---:|---:|
+| compare and branch (kind ladders, tests of an answer, the status dance) | 19.6% | 26.9% |
+| moves, constants, plain arithmetic | 13.6% | 14.8% |
+| frame slots of lets and arguments (str and ldr of x29) | 11.3% | 13.2% |
+| head fields (the machine's own state, loads and stores) | 11.1% | 10.0% |
+| sign, alignment and bound checks of an area access | 10.6% | 5.9% |
+| row prologue and epilogue (nine pairs saved, the floor test) | 7.2% | 8.6% |
+| an area's base and bound read (eight words, again after each change of area) | 6.8% | 3.6% |
+| overflow and status tracking (smulh, cset vs, orr into x26) | 5.7% | 4.7% |
+| a jump over the slow path after each fast access | 4.8% | 4.9% |
+| cbnz x26 guards | 4.4% | 4.0% |
+| the area data itself | 3.5% | 2.0% |
+
+Read from a trace of a pop of a frame whose answer feeds the next argument (351 words): the row prologue and the epilogue
+30; the five fields of the frame 5 x 16 with their checks; an area's base 8 words, read again at each of five changes of area; a
+let kept (`str`) and read back at once (`ldr`) in the next word; `l * 16` as `smulh; mul; cmp; cset; orr` where the value comes from
+the head; each store's value moved to a register nothing reads (`mov x19, x22`) and a `b` over its slow path; the answer of a
+row call (`walk.args`) tested as `orr; cmp; ccmp; and; orr; orr; cset; cbz`. C does the same pop in about a hundred.
+
+Ablations, planted and measured (not kept; the loop 7,133 and fib 8,275 before): no sign, alignment and bound test on a
+frames-area access: 6,674 and 7,711; none on any area: 6,474 and 7,504 (9.2% of the round, 9.3% of a fib call). So the
+checks are a tenth of the leaf. Only the sum of the categories reaches C's cost.
+
+What the sum is: spans (one check per run of accesses, 366 words and a share of the 233 of the base) about 14% of the leaf;
+lets in registers about 7%; slow paths out of line 4.8%; widths 3%; together about 29%, which takes main's round to about 6,100
+and jit's to about 9,900, against 4,420 and the 7,121 that jit has to beat. Leaf code is 3.5 to 4.7 times C's for the same
+step because the emitter writes one template per node: every access checked on its own, every value in a slot, every result
+carrying a status, every small part a row call with nine pairs saved. What reaches C's cost is another shape of the compiler: an
+intermediate form between the nodes and the words with values in registers, a check proven once for the run it covers (a span
+from the record an index was made of, `k * record`), an inlined row that shares its caller's registers, and a jump table for the
+kinds. That is the step; peepholes in the template give 5 to 10% each, as rounds 12 and 13 found.
+
+## Found in round 18 and landed on main
+
+`form/seed.ck` took `walk.ck` and `digest.ck` inside `outcome`. An outcome is seen from behind a choice and then failed into,
+which gives every `hold` back, so the seed written was the seed the process had loaded: an emitter change never reached it, and
+`check-header` compared a seed with itself. Planted: an emitter with no sign, alignment or bound test built the same seed.
+`seed.ck` now steps both files, and `check-header` builds the seed in a copy of the tree with a changed emitter and needs it to
+differ. The seed of the commit before differed from the rebuilt one in eight bytes (constants of the code).
+
+## Next, with the numbers above
+
+1. The shape: values in registers and a check per run in an intermediate form (spans first: each pop and push is a run off one
+   `k * record`); a table of kinds in the leaf. Measure by the emulator's words, since one round of the loop is 3,437 words.
+2. Round 17's items as they were: `ground/step-in-code.ck` faults `arity` on jit; a cell of frame with no code for this processor;
+   OUT, OMOST and PM as layout rows; re-entering the walker from Form.
