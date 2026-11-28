@@ -47,6 +47,21 @@ define verify_blind_intent
   reading '' '?'; reading '10' '?'; reading '10 11 3' '?'; reading '14 3' '?'; reading '10 10' '?'; \
   for bad in '(list 10 10 12 13)' '(list 10 11 12)' '(list 3 11 12 13)' '(list 10 11 12 "13")'; do \
     word "$$bad" >"$$work/symbols"; if completion >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
+  done; \
+  categories='(list (intent.category "A" "First class") (intent.category "B" "Second class"))'; \
+  task() { printf '(intent.task "Which class?" %s %s (list))' "$$1" "$$categories"; }; \
+  scoped_prompt() { word "(intent.study $$(task "$$1") (list \"First clause. Second clause!\"))" >"$$work/one"; ./ck text learning/intent-prompt.ck <"$$work/one"; }; \
+  for window in whole final; do \
+    case "$$window" in whole) selected='First clause. Second clause!';; final) selected=' Second clause!';; esac; \
+    printf '%s\n%s\n%s\n%s\n%s\n%s\n%s' 'Which class?' 'A = First class' 'B = Second class' 'Reply with exactly one listed label.' 'Statement:' "$$selected" 'Label:' >"$$work/prompt-reference"; \
+    scoped_prompt "intent.$$window" | cmp - "$$work/prompt-reference"; \
+  done; \
+  scoped_map() { word "(intent.token-map $$(task intent.whole) $$1)" >"$$work/symbols"; }; \
+  scoped_map '(list (list 10) (list 10 11))'; \
+  reading '10 3' A; reading '10 11 4' B; reading '10 11' '?'; reading '11 3' '?'; reading '10 11 3 3' '?'; \
+  scoped_map '(list (list 10) (list 10 10))'; reading '10 10 3' B; \
+  for bad in '(list (list 10) (list 10))' '(list (list 10) (list 11 3))' '(list (list 10) (list))' '(list (list 10) 11)' '(list (list 10))'; do \
+    scoped_map "$$bad"; if completion >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
   done)
 endef
 

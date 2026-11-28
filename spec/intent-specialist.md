@@ -57,9 +57,29 @@ The original final-clause tokenizer gave identical features to “I saw the beac
 | Native fit with cyclically rotated teaching labels | 2 | 0 | 1 | 1 | 0 |
 | Fixed cue reader | 2 | 4 | 0 | 2 | 0 |
 
-An independent reconstruction reproduced all 768 coefficients for each fit, all six score vectors and the exact cue spans. All six native predictions rotated with their training labels. Correct labels gave no accuracy gain over the control on this cohort. The study used fresh grants for native fitting and observation. The specialist milestone still needs a task-specific adapter comparison and a task defined and evaluated by its intended human authors with their own permission.
+An independent reconstruction reproduced all 768 coefficients for each fit, all six score vectors and the exact cue spans. All six native predictions rotated with their training labels. Correct labels gave no accuracy gain over the control on this cohort. The study used fresh grants for native fitting and observation. A separate adapter comparison follows. The open participant milestone is a new task defined by its intended human authors, with permission for the specific training and evaluation and the choice to label or abstain.
 
 `make check-ice` runs the purpose-bound fit and evaluation from `ground/evidence-task.ck`, `ground/evidence-teaching.ck` and `ground/evidence-heldout.ck`. Its comparison checks numerical scores, abstention, changed task and engine identities, grant withdrawal and refusal to train on the observations ticket.
+
+### A local adapter on the evidential-source task
+
+The teaching cell separately authorized local MLX LoRA training on its twelve statements and the cyclic-label control. The evaluation cell authorized one inference per neural reader on its original six public statements and on six new fictional statements. It sealed the new labels with a salted commitment to the ordered source digests. The native fit and cue reader also received one fresh evaluation grant. All five readers finished before the author opened that commitment. The cells used separate agent sessions on the same host. The confirmation relied on their agreement to keep the opening private.
+
+| Frozen reader | Original six correct | New sealed six correct | New sealed six abstentions |
+| --- | ---: | ---: | ---: |
+| Native fitted specialist | 2 | 3 | 1 |
+| Fixed cue reader | 2 | 0 | 6 |
+| Unchanged local 3B parent | 4 | 3 | 0 |
+| Task-specific LoRA | 6 | 6 | 0 |
+| Rotated-label LoRA | 3 | 3 | 0 |
+
+The unchanged parent missed both firsthand claims in each cohort. The fitted adapter identified both in each. Each cohort contains two examples per class. These results establish a difference on twelve fictional statements from one evaluation cell. Both adapters remain local and inactive. Interpreting the source of a claim confers no authority to grant, deliver or train.
+
+Both training rounds admitted the exact prompt/completion rows under the same frozen protocol and parent-weight digest. The external MLX trainer consumed the admitted bytes. Withdrawing each teaching grant refused another admission. The independently reviewed run used four passes over twelve rows, batch size four, Adam at 0.00005, seed 7321, and rank-eight adapters with scale 12 on the query and value projections in the last four layers of the cached 4-bit Llama 3.2 3B. The loss included the completion tokens and EOS and excluded the prompt and padding. No evaluation example was used for fitting or checkpoint selection.
+
+The study protocol SHA-256 is `8eba9b2534d10e545993851bcd65ccaffee84b97092eab2af49699404ee4ddcf`. The manifest of neural predictions was frozen at `f1c3c7cf8cf3611d1dc32b046d6854831b8a70758bbf922b00f32a3237b99f9d` before label release. The author and a second scorer independently reconstructed the aggregate scores from the saved token IDs and verified the opening. The host retains the protocol, local training receipts, inactive adapters, and aggregate replay under `~/Library/Caches/coherence-seed/evidential-source-lora-v1`.
+
+The structured prompt takes `intent.study(task, list(statement))`. It renders the question, ordered label meanings and selected text. A whole-statement task preserves its input bytes. A final-clause task starts after the preceding clause boundary identified by the native reader. A structured decoder accepts `intent.token-map(task, token-sequences)` on descriptor 3. Each row is the tokenizer's complete encoding of a label in task order. A valid completion is exactly one full row followed by an approved stop token. Label sequences can share a prefix. Duplicate sequences, empty sequences, and label tokens that are also stop tokens fault. On this tokenizer INFER occupies two tokens. The released interface reproduced all 24 prompt texts and all 36 neural decisions from the saved study.
 
 ## Comparing readers before the speaker reveals their meaning
 
