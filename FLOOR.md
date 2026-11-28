@@ -266,7 +266,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. What stays open: a parameter or member that the nodes
+  `JAVA_ERRORS`, which is lowered and never raised. Ordered choice is written `when(condition, () -> answers)` and
+  `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
+  neighbouring arm `Object` and show one more. What stays open: a parameter or member that the nodes
   call any is `Object`, and a list is `List<?>`, so a receiver of either does not compile (the nodes hold no
   row that says a list holds nodes); a parameter that the body indexes and never tests as yes or no is
   `Node`, found by a one-off pass and not by the lens; `compile` is not retyped, since its parameter types
