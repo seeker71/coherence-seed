@@ -37,6 +37,50 @@ A fresh grant binds the canonical training rows, native learner basis, recipient
 
 A separate owner grant covers observation of the sealed speakers’ statements with that exact checkpoint. The evaluation payload contains only the selected statements. Gold labels stay with the evaluator. `learning/intent-evaluation-source.ck` creates the observations scope. `learning/intent-evaluate.ck` consumes it under the same checked callback. A substituted model, a paused listener and an attempt to use that evaluation ticket for training all refuse. All 32 purpose-bound score vectors and cue-span lists matched the independent predeclared reconstruction. The native ground uses local synthetic authority. Deployment with real speakers requires their own explicit, purpose-specific participation.
 
+## How a new task identifies its reader
+
+A task describes the question, the part of the statement to read, ordered labels with their meanings, and cue phrases. Each cue token must be a spelling the tokenizer can produce. The learner fits one coefficient row per class. The task selects the final clause or the whole statement. A new checkpoint carries the exact task, the native reader image ID, the training-row ID and the fitted parameters. Evaluation checks those identities even for an empty request. A changed gloss or text window requires a different checkpoint.
+
+A scoped training letter contains an `intent.study(task, labeled rows)`. An observations letter contains the task and just the statements. Both use the task's native ID for the protocol. Training binds the linked image as both basis and parent. Evaluation binds that image as the basis and the serialized checkpoint as the parent. The original plain-list format remains available under its recorded four-label study protocol. The four-label checkpoint still reproduces byte for byte.
+
+`./ck text learning/intent-basis.ck` emits the binary preimage whose SHA-256 identifies the reader. The native linker captures the learner, tokenizer, schema, rules and cue data. The shared Form interchange, NUMS lenses and component loader are the trusted foundation. A remaining file or host operation in the linked application graph refuses the image. Inside the broker lock, the live grant checks the image, parent, purpose, protocol and payload before initializing that same captured program. It rechecks the letter before releasing the result. The maintained comparison changes the tokenizer during training and the cue data during evaluation. Each old grant refuses the changed image. An altered initializer that would fault also receives the basis refusal first. Historical tickets with the earlier top-level-file basis require fresh authorization.
+
+## Claimed source of knowledge
+
+Two independent agent cells contributed new public fictional fixtures. One authorized twelve labeled statements for native local training on this task. The other authorized six independently frozen statements for evaluation and publication as regression cases. Each class occurs four times in training and twice in evaluation. The labels distinguish a claim of firsthand perception, an account attributed to someone else, and an inference from signs. They describe the speaker's claim. Establishing what happened needs separate evidence.
+
+The original final-clause tokenizer gave identical features to “I saw the beacon glow. That is my account.” and “I was told the beacon glowed. That is my account.” The whole-statement task distinguishes these inputs. The trained reader still missed both attributed reports in the held-out cohort.
+
+| Reader | Correct out of 6 | Abstentions | Firsthand correct out of 2 | Report correct out of 2 | Inference correct out of 2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Native fit | 2 | 0 | 1 | 0 | 1 |
+| Native fit with cyclically rotated teaching labels | 2 | 0 | 1 | 1 | 0 |
+| Fixed cue reader | 2 | 4 | 0 | 2 | 0 |
+
+An independent reconstruction reproduced all 768 coefficients for each fit, all six score vectors and the exact cue spans. All six native predictions rotated with their training labels. Correct labels gave no accuracy gain over the control on this cohort. The study used fresh grants for native fitting and observation. A separate adapter comparison follows. The open participant milestone is a new task defined by its intended human authors, with permission for the specific training and evaluation and the choice to label or abstain.
+
+`make check-ice` runs the purpose-bound fit and evaluation from `ground/evidence-task.ck`, `ground/evidence-teaching.ck` and `ground/evidence-heldout.ck`. Its comparison checks numerical scores, abstention, changed task and engine identities, grant withdrawal and refusal to train on the observations ticket.
+
+### A local adapter on the evidential-source task
+
+The teaching cell separately authorized local MLX LoRA training on its twelve statements and the cyclic-label control. The evaluation cell authorized one inference per neural reader on its original six public statements and on six new fictional statements. It sealed the new labels with a salted commitment to the ordered source digests. The native fit and cue reader also received one fresh evaluation grant. All five readers finished before the author opened that commitment. The cells used separate agent sessions on the same host. The confirmation relied on their agreement to keep the opening private.
+
+| Frozen reader | Original six correct | New sealed six correct | New sealed six abstentions |
+| --- | ---: | ---: | ---: |
+| Native fitted specialist | 2 | 3 | 1 |
+| Fixed cue reader | 2 | 0 | 6 |
+| Unchanged local 3B parent | 4 | 3 | 0 |
+| Task-specific LoRA | 6 | 6 | 0 |
+| Rotated-label LoRA | 3 | 3 | 0 |
+
+The unchanged parent missed both firsthand claims in each cohort. The fitted adapter identified both in each. Each cohort contains two examples per class. These results establish a difference on twelve fictional statements from one evaluation cell. Both adapters remain local and inactive. Interpreting the source of a claim confers no authority to grant, deliver or train.
+
+Both training rounds admitted the exact prompt/completion rows under the same frozen protocol and parent-weight digest. The external MLX trainer consumed the admitted bytes. Withdrawing each teaching grant refused another admission. The independently reviewed run used four passes over twelve rows, batch size four, Adam at 0.00005, seed 7321, and rank-eight adapters with scale 12 on the query and value projections in the last four layers of the cached 4-bit Llama 3.2 3B. The loss included the completion tokens and EOS and excluded the prompt and padding. No evaluation example was used for fitting or checkpoint selection.
+
+The study protocol SHA-256 is `8eba9b2534d10e545993851bcd65ccaffee84b97092eab2af49699404ee4ddcf`. The manifest of neural predictions was frozen at `f1c3c7cf8cf3611d1dc32b046d6854831b8a70758bbf922b00f32a3237b99f9d` before label release. The author and a second scorer independently reconstructed the aggregate scores from the saved token IDs and verified the opening. The host retains the protocol, local training receipts, inactive adapters, and aggregate replay under `~/Library/Caches/coherence-seed/evidential-source-lora-v1`.
+
+The structured prompt takes `intent.study(task, list(statement))`. It renders the question, ordered label meanings and selected text. A whole-statement task preserves its input bytes. A final-clause task starts after the preceding clause boundary identified by the native reader. A structured decoder accepts `intent.token-map(task, token-sequences)` on descriptor 3. Each row is the tokenizer's complete encoding of a label in task order. A valid completion is exactly one full row followed by an approved stop token. Label sequences can share a prefix. Duplicate sequences, empty sequences, and label tokens that are also stop tokens fault. On this tokenizer INFER occupies two tokens. The released interface reproduced all 24 prompt texts and all 36 neural decisions from the saved study.
+
 ## Comparing readers before the speaker reveals their meaning
 
 The native readers and the neural prompt take the same unlabeled list of

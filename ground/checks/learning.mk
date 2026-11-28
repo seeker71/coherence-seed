@@ -1,3 +1,36 @@
+define verify_evidential_source
+  evidence() { printf %s "$$1" >"$$work/mode"; ./ck text ground/evidence-study.ck 3<"$$work/mode" <"$$2"; }; \
+  begin evidence_fit "evidential source training"; \
+  evidence policy ground/evidence-task.ck >"$$work/protocol"; evidence train ground/evidence-teaching.ck >"$$work/data"; \
+  admit; word "[bytes $$protocol]" >"$$work/policy"; fit_intent >"$$rounds/evidence-model"; \
+  test "$$(evidence boundaries "$$rounds/evidence-model")" = "$$(word yes)"; \
+  revision="$$rounds/revision"; mkdir -p "$$revision/learning"; \
+  for item in "$$PWD/"*; do if test "$${item##*/}" != learning; then ln -s "$$item" "$$revision/"; fi; done; \
+  ln -s "$$PWD"/learning/*.ck "$$revision/learning/"; \
+  ./ck text lens/to-words.ck lens/all.ck <learning/intent-lex.ck | sed 's/(h \* 131)/(h * 127)/' | ./ck text lens/to-nodes.ck lens/all.ck >"$$revision/changed"; \
+  mv -f "$$revision/changed" "$$revision/learning/intent-lex.ck"; \
+  if (cd "$$revision" && fit_intent) >"$$work/refusal"; then exit 1; fi; \
+  test "$$(cat "$$work/refusal")" = "fault $$(word e.id)"; \
+  printf %s '(fault lm.invalid)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$revision/learning/intent-lex.ck"; \
+  if (cd "$$revision" && fit_intent) >"$$work/refusal"; then exit 1; fi; \
+  test "$$(cat "$$work/refusal")" = "fault $$(word e.id)"; \
+  for source in '(file "/dev/stdin")' '(host "time" 0)'; do printf %s "$$source" | ./ck text lens/to-nodes.ck lens/all.ck >"$$revision/learning/intent-lex.ck"; if (cd "$$revision" && ./ck text learning/intent-basis.ck) >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word e.image)"; done; \
+  rm "$$revision/learning/intent-lex.ck"; ln -s "$$PWD/learning/intent-lex.ck" "$$revision/learning/"; \
+  change circle/authorize none issued withdrawn; \
+  if fit_intent >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; \
+  begin evidence_eval "evidential source evaluation"; \
+  evidence policy ground/evidence-task.ck >"$$work/protocol"; protocol=$$(digest "$$work/protocol"); word "[bytes $$protocol]" >"$$work/policy"; \
+  evidence test ground/evidence-heldout.ck >"$$work/statements"; \
+  word "(teach.material [bytes $$(digest "$$work/statements")] \"$$work/letters\" [bytes $$parent] [bytes $$(digest "$$rounds/evidence-model")] [bytes $$protocol])" >"$$work/material"; \
+  listen_to_observations; score_intent "$$rounds/evidence-model" >"$$work/measured"; \
+  test "$$(evidence check "$$work/measured")" = "$$(word yes)"; \
+  printf %s '(list (intent.cue "K" (list "changed")))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$revision/changed"; mv -f "$$revision/changed" "$$revision/learning/intent-cues.ck"; \
+  if (cd "$$revision" && score_intent "$$rounds/evidence-model") >"$$work/refusal"; then exit 1; fi; \
+  test "$$(cat "$$work/refusal")" = "fault $$(word e.id)"; \
+  if ./ck text learning/teach.ck 3<"$$work/channel" <"$$work/ticket" >"$$work/refusal"; then exit 1; fi; \
+  test "$$(cat "$$work/refusal")" = "fault $$(word teach.wrong-purpose)"
+endef
+
 define verify_blind_intent
 (set -eu; \
   word '(list "Keep the line break.\nI am still deciding.")' >"$$work/one"; \
@@ -14,6 +47,21 @@ define verify_blind_intent
   reading '' '?'; reading '10' '?'; reading '10 11 3' '?'; reading '14 3' '?'; reading '10 10' '?'; \
   for bad in '(list 10 10 12 13)' '(list 10 11 12)' '(list 3 11 12 13)' '(list 10 11 12 "13")'; do \
     word "$$bad" >"$$work/symbols"; if completion >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
+  done; \
+  categories='(list (intent.category "A" "First class") (intent.category "B" "Second class"))'; \
+  task() { printf '(intent.task "Which class?" %s %s (list))' "$$1" "$$categories"; }; \
+  scoped_prompt() { word "(intent.study $$(task "$$1") (list \"First clause. Second clause!\"))" >"$$work/one"; ./ck text learning/intent-prompt.ck <"$$work/one"; }; \
+  for window in whole final; do \
+    case "$$window" in whole) selected='First clause. Second clause!';; final) selected=' Second clause!';; esac; \
+    printf '%s\n%s\n%s\n%s\n%s\n%s\n%s' 'Which class?' 'A = First class' 'B = Second class' 'Reply with exactly one listed label.' 'Statement:' "$$selected" 'Label:' >"$$work/prompt-reference"; \
+    scoped_prompt "intent.$$window" | cmp - "$$work/prompt-reference"; \
+  done; \
+  scoped_map() { word "(intent.token-map $$(task intent.whole) $$1)" >"$$work/symbols"; }; \
+  scoped_map '(list (list 10) (list 10 11))'; \
+  reading '10 3' A; reading '10 11 4' B; reading '10 11' '?'; reading '11 3' '?'; reading '10 11 3 3' '?'; \
+  scoped_map '(list (list 10) (list 10 10))'; reading '10 10 3' B; \
+  for bad in '(list (list 10) (list 10))' '(list (list 10) (list 11 3))' '(list (list 10) (list))' '(list (list 10) 11)' '(list (list 10))'; do \
+    scoped_map "$$bad"; if completion >"$$work/refusal"; then exit 1; fi; test "$$(cat "$$work/refusal")" = "fault $$(word lm.invalid)"; \
   done)
 endef
 
@@ -43,10 +91,17 @@ define verify_owned_model
   cp "$$2" "$$work/letters/$$1.artifact"; change learning/allow allowed genesis approved; \
   ./ck text learning/activate.ck 3<"$$work/channel" 4<"$$work/plan" 5<"$$work/parent" 6<"$$work/fit" 7<"$$work/shuffled" <"$$work/round" >"$$work/active"; \
   }; \
+  listen_to_observations() { \
+    ./ck text learning/intent-evaluation-source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/statements" >"$$work/source"; \
+    g permit source granted nonce; \
+    g ticket source ticket nonce; \
+    change circle/authorize granted genesis issued; \
+    change circle/listen ticket genesis listener; \
+  }; \
   begin intent_fit "synthetic specialist training"; \
   cp ground/intent-contract.ck "$$work/protocol"; \
   cp ground/intent-corpus.ck "$$work/data"; \
-  parent=$$(digest learning/intent-network.ck); \
+  ./ck text learning/intent-basis.ck >"$$rounds/intent-basis"; parent=$$(digest "$$rounds/intent-basis"); \
   admit; \
   word "[bytes $$protocol]" >"$$work/policy"; \
   expected_fit=b33f368a02160ccf0f69dcd387931c9aeabb639cb93134dac189adaa65959c1e; \
@@ -62,12 +117,8 @@ define verify_owned_model
   cp ground/intent-contract.ck "$$work/protocol"; \
   ./ck text ground/intent-statements.ck <ground/intent-sealed.ck >"$$work/statements"; \
   word "[bytes $$(digest "$$work/protocol")]" >"$$work/policy"; \
-  word "(teach.material [bytes $$(digest "$$work/statements")] \"$$work/letters\" [bytes $$expected_fit] [bytes $$expected_fit] [bytes $$(digest "$$work/protocol")])" >"$$work/material"; \
-  ./ck text learning/intent-evaluation-source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/statements" >"$$work/source"; \
-  g permit source granted nonce; \
-  g ticket source ticket nonce; \
-  change circle/authorize granted genesis issued; \
-  change circle/listen ticket genesis listener; \
+  word "(teach.material [bytes $$(digest "$$work/statements")] \"$$work/letters\" [bytes $$parent] [bytes $$expected_fit] [bytes $$(digest "$$work/protocol")])" >"$$work/material"; \
+  listen_to_observations; \
   if ./ck text learning/teach.ck 3<"$$work/channel" <"$$work/ticket" >"$$work/refusal"; then exit 1; fi; \
   test "$$(cat "$$work/refusal")" = "fault $$(word teach.wrong-purpose)"; \
   score_intent() { ./ck text learning/intent-evaluate.ck 3<"$$work/channel" 4<"$$work/policy" 5<"$$1" <"$$work/ticket"; }; \
@@ -79,6 +130,7 @@ define verify_owned_model
   if score_intent "$$rounds/frozen" >"$$work/refusal"; then exit 1; fi; \
   test "$$(cat "$$work/refusal")" = "fault $$(word inbox.paused)"; \
   test "$$(./ck text ground/intent-study.ck)" = "$$(word yes)"; \
+  $(verify_evidential_source); \
   $(verify_blind_intent); \
   begin grammar "owned grammar round"; \
   cp ground/language-corpus.ck "$$work/data"; run parent data >"$$work/parent-model"; parent=$$(digest "$$work/parent-model"); cases=$$(digest ground/language-cases.ck); \
