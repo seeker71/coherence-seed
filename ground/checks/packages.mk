@@ -20,9 +20,9 @@
 # word, answer and tree are each found.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 174
-TS_ERRORS = 200
-TS_ANY = 1500
+JAVA_ERRORS = 172
+TS_ERRORS = 130
+TS_ANY = 1224
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
