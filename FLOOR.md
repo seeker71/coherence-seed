@@ -734,8 +734,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - Cost, measured with `/usr/bin/time -l`, N rounds against 2N: a round of a counting loop
     `{n | (if (n = 0) 0 (call (self) (n - 1)))}` takes about 7,100 instructions against 4,420
     with the C return of `733d27a`, and a call of `fib` about 8,300 against 4,650 (10,000 and
-    11,800 before the floor mode above). The return is the walker's step and costs about twice
-    the C until `eval` is in compiled code too and a run stays inside it.
+    11,800 before the floor mode above). Of a round, the leaf's code is 3,437 (about 490 a return where the C
+    pop is about 100: every access checked on its own, every value in a frame slot, every result carrying a status),
+    C's eval steps 1,825, C around the returns about 1,600. Not built: `eval` in compiled code; on `claude/jit` it
+    takes 13,050 a round and does not land, and what reaches the C's cost is another shape of the emitter (values in
+    registers, a check proven once per run of accesses, a table of kinds), not more peepholes of the template.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
