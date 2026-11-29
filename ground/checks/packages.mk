@@ -49,18 +49,19 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 56
-TS_ERRORS = 30
-TS_ANY = 999
+JAVA_ERRORS = 55
+TS_ERRORS = 28
+# 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its two any are a parsed tree, which is a leaf or a node, and a part of a node, which the nodes cannot say sharper; 999 without it.
+TS_ANY = 1001
 GO_ERRORS = 0
-RUST_ERRORS = 196
+RUST_ERRORS = 194
 RUST_CLONES = 630
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
-  packages="nums/instructions.ck nums/substitution.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
+  packages="nums/instructions.ck nums/substitution.ck nums/bml-tree.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
   render() { name="$$work/$$(basename "$$1" .ck).$$2"; if printf '%s\nnums/lang-%s.ck\n' "$$1" "$$2" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi; }; \
   (for p in $$packages; do render $$p java; render $$p python; done) & \
   (for p in $$packages; do render $$p csharp; render $$p typescript; done) & \

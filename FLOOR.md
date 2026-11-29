@@ -340,7 +340,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
   proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
   row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
-  took the Java from 65 errors to 56 and the TypeScript from 60 errors and 1,022 `any` to 30 and 999 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
+  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
   the parts of the catalogue shapes, a typed run against an untyped one ([`spec/kinds.md`](spec/kinds.md),
   `.kit/kinds/next.md`).
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
@@ -380,8 +380,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   text uses, spelled as the sibling spells them; the module file of a package is its path without `.ck` and with `-` for
   `/` (`nums-bml-link.ts`), which `nums/write-text.ck` derives and the check and the driver follow. `part.ts` is 182
   lines, where it was 992 with `Items` copied into it. `deno check` (strict) takes the 14 modules (the twelve, the
-  instruction emitter and the template substitution) against the runtime with 30 errors of their own, within
-  `TS_ERRORS`, none of them an import of a name nothing declares, and they write 999 kinds the nodes do not say as
+  instruction emitter and the template substitution) against the runtime with 28 errors of their own, within
+  `TS_ERRORS`, none of them an import of a name nothing declares, and they write 1,001 kinds the nodes do not say as
   `any`, within `TS_ANY`; both are lowered and never raised. The errors left are a list read where a node is meant
   (`Operand` is sometimes an item and sometimes a number, text, root or hole), a class that does not declare the
   interface it is passed as, a text called a node, and one name a package declares that the runtime imports too
@@ -412,9 +412,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   TypeScript driver (text, as the runtime rows are), which imports all 14 modules, runs `nums-arm.ts`,
   `nums-bml-alphabet.ts`, `nums-resolve.ts`, `nums-substitution.ts` (`applyTemplate` over five templates and five
   argument lists, nested templates left alone, a hole past the arguments, the wrong count) and the runtime's operations
-  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 11,986 cases judged,
-  11,986 the same, none refused, none differ. The same reference without the 402 lines of `bml-methods` is run in Go and in Rust (the next bullets) and
-  answered the same, 11,584 cases. The other nine modules are imported and `bml-methods` is run only for `unquote`, `integer`, `charAt` and `digitValue`: `instructions`, `compile`, `part`, `classes`, `items`,
+  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 11,988 cases judged,
+  11,988 the same, none refused, none differ. The same reference without the 402 lines of `bml-methods` is run in Go and in Rust (the next bullets) and
+  answered the same, 11,586 cases. The other nine modules are imported and `bml-methods` is run only for `unquote`, `integer`, `charAt` and `digitValue`: `instructions`, `compile`, `part`, `classes`, `items`,
   `bml-link`, `view-patterns` and `write` have no reference answers yet. Twenty-four wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
   `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
   in characters, a `pack` that drops a byte, a part of another shape that answers nothing, an int past 2^53 made a
@@ -449,16 +449,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   node of parts), so a leaf is a node as it is in ours. `ground/independent-go.ck` writes the driver from rows: the imports, the case
   table and the call of each case are made from the packages the lens wrote (the function of a case is `Alphabet.Letter`, written as the lens
   names it), and only the glue that reads a reference line and writes an answer as the reference writes it (about 290 lines) is
-  text. Run on the 8,601 lines of the same reference the TypeScript run reads, it judges 11,584 cases, 11,584 the same, 0 differ, none
-  refused: the encoder's 1,045 (1,010 instructions, 14 inverses, 21 pieces), the alphabet's 612, the resolver's 636 over the ten
+  text. Run on the 13,328 lines of the same reference the TypeScript run reads, it judges 11,586 cases, 11,586 the same, 0 differ, none
+  refused: the encoder's 1,045 (1,010 instructions, 14 inverses, 21 pieces), the alphabet's 612, the resolver's 638 over the ten
   packages (named, resolved and names rows), the template substitution's 30 and the runtime's 9,261 operation cases (the 15 as before, `wadd`, `wsub`, `wmul`, `ult`, `udiv`, `umod`, `first` in four forms, `some`
   in two, `need`, the `equal` of 144 pairs of instances of `Field`, `Condition` and `Fact`, and the offers of `div`, `shl`, `shr`, `udiv`, `umod` (400 each) and `byte` (55)). Eighteen wrong Go programs, five of them of the new comparisons (an offer that does not recover, a `first` that drops its fallback, a `need` that always answers, an unsigned compare read as signed, an unsigned division read as signed) and thirteen (a range, a
   floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a
   list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a
   shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and seven wrong references (the four, an offer, a `first`, the equal of two instances) are each
   found. The encoder, the alphabet and its model, the resolver and the template substitution build with no error (`GO_ERRORS` for
-  the encoder is 0, where it was 5 against the sketch). Open for Go: nine of the fourteen do not build, 247 lines of `go build` between them
-  (`write` 87, `bml-methods` 27, `compile` 61, `bml-link` 23, `items` 18, `part` 17, `classes` 8, `view-patterns` 4, `instructions` 2): a generator the nodes call any is ranged over, an int-kinded answer is
+  the encoder is 0, where it was 5 against the sketch). Open for Go: nine of the fourteen do not build, 250 lines of `go build` between them
+  (`write` 87, `bml-methods` 27, `compile` 61, `bml-link` 26, `items` 18, `part` 17, `classes` 8, `view-patterns` 4, `instructions` 2): a generator the nodes call any is ranged over, an int-kinded answer is
   assigned where a list is meant, a recipe that is a parameter is called; each is a kind the nodes leave vague, and not run against ours
   for want of reference answers. A list is `[]any` whatever element kind the nodes say; every name is exported (the rows have one
   case); a function that answers more than once builds its whole slice; the package clause is the class name (`package Arm`, where a
@@ -484,16 +484,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity that faults with its name (`take`, `step`, `bind`); the check refuses a runtime that has a function whose whole body is
   `Val::Nothing`. `ground/independent-rust.ck` writes the driver from rows (the `mod` lines, the case table, the operations table with
   their arities and the call of each case, made from the packages the lens wrote); only the glue that reads a reference line and writes an
-  answer as the reference writes it (about 280 lines) is text. Run on the 8,601 lines of the same reference the TypeScript and Go runs read, it
-  judges 11,584 cases, 11,584 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 636 over the ten
+  answer as the reference writes it (about 280 lines) is text. Run on the 13,328 lines of the same reference the TypeScript and Go runs read, it
+  judges 11,586 cases, 11,586 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 638 over the ten
   packages, the template substitution's 30 and the runtime's 9,261 operation cases (the same as Go's; `rustc` of one crate, no dependency). Eighteen wrong Rust
   programs, five of them of the new comparisons (an offer that answers a nothing, a `first` that drops its fallback, a `need` that always answers, an unsigned compare read as signed, an unsigned division read as signed) and thirteen
   (the Go ones: a range, a floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a
   `holds` that takes `no`, a list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers
   nothing, a shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and seven wrong references (the four, an offer, a `first`, the equal of two instances) are
   each found. The encoder, the alphabet and its model, the resolver and the template substitution build with no error; they hold 630 `.clone()`
-  between them (`RUST_CLONES`, a budget that is lowered and never raised). Open for Rust: nine of the fourteen do not build, 196 `rustc`
-  errors between them (`RUST_ERRORS`; `compile` 64, `write` 38, `bmllink` 21, `part` 19, `items` 11, `bmlmethods` 9, `viewpatterns` 5,
+  between them (`RUST_CLONES`, a budget that is lowered and never raised). Open for Rust: nine of the fourteen do not build, 194 `rustc`
+  errors between them (`RUST_ERRORS`; `compile` 64, `write` 38, `bmllink` 20, `part` 19, `items` 11, `bmlmethods` 8, `viewpatterns` 5,
   `classes` 4, `instructions` 0, and 25 counted at the macros of `form.rs`): a class that takes an interface with more than one method has
   an `impl` of the trait for each method, a class instance is passed where a `Val` is wanted and the lens does not say `.into()`, a
   method of a class is read as a field of a `Val`, a recipe that is a parameter is called with the arity the nodes leave vague, and the
@@ -1001,6 +1001,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
+- **A second writer makes a leaf from one template a node and no pass.** `form/baseline.aarch64.ck` holds the a64
+  encoders, the layout of a leaf's code and `base.floor`: every value lies in a frame slot of its own; constants,
+  arguments, `let`, `if` with the status protocol, `seq`, calls of rows, the self tail call as a jump, and reads and
+  writes of the head and of areas are written inline; any other operation on values is asked of the bootstrap
+  through `serve`. A node it has no template for (`choice`, `all`, `first`, a row that searches, `native`) or a case past
+  its frame (more than 32 lets, temporaries past the frame) is declined, with a `-1` in the words as the old emitter
+  marks it, never made into code that is wrong. A `let` that rebinds a place in use keeps the old value in a
+  temporary and puts it back after its body. The bootstrap's `serve` leaves the machine's `v` and `reason` as it found
+  them: the leaf of `frame` reads `v` between its asks, and with the answer of the last ask left in `v` the leaf popped
+  frames with another node's value (the answer line of `form/print.ck` was then not printed). `form/plain.ck` holds
+  the baseline's `walk.restore` and `walk.ret` in their cells. Held: `ground/code-or-walker.ck` runs each shape, and the
+  walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
+  baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
+  leaves. Open: the seed is not written by it yet (the baseline's digest is about ninety times slower than the emitted
+  one, so a seed of baseline leaves alone would want them compiled at the start), and `all`/`choice` are the optimizing
+  compiler's. Measured: the seed the baseline writes (`form/seed.ck` with `base.floor` for the three rows) is 102,322
+  bytes against 86,230, and builds in under a second; a run on it that starts `form/walk.ck` and `form/digest.ck` takes about 30
+  seconds a process and is not saved as an image (code ran in it), where on the emitted seed it takes under a second. The seed
+  switches when a start that compiles the leaves can be saved and entered.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
