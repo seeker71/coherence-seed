@@ -326,7 +326,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
   fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
   TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
-  runtime's operations under deno and compares each answer byte for byte: 6,637 cases judged, 6,596 the same, 41
+  runtime's operations under deno and compares each answer byte for byte: 6,649 cases judged, 6,608 the same, 41
   refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
   bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
   difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an

@@ -22,6 +22,6 @@ The Go grade is of what was tried: three of the twelve in full, seven more to th
 | A kind the nodes do not say, written `Object` or `any` | | 1,220 | 1,010 of ten |
 | Packages that compile clean | 1 | 4 | 2 of 10 |
 | Packages that load and run | | 5 load, 3 run against ours | 1 runs against ours |
-| What ours answers and the language's run answers, case by case | | 6,637 judged, 6,596 the same, 41 refused past 2^53, 0 differ | 612 judged, 612 the same |
+| What ours answers and the language's run answers, case by case | | 6,649 judged, 6,608 the same, 41 refused past 2^53, 0 differ | 612 judged, 612 the same |
 
 What each grader's compiler said was vague in the nodes (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds; 27 library names no package defines) is in `FLOOR.md`, and is owned by the node, not by a lens: every language gains from fixing it there. No Rust is written.
