@@ -30,7 +30,7 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 146
+JAVA_ERRORS = 119
 TS_ERRORS = 130
 TS_ANY = 1220
 GO_ERRORS = 5
