@@ -319,27 +319,33 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
-- **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
-  `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
-  are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
-  `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
-  text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
-  functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,376 kinds the
-  nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
-  names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
-  `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
-  link); the rest are a list read where a node is meant, a class that does not declare the interface it is passed as,
-  and a text called a node. A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a
-  generator written inside it has no `this`; `first` answers a value and `firstLazy` asks a recipe; `takeOne` is not
-  the engine's `take`. `nums/write-text.ck` writes interfaces, then classes, then functions and constants, which the
-  Python needs too (a class before its base, or a constant before its class, is a `NameError`), and a check reads each
-  Python module for a class declared before its base. The search projection runs its TypeScript on the same runtime.
-  A fresh grader graded the TypeScript C- (`grade/README.md`): no module imports a sibling (the `Items` package is
-  copied into `part.ts` and `bml-link.ts`), `Operand` is sometimes an item and sometimes a number, text, root or hole
-  (24 errors), and `held`, `need`, `step` and `bind` carry a kind in `form/operations.ck` that the lens and the runtime
-  read differently. Seven of the twelve do not load, since they name library functions no package defines
-  (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`, `view-patterns`, `write`); `compile` loads and is not run.
+- **The TypeScript of the twelve runs against a runtime written from the nodes, and each module imports its siblings.**
+  `nums/runtime-typescript.ck` writes `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck`
+  (21 run and 33 fault; the other 22 are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), eleven
+  library recipes of the numeric port that the packages call (`memberAccess`, `item`, `nameKey`, `append`, `cat`,
+  `member`, `bytesOf`, `esc`, `dec`, `argnode`, `expectToken`), run as the recipes run, and the part names of every lens
+  shape of `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours
+  does. Eighteen more recipes of the numeric port (`searchFunction`, `loadSearch`, `lower`, `unquote`, `emit`, `up`, ...)
+  are in the runtime as functions that fault with their name: they are not written in it, the packages that call them
+  load and do not run those paths. An int past 2^53 is a `bigint` in this runtime (the wide kind: `band`, `bor`, `bxor`,
+  `shl`, `shr` and `div` take either and answer a number where it is exact), so `shr(-1, 8)` answers
+  72057594037927935 and not a refusal. `nums/lang-typescript.ck` has a row, `write.module-import`, that a package
+  which links another imports it by (`import { at, each } from "./bmf-items.ts"`), the names being those the importing
+  text uses, spelled as the sibling spells them; the module file of a package is its path without `.ck` and with `-` for
+  `/` (`nums-bml-link.ts`), which `nums/write-text.ck` derives and the check and the driver follow. `part.ts` is 182
+  lines, where it was 992 with `Items` copied into it. `deno check` (strict) takes the 14 modules (the twelve, the
+  instruction emitter and the template substitution) against the runtime with 60 errors of their own, within
+  `TS_ERRORS`, none of them an import of a name nothing declares, and they write 1,022 kinds the nodes do not say as
+  `any`, within `TS_ANY`; both are lowered and never raised. The errors left are a list read where a node is meant
+  (`Operand` is sometimes an item and sometimes a number, text, root or hole), a class that does not declare the
+  interface it is passed as, a text called a node, and one name a package declares that the runtime imports too
+  (`bind`). A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a generator written
+  inside it has no `this`; `first` answers a value and `firstLazy` asks a recipe; `takeOne` is not the engine's `take`.
+  `nums/write-text.ck` writes interfaces, then classes, then functions and constants, which the Python needs too, and a
+  check reads each Python module for a class declared before its base. A name the importing package declares itself
+  is not imported, so `write.ts` keeps its `fill` and does not import the substitution's. All 14 modules load under
+  deno (`import()` of each); before, seven of the twelve did not. The search projection runs its TypeScript on the same
+  runtime. A fresh grader graded the TypeScript C- before this (`grade/README.md`).
 - **The encoder, the identifier alphabet and the name resolver, written in TypeScript and run by deno, answer what
   ours answer.** `ground/independent-encoder.ck` and `ground/independent-resolver.ck` write what our runtime answers:
   for the AArch64 encoder every instruction row with each field at its edges, one past them, every condition and the
@@ -348,14 +354,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`band`, `bor`, `bxor`, `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`,
   and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
   fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
-  TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
-  runtime's operations under deno and compares each answer byte for byte: 6,682 cases judged, 6,641 the same, 41
-  refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
-  bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
-  difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an
+  TypeScript driver (text, as the runtime rows are), which imports all 14 modules, runs `nums-arm.ts`,
+  `nums-bml-alphabet.ts`, `nums-resolve.ts`, `nums-substitution.ts` (`applyTemplate` over five templates and five
+  argument lists, nested templates left alone, a hole past the arguments, the wrong count) and the runtime's operations
+  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 6,856 cases judged,
+  6,856 the same, none refused, none differ (before, 41 were refused because a number cannot hold an int past 2^53).
+  The other nine modules are imported and not run against ours: `instructions`, `compile`, `part`, `classes`, `items`,
+  `bml-methods`, `bml-link`, `view-patterns` and `write` have no reference answers yet. Twelve wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
   `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
-  in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a limit of 10^15 for what
-  a number holds) and three wrong references (a word, a predicate, a tree) are each found, some by a crash of the
+  in characters, a `pack` that drops a byte, a part of another shape that answers nothing, an int past 2^53 made a
+  float that has lost its digits, an off-by-one in the template slots) and four wrong references (a word, a predicate, a tree, a template answer) are each found, some by a crash of the
   driver. What stays unproven: `first`, `some`, `need`, `hold`, the `equal` of class instances and maps and the
   `blueprint` of a recipe or an instance are not compared with ours, and `firstLazy` and `takeOne` only through the
   five callback traces of the search projection; the two sides share the nodes of the three packages, so a wrong row

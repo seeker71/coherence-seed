@@ -30,9 +30,9 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 69
-TS_ERRORS = 123
-TS_ANY = 1376
+JAVA_ERRORS = 70
+TS_ERRORS = 60
+TS_ANY = 1022
 GO_ERRORS = 5
 define verify_packages
 @set -eu; \
@@ -142,12 +142,15 @@ define verify_packages
   printf '\n' >> "$$work/encoder.reference"; cat "$$work/encoder.reference" "$$work/resolver.reference" > "$$work/independent.reference"; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
-    for p in $$packages; do cp "$$work/$$(basename $$p .ck).typescript" "$$ts/$$(basename $$p .ck).ts"; done; \
+    modules=; for p in $$packages; do m=$$(printf '%s' "$${p%.ck}" | tr / -); cp "$$work/$$(basename $$p .ck).typescript" "$$ts/$$m.ts"; modules="$$modules ./$$m.ts"; done; \
+    for p in part bml-link bml-methods; do grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$ts/nums-$$p.ts" && ! grep -q '^export function at(' "$$ts/nums-$$p.ts" || { echo "the TypeScript of $$p does not import Items, or copies it"; exit 1; }; done; \
+    printf 'export function at(): number { return 1; }\n' > "$$work/copy.ts"; \
+    if grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$work/copy.ts" && ! grep -q '^export function at(' "$$work/copy.ts"; then echo "a copy of a linked package was taken for an import of it"; exit 1; fi; \
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
     errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
     test "$${errors:-999999}" -le $(TS_ERRORS) || { echo "packages: $$errors deno check errors in the TypeScript of the twelve, over the budget of $(TS_ERRORS)"; exit 1; }; \
-    anys=$$(for p in $$packages; do cat "$$ts/$$(basename $$p .ck).ts"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
+    anys=$$(for m in $$modules; do cat "$$ts/$$m"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
     test "$$anys" -le $(TS_ANY) || { echo "packages: $$anys kinds written any in the TypeScript of the twelve, over the budget of $(TS_ANY)"; exit 1; }; \
     echo "packages: the TypeScript of the twelve type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, within the budget of $(TS_ERRORS), and writes $$anys kinds the nodes do not say as any, within the budget of $(TS_ANY)"; \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
@@ -156,9 +159,9 @@ define verify_packages
     (cd "$$work/ts-probe" && deno check clean.ts > /dev/null 2>&1) || { echo "the TypeScript runtime made from the nodes does not declare count"; exit 1; }; \
     if (cd "$$work/ts-probe" && deno check broken.ts > /dev/null 2>&1); then echo "deno check took a type error for TypeScript"; exit 1; fi; \
     printf typescript-independent | ./ck text ground/independent-targets.ck > "$$ts/driver.ts"; \
-    (cd "$$ts" && deno run --allow-read driver.ts ../independent.reference) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
+    (cd "$$ts" && deno run --allow-read driver.ts ../independent.reference $$modules) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.out" | sed 's/^independent/packages: the encoder, the alphabet and the resolver written in TypeScript and run by deno, against ours/'; \
-    ran() { (cd "$$ts" && deno run --allow-read driver.ts ../planted.reference 2>&1) | head -1; }; \
+    ran() { (cd "$$ts" && deno run --allow-read driver.ts ../planted.reference $$modules 2>&1) | head -1; }; \
     differs() { ran | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
     agrees() { ran | grep -Eq '^independent: .*, 0 differ$$'; }; \
     awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.reference"; \
@@ -167,11 +170,13 @@ define verify_packages
     differs || { echo "a planted wrong answer of the alphabet was not found by the independent run"; exit 1; }; \
     awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.reference"; \
     differs || { echo "a planted wrong tree of the resolver was not found by the independent run"; exit 1; }; \
+    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/independent.reference" > "$$work/planted.reference"; \
+    differs || { echo "a planted wrong answer of the template substitution was not found by the independent run"; exit 1; }; \
     cp "$$work/independent.reference" "$$work/planted.reference"; \
     agrees || { echo "an unchanged reference was not accepted by the independent run"; exit 1; }; \
-    mutate() { d="$$work/mutant-$$1"; mkdir "$$d"; cp "$$ts/arm.ts" "$$ts/bml-alphabet.ts" "$$ts/resolve.ts" "$$ts/driver.ts" "$$d/"; sed "$$2" "$$ts/form.ts" > "$$d/form.ts"; \
-      if cmp -s "$$ts/form.ts" "$$d/form.ts"; then echo "the mutation $$1 of the TypeScript runtime changed nothing"; exit 1; fi; \
-      if (cd "$$d" && deno run --allow-read driver.ts ../independent.reference > /dev/null 2>&1); then echo "a wrong TypeScript runtime ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    mutate() { d="$$work/mutant-$$1"; mkdir "$$d"; cp "$$ts"/*.ts "$$d/"; file=$${3:-form.ts}; sed "$$2" "$$ts/$$file" > "$$d/$$file"; \
+      if cmp -s "$$ts/$$file" "$$d/$$file"; then echo "the mutation $$1 of the TypeScript ($$file) changed nothing"; exit 1; fi; \
+      if (cd "$$d" && deno run --allow-read driver.ts ../independent.reference $$modules > /dev/null 2>&1); then echo "a wrong TypeScript ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
     mutate range 's/at < to/at <= to/'; \
     mutate division 's/Math\.trunc(a \/ b)/Math.floor(a \/ b)/'; \
     mutate parts 's/\[Symbol\.iterator\](): Iterator<any> {/[Symbol.iterator](): Iterator<any> { return [][Symbol.iterator]();/'; \
@@ -181,7 +186,8 @@ define verify_packages
     mutate bytes 's/return new TextEncoder().encode(value).length;/return value.length;/'; \
     mutate pack 's/return Node.leaf(entry, bytes);/return Node.leaf(entry, bytes.slice(1));/'; \
     mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
-    mutate limit 's/signed > 2n \*\* 53n || signed < -(2n \*\* 53n)/signed > 10n ** 15n || signed < -(10n ** 15n)/'; \
+    mutate limit 's/return signed as unknown as number;/return Number(signed);/'; \
+    mutate slots 's/index < count(arguments_)/index <= count(arguments_)/' nums-substitution.ts; \
     mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   if command -v go > /dev/null 2>&1; then \
