@@ -396,3 +396,56 @@ Divergences found that are not the form's: a non-last element of a `seq` that an
 declines in both emitters; an unused `let` of arithmetic that overflows is not evaluated by the walker and declines in
 both; floor code stores to the head where the walker refuses (`(store 41 108 4 1)`); a store in a test is a fault `kind` in
 the old emitter and a decline in the form.
+
+
+## Round 22: node reads, node tests, inlined calls and more registers in the form
+
+How it is known: `ground/rooms.ck` (`taken` read from the notes the form leaves, 69 shapes; `reads` swept over 140 nodes and
+eight indices, each run again with the slow path forced), planted faults run one by one with `.kit/jit/v/mut.py` (about twenty
+each caught but `blueprint` without the zero check, which no node of the first 140 makes observable), a fresh
+reviewer's attacks (it found reads running after a failed step: now guarded by x26 like the stores and spans), probes of
+the walk rows (`walk.seq`, `walk.args`, `walk.push` lower whole; `walk.ret` and `walk.restore` decline in part), the seed
+built and `make check`, the bench of 20,000 and 40,000 rounds under 64 MiB of stack, `time` of `./ck text form/seed.ck`.
+
+Built (`form/compile.aarch64.ck`): `form.k-rd` (`form.rdwords` the fast path with the old emitter's checks, `form.tail` the slow
+path placed after the stub, reached by branches to labels 1,000,000 + id and returning by one to 2,000,000 + id; `form.fixed`
+now encodes a backward jump); `form.lowk` is `form.low` with the kind wanted (`emit.kind` of the node must equal it), so
+node values are lets, arms, test operands (`eq` by `cmp` and `ccmp` of zero) and results; `form.lowcall` inlines a leaf row
+(`form.inlines?`: not self, depth 3, not many, reads no more than it is given); registers x2 to x5, x8, x9 after x19 to
+x25, with the plan keeping which of them are live across each op (`form.p2`), and a slow path saves and restores those.
+
+What bounds it: a row that has more than thirteen live values still declines, after the passes have run (the seed builds in
+about 1.4 times what main takes; the rows that now go further and fail are the cost), and `walk.ret` inlines `walk.seq`,
+`walk.args` and `walk.restore` into more than 160 ops, so its call must be a real call (the old emitter's `emit.call` words
+with the form's allocator saving live values) and not a let. A row of more than 160 ops falls to the old emitter, which
+faults on thirty nested sums where the walker answers (not new: the same on 5fc3f5c).
+
+Not understood: the `at` fast path checks `0 < h < nodes-n` as the old emitter's floor path does; `known` also asks `h >= lb` and
+consults other lanes' ranges, so under a substrate a handle of a lower lane that this run has not seen may read as a node.
+
+## Round 23: the passes are linear, the accessors cost a read, and the limit is gone
+
+How it is known: seed built by `./ck text form/seed.ck` (instructions by `/usr/bin/time -l`: 77.6 G before, 30.7 G now; form
+off 31.4 G), `ground/compiles-its-own.ck` (2.10 T, 79 s before; 1.11 T, 44 s now), `ground/rooms.ck` (six new shapes: seventy
+lets, an `else if` ladder of forty-five, twelve inlined calls, two shadowings, fifty stores; the old emitter's code is compared
+too), a fresh reviewer's attacks (about 1,000 generated shapes over the walker, the form's code and the old emitter's, ladders
+of 40 to 500 arms, chains of 4 to 400 lets), `make check`, `make check-header`, `./kg check`.
+
+What the time was: not the passes' shape first. A read of a part through `op.spread` (`form.kind`, `emit.left`, 44 accessors) builds
+and steps a call node, about 47,000 instructions; `child` of the part is about 900. Every accessor is now `child` of one of
+`form.part0` to `form.part7` (the reads by a bare number are 451, and the budget is lowered to that). Then the passes: `form.alloc`
+asked for a value's last use by scanning all ops (a table in cells, the plan generated), `canon` and `spans` scanned the ops for
+an equal constant or an access of the same key (cells keyed by the ops), lowering joined lists at every node (ropes with a count),
+the environment was a list copied at each let (a cell per scope and place, restored after the body), regions were re-tagged
+by each `if` (the tag is passed down), `emit.kind` was asked at every node of a let chain (the kind is synthesized from the lowered
+parts), the labels were found by `form.find` in a list. The cap of 160 ops is gone: nothing is quadratic in the row.
+
+Found and fixed on the way: under a substrate the node read of a handle in the form checked only `0 < h < nodes`, so a member of a
+later lane read a settled node of lane 0 it had not seen; the old emitter wrote the marker `-1` as a word where it meant "decline",
+so a row of thirty-two nested lets became code that crashed (the answer of `emit.made` is now no when any row holds a negative
+part); an `else if` ladder held one join value per level and fell at the thirteenth live value (every arm sets the outermost).
+
+Not done, in the order of what it unlocks: a call that is not inlined (`walk.ret`'s real call with the allocator saving live values),
+a test of arithmetic with two variables that can overflow, the self tail call, spills past thirteen live values, `walk.ret` and
+`walk.restore` whole, compiled `eval`. A let place of 256 or more is read as one byte by `emit.k`: the form declines at 255 and
+the old emitter now declines too, but nothing checks the wrap itself.
