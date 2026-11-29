@@ -18,10 +18,10 @@ The Go grade is of what was tried: three of the twelve in full, seven more to th
 
 | | Java | TypeScript | Go |
 |---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 69 | 123 | 5 of the encoder, 0 of the alphabet and its model, 303 lines for seven more, two not rendered |
-| A kind the nodes do not say, written `Object` or `any` | | 1,268 | 1,010 of ten |
+| Errors of the twelve against the runtime made from the nodes | 70 | 60 | 5 of the encoder, 0 of the alphabet and its model, 303 lines for seven more, two not rendered |
+| A kind the nodes do not say, written `Object` or `any` | | 1,022 | 1,010 of ten |
 | Packages that compile clean | 1 | 4 | 2 of 10 |
-| Packages that load and run | | 5 load, 3 run against ours | 1 runs against ours |
-| What ours answers and the language's run answers, case by case | | 6,682 judged, 6,641 the same, 41 refused past 2^53, 0 differ | 612 judged, 612 the same |
+| Packages that load and run | | 14 of 14 load (the twelve, the instruction emitter, the template substitution), 4 run against ours | 1 runs against ours |
+| What ours answers and the language's run answers, case by case | | 6,865 judged, 6,865 the same, none refused, 0 differ (ints past 2^53 as bigints) | 612 judged, 612 the same |
 
-What each grader's compiler said was vague in the nodes (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds; 27 library names no package defines) is in `FLOOR.md`, and is owned by the node, not by a lens: every language gains from fixing it there. No Rust is written.
+What each grader's compiler said was vague in the nodes (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds; 18 library names no package defines and the runtime only faults on) is in `FLOOR.md`, and is owned by the node, not by a lens: every language gains from fixing it there. No Rust is written.
