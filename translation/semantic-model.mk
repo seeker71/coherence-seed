@@ -23,12 +23,36 @@ endef
 export MEANING_MODEL_INSTRUCTION MEANING_RESPONSE_SCHEMA MEANING_VALID_RESPONSE
 
 
-define MEANING_WORKSPACE
+define LOCAL_MODEL_WORK
 set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d /tmp/seed-meaning.XXXXXXXX); pid=; \
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { openssl dgst -sha256 -binary "$$1"; }; \
-  canonical() { ./ck text lens/to-print.ck form/interchange.ck; }; \
+  canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
+endef
+
+define LOCAL_MODEL_START
+test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}"; server=$$(command -v llama-server); sock="$$work/worker.sock"; \
+	  hash "$$MEANING_GGUF" >"$$work/weights"; hash "$$server" >"$$work/runtime"; \
+	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
+	    -m "$$MEANING_GGUF" -np 1 -c 8192 >"$$work/server.log" 2>&1 & pid=$$!; \
+	  attempts=0; until curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; do \
+	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 900; then cat "$$work/server.log" >&2; exit 1; fi; \
+	    attempts=$$((attempts+1)); sleep 0.1; done
+endef
+
+define LOCAL_MODEL_CALL
+curl -qfsS --max-time 180 --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
+	    -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"
+endef
+
+define LOCAL_MODEL_CHECK
+hash "$$MEANING_GGUF" >"$$work/weights-after"; hash "$$server" >"$$work/runtime-after"; \
+	  cmp "$$work/weights" "$$work/weights-after"; cmp "$$work/runtime" "$$work/runtime-after"
+endef
+
+define MEANING_WORKSPACE
+$(LOCAL_MODEL_WORK); \
   codec() { printf %s "$$1" >"$$work/mode"; \
 	    ./ck text translation/meaning-model-codec.ck 3<"$$work/mode" <"$$work/utterance" >"$$work/result" \
 	      || { code=$$?; cat "$$work/result" >&2; return "$$code"; }; cat "$$work/result"; }; \
@@ -54,21 +78,11 @@ endef
 
 meaning-read-local: ck
 	@$(MEANING_WORKSPACE); \
-	  test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}"; server=$$(command -v llama-server); sock="$$work/worker.sock"; \
 	  jq -n "$$MEANING_RESPONSE_SCHEMA" >"$$work/schema"; \
 	  jq -n --arg instruction "$$MEANING_MODEL_INSTRUCTION" --rawfile source "$$work/source" --slurpfile schema "$$work/schema" \
 	    '{model:"local-meaning",messages:[{role:"system",content:$$instruction},{role:"user",content:"Ada opened the window."},{role:"assistant",content:({readings:[{excerpt:"Ada opened the window.",relation:"opening",roles:[{role:"actor",wording:"Ada"},{role:"object",wording:"the window"}]}]}|tojson)},{role:"user",content:$$source}],temperature:0,seed:17,max_tokens:1024,stream:false,response_format:{type:"json_schema",json_schema:{name:"readings",strict:true,schema:$$schema[0]}}}' >"$$work/request"; \
 	  jq -j '.messages[-1].content' "$$work/request" >"$$work/check-source"; cmp "$$work/source" "$$work/check-source"; \
-	  hash "$$MEANING_GGUF" >"$$work/weights"; hash "$$server" >"$$work/runtime"; \
-	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
-	    -m "$$MEANING_GGUF" -np 1 -c 8192 >"$$work/server.log" 2>&1 & pid=$$!; \
-	  attempts=0; until curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; do \
-	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 900; then cat "$$work/server.log" >&2; exit 1; fi; \
-	    attempts=$$((attempts+1)); sleep 0.1; done; \
-	  curl -qfsS --max-time 180 --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
-	    -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \
-	  hash "$$MEANING_GGUF" >"$$work/weights-after"; hash "$$server" >"$$work/runtime-after"; \
-	  cmp "$$work/weights" "$$work/weights-after"; cmp "$$work/runtime" "$$work/runtime-after"; \
+	  $(LOCAL_MODEL_START); $(LOCAL_MODEL_CALL); $(LOCAL_MODEL_CHECK); \
 	  hash "$$work/reply" >"$$work/reply-hash"; \
 	  if test -n "$${MEANING_EVIDENCE_DIR:-}"; then \
 	    mkdir -m 700 "$$MEANING_EVIDENCE_DIR"; \
