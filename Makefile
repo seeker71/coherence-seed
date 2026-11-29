@@ -200,11 +200,25 @@ check-header: ck
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
-	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/emitter.txt"; \
-	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/emitter.txt" >"$$work/planted.txt"; \
-	  if cmp -s "$$work/emitter.txt" "$$work/planted.txt"; then echo "header: the planted emitter is not a change"; exit 1; fi; \
-	  cd "$$work" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && \
-	  if cmp -s seed.planted ice/seed.ck; then echo "header: a seed built under a changed emitter is the seed it was"; exit 1; fi
+	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
+	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
+	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
+	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
+	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
+	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
+	  cd "$$work"; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.planted >planted.ck && mv planted.ck form/compile.aarch64.ck && ./ck text form/seed.ck >seed.emitter; \
+	  cmp -s seed.emitter ice/seed.ck || { echo "header: the seed moved with a change of the emitter, which it holds no part of"; exit 1; }; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.planted >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.baseline; \
+	  if cmp -s seed.baseline ice/seed.ck; then echo "header: a seed built under a changed baseline is the seed it was"; exit 1; fi; \
+	  mkdir images; export CK_IMAGES="$$PWD/images"; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
+	  was=$$(./ck text leaf.ck | shasum -a 256); [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ]; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.planted >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
+	  [ "$$(./ck text leaf.ck | shasum -a 256)" != "$$was" ] || { echo "header: the walker's leaf is the one an image of the compiler before its change holds"; exit 1; }; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
+	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
 	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && ./ck text form/seed.ck | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && rm -f .ck-places.run .ck-printer.run .ck-port.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
 
