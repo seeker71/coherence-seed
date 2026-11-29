@@ -1,8 +1,8 @@
 # Grades of the component packages in each language
 
-A fresh grader that did not write the lens renders the twelve packages (`nums/write.ck`, `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`, `bml-alphabet`, `lens/identifier-model`), type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the counts that follow.
+A fresh grader that did not write the lens renders the twelve packages (`nums/write.ck`, `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`, `bml-alphabet`, `lens/identifier-model`), type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the budgets of the counts that follow (Java 172, TypeScript 130 errors and 1,224 `any`, the Go encoder 5), the Go of the alphabet at no error, and the run against ours.
 
-| Part | Java (java-7) | TypeScript (typescript-1) | Go (go-1) | Rust |
+| Part | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
 | Structure | C | D+ | D+ | not written |
 | Naming | B- | B- | C- | |
@@ -18,7 +18,7 @@ The Go grade is of what was tried: three of the twelve in full, seven more to th
 
 | | Java | TypeScript | Go |
 |---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 172 | 130 (154 when graded; 24 since fixed in the runtime) | 5 of the encoder, 0 of the alphabet and its model, 303 lines for seven more, two not rendered |
+| Errors of the twelve against the runtime made from the nodes | 172 | 130 | 5 of the encoder, 0 of the alphabet and its model, 303 lines for seven more, two not rendered |
 | A kind the nodes do not say, written `Object` or `any` | | 1,224 | 1,010 of ten |
 | Packages that compile clean | 1 | 4 | 2 of 10 |
 | Packages that load and run | | 5 load, 3 run against ours | 1 runs against ours |

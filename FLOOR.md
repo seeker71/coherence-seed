@@ -293,75 +293,69 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
-- **Three of the twelve run in TypeScript, and the identifier alphabet in Go, and answer what ours answer; the rest are type-checked.**
-  `nums/runtime-typescript.ck` writes `form.ts`. What comes from the nodes: a function for every
-  engine operation of `form/operations.ck` (a fault where this runtime does not run it, 33 of them), and the part
-  names of every lens shape of `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another
-  shape faults as ours does. What is text in its rows, as the Java runtime's helpers are and as the search check's
-  TypeScript runtime is (`ground/search-targets.ck`): the bodies of the 28 functions it runs (`holds`, `equal`, `count`,
-  `shl`, ...). `deno check` (strict) takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and
-  the twelve write 1,224 kinds the nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the
-  errors 45 are imports of names no package of the twelve declares (29 names: 27 library bindings of the numeric port,
-  `applyTemplate`, `searchFunction`, `append`, ..., the names the Java lacks too, and two that a package declares and
-  another does not link); the rest are a list read where a node is meant, a class that does not
-  declare the interface it is passed as, and a text called a node. `ground/independent-encoder.ck` and
-  `ground/independent-resolver.ck` write what our runtime answers: for the AArch64 encoder every instruction row with
-  each field at its edges, one past them, every condition and the wrong count of operands; for the identifier
-  alphabet -2 to 299 and four larger scalars; for the name resolver ten packages (193 declarations) named from
-  `nums/names.ck`, resolved back and their names rows; and for fifteen operations and parts (`band`, `bor`, `bxor`,
-  `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`, and the part `owner` read from
-  nodes of the shape that has it and of one that has not) their answer, nothing or fault over edge values, a text of two
-  bytes for one letter among them. `ground/independent-targets.ck` writes the TypeScript that reads those answers, runs `arm.ts`, `bml-alphabet.ts`,
-  `resolve.ts` and the runtime's operations under deno and compares each answer byte for byte: 6,627 cases judged,
-  6,586 the same, 41 refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant,
-  the constant's 64 bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal
-  anywhere else is a difference), none differ. Eleven wrong runtimes (an inclusive `range`,
-  a floored `div`, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes
-  `no`, a list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that
-  answers nothing, a limit of 10^15 for what a number holds) and three planted wrong references (a word, a predicate,
-  a tree) are each found, some by a crash of the driver and not by a differing answer. Running the
-  twelve found what the type check could not: `holds` took `no` for an answer (a condition does not), a generator
-  written inside a method read `this` and had none (a method now names its receiver `self`), `fault` was written and not
-  imported, `first` called a recipe that was meant as a value (`firstLazy` is the lazy one, `takeOne` is not the
-  engine's `take`), and `bml-alphabet` crashed on import because a constant built a class that came below it
-  (`nums/write-text.ck` now writes interfaces, then classes, then functions and constants; the Python of it had the same
-  `NameError` twice, a constant before its class and a class before its interface, and a check now reads each Python
-  module for a class declared before its base).
-  A fresh grader that did not write the lens graded the TypeScript C- (`grade/README.md`): its costliest defects are
-  that no module imports a sibling (the `Items` package is copied into `part.ts` and `bml-link.ts`, 45 of the errors
-  are library names, and 7 of the 12 do not load), that `Operand` is sometimes an item and sometimes a number, text, root
-  or hole (24 errors, counted three times through the copies), and that `held`, `need`, `step` and `bind` carry a kind
-  in `form/operations.ck` that the lens and the runtime read differently.
-  What stays unproven: the comparison reaches only `arm`, `bml-alphabet` and `resolve` and the operations listed, so
-  `first`, `some`, `need`, `hold`, the `equal` of class instances and maps and the `blueprint` of a recipe or an
-  instance are not compared with ours, and `firstLazy` and `takeOne` only through the five callback traces of the
-  search projection, which run on this runtime too; the two
-  sides share the nodes of those three packages, so a wrong row of the encoder would be on both (no assembler is
-  asked); `add`, `sub` and `mul` are the language's operators and are not exact past 2^53; seven of the twelve do not
-  load, since they name library functions no package defines (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`,
-  `view-patterns`, `write`), so they are checked and not run; `compile` loads and is not yet run.
-  A Go lens is written (`nums/lang-go.ck`, rows only) and uses four rows a lens may add where the shared ones cannot
-  serve (`write.class-close`, `write.function-close`, `write.many-close`, `write.receiver-type`: the end of a class,
-  of a function, of one that answers more than once, and the type of a method's receiver; the other languages do not
-  set them and print as before, which the TypeScript, Java and C# renders keep). The Go of `bml-alphabet` and of
-  `lens/identifier-model` builds with no error against `nums/runtime-go.ck`, which is one node of text and a sketch
-  (the alphabet's predicates call `InRange` and `Intern` runs; most of the rest answers nothing), and the Go of the
-  encoder stops at 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the
-  variable of a comprehension, a conditional that is a generator in one arm and a list in the other, the answer of
-  `note`, the element of a list), none the language's own. The identifier alphabet, run in Go on the 612 letters
-  and word characters of the reference (from -2^32 to 2^32), answers byte for byte what ours answers, and a planted
-  wrong reference line is found. The Go runtime and the driver are text, as the TypeScript
-  driver is. A fresh grader graded the Go D+ (`grade/README.md`): of ten rendered, eight do not build, with
-  308 lines of `go build` output, 88 of them a part read by name on a `Node` that the Go runtime has no table of part names for (the TypeScript
-  runtime writes one from `lens/words.ck`), 57 a part of no kind, 56 library names, 43 runtime names the sketch lacks and 24
-  `Operand` where `Item` is wanted. What stays open for Go: every name is exported (the rows have one case), a function that
-  answers more than once builds its whole slice (range-over-func would be lazy and wants a closing row of its own),
-  the package clause is the class name (a hole for the last segment of the package name would give `arm`), a package
-  function that shares a runtime name is an error under `import .` (`Span` in `items`), no Go package other than the
-  alphabet is run, and two of the twelve (`write`, `compile`) were not rendered in Go. A Rust writer is not written:
-  the rows above serve its `impl` and its iterator, and what it still needs is the type of a comprehension's element
-  where `write.list-of` is printed (Go's five errors say the same), and a part read twice is a clone or a borrow, which
-  no row says; each is a row or a hole the writer does not offer yet, and none is a word of a lens.
+- **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
+  `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
+  are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
+  `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
+  text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
+  functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
+  takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and the twelve write 1,224 kinds the
+  nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
+  names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
+  `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
+  link); the rest are a list read where a node is meant, a class that does not declare the interface it is passed as,
+  and a text called a node. A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a
+  generator written inside it has no `this`; `first` answers a value and `firstLazy` asks a recipe; `takeOne` is not
+  the engine's `take`. `nums/write-text.ck` writes interfaces, then classes, then functions and constants, which the
+  Python needs too (a class before its base, or a constant before its class, is a `NameError`), and a check reads each
+  Python module for a class declared before its base. The search projection runs its TypeScript on the same runtime.
+  A fresh grader graded the TypeScript C- (`grade/README.md`): no module imports a sibling (the `Items` package is
+  copied into `part.ts` and `bml-link.ts`), `Operand` is sometimes an item and sometimes a number, text, root or hole
+  (24 errors), and `held`, `need`, `step` and `bind` carry a kind in `form/operations.ck` that the lens and the runtime
+  read differently. Seven of the twelve do not load, since they name library functions no package defines
+  (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`, `view-patterns`, `write`); `compile` loads and is not run.
+- **The encoder, the identifier alphabet and the name resolver, written in TypeScript and run by deno, answer what
+  ours answer.** `ground/independent-encoder.ck` and `ground/independent-resolver.ck` write what our runtime answers:
+  for the AArch64 encoder every instruction row with each field at its edges, one past them, every condition and the
+  wrong count of operands; for the alphabet -2 to 299 and four larger scalars; for the resolver ten packages (193
+  declarations) named from `nums/names.ck`, resolved back, and their names rows; and for fifteen operations and parts
+  (`band`, `bor`, `bxor`, `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`,
+  and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
+  fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
+  TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
+  runtime's operations under deno and compares each answer byte for byte: 6,627 cases judged, 6,586 the same, 41
+  refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
+  bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
+  difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an
+  `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
+  in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a limit of 10^15 for what
+  a number holds) and three wrong references (a word, a predicate, a tree) are each found, some by a crash of the
+  driver. What stays unproven: `first`, `some`, `need`, `hold`, the `equal` of class instances and maps and the
+  `blueprint` of a recipe or an instance are not compared with ours, and `firstLazy` and `takeOne` only through the
+  five callback traces of the search projection; the two sides share the nodes of the three packages, so a wrong row
+  of the encoder would be on both (no assembler is asked); `add`, `sub` and `mul` are the language's operators and
+  not exact past 2^53.
+- **A Go lens is written, and the identifier alphabet in Go answers what ours answers.** `nums/lang-go.ck` is rows only,
+  with four rows a lens may add where the shared ones cannot serve: `write.class-close`, `write.function-close`,
+  `write.many-close` and `write.receiver-type` (the end of a class, of a function, of one that answers more than
+  once, and a method's receiver type; the other languages do not set them and print as before). The Go of
+  `bml-alphabet` and of `lens/identifier-model` builds with no error against `nums/runtime-go.ck`, one node of text
+  and a sketch (the alphabet's predicates call `InRange`; most of the rest answers nothing), and the Go of the
+  encoder stops at 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the variable of
+  a comprehension, a conditional that is a generator in one arm and a list in the other, the answer of `note`, the
+  element of a list). The alphabet, run in Go by a driver of text on the 612 letters and word characters of the
+  reference (from -2^32 to 2^32), answers byte for byte what ours answers, and a wrong reference line is found. A
+  fresh grader graded the Go D+ (`grade/README.md`): of ten rendered, eight do not build (308 lines of `go build`
+  output), 88 of them a part read by name on a `Node` that the Go runtime has no table of part names for (the TypeScript
+  runtime writes one), 57 a part of no kind, 56 library names, 43 runtime names the sketch lacks, 24 `Operand` where
+  `Item` is wanted. Open for Go: every name is exported (the rows have one case); a function that answers more than
+  once builds its whole slice (range-over-func would be lazy and wants a closing row of its own); the package clause is
+  the class name (a hole for the last segment of the package name would give `arm`); a package function that shares a
+  runtime name is an error under `import .` (`Span` in `items`); `write` and `compile` were not rendered. A Rust writer
+  is not written: the rows above serve its `impl` and its iterator, and what it still needs is the type of a
+  comprehension's element where `write.list-of` is printed (Go's five errors say the same), and a part read twice
+  is a clone or a borrow, which no row says; each is a row or a hole the writer does not offer yet, and none is a word
+  of a lens.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed

@@ -24,6 +24,10 @@
 # byte; a planted wrong answer is found. A row a lens may add: write.class-close, write.function-close, write.many-close and write.receiver-type
 # give the end of a class, of a function, of one that answers more than once, and the type of a method's receiver, where the shared write.close and
 # write.receiver cannot.
+# Eleven wrong runtimes (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape,
+# a limit of what a number holds) are written from the real one by a sed each, and the independent run must refuse every one; so must a wrong
+# word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
+# resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
 JAVA_ERRORS = 172
@@ -131,6 +135,13 @@ define verify_packages
     if python3 -I "$$work/order.py" "$$work/planted-order.py" > /dev/null; then echo "a class declared before its base was accepted"; exit 1; fi; \
     echo "packages: the Python of the twelve parses, and each class comes after the classes it takes as bases"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
+  ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
+  ./ck text ground/independent-resolver.ck > "$$work/resolver.reference"; \
+  test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
+  test "$$(grep -c '^\["resolved"' "$$work/resolver.reference")" -gt 100 || { echo "the resolver's reference answers are too few"; exit 1; }; \
+  grep '^\["package"' "$$work/resolver.reference" | sed 's/^\["package"/["X"/' > "$$work/given"; grep '^\["resolved"' "$$work/resolver.reference" | sed 's/^\["resolved"/["X"/' > "$$work/back"; \
+  cmp -s "$$work/given" "$$work/back" || { echo "resolving what the names rows named did not give back the package"; exit 1; }; \
+  printf '\n' >> "$$work/encoder.reference"; cat "$$work/encoder.reference" "$$work/resolver.reference" > "$$work/independent.reference"; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
     for p in $$packages; do cp "$$work/$$(basename $$p .ck).typescript" "$$ts/$$(basename $$p .ck).ts"; done; \
@@ -146,13 +157,6 @@ define verify_packages
     printf 'export const n: number = "text";\n' > "$$work/ts-probe/broken.ts"; \
     (cd "$$work/ts-probe" && deno check clean.ts > /dev/null 2>&1) || { echo "the TypeScript runtime made from the nodes does not declare count"; exit 1; }; \
     if (cd "$$work/ts-probe" && deno check broken.ts > /dev/null 2>&1); then echo "deno check took a type error for TypeScript"; exit 1; fi; \
-    ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
-    ./ck text ground/independent-resolver.ck > "$$work/resolver.reference"; \
-    test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
-    test "$$(grep -c '^\["resolved"' "$$work/resolver.reference")" -gt 100 || { echo "the resolver's reference answers are too few"; exit 1; }; \
-    grep '^\["package"' "$$work/resolver.reference" | sed 's/^\["package"/["X"/' > "$$work/given"; grep '^\["resolved"' "$$work/resolver.reference" | sed 's/^\["resolved"/["X"/' > "$$work/back"; \
-    cmp -s "$$work/given" "$$work/back" || { echo "resolving what the names rows named did not give back the package"; exit 1; }; \
-    printf '\n' >> "$$work/encoder.reference"; cat "$$work/encoder.reference" "$$work/resolver.reference" > "$$work/independent.reference"; \
     printf typescript-independent | ./ck text ground/independent-targets.ck > "$$ts/driver.ts"; \
     (cd "$$ts" && deno run --allow-read driver.ts ../independent.reference) > "$$work/independent.out" || { cat "$$work/independent.out"; echo "the packages as written in TypeScript answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.out" | sed 's/^independent/packages: the encoder, the alphabet and the resolver written in TypeScript and run by deno, against ours/'; \
@@ -179,6 +183,7 @@ define verify_packages
     mutate bytes 's/return new TextEncoder().encode(value).length;/return value.length;/'; \
     mutate pack 's/return Node.leaf(entry, bytes);/return Node.leaf(entry, bytes.slice(1));/'; \
     mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
+    mutate limit 's/signed > 2n \*\* 53n || signed < -(2n \*\* 53n)/signed > 10n ** 15n || signed < -(10n ** 15n)/'; \
     mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   if command -v go > /dev/null 2>&1; then \
@@ -187,7 +192,7 @@ define verify_packages
     for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm; do p=$${pair%%:*}; d=$${pair##*:}; \
       printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1) | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true; }; \
+    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
     test "$$(go_errors alphabet)" = 0 && test "$$(go_errors identifier)" = 0 || { echo "the Go of the identifier alphabet or of its model does not build"; exit 1; }; \
@@ -200,7 +205,8 @@ define verify_packages
     "$$work/drive" < "$$work/letters.reference" > "$$work/letters.go"; \
     cmp -s "$$work/letters.reference" "$$work/letters.go" || { echo "the identifier alphabet as written in Go answers differently from ours"; exit 1; }; \
     awk 'NR == 1 { if ($$0 ~ /true\]$$/) sub(/true\]$$/, "false]"); else sub(/false\]$$/, "true]") } { print }' "$$work/letters.reference" > "$$work/letters.planted"; \
-    if "$$work/drive" < "$$work/letters.planted" | cmp -s "$$work/letters.planted" -; then echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; fi; \
+    "$$work/drive" < "$$work/letters.planted" > "$$work/letters.planted.go" || { echo "the Go driver crashed on a planted reference"; exit 1; }; \
+    if cmp -s "$$work/letters.planted" "$$work/letters.planted.go"; then echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; fi; \
     echo "packages: the identifier alphabet written in Go and run, against ours: $$(wc -l < "$$work/letters.reference" | tr -d ' ') letters and word characters, byte for byte"; \
   else echo "packages: the Go was not built and not run: no go found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
