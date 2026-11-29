@@ -1,12 +1,96 @@
-# Local translation and owned corrections
+# Natural-language translation through NUMS
 
-The grammar in `lens/translate.ck` reads bounded English and Indonesian modal clauses
-and arithmetic expressions into shared nodes. An explicit local model request can propose translations of
-free text. Both paths keep the original. Only an explicit owner decision records
-which reading they accept. Sharing, rendering audio and teaching a model each require
-their own permission.
+A conversation, paragraph or passage can enter in its original language. The encoder runs
+locally and produces a numeric context before a target language is chosen. Independent
+renderers can reuse that context. The resulting words are proposals that a reader can
+correct. The model and its tokenizer determine which languages and distinctions it can carry.
 
-## Run locally
+## Translate locally
+
+With an installed MLX Llama checkpoint, the document commands read UTF-8 on standard input.
+The encoder creates a new private directory outside the checkout for the ordered contexts.
+The renderer takes that directory and a target language tag. Keep the directory in the same
+custody as the conversation. A reader with the model and states can recover wording from them.
+
+```sh
+export RELAY_MODEL=/absolute/path/to/local/MLX/checkpoint
+export RELAY_DOCUMENT=/absolute/private/path/to/new-conversation
+make -s relay-document-encode < conversation.txt
+make -s relay-document-render RELAY_TARGET=id > conversation.id.txt
+make -s relay-document-render RELAY_TARGET=fr > conversation.fr.txt
+```
+
+Each document section has a checked span in the original UTF-8 input. The planner keeps
+layout separately and prefers word boundaries within a long turn. It can split a passage
+without whitespace at a complete code point. The default section size is 512 bytes.
+Larger sections can preserve more context across words, within the model’s budget.
+A document render publishes its assembled text after every section has completed.
+
+The single-context commands keep a passage together when surrounding turns help resolve a
+reference. The manifest carries the decoder profile, numeric state identity and line layout.
+The source wording and requested target stay outside the stored manifest.
+
+```sh
+export RELAY_CACHE=/absolute/private/path/to/new-state.safetensors
+make -s relay-encode < conversation.txt > conversation.manifest
+make -s relay-render RELAY_TARGET=fr < conversation.manifest > conversation.fr.txt
+```
+
+This provider uses the installed `mlx_lm.cache_prompt` and `mlx_lm.generate` commands,
+a supported single-file Llama MLX checkpoint and its tokenizer, jq and OpenSSL. Each
+decoder receives verified key/value tensors, the requested target and a line template.
+The model, tokenizer, configuration, provider, state layout and state bytes are checked
+before reuse. Incomplete output leaves a failed render. A completed render can still
+change a speaker, add a detail or omit a condition.
+
+## What is inside a context
+
+A `relay.context` has a decoder descriptor and a numeric bytes leaf. Its detached
+manifest identifies both that leaf and the full NUMS node. A trusted descriptor and
+the exact payload reconstruct the node in another process. A different payload of the
+same size or a different decoder descriptor fails the comparison. A dense encoder can
+use `relay.f32`, an unpadded little-endian Float32 matrix with one row per source token,
+its width and the identities of the encoder and vocabulary. An MLX decoder uses its
+own typed cache descriptor. Each representation requires a compatible decoder.
+
+`relay.document` holds an ordered list of manifests and the whitespace before, between
+and after them. A rendering names the document, occurrence index, context and target.
+Assembly checks all four, including when identical contexts occur twice. The same
+trusted document can produce several target languages without reopening the source.
+
+## What the paragraph tests established
+
+A local M2M100-418M encoder processed a three-turn message and a one-word change
+from withholding to sending. The target was chosen after encoding. Separate offline
+processes rendered Indonesian and French from each NUMS-restored matrix. Both targets
+preserved the before-noon condition and changed the negation when the source changed.
+All four whole-passage outputs omitted the speaker’s final clarification, “I do not
+mean everyone on the list.” Keeping the turns as three frames recovered that sentence
+in both languages. Indonesian still used an exclusive “we” for a group that explicitly
+included the listener.
+
+The local Llama 3.2 3B MLX path also rendered an Indonesian dialogue into French and
+Spanish from one retained state. It preserved the speakers and blank line. Spanish added
+“in the afternoon” to an unspecified four o’clock. On the document path, one English
+greeting produced an incomplete response and the command published zero translation
+bytes. A complete rendering is evidence of what the model proposed.
+
+Across the two whole-passage states and three individual turns, NUMS restored
+1,081,344 bytes exactly. Ten source-free decodes reproduced their corresponding
+reference tokens through end-of-sequence. Four matched direct translation of the
+whole inputs and six matched the separate turn references. The public study used revision `55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636`,
+greedy CPU Float32 decode, one beam and a 192-token output cap. The checkpoint and
+tokenizer support a shared numeric space across the languages the model learned.
+Paraphrases can have different numeric states, and other models can use different
+coordinates. [M2M100 model card](https://huggingface.co/facebook/m2m100_418M)
+
+## Wording, review and consent
+
+The existing translation study preserves an utterance, the bounded grammar’s readings,
+a local model’s free-text proposals and the owner’s decisions. The direct model study
+has its own request and reply format. Use it to examine an interpretation and the
+history of a correction.
+
 
 Create an utterance from raw UTF-8. Descriptors 3 and 4 carry source and target
 language tags, 5 the owner, 6 a caller-selected occurrence and optionally 7 a source
@@ -58,22 +142,13 @@ Another edition, another target, a substituted report or a different model preve
 replay from succeeding. Replay uses the installed grammar and prompt policy. Archived
 versions can be used to recheck studies created with an earlier policy.
 
-## From wording to a meaning or a program
+## Comparing readings
 
 The same three-line entry reads both languages. For “We may share”, English leaves open
 whether the listener is included and whether sharing is permitted or merely possible.
 Indonesian distinguishes these readings with *kita* or *kami* and *boleh* or *mungkin*.
 The original occurrence keeps every reading. A statement of permission is descriptive.
 An actual delivery still requires the owner’s grant and the listener’s invitation.
-
-Arithmetic readings carry the NUMS expression itself. This example produces a reading whose
-meaning is `(r.minus 9 (r.multiply 2 3))` and whose Indonesian wording is
-“hasil dari sembilan dikurangi hasil kali dua dan tiga”. Passing that wording back through
-the reader reconstructs the same expression. Evaluation is an explicit local operation.
-
-```sh
-printf 'en\nid\nthe difference of nine and the product of two and 3\n' | ./ck text lens/translate.ck
-```
 
 Each well-framed model option retains its reply reference and ordinal in `lingua.evidence`.
 Seed reads the proposed wording in the target language. The attached `speech.alignment`
