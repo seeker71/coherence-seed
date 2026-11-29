@@ -352,3 +352,47 @@ Loose ends: a reviewer could not exercise stores (`st`, `headst`) without writin
 every `make check` through `walk.push`. `lens/words.ck` has a block of names 1700 up for `form.*`; the lens refuses a
 negative hex literal and a nine-byte one (`too-large`), and a field read of a typed let (`pr.k`) counts as a read by a
 bare number: sixteen of them took the budget from 453 to 469.
+
+## Round 21: `if` in the form (stage one of extending it to walk.ret and walk.args)
+
+How it is known: `ground/rooms.ck` (`forms`: 41 shapes, each walked, as the form's code and as the old emitter's, over boundary
+values; effects of stores in arms), planted faults run one by one, a fresh reviewer's attacks (about 7,000 generated shapes),
+`make check`, `./kg check`, the seed rebuilt (`make header` leaves the tree as it was: the seed does not change, because no
+row of the leaf has only comparisons of sure values yet), timings by `/usr/bin/time`.
+
+Built (`form/compile.aarch64.ck`): `if` of `lt` or `eq` over const, arg, head load and area load operands (`form.lowif`,
+`form.lowarms`, `form.testable?`), as the ops jdef (the join value, allocated at its start), tbeg, test, set, jmp and label;
+each arm and the test's operands are regions (op field `t`, `form.retag`: n*4+1 then, n*4+2 else, n*4+3 test) that share
+no span group and no deduped const or arg with each other; a failed access check in the test's region branches to the
+else label (`form.handler`, `lhole`), anywhere else to the stub; `form.build` finds label positions from the words of each
+op. The dirty guard is `fd`, the first op that can overflow, not a scan from each op. `form.lo` of a group with a negative
+smallest offset is now negative and the group declines (a mixed-width group of `(p - 4)` width 2 and `p` width 8 was read
+unchecked, with the old emitter's code too; found by the reviewer).
+
+Planted and caught: the tag left out of the span key and of the dedupe; the retag overwriting nested tags; both arms one
+region; the test's region not tagged; the handler mapping; the jump to the else label; set left out of `form.with0`; the
+immediate test against `(0 < b)` for `(-1 < b)` (a let-bound const of id 0); `stale?` always no (a head store into the
+area table in an arm between two accesses of one index); the old `form.lo`. The first version of the test let the span
+key, the dedupe tag, `stale?`, the vid-0 operand, the dropped `set` clause and the negative-offset group pass; each has a
+shape now.
+
+Measured: the counting loop's round and fib per call do not move (30,525 and 7,734 on `4667e65`, 30,535 and 7,732 here)
+because `walk.ret`, `walk.args` and `walk.seq` still decline at their first call or node read; seed build 1.27 s to 1.67 s
+(a ladder of 64 comparisons, `digest.k`, went through the form at 21 s before the 160-op limit and the linear tagging),
+`ground/compiles-its-own.ck` 76.8 s and 75.4 s.
+
+What the next stage needs, in order of what it unlocks (each is an op or a fact):
+1. Calls of rows the form can lower, as inlined lets (leaf rows first: `walk.f`, `walk.mark`, `walk.most`, `walk.give`,
+   `walk.drop`; a call chain recorded in the env so a recursion declines): a call is the first thing `walk.ret`, `walk.args`,
+   `walk.seq` and `walk.restore` decline at.
+2. Node reads (`at`, `count`, `child`, `handle`): ops with the old emitter's fast path (`emit.read-path`) and its slow
+   path a call to C's `serve`; x19 to x25 are callee-saved, so the slow path saves nothing.
+3. Status as values for a test of arithmetic that may overflow (`(i + 1) < ...`): the flag read at the branch.
+4. A test of a value that is a node (`(c = no)`, `yes`/`no` results, the `walk.kept?` shape).
+5. Self tail call as a jump; more than seven live values (`walk.ret` holds p, there, t, ml, ma, n and more).
+6. The passes are still quadratic in the ops (`form.canon`, `form.last`, `form.alloc`'s scans, `form.upto` per label):
+   a prefix sum and a table of last uses would make them linear, and lift the 160-op limit.
+Divergences found that are not the form's: a non-last element of a `seq` that answers nothing is ignored by the walker and
+declines in both emitters; an unused `let` of arithmetic that overflows is not evaluated by the walker and declines in
+both; floor code stores to the head where the walker refuses (`(store 41 108 4 1)`); a store in a test is a fault `kind` in
+the old emitter and a decline in the form.
