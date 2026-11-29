@@ -40,7 +40,7 @@ make -s meaning-extend MEANING_UTTERANCE=turn.nums MEANING_OFFERS=offers.nums \
 ./ck text lens/show-canonical.ck lens/all.ck < extended.nums
 ```
 
-A Sanskrit reader can supply a `sa.context` through `SANSKRIT_CONTEXT` on `meaning-read`. The reader runs contextual recipes on matching words, records their identities and binds each result to its turn. A missing speaker or place stays unresolved. Other languages and unrecognized passages can retain their original voice independently. [Sanskrit contextual recipes](sanskrit-recipes.md)
+A Sanskrit reader can supply a `sa.context` through `SANSKRIT_CONTEXT` on `meaning-read`. The reader runs contextual recipes on matching words, records their identities and binds each result to its turn. A missing speaker or place stays unresolved. Supply `SANSKRIT_ENTRIES` with the context to add a local lexicon. The document carries those entries and replays them through the same checked evaluator. With a local *iha* (“here”) entry, `अहम् इह।` identified the speaker and the supplied place, “garden”. Replay recovered the exact Sanskrit and line ending without either input file. Other languages and unrecognized passages can retain their original voice independently. [Sanskrit contextual recipes](sanskrit-recipes.md)
 
 ## Ask the local model for a reading
 

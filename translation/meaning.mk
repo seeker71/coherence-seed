@@ -18,10 +18,13 @@ meaning-utterance: ck
 
 meaning-read meaning-extend meaning-voice: ck
 	@$(MEANING_WORK); mode=$(@:meaning-%=%); printf %s "$$mode" >"$$work/mode"; \
-	  printf '(list)' | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/empty"; \
-	  printf no | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/no"; \
-	  case "$$mode" in extend|voice) : "$${MEANING_UTTERANCE:?name the independently retained utterance}";; esac; \
-	  ./ck text translation/meaning-codec.ck 3<"$$work/mode" 4<"$${MEANING_UTTERANCE:-/dev/null}" \
-	    5<"$${MEANING_OFFERS:-$$work/empty}" 6<"$${MEANING_LABELS:-$$work/empty}" \
-	    7<"$${SANSKRIT_CONTEXT:-$$work/no}" >"$$work/result" || { cat "$$work/result" >&2; exit 1; }; \
-	  cat "$$work/result"
+	  run() { ./ck text translation/meaning-codec.ck 3<"$$work/mode" >"$$work/result" || { cat "$$work/result" >&2; return 1; }; }; \
+	  if test "$$mode" != voice; then printf '(list)' | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/empty"; fi; \
+	  case "$$mode" in \
+	    read) printf no | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/no"; \
+	      run 5<"$${MEANING_OFFERS:-$$work/empty}" 6<"$${MEANING_LABELS:-$$work/empty}" \
+	          7<"$${SANSKRIT_CONTEXT:-$$work/no}" 8<"$${SANSKRIT_ENTRIES:-$$work/empty}";; \
+	    extend) run 4<"$${MEANING_UTTERANCE:?name the independently retained utterance}" \
+	      5<"$${MEANING_OFFERS:-$$work/empty}" 6<"$${MEANING_LABELS:-$$work/empty}";; \
+	    voice) run 4<"$${MEANING_UTTERANCE:?name the independently retained utterance}";; \
+	  esac; cat "$$work/result"

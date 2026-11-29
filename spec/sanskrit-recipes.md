@@ -115,6 +115,8 @@ if its spelling never appears. Replay checks the readings actually used in
 the passage; removing a matched entry causes a mismatch. Unset
 `SANSKRIT_ENTRIES` to return to the installed registry.
 
+The same context and extra entries can be passed to `make meaning-read` on an attributed NUMS utterance. The resulting semantic document carries the local recipes, their readings and the exact source. [Meaning and voice in NUMS](semantic-meaning.md)
+
 The scanner compares exact UTF-8 forms and keeps half-open byte offsets. An
 internal apostrophe or hyphen and a combining mark can belong to the word,
 so a registered spelling inside a larger word or compound stays untouched.
