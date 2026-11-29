@@ -18,11 +18,18 @@
 # writes the TypeScript that parses those answers, runs arm.ts, bml-alphabet.ts and resolve.ts under deno and compares each answer byte for
 # byte; a case the TypeScript refuses (an int past 2^53 is not exact in a number) is counted and never taken for the same; a planted wrong
 # word, answer and tree are each found.
+# Where go is found the Go of the identifier alphabet and of its model (nums/lang-go.ck) is built against the runtime nums/runtime-go.ck holds as
+# text, with no error, and the Go of the encoder with the errors that remain, which may not exceed GO_ERRORS (lowered, never raised): they are
+# parts the nodes call any. The Go of the alphabet is run on the reference lines ground/independent-encoder.ck writes, and must answer them byte for
+# byte; a planted wrong answer is found. A row a lens may add: write.class-close, write.function-close, write.many-close and write.receiver-type
+# give the end of a class, of a function, of one that answers more than once, and the type of a method's receiver, where the shared write.close and
+# write.receiver cannot.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
 JAVA_ERRORS = 172
 TS_ERRORS = 130
 TS_ANY = 1224
+GO_ERRORS = 5
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -174,5 +181,27 @@ define verify_packages
     mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
     mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
+  if command -v go > /dev/null 2>&1; then \
+    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/drive" "$$gd/broken"; \
+    ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
+    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm; do p=$${pair%%:*}; d=$${pair##*:}; \
+      printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
+      if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
+    go_errors() { (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1) | grep -c '^[a-z]*/a\.go:[0-9]*:[0-9]*:' || true; }; \
+    printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
+    test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
+    test "$$(go_errors alphabet)" = 0 && test "$$(go_errors identifier)" = 0 || { echo "the Go of the identifier alphabet or of its model does not build"; exit 1; }; \
+    gerr=$$(go_errors arm); test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the encoder, over the budget of $(GO_ERRORS)"; exit 1; }; \
+    echo "packages: the Go of the identifier alphabet and of its model builds, and the Go of the encoder builds with $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
+    printf go-alphabet | ./ck text ground/independent-targets.ck > "$$gd/drive/main.go"; \
+    (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
+    grep '^\["\(letter\|wordChar\)"' "$$work/independent.reference" > "$$work/letters.reference"; \
+    test "$$(wc -l < "$$work/letters.reference" | tr -d ' ')" -gt 500 || { echo "the alphabet's reference answers are too few"; exit 1; }; \
+    "$$work/drive" < "$$work/letters.reference" > "$$work/letters.go"; \
+    cmp -s "$$work/letters.reference" "$$work/letters.go" || { echo "the identifier alphabet as written in Go answers differently from ours"; exit 1; }; \
+    awk 'NR == 1 { if ($$0 ~ /true\]$$/) sub(/true\]$$/, "false]"); else sub(/false\]$$/, "true]") } { print }' "$$work/letters.reference" > "$$work/letters.planted"; \
+    if "$$work/drive" < "$$work/letters.planted" | cmp -s "$$work/letters.planted" -; then echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; fi; \
+    echo "packages: the identifier alphabet written in Go and run, against ours: $$(wc -l < "$$work/letters.reference" | tr -d ' ') letters and word characters, byte for byte"; \
+  else echo "packages: the Go was not built and not run: no go found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef

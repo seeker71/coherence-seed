@@ -293,7 +293,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
-- **Three of the twelve run in TypeScript and answer what ours answer; the rest are type-checked.**
+- **Three of the twelve run in TypeScript, and the identifier alphabet in Go, and answer what ours answer; the rest are type-checked.**
   `nums/runtime-typescript.ck` writes `form.ts`. What comes from the nodes: a function for every
   engine operation of `form/operations.ck` (a fault where this runtime does not run it, 33 of them), and the part
   names of every lens shape of `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another
@@ -339,11 +339,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   sides share the nodes of those three packages, so a wrong row of the encoder would be on both (no assembler is
   asked); `add`, `sub` and `mul` are the language's operators and are not exact past 2^53; seven of the twelve do not
   load, since they name library functions no package defines (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`,
-  `view-patterns`, `write`), so they are checked and not run; `compile` loads and is not yet run. Go and Rust writers
-  are not written: where the writer is printed, a Go receiver and a Rust `impl` need the class name at
-  `write.method-open`, a Go closure and a Rust iterator need a closing row of their own for a function that answers more
-  than once, a comprehension needs the type of its element where `write.list-of` is printed, and Go has no expression
-  for `r.if-else`; each is a row or a hole the writer does not offer yet, and none is a word of a lens.
+  `view-patterns`, `write`), so they are checked and not run; `compile` loads and is not yet run.
+  A Go lens is written (`nums/lang-go.ck`, rows only) and uses four rows a lens may add where the shared ones cannot
+  serve (`write.class-close`, `write.function-close`, `write.many-close`, `write.receiver-type`: the end of a class,
+  of a function, of one that answers more than once, and the type of a method's receiver; the other languages do not
+  set them and print as before, which the TypeScript, Java and C# renders keep). The Go of `bml-alphabet` and of
+  `lens/identifier-model` builds with no error against `nums/runtime-go.ck`, which is one node of text and a sketch
+  (`Intern`, `Equal`, `Count`, `Span` and a few helpers run; most of the rest answers nothing), and the Go of the
+  encoder builds with 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the
+  variable of a comprehension, a conditional that is a generator in one arm and a list in the other, the answer of
+  `note`, the element of a list), none the language's own. The identifier alphabet, run in Go on the 612 letters
+  and word characters of the reference (from -2^32 to 2^32), answers byte for byte what ours answers, and a planted
+  wrong answer is found. What stays open for Go: every name is exported (the rows have one case), a function that
+  answers more than once builds its whole slice (range-over-func would be lazy and wants a closing row of its own),
+  the package clause is the class name (a hole for the last segment of the package name would give `arm`), no Go
+  package other than the alphabet is run, and nine of the twelve are not built. A Rust writer is not written: where
+  the writer is printed, an `impl` needs the class name at `write.method-open`, an iterator needs a closing row
+  of its own for a function that answers more than once, a comprehension needs the type of its element where
+  `write.list-of` is printed, and a part read twice is a clone or a borrow, which no row says; each is a row or a hole
+  the writer does not offer yet, and none is a word of a lens.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
