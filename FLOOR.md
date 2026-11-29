@@ -831,6 +831,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     every choice of branch through the words before and after. Compiling costs about a quarter more of the seed's build
     and, for a row of thousands of words, more than twice what the same emitter took before. Not built: the form
     between nodes and words that the passes need (values in registers, a check per run, widths); this pass works on the words.
+  - The form: floor rows of lets, arithmetic, head places and area loads and stores (`walk.push` is one) are lowered to
+    ops with one value each (`form.low`), their last uses are facts the allocator reads (`form.last`, `form.alloc`, x19 to
+    x25), the accesses of one area off one index are one checked `span` (sign, alignment of the widest access, bound once,
+    the base read once, then an immediate offset), and every failed check jumps to one stub after the epilogue. A round of the
+    counting loop takes 6,761 instructions where it took 7,073 (the leaf's code 3,148 where it was 3,451; `walk.push`
+    went from 175 words to 28). Not built: the form of a row with a test of a value that can be nothing, an `if`, a call,
+    a node read or a self tail call, which is `walk.ret` and `walk.args` (about 370 of the 415 words of a return), so they
+    are still the old emitter's; eval does not land. `ground/rooms.ck` runs the walker, the form's code and the old
+    emitter's (`(note form.old yes)`) over boundary indices and operators and pins which shapes the form takes.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
