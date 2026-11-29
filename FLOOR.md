@@ -163,6 +163,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
+- **Qwen 27B recurrent decode runs in Form on Metal.** Seed ran both positions of all
+  48 recurrent layers with one and eight streams. Each update consumed the state Seed
+  produced at the preceding position. The attention and state bytes matched llama.cpp
+  on captured layer inputs. Whole-model native decode throughput remains unmeasured.
+  [Gated DeltaNet replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
   steps for the direct call and 5 after compilation, with the same result id at overflow.
