@@ -512,6 +512,20 @@ per group. Capture and comparison run outside the timed decoder. A complete nati
 27B token loop remains open.
 [Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L1926) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/gated_delta_net.metal)
 
+The packed projection path reads the GGUF directory's type, dimensions and file region.
+A projection can use either a private region or an immutable shared weight. Both resolve
+to the same dispatch. The activation layout determines which operation to use. A panel
+with eight adjacent vectors uses `metal.mma-product`. A Q4_K matrix broadcast across
+independent one-vector batches uses `metal.batched-vector`. Its NUMS pipeline template
+places the batch count on the third grid axis. The two operations share the matrix
+argument encoder and the GGML tensor layout recipe.
+
+Across all 64 decoder blocks and the vocabulary output, Seed replayed 497 packed
+projections from the original GGUF at each of two successive eight-stream positions.
+449 took the matrix path and 48 recurrent output projections took the batched-vector
+path. All 994 Float32 output tensors matched llama.cpp byte for byte on captured
+activations. This comparison includes the vocabulary projection before sampling.
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
