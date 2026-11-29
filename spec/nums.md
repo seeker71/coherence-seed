@@ -1253,7 +1253,10 @@ comparison projects a method to BML, links it again and invokes both versions wi
 search evaluators. A failed fallback yields 22 where an earlier successful branch yields 11.
 False and zero are separate list entries.
 
-`bml.function-decl(grammar, syntax, resolve)` links a typed free function. A call
+`bml.function-decl(grammar, syntax, resolve)` links a typed free function. A top-level
+`let SPACE: Int = 32;` gives the same zero-argument NUMS declaration as the writer's
+`write.space`. Text initializers use the BMF cursor's Unicode codec. The linker checks
+the initializer against the declared result type. A call
 on another object resolves the method under the receiver's declared type, checks the
 argument count and types, and emits ordinary NUMS receiver dispatch. Nested bindings keep
 their lexical slots. `bml.interface-decl` reads a caller-designated contract whose method
@@ -1367,11 +1370,14 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   its nodes; `nums/bml.ck` takes both. Its first lines say so: `choice { a; b }` answers each
   answer of a and then of b, `fail` answers nothing, `let` binds each answer in turn, `first` and
   `all` keep the first answer or every one, `a ?? b` is `first(choice { a; b })`, a `match` is a
-  ladder on one subject, and declared types are documentation. A blueprint holds a class's data
+  ladder on one subject, and a declaration carries its NUMS result type. A blueprint holds a class's data
   and a class its methods, whose receiver is `self` and no parameter. A def that does not answer
   exactly once is preceded by a note saying how often it answers. The writer's own package and
-  the encoder's, written as BML, read back into syntax trees. Lowering the entire writer and encoder
-  remains open. The typed cross-object search example below re-enters as runnable declarations.
+  the encoder's, written as BML, read back into syntax trees. The writer's constant signatures
+  retain their list element types. Its integer and text constants rebuild as executable recipes.
+  The writer's `Margin` blueprint and a version with a positional constructor template
+  have distinct declaration IDs and identical BML. The blueprint reader supplies that
+  constructor. Rebuilding the whole writer and encoder from those sections remains open.
 - **A method is called on its receiver.** `part.load` (`nums/part.ck`) binds each method a package
   declares to a recipe that calls the receiver's own method (`nums.method-key`), in one layer with
   the package's own declarations, so that a method can call the package's functions and they its
@@ -1384,7 +1390,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   puts its arguments one per line.
 
 `ground/lens-round-trip.ck` writes the writer's package in all five languages and reads the BML
-back, and the encoder's and the compiler's packages are written the same way. On this machine the
+back. It compares every emitted constant signature with its numeric original, installs the
+rebuilt integer and text recipes and invokes their numeric entries. The encoder and compiler
+packages are written the same way. On this machine the
 Python parses with Python's own parser; Deno, javac and Roslyn check the TypeScript, Java and C#
 against stubs of the runtime and still refuse parts of them. A record takes as many fields as
 memory holds: its fields are the arguments of one call, and the walker holds a call's values in

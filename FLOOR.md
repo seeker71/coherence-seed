@@ -258,7 +258,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   itself, from the same nodes, as Python, C#, TypeScript, Java and BML: generators, LINQ and
   `function*` for searches in the first three, `Stream` with `flatMap` in Java, Form's own
   `choice` and `fail` in BML. `ground/lens-round-trip.ck` writes all five and reads the BML back
-  into a syntax tree with the BML reader. For the cross-object search example, Seed reads
+  into a syntax tree. Seed recovers the writer's constant signatures from that section,
+  rebuilds its integer and text recipes, and runs them by numeric entry. The collection
+  initializers and the writer's free calls still need executable readback. For the
+  cross-object search example, Seed reads
   back the emitted BML interface, implementing class and free function, invokes the concrete
   receiver, and matches six native value and callback traces. The other four emitted languages
   ran the same cases. The encoder and compiler also project in all five
