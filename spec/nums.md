@@ -812,8 +812,45 @@ changed answer for U+005B, then observes the original answer after the trial.
 
 ## Templates, generics and variation
 
-- A template is filled by putting blueprints or recipes in its holes. The result is a node, the
-  same node wherever it is made, and code specialised for it is kept under its id.
+A blueprint and a recipe use the same template node, `(b.template arity body)`.
+With `nums/run.ck` loaded, `nums.instantiate(source, arguments)` accepts the template itself,
+an `r.type` declaration containing it, or the numeric entry of that loaded declaration.
+The result is `(b.instance definition arguments)`. The key contains the definition and
+the ordered argument nodes. Looking up the declaration first gives the same key as passing
+it directly. Changing the definition gives a different key.
+
+- **Blueprints.** A class template specializes its fields, constructor, method signatures and
+  implementations. References to the declaring owner become the application. Construct an
+  immutable value with `nums.construct-value(application, fields)`. Its blueprint is the
+  application. For a mutable shape made by `nums.build-shape`, `r.new(application, arguments)`
+  allocates a cell from the specialized layout and runs its constructor.
+- **Recipes.** A template can produce a Form callable or a declared `r.function`. The
+  application ID calls the specialized recipe. `nums.instantiate` uses the package search
+  evaluator. For a procedural function with frame locals, statements or loops, pass
+  `nums.method-body(nums.frame-function)` as the third argument to `nums.instantiate-with`.
+  Its adapter uses the ordinary `run.enter` path. The concrete function remains available
+  under `(r.type application)` for the frame engine and compiler.
+- **Composition and scope.** `(b.hole index)` belongs to the nearest template. Inside a
+  nested constructor or template, `(b.parameter owner index)` captures an argument of that
+  numeric declaration. Inserted arguments retain their identity, including recipes and other
+  templates. A nested `(b.instance source argument-list)` can appear in a field, a recipe
+  signature or a call target.
+- **Recursive declarations.** The runtime collects concrete dependencies before installing
+  the group in one declaration layer. Peers may refer to one another. When recursion changes
+  the arguments of an enclosing generic, the declaration retains the next application key.
+  Constructing that type or reaching that call materializes it on demand with the enclosing
+  application’s evaluator. Reapplying the same
+  definition and arguments with the installed evaluator reuses the binding.
+- **Value specialization.** `nums.specialize` retains the filled-value convention for an
+  anonymous data template and returns an application for a callable or named declaration.
+  The grammar bootstrap uses `nums.apply-template` for positional tree substitution.
+
+For example, specializing a one-field box with `int` and `text` gives two blueprint IDs.
+A reader template with the box and its element type in its signature gives two recipe IDs.
+The numeric port can call either reader with its matching value ID. `ground/nums-types.ck`
+also constructs a box of boxes, passes a recipe as a template argument, captures an outer
+type in an inner recipe, and follows a call that requests a deeper specialization.
+
 - Genetic algorithms run on a population of immutable genomes. A genome may be a sequence of
   alleles or a recipe tree. A development recipe maps a genome to the value or recipe to be
   evaluated. A fitness recipe observes that phenotype on a particular task. A score belongs to
