@@ -40,7 +40,13 @@ This provider uses the installed `mlx_lm.cache_prompt` and `mlx_lm.generate` com
 a supported single-file Llama MLX checkpoint and its tokenizer, jq and OpenSSL. Each
 decoder receives verified key/value tensors, the requested target and a line template.
 The model, tokenizer, configuration, provider, state layout and state bytes are checked
-before reuse. Incomplete output leaves a failed render. A completed render can still
+before reuse. A single text span uses the complete response from the local decoder.
+Seed accepts it only when the decoder exits successfully below its token limit and
+returns nonblank text. A literal line label or end marker can occur in that text.
+A context with several active lines requires their numbered responses in order.
+The renderer can open states from the first released MLX encoder by reconstructing
+its full receipt against the installed model, runtime and supplied state.
+Incomplete output leaves a failed render. A completed render can still
 change a speaker, add a detail or omit a condition.
 
 ## What is inside a context
@@ -71,9 +77,21 @@ included the listener.
 
 The local Llama 3.2 3B MLX path also rendered an Indonesian dialogue into French and
 Spanish from one retained state. It preserved the speakers and blank line. Spanish added
-“in the afternoon” to an unspecified four o’clock. On the document path, one English
-greeting produced an incomplete response and the command published zero translation
-bytes. A complete rendering is evidence of what the model proposed.
+“in the afternoon” to an unspecified four o’clock. A saved Indonesian paragraph about
+rain and a kitchen light rendered into both English and French. Both made *adiknya*
+(younger sibling) a brother, adding gender and losing relative age.
+
+An independent cell fixed the inputs and expected meanings of two further paragraphs
+before running the document commands. Spanish dialogue rendered into English with both
+speakers, the red and blue chairs and the deadline intact. “Should I move” became
+“Do I take.” A German explanation rendered into French with the sequence of heating,
+opening and closing intact. The general valve became a tap and the container a basin.
+In a separate Spanish-to-French run the decoder appended an unsolicited English note
+after the translated paragraph. Seed preserves the whole proposal for review.
+
+A Chinese paragraph gave the model no whitespace between words. English preserved the
+blue key and “Friday, not Thursday.” It changed Xiaolin’s name, placed the key on the
+door instead of at the doorway and dropped the reason for coming, to collect the key.
 
 Across the two whole-passage states and three individual turns, NUMS restored
 1,081,344 bytes exactly. Ten source-free decodes reproduced their corresponding
@@ -83,6 +101,40 @@ greedy CPU Float32 decode, one beam and a 192-token output cap. The checkpoint a
 tokenizer support a shared numeric space across the languages the model learned.
 Paraphrases can have different numeric states, and other models can use different
 coordinates. [M2M100 model card](https://huggingface.co/facebook/m2m100_418M)
+
+## How much meaning is shared across source languages?
+
+An independent cell fixed two ordinary paragraphs and their Spanish translations before
+running the same encoder. One concerned a library, the other an orchard. The comparison
+averaged the final encoder vectors over the text tokens, excluding language and end
+markers, and measured cosine similarity. Both English paragraphs were closer to their
+Spanish translations (0.955 and 0.945) than to the other topic (0.771 and 0.805).
+
+Changing one word exposed a limit. English *before* scored **0.94503** against Spanish
+*after*, slightly higher than the **0.94474** for the faithful *before*. French decoding
+from the full token sequences kept the event order in all four versions, yet turned
+pears into pearls on both original orchard inputs. Seed retains the full sequence.
+These observations distinguish reusable numerical context, similarity of topic and
+faithful translation. Only the first was established by exact replay.
+
+<details>
+<summary>Replay the cross-language comparison</summary>
+
+Use the M2M100 revision above with the actual source language for each passage,
+CPU Float32, one unpadded passage per call. Compute the mean and cosine in
+Float64. Include special tokens in encoder attention and exclude them from the
+mean. Decode French greedily from the full states.
+
+| Passage | English | Spanish |
+| --- | --- | --- |
+| Library | On Thursday the library opens an hour late. Please leave the blue book in the wooden box beside the door, even if the reading room is closed. | El jueves la biblioteca abre una hora más tarde. Por favor, deja el libro azul en la caja de madera junto a la puerta, aunque la sala de lectura esté cerrada. |
+| Orchard | Yesterday the storm broke two branches in the orchard. The gardener will pick up the fallen pears before she repairs the fence on Saturday. | Ayer la tormenta rompió dos ramas en el huerto. La jardinera recogerá las peras caídas antes de reparar la valla el sábado. |
+
+For the second comparison, change only *before* to *after* in the English orchard
+passage and *antes* to *después* in the Spanish. Compare each original state to
+both versions in the other language.
+
+</details>
 
 ## Wording, review and consent
 

@@ -35,8 +35,9 @@ fingerprint() { \
   (for exe in "$$encoder" "$$decoder"; do shasum -a 256 <"$$exe"; done; \
     interp=$$(sed -n '1s/^#!//p' "$$decoder"); prefix=$$(dirname "$$(dirname "$$interp")"); \
     for package in "$$prefix"/lib/python*/site-packages/mlx_lm "$$prefix"/lib/python*/site-packages/mlx; do \
-      test -d "$$package"; (cd "$$package"; find . -type f \( -name '*.py' -o -name '*.so' -o -name '*.dylib' \) -exec shasum -a 256 {} + | LC_ALL=C sort -k 2); done; \
-    (cd "$$repo"; shasum -a 256 translation/mlx-wire.ck translation/mlx-local.ck translation/mlx-codec.ck translation/mlx-profile.ck translation/mlx.mk)) >"$$out/engine.list"; \
+      test -d "$$package"; (cd "$$package"; find . -type f \( -name '*.py' -o -name '*.so' -o -name '*.dylib' \) -exec shasum -a 256 {} + | LC_ALL=C sort -k 2); done) >"$$out/runtime.list"; \
+  (cd "$$repo"; shasum -a 256 translation/mlx-wire.ck translation/mlx-local.ck translation/mlx-codec.ck translation/mlx-profile.ck translation/mlx.mk) >"$$out/policy.list"; \
+  cat "$$out/runtime.list" "$$out/policy.list" >"$$out/engine.list"; \
   digest "$$out/engine.list" >"$$out/engine"; \
   jq -er 'select(.model_type=="llama" and (.num_hidden_layers>0 and .num_hidden_layers<=256) and (.num_key_value_heads>0 and .num_key_value_heads<=256)) | [.num_hidden_layers,.num_key_value_heads,(.head_dim // (.hidden_size/.num_attention_heads)),.max_position_embeddings] | select(all(.[]; type=="number" and .>0 and .==floor)) | @tsv' "$$model/config.json" >"$$out/config"; \
   read -r layers heads width context <"$$out/config"; number "$$context" >"$$out/context"; \
@@ -51,7 +52,7 @@ inspect_state() { \
   tokens=$$(jq -er --argjson layers "$$layers" --argjson heads "$$heads" --argjson width "$$width" --argjson ctx "$$context" --argjson body "$$((size-header-8))" '$(strip $(RELAY_CACHE_SCHEMA))' "$$work/header.json"); \
   digest "$$state" >"$$work/cache.digest"; number "$$size" >"$$work/size"; number "$$tokens" >"$$work/tokens"; \
 }; \
-receipt() { codec receipt 4<"$$work/before/profile" 5<"$$work/cache.digest" 6<"$$work/size" 7<"$$work/tokens" <"$$work/layout"; }; \
+receipt() { codec receipt 4<"$${1:-$$work/before/profile}" 5<"$$work/cache.digest" 6<"$$work/size" 7<"$$work/tokens" <"$$work/layout"; }; \
 fingerprint "$$work/before"
 endef
 
@@ -73,11 +74,15 @@ relay-render: ck
 	  test "$${#target}" -le 63; printf '%s\n' "$$target" | grep -Eq '^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$$'; printf '%s' "$$target" >"$$work/tag"; \
 	  cat >"$$work/manifest"; ./ck text translation/context-descriptor.ck <"$$work/manifest" >"$$work/expected"; \
 	  codec geometry <"$$work/expected" >"$$work/layout"; cp "$$cache" "$$work/incoming"; inspect_state "$$work/incoming"; \
-	  receipt >"$$work/receipt"; cmp -s "$$work/receipt" "$$work/expected" || { echo "Detached state or local model differs from the sealed provider descriptor." >&2; exit 1; }; ./ck text translation/materialize.ck 3<"$$work/manifest" 4<"$$work/receipt" <"$$work/incoming" >"$$work/state.safetensors" || { echo "Materializing the sealed numeric context failed." >&2; exit 1; }; \
+	  receipt >"$$work/receipt"; if ! cmp -s "$$work/receipt" "$$work/expected"; then \
+	    ./ck text translation/mlx-policy-v1.ck >"$$work/policy.v1"; cat "$$work/before/runtime.list" "$$work/policy.v1" >"$$work/engine.v1.list"; digest "$$work/engine.v1.list" >"$$work/engine.v1"; \
+	    codec profile <"$$work/before/context" 4<"$$work/before/weights" 5<"$$work/before/vocabulary" 6<"$$work/before/assets" 7<"$$work/engine.v1" >"$$work/profile.v1"; \
+	    receipt "$$work/profile.v1" >"$$work/receipt"; cmp -s "$$work/receipt" "$$work/expected" || { echo "Detached state or local model differs from the sealed provider descriptor." >&2; exit 1; }; \
+	  fi; ./ck text translation/materialize.ck 3<"$$work/manifest" 4<"$$work/receipt" <"$$work/incoming" >"$$work/state.safetensors" || { echo "Materializing the sealed numeric context failed." >&2; exit 1; }; \
 	  codec target 4<"$$work/tag" <"$$work/layout" >"$$work/suffix"; bytes=$$(wc -c <"$$work/suffix"); budget=1024; \
 	  test $$((tokens+bytes+256+budget)) -le "$$context" || { echo "Target exceeds the verified context window." >&2; exit 1; }; \
 	  if test -s "$$work/suffix"; then (cd "$$work"; "$$decoder" --model ./model --prompt-cache-file "$$work/state.safetensors" --prompt - --temp 0 --seed 0 --max-tokens "$$budget" --verbose true <suffix) >"$$work/log"; \
 	  count=$$(tail -3 "$$work/log" | sed -n '2s/^Generation: \([0-9][0-9]*\) tokens, .*/\1/p'); test -n "$$count" && test "$$count" -lt "$$budget" || { echo "Incomplete MLX generation." >&2; exit 1; }; \
 	  awk 'NR==1{if($$0!="==========")exit 1;next} {a[NR%5]=$$0;if(NR>5)print a[(NR-4)%5]} END{if(NR<6 || a[(NR-3)%5]!="==========")exit 1}' "$$work/log" >"$$work/answer"; else printf "[END] END\n" >"$$work/answer"; fi; \
-	  codec finish 4<"$$work/layout" <"$$work/answer" >"$$work/result" || { echo "Incomplete or inconsistent numbered response." >&2; cat "$$work/result" >&2; exit 1; }; \
+	  codec finish 4<"$$work/layout" <"$$work/answer" >"$$work/result" || { echo "Incomplete or inconsistent translation response." >&2; cat "$$work/result" >&2; exit 1; }; \
 	  fingerprint "$$work/after"; cmp "$$work/before/profile" "$$work/after/profile"; cat "$$work/result"
