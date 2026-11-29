@@ -1000,12 +1000,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the baseline's `walk.restore` and `walk.ret` in their cells. Held: `ground/code-or-walker.ck` runs each shape, and the
   walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
   baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
-  leaves. Open: the seed is not written by it yet (the baseline's digest is about ninety times slower than the emitted
-  one, so a seed of baseline leaves alone would want them compiled at the start), and `all`/`choice` are the optimizing
-  compiler's. Measured: the seed the baseline writes (`form/seed.ck` with `base.floor` for the three rows) is 102,322
-  bytes against 86,230, and builds in under a second; a run on it that starts `form/walk.ck` and `form/digest.ck` takes about 30
-  seconds a process and is not saved as an image (code ran in it), where on the emitted seed it takes under a second. The seed
-  switches when a start that compiles the leaves can be saved and entered.
+  leaves. Wrapping and checked arithmetic (`add sub mul wadd wsub wmul band bor bxor shl shr div mod`) and `lt` and `eq` of integers are
+  stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots. Measured: the seed the
+  baseline writes (`form/seed.ck` with `base.floor` for the three rows) is 87,694 bytes against 86,230 and builds in under a second; the
+  image of `ground/nums-image.ck` is read by it in 1.4 s against 0.47 s and 42 s before the stencils, and the bytes are the same; a run that
+  starts `form/walk.ck` and `form/digest.ck` on it takes 2.4 s and is not yet saved as an image (code ran in it). Open: the seed is not
+  switched; `all` and `choice` are the optimizing compiler's.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
