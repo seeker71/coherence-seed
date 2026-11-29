@@ -320,7 +320,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
   parameters the declarations leave `b.any` (or `list`), and `nums/kinds.ck` stores each as a row beside the node
   (46 rows) with the conflicts between a declared kind and what the nodes show (10, one defect: `bmf.each` is declared to
-  take a node and is given lists). `nums/write-text.ck` applies the rows before the writer sees a package, so every
+  take a node and is given lists; a union fixes it for Java and costs the TypeScript 17 `any`). `nums/write-text.ck` applies the rows before the writer sees a package, so every
   language writes them. A declared kind is a claim, not a premise: a first version that built on declared parameter
   kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
   proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a

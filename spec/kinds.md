@@ -92,8 +92,9 @@ member does. They are defects of the nodes: the declaration is too narrow (a par
 declared `node`) or the call is wrong. Fixed in the declarations as they were understood: `write.literal`,
 `write.type`, `write.type-argument`, `write.children` and `bml.capture-names` take anything, `bmf.walk`,
 `bmf.repeat-at` and `bmf.limited` take an operand, a local of `bmf.action` is a `nums.callable`. What remains is
-`bmf.each`, declared to take a node and called with lists; the Java writer keeps its two overloads by a row keyed on
-that declaration, so it is fixed by declaring the union and re-keying the row together.
+`bmf.each`, declared to take a node and called with lists. Declaring it `(b.union node list)` and re-keying the Java
+overload row removes the 10 conflicts and leaves Java at the same errors, but the TypeScript writes the union as
+`any` (17 more, over `TS_ANY`), so it waits for the TypeScript writer to write a union of a node and a list.
 
 A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. The check prints how many
 there are (every declared parameter is one) and the language lenses pay each with a cast where the static kind is
