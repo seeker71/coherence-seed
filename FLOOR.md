@@ -843,9 +843,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     x25), the accesses of one area off one index are one checked `span` (sign, alignment of the widest access, bound once,
     the base read once, then an immediate offset), and every failed check jumps to one stub after the epilogue. A round of the
     counting loop takes 6,761 instructions where it took 7,073 (the leaf's code 3,148 where it was 3,451; `walk.push`
-    went from 175 words to 28). Not built: the form of a row with a test of a value that can be nothing, an `if`, a call,
-    a node read or a self tail call, which is `walk.ret` and `walk.args` (about 370 of the 415 words of a return), so they
-    are still the old emitter's; eval does not land. `ground/rooms.ck` runs the walker, the form's code and the old
+    went from 175 words to 28). An `if` of a comparison (`lt` or `eq`) is lowered too: a join value set by both arms, the
+    test and each arm a region that shares no span and no constant with another, and a failed check among the test's operands
+    (constants, arguments, head and area loads) branches to the else arm where the walker takes it, while one anywhere else
+    still ends the row. Not built: a test of a value that can be nothing by overflow, a call, a node read or a self tail
+    call, which is `walk.ret` and `walk.args` (about 370 of the 415 words of a return), so they are still the old emitter's;
+    rows over 160 ops are declined, because the form's passes are not linear; eval does not land. `ground/rooms.ck` runs the walker, the form's code and the old
     emitter's (`(note form.old yes)`) over boundary indices and operators and pins which shapes the form takes.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
