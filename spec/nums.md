@@ -86,7 +86,7 @@ a body, and generated code can decline particular arguments. Frames evaluate eit
 | Process target | Native coverage |
 | --- | --- |
 | macOS AArch64 | The existing Form emitter and optimizing NUMS compiler, including calls, branches, typed integer operations, and floating point. |
-| macOS and Linux x86-64, System V ABI | Up to six integer inputs, integer and Boolean literals, addition, subtraction, multiplication, bitwise operations and comparisons. A Boolean condition selects one of two integer or Boolean arms of matching kind. NUMS supports nested conditionals, two returning arms and a sequence of guarded returns ending in a return. Form also supplies checked arithmetic, wrapping arithmetic and unsigned less-than. Calls, loops and floating-point bodies use frames. |
+| macOS and Linux x86-64, System V ABI | Up to six integer inputs, integer and Boolean literals, addition, subtraction, multiplication, bitwise operations and comparisons. A Boolean condition selects one of two integer or Boolean arms of matching kind. NUMS supports nested conditionals, two returning arms and a sequence of guarded returns ending in a return. Form also supplies checked arithmetic, wrapping arithmetic and unsigned less-than. Single-width signed integer procedures support parameters, locals, assignment, conditional returns and counted or conditional loops at 8, 16, 32 and 64 bits. Calls and floating-point procedure bodies use frames. |
 
 `nums/word-target.ck` holds the expression compiler as a NUMS component. The target supplies
 argument encodings, instruction and result-kind rows, literal and return encodings, and the
@@ -94,7 +94,13 @@ entry convention. The compiler recursively combines fragments and keeps the requ
 count and result kind alongside the bytes. Checked x86-64 arithmetic restores the entry stack
 and declines on overflow, so the caller observes Form's original outcome.
 
-Both Form and NUMS conditionals lower through the same branch component. The target describes
+The seed and numeric port carry both ABI implementations. The x86-64 floor compiler consumes
+the placed expressions used to build the walker and digest. Its assembler resolves labels and
+relative displacements. The NUMS procedure compiler uses that assembler and the word target
+to generate the signed integer loops. A recipe template lowers a counted loop to the same
+conditional loop as a handwritten one.
+
+Both Form and NUMS word-expression conditionals lower through the same branch component. The target describes
 each forward jump by its opcode bytes and displacement width. The compiler measures the distance
 from the end of that instruction, including the jump past the alternative when appropriate.
 Only the selected arm executes.
@@ -110,8 +116,11 @@ stay portable.
 42 both times. It also calls a generated NUMS function directly, and compiles the resident
 word-subtraction instance by ID. A conditional recipe returns 2 and 42 for opposite orderings
 both before and after compilation. A NUMS function with guarded returns also handles equality
-and returns 0. Linux and macOS x86-64 returned identical binary replies from
-one image packed on AArch64.
+and returns 0. A separate cold replay sent 39 requests to an image packed on AArch64.
+The macOS x86-64 process and a dynamically linked musl build in an x86-64 Linux guest
+returned identical bytes. The port resolves read, write and its allocator from the process
+library. The replay included applying a template, executing its compiled procedure by ID,
+linking a class from BML and invoking its specialized method.
 
 ### Metal word maps
 
@@ -1233,8 +1242,16 @@ on another object resolves the method under the receiver's declared type, checks
 argument count and types, and emits ordinary NUMS receiver dispatch. Nested bindings keep
 their lexical slots. `bml.interface-decl` reads a caller-designated contract whose method
 bodies are `fail`. A concrete class may implement previously declared interfaces.
-The linker accepts the supplied name resolver and declarations. Generic class definitions,
-general whole-file discovery, and the entire writer's own emitted BML remain open.
+The blueprint and class linkers share a scope for ordered type parameters. For example,
+`blueprint Point<A,B> { low: A, high: B }` can acquire methods from
+`class Point<X,Y> { def keep(): Y = self.high; }`. The owner and parameter position give
+each formal its numeric identity. Applying that declaration to `Int, Text` specializes both
+the constructor and the method. A method may take its own applied type as a receiver, and
+a field may hold another declared generic class. Duplicate formal names and a known
+application with the wrong number of arguments fault during linking.
+
+The linker uses the supplied name resolver and declarations. General whole-file discovery
+and reading the entire writer's own emitted BML remain open.
 
 `bml.bmf` links a syntax block's rule references and formal parameters to numbers. Its
 linker indexes all rule signatures before resolving bodies. A reference carries its rule number

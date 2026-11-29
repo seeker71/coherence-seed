@@ -192,7 +192,7 @@ check-header: ck
 	    test "$$rc" = 1; case "$$input" in invalid) expected='fault [#2 73796e746178]';; trailing) expected='fault [#2 747261696c696e67]';; esac; \
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	  cp -R form region lens ice "$$work"/; cp ck "$$work/ck"; \
+	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
 	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/emitter.txt" >"$$work/planted.txt"; \
 	  if cmp -s "$$work/emitter.txt" "$$work/planted.txt"; then echo "header: the planted emitter is not a change"; exit 1; fi; \
@@ -305,8 +305,8 @@ check-ice: ck fb
 	  pages "$$one" > "$$d/pages"; rm -f "$$one"; CK_MEMORY_BYTES=67108864 ./ck run "$$d/program.ck" "$$d/start.ck" > /dev/null; \
 	  pages "$$one" | cmp -s - "$$d/pages" || { echo "  a start saved at another allowance saved other pages"; fail=1; }; \
 	  if [ "$$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null && mkdir -p "$$d/x86/region" "$$d/x86/form" && cp region/rest.ck "$$d/x86/region/" && cp form/nodes.ck form/print.ck "$$d/x86/form/" && $(CC) -arch x86_64 $(CFLAGS) -o "$$d/x86/ck" bootstrap/ck.c 2>/dev/null; then \
-	    mkdir -p "$$d/x86/ice" && cp ice/seed.ck "$$d/x86/ice/"; rm -f "$$one"; is "$$({ arch -x86_64 "$$d/x86/ck" run "$$d/program.ck" "$$d/start.ck" 2>&1; echo "exit $$?"; } | tr '\n' ' ')" 'ck: the seed, ice/seed.ck, carries code for AArch64 alone, and this processor is another exit 2 ' 'built for x86-64'; \
-	    is "$$(image)" '' 'a start refused for its processor'; fi; \
+	    mkdir -p "$$d/x86/ice" && cp ice/seed.ck "$$d/x86/ice/"; is "$$(CK_IMAGES= arch -x86_64 "$$d/x86/ck" run "$$d/program.ck" "$$d/start.ck")" 'node [#4 01]' 'cold x86-64 start'; \
+	    is "$$(CK_IMAGES= arch -x86_64 "$$d/x86/ck" run ground/vectors.ck)" 'node (#16)' 'x86-64 content identities'; fi; \
 	  rm -f "$$one"; ask > /dev/null; cmp -s "$$one" "$$d/first" || { echo "  a build after the others differs from the first"; fail=1; }; \
 	  bind 2; is "$$(ask)" 'node [#4 02]' 'a start file changed'; \
 	  cp -p "$$d/start.ck" "$$d/before"; bind 3; touch -r "$$d/before" "$$d/start.ck"; is "$$(ask)" 'node [#4 03]' 'changed with its size and times put back'; \
@@ -348,7 +348,7 @@ check-ice: ck fb
 	  shared=$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l); is "$$(env -u CK_IMAGES HOME= ./ck run "$$d/program.ck" "$$d/start.ck")" "$$(CK_IMAGES= ask)" 'a start with no HOME'; is "$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l)" "$$shared" 'images kept without a HOME'; \
 	  printf '(#89 #103 (#34 (#89 [#2 61] [#4 01])))' | $(NODES) > "$$d/a.ck"; printf '(#89 #103 (#34 (#89 [#2 62] [#4 02])))' | $(NODES) > "$$d/b.ck"; printf '(#70 #16 (#43 (#40 (#90 [#2 61]) (#90 [#2 62]))))' | $(NODES) > "$$d/ab.ck"; \
 	  is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'two files each leaving what runs after'; is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'the same start entered'; \
-	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, was refused at start and saved none; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched"; \
+	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched"; \
 	  [ $$fail = 0 ]
 
 check-native: ck
