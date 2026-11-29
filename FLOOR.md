@@ -298,7 +298,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and Arm encoder were compared with a cold Seed image on all 60 opcode rows. In the local
   replay, each of 784 inputs ran twice. Java and Seed agreed on 400 words and 384 faults.
   The Java-emitted program that loads 37, adds 5 and returns ran by ID on an AArch64 Mac
-  and answered 42 on JDK 17, 21 and 27.
+  and answered 42 on JDK 17, 21 and 27. Across fourteen packages javac reports 69 errors on each
+  of those JDKs, including seven in the compiler.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
