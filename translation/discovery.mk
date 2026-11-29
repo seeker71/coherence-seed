@@ -99,16 +99,17 @@ meaning-combine-discovery: ck
 	  collect "$$work/studies" "$$studies" >"$$work/verified"; \
 	  run combine <"$$work/query" 4<"$$work/cohort" 5<"$$work/verified"
 
-export MATCH_QUERY MATCH_BENCHMARK_DIR
-.PHONY: meaning-benchmark-cases meaning-benchmark-case meaning-score-discovery
+export MATCH_QUERY MATCH_BENCHMARK_DIR MATCH_RESULTS
+.PHONY: meaning-benchmark-cases meaning-benchmark-case meaning-score-discovery meaning-score-study
 
-meaning-benchmark-cases meaning-benchmark-case meaning-score-discovery: ck
+meaning-benchmark-cases meaning-benchmark-case meaning-score-discovery meaning-score-study: ck
 	@$(MEANING_WORK); \
 	  get() { printf %s "$$1" >"$$work/mode"; ./ck text translation/discovery-benchmark.ck 3<"$$work/mode" 4<"$$work/id" >"$$work/data" || { cat "$$work/data" >&2; return 1; }; cat "$$work/data"; }; \
 	  printf %s "$${MATCH_QUERY:-}" >"$$work/id"; \
 	  case "$@" in \
 	    meaning-benchmark-cases) get ids; printf '\n';; \
 	    meaning-score-discovery) get score;; \
+	    meaning-score-study) printf %s "$${MATCH_RESULTS:?name the directory of saved Qxx.nums results}" >"$$work/id"; get study;; \
 	    meaning-benchmark-case) \
 	      destination="$${MATCH_BENCHMARK_DIR:?name a fresh directory for the blind inputs}"; \
 	      get query >"$$work/query"; n=$$(get count); mkdir "$$work/candidates"; i=0; \

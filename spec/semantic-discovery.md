@@ -49,3 +49,24 @@ A sibling cell sealed 20 everyday queries, four candidates apiece, across Englis
 With unbounded explanations and a 150-token budget, the established local 3B completed 98 of 160 judgments. All 20 cohorts had an unfinished direction. Before opening the key, the reader limited the reason to 96 characters and allowed 240 generated tokens. It completed all 160 directions. Of those explanations, 136 filled the character limit, with some ending mid-sentence.
 
 The 3B supported 58 pairs. Sixteen were among the 20 reference equivalents, giving 80% recall and 27.6% precision. It supported 42 of the 60 distractors. The complete supported set matched the key in one of 20 cohorts. It missed all four no-counterpart cases. For “We missed the bus just now,” its sole supported French candidate described a bus passing cyclists. For a speaker who nodded to acknowledge hearing while withholding agreement, it also supported a candidate saying the speaker had **not** heard and nodded **in agreement**. No confidence cutoff was fitted to mask those errors.
+
+A second local checkpoint, Qwen3.8-27B Q4_K_M, exhausted the same token budget on 31 of 32 directions in a prespecified four-cohort check. Its raw replies showed an internal reasoning channel consuming that budget. On a separate development pair, disabling that channel let it distinguish “a red chair” from “a chair.” The direct request edition was then fixed before scoring the unchanged 20 cohorts. All 160 directions completed. The two providers used the same passages, schema, questions and candidate order.
+
+| Reader or combination | Exact supported sets | Correct set and cohort status | Reference pairs supported | Distractors supported |
+| --- | ---: | ---: | ---: | ---: |
+| Local 3B, bounded explanation | 1/20 | 1/20 | 16/20 | 42/60 |
+| Local 27B, direct request | 18/20 | 18/20 | 18/20 | 0/60 |
+| Both studies combined in NUMS | 15/20 | 7/20 | 14/20 | 0/60 |
+
+The 27B recovered all four pairs of valid paraphrases and explicitly excluded every candidate in the four cases with no counterpart. Combining the two studies preserved 65 candidate-level conflicts, including all four candidates for the acknowledgment and consent case. All 80 combined candidate assessments and their cohort statuses matched an independent calculation. Eight combined searches supported the correct singleton while a competing candidate was still in dispute. Counting only the supported positions would hide that difference.
+
+The two 27B disagreements with the reference illustrate a limit of the question itself. In one passage the French reportative conditional *aurait* becomes English *may*. In another, Indonesian *ia* leaves gender open where English *he* specifies it. Those are plausible everyday translations. Strict mutual entailment can still leave one direction unsupported. The frozen key records one cell’s judgments about ordinary translation. It does not establish a universal equivalence standard or the accuracy of all individual directional ballots.
+
+For a directory holding one retained result named `Q01.nums` through `Q20.nums`, the native study scorer rechecks each result against its original cohort, compares position sets and sums the counts.
+
+```sh
+make -s meaning-score-study MATCH_RESULTS="$dir/results" | \
+  ./ck text lens/show-canonical.ck lens/all.ck
+```
+
+The old kernel demonstrates a complementary case where an authored English–Indonesian lexicon intentionally maps two surfaces to the same pivot. Its translation-link manifest records human-contributed links as unreviewed. The seed keeps authorship, a discovered correspondence and permission as distinct claims. [Old lexicon example](https://github.com/seeker71/coherence-kernel/blob/14b1c8661cb690346417eb26ffdcb3ceb67bde37/form/form-stdlib/nl-translate.fk) · [Old translation-link manifest](https://github.com/seeker71/coherence-kernel/blob/14b1c8661cb690346417eb26ffdcb3ceb67bde37/cognition/fixtures/human-aligned-tatoeba-13/SOURCE-MANIFEST.tsv)
