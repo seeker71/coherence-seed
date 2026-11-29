@@ -363,8 +363,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   TypeScript driver (text, as the runtime rows are), which imports all 14 modules, runs `nums-arm.ts`,
   `nums-bml-alphabet.ts`, `nums-resolve.ts`, `nums-substitution.ts` (`applyTemplate` over five templates and five
   argument lists, nested templates left alone, a hole past the arguments, the wrong count) and the runtime's operations
-  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 6,856 cases judged,
-  6,856 the same, none refused, none differ (before, 41 were refused because a number cannot hold an int past 2^53).
+  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 6,865 cases judged,
+  6,865 the same, none refused, none differ (before, 41 were refused because a number cannot hold an int past 2^53).
   The other nine modules are imported and not run against ours: `instructions`, `compile`, `part`, `classes`, `items`,
   `bml-methods`, `bml-link`, `view-patterns` and `write` have no reference answers yet. Twelve wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
   `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
