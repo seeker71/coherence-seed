@@ -49,8 +49,8 @@
 # nums/packages.ck faults and does not write a header with nothing in it.
 JAVA_ERRORS = 56
 TS_ERRORS = 29
-# 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its three any are the parts of a parsed tree that are a leaf or a node, which the nodes cannot say sharper.
-TS_ANY = 1003
+# 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its two any are a parsed tree, which is a leaf or a node, and a part of a node, which the nodes cannot say sharper.
+TS_ANY = 1002
 GO_ERRORS = 0
 RUST_ERRORS = 196
 RUST_CLONES = 630
