@@ -33,6 +33,14 @@
 # Thirteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
 # a field's edge in the encoder, a template slot) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer, tree and template planted in the reference.
+# Where rustc is found the Rust of the fourteen (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
+# from the nodes (one Val for everything a package holds, a part read by its name, a fault a panic, nothing answered as Val::Nothing, exact i64 with wrapping
+# arithmetic, and a function for each engine operation that the Go runtime runs; the others fault with their name, and none answers nothing). The
+# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and the other nine may not exceed RUST_ERRORS
+# (lowered, never raised); the clones where a package reads a name it holds (write.read) are counted in the five, and may not exceed RUST_CLONES. The driver
+# is written by ground/independent-rust.ck from rows, and runs the same reference lines as the TypeScript and the Go, byte for byte, with the same thirteen
+# wrong programs (written from the Rust runtime and packages by a sed each) and the same four wrong references, each of which must be found. Rows a lens may
+# add: write.read, write.number-open, write.number-close, write.text-form, write.wrapped, write.method-close and write.many-method-close.
 # Eleven wrong runtimes (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape,
 # a limit of what a number holds) are written from the real one by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
@@ -43,6 +51,8 @@ JAVA_ERRORS = 57
 TS_ERRORS = 31
 TS_ANY = 1000
 GO_ERRORS = 0
+RUST_ERRORS = 196
+RUST_CLONES = 630
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -52,10 +62,10 @@ define verify_packages
   render() { name="$$work/$$(basename "$$1" .ck).$$2"; if printf '%s\nnums/lang-%s.ck\n' "$$1" "$$2" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi; }; \
   (for p in $$packages; do render $$p java; render $$p python; done) & \
   (for p in $$packages; do render $$p csharp; render $$p typescript; done) & \
-  (for p in $$packages; do render $$p bml; done) & \
+  (for p in $$packages; do render $$p bml; render $$p rust; done) & \
   wait; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; return 1; }; done; }; \
-  answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml; \
+  answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust; \
   printf 'fault (#16)\n' > "$$work/planted"; echo 0 > "$$work/planted.rc"; \
   if answered "$$work/planted" > /dev/null; then echo "a fault was taken for an answer"; exit 1; fi; \
   : > "$$work/empty"; echo 0 > "$$work/empty.rc"; \
@@ -124,6 +134,7 @@ define verify_packages
   plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
   plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
   plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_rows 's/(list "owed" part.arity 0 b.method)//'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
     if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
@@ -131,7 +142,7 @@ define verify_packages
   plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
   plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped debt, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
@@ -270,5 +281,61 @@ define verify_packages
     gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
     echo "packages: thirteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot) and four wrong references were each found by the Go run"; \
   else echo "packages: the Go was not built and not run: no go found"; fi; \
+  if command -v rustc > /dev/null 2>&1; then \
+    rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
+    ./ck text nums/runtime-rust.ck > "$$rd/form.rs"; \
+    test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
+    grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn take(' "$$rd/form.rs" && grep -q 'fault(entry("take"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    for pair in nums/instructions.ck:instructions nums/substitution.ck:substitution nums/write.ck:write nums/arm.ck:arm nums/compile.ck:compile nums/part.ck:part nums/resolve.ck:resolve nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:bmlmethods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier; do p=$${pair%%:*}; m=$${pair##*:}; \
+      cp "$$work/$$(basename $$p .ck).rust" "$$rd/all/$$m.rs"; done; \
+    cp "$$rd/form.rs" "$$rd/all/form.rs"; \
+    for m in alphabet identifier arm resolve substitution; do cp "$$rd/all/$$m.rs" "$$rd/five/$$m.rs"; done; cp "$$rd/form.rs" "$$rd/five/form.rs"; \
+    (printf 'mod form;\n'; for f in "$$rd"/all/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/all/lib.rs"; \
+    (printf 'mod form;\n'; for f in "$$rd"/five/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/five/lib.rs"; \
+    rust_errors() { if out=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    printf 'pub fn f() -> i64 {\n    "text"\n}\n' > "$$rd/broken/lib.rs"; \
+    test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
+    test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
+    rerr=$$(rust_errors "$$rd/all/lib.rs"); test "$$rerr" -le $(RUST_ERRORS) || { echo "packages: $$rerr rustc errors in the Rust of the fourteen, over the budget of $(RUST_ERRORS)"; exit 1; }; \
+    clones=0; for m in alphabet identifier arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
+    test "$$clones" -le $(RUST_CLONES) || { echo "packages: $$clones clones in the Rust of the five that build, over the budget of $(RUST_CLONES)"; exit 1; }; \
+    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and the other nine stop at $$rerr rustc errors between them, within the budget of $(RUST_ERRORS)"; \
+    ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
+    grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
+    for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; \
+    rustc --edition 2021 -C opt-level=1 -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
+    "$$work/drive.rust" "$$work/independent.reference" > "$$work/independent.rust.out" || { cat "$$work/independent.rust.out"; echo "the packages as written in Rust answer differently from ours"; exit 1; }; \
+    head -1 "$$work/independent.rust.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Rust and run, against ours/'; \
+    rustran() { "$$work/drive.rust" "$$1" 2>&1 | head -1; }; \
+    rustdiffers() { rustran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
+    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong word of the encoder was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/independent.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the alphabet was not found by the Rust run"; exit 1; }; \
+    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong tree of the resolver was not found by the Rust run"; exit 1; }; \
+    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/independent.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the template substitution was not found by the Rust run"; exit 1; }; \
+    cp "$$work/independent.reference" "$$work/planted.rust.reference"; \
+    rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
+    rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
+      if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
+      rustc --edition 2021 -C opt-level=1 -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
+      if "$$d/drive.bin" "$$work/independent.reference" > /dev/null 2>&1; then echo "a wrong Rust ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
+    rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
+    rustmutate parts 's/Val::Node(tree) => tree\.parts\.clone(),/Val::Node(tree) => Vec::new(),/'; \
+    rustmutate equal 's/_ => structure(&a) == structure(&b),/_ => true,/'; \
+    rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
+    rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
+    rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
+    rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
+    rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
+    rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
+    rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
+    rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
+    rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
+    echo "packages: thirteen wrong Rust programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot) and four wrong references were each found by the Rust run"; \
+  else echo "packages: the Rust was not built and not run: no rustc found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
