@@ -32,7 +32,8 @@ set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d /tmp/seed-meaning.XXXXXXX
 endef
 
 define LOCAL_MODEL_START
-test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}"; server=$$(command -v llama-server); sock="$$work/worker.sock"; \
+test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \
+	  server=$$(command -v llama-server); sock="$$work/worker.sock"; \
 	  hash "$$MEANING_GGUF" >"$$work/weights"; hash "$$server" >"$$work/runtime"; \
 	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
 	    -m "$$MEANING_GGUF" -np 1 -c 8192 >"$$work/server.log" 2>&1 & pid=$$!; \

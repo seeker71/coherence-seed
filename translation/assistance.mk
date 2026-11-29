@@ -93,7 +93,9 @@ endef
 
 .PHONY: translate-direct-local translate-assist-local translate-assist-record-local translate-assist-replay translate-assist-trace translate-assist-verify
 translate-direct-local translate-assist-local translate-assist-record-local: ck
-	@$(ASSIST_SETUP); replay=no; $(LOCAL_MODEL_START); $(ASSIST_PIPELINE); $(LOCAL_MODEL_CHECK); \
+	@$(ASSIST_SETUP); replay=no; \
+	  : "$${MEANING_GGUF:=$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf}"; \
+	  $(LOCAL_MODEL_START); $(ASSIST_PIPELINE); $(LOCAL_MODEL_CHECK); \
 	  native words <"$$work/trace" >"$$work/output"; $(ASSIST_SAVE_RECEIPT); \
 	  case "$@" in translate-assist-record-local) cat "$$work/trace";; *) cat "$$work/output";; esac
 

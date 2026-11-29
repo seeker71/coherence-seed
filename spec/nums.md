@@ -487,6 +487,31 @@ On captured first-layer Q and K, all 524,288 Float32 values across two position
 schedules matched llama.cpp byte for byte on each Mac process ABI.
 [Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L4538) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/rope.metal#L48)
 
+### Qwen recurrent decode
+
+`metal.delta-step` advances one token per active stream. Its layout gives the head width,
+query/key heads, value heads, stream count and the distance in Float32 values between
+consecutive streams in the value input. Query and key panels are compact. Each value
+head has a scalar log gate and beta. The operation takes views of those five inputs,
+its mutable state and an attention destination. One dispatch reads and updates the
+transposed state in place. The caller owns that state across positions.
+
+The layout specializes a NUMS pipeline template for the upstream 32-, 64- or
+128-element Float32 head kernel. The rotary and recurrent layouts share
+`metal.tensor-abi` for GGML dimensions and byte strides. Plan resolution checks each
+span, permits shared read-only inputs and requires disjoint writable state and
+attention ranges. A resolved batch runs by ID on the resident Metal port.
+
+The local Qwen3.8-27B Q4_K_M checkpoint uses head width 128, 16 query/key heads,
+48 value heads and a value stride of 10,240. On the M4 Max, all 48 recurrent layers
+matched llama.cpp at two successive positions with one and eight distinct streams.
+The reference supplied each layer's five pre-update inputs. Seed started with zero state
+and carried its first update into the second. Every Float32 attention and state value
+matched byte for byte. At eight streams Seed and llama.cpp used identical GPU instruction bytes, a grid of 32 × 48 × 8 groups and 32 × 4 × 1 threads
+per group. Capture and comparison run outside the timed decoder. A complete native
+27B token loop remains open.
+[Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L1926) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/gated_delta_net.metal)
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
@@ -1253,7 +1278,10 @@ comparison projects a method to BML, links it again and invokes both versions wi
 search evaluators. A failed fallback yields 22 where an earlier successful branch yields 11.
 False and zero are separate list entries.
 
-`bml.function-decl(grammar, syntax, resolve)` links a typed free function. A call
+`bml.function-decl(grammar, syntax, resolve)` links a typed free function. A top-level
+`let SPACE: Int = 32;` gives the same zero-argument NUMS declaration as the writer's
+`write.space`. Text initializers use the BMF cursor's Unicode codec. The linker checks
+the initializer against the declared result type. A call
 on another object resolves the method under the receiver's declared type, checks the
 argument count and types, and emits ordinary NUMS receiver dispatch. Nested bindings keep
 their lexical slots. `bml.interface-decl` reads a caller-designated contract whose method
@@ -1367,11 +1395,14 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   its nodes; `nums/bml.ck` takes both. Its first lines say so: `choice { a; b }` answers each
   answer of a and then of b, `fail` answers nothing, `let` binds each answer in turn, `first` and
   `all` keep the first answer or every one, `a ?? b` is `first(choice { a; b })`, a `match` is a
-  ladder on one subject, and declared types are documentation. A blueprint holds a class's data
+  ladder on one subject, and a declaration carries its NUMS result type. A blueprint holds a class's data
   and a class its methods, whose receiver is `self` and no parameter. A def that does not answer
   exactly once is preceded by a note saying how often it answers. The writer's own package and
-  the encoder's, written as BML, read back into syntax trees. Lowering the entire writer and encoder
-  remains open. The typed cross-object search example below re-enters as runnable declarations.
+  the encoder's, written as BML, read back into syntax trees. The writer's constant signatures
+  retain their list element types. Its integer and text constants rebuild as executable recipes.
+  The writer's `Margin` blueprint and a version with a positional constructor template
+  have distinct declaration IDs and identical BML. The blueprint reader supplies that
+  constructor. Rebuilding the whole writer and encoder from those sections remains open.
 - **A method is called on its receiver.** `part.load` (`nums/part.ck`) binds each method a package
   declares to a recipe that calls the receiver's own method (`nums.method-key`), in one layer with
   the package's own declarations, so that a method can call the package's functions and they its
@@ -1384,7 +1415,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   puts its arguments one per line.
 
 `ground/lens-round-trip.ck` writes the writer's package in all five languages and reads the BML
-back, and the encoder's and the compiler's packages are written the same way. On this machine the
+back. It compares every emitted constant signature with its numeric original, installs the
+rebuilt integer and text recipes and invokes their numeric entries. The encoder and compiler
+packages are written the same way. On this machine the
 Python parses with Python's own parser; Deno, javac and Roslyn check the TypeScript, Java and C#
 against stubs of the runtime and still refuse parts of them. A record takes as many fields as
 memory holds: its fields are the arguments of one call, and the walker holds a call's values in
