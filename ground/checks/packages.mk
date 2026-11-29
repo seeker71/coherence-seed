@@ -18,22 +18,31 @@
 # writes the TypeScript that parses those answers, runs arm.ts, bml-alphabet.ts and resolve.ts under deno and compares each answer byte for
 # byte; a case the TypeScript refuses (an int past 2^53 is not exact in a number) is counted and never taken for the same; a planted wrong
 # word, answer and tree are each found.
-# Where go is found the Go of the identifier alphabet and of its model (nums/lang-go.ck) is built against the runtime nums/runtime-go.ck holds as
-# text, with no error, and the Go of the encoder with the errors that remain, which may not exceed GO_ERRORS (lowered, never raised): they are
-# parts the nodes call any. The Go of the alphabet is run on the reference lines ground/independent-encoder.ck writes, and must answer them byte for
-# byte; a planted wrong answer is found. A row a lens may add: write.class-close, write.function-close, write.many-close and write.receiver-type
-# give the end of a class, of a function, of one that answers more than once, and the type of a method's receiver, where the shared write.close and
-# write.receiver cannot.
+# Where go is found the Go of the identifier alphabet and of its model, of the resolver and of the template substitution (nums/lang-go.ck) is built
+# with no error against the runtime nums/runtime-go.ck writes from the nodes (a Node with its blueprint and its parts, the part names of every lens shape,
+# interned entries, exact two's complement on an int64, and a function for each engine operation of form/operations.ck that the TypeScript runtime also
+# runs; the others fault with their name, and none answers nothing), and the Go of the encoder with the errors that remain, which may not exceed
+# GO_ERRORS (lowered, never raised). The driver is written by ground/independent-go.ck from rows: the case table, the calls and the imports are made
+# from the packages the lens wrote, and only the glue that reads a line of the reference and writes an answer as the reference writes it is text. It runs
+# the encoder, the alphabet, the resolver and the template substitution, and the runtime's operations, against the same reference lines as the
+# TypeScript, and must answer each byte for byte; a planted wrong word, answer, tree and template are found. Rows a lens may add: write.class-close,
+# write.function-close, write.many-close and write.receiver-type give the end of a class, of a function, of one that answers more than once, and the type
+# of a method's receiver, where the shared write.close and write.receiver cannot; write.runtime-prefix names every runtime function the package calls,
+# write.part-read and write.part-cast read a part of a node by name where the lens does not read it as a member, and the name of a method's receiver kind is
+# cast when the nodes call it any.
+# Thirteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
+# a field's edge in the encoder, a template slot) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
+# word, answer, tree and template planted in the reference.
 # Eleven wrong runtimes (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape,
 # a limit of what a number holds) are written from the real one by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 65
-TS_ERRORS = 60
-TS_ANY = 1022
-GO_ERRORS = 5
+JAVA_ERRORS = 57
+TS_ERRORS = 31
+TS_ANY = 1000
+GO_ERRORS = 0
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -102,6 +111,27 @@ define verify_packages
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.python" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.python" || ! test -s "$$work/unlisted.python"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; \
+  kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
+  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
+  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
+  plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
+  plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
+    if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
+  plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
+  plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
@@ -191,27 +221,54 @@ define verify_packages
     mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   if command -v go > /dev/null 2>&1; then \
-    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/drive" "$$gd/broken"; \
+    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
-    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm; do p=$${pair%%:*}; d=$${pair##*:}; \
+    ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
+    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Take(' "$$gd/form.go" && grep -q 'panic(Fault{"take"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm nums/resolve.ck:resolve nums/substitution.ck:substitution; do p=$${pair%%:*}; d=$${pair##*:}; \
       printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
     go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
-    test "$$(go_errors alphabet)" = 0 && test "$$(go_errors identifier)" = 0 || { echo "the Go of the identifier alphabet or of its model does not build"; exit 1; }; \
+    for d in alphabet identifier resolve substitution; do test "$$(go_errors $$d)" = 0 || { echo "the Go of $$d does not build"; exit 1; }; done; \
     gerr=$$(go_errors arm); test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the encoder, over the budget of $(GO_ERRORS)"; exit 1; }; \
-    echo "packages: the Go of the identifier alphabet and of its model builds, and the Go of the encoder stops at $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
-    printf go-alphabet | ./ck text ground/independent-targets.ck > "$$gd/drive/main.go"; \
+    echo "packages: the Go of the identifier alphabet and of its model, of the resolver and of the template substitution builds, and the Go of the encoder stops at $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
+    ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
+    grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
     (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
-    grep '^\["\(letter\|wordChar\)"' "$$work/independent.reference" > "$$work/letters.reference"; \
-    test "$$(wc -l < "$$work/letters.reference" | tr -d ' ')" -gt 500 || { echo "the alphabet's reference answers are too few"; exit 1; }; \
-    "$$work/drive" < "$$work/letters.reference" > "$$work/letters.go"; \
-    cmp -s "$$work/letters.reference" "$$work/letters.go" || { echo "the identifier alphabet as written in Go answers differently from ours"; exit 1; }; \
-    awk 'NR == 1 { if ($$0 ~ /true\]$$/) sub(/true\]$$/, "false]"); else sub(/false\]$$/, "true]") } { print }' "$$work/letters.reference" > "$$work/letters.planted"; \
-    "$$work/drive" < "$$work/letters.planted" > "$$work/letters.planted.go" || { echo "the Go driver crashed on a planted reference"; exit 1; }; \
-    if cmp -s "$$work/letters.planted" "$$work/letters.planted.go"; then echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; fi; \
-    echo "packages: the identifier alphabet written in Go and run, against ours: $$(wc -l < "$$work/letters.reference" | tr -d ' ') letters and word characters, byte for byte"; \
+    "$$work/drive" "$$work/independent.reference" > "$$work/independent.go.out" || { cat "$$work/independent.go.out"; echo "the packages as written in Go answer differently from ours"; exit 1; }; \
+    head -1 "$$work/independent.go.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Go and run, against ours/'; \
+    goran() { "$$work/drive" "$$1" 2>&1 | head -1; }; \
+    godiffers() { goran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
+    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong word of the encoder was not found by the Go run"; exit 1; }; \
+    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/independent.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; }; \
+    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/independent.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong tree of the resolver was not found by the Go run"; exit 1; }; \
+    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/independent.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the template substitution was not found by the Go run"; exit 1; }; \
+    cp "$$work/independent.reference" "$$work/planted.go.reference"; \
+    goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
+    gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
+      if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
+      (cd "$$d" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
+      if "$$d/drive.bin" "$$work/independent.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    gomutate range 's/at < to; at++/at <= to; at++/'; \
+    gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
+    gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
+    gomutate equal 's/return structure(a) == structure(b)/return true/'; \
+    gomutate count '/value.(bool); ok {/{n;s/return 1/return 2/;}'; \
+    gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
+    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/'; \
+    gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
+    gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
+    gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
+    gomutate join 's/return append(\[\]any{}, items(parts)...)/return NodeOf(blueprint, items(parts)...)/'; \
+    gomutate fits 's/value < half/value <= half/' arm/a.go; \
+    gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
+    echo "packages: thirteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot) and four wrong references were each found by the Go run"; \
   else echo "packages: the Go was not built and not run: no go found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
