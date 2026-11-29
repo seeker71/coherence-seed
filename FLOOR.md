@@ -874,10 +874,26 @@ Each line here is held by a program in `make check-full`, or names how it was se
     went from 175 words to 28). An `if` of a comparison (`lt` or `eq`) is lowered too: a join value set by both arms, the
     test and each arm a region that shares no span and no constant with another, and a failed check among the test's operands
     (constants, arguments, head and area loads) branches to the else arm where the walker takes it, while one anywhere else
-    still ends the row. Not built: a test of a value that can be nothing by overflow, a call, a node read or a self tail
-    call, which is `walk.ret` and `walk.args` (about 370 of the 415 words of a return), so they are still the old emitter's;
-    rows over 160 ops are declined, because the form's passes are not linear; eval does not land. `ground/rooms.ck` runs the walker, the form's code and the old
-    emitter's (`(note form.old yes)`) over boundary indices and operators and pins which shapes the form takes.
+    still ends the row. Node reads (`count`, `child`, `byte`, `at`, `handle`, `blueprint`) are ops with an inline fast path
+    and a slow path after the stub that asks C's `serve` as the old emitter does; node-valued lets, arms and `eq` tests are
+    lowered; a `bini` in a test routes its overflow to the else arm; a leaf row called is lowered as lets; and x2 to x5, x8
+    and x9 (caller-saved) join x19 to x25, saved in frame slots around a slow path that has them live. `walk.seq` and
+    `walk.args` now lower whole (a round of the counting loop takes 647 fewer instructions of about 30,500 in the bench
+    of 20,000 and 40,000 rounds). Not built: a call that is not inlined, a test of arithmetic with two variables that can
+    overflow (`bin`), the self tail call and spills past thirteen live values, so `walk.ret` and `walk.restore` still
+    decline in part and take the old emitter's code; eval does not land. Every pass is linear in the ops (lowering returns
+    ropes with a count and the kind of each value, a `let` is a cell per scope and place, a region tag is passed down, the
+    last use of a value, the first access of a span and the first of two equal constants are cells keyed by the row's own
+    ops, the plan is generated and the label positions are cells), so there is no limit on a row's length and a row of
+    seventy lets or an `else if` ladder of ninety (one join value, set by every arm) is taken whole. The accessors of the
+    emitter's records are `child` of a part named by a word (`op.spread` cost about 47,000 instructions a read, a `child`
+    about 900): the seed builds in 34 G instructions where it took 77 G, and `ground/compiles-its-own.ck` 1.1 T where it
+    took 2.1 T. The old emitter declines a row that holds a part it did not take (it wrote the marker `-1` as a word, and
+    code of thirty-two nested lets crashed). A node read of a handle under a substrate checks the lane as the old emitter
+    does, so a member of a later lane no longer reads a settled node of lane 0 it has not seen.
+    The form leaves `form.took` and `form.fell` notes for each row it takes or declines, and `ground/rooms.ck` reads them,
+    runs the walker, the form's code and the old emitter's (`(note form.old yes)`) over boundary indices and operators,
+    runs the node reads also forced down their slow path (`(note form.slow yes)`), and pins which shapes the form takes.
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
