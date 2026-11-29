@@ -903,6 +903,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
   When the seed is lost or broken: every seed is in git, and `make header` with the previous one
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
+- **A second writer makes a leaf from one template a node and no pass.** `form/baseline.aarch64.ck` holds the a64
+  encoders, the layout of a leaf's code and `base.floor`: every value lies in a frame slot of its own; constants,
+  arguments, `let`, `if` with the status protocol, `seq`, calls of rows, the self tail call as a jump, and reads and
+  writes of the head and of areas are written inline; any other operation on values is asked of the bootstrap
+  through `serve`. A node it has no template for (`choice`, `all`, `first`, a row that searches, `native`) or a case past
+  its frame (more than 32 lets, temporaries past the frame) is declined, with a `-1` in the words as the old emitter
+  marks it, never made into code that is wrong. A `let` that rebinds a place in use keeps the old value in a
+  temporary and puts it back after its body. The bootstrap's `serve` leaves the machine's `v` and `reason` as it found
+  them: the leaf of `frame` reads `v` between its asks, and with the answer of the last ask left in `v` the leaf popped
+  frames with another node's value (the answer line of `form/print.ck` was then not printed). `form/plain.ck` holds
+  the baseline's `walk.restore` and `walk.ret` in their cells. Held: `ground/code-or-walker.ck` runs each shape, and the
+  walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
+  baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
+  leaves. Open: the seed is not written by it yet (the baseline's digest is about ninety times slower than the emitted
+  one, so a seed of baseline leaves alone would want them compiled at the start), and `all`/`choice` are the optimizing
+  compiler's.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
