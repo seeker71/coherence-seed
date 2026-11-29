@@ -422,3 +422,30 @@ faults on thirty nested sums where the walker answers (not new: the same on 5fc3
 
 Not understood: the `at` fast path checks `0 < h < nodes-n` as the old emitter's floor path does; `known` also asks `h >= lb` and
 consults other lanes' ranges, so under a substrate a handle of a lower lane that this run has not seen may read as a node.
+
+## Round 23: the passes are linear, the accessors cost a read, and the limit is gone
+
+How it is known: seed built by `./ck text form/seed.ck` (instructions by `/usr/bin/time -l`: 77.6 G before, 30.7 G now; form
+off 31.4 G), `ground/compiles-its-own.ck` (2.10 T, 79 s before; 1.11 T, 44 s now), `ground/rooms.ck` (six new shapes: seventy
+lets, an `else if` ladder of forty-five, twelve inlined calls, two shadowings, fifty stores; the old emitter's code is compared
+too), a fresh reviewer's attacks (about 1,000 generated shapes over the walker, the form's code and the old emitter's, ladders
+of 40 to 500 arms, chains of 4 to 400 lets), `make check`, `make check-header`, `./kg check`.
+
+What the time was: not the passes' shape first. A read of a part through `op.spread` (`form.kind`, `emit.left`, 44 accessors) builds
+and steps a call node, about 47,000 instructions; `child` of the part is about 900. Every accessor is now `child` of one of
+`form.part0` to `form.part7` (the reads by a bare number are 451, and the budget is lowered to that). Then the passes: `form.alloc`
+asked for a value's last use by scanning all ops (a table in cells, the plan generated), `canon` and `spans` scanned the ops for
+an equal constant or an access of the same key (cells keyed by the ops), lowering joined lists at every node (ropes with a count),
+the environment was a list copied at each let (a cell per scope and place, restored after the body), regions were re-tagged
+by each `if` (the tag is passed down), `emit.kind` was asked at every node of a let chain (the kind is synthesized from the lowered
+parts), the labels were found by `form.find` in a list. The cap of 160 ops is gone: nothing is quadratic in the row.
+
+Found and fixed on the way: under a substrate the node read of a handle in the form checked only `0 < h < nodes`, so a member of a
+later lane read a settled node of lane 0 it had not seen; the old emitter wrote the marker `-1` as a word where it meant "decline",
+so a row of thirty-two nested lets became code that crashed (the answer of `emit.made` is now no when any row holds a negative
+part); an `else if` ladder held one join value per level and fell at the thirteenth live value (every arm sets the outermost).
+
+Not done, in the order of what it unlocks: a call that is not inlined (`walk.ret`'s real call with the allocator saving live values),
+a test of arithmetic with two variables that can overflow, the self tail call, spills past thirteen live values, `walk.ret` and
+`walk.restore` whole, compiled `eval`. A let place of 256 or more is read as one byte by `emit.k`: the form declines at 255 and
+the old emitter now declines too, but nothing checks the wrap itself.
