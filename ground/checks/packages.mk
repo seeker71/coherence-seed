@@ -12,7 +12,7 @@
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 119
+JAVA_ERRORS = 95
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
