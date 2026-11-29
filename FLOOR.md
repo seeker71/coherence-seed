@@ -301,32 +301,41 @@ Each line here is held by a program in `make check-full`, or names how it was se
   TypeScript runtime is (`ground/search-targets.ck`): the bodies of the 28 functions it runs (`holds`, `equal`, `count`,
   `shl`, ...). `deno check` (strict) takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and
   the twelve write 1,224 kinds the nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the
-  errors about 45 are names no package supplies (`applyTemplate`, `searchFunction`, `append`, ...: the library bindings of the
-  numeric port, the names the Java lacks too); the rest are a list read where a node is meant, a class that does not
+  errors 45 are imports of names no package of the twelve declares (29 names: 27 library bindings of the numeric port,
+  `applyTemplate`, `searchFunction`, `append`, ..., the names the Java lacks too, and two that a package declares and
+  another does not link); the rest are a list read where a node is meant, a class that does not
   declare the interface it is passed as, and a text called a node. `ground/independent-encoder.ck` and
   `ground/independent-resolver.ck` write what our runtime answers: for the AArch64 encoder every instruction row with
   each field at its edges, one past them, every condition and the wrong count of operands; for the identifier
   alphabet -2 to 299 and four larger scalars; for the name resolver ten packages (193 declarations) named from
-  `nums/names.ck`, resolved back and their names rows; and for twelve engine operations (`band`, `bor`, `bxor`,
-  `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`) their answer, nothing or fault over edge
-  values. `ground/independent-targets.ck` writes the TypeScript that reads those answers, runs `arm.ts`, `bml-alphabet.ts`,
-  `resolve.ts` and the runtime's operations under deno and compares each answer byte for byte: 5,228 cases judged,
-  5,179 the same, 49 refused (where an int is past 2^53, which a number cannot hold, so the runtime faults and does
-  not answer wrong; a refusal anywhere else is a difference), none differ. Seven wrong runtimes (an inclusive `range`,
+  `nums/names.ck`, resolved back and their names rows; and for fifteen operations and parts (`band`, `bor`, `bxor`,
+  `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`, and the part `owner` read from
+  nodes of the shape that has it and of one that has not) their answer, nothing or fault over edge values, a text of two
+  bytes for one letter among them. `ground/independent-targets.ck` writes the TypeScript that reads those answers, runs `arm.ts`, `bml-alphabet.ts`,
+  `resolve.ts` and the runtime's operations under deno and compares each answer byte for byte: 6,625 cases judged,
+  6,584 the same, 41 refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant,
+  the constant's 64 bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal
+  anywhere else is a difference), none differ. Eleven wrong runtimes (an inclusive `range`,
   a floored `div`, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes
-  `no`, a list made a node) and three planted wrong references (a word, a predicate, a tree) are each found. Running the
+  `no`, a list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that
+  answers nothing, a limit of 10^15 for what a number holds) and three planted wrong references (a word, a predicate,
+  a tree) are each found, some by a crash of the driver and not by a differing answer. Running the
   twelve found what the type check could not: `holds` took `no` for an answer (a condition does not), a generator
   written inside a method read `this` and had none (a method now names its receiver `self`), `fault` was written and not
   imported, `first` called a recipe that was meant as a value (`firstLazy` is the lazy one, `takeOne` is not the
   engine's `take`), and `bml-alphabet` crashed on import because a constant built a class that came below it
-  (`nums/write-text.ck` now writes classes before functions and constants; the Python of it had the same `NameError`).
+  (`nums/write-text.ck` now writes interfaces, then classes, then functions and constants; the Python of it had the same
+  `NameError` twice, a constant before its class and a class before its interface, and a check now reads each Python
+  module for a class declared before its base).
   A fresh grader that did not write the lens graded the TypeScript C- (`grade/README.md`): its costliest defects are
-  that no module imports a sibling (the `Items` package is copied into `part.ts` and `bml-link.ts`, 42 of the errors
+  that no module imports a sibling (the `Items` package is copied into `part.ts` and `bml-link.ts`, 45 of the errors
   are library names, and 7 of the 12 do not load), that `Operand` is sometimes an item and sometimes a number, text, root
   or hole (24 errors, counted three times through the copies), and that `held`, `need`, `step` and `bind` carry a kind
   in `form/operations.ck` that the lens and the runtime read differently.
   What stays unproven: the comparison reaches only `arm`, `bml-alphabet` and `resolve` and the operations listed, so
-  `first`, `firstLazy`, `takeOne`, `some`, `chain`, `need`, `pack` and `hold` of the runtime are not compared; the two
+  `first`, `some`, `need`, `hold`, the `equal` of class instances and maps and the `blueprint` of a recipe or an
+  instance are not compared with ours, and `firstLazy` and `takeOne` only through the five callback traces of the
+  search projection, which run on this runtime too; the two
   sides share the nodes of those three packages, so a wrong row of the encoder would be on both (no assembler is
   asked); `add`, `sub` and `mul` are the language's operators and are not exact past 2^53; seven of the twelve do not
   load, since they name library functions no package defines (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`,

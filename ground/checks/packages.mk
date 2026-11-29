@@ -118,7 +118,11 @@ define verify_packages
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \
     printf 'if x:\nelse:\n    y\n' > "$$work/planted.py"; \
     if parses_python "$$work/planted.py"; then echo "python took an empty block"; exit 1; fi; \
-    echo "packages: the Python of the twelve parses"; \
+    printf '%s\n' 'import ast, sys' 'tree = ast.parse(open(sys.argv[1]).read())' 'later = {n.name for n in tree.body if isinstance(n, ast.ClassDef)}' 'seen = set()' 'bad = 0' 'for n in tree.body:' '    if isinstance(n, ast.ClassDef):' '        for b in n.bases:' '            if isinstance(b, ast.Name) and b.id in later and b.id not in seen:' '                print(sys.argv[1] + ": " + n.name + " is declared before its base " + b.id)' '                bad = 1' '        seen.add(n.name)' 'sys.exit(bad)' > "$$work/order.py"; \
+    for f in "$$work"/*.python; do python3 -I "$$work/order.py" "$$f" || { echo "a Python class is declared before its base, so the module does not load"; exit 1; }; done; \
+    printf 'class A(B):\n    pass\nclass B:\n    pass\n' > "$$work/planted-order.py"; \
+    if python3 -I "$$work/order.py" "$$work/planted-order.py" > /dev/null; then echo "a class declared before its base was accepted"; exit 1; fi; \
+    echo "packages: the Python of the twelve parses, and each class comes after the classes it takes as bases"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
@@ -165,6 +169,9 @@ define verify_packages
     mutate equal 's/return structure(a) === structure(b);/return true;/'; \
     mutate count 's/if (typeof value === "boolean") return 1;/if (typeof value === "boolean") return 2;/'; \
     mutate holds 's/answer !== NOTHING \&\& answer !== false/answer !== NOTHING/'; \
+    mutate bytes 's/return new TextEncoder().encode(value).length;/return value.length;/'; \
+    mutate pack 's/return Node.leaf(entry, bytes);/return Node.leaf(entry, bytes.slice(1));/'; \
+    mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
     mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
