@@ -136,6 +136,12 @@ both versions in the other language.
 
 </details>
 
+## Sanskrit and the local 3B embedding encoder
+
+The established GGUF can embed romanized and Devanagari Sanskrit. A frozen
+seven-way comparison tests replay, cross-script retrieval, negation and who
+gives what to whom. [Inputs and results](sanskrit-embeddings.md)
+
 ## Wording, review and consent
 
 The existing translation study preserves an utterance, the bounded grammar’s readings,
