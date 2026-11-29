@@ -3,7 +3,7 @@
 # Nothing here needs more than a C compiler: no part of the old kernel builds or runs this repository.
 # How many times the stored nodes may still read a part of a node by a bare number (graph node
 # 7.22). The count is of the nodes, whatever names lie beside them. It is lowered, never raised.
-BARE = 451
+BARE = 425
 CC ?= cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra -Werror
 ifeq ($(shell uname -s),Linux)
@@ -200,10 +200,10 @@ check-header: ck
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
-	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
+	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/emitter.txt"; \
 	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/emitter.txt" >"$$work/planted.txt"; \
 	  if cmp -s "$$work/emitter.txt" "$$work/planted.txt"; then echo "header: the planted emitter is not a change"; exit 1; fi; \
-	  cd "$$work" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >form/compile.aarch64.ck && ./ck text form/seed.ck >seed.planted && \
+	  cd "$$work" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && \
 	  if cmp -s seed.planted ice/seed.ck; then echo "header: a seed built under a changed emitter is the seed it was"; exit 1; fi
 	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && ./ck text form/seed.ck | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && rm -f .ck-places.run .ck-printer.run .ck-port.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
@@ -216,6 +216,8 @@ MEMBER = share/all.ck
 # Every process returns by the leaf the seed, ice/seed.ck, holds in the cell of frame, and restores a fail by the one in the
 # cell of choice-point. $(FLOOR) compiles both again in the run that reads it, and the leaves it makes must do as the seed's.
 FLOOR = form/walk.ck
+# form/plain.ck compiles both again with the baseline writer, and the leaves it makes must do as the seed's.
+PLAIN = form/plain.ck
 # A canonical print written here is read by the reader in form and stored as the records ck reads.
 NODES = ./ck text form/from-print.ck
 # Signed feature protocols retain the canonical print; stored Form programs use records.
@@ -389,9 +391,11 @@ check-replay: ck fb
 check-held-back: ck seed-run
 	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
 	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
-	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); \
-	  if [ "$$floor" = "$$got" ] && [ "$$got" = "held node (#16 [#4 04] [#2 626f6f6d] [#2 697272657665727369626c65] [#1 340a] (#16 [#4 64] [#4]) (#16 [#2 67] [#4 08] (#16 [#2 66] [#4 01] [#4 02] [#4 03] ^7))) " ]; \
-	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf and by the leaf $(FLOOR) compiles in the run alike"; \
+	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
+	  for p in recursion need-moves-on cut-through recover-through-all choice-reentered exhausted fault; do \
+	    [ "$$(./ck run ground/$$p.ck $(PLAIN))" = "$$(./ck run ground/$$p.ck)" ] || { echo "held back: $$p answers otherwise when the walker returns and restores by the baseline's leaves"; exit 1; }; done; \
+	  if [ "$$floor" = "$$got" ] && [ "$$plain" = "$$got" ] && [ "$$got" = "held node (#16 [#4 04] [#2 626f6f6d] [#2 697272657665727369626c65] [#1 340a] (#16 [#4 64] [#4]) (#16 [#2 67] [#4 08] (#16 [#2 66] [#4 01] [#4 02] [#4 03] ^7))) " ]; \
+	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed"; \
 	  else echo "held back: '$$got', after $(FLOOR): '$$floor'"; exit 1; fi
 
 	@test "$$(./ck run ground/circle-turns.ck)" = 'node #33'
