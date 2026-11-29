@@ -530,6 +530,26 @@ position's activations it reproduced all 132,874,240 output bytes, including the
 vocabulary logits. A full decoder must also produce each projection's input and
 preserve its dependencies.
 
+#### Recurrent decoder block
+
+`nums/recurrent-block.ck` defines the block once as a NUMS template. A block binds
+three records containing weights, tensor views and operator layouts. `metal.recurrent-plan`
+specializes that template. The projection planner resolves it into a batch that
+`metal.advance` runs by ID. `metal.qwen35-eight` supplies the Metal kernel layouts
+for one position per stream on this checkpoint.
+
+The block reads a hidden-state panel, updates the three-sample convolution history,
+normalizes query and key heads, advances the Gated DeltaNet state and applies the
+attention residual. Its feed-forward path normalizes that residual and adds the gated
+projection to produce the block output. Each layer owns persistent history and delta
+buffers. The query, key and value views address slices of the convolution output.
+The history-tail view starts one Float32 into the convolution window.
+
+Two instances using the first two recurrent layers' weights matched the fused llama.cpp
+decoder at two successive positions of eight independent streams. The comparison read
+the complete residual, convolution history and delta state for every layer and position.
+Observing the reference at the block boundary preserves its internal GPU fusions.
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
