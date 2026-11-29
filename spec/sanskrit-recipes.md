@@ -94,6 +94,27 @@ with signed day offsets. Source text supplies word occurrences; changing what
 a recipe can compute requires changing the trusted evaluator.
 [Lexical rows](../translation/sanskrit-registry.ck) · [Semantic package](../translation/sanskrit-recipes.ck)
 
+To try a local extension without modifying the checkout, supply extra entries
+when reading and replaying. This example gives *iha* (“here”) the same place
+lookup as *atra*:
+
+```sh
+printf '%s' '(list (sa.entry (list "इह" "iha")
+  (r.call sa.slot-value (r.parameter 0) sa.place)))' |
+  ./ck text lens/to-canonical.ck lens/all.ck > "$dir/entries.nums"
+export SANSKRIT_ENTRIES="$dir/entries.nums"
+printf '%s' 'अहम् इह।' |
+  make -s sanskrit-turn SANSKRIT_CONTEXT="$dir/context.nums" > "$dir/extra-turns.nums"
+make -s sanskrit-read < "$dir/extra-turns.nums" > "$dir/extra-reading.nums"
+make -s sanskrit-gloss SANSKRIT_TURNS="$dir/extra-turns.nums" < "$dir/extra-reading.nums"
+```
+
+The example yields `Mira garden।`. The commands validate the supplied rows
+and append them to the installed registry. An unsupported recipe faults even
+if its spelling never appears. Replay checks the readings actually used in
+the passage; removing a matched entry causes a mismatch. Unset
+`SANSKRIT_ENTRIES` to return to the installed registry.
+
 The scanner compares exact UTF-8 forms and keeps half-open byte offsets. An
 internal apostrophe or hyphen and a combining mark can belong to the word,
 so a registered spelling inside a larger word or compound stays untouched.
