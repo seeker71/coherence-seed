@@ -125,7 +125,7 @@ define verify_packages
   kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
   test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
   printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
-  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
   kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
   ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
