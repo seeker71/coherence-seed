@@ -822,6 +822,12 @@ changed answer for U+005B, then observes the original answer after the trial.
 ## Templates, generics and variation
 
 A blueprint and a recipe use the same template node, `(b.template arity body)`.
+`nums/substitution.ck` declares the positional substitution recipes. They replace holes in
+blueprints as well as children, preserve the bytes of a typed leaf, and leave a nested
+template for its own application. An argument inserted into a hole keeps its original identity.
+The search compiler uses substitution to lower its own conditionals. Its cold bindings in
+`nums/templates.ck` come from these declarations. `make header` regenerates them and
+`make check-header` compares the bytes produced by the running compiler.
 With `nums/run.ck` loaded, `nums.instantiate(source, arguments)` accepts the template itself,
 an `r.type` declaration containing it, or the numeric entry of that loaded declaration.
 The result is `(b.instance definition arguments)`. The key contains the definition and

@@ -49,6 +49,7 @@ PRINTER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (re
 # leaves the emitter made for the reads, the writes and the call of the bootstrap's reply, for AArch64.
 PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/port.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-port.run && CK_MEMORY_BYTES=2147483648 ./ck text .ck-port.run
 header: ck
+	./ck text form/template-bindings.ck > .ck-templates && mv .ck-templates nums/templates.ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
 	$(PRINTER) > .ck-print && mv .ck-print form/print.ck && rm -f .ck-printer.run
@@ -182,6 +183,7 @@ check-full: check
 	@$(MAKE) -k ground-isolated ground-together $(FULL_ONLY)
 
 check-header: ck
+	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
