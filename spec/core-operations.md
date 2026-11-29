@@ -869,7 +869,7 @@ over nine at once, calls itself through a closed node, hands one to another defi
 | 110, 111 | shl, shr | a, n | the bits of a moved n places up or down, zeros coming in; n from 0 to 63, otherwise nothing, `range` |
 
 They work on the two's-complement bits and never overflow: what is moved out is lost.
-SHA-256 in `form/id.ck` is written with them.
+SHA-256 in `form/sha256.ck` is written with them and shared by `form/id.ck` and the semantic reader.
 
 ## Entry 112: fast, a faster form of what is bound
 

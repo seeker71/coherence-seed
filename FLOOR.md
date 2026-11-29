@@ -797,7 +797,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
   the blocks, the padding and the length itself, and leaves the digest first in the scratch.
-  `form/id.ck`'s walked `sha.of` is its reference: `ground/encoding-in-form.ck` makes 42 byte
+  The walked `sha.of` in `form/sha256.ck` is its reference: `ground/encoding-in-form.ck` makes 42 byte
   leaves of 0 to 65,537 bytes (messages of 33 to 65,570, around every padding edge, the second
   tail block and the carries of the length field) and has the operation `id` and the walked Form
   answer alike. Planted in the leaf, each made cases differ: a wrong rotation, the pad edge one
@@ -933,6 +933,7 @@ running compiled code against frames all the way down).
   fail. The categorical model is separate from the fitted language model below.
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
 - **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
