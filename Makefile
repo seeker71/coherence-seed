@@ -56,6 +56,11 @@ header: ck
 	./ck text form/seed.ck > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
 
+# nums/kinds.ck is what nums/kind-check.ck infers from the packages its first part names (spec/kinds.md): the kind rows
+# and the conflicts. A change of the nodes that moves a kind fails `make check-held-back` until this stores the answer.
+kinds: ck
+	@printf write | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck
+
 # Wait until the region named $name stands, for at most ten seconds.
 up = n=0; until ./fb show $$name > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done
 
@@ -442,7 +447,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images
 
-.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-together watch clean header
+.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-together watch clean header kinds
 
 .PHONY: translate-local
 translate-local: ck

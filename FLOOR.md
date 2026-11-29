@@ -316,6 +316,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
+- **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
+  operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
+  parameters the declarations leave `b.any` (or `list`), and `nums/kinds.ck` stores each as a row beside the node
+  (46 rows) with the conflicts between a declared kind and what the nodes show (10, one defect: `bmf.each` is declared to
+  take a node and is given lists). `nums/write-text.ck` applies the rows before the writer sees a package, so every
+  language writes them. A declared kind is a claim, not a premise: a first version that built on declared parameter
+  kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
+  proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
+  row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
+  took the Java from 69 errors to 61 and the TypeScript from 123 errors and 1,376 `any` to 115 and 1,349 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
+  the parts of the catalogue shapes, a typed run against an untyped one ([`spec/kinds.md`](spec/kinds.md),
+  `.kit/kinds/next.md`).
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of

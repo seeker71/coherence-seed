@@ -30,9 +30,9 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 69
-TS_ERRORS = 123
-TS_ANY = 1376
+JAVA_ERRORS = 61
+TS_ERRORS = 115
+TS_ANY = 1349
 GO_ERRORS = 5
 define verify_packages
 @set -eu; \
@@ -102,6 +102,27 @@ define verify_packages
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.python" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.python" || ! test -s "$$work/unlisted.python"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; \
+  kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
+  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
+  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
+  plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
+  plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
+    if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
+  plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
+  plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
