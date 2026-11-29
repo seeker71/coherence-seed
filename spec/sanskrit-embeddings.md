@@ -1,5 +1,8 @@
 # Sanskrit and the local 3B embedding encoder
 
+Words such as *aham* can be resolved against an attributed turn and their
+readings retained before embedding. [Contextual Sanskrit recipes](sanskrit-recipes.md)
+
 The experiment asks two questions. Can a saved NUMS input reproduce the established
 local model’s embedding of a passage? Does that vector identify a translation among
 nearby alternatives, including a reversal of who gives a fruit to whom?
