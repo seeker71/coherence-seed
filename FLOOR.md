@@ -163,11 +163,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
-- **Qwen 27B recurrent and packed projection outputs match llama.cpp on Metal.**
+- **The full 27B decoder runs by ID on Metal.**
   Seed carried state across two positions in all 48 recurrent layers at one and eight
   streams. Attention and state matched byte for byte. At eight streams all 497 packed
   matrix products also matched at both positions on the captured layer inputs.
-  Whole-model native decode throughput remains unmeasured.
+  The full Form block also ran from hidden state through the feed-forward residual
+  with the first two layers’ weights. Their residuals and both carried states matched
+  the fused decoder at both eight-stream positions. Across the full 64 blocks,
+  the GPU also reproduced every greedy token at eleven widths from 8 to 256 streams.
+  Peak warm medians in the width sweep were 103.4 aggregate tok/s for Seed at 16
+  streams and 106.1 for llama.cpp at 64 on the 40-core M4 Max. In a later sweep
+  with the engine order reversed, both peaked at 64 streams, at 80.3 and 68.8 tok/s.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -363,8 +369,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   TypeScript driver (text, as the runtime rows are), which imports all 14 modules, runs `nums-arm.ts`,
   `nums-bml-alphabet.ts`, `nums-resolve.ts`, `nums-substitution.ts` (`applyTemplate` over five templates and five
   argument lists, nested templates left alone, a hole past the arguments, the wrong count) and the runtime's operations
-  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 6,865 cases judged,
-  6,865 the same, none refused, none differ (before, 41 were refused because a number cannot hold an int past 2^53).
+  under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 6,880 cases judged,
+  6,880 the same, none refused, none differ (before, 41 were refused because a number cannot hold an int past 2^53).
   The same reference is run in Go (the next bullet) and answered the same. The other nine modules are imported and not run against ours: `instructions`, `compile`, `part`, `classes`, `items`,
   `bml-methods`, `bml-link`, `view-patterns` and `write` have no reference answers yet. Twelve wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
   `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
@@ -383,7 +389,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   its name, `form.Part(x, "Function")`, where the lens does not read it as a member), `write.each-stream` and a fourth
   hole of the comprehension rows that says the kind of the variable (`func(position int64) any`); a method called on an element of a
   list the nodes call a row is read as the interface that declares it (`form.As[Row](rows[at]).Keep()`). The other languages do not
-  set them and print as before (the three packages written in five languages are the same bytes). `nums/runtime-go.ck` writes `form.go`
+  set them and print as before (`arm`, `resolve` and `bml-alphabet` written in the other five languages are the same bytes as before the rows). `nums/runtime-go.ck` writes `form.go`
   as `nums/runtime-typescript.ck` writes `form.ts`: a prelude (an interned `Entry`, a `Fault`, a `Node` that is a slice of its parts
   with its blueprint kept past them, `As`, `Appender`, `Map`, `Index`, `Part`), the part names of every lens shape of `lens/words.ck`
   as a table `Part` reads, and a function for each engine operation of `form/operations.ck` the TypeScript runtime also runs
@@ -399,16 +405,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   node of parts), so a leaf is a node as it is in ours. `ground/independent-go.ck` writes the driver from rows: the imports, the case
   table and the call of each case are made from the packages the lens wrote (the function of a case is `Alphabet.Letter`, written as the lens
   names it), and only the glue that reads a reference line and writes an answer as the reference writes it (about 290 lines) is
-  text. Run on the 8,569 lines of the same reference the TypeScript run reads, it judges 6,865 cases, 6,865 the same, 0 differ, none
+  text. Run on the 8,598 lines of the same reference the TypeScript run reads, it judges 6,880 cases, 6,880 the same, 0 differ, none
   refused: the encoder's 1,045 (1,010 instructions, 14 inverses, 21 pieces), the alphabet's 612, the resolver's 612 over the ten
-  packages (named, resolved and names rows), the template substitution's 30 and the runtime's 4,566 operation cases. Thirteen wrong Go programs (a range, a
+  packages (named, resolved and names rows), the template substitution's 30 and the runtime's 4,581 operation cases. Thirteen wrong Go programs (a range, a
   floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a
   list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a
   shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and four wrong references are each
   found. The encoder, the alphabet and its model, the resolver and the template substitution build with no error (`GO_ERRORS` for
-  the encoder is 0, where it was 5 against the sketch). Open for Go: nine of the fourteen do not build, 294 lines of `go build` between them
-  (`write` 131, `compile` 75, `bml-link` 22, `part` 19, `bml-methods` 16, `items` 13, `classes` 9, `view-patterns` 7, `instructions` 2,
-  measured before the last rows): a generator the nodes call any is ranged over, an int-kinded answer is
+  the encoder is 0, where it was 5 against the sketch). Open for Go: nine of the fourteen do not build, 271 lines of `go build` between them
+  (`write` 119, `compile` 75, `bml-link` 20, `part` 15, `bml-methods` 14, `items` 12, `classes` 8, `view-patterns` 6, `instructions` 2): a generator the nodes call any is ranged over, an int-kinded answer is
   assigned where a list is meant, a recipe that is a parameter is called; each is a kind the nodes leave vague, and not run against ours
   for want of reference answers. A list is `[]any` whatever element kind the nodes say; every name is exported (the rows have one
   case); a function that answers more than once builds its whole slice; the package clause is the class name (`package Arm`, where a

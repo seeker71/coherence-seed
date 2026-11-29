@@ -18,10 +18,10 @@ The Go grade is of what the grader tried before the Go runtime was made from the
 
 | | Java | TypeScript | Go |
 |---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 70 | 60 | 0 of the encoder, of the alphabet and its model, of the resolver and of the template substitution; 294 lines for nine more (`write` 131, `compile` 75, `bml-link` 22, `part` 19, `bml-methods` 16, `items` 13, `classes` 9, `view-patterns` 7, `instructions` 2) |
+| Errors of the twelve against the runtime made from the nodes | 70 | 60 | 0 of the encoder, of the alphabet and its model, of the resolver and of the template substitution; 271 lines for nine more (`write` 119, `compile` 75, `bml-link` 20, `part` 15, `bml-methods` 14, `items` 12, `classes` 8, `view-patterns` 6, `instructions` 2) |
 | A kind the nodes do not say, written `Object` or `any` | | 1,022 | not counted again |
 | Packages that compile clean | 1 | 4 | 5 of 14 |
 | Packages that load and run | | 14 of 14 load (the twelve, the instruction emitter, the template substitution), 4 run against ours | 4 run against ours (the encoder, the alphabet, the resolver, the template substitution), and the runtime's operations |
-| What ours answers and the language's run answers, case by case | | 6,865 judged, 6,865 the same, none refused, 0 differ (ints past 2^53 as bigints) | 6,865 judged, 6,865 the same, none refused, 0 differ (the same reference lines, ints exact as int64) |
+| What ours answers and the language's run answers, case by case | | 6,880 judged, 6,880 the same, none refused, 0 differ (ints past 2^53 as bigints) | 6,880 judged, 6,880 the same, none refused, 0 differ (the same reference lines, ints exact as int64) |
 
 What each grader's compiler said was vague in the nodes (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds; 18 library names no package defines and the runtime only faults on) is in `FLOOR.md`, and is owned by the node, not by a lens: every language gains from fixing it there. No Rust is written.
