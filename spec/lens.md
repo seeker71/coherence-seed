@@ -183,10 +183,11 @@ printf %s '{left right | (left + right)}' |
 ## Readings of a human utterance
 
 `lens/participation-views.ck` holds a bounded English and Indonesian vocabulary of speakers,
-listeners and actions. An English “we” admits inclusive and exclusive readings. Each carries
-the original wording, an actor and action, and the first complete target wording for that
-meaning. Run
-`printf 'en\nid\nWe may share\n' | ./ck text lens/translate.ck` to see both.
+listeners and actions. For “We may share”, the reader varies both who “we” includes and
+whether “may” expresses permission or possibility. It retains the complete source, each
+meaning and its first target wording. A final period is accepted on these clauses.
+An explicitly permissive reading renders in English as “We have permission to share”.
+The same three-line entry accepts bounded arithmetic phrases and retains their NUMS expression.
 A known source meaning survives a missing target wording or an unsupported target language.
 A reader who chooses one interpretation can refer to its complete node. Permission to send
 the wording is a separate offer to the recipient's port. An explicit model request through

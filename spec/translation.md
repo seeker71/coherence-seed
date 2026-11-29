@@ -1,7 +1,7 @@
 # Local translation and owned corrections
 
-The grammar in `lens/translate.ck` gives exact readings for a small English and
-Indonesian construction. An explicit local model request can propose translations of
+The grammar in `lens/translate.ck` reads bounded English and Indonesian modal clauses
+and arithmetic expressions into shared nodes. An explicit local model request can propose translations of
 free text. Both paths keep the original. Only an explicit owner decision records
 which reading they accept. Sharing, rendering audio and teaching a model each require
 their own permission.
@@ -57,6 +57,38 @@ model record on 4 to `translation/recheck.ck`, with the study on standard input.
 Another edition, another target, a substituted report or a different model prevents
 replay from succeeding. Replay uses the installed grammar and prompt policy. Archived
 versions can be used to recheck studies created with an earlier policy.
+
+## From wording to a meaning or a program
+
+The same three-line entry reads both languages. For “We may share”, English leaves open
+whether the listener is included and whether sharing is permitted or merely possible.
+Indonesian distinguishes these readings with *kita* or *kami* and *boleh* or *mungkin*.
+The original occurrence keeps every reading. A statement of permission is descriptive.
+An actual delivery still requires the owner’s grant and the listener’s invitation.
+
+Arithmetic readings carry the NUMS expression itself. This example produces a reading whose
+meaning is `(r.minus 9 (r.multiply 2 3))` and whose Indonesian wording is
+“hasil dari sembilan dikurangi hasil kali dua dan tiga”. Passing that wording back through
+the reader reconstructs the same expression. Evaluation is an explicit local operation.
+
+```sh
+printf 'en\nid\nthe difference of nine and the product of two and 3\n' | ./ck text lens/translate.ck
+```
+
+Each well-framed model option retains its reply reference and ordinal in `lingua.evidence`.
+Seed reads the proposed wording in the target language. The attached `speech.alignment`
+carries the distinct source meanings, target meanings, their intersection and a relation.
+Equivalent means the two nonempty sets agree. Narrowed and broadened indicate strict
+containment relative to the source. Overlap records a partial intersection. Disjoint means
+both sides have readings and none agree. Uncovered means at least one side has no reading
+under the installed grammar. These relations describe the grammar’s evidence. The speaker
+can still attest, correct or decline the exact wording.
+
+In a fresh local MLX run, Llama 3.2 3B proposed “Saya mungkin berbagi.” for “We may share”.
+Seed read four plural meanings on the source side and one singular possibility on the
+target side. The resulting option is disjoint. `ground/translation-modal-reply.ck`
+retains the actual request and reply and `ground/translation-alignment.ck` checks their
+association and the semantic comparison.
 
 ## A participant’s decision
 
@@ -124,7 +156,7 @@ exclusive group and a reading of possibility. A German two-line source initially
 to keep the door closed. With the indexed format, the live provider translated both
 lines and the seed restored the final newline. A separate German example used ambiguous
 *Sie* and the model supplied only third-person *they*. The bounded grammar preserves both
-pronoun readings for its exact unpunctuated permission construction. A fresh-reader
+pronoun readings and both modalities for “We may listen”, with or without a final period. A fresh-reader
 comparison separately changed just the edition and just the target of the public
 *kita* study. Both returned `lingua.stale`. A speaker’s
 endorsement is recorded through a separate attributed decision.

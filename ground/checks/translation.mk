@@ -8,12 +8,12 @@ define verify_translation_delivery
   word '"public translation reviewer"' >"$$work/actor"; word '"translation turn"' >"$$work/nonce"; \
   word "(inbox.channel \"public translation reviewer\" \"local review\" \"invited reader\" \"$$work/private\" \"$$work/letters\")" >"$$work/channel"; \
   ./ck text ground/translation-episode.ck >"$$work/study"; \
-  test "$$(./ck text ground/translation-history.ck 3<"$$work/channel" <"$$work/study")" = "$$(word yes)"; \
+  ./ck text ground/translation-history.ck 3<"$$work/channel" <"$$work/study" >"$$work/model-option"; \
   amend() { printf %s "$$1" >"$$work/action"; ./ck text translation/choice.ck 3<"$$work/$$2" 4<"$$work/action" <"$$work/$$4" >"$$work/choice"; ./ck text translation/amend.ck 3<"$$work/study" 4<"$$work/$$3" 5<"$$work/actor" <"$$work/choice" >"$$work/$$5"; }; \
   draft() { ./ck text translation/scope.ck 3<"$$work/channel" 4<"$$work/$$1" <"$$work/$$2"; }; \
   refused() { expected=$$1; shift; rc=0; "$$@" >"$$work/refusal" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/refusal")" = "fault $$(word "$$expected")"; }; \
   receive() { ./ck text circle/receive.ck 3<"$$work/channel" <"$$work/$$1" >"$$work/receipt"; g status receipt status; test "$$(cat "$$work/status")" = "$$(word "$$2")"; }; \
-  g identity none genesis; word 0 >"$$work/zero"; amend attest study none zero accepted; draft accepted accepted >"$$work/model-scope"; \
+  g identity none genesis; amend attest study none model-option accepted; draft accepted accepted >"$$work/model-scope"; \
   g permit model-scope old-permit nonce; g ticket model-scope old-ticket nonce; change authorize old-permit genesis issued; \
   printf '%s' 'Kami boleh mendengarkan.' >"$$work/wording"; amend correct accepted accepted wording correction; refused lingua.stale draft correction accepted; \
   change authorize none issued withdrawn; change listen old-ticket genesis invited; receive old-ticket share.ungranted; \
