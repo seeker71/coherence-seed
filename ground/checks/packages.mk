@@ -134,6 +134,7 @@ define verify_packages
   plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
   plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
   plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_rows 's/(list "owed" part.arity 0 b.method)//'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
     if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
@@ -141,7 +142,7 @@ define verify_packages
   plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
   plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped debt, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
