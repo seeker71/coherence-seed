@@ -163,6 +163,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
+- **Qwen 27B recurrent and packed projection outputs match llama.cpp on Metal.**
+  Seed carried state across two positions in all 48 recurrent layers at one and eight
+  streams. Attention and state matched byte for byte. At eight streams all 497 packed
+  matrix products also matched at both positions on the captured layer inputs.
+  Whole-model native decode throughput remains unmeasured.
+  [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
   steps for the direct call and 5 after compilation, with the same result id at overflow.
@@ -258,7 +264,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   itself, from the same nodes, as Python, C#, TypeScript, Java and BML: generators, LINQ and
   `function*` for searches in the first three, `Stream` with `flatMap` in Java, Form's own
   `choice` and `fail` in BML. `ground/lens-round-trip.ck` writes all five and reads the BML back
-  into a syntax tree with the BML reader. For the cross-object search example, Seed reads
+  into a syntax tree. Seed recovers the writer's constant signatures from that section,
+  rebuilds its integer and text recipes, and runs them by numeric entry. The collection
+  initializers and the writer's free calls still need executable readback. For the
+  cross-object search example, Seed reads
   back the emitted BML interface, implementing class and free function, invokes the concrete
   receiver, and matches six native value and callback traces. The other four emitted languages
   ran the same cases. The encoder and compiler also project in all five
@@ -1009,7 +1018,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. On four passages two independent cells rated all four 27B drafts faithful. A frozen MLX 3B student could score a teacher translation. Its own four regression translations had two material errors and two unusable outputs. Translation LoRA fitting and parity remain open. [Translate and replay](spec/assisted-translation.md) · [Student evidence](spec/translation-distillation.md)
+- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. A local 3B translation LoRA trained on 37 reviewed examples. On 12 fresh conversations two independent cells counted material errors or unusable translations on 11 original 3B outputs, 10 adapted outputs and respectively 3 and 5 default 27B outputs. [Translate and replay](spec/assisted-translation.md) · [First translation adapter](spec/translation-distillation.md#first-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
