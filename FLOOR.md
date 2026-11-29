@@ -276,10 +276,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
   Its three tables share the row interface and its instruction words carry their integer element type.
-  When a recipe traverses a whole list with an open element type, the Java stream uses the
-  element type declared by the receiving NUMS local.
-  The projection comparison uses the compiler's own `jit.joined` to assemble the Java callback traces.
-  Across the twelve packages there are 146 javac errors on JDK 17 and 21 and 151 on JDK 27.
+  The Java writer uses the type of a receiving local when a list element or a call result
+  has an open type. The BMF traversal exposes both node children and typed Java lists from
+  the same recipe body. The projection comparison runs the Java views of `view.rows`,
+  `bmf.each` and `jit.joined` together and compares their callback traces with Form.
+  Across the twelve packages there are 119 javac errors on JDK 17 and 21 and 118 on JDK 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
@@ -917,6 +918,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
+- **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other
