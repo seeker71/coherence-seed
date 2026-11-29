@@ -1965,7 +1965,7 @@ static void show(const char *word, H v) {
 static char seed_path[PATH_MAX];
 static H seed_node(void) {
   size_t len; Status why; snprintf(seed_path, sizeof seed_path, "%sice/seed.ck", home);   /* read_seen keeps it */
-  if (HOST_ABI != TARGET_AAPCS64 || !*home || access(seed_path, R_OK)) die(HOST_ABI != TARGET_AAPCS64 ? "the seed, ice/seed.ck, carries code for AArch64 alone, and this processor is another" : "no seed beside the executable, ice/seed.ck");
+  if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
   uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why); int64_t v = 0;
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
   seed_facts = KID(x, 1); return x;
@@ -1979,7 +1979,7 @@ static void sow(int seen) {
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
       memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
-    touch(A_CELLS, c); held[c] = KID(r, 1); }
+    if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }
 static int command(int argc, char **argv) {
 #ifndef NUMERIC_PORT
