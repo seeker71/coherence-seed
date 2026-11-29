@@ -117,6 +117,25 @@ pears into pearls on both original orchard inputs. Seed retains the full sequenc
 These observations distinguish reusable numerical context, similarity of topic and
 faithful translation. Only the first was established by exact replay.
 
+<details>
+<summary>Replay the cross-language comparison</summary>
+
+Use the M2M100 revision above with the actual source language for each passage,
+CPU Float32, one unpadded passage per call. Compute the mean and cosine in
+Float64. Include special tokens in encoder attention and exclude them from the
+mean. Decode French greedily from the full states.
+
+| Passage | English | Spanish |
+| --- | --- | --- |
+| Library | On Thursday the library opens an hour late. Please leave the blue book in the wooden box beside the door, even if the reading room is closed. | El jueves la biblioteca abre una hora más tarde. Por favor, deja el libro azul en la caja de madera junto a la puerta, aunque la sala de lectura esté cerrada. |
+| Orchard | Yesterday the storm broke two branches in the orchard. The gardener will pick up the fallen pears before she repairs the fence on Saturday. | Ayer la tormenta rompió dos ramas en el huerto. La jardinera recogerá las peras caídas antes de reparar la valla el sábado. |
+
+For the second comparison, change only *before* to *after* in the English orchard
+passage and *antes* to *después* in the Spanish. Compare each original state to
+both versions in the other language.
+
+</details>
+
 ## Wording, review and consent
 
 The existing translation study preserves an utterance, the bounded grammar’s readings,
