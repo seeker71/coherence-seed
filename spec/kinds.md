@@ -72,7 +72,7 @@ something, or a `list` that is proved to be a `(list K)` of a known `K`. The row
 of every row beside the nodes: `KEY` is the function name for its result, `(b.parameter F i)` for a parameter,
 `(b.local F j)` for a local, with `F` the function name or `(b.method owner name)`. A method that an interface of its
 object declares gets no result or parameter row: its signature is the interface's. `nums/kinds.ck` is
-`(list scope rows conflicts)`; the scope is the list of packages the solver reads together.
+`(list scope rows conflicts owed)`; the scope is the list of packages the solver reads together.
 
 ## Conflicts
 
@@ -98,9 +98,10 @@ in Python, `[]any` in Go (a list and a Node are one there), and the widest type 
 type (Java, C#, BML). Where a language converts `any` to a union without a cast (TypeScript, Python) the writer does not
 write one. No conflict is left in the twelve.
 
-A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. The check prints how many
-there are (every declared parameter is one) and the language lenses pay each with a cast where the static kind is
-`b.any`.
+A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. Every declared parameter kind is
+one, and `nums/kinds.ck` stores them as its fourth part, `(list "owed" F i declared)`, so a new debt and a paid one are
+read in the diff and the check fails until `make kinds` stores them. The language lenses pay a debt with a cast where
+the static kind is `b.any`. The check also prints how many declared results and locals the nodes do not prove.
 
 ## How a language reads it
 
