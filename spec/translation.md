@@ -89,6 +89,10 @@ opening and closing intact. The general valve became a tap and the container a b
 In a separate Spanish-to-French run the decoder appended an unsolicited English note
 after the translated paragraph. Seed preserves the whole proposal for review.
 
+A Chinese paragraph gave the model no whitespace between words. English preserved the
+blue key and “Friday, not Thursday.” It changed Xiaolin’s name, placed the key on the
+door instead of at the doorway and dropped the reason for coming, to collect the key.
+
 Across the two whole-passage states and three individual turns, NUMS restored
 1,081,344 bytes exactly. Ten source-free decodes reproduced their corresponding
 reference tokens through end-of-sequence. Four matched direct translation of the
@@ -97,6 +101,21 @@ greedy CPU Float32 decode, one beam and a 192-token output cap. The checkpoint a
 tokenizer support a shared numeric space across the languages the model learned.
 Paraphrases can have different numeric states, and other models can use different
 coordinates. [M2M100 model card](https://huggingface.co/facebook/m2m100_418M)
+
+## How much meaning is shared across source languages?
+
+An independent cell fixed two ordinary paragraphs and their Spanish translations before
+running the same encoder. One concerned a library, the other an orchard. The comparison
+averaged the final encoder vectors over the text tokens, excluding language and end
+markers, and measured cosine similarity. Both English paragraphs were closer to their
+Spanish translations (0.955 and 0.945) than to the other topic (0.771 and 0.805).
+
+Changing one word exposed a limit. English *before* scored **0.94503** against Spanish
+*after*, slightly higher than the **0.94474** for the faithful *before*. French decoding
+from the full token sequences kept the event order in all four versions, yet turned
+pears into pearls on both original orchard inputs. Seed retains the full sequence.
+These observations distinguish reusable numerical context, similarity of topic and
+faithful translation. Only the first was established by exact replay.
 
 ## Wording, review and consent
 
