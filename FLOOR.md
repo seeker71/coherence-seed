@@ -288,7 +288,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   has an open type. The BMF traversal exposes both node children and typed Java lists from
   the same recipe body. The projection comparison runs the Java views of `view.rows`,
   `bmf.each` and `jit.joined` together and compares their callback traces with Form.
-  Across the twelve packages there are 119 javac errors on JDK 17 and 21 and 118 on JDK 27.
+  Java reads a node's positional children as values. The projection comparison compiles the BMF
+  capture and cursor accessors. In a separate run, the compiled accessors read a list and an
+  integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
+  Across the twelve packages, javac reports 95 errors on each of JDK 17, 21 and 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
@@ -311,7 +314,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 144 errors of their own, within `TS_ERRORS`, and the twelve write 1,301 kinds the
+  takes the twelve against it with 120 errors of their own, within `TS_ERRORS`, and the twelve write 1,308 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -992,6 +995,7 @@ running compiled code against frames all the way down).
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
+- **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other

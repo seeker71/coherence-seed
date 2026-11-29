@@ -1116,6 +1116,11 @@ A grammar can declare its own `b.object` with `(b.interface bmf.item)` and a typ
 from the declared fields and constructor. Sequence, branch and exact-string nodes take
 variadic fields. An operand can be an item, rule number, terminal word, literal or formal
 slot. `bmf.external` passes an application's terminal value to the parser's lexer.
+`bmf.match`, `bmf.walk` and the repetition recipes take this operand union. Registration and
+execution use the same `bmf.match-key` recipe. A rule number selects the reference matcher,
+an entry selects its own matcher, and a composite selects its blueprint's matcher. The parser's
+terminal handles an operand whose match key has no binding. A bound matcher owns its answer
+stream, including an empty stream.
 `ground/bmf-items.ck` gives a complete example of a grammar-owned class.
 
 The NUMS reference in `ground/bmf-reference.ck` pairs a spelling with its capture tree.
@@ -1342,7 +1347,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   (`yield`, `yield from`, `foreach … yield return`, `function*`), `Stream` with `flatMap` in Java,
   and Form's own choice in BML. `all` over a search is a comprehension in Python, a LINQ query in
   C#, a generator in TypeScript and a stream chain in Java. A first answer is `next(…, fallback)`,
-  `FirstOrDefault`, `findFirst().orElseGet(…)`. An `if-else` commits to its condition's first
+  `FirstOrDefault`, or the first element of a Java stream with a deferred fallback. The Java
+  stream takes its element type from both arms, so a scalar can follow a search for a record.
+  An `if-else` commits to its condition's first
   truth; a condition that is not a comparison is tested by Form's truth, where only no and nothing
   are false.
 - **BML** is written as `section [form.search]`, the old kernel's `[form.bml]` read as Form reads
