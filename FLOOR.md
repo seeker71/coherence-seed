@@ -310,7 +310,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 132 errors of their own, within `TS_ERRORS`, and the twelve write 1,246 kinds the
+  takes the twelve against it with 137 errors of their own, within `TS_ERRORS`, and the twelve write 1,268 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -334,7 +334,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
   fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
   TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
-  runtime's operations under deno and compares each answer byte for byte: 6,650 cases judged, 6,609 the same, 41
+  runtime's operations under deno and compares each answer byte for byte: 6,682 cases judged, 6,641 the same, 41
   refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
   bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
   difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an
