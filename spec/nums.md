@@ -758,6 +758,12 @@ that constructs it.
   (`{0} == {1}`, `if {0} {1} else {2}`), the spelling of each blueprint, and the forms of a
   declaration. One small engine fills templates from nodes to write text. Reading text is the
   same rows run the other way and comes after writing.
+- A language can give one numeric recipe several target signatures. A row keyed by the
+  ordinary opening and the complete `r.function` selects the headers. Each receives the
+  usual header operands followed by the parameter names, and the writer emits the same body
+  for each. Java exposes BMF's traversal as `each(Node)` and `<T> each(List<T>)`.
+  Changing the traversal body changes the key. A recipe without a matching row uses its
+  ordinary signature.
 - The first lens that reads is the bracket notation of `spec/lens.md`, with the catalogue's
   words.
 

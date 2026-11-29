@@ -18,9 +18,10 @@ define verify_projection
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; java=$${jhome:+$$jhome/bin/}java; \
   if "$$javac" -version >/dev/null 2>&1; then \
   mkdir -p "$$work/j/form/write"; module java "$$work/j/form/write/Writer.java"; adapter java-lists > "$$work/j/form/write/Lists.java"; \
-  for type in Node Entry Blueprinted Fault Runtime; do adapter "java-$$type" > "$$work/j/form/$$type.java"; done; \
+  for type in Node Entry Blueprinted Fault; do printf '%s' "$$type" | ./ck text nums/runtime-text.ck > "$$work/j/form/$$type.java"; done; \
+  adapter java-Runtime > "$$work/j/form/Runtime.java"; \
   adapter java-reader > "$$work/j/Check.java"; "$$javac" "$$work/j"/form/*.java "$$work/j"/form/write/*.java "$$work/j/Check.java"; \
-  "$$java" -cp "$$work/j" Check > "$$work/actual"; compare; echo "projection: Java joined the callback traces with the compiler's own list recipe and matched the Form answers"; \
+  "$$java" -cp "$$work/j" Check > "$$work/actual"; compare; echo "projection: the Java view selected and joined callback traces through BMF iteration and matched the Form answers"; \
   fi; \
   if command -v dotnet >/dev/null 2>&1 && version=$$(dotnet --version 2>/dev/null); then \
   mkdir "$$work/cs"; module csharp "$$work/cs/Writer.cs"; adapter csharp-runtime > "$$work/cs/Program.cs"; \
