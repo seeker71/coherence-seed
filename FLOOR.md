@@ -1,7 +1,7 @@
 # Floor
 
-Observations through **2026-11-29** cover an Apple M4 Max running macOS on AArch64, earlier Rosetta runs,
-and a separate x86-64 Linux guest. The current seed carries AArch64 machine code and refuses an x86-64 process at startup.
+Observations through **2026-11-29** cover an Apple M4 Max running macOS on AArch64, macOS x86-64 under Rosetta,
+and an x86-64 Linux guest. All three cold-started from the same seed.
 [`NORTH_STAR.md`](NORTH_STAR.md) says where this is going.
 
 ## What runs
@@ -94,11 +94,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **The engine runs by id.** `seed-run` loads a numeric image and accepts recipe and argument
   ids. Its packed image contains zero text leaves. One process constructed a cell and stored
   and read back 42 using its ID. An image packed on Apple silicon compiled a scalar recipe by ID
-  and ran a generated NUMS function directly on macOS AArch64. The NUMS compiler writes x86-64
-  too, but no process runs there now: `ck` and `seed-run` refuse that processor at start. The same image ran a conditional by ID before and after compilation
-  and returned 2 and 42 for its two arms. The x86-64 compiler also handles guarded returns and
-  nested integer or Boolean selections. Calls, loops and floating-point bodies use frames on
-  this target. [Backend interface and coverage](spec/nums.md#execution-and-specialization)
+  and ran a generated NUMS function directly on macOS AArch64 and x86-64 under Rosetta.
+  A dynamically linked musl build in an x86-64 Linux guest produced the same 39 binary
+  replies as macOS x86-64. Each process linked a generic BML class, constructed a specialized value and read its field
+  through a method by ID. A counted sum over signed integers runs through frames and direct
+  machine code on both. Signed 8-, 16-, 32- and 64-bit loops agree with frames, including
+  narrowing overflow. Calls and floating-point procedure bodies on x86-64 use frames. [Backend interface and coverage](spec/nums.md#execution-and-specialization)
 - **Metal runs by ID.** The image comparison runs the
   65-lane word map directly, through an attached Form recipe under an open choice, and
   through two dependent stages. All three answers agree with NUMS frames. A fault while
@@ -310,7 +311,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 137 errors of their own, within `TS_ERRORS`, and the twelve write 1,268 kinds the
+  takes the twelve against it with 144 errors of their own, within `TS_ERRORS`, and the twelve write 1,301 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -589,9 +590,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **A region is laid out alike on every host.** Each area reserves what `region/layout.ck` says
   and is offset into its page by `fb.hue`, a row, where it was clamped to the allowance and offset
   by the cache line the host reported. So a start's image is the same pages at any allowance. `check-ice`
-  holds it, holds that the executable built for x86-64 is refused at start under Rosetta and saves
-  nothing, and a clamp or an offset that follows the processor planted in the
-  layout is reported. A process alone takes 14.0 M instructions as before; it reserves 49 GB of
+  holds it, exercises the cold x86-64 seed and digest vectors under Rosetta,
+  and reports a clamp or a processor-dependent offset planted in the
+  layout. A process alone takes 14.0 M instructions as before; it reserves 49 GB of
   addresses at every allowance.
 
 **Replacing what runs**
@@ -758,12 +759,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   new content, less the loop; runs vary), so the C's make stays the store.
 - **The walker returns and restores a fail by compiled Form the seed carries; the C has neither.**
   `ice/seed.ck` beside the executable is node records of one list: the layout version it was
-  made for, then rows of a cell and the leaf of AArch64 it holds. The walker cannot return
+  made for, then the seed facts and rows binding cells to ABI-tagged leaves or host doors. The walker cannot return
   before the seed is in place, so the seed is not walked: the C checks the version and holds
-  each row's leaf in its cell before anything runs, and again when a look at a saved image
+  each matching leaf in its cell before anything runs, and again when a look at a saved image
   leaves the region fresh; a start entered from an image has them from the image, and the seed
-  is among the files that image checks. Both leaves are `form/walk.ck`, compiled by
-  `emit.floor`, the emitter's floor mode: stores anywhere in the process's own areas and the
+  is among the files that image checks. Both walker leaves come from `form/walk-recipes.ck`. The AArch64 floor emitter supports stores anywhere in the process's own areas and the
   head, bounded by what each holds, a load or store of the head at a constant place as one
   instruction, and no entry check, since the leaves lie beneath every binding.
   - In floor mode a comparison of values that cannot be nothing (a constant, an argument, a
@@ -797,10 +797,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     with the giving back of nodes, ranges, outcomes and gathering in C; a leaf that leaves the
     frames, bindings, room trail or trail off the choice's marks ends the process.
   - A cell with no code this processor runs ends the process at its first use; a processor fault
-    in a leaf is the walker's own. A process with no seed beside it, a seed made for another
-    layout version, or a processor other than AArch64 is refused at start with a plain line.
-  - The seed is built by the system: `form/seed.ck` reads `form/walk.ck`, which compiles both
-    leaves, and writes the list with `bin.write`. `make header` writes it, and `check-header`
+    in a leaf is the walker's own. A process with a missing seed or a seed made for another
+    layout version reports the startup error.
+  - The seed is built by the system: `form/seed.ck` compiles the shared walker and digest recipes
+    for both ABIs and writes their rows with `bin.write`. `make header` writes it, and `check-header`
     builds it again on the seed itself, walking with its own return, and compares the bytes:
     the same bytes, and a seed built under a changed emitter is not the same. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
@@ -1140,8 +1140,8 @@ The same delivery and evidence boundaries now support these observed runs.
   wait on those. A third of the emitter itself is among them, the part that searches. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
-  anywhere but in a leaf `native` runs, are not compiled. The emitter writes AArch64 only: on
-  x86-64 the answer line is walked.
+  anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
+  emitter handles the seed and port, and the answer line runs through the walker.
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
