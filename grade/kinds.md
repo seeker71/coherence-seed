@@ -4,9 +4,9 @@ Measured by `ground/checks/packages.mk` on the exact tree: the twelve packages r
 
 | measure | origin/main before | with kinds |
 | --- | --- | --- |
-| javac errors, the Java of the twelve (JDK 17) | 69 | 61 |
-| `deno check` errors, the TypeScript of the twelve (strict) | 123 | 97 |
-| `any` the TypeScript writes for a kind the nodes do not say | 1,376 | 1,349 |
+| javac errors, the Java of the twelve (JDK 17) | 70 | 62 |
+| `deno check` errors, the TypeScript of the twelve (strict) | 60 | 37 |
+| `any` the TypeScript writes for a kind the nodes do not say | 1,022 | 1,000 |
 | Go errors of the encoder | 5 | 5 |
 | independent TypeScript run against ours (cases the same, differing) | all the same | all the same, 0 differ |
 | kind rows stored (`nums/kinds.ck`) | 0 | 46 |

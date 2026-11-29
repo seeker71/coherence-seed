@@ -30,9 +30,9 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 70
-TS_ERRORS = 60
-TS_ANY = 1022
+JAVA_ERRORS = 62
+TS_ERRORS = 37
+TS_ANY = 1000
 GO_ERRORS = 5
 define verify_packages
 @set -eu; \

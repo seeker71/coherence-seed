@@ -334,7 +334,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
   proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
   row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
-  took the Java from 69 errors to 61 and the TypeScript from 123 errors and 1,376 `any` to 97 and 1,349 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
+  took the Java from 70 errors to 62 and the TypeScript from 60 errors and 1,022 `any` to 37 and 1,000 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
   the parts of the catalogue shapes, a typed run against an untyped one ([`spec/kinds.md`](spec/kinds.md),
   `.kit/kinds/next.md`).
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
