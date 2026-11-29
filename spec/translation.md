@@ -7,6 +7,8 @@ correct. The model and its tokenizer determine which languages and distinctions 
 
 ## Translate locally
 
+For a local GGUF model, the [assisted translation recipe](assisted-translation.md) keeps the model's direct wording, records the source details it checked and can request one revision.
+
 With an installed MLX Llama checkpoint, the document commands read UTF-8 on standard input.
 The encoder creates a new private directory outside the checkout for the ordered contexts.
 The renderer takes that directory and a target language tag. Keep the directory in the same

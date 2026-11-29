@@ -25,6 +25,7 @@ define verify_translation_delivery
   echo "translation: stale queued reading refused, original grant withdrawn, exact corrected wording reached only the newly invited recipient"
 $(verify_meaning_receipt)
 $(verify_discovery_receipt)
+$(verify_assist_receipt)
 endef
 
 # Reparse a retained provider reply with the ordinary offline verifier. The
@@ -76,4 +77,40 @@ define verify_discovery_receipt
   $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
   ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
   echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts'
+endef
+
+# Exercise both branches with retained provider exchanges and no model installation.
+# Only the ground target substitutes the local transport.
+.PHONY: ground-assist-receipt
+ground-assist-receipt: LOCAL_MODEL_CALL = sample "$$stage" >"$$work/reply"
+ground-assist-receipt: ck
+	@$(ASSIST_SETUP); replay=no; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
+	  sample() { case "$$1" in direct) answer='Elle a accepté.';; capture) answer='{"cues":[{"excerpt":"declined","aspect":"refusal"}]}';; \
+	    review.0) case "$(ASSIST_GROUND_RESPONSE)" in transport) printf '\377'; return 28;; malformed) printf '\377'; return 0;; esac; \
+	      answer='{"state":"changed","excerpt":"accepté"}';; repair) answer='Elle a refusé.';; \
+	    recheck.0) answer='{"state":"preserved","excerpt":"refusé"}';; *) return 1;; esac; \
+	    jq -nc --arg answer "$$answer" '{choices:[{finish_reason:"stop",message:{role:"assistant",content:$$answer}}]}'; }; \
+	  $(ASSIST_PIPELINE); $(ASSIST_SAVE_RECEIPT); cat "$$work/trace"
+
+define verify_assist_receipt
+@$(MEANING_WORK); export ASSIST_TARGET=fr; \
+  printf %s 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
+  run() { $(MAKE) --no-print-directory -s "$$1" ASSIST_RECEIPT="$$work/$$2" ASSIST_TRACE="$$work/trace" <"$$work/u"; }; \
+  run ground-assist-receipt proof >"$$work/trace"; run translate-assist-verify proof; \
+  printf %s 'Elle a refusé.' >"$$work/correct"; run translate-assist-replay proof >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
+  jq '.events[-1].reply += " "' "$$work/proof" >"$$work/altered"; \
+  if run translate-assist-verify altered >"$$work/refusal" 2>&1; then echo 'Changed review bytes verified against the earlier trace.' >&2; exit 1; fi; \
+  jq '.events[1].request=.events[0].request' "$$work/proof" >"$$work/altered"; \
+  if run translate-assist-replay altered >"$$work/refusal" 2>&1; then echo 'Replay accepted a substituted capture request.' >&2; exit 1; fi; \
+  jq '.events[2].reply |= (fromjson | .choices[0].finish_reason="length" | tojson) | .events=.events[:3]' "$$work/proof" >"$$work/incomplete"; \
+  printf %s 'Elle a accepté.' >"$$work/direct"; run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  jq '.events[3].reply="{\"transport_exit\":28,\"partial_reply\":\"\"}" | .events=.events[:4]' "$$work/proof" >"$$work/incomplete"; \
+  run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  for response in transport malformed; do \
+    $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE="$$response" ASSIST_RECEIPT="$$work/$$response" <"$$work/u" >"$$work/trace"; \
+    run translate-assist-verify "$$response"; run translate-assist-replay "$$response" >"$$work/out"; cmp "$$work/direct" "$$work/out"; done; \
+  jq -e '.events[2].reply|fromjson|.transport_exit==28 and .partial_base64=="/w=="' "$$work/transport" >/dev/null; \
+  jq -e '.events[2].reply|fromjson|.non_utf8_reply_base64=="/w=="' "$$work/malformed" >/dev/null; \
+  echo 'translation: grounded revision selected, incomplete review and failed repair kept the original, altered evidence refused'
 endef
