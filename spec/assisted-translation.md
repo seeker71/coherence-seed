@@ -4,10 +4,11 @@ A direct translation is the first candidate. The model sees the complete origina
 
 ## Translate and inspect
 
-These commands use a local GGUF, `llama-server`, jq and OpenSSL. Each invocation starts an offline server on a private Unix socket. Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps each generation at 1,024 tokens. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
+The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
+
+Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps each generation at 1,024 tokens. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
 
 ```sh
-export MEANING_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf"
 export ASSIST_TARGET=fr
 make -s meaning-utterance MEANING_LANGUAGE=en MEANING_OWNER=reader \
   MEANING_OCCURRENCE=turn-1 < passage.txt > original.nums
@@ -52,3 +53,5 @@ Across the four transfer passages, the 3B assisted path made nine model calls an
 The transfer sample showed no gain or regression from selecting with NUMS. It exposed a gap at capture. When the 3B produced an unusable translation, its own capture and review could give the selector too little evidence to intervene. Recovering an omitted proposition or noticing that the model answered the passage instead of translating it remains open.
 
 A separate controlled test supplied a French draft that reversed “Please don't send a copy to anyone.” The live local 27B model reviewed the source, and the NUMS recipe requested a repair and selected the restored prohibition. The selected wording was “Vous pouvez lire la lettre ici. Veuillez ne pas envoyer de copie à quiconque.” The synthetic initial error makes this an exercise of the repair mechanism.
+
+The [3B translation LoRA investigation](translation-distillation.md) measures the proposed student before training and describes how to test whether an adapter can match the teacher on a defined set of uses.
