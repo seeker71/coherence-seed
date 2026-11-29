@@ -4,7 +4,7 @@
 # class, no two the same, and every record, interface and function in it is preceded by its Javadoc line. The C# of each names
 # its own namespace and class (the Java's, in C# casing), no two the same, and only the writer's says Form.Write; each links
 # its siblings by using static; every TypeScript module exports. Each rule is run
-# against a planted file and must refuse it. Where a JDK is found, the twelve are also compiled against a runtime that
+# against a planted file and must refuse it. Where a JDK is found, the packages are also compiled against a runtime that
 # nums/runtime-text.ck writes from the nodes (the engine operations of form/operations.ck, the part names of the lexicon):
 # the errors that remain are the Java's own, and they may not exceed JAVA_ERRORS, which is lowered and never raised. Ordered
 # choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
@@ -12,13 +12,13 @@
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 95
+JAVA_ERRORS = 88
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
-  packages="nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
+  packages="nums/substitution.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
   render() { name="$$work/$$(basename "$$1" .ck).$$2"; if printf '%s\nnums/lang-%s.ck\n' "$$1" "$$2" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi; }; \
   (for p in $$packages; do render $$p java; render $$p python; done) & \
   (for p in $$packages; do render $$p csharp; render $$p typescript; done) & \
@@ -88,25 +88,25 @@ define verify_packages
     parses $$jfiles; \
     printf 'public final class P {\n    static void f() {\n        true;\n    }\n}\n' > "$$work/Planted.java"; \
     if parses "$$work/Planted.java"; then echo "javac took a statement that is only true; for Java"; exit 1; fi; \
-    echo "packages: the Java of the twelve parses (JDK $$("$$javac" -version 2>&1))"; \
+    echo "packages: every generated Java package parses (JDK $$("$$javac" -version 2>&1))"; \
     tree="$$work/tree"; mkdir -p "$$tree/form"; \
     for p in $$packages; do f="$$work/$$(basename $$p .ck).java"; pkg=$$(sed -n 's/^package \(.*\);$$/\1/p' "$$f"); cls=$$(sed -n 's/^public final class \([A-Za-z]*\) {$$/\1/p' "$$f"); mkdir -p "$$tree/$$(echo "$$pkg" | tr . /)"; cp "$$f" "$$tree/$$(echo "$$pkg" | tr . /)/$$cls.java"; done; \
     for c in Entry Blueprinted Fault Recipe Node Runtime; do printf '%s' "$$c" | ./ck text nums/runtime-text.ck > "$$tree/form/$$c.java"; done; \
     if printf 'Nothing' | ./ck text nums/runtime-text.ck | grep -q '^fault '; then :; else echo "the runtime writer answered for a class it has no row for"; exit 1; fi; \
     errors_of() { status=0; out=$$("$$javac" -proc:none -Xmaxerrs 100000 -d "$$work/built" "$$@" 2>&1) || status=$$?; case $$status in 0) echo 0;; 1) n=$$(printf '%s\n' "$$out" | sed -n 's/^\([0-9][0-9]*\) errors\{0,1\}$$/\1/p' | tail -1); echo "$${n:-999999}";; *) echo 999999;; esac; }; \
     printf 'class Broken {\n    static int f() {\n        return "text";\n    }\n}\n' > "$$work/Broken.java"; \
-    test "$$(errors_of "$$tree"/form/*.java "$$tree/form/arm/Arm.java")" = 0 || { echo "the projected Arm encoder does not compile against the generated runtime"; exit 1; }; \
+    test "$$(errors_of "$$tree"/form/*.java "$$tree/form/arm/Arm.java" "$$tree/form/template/Substitution.java")" = 0 || { echo "the projected Arm encoder and template package must compile against the generated runtime"; exit 1; }; \
     test "$$(errors_of "$$tree"/form/*.java "$$work/Broken.java")" -ge 1 || { echo "javac took a type error for Java"; exit 1; }; \
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
-    test "$$errors" -le $(JAVA_ERRORS) || { echo "packages: $$errors javac errors in the Java of the twelve, over the budget of $(JAVA_ERRORS)"; exit 1; }; \
-    echo "packages: the Java of the twelve compiles against the runtime made from the nodes with $$errors errors of its own, within the budget of $(JAVA_ERRORS)"; \
+    test "$$errors" -le $(JAVA_ERRORS) || { echo "packages: $$errors javac errors across the generated packages, over the budget of $(JAVA_ERRORS)"; exit 1; }; \
+    echo "packages: javac reports $$errors errors across the generated packages (budget $(JAVA_ERRORS))"; \
   else echo "packages: the Java was not parsed: no JDK found (set JAVA_HOME)"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \
     printf 'if x:\nelse:\n    y\n' > "$$work/planted.py"; \
     if parses_python "$$work/planted.py"; then echo "python took an empty block"; exit 1; fi; \
-    echo "packages: the Python of the twelve parses"; \
+    echo "packages: every generated Python package parses"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef

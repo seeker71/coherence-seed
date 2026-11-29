@@ -279,7 +279,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fact is given, as `write.text` called without `write-text` does; each TypeScript module exports. Parsed by `dotnet build`, eleven
   of the C# files have no syntax error; `compile`'s list expressions with no clause print `( select …)`.
   Where a JDK
-  is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
+  is found the check compiles the packages against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
@@ -291,7 +291,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Java reads a node's positional children as values. The projection comparison compiles the BMF
   capture and cursor accessors. In a separate run, the compiled accessors read a list and an
   integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
-  Across the twelve packages, javac reports 95 errors on each of JDK 17, 21 and 27.
+  The template substitution package also compiles. Its Java methods ran against a cold Seed port
+  for seventeen applications. All nine answers and eight faults matched direct
+  NUMS calls by content ID. Across the thirteen packages, javac reports 87 errors on JDK 17 and 21
+  and 88 on JDK 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
