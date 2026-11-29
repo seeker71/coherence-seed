@@ -293,8 +293,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
   The template substitution package also compiles. Its Java methods ran against a cold Seed port
   for seventeen applications. All nine answers and eight faults matched direct
-  NUMS calls by content ID. Across the thirteen packages, javac reports 87 errors on JDK 17 and 21
-  and 88 on JDK 27.
+  NUMS calls by content ID. The Java runtime follows a held recipe’s answer stream and keeps each
+  value that satisfies Form’s `need`, including the integer zero. Across the thirteen packages,
+  javac reports 69 errors on JDK 17, 21 and 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
