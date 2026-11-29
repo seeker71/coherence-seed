@@ -279,7 +279,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fact is given, as `write.text` called without `write-text` does; each TypeScript module exports. Parsed by `dotnet build`, eleven
   of the C# files have no syntax error; `compile`'s list expressions with no clause print `( select …)`.
   Where a JDK
-  is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
+  is found the check compiles the packages against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
@@ -291,7 +291,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Java reads a node's positional children as values. The projection comparison compiles the BMF
   capture and cursor accessors. In a separate run, the compiled accessors read a list and an
   integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
-  Across the twelve packages, javac reports 95 errors on each of JDK 17, 21 and 27.
+  The template substitution package also compiles. Its Java methods ran against a cold Seed port
+  for seventeen applications. All nine answers and eight faults matched direct
+  NUMS calls by content ID. Across the thirteen packages, javac reports 87 errors on JDK 17 and 21
+  and 88 on JDK 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
@@ -314,7 +317,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 120 errors of their own, within `TS_ERRORS`, and the twelve write 1,308 kinds the
+  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,371 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -860,7 +863,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
   the blocks, the padding and the length itself, and leaves the digest first in the scratch.
-  `form/id.ck`'s walked `sha.of` is its reference: `ground/encoding-in-form.ck` makes 42 byte
+  The walked `sha.of` in `form/sha256.ck` is its reference: `ground/encoding-in-form.ck` makes 42 byte
   leaves of 0 to 65,537 bytes (messages of 33 to 65,570, around every padding edge, the second
   tail block and the carries of the length field) and has the operation `id` and the walked Form
   answer alike. Planted in the leaf, each made cases differ: a wrong rotation, the pad edge one
@@ -996,6 +999,8 @@ running compiled code against frames all the way down).
   fail. The categorical model is separate from the fitted language model below.
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
+- **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other

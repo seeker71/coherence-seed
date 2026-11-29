@@ -40,6 +40,8 @@ in the same session. The wire format and a runnable example are in [the NUMS spe
 
 A local translation encoder can keep a conversation as an ordered NUMS document and render it into different natural languages. [Translate a conversation](spec/translation.md)
 
+A reader can anchor a NUMS meaning to exact words, keep competing interpretations and recover the original voice. [Read the same event in two voices](spec/semantic-meaning.md)
+
 ## Read it and write it
 
 What is stored is nodes as records, each node once with its blueprint and parts, and beside it

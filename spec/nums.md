@@ -822,6 +822,12 @@ changed answer for U+005B, then observes the original answer after the trial.
 ## Templates, generics and variation
 
 A blueprint and a recipe use the same template node, `(b.template arity body)`.
+`nums/substitution.ck` declares the positional substitution recipes. They replace holes in
+blueprints as well as children, preserve the bytes of a typed leaf, and leave a nested
+template for its own application. An argument inserted into a hole keeps its original identity.
+The search compiler uses substitution to lower its own conditionals. Its cold bindings in
+`nums/templates.ck` come from these declarations. `make header` regenerates them and
+`make check-header` compares the bytes produced by the running compiler.
 With `nums/run.ck` loaded, `nums.instantiate(source, arguments)` accepts the template itself,
 an `r.type` declaration containing it, or the numeric entry of that loaded declaration.
 The result is `(b.instance definition arguments)`. The key contains the definition and
@@ -1399,9 +1405,22 @@ preceded by one line. The line is a sentence kept beside the node as a row of `n
 `(write.row (write.doc owner method) "what it answers or builds")` for a method and
 `(write.row (write.doc name) "...")` for the rest, which the Java, Python, C# and TypeScript rows print as a comment; a
 declaration with no such row gets a line made from its name, its package and how often it answers. Where the Java rows have `write.composed`, a package that `nums/libraries.ck` links is not written again: its
-class is imported by `import static` and its declarations stay in it. The twelve packages are
+class is imported by `import static` and its declarations stay in it. The component packages are
 written in all five languages by the check `ground/checks/packages.mk`; the Java of each stands alone
 in its own package and class, and the check refuses a part without its line.
+
+The Java substitution package uses `Runtime.withNodeOperations(operations, body)` to work
+with a host's numeric values. The host receives the numeric entry and evaluated operands
+for blueprint, count, child, byte, leaf, pack, join and the checked member read. It supplies
+boxed Java integers (`Long`) for counts, byte values and integer slots, Boolean leaf results,
+and values with structural equality for comparisons. Catalogue entries compare with `Entry.of`.
+A value read as a Form integer must be a `Long`. Other values raise the native `e.kind` fault.
+`Fault.reason()` retains the original Form value, including a composite returned by the host.
+The Java node constructor passes its entry and parts to join and expects a `Node` result.
+The binding belongs to the calling thread for the duration of the body. A nested evaluation
+restores its caller's binding on return or exception. A lazy computation that uses the binding
+must be consumed inside that scope.
+
 The nested search in `ground/search-package.ck` calls an observer inside
 guards, ordinary alternatives and first-answer alternatives.
 `ground/search-trace.ck` supplies an observer that records every actual call

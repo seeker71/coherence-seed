@@ -23,4 +23,31 @@ define verify_translation_delivery
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/published"; g bytes published received; cmp "$$work/wording" "$$work/received"; \
   amend decline correction correction none declined; refused share.ungranted draft declined declined; change authorize none granted stopped; receive new-ticket share.ungranted; \
   echo "translation: stale queued reading refused, original grant withdrawn, exact corrected wording reached only the newly invited recipient"
+$(verify_meaning_receipt)
+endef
+
+# Reparse a retained provider reply with the ordinary offline verifier. The
+# altered proposal is itself a valid NUMS document anchored to the same words.
+define verify_meaning_receipt
+@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+  evidence="$$work/receipt"; mkdir "$$evidence"; \
+  word() { printf '%s' "$$1" | $(CANONICAL_WORDS); }; \
+  source='Rani brought tea.'; \
+  word "(lingua.utterance \"Mira\" \"tea at noon\" \"en\" \"und\" \"$$source\" \"fixture\")" >"$$work/voice"; \
+  ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | openssl dgst -sha256 -binary >"$$evidence/source-id"; \
+  printf '%s' 'fixture GGUF' | openssl dgst -sha256 -binary >"$$evidence/weights"; \
+  printf '%s' 'fixture runtime' | openssl dgst -sha256 -binary >"$$evidence/runtime"; \
+  request() { jq -nc --arg source "$$source" --arg instruction "$$1" '{messages:[{role:"system",content:$$instruction},{role:"user",content:$$source}]}'; }; \
+  request 'Describe who brought what.' >"$$evidence/request"; openssl dgst -sha256 -binary "$$evidence/request" >"$$work/request-hash"; \
+  jq -nc --arg source "$$source" '{choices:[{finish_reason:"stop",message:{content:({readings:[{excerpt:$$source,relation:"bringing",roles:[{role:"agent",wording:"Rani"}]}]}|tojson)}}]}' >"$$evidence/reply"; \
+  openssl dgst -sha256 -binary "$$evidence/reply" >"$$evidence/reply-hash"; printf '%s' propose >"$$work/mode"; \
+  propose() { word "(list (meaning.suggestion \"$$source\" \"$$1\" (list (meaning.argument \"agent\" \"Rani\"))))" >"$$work/rows"; \
+    ./ck text translation/meaning-model-codec.ck 3<"$$work/mode" 4<"$$evidence/weights" 5<"$$evidence/runtime" \
+      6<"$$evidence/reply-hash" 7<"$$work/rows" 8<"$$evidence/reply" 9<"$$work/request-hash" <"$$work/voice"; }; \
+  verify() { $(MAKE) -s meaning-verify-local MEANING_EVIDENCE_DIR="$$evidence" MEANING_DOCUMENT="$$work/$$1" <"$$work/voice"; }; \
+  propose bringing >"$$work/recorded"; propose requesting >"$$work/altered"; verify recorded; \
+  refused() { if verify "$$1" >"$$work/refusal" 2>&1; then echo "The offline verifier accepted $$2." >&2; exit 1; fi; \
+    grep -Fq 'The document differs from the retained model reply.' "$$work/refusal" || { cat "$$work/refusal" >&2; exit 1; }; }; \
+  refused altered 'an altered relation'; request 'Describe who asked for what.' >"$$evidence/request"; refused recorded 'a substituted system prompt'; \
+  echo "translation: the exact provider receipt reproduced the reading and refused a substituted relation or system prompt"
 endef
