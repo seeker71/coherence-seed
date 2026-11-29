@@ -274,18 +274,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. The same twelve generated packages produced
-  174 javac errors on JDK 17 and 21 and 179 on JDK 27, exceeding that budget. JDK 27 reports six
-  additional inference errors in three expressions that already fail and one fewer follow-on
-  error in the BML methods package. Run the package check with the intended JDK on `PATH` or
+  `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
+  Its three tables share the row interface and its instruction words carry their integer element type.
+  When a recipe traverses a whole list with an open element type, the Java stream uses the
+  element type declared by the receiving NUMS local.
+  The projection comparison uses the compiler's own `jit.joined` to assemble the Java callback traces.
+  Across the twelve packages there are 146 javac errors on JDK 17 and 21 and 151 on JDK 27.
+  Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
   neighbouring arm `Object` and show one more. A part's kind is a row beside the nodes, `(write.row (write.part-kind OWNER INDEX) KIND)` in `nums/names.ck`;
   `write.kinded` reads it, so where the nodes call the base of a subscript any it is cast to a node, in the languages that
   cast (one row so far, which took the Java from 225 errors to 174 and added about 90 `(Node)` casts, each a place where
   a part's kind is not yet written). What stays open: a parameter or member that the nodes
-  call any is `Object`, and a list is `List<?>`, so a receiver of either does not compile (the nodes hold no
-  row that says a list holds nodes); a parameter that the body indexes and never tests as yes or no is
+  call any is `Object`. An untyped element read directly from `List<?>` also needs a receiver type
+  before the Java can call one of its methods. A parameter that the body indexes and never tests as yes or no is
   `Node`, found by a one-off pass and not by the lens; `compile` is not retyped, since its parameter types
   change what its emitter writes; the stub's `Node` answers `Node` for every part but `place` and `arity`
   (numbers), since the lexicon holds no kind per part; a few lines run past 120 columns; the Python
