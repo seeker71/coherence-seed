@@ -302,7 +302,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and the twelve write 1,224 kinds the
+  takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and the twelve write 1,220 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -326,7 +326,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
   fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
   TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
-  runtime's operations under deno and compares each answer byte for byte: 6,627 cases judged, 6,586 the same, 41
+  runtime's operations under deno and compares each answer byte for byte: 6,637 cases judged, 6,596 the same, 41
   refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
   bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
   difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an
@@ -351,7 +351,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fresh grader graded the Go D+ (`grade/README.md`): of ten rendered, eight do not build (308 lines of `go build`
   output), 88 of them a part read by name on a `Node` that the Go runtime has no table of part names for (the TypeScript
   runtime writes one), 57 a part of no kind, 56 library names, 43 runtime names the sketch lacks, 24 `Operand` where
-  `Item` is wanted. Open for Go: every name is exported (the rows have one case); a function that answers more than
+  `Item` is wanted. Open for Go: a list is `[]any` whatever element kind the nodes say (a typed literal wants the element type where the list is written: `ENCODINGS` is `[]Row` and `Flat` answers `[]any`); every name is exported (the rows have one case); a function that answers more than
   once builds its whole slice (range-over-func would be lazy and wants a closing row of its own); the package clause is
   the class name (a hole for the last segment of the package name would give `arm`); a package function that shares a
   runtime name is an error under `import .` (`Span` in `items`); `write` and `compile` were not rendered. A Rust writer
