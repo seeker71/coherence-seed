@@ -396,3 +396,29 @@ Divergences found that are not the form's: a non-last element of a `seq` that an
 declines in both emitters; an unused `let` of arithmetic that overflows is not evaluated by the walker and declines in
 both; floor code stores to the head where the walker refuses (`(store 41 108 4 1)`); a store in a test is a fault `kind` in
 the old emitter and a decline in the form.
+
+
+## Round 22: node reads, node tests, inlined calls and more registers in the form
+
+How it is known: `ground/rooms.ck` (`taken` read from the notes the form leaves, 69 shapes; `reads` swept over 140 nodes and
+eight indices, each run again with the slow path forced), planted faults run one by one with `.kit/jit/v/mut.py` (about twenty
+each caught but `blueprint` without the zero check, which no node of the first 140 makes observable), a fresh
+reviewer's attacks (it found reads running after a failed step: now guarded by x26 like the stores and spans), probes of
+the walk rows (`walk.seq`, `walk.args`, `walk.push` lower whole; `walk.ret` and `walk.restore` decline in part), the seed
+built and `make check`, the bench of 20,000 and 40,000 rounds under 64 MiB of stack, `time` of `./ck text form/seed.ck`.
+
+Built (`form/compile.aarch64.ck`): `form.k-rd` (`form.rdwords` the fast path with the old emitter's checks, `form.tail` the slow
+path placed after the stub, reached by branches to labels 1,000,000 + id and returning by one to 2,000,000 + id; `form.fixed`
+now encodes a backward jump); `form.lowk` is `form.low` with the kind wanted (`emit.kind` of the node must equal it), so
+node values are lets, arms, test operands (`eq` by `cmp` and `ccmp` of zero) and results; `form.lowcall` inlines a leaf row
+(`form.inlines?`: not self, depth 3, not many, reads no more than it is given); registers x2 to x5, x8, x9 after x19 to
+x25, with the plan keeping which of them are live across each op (`form.p2`), and a slow path saves and restores those.
+
+What bounds it: a row that has more than thirteen live values still declines, after the passes have run (the seed builds in
+about 1.4 times what main takes; the rows that now go further and fail are the cost), and `walk.ret` inlines `walk.seq`,
+`walk.args` and `walk.restore` into more than 160 ops, so its call must be a real call (the old emitter's `emit.call` words
+with the form's allocator saving live values) and not a let. A row of more than 160 ops falls to the old emitter, which
+faults on thirty nested sums where the walker answers (not new: the same on 5fc3f5c).
+
+Not understood: the `at` fast path checks `0 < h < nodes-n` as the old emitter's floor path does; `known` also asks `h >= lb` and
+consults other lanes' ranges, so under a substrate a handle of a lower lane that this run has not seen may read as a node.
