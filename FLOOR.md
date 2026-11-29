@@ -294,8 +294,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The template substitution package also compiles. Its Java methods ran against a cold Seed port
   for seventeen applications. All nine answers and eight faults matched direct
   NUMS calls by content ID. The Java runtime follows a held recipe’s answer stream and keeps each
-  value that satisfies Form’s `need`, including the integer zero. Across the thirteen packages,
-  javac reports 69 errors on JDK 17, 21 and 27.
+  value that satisfies Form’s `need`, including the integer zero. The Java instruction emitter
+  and Arm encoder were compared with a cold Seed image on all 60 opcode rows. In the local
+  replay, each of 784 inputs ran twice. Java and Seed agreed on 400 words and 384 faults.
+  The Java-emitted program that loads 37, adds 5 and returns ran by ID on an AArch64 Mac
+  and answered 42 on JDK 17, 21 and 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a

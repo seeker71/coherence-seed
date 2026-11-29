@@ -981,6 +981,11 @@ The following paths run on that catalogue. The ground programs with the prefix
   itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. The word an
   encoding gives an instruction is kept under the encoding and the instruction, so an
   instruction is packed once.
+- `nums/instructions.ck` owns the three target-independent emission recipes. `jit.encode` calls
+  the encoder held under `jit.encoder` and streams its words. `jit.word` selects the first
+  usable word and faults with `jit.broken` when the search is exhausted. `jit.encoded` builds
+  the instruction from an opcode and ordered operands. Callers use the same three numeric IDs
+  when the active target changes.
 - `nums/compile.ck` writes AArch64 for a whole declared function from the same nodes the
   generic runtime runs. It is a component package, loaded with `part.load`:
   - A `Compilation` is what lowering a node carries: the `Routine` (the declaration, the homes
@@ -1405,7 +1410,9 @@ preceded by one line. The line is a sentence kept beside the node as a row of `n
 `(write.row (write.doc owner method) "what it answers or builds")` for a method and
 `(write.row (write.doc name) "...")` for the rest, which the Java, Python, C# and TypeScript rows print as a comment; a
 declaration with no such row gets a line made from its name, its package and how often it answers. Where the Java rows have `write.composed`, a package that `nums/libraries.ck` links is not written again: its
-class is imported by `import static` and its declarations stay in it. The component packages are
+class is imported and its declarations stay in it. The Java writer qualifies calls to linked
+functions with their owning class. Thus a compiler call to `Instructions.encode` retains its
+target even when the runtime also exports a method named `encode`. The component packages are
 written in all five languages by the check `ground/checks/packages.mk`; the Java of each stands alone
 in its own package and class, and the check refuses a part without its line.
 
@@ -1420,6 +1427,13 @@ The Java node constructor passes its entry and parts to join and expects a `Node
 The binding belongs to the calling thread for the duration of the body. A nested evaluation
 restores its caller's binding on return or exception. A lazy computation that uses the binding
 must be consumed inside that scope.
+
+The instruction emitter uses the same host binding. A cell read (90) returns its value, or
+Java `null` for an empty cell. A note (92) stores and returns its value. A recipe call (37)
+receives the recipe followed by its evaluated operands in order. The host returns a
+`Stream<?>` of answers, including an empty stream for a call with no answers. A Form fault
+propagates with its original reason. `Runtime.need` yields an input once when it holds.
+Both `false` and `null` exhaust that search. Numeric zero and an empty list each yield once.
 
 The nested search in `ground/search-package.ck` calls an observer inside
 guards, ordinary alternatives and first-answer alternatives.
