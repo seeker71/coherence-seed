@@ -35,6 +35,8 @@ built again on itself to the same bytes. The seed carries AArch64 code; other pr
 image and calls by content id. A client can reuse a returned cell id or invoke the compiler
 in the same session. The wire format and a runnable example are in [the NUMS specification](spec/nums.md).
 
+A local translation encoder can keep a conversation as an ordered NUMS document and render it into different natural languages. [Translate a conversation](spec/translation.md)
+
 ## Read it and write it
 
 What is stored is nodes as records, each node once with its blueprint and parts, and beside it
