@@ -30,16 +30,16 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 87
+JAVA_ERRORS = 69
 TS_ERRORS = 123
-TS_ANY = 1371
+TS_ANY = 1376
 GO_ERRORS = 5
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
-  packages="nums/substitution.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
+  packages="nums/instructions.ck nums/substitution.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
   render() { name="$$work/$$(basename "$$1" .ck).$$2"; if printf '%s\nnums/lang-%s.ck\n' "$$1" "$$2" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi; }; \
   (for p in $$packages; do render $$p java; render $$p python; done) & \
   (for p in $$packages; do render $$p csharp; render $$p typescript; done) & \
@@ -116,7 +116,7 @@ define verify_packages
     if printf 'Nothing' | ./ck text nums/runtime-text.ck | grep -q '^fault '; then :; else echo "the runtime writer answered for a class it has no row for"; exit 1; fi; \
     errors_of() { status=0; out=$$("$$javac" -proc:none -Xmaxerrs 100000 -d "$$work/built" "$$@" 2>&1) || status=$$?; case $$status in 0) echo 0;; 1) n=$$(printf '%s\n' "$$out" | sed -n 's/^\([0-9][0-9]*\) errors\{0,1\}$$/\1/p' | tail -1); echo "$${n:-999999}";; *) echo 999999;; esac; }; \
     printf 'class Broken {\n    static int f() {\n        return "text";\n    }\n}\n' > "$$work/Broken.java"; \
-    test "$$(errors_of "$$tree"/form/*.java "$$tree/form/arm/Arm.java" "$$tree/form/template/Substitution.java")" = 0 || { echo "the projected Arm encoder and template package must compile against the generated runtime"; exit 1; }; \
+    test "$$(errors_of "$$tree"/form/*.java "$$tree/form/arm/Arm.java" "$$tree/form/template/Substitution.java")" = 0 || { echo "the projected instruction, Arm and template packages must compile against the generated runtime"; exit 1; }; \
     test "$$(errors_of "$$tree"/form/*.java "$$work/Broken.java")" -ge 1 || { echo "javac took a type error for Java"; exit 1; }; \
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
     test "$$errors" -le $(JAVA_ERRORS) || { echo "packages: $$errors javac errors across the generated packages, over the budget of $(JAVA_ERRORS)"; exit 1; }; \

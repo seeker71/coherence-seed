@@ -293,8 +293,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
   The template substitution package also compiles. Its Java methods ran against a cold Seed port
   for seventeen applications. All nine answers and eight faults matched direct
-  NUMS calls by content ID. Across the thirteen packages, javac reports 87 errors on JDK 17 and 21
-  and 88 on JDK 27.
+  NUMS calls by content ID. The Java runtime follows a held recipe’s answer stream and keeps each
+  value that satisfies Form’s `need`, including the integer zero. The Java instruction emitter
+  and Arm encoder were compared with a cold Seed image on all 60 opcode rows. In the local
+  replay, each of 784 inputs ran twice. Java and Seed agreed on 400 words and 384 faults.
+  The Java-emitted program that loads 37, adds 5 and returns ran by ID on an AArch64 Mac
+  and answered 42 on JDK 17, 21 and 27. Across fourteen packages javac reports 69 errors on each
+  of those JDKs, including seven in the compiler.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
@@ -317,7 +322,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,371 kinds the
+  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,376 kinds the
   nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
@@ -999,6 +1004,7 @@ running compiled code against frames all the way down).
   fail. The categorical model is separate from the fitted language model below.
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
 - **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
 - **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four

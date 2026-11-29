@@ -24,6 +24,7 @@ define verify_translation_delivery
   amend decline correction correction none declined; refused share.ungranted draft declined declined; change authorize none granted stopped; receive new-ticket share.ungranted; \
   echo "translation: stale queued reading refused, original grant withdrawn, exact corrected wording reached only the newly invited recipient"
 $(verify_meaning_receipt)
+$(verify_discovery_receipt)
 endef
 
 # Reparse a retained provider reply with the ordinary offline verifier. The
@@ -50,4 +51,29 @@ define verify_meaning_receipt
     grep -Fq 'The document differs from the retained model reply.' "$$work/refusal" || { cat "$$work/refusal" >&2; exit 1; }; }; \
   refused altered 'an altered relation'; request 'Describe who asked for what.' >"$$evidence/request"; refused recorded 'a substituted system prompt'; \
   echo "translation: the exact provider receipt reproduced the reading and refused a substituted relation or system prompt"
+endef
+
+# Rebuild a whole candidate search from its two independently scoped HTTP exchanges.
+define verify_discovery_receipt
+@$(LOCAL_MODEL_WORK); mkdir "$$work/pool"; MATCH_CANDIDATES="$$work/pool"; export MATCH_CANDIDATES; \
+  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  word '(lingua.utterance "test" "A" "en" "und" "It is quiet." no)' >"$$work/source-input"; \
+  word '(lingua.utterance "test" "B" "fr" "und" "Tout est calme." no)' >"$$work/pool/a.nums"; \
+  exec <"$$work/source-input"; $(MATCH_INPUTS); edition=1; $(MATCH_POLICY); \
+  sample() { request "$$1" "$$2"; jq -nc --rawfile req "$$work/request" \
+    '{request:$$req,reply:({choices:[{finish_reason:"stop",message:{role:"assistant",content:({reason:"Both describe quiet.",verdict:"yes"}|tojson)}}]}|tojson)}'; }; \
+  sample "$$work/premise" "$$work/candidates/0.json" >"$$work/f"; sample "$$work/candidates/0.json" "$$work/premise" >"$$work/r"; \
+  jq -n --slurpfile f "$$work/f" --slurpfile r "$$work/r" '{version:1,weights:("aa"*32),runtime:("bb"*32),pairs:[{forward:$$f[0],reverse:$$r[0]}]}' >"$$work/receipt"; \
+  replay() { $(MAKE) --no-print-directory -s "$$1" MATCH_RESULT="$$work/saved" MATCH_RECEIPT="$$2" <"$$work/query"; }; \
+  replay meaning-replay-discovery "$$work/receipt" >"$$work/saved"; replay meaning-verify-discovery "$$work/receipt"; \
+  jq '.pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .reason="Another explanation." | tojson) | tojson)' "$$work/receipt" >"$$work/edited"; \
+  if replay meaning-verify-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'differs from independently replayed evidence' "$$work/rejected"; \
+  jq '.pairs[0].forward.request=.pairs[0].reverse.request' "$$work/receipt" >"$$work/edited"; \
+  if replay meaning-replay-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'Different forward request' "$$work/rejected"; \
+  mkdir "$$work/studies"; cp "$$work/receipt" "$$work/studies/a.json"; \
+  jq '.weights=("cc"*32) | .pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .verdict="no" | tojson) | tojson)' "$$work/receipt" >"$$work/studies/b.json"; \
+  chmod 400 "$$work/studies/"*.json; \
+  $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
+  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
+  echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts'
 endef

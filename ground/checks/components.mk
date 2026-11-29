@@ -17,9 +17,10 @@ define verify_projection
   fi; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; java=$${jhome:+$$jhome/bin/}java; \
   if "$$javac" -version >/dev/null 2>&1; then \
-  mkdir -p "$$work/j/form/write"; module java "$$work/j/form/write/Writer.java"; adapter java-lists > "$$work/j/form/write/Lists.java"; \
+  mkdir -p "$$work/j/form/write" "$$work/j/form/machine"; module java "$$work/j/form/write/Writer.java"; adapter java-lists > "$$work/j/form/write/Lists.java"; \
   for type in Node Entry Blueprinted Fault Recipe Runtime; do printf '%s' "$$type" | ./ck text nums/runtime-text.ck > "$$work/j/form/$$type.java"; done; \
-  adapter java-reader > "$$work/j/Check.java"; "$$javac" "$$work/j"/form/*.java "$$work/j"/form/write/*.java "$$work/j/Check.java"; \
+  printf '%s\n' nums/instructions.ck nums/lang-java.ck | ./ck text nums/write-text.ck > "$$work/j/form/machine/Instructions.java"; \
+  adapter java-reader > "$$work/j/Check.java"; "$$javac" "$$work/j"/form/*.java "$$work/j"/form/write/*.java "$$work/j/form/machine/Instructions.java" "$$work/j/Check.java"; \
   "$$java" -cp "$$work/j" Check > "$$work/actual"; compare; echo "projection: the Java view selected and joined callback traces through BMF iteration and matched the Form answers"; \
   fi; \
   if command -v dotnet >/dev/null 2>&1 && version=$$(dotnet --version 2>/dev/null); then \
