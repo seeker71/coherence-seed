@@ -508,8 +508,7 @@ matched llama.cpp at two successive positions with one and eight distinct stream
 The reference supplied each layer's five pre-update inputs. Seed started with zero state
 and carried its first update into the second. Every Float32 attention and state value
 matched byte for byte. At eight streams Seed and llama.cpp used identical GPU instruction bytes, a grid of 32 × 48 × 8 groups and 32 × 4 × 1 threads
-per group. Capture and comparison run outside the timed decoder. A complete native
-27B token loop remains open.
+per group. Capture and comparison run outside the timed decoder.
 [Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L1926) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/gated_delta_net.metal)
 
 The packed projection path reads the GGUF directory's type, dimensions and file region.
@@ -527,8 +526,7 @@ path. All 994 Float32 output tensors matched llama.cpp byte for byte on captured
 activations. In a separate run Seed mounted all weights once, resolved the 497
 independent projections into one concurrent batch, and ran it by ID. With the first
 position's activations it reproduced all 132,874,240 output bytes, including the
-vocabulary logits. A full decoder must also produce each projection's input and
-preserve its dependencies.
+vocabulary logits. The resident decoder produces those activations in layer order.
 
 #### Recurrent decoder block
 
@@ -549,6 +547,48 @@ Two instances using the first two recurrent layers' weights matched the fused ll
 decoder at two successive positions of eight independent streams. The comparison read
 the complete residual, convolution history and delta state for every layer and position.
 Observing the reference at the block boundary preserves its internal GPU fusions.
+
+#### Full 27B decoder and stream width
+
+Seed runs all 64 blocks of the Qwen3.8-27B Q4_K_M checkpoint in a resident Metal
+batch. Its 48 recurrent blocks and 16 gated attention blocks bind their own weights,
+views and operator geometry. Both specialize the same feed-forward template.
+The attention block normalizes into the rotary destination before applying IMROPE
+in place. This preserves the unrotated part of each head. Separate Float16 key and
+value caches persist across positions. The row-gather lens promotes the Q4_K
+high-nibble scale division to Float32 in the embedding kernel's translation unit.
+The packed matrix kernels retain their original arithmetic.
+
+A `metal.decoder-plan` holds the ordered blocks and the available matrix variants.
+A variant is selected by GGUF type, input and output dimensions, stream count and
+support for the requested residual addition. The projection planner resolves the
+remaining operations. The measured 8–16-stream geometries use the few-row MMA
+kernels. The wider profiles use the tiled matrix kernels and a separate residual
+addition. The caller selects the profile when building the session.
+
+`nums/metal-pack.ck` accepts a `metal.decoder-session` as its first input.
+The second input is a `metal.resources` record and the third is the compiled Metal
+library. The session supplies per-position updates and a batch that clears the
+persistent recurrent state for a new sweep. The packed image exports the resident
+port recipes, model, model ID, readbacks, input frames, reset batch and empty
+readback list in that order. During generation the GPU reads the initial token IDs,
+gathers embeddings, computes logits, selects each stream's next ID and feeds it
+into the next position. The host submits position, mask and cache-slot updates and
+receives the generated IDs.
+
+On a 40-core M4 Max with 128 GiB, Seed and llama.cpp `620d2225c` produced identical
+greedy tokens at eleven widths from 8 through 256 streams. Each trial advanced
+eight consecutive positions with distinct starting IDs and shared model weights.
+One complete sweep covered 7,008 emitted IDs. The fastest warm medians in the width
+sweep were 103.4 aggregate tok/s for NUMS at 16 streams and 106.1 for llama.cpp at
+64 streams. A later comparison repeated five widths in both engine orders. Both
+peaked at 64 streams in those runs, yielding 80.30 tok/s for NUMS and 68.78 for
+llama.cpp across six warm trials per engine. Both timers include decode and
+sampling. The NUMS timer also includes the numeric request and reply for each
+position. Loading, compilation and resetting for a new trial occur outside that interval.
+The local replay directory `2026-11-29-qwen27b-decoder` in the Coherence Seed cache
+contains the numeric sessions and images, compiler inputs, all token IDs, and the
+paired measurements.
 
 ### Recipe tokens and live variants
 

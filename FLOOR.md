@@ -163,14 +163,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
-- **Qwen 27B recurrent and packed projection outputs match llama.cpp on Metal.**
+- **The full 27B decoder runs by ID on Metal.**
   Seed carried state across two positions in all 48 recurrent layers at one and eight
   streams. Attention and state matched byte for byte. At eight streams all 497 packed
   matrix products also matched at both positions on the captured layer inputs.
   The full Form block also ran from hidden state through the feed-forward residual
   with the first two layers’ weights. Their residuals and both carried states matched
-  the fused decoder at both eight-stream positions. Whole-model native decode
-  throughput remains unmeasured.
+  the fused decoder at both eight-stream positions. Across the full 64 blocks,
+  the GPU also reproduced every greedy token at eleven widths from 8 to 256 streams.
+  Peak warm medians in the width sweep were 103.4 aggregate tok/s for Seed at 16
+  streams and 106.1 for llama.cpp at 64 on the 40-core M4 Max. In a later sweep
+  with the engine order reversed, both peaked at 64 streams, at 80.3 and 68.8 tok/s.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
