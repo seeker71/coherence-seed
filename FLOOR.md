@@ -276,10 +276,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
   Its three tables share the row interface and its instruction words carry their integer element type.
-  When a recipe traverses a whole list with an open element type, the Java stream uses the
-  element type declared by the receiving NUMS local.
-  The projection comparison uses the compiler's own `jit.joined` to assemble the Java callback traces.
-  Across the twelve packages there are 146 javac errors on JDK 17 and 21 and 151 on JDK 27.
+  The Java writer uses the type of a receiving local when a list element or a call result
+  has an open type. The BMF traversal exposes both node children and typed Java lists from
+  the same recipe body. The projection comparison runs the Java views of `view.rows`,
+  `bmf.each` and `jit.joined` together and compares their callback traces with Form.
+  Across the twelve packages there are 119 javac errors on JDK 17 and 21 and 118 on JDK 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
