@@ -70,5 +70,10 @@ define verify_discovery_receipt
   if replay meaning-verify-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'differs from independently replayed evidence' "$$work/rejected"; \
   jq '.pairs[0].forward.request=.pairs[0].reverse.request' "$$work/receipt" >"$$work/edited"; \
   if replay meaning-replay-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'Different forward request' "$$work/rejected"; \
-  echo 'discovery: replay recovered the search and rejected an altered rationale and exchanged direction'
+  mkdir "$$work/studies"; cp "$$work/receipt" "$$work/studies/a.json"; \
+  jq '.weights=("cc"*32) | .pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .verdict="no" | tojson) | tojson)' "$$work/receipt" >"$$work/studies/b.json"; \
+  chmod 400 "$$work/studies/"*.json; \
+  $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
+  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
+  echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts'
 endef

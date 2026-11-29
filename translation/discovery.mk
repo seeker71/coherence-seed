@@ -74,7 +74,7 @@ meaning-discover-local: ck
 	  cat "$$work/search"
 
 define MATCH_REPLAY
-cp "$$receipt" "$$work/proof"; \
+cat "$$receipt" >"$$work/proof"; \
 	  jq -es --argjson n "$$n" 'def digest: type=="string" and length==64 and test("^[0-9a-f]+$$"); \
 	    length==1 and (.[0] | (.version==1 or .version==2) and (.weights|digest) and (.runtime|digest) and (.pairs|type=="array" and length==$$n))' "$$work/proof" >/dev/null || { echo 'Malformed or mismatched discovery receipt.' >&2; exit 1; }; \
 	  jq -c '.pairs[]' "$$work/proof" >"$$work/pairs"; exec 7<"$$work/pairs"; \
