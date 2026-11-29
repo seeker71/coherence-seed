@@ -312,8 +312,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`, and the part `owner` read from
   nodes of the shape that has it and of one that has not) their answer, nothing or fault over edge values, a text of two
   bytes for one letter among them. `ground/independent-targets.ck` writes the TypeScript that reads those answers, runs `arm.ts`, `bml-alphabet.ts`,
-  `resolve.ts` and the runtime's operations under deno and compares each answer byte for byte: 6,625 cases judged,
-  6,584 the same, 41 refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant,
+  `resolve.ts` and the runtime's operations under deno and compares each answer byte for byte: 6,627 cases judged,
+  6,586 the same, 41 refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant,
   the constant's 64 bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal
   anywhere else is a difference), none differ. Eleven wrong runtimes (an inclusive `range`,
   a floored `div`, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes
@@ -345,19 +345,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   of a function, of one that answers more than once, and the type of a method's receiver; the other languages do not
   set them and print as before, which the TypeScript, Java and C# renders keep). The Go of `bml-alphabet` and of
   `lens/identifier-model` builds with no error against `nums/runtime-go.ck`, which is one node of text and a sketch
-  (`Intern`, `Equal`, `Count`, `Span` and a few helpers run; most of the rest answers nothing), and the Go of the
-  encoder builds with 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the
+  (the alphabet's predicates call `InRange` and `Intern` runs; most of the rest answers nothing), and the Go of the
+  encoder stops at 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the
   variable of a comprehension, a conditional that is a generator in one arm and a list in the other, the answer of
   `note`, the element of a list), none the language's own. The identifier alphabet, run in Go on the 612 letters
   and word characters of the reference (from -2^32 to 2^32), answers byte for byte what ours answers, and a planted
-  wrong answer is found. What stays open for Go: every name is exported (the rows have one case), a function that
+  wrong reference line is found. The Go runtime and the driver are text, as the TypeScript
+  driver is. A fresh grader graded the Go D+ (`grade/README.md`): of ten rendered, eight do not build, with
+  308 lines of `go build` output, 88 of them a part read by name on a `Node` that the Go runtime has no table of part names for (the TypeScript
+  runtime writes one from `lens/words.ck`), 57 a part of no kind, 56 library names, 43 runtime names the sketch lacks and 24
+  `Operand` where `Item` is wanted. What stays open for Go: every name is exported (the rows have one case), a function that
   answers more than once builds its whole slice (range-over-func would be lazy and wants a closing row of its own),
-  the package clause is the class name (a hole for the last segment of the package name would give `arm`), no Go
-  package other than the alphabet is run, and nine of the twelve are not built. A Rust writer is not written: where
-  the writer is printed, an `impl` needs the class name at `write.method-open`, an iterator needs a closing row
-  of its own for a function that answers more than once, a comprehension needs the type of its element where
-  `write.list-of` is printed, and a part read twice is a clone or a borrow, which no row says; each is a row or a hole
-  the writer does not offer yet, and none is a word of a lens.
+  the package clause is the class name (a hole for the last segment of the package name would give `arm`), a package
+  function that shares a runtime name is an error under `import .` (`Span` in `items`), no Go package other than the
+  alphabet is run, and two of the twelve (`write`, `compile`) were not rendered in Go. A Rust writer is not written:
+  the rows above serve its `impl` and its iterator, and what it still needs is the type of a comprehension's element
+  where `write.list-of` is printed (Go's five errors say the same), and a part read twice is a clone or a borrow, which
+  no row says; each is a row or a hole the writer does not offer yet, and none is a word of a lens.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed

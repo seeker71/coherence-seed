@@ -187,12 +187,12 @@ define verify_packages
     for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm; do p=$${pair%%:*}; d=$${pair##*:}; \
       printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1) | grep -c '^[a-z]*/a\.go:[0-9]*:[0-9]*:' || true; }; \
+    go_errors() { (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1) | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
     test "$$(go_errors alphabet)" = 0 && test "$$(go_errors identifier)" = 0 || { echo "the Go of the identifier alphabet or of its model does not build"; exit 1; }; \
     gerr=$$(go_errors arm); test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the encoder, over the budget of $(GO_ERRORS)"; exit 1; }; \
-    echo "packages: the Go of the identifier alphabet and of its model builds, and the Go of the encoder builds with $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
+    echo "packages: the Go of the identifier alphabet and of its model builds, and the Go of the encoder stops at $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
     printf go-alphabet | ./ck text ground/independent-targets.ck > "$$gd/drive/main.go"; \
     (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
     grep '^\["\(letter\|wordChar\)"' "$$work/independent.reference" > "$$work/letters.reference"; \
