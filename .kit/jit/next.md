@@ -217,3 +217,64 @@ differ. The seed of the commit before differed from the rebuilt one in eight byt
    `k * record`); a table of kinds in the leaf. Measure by the emulator's words, since one round of the loop is 3,437 words.
 2. Round 17's items as they were: `ground/step-in-code.ck` faults `arity` on jit; a cell of frame with no code for this processor;
    OUT, OMOST and PM as layout rows; re-entering the walker from Form.
+
+## Round 19: slow paths out of line (landed on main), and why the form between nodes and words is still the step
+
+How it is known: `bench.sh` style runs (`/usr/bin/time -l`, 100,000 against 200,000 rounds of the counting loop, 64 MiB), the
+round-18 counter patch (`prof-patch.py`, 30,000 rounds, `leafin` / rounds) and the word-by-word emulator and category tool on eight
+dumped returns, each on the seed of `a1a6f45` and on the seed built from the change.
+
+| | main before | main after |
+|---|---:|---:|
+| counting-loop round, instructions | 7,226 | 7,072 |
+| leaf code per round (counter, trampoline included) | 3,586 | 3,451 |
+| words executed in eight returns (emulator), mean | 473.5 | 454.0 |
+| jumps over slow paths, of the eight returns' words | 182 (4.8%) | 26 (0.7%) |
+
+The other categories keep their words (compare and branch 745, moves 514, frame slots 430, head fields 422, bound checks 399,
+prologue and epilogue 280, area base 258, overflow tracking 214, guards 166, area data 133); only the jumps went.
+
+What landed: `emit.lowered` (form/compile.aarch64.ck) runs over the words of each row before they are packed. The three
+sites that skip a slow path with `(a64.go (serve + 1))` start it with `hint #127` (0xd5032fff, a no-op); the pass moves each
+marked block after the row's last word, drops the jump over it, ends it with a jump back, and re-targets every b, bl, b.cond,
+cbz, cbnz, tbz, tbnz and adr by the old-to-new position of its target (a bisection over the block starts). It keeps the row as
+written when a word is not understood (literal load, adrp, adr with a low bit), blocks overlap, a target leaves the row or a
+displacement no longer fits. The 32 bytes `emit.const` leaves after `adr x0,+8; b +9` are data and are not read as code.
+`ground/rooms.ck` follows every choice of branch (256 patterns) through nine synthetic programs before and after and expects
+the same words in the same order; the programs have a tbz and an adr that go backward from a cold block, a branch to the
+dropped jump, constant data that looks like branches and like the marker, a block at the end, a block whose move leaves
+a tbz out of range, and nested blocks. Planted: 21 changes to the pass each made it differ (a back jump one word off,
+the interior position, the shift of a main word, the tbz and adr windows, overlap unchecked, a literal, adrp or low-bit adr
+let through, a range never checked, a block reaching the row's end, the dropped jump's position, data read as code, the
+segment bounds); the first version of the test let six of them pass (tbz mask, adr window, end block, dropped jump,
+adrp, low-bit adr) and nine programs came of it.
+
+Cost of compiling: `./ck text form/seed.ck` 0.89 s to 1.11 s; `ground/compiles-its-own.ck` (the emitter compiles its own
+file) 40 s to 74 s; the check-bare count stays 453 (rows of the pass are read by `op.spread`, not by number).
+
+Why the pass stops at 4%: it works on the words. What the profile still holds is not movable at that level:
+- a base and bound read (8 words) before every access of an area: `ldr x10; add; ldr x11; ldr x15; cmp; csel; ldr w12; mul`
+  repeats because the next area overwrites x10 to x15; sharing needs the accesses' areas and registers chosen together
+  (an allocator over values), not a search over words;
+- frame slots: `str x19,[x29,#104]` then, a few words later, `ldr x19,[x29,#104]` after x19 was reused; whether the slot is
+  dead is known to the emitter's `let`, not to the word stream; dropping the store needs the form's liveness;
+- the guards (`cbnz x26`, 166 words, 4.6%) after each access exist because the slow path may set x26. With the slow path
+  out of line the check can sit in it (`cbnz x26` before its jump back) and the hot guard goes where x26 is known zero on the
+  fast path (a dataflow over the row: `mov x26,#0` and `cbnz x26` fall-through are zero, `orr` and `blr` unknown). It is the
+  next pass that fits the word level, worth at most the 4.6%; it needs a CFG over the decoded words, which
+  `emit.lowered`'s decode (kinds, displacements, positions) gives.
+
+So the order the profile supports, and what each needs:
+1. The form (values, a register each, blocks, slow paths out of line as the pass now makes them): the lowering above becomes its
+   last step; values in registers and spans are passes over it. A block of the form is a list of (op, destination, sources,
+   width, may-decline) rows, so `emit.node-at`'s one template per node is replaced by one lowering per op.
+2. The kinds' table in the walker's leaf: needs a computed jump in the emitter (a table of `b` words indexed by a register),
+   which the emitter does not write yet (`emit.table` is the only table, entered by `blr` with a known index).
+3. The C calls of the walker's leaf (`enter`, `callee`, `last`, `mk`): need the form first (each is a few dozen words with
+   frame slots).
+
+Open items of round 18 are as they were: `ground/step-in-code.ck` on `claude/jit`, a cell of frame with no code for this processor,
+OUT/OMOST/PM as layout rows.
+
+Process: while this ran, a run of mutations killed one `ground/check-one.ck` of another session (`pkill -f`); named runs only
+from now on.
