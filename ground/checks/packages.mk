@@ -31,7 +31,7 @@
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
 JAVA_ERRORS = 61
-TS_ERRORS = 115
+TS_ERRORS = 97
 TS_ANY = 1349
 GO_ERRORS = 5
 define verify_packages
