@@ -23,4 +23,94 @@ define verify_translation_delivery
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/published"; g bytes published received; cmp "$$work/wording" "$$work/received"; \
   amend decline correction correction none declined; refused share.ungranted draft declined declined; change authorize none granted stopped; receive new-ticket share.ungranted; \
   echo "translation: stale queued reading refused, original grant withdrawn, exact corrected wording reached only the newly invited recipient"
+$(verify_meaning_receipt)
+$(verify_discovery_receipt)
+$(verify_assist_receipt)
+endef
+
+# Reparse a retained provider reply with the ordinary offline verifier. The
+# altered proposal is itself a valid NUMS document anchored to the same words.
+define verify_meaning_receipt
+@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+  evidence="$$work/receipt"; mkdir "$$evidence"; \
+  word() { printf '%s' "$$1" | $(CANONICAL_WORDS); }; \
+  source='Rani brought tea.'; \
+  word "(lingua.utterance \"Mira\" \"tea at noon\" \"en\" \"und\" \"$$source\" \"fixture\")" >"$$work/voice"; \
+  ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | openssl dgst -sha256 -binary >"$$evidence/source-id"; \
+  printf '%s' 'fixture GGUF' | openssl dgst -sha256 -binary >"$$evidence/weights"; \
+  printf '%s' 'fixture runtime' | openssl dgst -sha256 -binary >"$$evidence/runtime"; \
+  request() { jq -nc --arg source "$$source" --arg instruction "$$1" '{messages:[{role:"system",content:$$instruction},{role:"user",content:$$source}]}'; }; \
+  request 'Describe who brought what.' >"$$evidence/request"; openssl dgst -sha256 -binary "$$evidence/request" >"$$work/request-hash"; \
+  jq -nc --arg source "$$source" '{choices:[{finish_reason:"stop",message:{content:({readings:[{excerpt:$$source,relation:"bringing",roles:[{role:"agent",wording:"Rani"}]}]}|tojson)}}]}' >"$$evidence/reply"; \
+  openssl dgst -sha256 -binary "$$evidence/reply" >"$$evidence/reply-hash"; printf '%s' propose >"$$work/mode"; \
+  propose() { word "(list (meaning.suggestion \"$$source\" \"$$1\" (list (meaning.argument \"agent\" \"Rani\"))))" >"$$work/rows"; \
+    ./ck text translation/meaning-model-codec.ck 3<"$$work/mode" 4<"$$evidence/weights" 5<"$$evidence/runtime" \
+      6<"$$evidence/reply-hash" 7<"$$work/rows" 8<"$$evidence/reply" 9<"$$work/request-hash" <"$$work/voice"; }; \
+  verify() { $(MAKE) -s meaning-verify-local MEANING_EVIDENCE_DIR="$$evidence" MEANING_DOCUMENT="$$work/$$1" <"$$work/voice"; }; \
+  propose bringing >"$$work/recorded"; propose requesting >"$$work/altered"; verify recorded; \
+  refused() { if verify "$$1" >"$$work/refusal" 2>&1; then echo "The offline verifier accepted $$2." >&2; exit 1; fi; \
+    grep -Fq 'The document differs from the retained model reply.' "$$work/refusal" || { cat "$$work/refusal" >&2; exit 1; }; }; \
+  refused altered 'an altered relation'; request 'Describe who asked for what.' >"$$evidence/request"; refused recorded 'a substituted system prompt'; \
+  echo "translation: the exact provider receipt reproduced the reading and refused a substituted relation or system prompt"
+endef
+
+# Rebuild a whole candidate search from its two independently scoped HTTP exchanges.
+define verify_discovery_receipt
+@$(LOCAL_MODEL_WORK); mkdir "$$work/pool"; MATCH_CANDIDATES="$$work/pool"; export MATCH_CANDIDATES; \
+  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  word '(lingua.utterance "test" "A" "en" "und" "It is quiet." no)' >"$$work/source-input"; \
+  word '(lingua.utterance "test" "B" "fr" "und" "Tout est calme." no)' >"$$work/pool/a.nums"; \
+  exec <"$$work/source-input"; $(MATCH_INPUTS); edition=1; $(MATCH_POLICY); \
+  sample() { request "$$1" "$$2"; jq -nc --rawfile req "$$work/request" \
+    '{request:$$req,reply:({choices:[{finish_reason:"stop",message:{role:"assistant",content:({reason:"Both describe quiet.",verdict:"yes"}|tojson)}}]}|tojson)}'; }; \
+  sample "$$work/premise" "$$work/candidates/0.json" >"$$work/f"; sample "$$work/candidates/0.json" "$$work/premise" >"$$work/r"; \
+  jq -n --slurpfile f "$$work/f" --slurpfile r "$$work/r" '{version:1,weights:("aa"*32),runtime:("bb"*32),pairs:[{forward:$$f[0],reverse:$$r[0]}]}' >"$$work/receipt"; \
+  replay() { $(MAKE) --no-print-directory -s "$$1" MATCH_RESULT="$$work/saved" MATCH_RECEIPT="$$2" <"$$work/query"; }; \
+  replay meaning-replay-discovery "$$work/receipt" >"$$work/saved"; replay meaning-verify-discovery "$$work/receipt"; \
+  jq '.pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .reason="Another explanation." | tojson) | tojson)' "$$work/receipt" >"$$work/edited"; \
+  if replay meaning-verify-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'differs from independently replayed evidence' "$$work/rejected"; \
+  jq '.pairs[0].forward.request=.pairs[0].reverse.request' "$$work/receipt" >"$$work/edited"; \
+  if replay meaning-replay-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'Different forward request' "$$work/rejected"; \
+  mkdir "$$work/studies"; cp "$$work/receipt" "$$work/studies/a.json"; \
+  jq '.weights=("cc"*32) | .pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .verdict="no" | tojson) | tojson)' "$$work/receipt" >"$$work/studies/b.json"; \
+  chmod 400 "$$work/studies/"*.json; \
+  $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
+  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
+  echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts'
+endef
+
+# Exercise both branches with retained provider exchanges and no model installation.
+# Only the ground target substitutes the local transport.
+.PHONY: ground-assist-receipt
+ground-assist-receipt: LOCAL_MODEL_CALL = sample "$$stage" >"$$work/reply"
+ground-assist-receipt: ck
+	@$(ASSIST_SETUP); replay=no; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
+	  sample() { case "$$1" in direct) answer='Elle a accepté.';; capture) answer='{"cues":[{"excerpt":"declined","aspect":"refusal"}]}';; \
+	    review.0) case "$(ASSIST_GROUND_RESPONSE)" in transport) printf '\377'; return 28;; malformed) printf '\377'; return 0;; esac; \
+	      answer='{"state":"changed","excerpt":"accepté"}';; repair) answer='Elle a refusé.';; \
+	    recheck.0) answer='{"state":"preserved","excerpt":"refusé"}';; *) return 1;; esac; \
+	    jq -nc --arg answer "$$answer" '{choices:[{finish_reason:"stop",message:{role:"assistant",content:$$answer}}]}'; }; \
+	  $(ASSIST_PIPELINE); $(ASSIST_SAVE_RECEIPT); cat "$$work/trace"
+
+define verify_assist_receipt
+@$(MEANING_WORK); export ASSIST_TARGET=fr; \
+  printf %s 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
+  run() { $(MAKE) --no-print-directory -s "$$1" ASSIST_RECEIPT="$$work/$$2" ASSIST_TRACE="$$work/trace" <"$$work/u"; }; \
+  run ground-assist-receipt proof >"$$work/trace"; run translate-assist-verify proof; \
+  printf %s 'Elle a refusé.' >"$$work/correct"; run translate-assist-replay proof >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
+  jq '.events[-1].reply += " "' "$$work/proof" >"$$work/altered"; \
+  if run translate-assist-verify altered >"$$work/refusal" 2>&1; then echo 'Changed review bytes verified against the earlier trace.' >&2; exit 1; fi; \
+  jq '.events[1].request=.events[0].request' "$$work/proof" >"$$work/altered"; \
+  if run translate-assist-replay altered >"$$work/refusal" 2>&1; then echo 'Replay accepted a substituted capture request.' >&2; exit 1; fi; \
+  jq '.events[2].reply |= (fromjson | .choices[0].finish_reason="length" | tojson) | .events=.events[:3]' "$$work/proof" >"$$work/incomplete"; \
+  printf %s 'Elle a accepté.' >"$$work/direct"; run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  jq '.events[3].reply="{\"transport_exit\":28,\"partial_reply\":\"\"}" | .events=.events[:4]' "$$work/proof" >"$$work/incomplete"; \
+  run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  for response in transport malformed; do \
+    $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE="$$response" ASSIST_RECEIPT="$$work/$$response" <"$$work/u" >"$$work/trace"; \
+    run translate-assist-verify "$$response"; run translate-assist-replay "$$response" >"$$work/out"; cmp "$$work/direct" "$$work/out"; done; \
+  jq -e '.events[2].reply|fromjson|.transport_exit==28 and .partial_base64=="/w=="' "$$work/transport" >/dev/null; \
+  jq -e '.events[2].reply|fromjson|.non_utf8_reply_base64=="/w=="' "$$work/malformed" >/dev/null; \
+  echo 'translation: grounded revision selected, incomplete review and failed repair kept the original, altered evidence refused'
 endef

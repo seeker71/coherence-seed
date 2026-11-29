@@ -1,0 +1,57 @@
+# Local model translation with NUMS assistance
+
+A direct translation is the first candidate. The model sees the complete original, including its line breaks, and a requested target language tag. Assistance starts after that draft exists. Both paths use the same request builder, GGUF, local runtime and decoding settings. A paired comparison uses the actual first response stored in the receipt, since a second invocation can differ.
+
+## Translate and inspect
+
+The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
+
+Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps each generation at 1,024 tokens. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
+
+```sh
+export ASSIST_TARGET=fr
+make -s meaning-utterance MEANING_LANGUAGE=en MEANING_OWNER=reader \
+  MEANING_OCCURRENCE=turn-1 < passage.txt > original.nums
+make -s translate-direct-local < original.nums > direct.txt
+
+# Record the independent trace at generation time. Use a fresh receipt filename.
+export ASSIST_RECEIPT="$PWD/exchanges.json"
+make -s translate-assist-record-local < original.nums > trace.nums
+make -s translate-assist-verify ASSIST_TRACE=trace.nums < original.nums
+make -s translate-assist-replay < original.nums > translated.txt
+./ck text lens/show-canonical.ck lens/all.ck < trace.nums
+```
+
+For wording immediately, `make -s translate-assist-local < original.nums` writes the selected draft to stdout. Set `ASSIST_RECEIPT` to a fresh path to keep its exchanges. Replay and verification work offline without the weights. `translate-assist-trace` reconstructs the NUMS trace from the exchanges. The receipt contains the original, drafts and model responses. Comparing against a separately retained generation-time trace detects changed evidence, including changes to a reply that leave the selected wording identical.
+
+## What the recipe checks
+
+1. **Capture.** The model proposes up to six source excerpts together with a free-form description of what matters. The blueprint holds the original utterance, target, capture evidence and every literal byte span for each excerpt. The source stays available when the capture is empty. Model-invented wording, repeated excerpts and unmatched cues remain unresolved.
+2. **Review.** Each uniquely anchored cue gets its own observation against the full source and exact draft. The model can report preserved, changed, missing or uncertain. NUMS independently locates quoted target evidence. Preserved and changed need a unique literal target quotation. Missing is a model observation about a uniquely anchored source detail. An incomplete observation leaves that cue open.
+3. **Choose and retry.** The native recipe requests one whole-passage revision when a grounded cue is marked changed or missing. It reviews the new draft by the same procedure. A revision can win only if the wording changes, a changed or missing cue becomes preserved, and every other cue keeps its effective verdict or becomes preserved. A failed attempt, a new regression or an inconclusive comparison keeps the first draft.
+4. **Replay.** The trace binds the original occurrence, source and target, the model and runtime digests, and each stage's exact request and response evidence. The verifier reconstructs the requests, checks their order, reruns capture and assessment, and compares the recomputed choice against the retained trace. A malformed byte sequence or a transport failure can be retained as base64 evidence. A failed initial translation returns an error.
+
+`assist.covered` means every captured cue has a grounded model report of preservation and at least one cue exists. The model can misread a passage, overlook an entire proposition or quote words that support a mistaken judgment. A person's acceptance, correction and permission to share continue through the [translation review and consent flow](translation.md#offering-chosen-wording-to-a-reader).
+
+## Evaluation
+
+Two independent cells froze source-only criteria before seeing anonymous wordings. They judged whether a recipient could use each whole translation and inspected roles, negation, uncertainty, pragmatic meaning and voice. The direct arm was the exact first draft. A separate generic retry received that same draft and original, with the same generation settings and budget. Only NUMS-guided retries received the captured cues and findings. Assignment labels were concealed. Some outputs mentioned drafting, so their wording could reveal clues.
+
+In the initial eight-passage 3B pilot, a batch reviewer often returned no usable marks. All eight assisted outputs equaled their direct drafts byte for byte. Each cell graded four as materially flawed and four as unusable. Generic retries won zero comparisons. The cells preferred direct to generic on three and four passages respectively. That pilot led to per-cue review and a plain-text first translation request.
+
+Four fresh passages then exercised English to Indonesian, Indonesian to English, English to French and French to English. Each local checkpoint translated the same four passages, with the direct, assisted and generic retry arms anonymized together. Both cells gave the following whole-passage grades to the selected wordings.
+
+| Local checkpoint | Direct wording kept | Guided retries | Faithful | Material error | Unusable |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Established Llama 3B Q4_K_M | 4/4 | 0 | 0 | 1 | 3 |
+| Qwen 27B Q4_K_M | 4/4 | 1 | 4 | 0 | 0 |
+
+All four 3B traces stayed open. In one French passage the narrator wondered if Lou wanted them to leave. The 3B reversed that uncertainty and invented a reply and a departure. The 27B preserved the question. Its single guided retry on another passage returned the identical wording and kept the direct selection open. Its other three traces covered the proposed cues. For the 3B generic retry, the cells preferred it on two and one of the three completed comparisons respectively. The fourth generic retry reached its token limit. Both cells judged all four 27B generic retries faithful.
+
+Across the four transfer passages, the 3B assisted path made nine model calls and generated 657 tokens, including the four direct drafts (189 tokens). Only one proposed source detail qualified for review. The 27B path made 33 calls and generated 1,387 tokens, including four direct drafts (139 tokens). Median direct-response generation rates reported by the local server were 164 tokens/s for the 3B and 16 tokens/s for the 27B. These figures cover decoding in this run. Loading, hashing, prompt evaluation and replay add separate costs.
+
+The transfer sample showed no gain or regression from selecting with NUMS. It exposed a gap at capture. When the 3B produced an unusable translation, its own capture and review could give the selector too little evidence to intervene. Recovering an omitted proposition or noticing that the model answered the passage instead of translating it remains open.
+
+A separate controlled test supplied a French draft that reversed “Please don't send a copy to anyone.” The live local 27B model reviewed the source, and the NUMS recipe requested a repair and selected the restored prohibition. The selected wording was “Vous pouvez lire la lettre ici. Veuillez ne pas envoyer de copie à quiconque.” The synthetic initial error makes this an exercise of the repair mechanism.
+
+The [3B translation LoRA investigation](translation-distillation.md) measures the proposed student before training and describes how to test whether an adapter can match the teacher on a defined set of uses.

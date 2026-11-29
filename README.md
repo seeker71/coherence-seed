@@ -38,7 +38,9 @@ The authoring commands are
 image and calls by content id. A client can reuse a returned cell id or invoke the compiler
 in the same session. The wire format and a runnable example are in [the NUMS specification](spec/nums.md).
 
-A local translation encoder can keep a conversation as an ordered NUMS document and render it into different natural languages. [Translate a conversation](spec/translation.md)
+For individual passages, the local 27B model translates and NUMS can check or revise its draft. An ordered NUMS document can also preserve a longer conversation for rendering into multiple languages. [Translate a passage](spec/assisted-translation.md) · [Translate a conversation](spec/translation.md)
+
+A reader can anchor a NUMS meaning to exact words, keep competing interpretations and recover the original voice. [Read the same event in two voices](spec/semantic-meaning.md)
 
 ## Read it and write it
 

@@ -822,6 +822,12 @@ changed answer for U+005B, then observes the original answer after the trial.
 ## Templates, generics and variation
 
 A blueprint and a recipe use the same template node, `(b.template arity body)`.
+`nums/substitution.ck` declares the positional substitution recipes. They replace holes in
+blueprints as well as children, preserve the bytes of a typed leaf, and leave a nested
+template for its own application. An argument inserted into a hole keeps its original identity.
+The search compiler uses substitution to lower its own conditionals. Its cold bindings in
+`nums/templates.ck` come from these declarations. `make header` regenerates them and
+`make check-header` compares the bytes produced by the running compiler.
 With `nums/run.ck` loaded, `nums.instantiate(source, arguments)` accepts the template itself,
 an `r.type` declaration containing it, or the numeric entry of that loaded declaration.
 The result is `(b.instance definition arguments)`. The key contains the definition and
@@ -975,6 +981,11 @@ The following paths run on that catalogue. The ground programs with the prefix
   itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. The word an
   encoding gives an instruction is kept under the encoding and the instruction, so an
   instruction is packed once.
+- `nums/instructions.ck` owns the three target-independent emission recipes. `jit.encode` calls
+  the encoder held under `jit.encoder` and streams its words. `jit.word` selects the first
+  usable word and faults with `jit.broken` when the search is exhausted. `jit.encoded` builds
+  the instruction from an opcode and ordered operands. Callers use the same three numeric IDs
+  when the active target changes.
 - `nums/compile.ck` writes AArch64 for a whole declared function from the same nodes the
   generic runtime runs. It is a component package, loaded with `part.load`:
   - A `Compilation` is what lowering a node carries: the `Routine` (the declaration, the homes
@@ -1116,6 +1127,11 @@ A grammar can declare its own `b.object` with `(b.interface bmf.item)` and a typ
 from the declared fields and constructor. Sequence, branch and exact-string nodes take
 variadic fields. An operand can be an item, rule number, terminal word, literal or formal
 slot. `bmf.external` passes an application's terminal value to the parser's lexer.
+`bmf.match`, `bmf.walk` and the repetition recipes take this operand union. Registration and
+execution use the same `bmf.match-key` recipe. A rule number selects the reference matcher,
+an entry selects its own matcher, and a composite selects its blueprint's matcher. The parser's
+terminal handles an operand whose match key has no binding. A bound matcher owns its answer
+stream, including an empty stream.
 `ground/bmf-items.ck` gives a complete example of a grammar-owned class.
 
 The NUMS reference in `ground/bmf-reference.ck` pairs a spelling with its capture tree.
@@ -1342,7 +1358,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   (`yield`, `yield from`, `foreach … yield return`, `function*`), `Stream` with `flatMap` in Java,
   and Form's own choice in BML. `all` over a search is a comprehension in Python, a LINQ query in
   C#, a generator in TypeScript and a stream chain in Java. A first answer is `next(…, fallback)`,
-  `FirstOrDefault`, `findFirst().orElseGet(…)`. An `if-else` commits to its condition's first
+  `FirstOrDefault`, or the first element of a Java stream with a deferred fallback. The Java
+  stream takes its element type from both arms, so a scalar can follow a search for a record.
+  An `if-else` commits to its condition's first
   truth; a condition that is not a comparison is tested by Form's truth, where only no and nothing
   are false.
 - **BML** is written as `section [form.search]`, the old kernel's `[form.bml]` read as Form reads
@@ -1392,9 +1410,31 @@ preceded by one line. The line is a sentence kept beside the node as a row of `n
 `(write.row (write.doc owner method) "what it answers or builds")` for a method and
 `(write.row (write.doc name) "...")` for the rest, which the Java, Python, C# and TypeScript rows print as a comment; a
 declaration with no such row gets a line made from its name, its package and how often it answers. Where the Java rows have `write.composed`, a package that `nums/libraries.ck` links is not written again: its
-class is imported by `import static` and its declarations stay in it. The twelve packages are
+class is imported and its declarations stay in it. The Java writer qualifies calls to linked
+functions with their owning class. Thus a compiler call to `Instructions.encode` retains its
+target even when the runtime also exports a method named `encode`. The component packages are
 written in all five languages by the check `ground/checks/packages.mk`; the Java of each stands alone
 in its own package and class, and the check refuses a part without its line.
+
+The Java substitution package uses `Runtime.withNodeOperations(operations, body)` to work
+with a host's numeric values. The host receives the numeric entry and evaluated operands
+for blueprint, count, child, byte, leaf, pack, join and the checked member read. It supplies
+boxed Java integers (`Long`) for counts, byte values and integer slots, Boolean leaf results,
+and values with structural equality for comparisons. Catalogue entries compare with `Entry.of`.
+A value read as a Form integer must be a `Long`. Other values raise the native `e.kind` fault.
+`Fault.reason()` retains the original Form value, including a composite returned by the host.
+The Java node constructor passes its entry and parts to join and expects a `Node` result.
+The binding belongs to the calling thread for the duration of the body. A nested evaluation
+restores its caller's binding on return or exception. A lazy computation that uses the binding
+must be consumed inside that scope.
+
+The instruction emitter uses the same host binding. A cell read (90) returns its value, or
+Java `null` for an empty cell. A note (92) stores and returns its value. A recipe call (37)
+receives the recipe followed by its evaluated operands in order. The host returns a
+`Stream<?>` of answers, including an empty stream for a call with no answers. A Form fault
+propagates with its original reason. `Runtime.need` yields an input once when it holds.
+Both `false` and `null` exhaust that search. Numeric zero and an empty list each yield once.
+
 The nested search in `ground/search-package.ck` calls an observer inside
 guards, ordinary alternatives and first-answer alternatives.
 `ground/search-trace.ck` supplies an observer that records every actual call

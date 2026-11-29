@@ -49,6 +49,7 @@ PRINTER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (re
 # leaves the emitter made for the reads, the writes and the call of the bootstrap's reply, for AArch64.
 PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/port.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-port.run && CK_MEMORY_BYTES=2147483648 ./ck text .ck-port.run
 header: ck
+	./ck text form/template-bindings.ck > .ck-templates && mv .ck-templates nums/templates.ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
 	$(PRINTER) > .ck-print && mv .ck-print form/print.ck && rm -f .ck-printer.run
@@ -182,6 +183,7 @@ check-full: check
 	@$(MAKE) -k ground-isolated ground-together $(FULL_ONLY)
 
 check-header: ck
+	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
@@ -227,14 +229,16 @@ G = .ck-ground
 # leaves and another process makes one of the same name, and buries through that stale mapping: the live one's name
 # must stand. Every name is dropped at the end, and each substrate has a small allowance, so nothing here can hold
 # the machine's memory.
+# The growing catalogue and its final observer share the runtime's host-sized allowance.
+# A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 ground-isolated: ck fb
 	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2; exit $$rc' EXIT; \
-	  export CK_SHARE=$$name CK_SHARE_BYTES=536870912; \
+	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
 	    (sleep 0.4; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed) & \
 	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).differences; \
-	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).held; \
+	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).held || { cat $(G).held $(G).differences >&2; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
 	  [ -f $(G).killed ] && grep -q "gone  *pid $$victim " $(G).lanes || { echo "ground: the member to kill had ended, or its lane was not retired"; exit 1; }; \
@@ -269,7 +273,8 @@ ground-together: ck
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
-        ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk ground/checks/translation.mk \
+        ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk translation/embedding.mk translation/sanskrit.mk \
+        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk ground/checks/translation.mk \
         ground/checks/value.mk ground/checks/voice.mk ground/checks/world.mk
 
 # A region saved at rest by one process is entered by the next, and each case where it must not be is not, pinned by

@@ -279,7 +279,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fact is given, as `write.text` called without `write-text` does; each TypeScript module exports. Parsed by `dotnet build`, eleven
   of the C# files have no syntax error; `compile`'s list expressions with no clause print `( select …)`.
   Where a JDK
-  is found the check compiles the twelve against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
+  is found the check compiles the packages against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
   the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
   `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
@@ -288,7 +288,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   has an open type. The BMF traversal exposes both node children and typed Java lists from
   the same recipe body. The projection comparison runs the Java views of `view.rows`,
   `bmf.each` and `jit.joined` together and compares their callback traces with Form.
-  Across the twelve packages there are 119 javac errors on JDK 17 and 21 and 118 on JDK 27.
+  Java reads a node's positional children as values. The projection comparison compiles the BMF
+  capture and cursor accessors. In a separate run, the compiled accessors read a list and an
+  integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
+  The template substitution package also compiles. Its Java methods ran against a cold Seed port
+  for seventeen applications. All nine answers and eight faults matched direct
+  NUMS calls by content ID. The Java runtime follows a held recipe’s answer stream and keeps each
+  value that satisfies Form’s `need`, including the integer zero. The Java instruction emitter
+  and Arm encoder were compared with a cold Seed image on all 60 opcode rows. In the local
+  replay, each of 784 inputs ran twice. Java and Seed agreed on 400 words and 384 faults.
+  The Java-emitted program that loads 37, adds 5 and returns ran by ID on an AArch64 Mac
+  and answered 42 on JDK 17, 21 and 27. Across fourteen packages javac reports 69 errors on each
+  of those JDKs, including seven in the compiler.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
@@ -305,6 +316,69 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
+- **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
+  `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
+  are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
+  `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
+  text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
+  functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
+  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,376 kinds the
+  nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
+  names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
+  `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
+  link); the rest are a list read where a node is meant, a class that does not declare the interface it is passed as,
+  and a text called a node. A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a
+  generator written inside it has no `this`; `first` answers a value and `firstLazy` asks a recipe; `takeOne` is not
+  the engine's `take`. `nums/write-text.ck` writes interfaces, then classes, then functions and constants, which the
+  Python needs too (a class before its base, or a constant before its class, is a `NameError`), and a check reads each
+  Python module for a class declared before its base. The search projection runs its TypeScript on the same runtime.
+  A fresh grader graded the TypeScript C- (`grade/README.md`): no module imports a sibling (the `Items` package is
+  copied into `part.ts` and `bml-link.ts`), `Operand` is sometimes an item and sometimes a number, text, root or hole
+  (24 errors), and `held`, `need`, `step` and `bind` carry a kind in `form/operations.ck` that the lens and the runtime
+  read differently. Seven of the twelve do not load, since they name library functions no package defines
+  (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`, `view-patterns`, `write`); `compile` loads and is not run.
+- **The encoder, the identifier alphabet and the name resolver, written in TypeScript and run by deno, answer what
+  ours answer.** `ground/independent-encoder.ck` and `ground/independent-resolver.ck` write what our runtime answers:
+  for the AArch64 encoder every instruction row with each field at its edges, one past them, every condition and the
+  wrong count of operands; for the alphabet -2 to 299 and four larger scalars; for the resolver ten packages (193
+  declarations) named from `nums/names.ck`, resolved back, and their names rows; and for fifteen operations and parts
+  (`band`, `bor`, `bxor`, `shl`, `shr`, `div`, `count`, `byte`, `child`, `blueprint`, `leaf`, `eq`, `pack`, `join`,
+  and the part `owner` read from nodes of the shape that has it and of one that has not) their answer, nothing or
+  fault over edge values, a text of two bytes for one letter among them. `ground/independent-targets.ck` writes the
+  TypeScript driver (text, as the runtime rows are), which runs `arm.ts`, `bml-alphabet.ts`, `resolve.ts` and the
+  runtime's operations under deno and compares each answer byte for byte: 6,682 cases judged, 6,641 the same, 41
+  refused (where the reference's own answer is an int past 2^53, or, for the pieces of a constant, the constant's 64
+  bits are: a number cannot hold it, so the runtime faults and does not answer wrong; a refusal anywhere else is a
+  difference), none differ. Eleven wrong runtimes (an inclusive `range`, a floored `div`, an empty node iterator, an
+  `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
+  in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a limit of 10^15 for what
+  a number holds) and three wrong references (a word, a predicate, a tree) are each found, some by a crash of the
+  driver. What stays unproven: `first`, `some`, `need`, `hold`, the `equal` of class instances and maps and the
+  `blueprint` of a recipe or an instance are not compared with ours, and `firstLazy` and `takeOne` only through the
+  five callback traces of the search projection; the two sides share the nodes of the three packages, so a wrong row
+  of the encoder would be on both (no assembler is asked); `add`, `sub` and `mul` are the language's operators and
+  not exact past 2^53.
+- **A Go lens is written, and the identifier alphabet in Go answers what ours answers.** `nums/lang-go.ck` is rows only,
+  with four rows a lens may add where the shared ones cannot serve: `write.class-close`, `write.function-close`,
+  `write.many-close` and `write.receiver-type` (the end of a class, of a function, of one that answers more than
+  once, and a method's receiver type; the other languages do not set them and print as before). The Go of
+  `bml-alphabet` and of `lens/identifier-model` builds with no error against `nums/runtime-go.ck`, one node of text
+  and a sketch (the alphabet's predicates call `InRange`; most of the rest answers nothing), and the Go of the
+  encoder stops at 5 errors (`GO_ERRORS`, lowered and never raised), each a part the nodes call any (the variable of
+  a comprehension, a conditional that is a generator in one arm and a list in the other, the answer of `note`, the
+  element of a list). The alphabet, run in Go by a driver of text on the 612 letters and word characters of the
+  reference (from -2^32 to 2^32), answers byte for byte what ours answers, and a wrong reference line is found. A
+  fresh grader graded the Go D+ (`grade/README.md`): of ten rendered, eight do not build (308 lines of `go build`
+  output), 88 of them a part read by name on a `Node` that the Go runtime has no table of part names for (the TypeScript
+  runtime writes one), 57 a part of no kind, 56 library names, 43 runtime names the sketch lacks, 24 `Operand` where
+  `Item` is wanted. Open for Go: a list is `[]any` whatever element kind the nodes say (a typed literal wants the element type where the list is written: `ENCODINGS` is `[]Row` and `Flat` answers `[]any`); every name is exported (the rows have one case); a function that answers more than
+  once builds its whole slice (range-over-func would be lazy and wants a closing row of its own); the package clause is
+  the class name (a hole for the last segment of the package name would give `arm`); a package function that shares a
+  runtime name is an error under `import .` (`Span` in `items`); `write` and `compile` were not rendered. A Rust writer
+  is not written: the rows above serve its `impl` and its iterator, and what it still needs is the type of a
+  comprehension's element where `write.list-of` is printed (Go's five errors say the same), and a part read twice
+  is a clone or a borrow, which no row says; each is a row or a hole the writer does not offer yet, and none is a word
+  of a lens.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
@@ -801,7 +875,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
   the blocks, the padding and the length itself, and leaves the digest first in the scratch.
-  `form/id.ck`'s walked `sha.of` is its reference: `ground/encoding-in-form.ck` makes 42 byte
+  The walked `sha.of` in `form/sha256.ck` is its reference: `ground/encoding-in-form.ck` makes 42 byte
   leaves of 0 to 65,537 bytes (messages of 33 to 65,570, around every padding edge, the second
   tail block and the carries of the length field) and has the operation `id` and the walked Form
   answer alike. Planted in the leaf, each made cases differ: a wrong rotation, the pad edge one
@@ -935,7 +1009,12 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
+- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. On four passages two independent cells rated all four 27B drafts faithful. A frozen MLX 3B student could score a teacher translation. Its own four regression translations had two material errors and two unusable outputs. Translation LoRA fitting and parity remain open. [Translate and replay](spec/assisted-translation.md) · [Student evidence](spec/translation-distillation.md)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
+- **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
+- **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
+- **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other
