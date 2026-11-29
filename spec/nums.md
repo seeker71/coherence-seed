@@ -487,6 +487,49 @@ On captured first-layer Q and K, all 524,288 Float32 values across two position
 schedules matched llama.cpp byte for byte on each Mac process ABI.
 [Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L4538) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/rope.metal#L48)
 
+### Qwen recurrent decode
+
+`metal.delta-step` advances one token per active stream. Its layout gives the head width,
+query/key heads, value heads, stream count and the distance in Float32 values between
+consecutive streams in the value input. Query and key panels are compact. Each value
+head has a scalar log gate and beta. The operation takes views of those five inputs,
+its mutable state and an attention destination. One dispatch reads and updates the
+transposed state in place. The caller owns that state across positions.
+
+The layout specializes a NUMS pipeline template for the upstream 32-, 64- or
+128-element Float32 head kernel. The rotary and recurrent layouts share
+`metal.tensor-abi` for GGML dimensions and byte strides. Plan resolution checks each
+span, permits shared read-only inputs and requires disjoint writable state and
+attention ranges. A resolved batch runs by ID on the resident Metal port.
+
+The local Qwen3.8-27B Q4_K_M checkpoint uses head width 128, 16 query/key heads,
+48 value heads and a value stride of 10,240. On the M4 Max, all 48 recurrent layers
+matched llama.cpp at two successive positions with one and eight distinct streams.
+The reference supplied each layer's five pre-update inputs. Seed started with zero state
+and carried its first update into the second. Every Float32 attention and state value
+matched byte for byte. At eight streams Seed and llama.cpp used identical GPU instruction bytes, a grid of 32 × 48 × 8 groups and 32 × 4 × 1 threads
+per group. Capture and comparison run outside the timed decoder. A complete native
+27B token loop remains open.
+[Reference encoder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp#L1926) · [Reference shader](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/kernels/gated_delta_net.metal)
+
+The packed projection path reads the GGUF directory's type, dimensions and file region.
+A projection can use either a private region or an immutable shared weight. Both resolve
+to the same dispatch. The activation layout determines which operation to use. A panel
+with eight adjacent vectors uses `metal.mma-product`. A Q4_K matrix broadcast across
+independent one-vector batches uses `metal.batched-vector`. Its NUMS pipeline template
+places the batch count on the third grid axis. The two operations share the matrix
+argument encoder and the GGML tensor layout recipe.
+
+Across all 64 decoder blocks and the vocabulary output, Seed replayed 497 packed
+projections from the original GGUF at each of two successive eight-stream positions.
+449 took the matrix path and 48 recurrent output projections took the batched-vector
+path. All 994 Float32 output tensors matched llama.cpp byte for byte on captured
+activations. In a separate run Seed mounted all weights once, resolved the 497
+independent projections into one concurrent batch, and ran it by ID. With the first
+position's activations it reproduced all 132,874,240 output bytes, including the
+vocabulary logits. A full decoder must also produce each projection's input and
+preserve its dependencies.
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
