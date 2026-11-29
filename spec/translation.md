@@ -40,7 +40,13 @@ This provider uses the installed `mlx_lm.cache_prompt` and `mlx_lm.generate` com
 a supported single-file Llama MLX checkpoint and its tokenizer, jq and OpenSSL. Each
 decoder receives verified key/value tensors, the requested target and a line template.
 The model, tokenizer, configuration, provider, state layout and state bytes are checked
-before reuse. Incomplete output leaves a failed render. A completed render can still
+before reuse. A single text span uses the complete response from the local decoder.
+Seed accepts it only when the decoder exits successfully below its token limit and
+returns nonblank text. A literal line label or end marker can occur in that text.
+A context with several active lines requires their numbered responses in order.
+The renderer can open states from the first released MLX encoder by reconstructing
+its full receipt against the installed model, runtime and supplied state.
+Incomplete output leaves a failed render. A completed render can still
 change a speaker, add a detail or omit a condition.
 
 ## What is inside a context
@@ -71,9 +77,17 @@ included the listener.
 
 The local Llama 3.2 3B MLX path also rendered an Indonesian dialogue into French and
 Spanish from one retained state. It preserved the speakers and blank line. Spanish added
-“in the afternoon” to an unspecified four o’clock. On the document path, one English
-greeting produced an incomplete response and the command published zero translation
-bytes. A complete rendering is evidence of what the model proposed.
+“in the afternoon” to an unspecified four o’clock. A saved Indonesian paragraph about
+rain and a kitchen light rendered into both English and French. Both made *adiknya*
+(younger sibling) a brother, adding gender and losing relative age.
+
+An independent cell fixed the inputs and expected meanings of two further paragraphs
+before running the document commands. Spanish dialogue rendered into English with both
+speakers, the red and blue chairs and the deadline intact. “Should I move” became
+“Do I take.” A German explanation rendered into French with the sequence of heating,
+opening and closing intact. The general valve became a tap and the container a basin.
+In a separate Spanish-to-French run the decoder appended an unsolicited English note
+after the translated paragraph. Seed preserves the whole proposal for review.
 
 Across the two whole-passage states and three individual turns, NUMS restored
 1,081,344 bytes exactly. Ten source-free decodes reproduced their corresponding
