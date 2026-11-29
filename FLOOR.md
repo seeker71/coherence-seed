@@ -905,8 +905,8 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **A bilingual reading can be shared under an exact grant.** English “We may share” gives two
-  actor/action readings. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
+- **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
+  readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other
   reading are declined. The ground also withdraws permission after queueing and compares the
   bytes left by complete, empty and partial writes. A sibling substituted a writer that claimed
