@@ -1,0 +1,49 @@
+# Kinds: what a part of a program is, said in the nodes and held true.
+
+n: 5.21
+name: kinds
+kind: hub
+is: A kind says what a part is: a number, a text, yes or no, an entry, a node of a blueprint, a list of a kind, a recipe, or anything. The nodes declare some kinds in signatures, locals and members; a solver written in form proves more from the nodes, stores each result as a row beside the node it describes, and a check re-infers all of it.
+see: 5.2 5.5
+at: 2026-11-29
+
+n: 5.21.1
+name: a-kind-is-a-type-node
+kind: decision
+is: A kind is a node of the shape a declared type already has (int, text, b.bool, root, node, a declared object or union, list, a list of a kind, recipe, b.any). No blueprint is minted for it, and a part that may answer nothing is not a kind but the effect kind the writer already infers.
+status: inferred
+from: 5.2.4 5.5.5
+conf: mid
+why: The lenses already read declared types as nodes, so a kind written the same way reaches every language without a change of the lens.
+at: 2026-11-29
+
+n: 5.21.2
+name: a-kind-row-sits-beside-the-node
+kind: decision
+is: An inferred kind is a row (write.row key kind) beside the package, never in the node the engine runs and never in a lens. The key is the function for its result, (b.parameter function i) for a parameter and (b.local function j) for a local. A row is stored only where it is tighter than the declared kind.
+status: inferred
+from: 5.2.4 5.1.1
+conf: mid
+why: A declared type changes how a frame is laid out and how a result is coerced, so the inferred kinds stay beside the nodes as names do; the writer applies them to the declaration it writes from.
+at: 2026-11-29
+
+n: 5.21.3
+name: a-declared-kind-is-a-claim-and-a-proved-kind-is-a-fact
+kind: decision
+is: A kind is stored only where the nodes prove it: from literals, operations, the join of what a function returns and what a local is bound to, and the shape a use that faults requires on every path that answers. A declared kind is a claim to check, never a fact to build on, and where the proof stops the kind is b.any.
+status: inferred
+from: 5.4.5 5.21.1
+conf: mid
+why: A kind that is wrong is worse than none: a language compiles against it and every other row stands on it. A review found rows built on declared kinds that a run falsified (a parameter declared node was given a number), so the declarations stopped being premises.
+limit: A declared kind the nodes cannot prove or contradict is a debt the caller owes; the check counts them and the language lenses pay each with a cast. A kind that holds only inside a branch that tests it is not yet said.
+at: 2026-11-29
+
+n: 5.21.4
+name: the-answer-is-a-fixpoint-the-check-re-derives
+kind: decision
+is: The rows and the conflicts are stored, and a check infers them again from the packages and compares: a change of the nodes that moves a kind or adds a conflict fails until the new answer is stored and read in the diff.
+status: inferred
+from: 5.21.3
+conf: mid
+why: The same shape as the seed that regenerates itself: what is stored is what the nodes now give.
+at: 2026-11-29

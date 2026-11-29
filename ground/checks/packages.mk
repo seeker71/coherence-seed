@@ -33,18 +33,26 @@
 # Thirteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
 # a field's edge in the encoder, a template slot) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer, tree and template planted in the reference.
+# Where rustc is found the Rust of the fourteen (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
+# from the nodes (one Val for everything a package holds, a part read by its name, a fault a panic, nothing answered as Val::Nothing, exact i64 with wrapping
+# arithmetic, and a function for each engine operation that the Go runtime runs; the others fault with their name, and none answers nothing). The
+# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and the other nine may not exceed RUST_ERRORS
+# (lowered, never raised); the clones where a package reads a name it holds (write.read) are counted in the five, and may not exceed RUST_CLONES. The driver
+# is written by ground/independent-rust.ck from rows, and runs the same reference lines as the TypeScript and the Go, byte for byte, with the same thirteen
+# wrong programs (written from the Rust runtime and packages by a sed each) and the same four wrong references, each of which must be found. Rows a lens may
+# add: write.read, write.number-open, write.number-close, write.text-form, write.wrapped, write.method-close and write.many-method-close.
 # Eleven wrong runtimes (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape,
 # a limit of what a number holds) are written from the real one by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
-JAVA_ERRORS = 65
-TS_ERRORS = 60
-TS_ANY = 1022
+JAVA_ERRORS = 57
+TS_ERRORS = 31
+TS_ANY = 1000
 GO_ERRORS = 0
-RUST_ERRORS = 300
-RUST_CLONES = 400
+RUST_ERRORS = 196
+RUST_CLONES = 630
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -113,6 +121,27 @@ define verify_packages
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.python" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.python" || ! test -s "$$work/unlisted.python"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; \
+  kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
+  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
+  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
+  plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
+  plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
+    if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
+  plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
+  plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
