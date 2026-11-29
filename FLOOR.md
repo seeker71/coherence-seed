@@ -167,6 +167,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   steps for the direct call and 5 after compilation, with the same result id at overflow.
   The image also ran that instance through a numeric token and through signed and unsigned
   eight-bit callers. Token input came from the example vocabulary.
+- **Generic blueprints and recipes run by ID.** [The generic runtime](nums/generics.ck)
+  installs a template declaration and its type arguments as a numeric application. A class
+  constructor produces a value with that application as its blueprint. A recipe application
+  can be called directly by ID. The same mechanism handles a typed cell, nested templates,
+  mutually referring declarations and a procedural loop. [The type ground](ground/nums-types.ck)
+  compares the constructed values, call results, restored cell and template faults.
+
 - **Unsigned ordering runs by id.** The four unsigned order relations in the generic runtime
   share one NUMS word comparison. On this host its result agreed with unsigned order on
   1,296 operand pairs before and after compilation. The image run also compared two unsigned
