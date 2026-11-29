@@ -288,7 +288,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   has an open type. The BMF traversal exposes both node children and typed Java lists from
   the same recipe body. The projection comparison runs the Java views of `view.rows`,
   `bmf.each` and `jit.joined` together and compares their callback traces with Form.
-  Across the twelve packages there are 119 javac errors on JDK 17 and 21 and 118 on JDK 27.
+  Java reads a node's positional children as values. The projection comparison compiles the BMF
+  capture and cursor accessors. In a separate run, the compiled accessors read a list and an
+  integer from the same match pair. Java and a standalone Seed image agreed on five operand streams.
+  Across the twelve packages, javac reports 95 errors on each of JDK 17, 21 and 27.
   Run the package check with the intended JDK on `PATH` or
   selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
