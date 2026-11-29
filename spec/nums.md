@@ -524,7 +524,11 @@ Across all 64 decoder blocks and the vocabulary output, Seed replayed 497 packed
 projections from the original GGUF at each of two successive eight-stream positions.
 449 took the matrix path and 48 recurrent output projections took the batched-vector
 path. All 994 Float32 output tensors matched llama.cpp byte for byte on captured
-activations. This comparison includes the vocabulary projection before sampling.
+activations. In a separate run Seed mounted all weights once, resolved the 497
+independent projections into one concurrent batch, and ran it by ID. With the first
+position's activations it reproduced all 132,874,240 output bytes, including the
+vocabulary logits. A full decoder must also produce each projection's input and
+preserve its dependencies.
 
 ### Recipe tokens and live variants
 
