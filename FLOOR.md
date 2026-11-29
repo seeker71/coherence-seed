@@ -301,7 +301,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   TypeScript runtime is (`ground/search-targets.ck`): the bodies of the 28 functions it runs (`holds`, `equal`, `count`,
   `shl`, ...). `deno check` (strict) takes the twelve against it with 130 errors of their own, within `TS_ERRORS`, and
   the twelve write 1,224 kinds the nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the
-  errors 46 are names no package supplies (`applyTemplate`, `searchFunction`, `append`, ...: the library bindings of the
+  errors about 45 are names no package supplies (`applyTemplate`, `searchFunction`, `append`, ...: the library bindings of the
   numeric port, the names the Java lacks too); the rest are a list read where a node is meant, a class that does not
   declare the interface it is passed as, and a text called a node. `ground/independent-encoder.ck` and
   `ground/independent-resolver.ck` write what our runtime answers: for the AArch64 encoder every instruction row with
