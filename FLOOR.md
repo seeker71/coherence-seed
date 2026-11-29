@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,138 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,152 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -917,10 +917,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - A cell with no code this processor runs ends the process at its first use; a processor fault
     in a leaf is the walker's own. A process with a missing seed or a seed made for another
     layout version reports the startup error.
-  - The seed is built by the system: `form/seed.ck` compiles the shared walker and digest recipes
-    for both ABIs and writes their rows with `bin.write`. `make header` writes it, and `check-header`
-    builds it again on the seed itself, walking with its own return, and compares the bytes:
-    the same bytes, and a seed built under a changed emitter is not the same. `check-held-back` holds that leaves the
+  - The seed is built by the system and by the baseline writer alone: `form/seed.ck` writes the walker's return and restore
+    and the digest with `base.floor` for AArch64 (the emitter is not stepped) and with `x64.floor` for amd64, and writes their rows with
+    `bin.write`. `make header` writes it (87,342 bytes), and `check-header` builds it again on the seed itself, walking
+    with its own return, and compares the bytes: the same bytes; with a change planted in the emitter (`form/compile.aarch64.ck`) they are
+    the same, with one planted in the baseline (`form/baseline.aarch64.ck`) they are not; and with the baseline changed a run
+    holds another leaf in the cell of `frame` than the image of the compiler before the change held, and the same as before when it is put back.
+    Every `ck run` and `ck text` first runs `form/walk.ck` and `form/digest.ck`, which compile the return, the restore and the digest with the
+    optimizing emitter and hold them over the seed's (not as a member of a substrate, which joins before anything is compiled, nor with
+    `CK_NO_BOOT` set). That start is saved as an image once, under the names of the files it read and of the executable, and entered by
+    every later run: about 2.4 s the first time, 10 ms after. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
@@ -1000,12 +1006,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the baseline's `walk.restore` and `walk.ret` in their cells. Held: `ground/code-or-walker.ck` runs each shape, and the
   walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
   baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
-  leaves. Wrapping and checked arithmetic (`add sub mul wadd wsub wmul band bor bxor shl shr div mod`) and `lt` and `eq` of integers are
-  stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots. Measured: the seed the
-  baseline writes (`form/seed.ck` with `base.floor` for the three rows) is 87,694 bytes against 86,230 and builds in under a second; the
-  image of `ground/nums-image.ck` is read by it in 1.4 s against 0.47 s and 42 s before the stencils, and the bytes are the same; a run that
-  starts `form/walk.ck` and `form/digest.ck` on it takes 2.4 s and is not yet saved as an image (code ran in it). Open: the seed is not
-  switched; `all` and `choice` are the optimizing compiler's.
+  leaves. Wrapping and checked arithmetic (`add sub mul wadd wsub wmul band bor bxor shl shr div mod`), `lt` and `eq` of two values of one kind,
+  and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed is 87,342 bytes
+  against 86,230 for the emitted one, an image of 2.3 MB is read in 1.4 s against 0.47 s (42 s before the stencils), and the bytes are the same.
+  `all`, `choice` and the like are the optimizing compiler's.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
