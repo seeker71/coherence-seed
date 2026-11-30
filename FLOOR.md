@@ -1133,22 +1133,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     must be its place among the ops, and a jump back that left a place out broke every op after it; the answer of a call was moved into x2 before the
     callee's status was read from it (found by the hoisting part of `rooms`, which lets no decline pass).
     Not built: `all`, `choice`, `first`, `some` and rows that search or answer more than once; a row of more than six arguments; an area access whose
-    group cannot be one span. Six of the 75 older shapes of `rooms` still fall; why each does was not looked at.
+    group cannot be one span. Five of the 75 older shapes of `rooms` still fall (one more is taken since a store that moves an area's bounds splits a group and no longer declines the row); `form.falls` says why each does, and they were not looked at.
     A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
     so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
     `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
-  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 8,267
-    instructions and a call of `fib` 9,486, where the tree before the wider form takes 8,028 and 9,250 by the same bench: the form's leaf of the
-    return is 3% worse code than what it replaced. With the row of `walk.ret` alone left to the old emitter the numbers are 8,034 and 9,250, so
-    the whole difference is in how the form lowers that one row. What was looked at: the allocator puts only join values in slots there (six in
-    the row's 917 ops, each one store and one load a pass), and a row with a slot checks the stack's room at its entry; and every `walk.f p field`
-    is an addition checked for overflow and an access checked alone, about 21 instructions, because the field is an argument of the row lowered
-    in place and not a literal the span can take as an offset. Putting literal arguments in place (`emit.moved-in`, as the old emitter does) was
-    tried: the form then declines 10 rows of the return's leaf before `form.finish` (no span group is refused), why is not found, and it is not
-    in the tree. The machine's own count is 20 steps a round and 22 a call: those are the C walker's steps that a compiled `eval` removes.
+  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,445
+    instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
+    at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the
+    numbers were 8,034 and 9,250). Why: every `walk.f p field` was an addition checked for overflow and an access checked alone, about 21
+    instructions, because the field is an argument of the row lowered in place and not a literal the span takes as an offset. Now a literal
+    argument of a row lowered in place is put in its body (`form.put`; not in a row that loops, whose arguments move, nor one the body binds
+    again), and the accesses of one area off one index are a group for each stretch between stores that move an area's bounds (the count of
+    such stores before an op is part of the group's key), where one such store between two accesses declined the whole row. The return's leaf
+    is 15 KB where it was 18 KB. The allocator puts only join values in slots there, each one store and one load a pass. The machine's own
+    count is 20 steps a round and 22 a call: those are the C walker's steps that a compiled `eval` removes.
     Numbers of a round stated before this bench (7,100, 6,761, 6,470, 8,340 against 8,584) were differences over 20,000 rounds, where the count
     of one run moves by up to 3 million instructions from one time to the next, 150 a round: they are not held by it, nor is the C walker's 4,420.
-    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 33.0 G instructions where the compiler before the wider
+    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 30.8 G instructions where the compiler before the wider
     form took 48.1 G and the wider form at first 62.8 G. Four things brought it down, each found by looking from outside (`region/profile.ck` on the
     compile, and a `lazy` bound from outside over `form.reg-of` and `emit.slot` that counts and hands on with `base`): the allocator kept its live
     values as a list and searched it for every operand, a list that reaches 36 with values in slots, and now keeps the busy registers as one number,
@@ -1168,10 +1169,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     calls of the recipe from other recipes and not the recipe's calls of itself, so it goes over a recipe that is called once a step
     (`form.reg-of` gave the allocator's steps and the length of its list, `emit.slot` the lookups); an argument is read with `(up (child $0 i))`;
     of two such bindings the first does not see the second beneath its `base`. `region/profile.ck`, run with `region/all.ck` as its start so that
-    it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in. Not built: rows
-    in the region for what the form took and what fell, the entries into a leaf, its declines and their causes; `form.took` and `form.fell` are
-    still notes a test reads, and why the form declines a row is still not seen without a changed copy of the compiler.
-  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 8,267 instructions). `ck.c` is 2,071 lines (2,068 before the macro the two leaves are called by); the C that the compiled walker will replace is not removed.
+    it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in.
+    What the form took and what fell are rows: `(held form.falls)` is a list, newest first, of a row for each row of a leaf the form was asked
+    for, the entry it is bound to and, when it fell, the cause: the innermost node the lowering could not take (`form.whynot`, the first noted
+    since the row began), or an entry that says the row searches (`form.y-searches`), answers more than once (`form.y-many`), has more than
+    six arguments (`form.y-arguments`) or holds accesses that are not one span (`form.y-span`); a cause is an entry and not a text, since the
+    compiler's nodes go into images that hold no text (`ground/nums-resolved.ck` told it). They are notes, so they lie in the region's cells with the node that wrote them, are read in the run or asked from outside through
+    `region/ask.ck`, and a fail does not take them back. They found in two runs why the literal arguments made ten rows fall: the cause was
+    the node `(arg)`, since `emit.moved-in` builds an argument again and `emit.argn` of 0 is not the argument 0 the reader makes; and then,
+    for `walk.ret` alone, accesses that are not one span. Not built: a reader of these rows in a region that is kept after its run (the cells
+    of another region are not read by `region/region.ck`); the entries into a leaf, its declines and their causes while it runs, which need
+    fields in the record of born code and a count where C calls it; no check pins that nothing falls over the catalogue.
+  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,445 instructions). `ck.c` is 2,071 lines (2,068 before the macro the two leaves are called by); the C that the compiled walker will replace is not removed.
   - The start is not made by a member of a substrate (it joins before anything is compiled), nor by the seed-run port; those walk with the seed's own leaves,
     which are right and a few times slower. A start that compiles after the join would let them have the emitted ones.
   - `tools/seeddiff.c` (`make seeddiff`) runs each return and restore twice from one state and compares the head and the areas byte for byte, the seed's leaf and the
