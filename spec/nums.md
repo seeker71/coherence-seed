@@ -536,24 +536,44 @@ independent projections into one concurrent batch, and ran it by ID. With the fi
 position's activations it reproduced all 132,874,240 output bytes, including the
 vocabulary logits. The resident decoder produces those activations in layer order.
 
-A decoder can include `metal.apple9-vector64()` in its product variants. This
-Form recipe supplies a `metal.vector-variant` keyed by GGUF type, input width,
-output width and stream count. On the M4 Max its Q4_K 6,144-to-5,120 row
-selects 16 SIMD groups per threadgroup at 64 streams. The batched-vector
-template uses the same group count for the Metal specialization and launch grid.
-Each SIMD group computes two output rows. The output row count must divide
-evenly into whole threadgroups. A decoder without a matching vector row uses
-the existing two-group layout.
+The batched-vector planner matches the stored GGUF type, input width, output
+width and stream count. A `metal.vector-variant` chooses a threadgroup size
+for the stock two-row Q4_K entry. A `metal.vector-rows` pairs that variant
+with the number of output rows per SIMD group and the compiled entry's name
+as Metal ABI bytes. One Form method uses the profile for the specialization,
+the argument buffer and the dispatch grid. The output width must divide
+evenly into whole threadgroups. Without a matching row, the planner uses
+two rows and two SIMD groups.
 
-At 4,096 tokens of context, the framebuffer recorded the original and tuned
-NUMS dispatches and stock ggml on each recurrent layer's actual input. All
-three wrote the same 62,914,560 bytes across 48 layers. The tuned dispatch
-had a lower median GPU time than ggml on 47 weights, with a median paired
-saving of 0.19 ms per weight. In full decode, reversing the layout assigned
-to each position on a second pass gave 53.79 aggregate tok/s with two groups
-and 54.43 with sixteen. Both matched all 8,704 tokens from a fresh llama.cpp
-run, which delivered 61.74 tok/s in a separate pass. The local cache
-`2026-11-30-qwen27b-vector-groups` holds the receipts and replay images.
+On the M4 Max, `metal.apple9-recurrent-rows8()` selects eight output rows and
+eight SIMD groups for each 6,144-to-5,120 Q4_K recurrent output projection
+at 64 streams. Include it in the decoder's product variants and build the
+matching Metal library. Feed ggml's `ggml-metal/kernels/mul_mv.metal` to
+`./ck text nums/vector-entry-source.ck`, append its output to that translation
+unit and compile it with the model's other kernels. The Form lens specializes
+ggml's existing Q4_K implementation. Each SIMD group reuses its activation
+loads across eight output rows and retains the stock reduction order within
+each row. The older `metal.apple9-vector64()` profile uses the stock entry
+with sixteen SIMD groups and two rows.
+
+At 4,096 tokens of context the framebuffer timed both Form layouts and
+stock ggml on the same queue with each layer's live activations. All three
+wrote identical Float32 outputs across 48 weights (62,914,560 unique bytes).
+The eight-row layout had a lower median GPU time on 47 of 48 weights versus
+the two-row profile and on all 48 versus ggml. The median paired savings
+were 0.47 ms and 2.14 ms per weight respectively, on this shared host.
+
+On one resident model, two passes exchanged the layout assigned to each
+position. Both layouts reproduced all 8,704 token IDs from llama.cpp. After
+eight warm-up positions, aggregate decode throughput was 72.25 tok/s with
+two rows and 73.34 with eight. Stock llama.cpp delivered 83.76 tok/s in a
+separate run. The eight-row layout won 65 of the 128 paired positions. During a second
+run alongside build and verification work, uninterrupted decode measured
+33.14 tok/s with eight rows first and 39.09 with two rows second. The
+dispatch improvement repeated across weights. Whole-model throughput varied
+with run order and host load, so the eight-row profile is opt-in.
+The local cache `2026-11-30-qwen27b-vector-rows` holds the receipts, per-weight
+GPU timings, native library and replay images.
 
 #### Recurrent decoder block
 

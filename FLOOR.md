@@ -427,10 +427,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   completion wait across 449 individually submitted products. On the 27B decoder,
   reusing recorded actions reduced median batch preparation from 6.69 s to
   5.29 s. Every encoder call and argument matched in both schedules.
-  The M4 Max vector profile ran 47 of the 48 recurrent output projections
-  faster than stock ggml on their live inputs, with every output byte equal.
-  Across 64 streams at 4K context, both Form layouts reproduced all 8,704
-  reference tokens. Paired throughput rose from 53.79 to 54.43 tok/s.
+  On the M4 Max an eight-row Q4_K projection matched all 48 stock ggml
+  outputs byte for byte and ran faster on all 48 live inputs. Across 64 streams
+  at 4K context, the two-row and eight-row Form layouts each reproduced all
+  8,704 reference tokens. Paired throughput was 72.25 and 73.34 tok/s
+  respectively. A consecutive run under build load measured 39.09 and 33.14.
+  The eight-row profile is opt-in. A separate llama.cpp run delivered 83.76 tok/s.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
