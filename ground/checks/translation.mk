@@ -27,6 +27,7 @@ $(verify_meaning_receipt)
 $(verify_discovery_receipt)
 $(verify_assist_receipt)
 $(verify_route_receipt)
+$(verify_scene_reading)
 $(verify_turn_bindings)
 endef
 
@@ -128,10 +129,10 @@ endef
 .PHONY: ground-route-receipt
 ground-route-receipt: ASSIST_PROVIDER_CALL = sample "$$stage" >"$$work/reply"
 ground-route-receipt: ck
-	@$(ASSIST_SETUP); replay=no; repair_mode=$${ROUTE_REPAIR_MODE:-whole}; qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; version=$(or $(ROUTE_GROUND_VERSION),3); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	@$(ASSIST_SETUP); replay=no; reading_mode=$${ROUTE_READING:-ordinary}; repair_mode=$${ROUTE_REPAIR_MODE:-whole}; qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; version=$(or $(ROUTE_GROUND_VERSION),3); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
 	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
 	  sample() { finish=stop; case "$$1" in \
-	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in ref-student) answer='Il a refusé.';; force-student) answer='Elle a peut-être refusé.';; bank-context*) answer=$$(printf 'Nina a la clé.\nJe vais lui parler.\nIci.');; bank-carry) answer=$$(printf 'Elle a accepté.\nIci.');; name-change) answer='Nina: Elle a refusé.';; separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; truncated|ref-correction|contrast-position|contrast-language|contrast-refused|qualifier-retry|qualifier-refused|force-change|final-correction|same-revision|name-punctuation|name-inside|split-compound) finish=length;; esac;; \
+	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in ref-student) answer='Il a refusé.';; force-student) answer='Elle a peut-être refusé.';; bank-context*) answer=$$(printf 'Nina a la clé.\nJe vais lui parler.\nIci.');; bank-carry) answer=$$(printf 'Elle a accepté.\nIci.');; name-change) answer='Nina: Elle a refusé.';; separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; scene-carry|scene-correct|truncated|ref-correction|contrast-position|contrast-language|contrast-refused|qualifier-retry|qualifier-refused|force-change|final-correction|same-revision|name-punctuation|name-inside|split-compound) finish=length;; esac;; \
 	    turn-source) answer='{"complete":true,"people":["narrator","she"],"turns":[{"speaker":1,"addressee":0}],"facts":[{"turn":1,"quote":"She declined.","voice":0,"hearer":0,"actor":2,"recipient":0,"force":"assertion","predicate":"decline"}]}';; \
 	    turn-draft) actor=2; extra=''; case "$(ROUTE_GROUND)" in role-swap|corrected-extraction|false-witness) actor=-1;; two-findings|illegal-state|item-interrupted) actor=-1; extra='Possible additional refusal.';; unresolved-you|repair-role|wrong-repair) actor=-2;; invented|extra-interrupted) extra='Adds an instruction.';; esac; \
 	      answer=$$(jq -nc --argjson v "$$version" --argjson a "$$actor" --arg extra "$$extra" --rawfile q "$$work/student-text" '{complete:true,extra:(if $$v==2 then $$extra elif $$extra=="" then [] else [{turn:1,quote:$$q,claim:$$extra}] end),turns:[{speaker:1,addressee:0}],facts:[{id:1,turn:1,quote:$$q,voice:0,hearer:0,actor:$$a,recipient:0,force:"assertion"}]}'); \
@@ -145,7 +146,7 @@ ground-route-receipt: ck
 	      separate-additions) verdict=shared-detail; if jq -e '.dispute.draft_quote=="Vous pouvez la copier."' "$$work/turn-input" >/dev/null; then verdict=drift; else source_quote='The box is green.'; fi;; \
 	      extra-interrupted) finish=length;; illegal-state) verdict=shared-detail;; two-findings|item-interrupted) verdict=source-reading; if test "$$kind" = extra; then verdict=shared-detail; if test "$(ROUTE_GROUND)" = item-interrupted; then finish=length; fi; fi;; esac; \
 	      answer=$$(jq -nc --arg kind "$$kind" --arg state "$$verdict" --arg sq "$$source_quote" --rawfile dq "$$work/student-text" '{state:$$state,source_quote:$$sq,reason:"Both turns identify the person refusing."} + (if $$kind=="extra" then {source_turn:1} else {draft_quote:$$dq} end)');; \
-	    final-qualifier-location-*) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{rows:map({id,supported:($$fixture=="qualifier-retry"),quote:.text})}' "$$work/qualifier-missing");; \
+	    *-qualifier-location-*) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{rows:map({id,supported:($$fixture=="qualifier-retry"),quote:.text})}' "$$work/qualifier-missing");; \
 	    *candidate-language) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{turns:[.candidate[]|{turn,quote:.text,state:(if $$fixture=="contrast-language" then "target" else "other" end)}]}' "$$work/language-input");; \
 	    *-contrast-design) answer='{"complete":true,"tests":[{"question":"Who declined?","first":"A woman declined.","second":"A man declined.","source_quote":"She","draft_quote":"unused"}]}'; answer=$$(printf %s "$$answer"|jq -c --slurpfile q "$$work/test-input" '.tests[0].draft_quote=($$q[0].draft.current.text|split(" ")[0])');; \
 	    *-contrast-source|*-contrast-draft) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '.current.text as $$t|{rows:[.tests[]|{id,quote:($$t|split(" ")[0]),choice:(if $$fixture=="contrast-position" then "A" elif ($$t|startswith("Il ")) then (if (.A|startswith("A man ")) then "A" else "B" end) else (if (.A|startswith("A woman ")) then "A" else "B" end) end)}]}' "$$work/test-input");; \
@@ -154,7 +155,9 @@ ground-route-receipt: ck
 	    *-reference-anchor-*) answer=$$(jq -c '{rows:[.items[]|{id,supports:true,context:.turn.text}]}' "$$work/ref-input");; \
 	    final-focus|student-focus) answer='{"complete":true,"rows":[{"turn":1,"focus":"the person declining"}]}';; \
 	    final-force-*|final-confirm-*|student-force-*|student-confirm-*) answer=$$(jq -c --arg stage "$$1" '.passage[0].text as $$q | ($$q|contains("peut-être")) as $$hedge | {rows:[{id:1,quote:$$q}+(if ($$stage|contains("-force-")) then {force:(if $$hedge then "tentative" else "stated" end),polarity:"positive"} else {choice:(if $$hedge then "one" else "two" end)} end)]}' "$$work/commit-input");; \
-	    final-qualifiers-source|final-qualifiers-draft) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{complete:true,turns:[.passage[]|{turn,observations:[{quote:(if ($$fixture|startswith("qualifier-")) then "omitted ... words" else .text end),meaning:"Check the act."}]}]}' "$$work/qualifier-input");; \
+	    student-qualifiers-draft) if test "$(ROUTE_GROUND)" = scene-refer; then answer=$$(jq -c '{complete:true,turns:[.passage[]|{turn,observations:[]}]}' "$$work/qualifier-input"); else answer=$$(jq -c '{complete:true,turns:[.passage[]|{turn,observations:[{quote:.text,meaning:"The speaker reports refusal."}]}]}' "$$work/qualifier-input"); fi;; \
+	    student-qualifiers-source|final-qualifiers-source|final-qualifiers-draft) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{complete:true,turns:[.passage[]|{turn,observations:[{quote:(if ($$fixture|startswith("qualifier-")) then "omitted ... words" else .text end),meaning:"Check the act."}]}]}' "$$work/qualifier-input");; \
+	    scene-ground|final-scene-ground) answer=$$(jq -c '.premise.current.text as $$q|{checks:[.claim.observations[]|{id,state:"supported",premise_quote:$$q}]}' "$$work/scene-question");; \
 	    grounds|final-grounds) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" '{rows:map({id,state:(if $$fixture=="reason-conflict" and .side=="source" then "unsupported" else "supported" end)})}' "$$work/arguments");; \
 	    names-source|names-draft|final-names-source|final-names-draft) answer=$$(jq -c '{complete:true,turns:[.passage[]|{turn,segments:(if (.text|contains(":")) then (.text|index(":")) as $$i|[{kind:"name",text:.text[0:$$i]},{kind:"other",text:.text[$$i:]}] else [{kind:"other",text:.text}] end)}]}' "$$work/identity-input"); if test "$(ROUTE_GROUND)/$$1" = split-compound/final-names-source; then answer='{"complete":true,"turns":[{"turn":1,"segments":[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne"},{"kind":"name","text":"Marie"},{"kind":"other","text":"."}]}]}'; fi; if test "$$1" = final-names-draft; then case "$(ROUTE_GROUND)" in name-punctuation) answer=$$(printf %s "$$answer"|jq -c '(.turns[].segments[]|select(.kind=="other").text)|=gsub("«";"")');; name-inside) answer=$$(printf %s "$$answer"|jq -c '(.turns[].segments[]|select(.kind=="name").text)|=gsub("’";"")');; esac; fi;; \
 	    coverage-source|coverage-draft|final-coverage-source|final-coverage-draft) state=supported; case "$$1" in final-coverage-*) if jq -e '(.premise+.claim)|any(.text=="Elle a accepté.")' "$$work/bilateral-input" >/dev/null; then state=unsupported; fi;; esac; if test "$(ROUTE_GROUND)/$$1" = asymmetric/coverage-draft; then state=unsupported; fi; \
@@ -165,12 +168,30 @@ ground-route-receipt: ck
 	      if test "$(ROUTE_GROUND)" = missing-facet; then answer=$$(printf %s "$$answer"|jq -c 'del(.facets.consent)'); fi;; \
 	    compare) state=preserved; quote='refusé'; extra=''; case "$(ROUTE_GROUND)" in changed|failed-fallback) state=changed; quote='accepté';; unknown) state=uncertain; quote='';; ungrounded) quote='jamais';; addition) extra='Unattributed permission in another turn.';; esac; \
 	      answer=$$(jq -nc --arg state "$$state" --arg quote "$$quote" --arg extra "$$extra" '{unaccounted:$$extra,marks:[range(5)|{index:.,state:$$state,excerpt:$$quote}]}'); if test "$$version" -ge 5; then answer=$$(printf %s "$$answer" | jq -c '.complete=true | .unaccounted=(if .unaccounted=="" then [] else [{source_understanding:"No permission.",draft_understanding:"Permission.",consequence:.unaccounted}] end)'); if test "$(ROUTE_GROUND)" = unresolved-audit; then answer=$$(printf %s "$$answer" | jq -c '.complete=false'); fi; fi;; \
-	    student-text-context-review|student-text-context-confirm|final-text-context-review|final-text-context-confirm) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" --arg stage "$$1" '{state:(if $$fixture=="bank-context-stale" and $$stage=="final-text-context-review" then "cleared" elif (.candidate[0].text|contains("Nina")) then "persists" else "cleared" end),reason:"The opening turn identifies who will be addressed.",citations:[. as $$q|.requested_turns[] as $$n|{turn:$$n,source_quote:$$q.source[$$n-1].text,draft_quote:(if $$fixture=="bank-context-open" then "Missing words." elif $$fixture=="bank-context-thin" and $$n==1 then "la clé." else $$q.candidate[$$n-1].text end)}]}' "$$work/context-question");; \
+	    scene-context-review|scene-context-confirm|student-text-context-review|student-text-context-confirm|final-text-context-review|final-text-context-confirm) answer=$$(jq -c --arg fixture "$(ROUTE_GROUND)" --arg stage "$$1" '{state:(if $$fixture=="scene-carry" then "persists" elif $$fixture=="bank-context-stale" and $$stage=="final-text-context-review" then "cleared" elif (.candidate[0].text|contains("Nina")) then "persists" else "cleared" end),reason:"The opening turn identifies who will be addressed.",citations:[. as $$q|.requested_turns[] as $$n|{turn:$$n,source_quote:$$q.source[$$n-1].text,draft_quote:(if $$fixture=="bank-context-open" then "Missing words." elif $$fixture=="bank-context-thin" and $$n==1 then "la clé." else $$q.candidate[$$n-1].text end)}]}' "$$work/context-question");; \
 	    final-wording-edits) case "$(ROUTE_GROUND)" in bank-context-line-edit) answer='{"edits":[{"turn":1,"before":"Nina","after":"Mara\u2028Ici."}]}' ;; bank-context-foreign-edit) answer='{"edits":[{"turn":3,"before":"Ici.","after":"Là."}]}' ;; *) answer='{"edits":[{"turn":1,"before":"Oui, Nina","after":"Mara"}]}' ;; esac;; \
-    final-revision) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in bank-context-recurs) answer=$$(printf 'Oui, Nina a la clé.\nJe vais lui parler.\nJuste ici.');; bank-context*) answer=$$(printf 'Mara a la clé.\nJe vais lui parler.\nIci.');; esac; if test "$(ROUTE_GROUND)" = bank-carry; then answer=$$(printf 'Elle a accepté.\nIci encore.'); fi; if test "$(ROUTE_GROUND)" = same-revision; then answer=$$(printf '\nElle a accepté.'); fi;; \
-	    fallback) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in bank-context-stale|bank-context-recurs|bank-context-foreign-edit|bank-context-line-edit) answer=$$(printf 'Oui, Nina a la clé.\nJe vais lui parler.\nIci.');; bank-context*) answer=$$(printf 'Mara a la clé.\nJe vais lui parler.\nIci.');; ref-correction) answer='Il a refusé.';; force-change) answer='Elle a peut-être refusé.';; split-compound) answer='Invite Anne, Marie.';; name-punctuation) answer='Mina: «Elle a dit non.»';; name-inside) answer='O’Brien: Elle a dit non.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci !');; final-correction|same-revision) answer='Elle a accepté.';; esac; if test "$(ROUTE_GROUND)" = failed-fallback; then finish=length; fi;; *) return 1;; esac; \
+    final-revision) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in scene-carry) answer='Elle a accepté. Oui.';; bank-context-recurs) answer=$$(printf 'Oui, Nina a la clé.\nJe vais lui parler.\nJuste ici.');; bank-context*) answer=$$(printf 'Mara a la clé.\nJe vais lui parler.\nIci.');; esac; if test "$(ROUTE_GROUND)" = bank-carry; then answer=$$(printf 'Elle a accepté.\nIci encore.'); fi; if test "$(ROUTE_GROUND)" = same-revision; then answer=$$(printf '\nElle a accepté.'); fi;; \
+	    fallback) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in bank-context-stale|bank-context-recurs|bank-context-foreign-edit|bank-context-line-edit) answer=$$(printf 'Oui, Nina a la clé.\nJe vais lui parler.\nIci.');; bank-context*) answer=$$(printf 'Mara a la clé.\nJe vais lui parler.\nIci.');; ref-correction) answer='Il a refusé.';; force-change) answer='Elle a peut-être refusé.';; split-compound) answer='Invite Anne, Marie.';; name-punctuation) answer='Mina: «Elle a dit non.»';; name-inside) answer='O’Brien: Elle a dit non.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci !');; scene-carry|scene-correct|final-correction|same-revision) answer='Elle a accepté.';; esac; if test "$(ROUTE_GROUND)" = failed-fallback; then finish=length; fi;; *) return 1;; esac; \
 	    jq -nc --arg answer "$$answer" --arg finish "$$finish" '{choices:[{finish_reason:$$finish,message:{role:"assistant",content:$$answer}}]}'; }; \
 	  $(ROUTE_PIPELINE); $(ROUTE_SAVE); $(ROUTE_OUTPUT)
+
+# Hold the language and the text of each reading to its side of the actual delivery.
+define verify_scene_reading
+@$(MEANING_WORK); export ASSIST_TARGET=fr; \
+  printf 'She declined.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=scene MEANING_LANGUAGE=en >"$$work/u"; \
+  for fixture in clean scene-refer; do \
+    export ROUTE_RECEIPT="$$work/$$fixture"; $(MAKE) -s ground-route-receipt ROUTE_GROUND="$$fixture" ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out"; \
+    $(MAKE) -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+    jq -e --arg fixture "$$fixture" 'def readings: [.events[]|select(.stage|test("-qualifiers-(source|draft)$$"))|.stage as $$stage|(.request|fromjson|.messages) as $$m|[($$stage|endswith("-source")), $$m[0].content, ($$m[1].content|fromjson)]]; .reading=="scene" and (readings|length>0 and all(.[];.[0] as $$source| (.[1]|endswith(if $$source then "Language of this passage: \"en\"." else "Language of this passage: \"fr\"." end)) and (.[2]|keys==["passage"]) and ((.[2].passage[0].text=="She declined.")==$$source))) and (if $$fixture=="clean" then .decision.provider=="student" and (.decision.student_scene|keys)==["draft","source"] else .decision.reason=="qualifier-evidence-open" and .decision.provider=="teacher" and .decision.final.attempts[0].status=="covered" end)' "$$ROUTE_RECEIPT" >/dev/null; done; \
+  export ROUTE_RECEIPT="$$work/carry"; \
+  for operation in ground-route-receipt translate-route-replay; do \
+    if $(MAKE) -s "$$operation" ROUTE_GROUND=scene-carry ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; grep -q 'Translation unresolved' "$$work/error"; done; \
+  jq -e '.review_witnesses==[] and .decision.final.attempts[1].status=="carried-dissent" and any(.decision.final.attempts[1].scene_reviews[];.objection.turn==1 and .verdict=="persists")' "$$ROUTE_RECEIPT" >/dev/null; \
+  export ROUTE_RECEIPT="$$work/correct"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=scene-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out"; \
+  test "$$(cat "$$work/out")" = 'Elle a dit non.'; $(MAKE) -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+  jq 'del(.reading)' "$$ROUTE_RECEIPT" >"$$work/altered"; \
+  if $(MAKE) -s translate-route-replay ROUTE_RECEIPT="$$work/altered" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"
+endef
 
 define verify_route_receipt
 @$(MEANING_WORK); export ASSIST_TARGET=fr; \
@@ -398,6 +419,10 @@ define verify_turn_bindings
   coverage resolution-evidence-open "$$first" "$$first"; coverage resolution-evidence-open "$$second" "$$first"; \
   coverage resolution-evidence-open "$$first" "$$(verdict 2 1 supported)"; \
   coverage grounded-drift "$$first" "$$(verdict 2 2 unsupported)"; coverage resolution-uncertain "$$first" "$$(verdict 2 2 uncertain)"; \
+  printf scene-coverage >"$$work/coverage"; \
+  coverage covered "(list $$first $$first)" "(list $$second)"; coverage coverage-incomplete "(list $$first)" '(list)'; \
+  coverage grounded-drift "(list $$first)" "(list $$second $$(verdict 2 2 unsupported))"; \
+  coverage resolution-evidence-open "(list $$first $$second)" "(list $$second)"; \
   printf commitments >"$$work/commit-mode"; \
   commitment() { printf '(turn.ledger [bytes %s] %s (list (turn.fact %s "%s" 0 0 0 0 "%s" %s)))' "$$scope" "$$frames" "$$1" "$$2" "$$3" "$$4" | $(CANONICAL_WORDS); }; \
   commitment 2 'she told him' expected 1 >"$$work/observed"; \
@@ -408,6 +433,10 @@ define verify_turn_bindings
   distinction open 2 'another phrase' stated 1; distinction open 2 'she told him' stated 2; \
   printf commitment-binding >"$$work/commit-mode"; \
   distinction bound 2 'Then she told him.' expected 1; distinction open 2 'I passed it.' stated 1; \
+  printf scene-coverage >"$$work/coverage"; \
+  coverage covered "(list $$first $$first)" "(list $$second)"; coverage coverage-incomplete "(list $$first)" '(list)'; \
+  coverage grounded-drift "(list $$first)" "(list $$second $$(verdict 2 2 unsupported))"; \
+  coverage resolution-evidence-open "(list $$first $$second)" "(list $$second)"; \
   printf commitments >"$$work/commit-mode"; \
   ledger 1 2 2 1 'I passed it.' 2 3 2 | $(CANONICAL_WORDS) >"$$work/duplicate-witness"; \
   test "$$(./ck text translation/turn-codec.ck 3<"$$work/commit-mode" <"$$work/duplicate-witness" 4<"$$work/duplicate-witness")" = "$$(printf 'agrees\nopen\nopen')"; \
