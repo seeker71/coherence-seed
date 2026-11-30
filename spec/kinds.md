@@ -18,7 +18,9 @@ A kind is a node of the same shape as a declared type. Nothing new is minted.
 | `list`, `(list K)` | a list; a list whose every part is of kind `K` |
 | `recipe` | a recipe |
 | `bytes`, `nat` | a leaf of that blueprint |
-| `b.any` | anything: the code takes anything, or the nodes do not prove more |
+| `b.leaf` | a leaf of whatever blueprint |
+| `b.anything` | any Form value, declared: the code takes anything, and its author says so |
+| `b.any` | nothing is said: the nodes do not prove more |
 | `b.void` | no answer is known yet; only inside the solver, never stored |
 
 A part that may answer nothing is not a kind. That is the effect kind the writer already infers
@@ -26,9 +28,8 @@ A part that may answer nothing is not a kind. That is the effect kind the writer
 
 The order is `b.void` below every kind, `(list K)` below `list`, every kind below `b.any`. The join of two kinds
 is the one both fit: the same kind, `list` for two lists of different parts, `b.any` otherwise. A list is not a
-node and a number is not a node. A declared `node` is not read as this `node`: the packages declare `node` for
-what is any Form node, a number or a text included (`view.capture` is declared to take a `node` and is given a
-captured number), so a declaration is a claim to check, never a fact to build on.
+node and a number is not a node. A declared `node` is this `node`, and it is tested where a function is entered and
+where it answers; a value of a `b.anything` slot keeps that kind in the solver, so a local bound to it is *declared* too; no language is given it as a row.
 
 ## What proves a kind
 
@@ -55,7 +56,7 @@ A kind is stored only where the nodes prove it, from these and nothing else:
   where a function answers" below), so a call of that function is of its declared kind, or of the narrower kind its
   returns prove.
 
-Not proof by itself: a declared parameter or result kind that has no test (`node`, an interface, the parts of a
+Not proof by itself: a declared parameter or result kind that has no test (an interface, the parts of a
 `(list K)`), a declared local kind, the `b.member` kinds of an object. Those become premises only as "A closed
 world" says below: when every caller, or every make, in the tree is seen and proves it. Where the proof stops the kind
 is `b.any`.
@@ -131,7 +132,7 @@ holds the proof against change:
   answer is read in the diff.
 - `ground/checks/packages.mk` runs it on the tree, and `nums/blueprint-check.ck` beside it. In a copy with a scope of
   four packages it plants one fault at a time and requires each refused with `differs`: a wrong row, a row with no
-  proof, a dropped row, a dropped reason, a changed reason, a changed count, a node whose body changes the kind of a
+  proof, a dropped row, a changed reason, a changed count, a node whose body changes the kind of a
   result, a declaration that conflicts with what the function answers, a caller that stops paying a parameter, a
   make of the wrong count, a reason written for a field that has its proof, a reason of an unknown word, a new file
   that names a function; and for the blueprints a part of another kind, a part too many, a node of no declared shape,
@@ -179,11 +180,37 @@ rule (`kinds.entry-checkable?`), so what one tests is what the other takes for a
 | `recipe` | a `recipe` or a `closed` |
 | a declared object, or a name nothing declares | the blueprint of the value is that name; an object with no member is also given as its bare entry (`bmf.eof` in a grammar) |
 | a union, written or named | any of its members, when each has a test |
-| `node`, an interface, `b.any`, a function type | not tested |
+| `node` | a composite that is not a list |
+| `b.leaf` | a leaf, of whatever blueprint |
+| `b.anything`, an interface, `b.any`, a function type | not tested |
 
-`node` is not tested because the packages declare it for any Form value, a leaf included: `nums.expand-templates`,
-`bml.integer` and every tree walker take a `node` and begin with `(r.call leaf ..)`. Tested as a composite it faults
-at the start of every run. Until the declarations say which they mean, a declared `node` is paid by the callers or owed.
+`node` is a composite, and it is tested. The packages had declared it also for any Form value, a leaf included
+(`nums.expand-templates`, `bml.integer` and every tree walker take one and begin with `(r.call leaf ..)`); those say
+`b.anything` now, the kind an author declares when the code takes any value, and a field declared so is counted
+*declared*, not unproved. A language writes `b.anything` and `b.leaf` as it writes `node`: a leaf kind with no
+declaration and no row is the lens's node type (`write.type`), so no output moved. How each declaration was settled:
+a `node` parameter the body itself asks `leaf` of (33) is `b.anything`; for the rest the runs said it. Every package
+was rendered in TypeScript, and seven in the six other languages, with refusals noted and not stopped ("A refusal is
+a signal" below), which named thirteen slots of the writer at once (one of them, the expression `write.typed` is given, kept its union, widened by the leaves the runs gave it); the catalogue named the others one fault at a
+time: the BML tree readers and the x64 expression walkers take leaves and composites (`b.anything`), `part.load` and
+the three under it take a package or a list of types (`(b.union node list)`, the order the lenses have a row for), the validators of `voice` take what
+they validate. 27 `node` parameters and 2 results stayed `node` and hold under the test.
+
+## A refusal is a signal
+
+A parameter or a result of another kind is refused by one rule, `nums.refusal`, and how it is handled is a row: the
+cell `nums.surprise-handling`, read when a package is installed. With nothing held the refusal is the fault it was
+(`(list WHAT OWNER PLACE KIND value)`, `WHAT` being `e.parameter-kind` or `e.result-kind`, `PLACE` the parameter or
+`no`), in the same code as before, which the emitter compiles. With `nums.go-on` held the run goes on and the refusal
+is noted in the region: the cell `(nums.surprise WHAT OWNER PLACE KIND)` holds how often and the first value, and
+`nums.surprises` lists the cells. Nothing new is stored for it: it is an event in the region's cells, which a program
+of the run reads with `held`, and which a query over a region can read. One run then shows every refusal, where a
+fault shows the first. Going on past a refusal runs code on a value it did not expect, so what follows a first
+refusal in one function is read with care (a later refusal can be its consequence).
+
+Not there: `fb show` and `fb list` do not print these cells, and a region is asked (`region/ask.ck`) only while its
+process runs, so after a run the cells are read by the run's own last step. The witness (`nums/kind-observe.ck`)
+still rebinds functions from outside to see kinds; it is the same question and should read these cells.
 
 Every such parameter is tested, also the 1,090 that every caller in the closed world already pays
 (`printf 'paid\n' | ./ck text nums/kind-check.ck` lists them). Entering those without their test was built and taken
@@ -214,18 +241,16 @@ count, `match.observe` with `yes` for a ballot and a text for a method, `speech.
 entry refuses those first now, and the expectations name that fault (`ground/document-plan.ck`,
 `ground/translation-discovery.ck`, `ground/translation-alignment.ck`).
 
-Its cost, measured on the render of `nums/write.ck` in TypeScript through the framebuffer (`CK_FB`, `fb show`):
-495.3 million steps before and 581.7 million with every parameter tested (17% more; 518.4 million, 4.7% more, when
-the paid ones were entered without a test); by `/usr/bin/time -l`, 164 thousand million instructions before and 215
-after (31% more). The instructions rise more than the steps, and where they go is not found: it is not the fault's
-payload and not the test of `write.find-byte`'s union, both tried. A cold start leaves about 102,500 nodes where it
-left 100,500, most of them the recipes of the check itself. The full run took 110 to 167 s of its 213 s with the
-check on.
+Its cost, measured on today's tree on the render of `nums/write.ck` in TypeScript through the framebuffer (`CK_FB`,
+`fb show`), the same output under each: 180.1 million steps with no test, 196.0 with every parameter tested (8.8%
+more), 201.9 with the results held too (12.1% more than none, 3.0% more than the entry alone). By `/usr/bin/time -l`
+the three runs retired 141, 140 and 147 thousand million instructions, which is no more than two runs of one tree
+differ by: the 31% once read from that counter is not there. The steps are the measure.
 
 ## Checked where a function answers
 
 The same wrap holds the declared result (`nums.result-check`). A result whose kind has a test is tested with that
-test, and another kind faults with `(list e.result-kind OWNER KIND value)`. Two things keep it true to what ran before:
+test, and another kind is refused with `(list e.result-kind OWNER no KIND value)`. Two things keep it true to what ran before:
 
 - **Nothing passes with its reason.** A function may answer nothing (`(r.call nothing reason)`); that is not a kind.
   The check asks first whether there is a value at all, before any operation reads it, so the reason arrives as it
@@ -241,11 +266,11 @@ test, and another kind faults with `(list e.result-kind OWNER KIND value)`. Two 
 
 Known by running the catalogue with it on, which is its test: the full run, the packages check and the three
 independent runs passed after four declarations their own runs refused were mended. `write.package-of` was declared
-`(list r.type)` and answers a package, which is not a list: `(b.union list node)`. `bml.leaves` was declared a union of
+`(list r.type)` and answers a package, which is not a list: `(b.union node list)`. `bml.leaves` was declared a union of
 four leaf kinds and answers a leaf of any blueprint (`[bml.identifier ..]`): `b.any`, open, with its reason.
 `ed25519.fault-result` was declared an entry and also answers a `(fault (quote ..))` node: `(b.union root node)`.
 `x64.assemble` answers `(code amd64-sysv)` bytes, which the row for `code` now takes. The render of `nums/write.ck` in
-TypeScript takes 200.2 million steps with it and 195.0 without (2.7% more), by `CK_FB` and `fb show`; the instructions
+TypeScript takes 3.0% more steps with it ("Checked where a function is entered" has the three figures); the instructions
 (`/usr/bin/time -l`) moved less than they move between two runs of one tree.
 
 ## The meta blueprint
@@ -338,7 +363,7 @@ its reason, `(list KEY STATUS CAUSE)`, and as its fifth the fields of each packa
 | proved | the solver proves the kind: a row, a declared kind the nodes prove, or a declared parameter kind every caller pays |
 | checked | declared in a blueprint and checked: a member whose kind the stored composites and every make in the scope hold |
 | open | `b.any` by design; a row of `nums/reasons.ck` says what the design is |
-| declared | `b.any` because the author declared it so; a row of `nums/reasons.ck` says what was meant |
+| declared | `b.anything`: the author declared that the code takes any value |
 | unproved | the nodes do not prove a kind; the cause names what blocks the proof |
 | owed | a declared kind its callers or its makers have not paid; the cause names them |
 | unread | a declared kind the solver does not read (a function type as the kind of a member) |
@@ -368,16 +393,18 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,403 fields in the 81 files; 4,900 proved, 1,250 checked, 10 open by design, none declared, 1,965 unproved, 277
-owed, 1 unread. Before a declared result was held where a function answers they were 4,353, 1,224, 9, 2,512 and 304;
-before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed. The owed
-are 144 by a maker, 89 by a caller that does not prove what it passes, 32 by a file outside the scope and 12 as a
-value: a `node`, an interface or the parts of a list, which have no test. The unproved are 368 by a result that is not
-proved, 312 by a caller, 256 by an operation that answers any node, 284 by a member declared `b.any`, 130 by the parts
-of a list, 66 by a local, 103 outside, 99 as a method, 75 by a parameter, 73 computed, 68 by a maker, 48 a union of
-forms, 67 as a value, 12 a shape nothing declares, 3 uncalled, 1 made of a
-computed shape. The largest are `nums/write.ck` (1,244 fields: 743 proved, 17 checked, 405 unproved, 79 owed; it stood
-at 457, 16, 415 and 355) and `nums/compile.ck` (1,081: 589, 49, 2 open, 425, 16; from 334, 44, 439, 264).
+ones): 8,403 fields in the 81 files; 4,955 proved, 1,250 checked, 10 open by design, 83 declared any value, 1,943
+unproved, 161 owed, 1 unread. Before results were held and `node` was settled they were 4,353, 1,224, 9, none, 2,512
+and 304; before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
+The owed are 144 by a maker, 10 by a file outside the scope, 6 by a caller that does not prove what it passes and 1
+as a value: an interface or the parts of a list, which have no test, and the members whose makes are of another
+count. The unproved are 350 by a result that is not proved, 304 by a caller, 285 by a member declared `b.any`, 254 by
+an operation that answers any node, 152 by the parts of a list, 103 outside, 99 as a method, 73 computed, 67 as a
+value, 67 by a maker, 65 by a local, 56 by a parameter, 52 a union of forms, 12 a shape nothing declares, 3
+uncalled, 1 made of a
+computed shape. The largest are `nums/write.ck` (1,244 fields: 857 proved, 17 checked, 43 declared, 311 unproved, 16
+owed; it stood at 743, 17, 0, 405 and 79) and `nums/compile.ck` (1,081: 680, 50, 2 open, 334, 15; from 589, 49, 2,
+425, 16).
 
 ## What the makes show
 
@@ -402,21 +429,27 @@ recipe is a `recipe`, and a union meets itself.
 
 ## What stays open
 
-- **What a function answers.** 368 fields are unproved through a result, where there were 716. What is left is
+- **What a function answers.** 350 fields are unproved through a result, where there were 716. What is left is
   declared `b.any`: generic by design (`bmf.each` answers a part of what it is given, `part.checked` the value it was
   given), and the solver has no kind that depends on an argument; six have their reason written (`nums/reasons.ck`).
   `share.ask`, `bmf.each`, `part.checked` and `jit.kept` stand behind 119 of them.
-- **`node` means two things, and a leaf has no kind.** The solver's `node` is a composite; the packages' is any Form
-  value. Neither the entry nor the answer can test it, so 277 fields stay owed, and every language writes it `Node`.
-  The mended results show the three kinds that are missing: any leaf (`bml.leaves`), any composite
-  (`write.package-of`), any value.
-- **A surprise is kept nowhere.** A refused parameter or result is a fault that ends the run. It is not yet a signal
-  the runtime keeps in the region (what, where, how often, the first instance) for a flow to handle by a row and for
-  `fb show` to show while it runs; the witness (`nums/kind-observe.ck`) is a second mechanism for the same thing.
+- **`b.anything` is wide.** 83 fields are declared any value. Some are narrower in truth (a leaf or a node of a few
+  shapes, as the BML items are) and want their union; `b.leaf` is declared and tested and no signature uses it yet.
+  The locals and members declared `node` were not gone through, only signatures.
+- **The signals are not shown from outside.** `fb show` and `fb list` do not print the refusals a run noted, and the
+  witness is still a second mechanism.
+- **The tests are rows of the loader.** What a kind is tested as (`nums.entry-tests`) and what an expression is known
+  to give (`nums.result-gives`) are rows in `nums/search.ck`, and the solver has its own reading of the same
+  (`kinds.entry-checkable?`, `kinds.operation`). They are one fact about a kind and about an operation, and belong on
+  the blueprint and the recipe's own declaration, where reflecting on it answers them.
+- **What `nums/kinds.ck` stores is an answer, not a decision.** Its rows, conflicts, reasons and counts are what the
+  solver computes from the nodes; each is a question a query over the nodes can ask (which fields have no proof and
+  why, how many by package, which uses contradict a declaration). Only `nums/reasons.ck`'s open reasons and the
+  declarations are decided by someone. The check still compares with the stored copy.
 - **A kind per place.** After a test of a blueprint, of `leaf` or against `no`, a value is narrower in that branch. The
   one conflict of kinds left is such a place, and so are the functions that validate what they are given.
-- **The cost of the entry check**: 17% more steps and 31% more instructions on the writer's render. A parameter every
-  caller pays (1,090) needs no test, and where the instructions go beyond the steps is not found.
+- **The cost of the tests**: 12.1% more steps on the writer's render, 8.8% of it the parameters. A parameter every
+  caller pays needs no test; that saving is not taken.
 - **A composite made with a computed blueprint** is still not checked where it is made.
 - **The lenses do not print the reason yet.** The reasons are stored beside the nodes with their keys; no language
   writes one beside the `any` it writes.

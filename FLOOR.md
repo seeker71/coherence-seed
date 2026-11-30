@@ -576,15 +576,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   faults with `e.parameter-kind`, the owner, the place, the kind and the value. The solver takes the same kinds for
   facts. A declared result is held the same way where the function answers (`nums.result-check`,
   `e.result-kind`), except where the returned expression already shows the kind, and an answer of nothing passes with
-  its reason; that costs 2.7% more steps on the writer's render. The table stands at 4,900 proved, 1,250 checked, 10
-  open, 1,965 unproved and 277 owed of 8,403 fields, where it stood at 4,353, 1,224, 9, 2,512 and 304 before results
-  were held, and at 2,241, 1,115, 4, 2,740 and 2,252 of 8,353 before the entry. `node` is not tested: the
-  packages declare it for any Form value. Known by running the whole catalogue with the check on: each fault was a
-  declaration its callers broke, and those are mended as unions; four expectations that named a function's own fault
-  for an argument of another kind name the entry's. It costs 17% more steps and 31% more instructions on the writer's
-  render; the 1,090 parameters every caller already pays are tested too, and where the instructions go is not found ([`spec/kinds.md`](spec/kinds.md), "Checked where a function is
-  entered"). Not there: a test of what a function answers, a kind per place after a test, a record per shape in the
-  languages, the reason printed beside an `any`.
+  its reason. `node` is a composite and is tested; what takes any value is declared `b.anything`, and `b.leaf` is a
+  leaf of any blueprint. A refusal is handled by a row, the cell `nums.surprise-handling` read when a package is
+  installed: with nothing held it is the fault it was, with `nums.go-on` held the run goes on and the refusal is noted
+  in the region's cells (`nums.surprises`: what, where, the kinds, how often, the first value), so one run shows them
+  all. The table stands at 4,955 proved, 1,250 checked, 10 open, 83 declared, 1,943 unproved and 161 owed of 8,403
+  fields, where it stood at 4,353, 1,224, 9, 0, 2,512 and 304 before results were held and `node` was settled, and at
+  2,241, 1,115, 4, 0, 2,740 and 2,252 of 8,353 before the entry. Known by running the whole catalogue with the tests
+  on: each refusal was a declaration that did not say what the runs give, mended in the nodes. The render of
+  `nums/write.ck` in TypeScript takes 180.1 million steps with no test, 196.0 with the parameters tested (8.8% more)
+  and 201.9 with the results too (12.1% more); the instructions (141, 140 and 147 thousand million) move as much
+  between two runs of one tree. The planted dropped reason is taken out of the packages check: the changed reason
+  beside it shows the same comparison. What `nums/kinds.ck` stores (rows, conflicts, reasons, counts by package) is
+  what the solver answers from the nodes and is meant to be asked, not stored ([`spec/kinds.md`](spec/kinds.md)).
+  Not there: a result kind that follows an argument, a kind per place after a test, a record per shape in the
+  languages, the reason printed beside an `any`, the noted refusals shown by `fb show`.
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
   its last part, the functions of the packages named are rebound from outside to a recipe that notes the kind of each
   argument and answer and calls the original, and afterwards the originals are back and the table is the answer

@@ -109,12 +109,11 @@ define verify_packages
   plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
     test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp "$$work/kinds.small" "$$kinds_tree/nums/kinds.ck"; }; \
-  plant_rows 's/(write.row part.checked node)/(write.row part.checked int)/'; \
-  plant_rows 's/(write.row part.checked node)/(write.row part.checked node) (write.row bmf.walk node)/'; \
-  plant_rows 's/(write.row part.checked node)//'; \
-  plant_rows 's|(list (b.parameter part.load 0) "owed" (list "outside" (list "nums/write-text.ck")))||'; \
+  plant_rows 's/(write.row bmf.atom node)/(write.row bmf.atom int)/'; \
+  plant_rows 's/(write.row bmf.atom node)/(write.row bmf.atom node) (write.row bmf.walk node)/'; \
+  plant_rows 's/(write.row bmf.atom node)//'; \
   plant_rows 's/(list (b.local part.bind-each 0) "unproved" (list "elements" list))/(list (b.local part.bind-each 0) "open" "anything")/'; \
-  plant_rows 's|(list "nums/bml-alphabet.ck" 9 9 0 0 0 0 0 0)|(list "nums/bml-alphabet.ck" 9 8 0 0 0 1 0 0)|'; \
+  plant_rows 's|(list "nums/bml-alphabet.ck" 9 |(list "nums/bml-alphabet.ck" 10 |'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
     if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
@@ -147,7 +146,7 @@ define verify_packages
   head -1 "$$work/shapes.all" | sed 's/^ok /blueprints: /'; \
   echo "blueprints: every composite of a declared blueprint in the scope has the parts its blueprint says (nums/blueprints.ck, the meta blueprint among them); a part of another kind, a part too many, a node of no declared shape, a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints themselves (a part kind, the key of the meta blueprint, its parts) are each refused"; \
   head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and in a copy with a scope of four storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped reason, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and in a copy with a scope of four storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages="nums/bml-alphabet.ck lens/identifier-model.ck nums/arm.ck nums/resolve.ck nums/substitution.ck nums/instructions.ck nums/write.ck nums/compile.ck nums/part.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck"; \
   { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
