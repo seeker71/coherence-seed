@@ -1047,6 +1047,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     a smaller snapshot (the pages a leaf wrote) would let it take them.
   - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
     gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
+  - The seed's nodes are not instances of declared blueprints: `ice/seed.ck` is one list of the layout version, the layout facts (a list of integer nodes read by
+    position: `[#4 e806]` is the integer 1768, not a byte string) and rows `(cell leaf)` read by position; `sow` reads them by place, and `region/rest.ck` is told
+    the facts by position. To make them named: declare `seed`, a fact (name and number) and a leaf (cell and code) as blueprints with their parts in `region/layout.ck`, have
+    `form/seed.ck` build instances, have `sow` and `seed_node` test the blueprint in place of `list` (the places of the parts stay 0, 1, 2..), change what `region/rest.ck`
+    reads, and check at the build that every node of the seed has a declared blueprint and parts of the kinds it says, with a planted node of an undeclared blueprint and a fact
+    stored as bytes that make the build fail. It is the first user of the meta blueprint of `spec/kinds.md`; none of it is built.
   - `lens/words.ck` of main lost the baseline's words once (a3a452d); a merge of it in text (`./ck text lens/to-words.ck`, `git merge-file`, `lens/to-nodes.ck`) keeps them.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
