@@ -20,6 +20,21 @@ Mira also says her shoulders tightened when a tray rattled, then loosened after 
 
 There is no fixed list of emotions, social roles, relationships or grammatical cases. A reader can introduce a distinction by issuing a key. An authority and an edition make that choice visible. Equal English labels or nearby embedding vectors alone supply no cross-language mapping. A shared key records a reader’s deliberate alignment and can be challenged by offering another reading. The original words, including hesitation, punctuation, scripts and line breaks, remain available even where interpretation stops.
 
+## Compare what two passages allow
+
+Two readers can ask the same concrete question of different utterances. For example, an invitation mentions a clock time but leaves the time zone open. A reader might allow either of two named zones in the first passage and only one in its translation. NUMS can report exactly which reading disappeared. The question can name any concrete alternatives, including structured nodes with a quantity, unit and reference event. The reader supplies those distinctions.
+
+`translation/compare-ballots.ck` takes a canonical `voice.alternative-question(focus, alternatives)` on standard input. The focus is a nonempty list describing what is being asked. The ordered alternatives are a list of at least two distinct NUMS values. With the raw word `identity` on descriptor 3 the port returns the checked question’s identity. With `compare` on descriptor 3 it reads the following canonical inputs.
+
+| Descriptor | Input |
+| --- | --- |
+| 4, 5 | The attributed source and target utterances, respectively |
+| 6, 7 | Each listener’s ballot, or `no` for a missing observation |
+
+A `voice.alternative-ballot` contains the question identity, a focal `voice.anchor`, its selected alternatives, a reader origin, a list of evidence digests, and a list of supporting anchors. A supporting anchor can point to the earlier turn that identifies an occasion or a participant. Every anchor is checked against its own complete utterance by identity, UTF-8 byte range and exact words. An alternative must come from this question and can be selected once. Changing the question, its ordered alternatives, or an utterance requires the corresponding ballot to be reissued.
+
+The port returns the canonical `speech.alignment` with the source set, target set, common set and relation. An empty selection on either side gives `uncovered`. Selecting every alternative expresses a positive reading that the wording allows them all. A nonempty pair can be equivalent, narrowed, broadened, overlapping or disjoint. Interpretation still requires attention to the event and speaker. An authentic quotation of a reported statement can describe a different person’s commitment. Equal selections can also come from correlated model calls. The maintained ground runs both the original translation alignment and the voice-bound comparisons. [Set relations](translation.md#reading-the-result) · [Voice grounding](../ground/voice-meaning.ck)
+
 ## Apply corrections to an attributed wording
 
 `translation/apply-edits.ck` reads an original canonical `lingua.utterance` on standard input. With the raw word `identity` on descriptor 3 it emits that utterance’s canonical identity. With `apply` on descriptor 3 and a canonical list of `voice.substitution(anchor, replacement_text)` values on descriptor 4, it returns the resulting text bytes. Each `voice.anchor` supplies the original utterance identity, start, end and exact excerpt. Positions are zero-based, half-open UTF-8 byte offsets in the original. Repeated text can be edited at a specific occurrence. A replacement may be empty.
