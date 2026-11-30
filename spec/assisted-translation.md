@@ -101,6 +101,19 @@ For the same source occurrence and target, the route verifies each eligible earl
 
 Only consulted findings and their original translations travel in the private receipt under `.review_witnesses` and `.review_candidates`. Keeping the full original allows offline replay to verify its digest and the position of its excerpts. The contextual question sent to the model includes earlier text only for the requested turns. The current source and current candidate are supplied in full. Student-side contextual readings appear under `.decision.student_context_reviews`; final attempts retain their own readings. Supplying the independently held bank to replay also checks for missing or altered consulted evidence.
 
+Two independent cells wrote four fresh conversations and graded 22 distinct source–wording pairs. They agreed on every grade. The authored material included two new renditions in which an earlier objection still held and two where a change of antecedent made the identical focal turn faithful. The linked review revisited all four. It sustained one of the two persistent objections and incorrectly cleared the other. The ordinary bilingual review caught that error and requested a usable revision. The linked reader cleared both resolved objections. A later review still withheld one of those faithful renditions.
+
+| Fresh selections, four per row | Usable wording delivered | Material change delivered | Withheld |
+| --- | ---: | ---: | ---: |
+| New rendition with a recurring focal turn, exact-candidate or linked bank | 2 | 0 | 2 |
+| Faithful authored control, either bank | 3 | 0 | 1 |
+| Direct 27B, either bank | 3 | 0 | 1 |
+| Original 3B with referral to the 27B, linked bank | 2 | 1 | 1 |
+
+All four direct 27B drafts were graded usable. Of four original 3B drafts, three were materially changed. The student route referred two of those three and delivered usable 27B fallbacks. It accepted the third, which changed the venue. Both cells then supplied separate, turn-grounded findings on that student wording. With those findings available in the same local bank, a fresh run referred the unchanged student response to the 27B and delivered the independently graded usable teacher wording. This additional run tested a known error after review.
+
+The native UTF-8 check recovered one faithful control in both bank editions. The same valid provider response had previously been recorded as malformed in those two runs. The old text boundary delivered two of the four faithful controls and withheld two. All 57 decisions can be replayed from the frozen local study, `translation-linked-reviews.zip`. C-38 remains open. On these sources no naturally generated 27B fallback had a material change, and the model cleared one valid contextual objection.
+
 ### Revising the words named in an objection
 
 With `ROUTE_REPAIR_MODE=anchored`, policy 8 and later can ask the 27B for replacements in the focal turn and any context turns cited by a retained objection. Each proposal names a turn, an exact unique substring in that turn, and replacement text. The caller computes byte offsets against the complete candidate, including intervening blank lines and original line endings. It orders the edits and binds each to the same attributed utterance. Overlaps, ambiguous matches, edits outside the named turns, and attempts to insert or remove a line break leave the retry unresolved. An empty edit list preserves the prior wording and its objection.
