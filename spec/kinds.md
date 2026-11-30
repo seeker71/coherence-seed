@@ -393,9 +393,9 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,516 fields in the 81 files; 5,036 proved, 1,250 checked, 10 open by design, 83 declared any value, 1,969
+ones): 8,563 fields in the 81 files; 5,067 proved, 1,252 checked, 10 open by design, 83 declared any value, 1,983
 unproved, 167 owed, 1 unread. Before results were held and `node` was settled they were 4,353, 1,224, 9, none, 2,512
-and 304 of 8,403 (origin/main gained 113 fields since); before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
+and 304 of 8,403 (origin/main gained 160 fields since); before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
 The owed are 150 by a maker, 10 by a file outside the scope, 6 by a caller that does not prove what it passes and 1
 as a value: an interface or the parts of a list, which have no test, and the members whose makes are of another
 count. The unproved are 350 by a result that is not proved, 305 by a caller, 289 by a member declared `b.any`, 271 by
@@ -476,8 +476,13 @@ Tools, each a program in Form that the Makefile runs: `make mint NAMES="a.b c.d"
 lacks their numbers and takes away only the second row of a word written twice (`lens/mint.ck`);
 `printf '%s\n%s\n%s' FILE OLD NEW | make replace` changes one text of a package through its words view, and with a
 fourth line `(r.type NAME` the first OLD after it, which retypes one function (`lens/replace.ck`); `make kinds`
-stores the rows; `make held-back-packages` runs the packages check alone; `lens/unnamed.ck` lists the entries of
-the files named on its input that the lexicon has no word for.
+stores the rows; `make held-back-packages` runs the packages check alone; the kept query `saved("words-lacking")`
+lists the entries of the files given to it that the lexicon has no word for (`spec/query.md`).
+
+What this table stores can also be asked (`spec/query.md`, worked queries 5 to 8). `saved("reasons-by-package")`
+joins the reasons to the package that declares each owner, and its rows are the columns open, unproved, owed and
+unread of the counts by package; `saved("makes-off-blueprint")` answers the `shape` findings from the packages
+themselves. The kind rows, the proofs and the three other columns are the solver's and are not in the nodes it reads.
 
 The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046. The
 solver, the checks and the witness are stored as nodes (`nums/kind-infer.ck`, `nums/kind-check.ck`,
