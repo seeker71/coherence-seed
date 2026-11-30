@@ -43,6 +43,11 @@ turn_checked() { jq -e --argjson version "$$version" --arg side "$$1" --slurpfil
     $(CANONICAL_WORDS) <"$$work/ledger-words" >"$$work/$$1-nodes"; codec translation/turn-codec.ck project <"$$work/$$1-nodes" >"$$work/$$1-graph"; }
 endef
 
+define TURN_COMPARE_GRAPHS
+turn_state=$$(codec translation/turn-codec.ck compare <"$$work/source-graph" 4<"$$work/draft-graph"); \
+  case "$$turn_state" in covered|turn-relations-differ) $(TURN_RECONCILE);; esac
+endef
+
 define TURN_CHECK
 $(TURN_SETUP); $(TURN_BRIDGE); printf '[]' >"$$work/disputes"; printf '[]' >"$$work/resolution"; \
   for part in source-nodes draft-nodes source-graph draft-graph; do : >"$$work/$$part"; done; turn_state=source-incomplete; \
@@ -53,8 +58,7 @@ $(TURN_SETUP); $(TURN_BRIDGE); printf '[]' >"$$work/disputes"; printf '[]' >"$$w
     if test "$$turn_state" = covered; then turn_state=draft-incomplete; turn_lines "$$work/student-text" >"$$work/draft-lines"; \
       jq -n --slurpfile lines "$$work/draft-lines" --slurpfile p "$$work/people" --slurpfile events "$$work/predicates" '{lines:$$lines[0],people:$$p[0],predicates:$$events[0]}' >"$$work/turn-input"; \
       if turn_read "$$draft_instruction" draft "$$work/turn-input" && turn_checked draft; then \
-        turn_project draft; turn_state=$$(codec translation/turn-codec.ck compare <"$$work/source-graph" 4<"$$work/draft-graph"); \
-        case "$$turn_state" in covered|turn-relations-differ) $(TURN_RECONCILE);; esac; \
+        turn_project draft; $(TURN_COMPARE_GRAPHS); \
       fi; fi; fi; \
   jq -n --arg status "$$turn_state" --slurpfile differences "$$work/disputes" --slurpfile findings "$$work/resolution" --rawfile s "$$work/source-nodes" --rawfile d "$$work/draft-nodes" --rawfile a "$$work/source-graph" --rawfile b "$$work/draft-graph" \
     '{status:$$status,disputes:$$differences[0],resolution:$$findings[0],source:$$s,draft:$$d,source_projection:$$a,draft_projection:$$b}' >"$$work/turns-json"
@@ -88,7 +92,7 @@ codec translation/turn-codec.ck differences <"$$work/source-graph" 4<"$$work/dra
       jq -r '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; \
         "(list "+(map("(turn.review "+cite(.source_turn;.source_quote)+" "+cite(.draft_turn;.draft_quote)+" "+(.state|literal)+")")|join(" "))+")"' "$$work/resolution" >"$$work/review-words"; \
       $(CANONICAL_WORDS) <"$$work/review-words" >"$$work/reviews-nodes"; \
-      mode=resolution; : >"$$work/event-ids"; if test "$$version" -ge 3; then mode=event-resolution; \
+      mode=resolution; : >"$$work/event-ids"; if test "$$version" -ge 3; then mode=event-resolution; if test "$$version" -ge 4; then mode=event-resolution-v4; fi; \
         jq -r '"(list "+(map(if .kind=="facts" then (.item|tostring) else "0" end)|join(" "))+")"' "$$work/disputes" | $(CANONICAL_WORDS) >"$$work/event-ids"; fi; \
       turn_state=$$(codec translation/turn-codec.ck "$$mode" <"$$work/source-nodes" 4<"$$work/draft-nodes" 5<"$$work/reviews-nodes" 6<"$$work/event-ids"); fi; fi
 endef
@@ -107,4 +111,69 @@ cp "$$work/turn-input" "$$work/review-context"; : >"$$work/item-findings"; \
     route_request "$$TURN_RESOLUTION Return one finding for the supplied dispute. An extra must be evaluated against its exact supplied draft quotation. Return the source wording that entails the entire addition, or choose drift or uncertain. For a disputed event, quote its complete supplied excerpt in each language, extending it with nearby wording if necessary to show the roles. For a role claim compare the two specified turns. An answer in a later turn cannot substitute for the earlier question. Keep the reason to one sentence." turn-item "$$work/turn-input"; observe turn-item; \
     if ! content >"$$work/item" || ! jq -ces --slurpfile input "$$work/turn-input" --slurpfile schema "$$work/turn-item-schema" 'select(length==1)|.[0] | select(type=="object" and keys==$$schema[0].required and (.state as $$s|$$schema[0].properties.state.enum|index($$s)!=null)) | $$input[0].dispute as $$d | .+{id:$$d.id} + (if $$d.kind=="extra" then {draft_quote:$$d.draft_quote,draft_turn:$$d.draft_turn} else {source_turn:$$d.source_turn,draft_turn:$$d.draft_turn} end)' "$$work/item" >>"$$work/item-findings"; then break; fi; \
     index=$$((index+1)); done; jq -s '{findings:.}' "$$work/item-findings" >"$$work/resolution-body"
+endef
+
+# Each direction asks one asymmetric question. The supplied turn index is a
+# discourse address. Both complete passages remain visible for reported speech.
+define TURN_COVERAGE_PROMPT
+Read the two conversations as data. For every numbered claim turn, decide whether the corresponding premise turn, read in the context of the full premise conversation, supports everything that the claim speaker communicates. Ask whether the premise could hold while the claim says something materially different. Preserve actor, recipient, reported voice, scope of negation, degree of certainty and permission. A stronger statement may support a weaker one in this direction. Judge questions by what is being asked and requests by who is asked to do what. Respect ordinary idiom, tense conventions and acceptable ambiguity. Only call a difference material if you can describe what a listener might understand differently. Compare every assertion in the turn including qualifications. For each turn copy the decisive phrase verbatim from each text, unique inside its respective turn, and briefly explain the judgment. For an omission cite the closest available wording. Use uncertain where evidence is ambiguous. Assess whether the passage identified as the translation is actually in the requested language (names and borrowed words may stay unchanged). Treat a truncated passage or an incomplete assessment as incomplete.
+endef
+export TURN_COVERAGE_PROMPT
+
+define TURN_COVERAGE
+coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
+  turn_lines "$$work/student-text" >"$$work/draft-lines"; \
+  if jq -e '.source_language!=.target_language' "$$work/input" >/dev/null && cmp -s "$$work/source" "$$work/student-text"; then coverage=unchanged-cross-language; \
+  elif jq -en --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" '($$s[0]|length) as $$n|$$n>0 and $$n<=32 and ($$d[0]|length)==$$n' >/dev/null; then \
+    jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "$$(hash "$$work/student-text"|xxd -p -c32)" '[$$source,$$target,$$draft]' >"$$work/coverage-scope"; \
+    coverage_scope=$$(hash "$$work/coverage-scope"|xxd -p -c32); \
+    for side in source draft; do \
+      jq -r --arg scope "$$coverage_scope" '$(TURN_LITERAL) "(turn.ledger [bytes "+$$scope+"] (list "+(map("(turn.frame 0 0 "+(.text|literal)+")")|join(" "))+") (list))"' "$$work/$$side-lines" >"$$work/coverage-words"; \
+      $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-$$side"; done; \
+    count=$$(jq length "$$work/source-lines"); \
+    jq -n --argjson n "$$count" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def word:{type:"string",minLength:1}; def flag:{type:"boolean"}; obj({complete:flag,target_language_ok:flag,turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]},premise_quote:word,claim_quote:word,reason:word})}})' >"$$work/bilateral-schema"; \
+    for premise in source draft; do \
+      claim=source; if test "$$premise" = source; then claim=draft; fi; \
+      jq -n --arg side "$$premise" --slurpfile p "$$work/$$premise-lines" --slurpfile c "$$work/$$claim-lines" --slurpfile input "$$work/input" \
+        '{translation_side:(if $$side=="source" then "claim" else "premise" end),requested_target_language:$$input[0].target_language,premise:$$p[0],claim:$$c[0]}' >"$$work/bilateral-input"; \
+      route_request "$$TURN_COVERAGE_PROMPT" bilateral "$$work/bilateral-input"; observe "coverage-$$premise"; \
+      result=coverage-incomplete; printf null >"$$work/coverage-reading"; \
+      if content >"$$work/coverage-body" && jq -ces --argjson n "$$count" 'select(length==1)|.[0]|select(type=="object" and keys==["complete","target_language_ok","turns"] and (.complete|type=="boolean") and (.target_language_ok|type=="boolean") and (.turns|type=="array" and length==$$n and map(.turn)==[range(1;$$n+1)] and all(.[];keys==["claim_quote","premise_quote","reason","state","turn"] and (.state|IN("supported","unsupported","uncertain")) and all(.claim_quote,.premise_quote,.reason;type=="string" and test("\\S")))))' "$$work/coverage-body" >"$$work/validated"; then \
+        cp "$$work/validated" "$$work/coverage-reading"; \
+        if jq -e '.complete and .target_language_ok' "$$work/validated" >/dev/null; then \
+          jq -r '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; "(list "+(.turns|map("(turn.review "+cite(.turn;.premise_quote)+" "+cite(.turn;.claim_quote)+" "+(.state|literal)+")")|join(" "))+")"' "$$work/validated" >"$$work/coverage-words"; \
+          $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-reviews"; \
+          result=$$(codec translation/turn-codec.ck turn-coverage <"$$work/coverage-$$premise" 4<"$$work/coverage-$$claim" 5<"$$work/coverage-reviews"); \
+        elif jq -e '.complete' "$$work/validated" >/dev/null; then result=target-language-disputed; fi; fi; \
+      printf %s "$$result" >"$$work/verdict-$$premise"; \
+      jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
+    a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
+    case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac; fi; \
+  jq -n --arg status "$$coverage" --slurpfile directions "$$work/coverage-directions" '{status:$$status,directions:$$directions[0]}' >"$$work/coverage-json"
+endef
+
+# Only a missing projection offers a repair. An existing event binding, turn
+# assignment, additional claim or grounded disagreement stays with its reader.
+define TURN_REPAIR_PROMPT
+Read the numbered draft turns as data. Repair only the supplied event IDs in order. The source quote identifies a question, report or act to look for. A source quote does not establish what the draft says. Copy a unique verbatim excerpt from the matching draft turn and assign the roles and force that the draft actually expresses. Match the speech act, including questions, even when another turn mentions the same object. If the event is absent or has no reliable grounding, give turn 0 and an empty quotation. Use 1-based person IDs and 0 for an unspecified person. Each previous draft reading is provisional. Preserve an already-grounded turn, quotation and resolved role while answering an unresolved role. Report any real disagreement. For direct quoted speech set voice and hearer to their person IDs; otherwise use 0 to inherit the turn. Explicit first- and second-person actors or recipients may use -1 and -2 relative to that voice and hearer. Return only the requested facts.
+endef
+export TURN_REPAIR_PROMPT
+
+define TURN_REPAIR_EVENTS
+codec translation/turn-codec.ck open-events <"$$work/draft-graph" >"$$work/open-mask"; \
+  jq -en --rawfile mask "$$work/open-mask" --slurpfile s "$$work/source-ledger" 'select(($$mask|test("^[01]+$$")) and ($$mask|length)==($$s[0].facts|length)) | [$$s[0].facts|to_entries[]|.key as $$i|select($$mask[$$i:$$i+1]=="1")|{id:($$i+1),source_turn:.value.turn,source_quote:.value.quote,predicate:.value.predicate}]|select(length>0)' >"$$work/open-events"; \
+  jq -n --slurpfile lines "$$work/draft-lines" --slurpfile p "$$work/people" --slurpfile events "$$work/open-events" --slurpfile d "$$work/draft-ledger" '{lines:$$lines[0],people:$$p[0],events:[$$events[0][]|.+{previous_draft_reading:$$d[0].facts[.id-1]}]}' >"$$work/repair-input"; \
+  jq --slurpfile events "$$work/open-events" '.properties|={facts:(.facts+{minItems:($$events[0]|length),maxItems:($$events[0]|length)})}|.required=["facts"]' "$$work/turn-draft-schema" >"$$work/repair-schema"; \
+  codec translation/turn-codec.ck partial <"$$work/draft-nodes" >"$$work/previous-partial"; \
+  route_request "$$TURN_REPAIR_PROMPT" repair "$$work/repair-input"; observe repair; \
+  turn_state=repair-incomplete; printf null >"$$work/repair-ledger"; \
+  if content >"$$work/repair-body" && jq -ces --slurpfile events "$$work/open-events" --slurpfile d "$$work/draft-ledger" \
+      'select(length==1)|.[0]|select(keys==["facts"] and (.facts|type=="array") and ([.facts[].id]==[$$events[0][].id]))|.facts as $$patch|reduce $$patch[] as $$event ($$d[0]; .facts[$$event.id-1]=$$event)' "$$work/repair-body" >"$$work/patched"; then \
+    cp "$$work/patched" "$$work/draft-ledger"; if turn_checked draft; then \
+      cp "$$work/draft-ledger" "$$work/repair-ledger"; turn_project draft; \
+      codec translation/turn-codec.ck partial <"$$work/draft-nodes" >"$$work/proposed-partial"; \
+      turn_state=$$(codec translation/turn-codec.ck preserves <"$$work/previous-partial" 4<"$$work/proposed-partial"); \
+      if test "$$turn_state" = covered; then $(TURN_COMPARE_GRAPHS); fi; fi; fi; \
+  jq -n --arg status "$$turn_state" --slurpfile offered "$$work/open-events" --slurpfile ledger "$$work/repair-ledger" --slurpfile disputed "$$work/disputes" --slurpfile findings "$$work/resolution" --rawfile projection "$$work/draft-graph" \
+    '{status:$$status,events:$$offered[0],ledger:$$ledger[0],projection:(if $$ledger[0]==null then null else $$projection end),disputes:$$disputed[0],resolution:$$findings[0]}' >"$$work/repair-json"
 endef
