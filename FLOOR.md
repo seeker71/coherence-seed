@@ -278,7 +278,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   aggregate tok/s. A second mount ran scheduled then ordered at 37.99 and
   34.79. A fresh llama.cpp run delivered 31.03. In the framebuffer phase trace,
   GPU execution accounted for most of the turn. Wide matrix products took
-  the longest in each isolated replay.
+  the longest in each isolated replay. The resident station now resolves its replay
+  cache at mount. On the same queue this saved a median 67 µs before the
+  completion wait across 449 individually submitted products.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -610,6 +612,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+- **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
+  own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
+  `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
+  `nothing`, `close`, `bind`, `unbind`, `fast`, `take`, `load`, `store`, `cas`, `after`, `native`, `host`, `hostTarget`, `hasTarget`, `clock`) fault; Go and Rust keep the
+  same. A call that answers nothing, nested inside another call's arguments (`need(div(a, 0))`), is not an offer: it panics `Failed` in Go and is not compared.
+  Not all fourteen packages run in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
+  three, `bml-methods` runs four functions, and the other eight (`instructions`, `write`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns`)
+  build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
+  Rust: `compile` stops at 41 errors, a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
+  Go made from the nodes or the Rust, nor the TypeScript after its imports; the table in `grade/` holds the earlier grades.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
@@ -1100,9 +1112,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     lowered; a `bini` in a test routes its overflow to the else arm; a leaf row called is lowered as lets; and x2 to x5, x8
     and x9 (caller-saved) join x19 to x25, saved in frame slots around a slow path that has them live. `walk.seq` and
     `walk.args` now lower whole (a round of the counting loop takes 647 fewer instructions of about 30,500 in the bench
-    of 20,000 and 40,000 rounds). Not built: a call that is not inlined, a test of arithmetic with two variables that can
-    overflow (`bin`), the self tail call and spills past thirteen live values, so `walk.ret` and `walk.restore` still
-    decline in part and take the old emitter's code; eval does not land. Every pass is linear in the ops (lowering returns
+    of 20,000 and 40,000 rounds). Eval does not land. Every pass is linear in the ops (lowering returns
     ropes with a count and the kind of each value, a `let` is a cell per scope and place, a region tag is passed down, the
     last use of a value, the first access of a span and the first of two equal constants are cells keyed by the row's own
     ops, the plan is generated and the label positions are cells), so there is no limit on a row's length and a row of
@@ -1137,11 +1147,59 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `all`, `choice` and the like are the optimizing compiler's.
 - **Not built: what the next builder takes up.** The seed is the baseline's and every run compiles the walker's leaves again at its start
   (about 2.4 s the first time, 10 ms from the image after); the rest of the plan of `.kit/compiler/brief.md` is not made.
-  - The optimizing compiler still declines `all`, `choice`, `first`, rows that search, a call that is not inlined, the self tail call
-    and spills past thirteen values; `form.fell` is not 0 over the catalogue, `form.old` and the old emitter's node templates (`emit.*`) stand,
-    and the emitter is still what compiles the start. A row that cannot be written should be a fault of the compiler, not a fallback.
-  - `eval` is not compiled: the walker's steps and the C around the returns are about half of a round of the counting loop (6,470 against the C
-    walker's 4,420). `ck.c` is 2,068 lines; the C that the compiled walker will replace is not removed.
+  - The form takes every row of the walker's leaves and of the digest: over `walk.ret`, `walk.restore` and `digest.main` `form.fell` is 0 (13, 7 and 16 rows
+    taken; before, 5, 6 and 12 of them fell to the old emitter). What it gained: a test of any value (a node that is not `no`, a number that
+    answers), an `if`, an inlined row, arithmetic that can overflow and a store inside a test, each failed check going to the handler of the region it
+    stands in (an arm has the handler of the region its `if` stands in); `lt`, `eq` and `need` where a value is wanted; the self tail call as a jump back
+    to the head of its row, at the top of a row and where a row is lowered in place, with what is made before the loop kept live to the jump back and the
+    status looked at before each round; a call of a row that is not lowered in place (a body past 299 nodes, a recursion that is not a tail call),
+    arguments through six frame slots and live caller-saved registers kept around it; a value past the thirteen registers in a slot under the frame for
+    its whole life (the furthest last use goes there, up to 4,095 slots, more is a fault); a number where a node is wanted and a node where a number is
+    wanted, asked of the bootstrap; the arms of an `if` brought to one kind. Held by `ground/rooms.ck` (`flows`): 28 shapes of these over 169 pairs of
+    values each, the walker against the form's code, and that the form takes every one; the shapes were first run against the old emitter's code too.
+    Three mistakes the shapes found while this was written: an `eq` wanted as a value answered `no` for an operand that is nothing; an id of a value
+    must be its place among the ops, and a jump back that left a place out broke every op after it; the answer of a call was moved into x2 before the
+    callee's status was read from it (found by the hoisting part of `rooms`, which lets no decline pass).
+    Not built: `all`, `choice`, `first`, `some` and rows that search or answer more than once; a row of more than six arguments; an area access whose
+    group cannot be one span. Six of the 75 older shapes of `rooms` still fall; why each does was not looked at.
+    A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
+    so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
+    `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
+  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 8,267
+    instructions and a call of `fib` 9,486, where the tree before the wider form takes 8,028 and 9,250 by the same bench: the form's leaf of the
+    return is 3% worse code than what it replaced. With the row of `walk.ret` alone left to the old emitter the numbers are 8,034 and 9,250, so
+    the whole difference is in how the form lowers that one row. What was looked at: the allocator puts only join values in slots there (six in
+    the row's 917 ops, each one store and one load a pass), and a row with a slot checks the stack's room at its entry; and every `walk.f p field`
+    is an addition checked for overflow and an access checked alone, about 21 instructions, because the field is an argument of the row lowered
+    in place and not a literal the span can take as an offset. Putting literal arguments in place (`emit.moved-in`, as the old emitter does) was
+    tried: the form then declines 10 rows of the return's leaf before `form.finish` (no span group is refused), why is not found, and it is not
+    in the tree. The machine's own count is 20 steps a round and 22 a call: those are the C walker's steps that a compiled `eval` removes.
+    Numbers of a round stated before this bench (7,100, 6,761, 6,470, 8,340 against 8,584) were differences over 20,000 rounds, where the count
+    of one run moves by up to 3 million instructions from one time to the next, 150 a round: they are not held by it, nor is the C walker's 4,420.
+    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 33.0 G instructions where the compiler before the wider
+    form took 48.1 G and the wider form at first 62.8 G. Four things brought it down, each found by looking from outside (`region/profile.ck` on the
+    compile, and a `lazy` bound from outside over `form.reg-of` and `emit.slot` that counts and hands on with `base`): the allocator kept its live
+    values as a list and searched it for every operand, a list that reaches 36 with values in slots, and now keeps the busy registers as one number,
+    each value's place in a cell and what a place lets go at an op in a cell under that op (the three leaves are the same bytes); `emit.slot`, the
+    row an entry names, was a search of the rows at every node and is now a note under the rows and the entry (a `hold` there is put back by the
+    fail of the test it stands in, so it kept almost nothing: 3,701 of 4,690 lookups searched again); and `form/walk.ck` compiles the return before
+    the restore, since the return's leaf is what the walker spends its steps in (the restore after it costs 2.3 G where it costs 6.2 G first, the
+    digest 16.4 G where it costs 49 G on the seed's return); and a row is lowered in place up to 299 nodes, not 699: the digest's leaf is 28 KB
+    where it was 37 KB and compiles in 35 G on the seed's return where it took 50 G, the return's leaf is the same bytes, and by the bench neither
+    the loop nor `fib` is slower (99 is: 8,430 and 9,686). What a step costs here, measured as N against 2N rounds of a loop: an addition 2,154
+    instructions on the compiled return and 6,398 on the seed's, a call of a recipe 4,297 and 11,381, a cell read under a joined key 8,220 and
+    20,425, one item of a search by `choice` over a list about 4,400 and 14,000. The compile is still walked: the return's leaf takes 19 G on the
+    seed's return, about a million instructions for each byte of code it makes. `check-header` plants its change of the baseline in the `mul` row (the operands of `smulh` exchanged), which the seed
+    and the form's leaf both hold; the access check it changed before is in no row the form's leaf uses, so the leaf did not move and the check failed.
+  - Seeing the compiler: a diagnostic is a `lazy` bound from outside over one of the compiler's recipes after its file is read, which notes what
+    it counts and hands the node on with `(base $0)`; the notes are read when the compile is done, and nothing is built or patched. It sees the
+    calls of the recipe from other recipes and not the recipe's calls of itself, so it goes over a recipe that is called once a step
+    (`form.reg-of` gave the allocator's steps and the length of its list, `emit.slot` the lookups); an argument is read with `(up (child $0 i))`;
+    of two such bindings the first does not see the second beneath its `base`. `region/profile.ck`, run with `region/all.ck` as its start so that
+    it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in. Not built: rows
+    in the region for what the form took and what fell, the entries into a leaf, its declines and their causes; `form.took` and `form.fell` are
+    still notes a test reads, and why the form declines a row is still not seen without a changed copy of the compiler.
+  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 8,267 instructions). `ck.c` is 2,068 lines; the C that the compiled walker will replace is not removed.
   - The start is not made by a member of a substrate (it joins before anything is compiled), nor by the seed-run port; those walk with the seed's own leaves,
     which are right and a few times slower. A start that compiles after the join would let them have the emitted ones.
   - `region/leaves.ck`, a program in Form, compares the walker's two leaves, the seed's and the one the run holds, with nothing added to the bootstrap. It runs a program
@@ -1306,7 +1364,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** An opt-in route asks the 3B for a draft and checks source-linked claims about speakers, actors, negation, uncertainty and consent. On 16 fresh conversations it referred 13 to the 27B and kept three. Two independent cells found 13 and 11 material or unusable student translations, 3 and 1 after routing, and 2 and 1 with the 27B. Every delivered wording replayed from its receipt. Speaker identity across turns and unsupported inferences remain open. [Route and independent findings](spec/assisted-translation.md#fresh-conversations-and-independent-review) · [Student training](spec/translation-distillation.md#second-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** The opt-in 3B route projects speakers, quoted voices, actors and recipients into conversation-scoped NUMS records. It checks disputed readings against both passages. On twelve fresh conversations it referred every live student draft, every faithful control and every altered challenge. Two independent cells verified the specific defect behind four challenge referrals. The other eight were inconclusive. Resolving faithful paraphrases and returning complete evidence remain open. [Cross-turn routing study](spec/assisted-translation.md#cross-turn-routing-study) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
