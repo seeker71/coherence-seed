@@ -30,7 +30,8 @@ route_request "$$ROUTE_CAPTURE" obligations "$$work/input"; observe obligations;
   printf '[]' >"$$work/rows"; : >"$$work/unaccounted"; hash "$$work/rows" >"$$work/compare-proof"; cause=incomplete-capture; \
   if test "$$(jq length "$$work/obligations")" -gt 0; then \
     jq --rawfile draft "$$work/student-text" --slurpfile obligations "$$work/obligations" '.+{draft:$$draft,obligations:($$obligations[0]|to_entries|map({index:.key,excerpt:.value.excerpt,aspect:.value.aspect}))}' "$$work/input" >"$$work/audit"; \
-    route_request "$$ROUTE_COMPARE" compare "$$work/audit"; observe compare; cause=incomplete-comparison; \
+    audit_prompt=$$ROUTE_COMPARE; if test "$$version" = 2; then audit_prompt="$$audit_prompt $$TURN_ENTAIL"; jq --slurpfile s "$$work/source-ledger" --slurpfile d "$$work/draft-ledger" --slurpfile r "$$work/resolution" '.+{source_ledger:$$s[0],draft_ledger:$$d[0],resolution:$$r[0]}' "$$work/audit" >"$$work/with-turns"; mv "$$work/with-turns" "$$work/audit"; fi; \
+    route_request "$$audit_prompt" compare "$$work/audit"; observe compare; cause=incomplete-comparison; \
     if content >"$$work/body" && jq -ces --slurpfile cues "$$work/obligations" 'select(length==1)|.[0]|select(keys==["marks","unaccounted"] and (.unaccounted|type=="string"))|select(.marks|type=="array" and length==($$cues[0]|length) and all(.[];keys==["excerpt","index","state"] and (.excerpt|type=="string") and (.state|IN("preserved","changed","missing","uncertain"))) and (map(.index)==[range(0;length)]))' "$$work/body" >"$$work/checked"; then \
       jq -j .unaccounted "$$work/checked" >"$$work/unaccounted"; jq -c .marks "$$work/checked" >"$$work/rows"; cause=meaning-findings; \
     fi; fi; \
@@ -41,19 +42,21 @@ route_request "$$ROUTE_CAPTURE" obligations "$$work/input"; observe obligations;
 endef
 
 define ROUTE_PIPELINE
-$(ROUTE_SETUP); request "$$ASSIST_DIRECT" "$$work/input" ''; \
+$(ROUTE_SETUP); printf null >"$$work/turns-json"; request "$$ASSIST_DIRECT" "$$work/input" ''; \
   jq --slurpfile src "$$work/input" 'def name: ({"en":"English","fr":"French","id":"Indonesian"}[.] // .); .model="default_model"|.messages[0].content+=(" Translate from "+($$src[0].source_language|name)+" into "+($$src[0].target_language|name)+".")|del(.chat_template_kwargs)' "$$work/request" >"$$work/wire"; mv "$$work/wire" "$$work/request"; \
-  observe student; if content >"$$work/student-text"; then $(ROUTE_CHECK_MEANING); fi; \
+  observe student; if content >"$$work/student-text"; then turn_state=covered; if test "$$version" = 2; then $(TURN_CHECK); fi; \
+    if test "$$turn_state" = covered; then $(ROUTE_CHECK_MEANING); else cause=$$turn_state; fi; fi; \
   case "$$choice" in student) cp "$$work/student-text" "$$work/output";; teacher) request "$$ASSIST_DIRECT" "$$work/input" ''; observe fallback; content >"$$work/output" || { echo 'The 27B fallback did not return a complete translation.' >&2; exit 1; };; *) exit 1;; esac; \
   jq -n --arg source "$$source_id" --rawfile target "$$work/target" --arg provider "$$choice" --arg reason "$$cause" --slurpfile plan "$$work/plan-json" --slurpfile candidate "$$work/candidate-json" --arg result "$$(hash "$$work/output"|xxd -p -c32)" \
-    '{source:$$source,target:$$target,provider:$$provider,reason:$$reason,plan:$$plan[0],candidate:$$candidate[0],output_sha256:$$result}' >"$$work/decision"
+    '{source:$$source,target:$$target,provider:$$provider,reason:$$reason,plan:$$plan[0],candidate:$$candidate[0],output_sha256:$$result}' >"$$work/decision"; \
+  if test "$$version" = 2; then jq --slurpfile turns "$$work/turns-json" '.+{turns:$$turns[0]}' "$$work/decision" >"$$work/with-turns"; mv "$$work/with-turns" "$$work/decision"; fi
 endef
 
 .PHONY: translate-route-local translate-route-replay
 translate-route-local: LOCAL_MODEL_TIMEOUT = 900
 translate-route-local translate-route-replay: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
 translate-route-local: ck
-	@$(ASSIST_SETUP); replay=no; case "$${ROUTE_STUDENT_PORT:-}" in ''|*[!0-9]*) echo 'Set ROUTE_STUDENT_PORT to a local student server port.' >&2; exit 2;; esac; \
+	@$(ASSIST_SETUP); replay=no; version=2; case "$${ROUTE_STUDENT_PORT:-}" in ''|*[!0-9]*) echo 'Set ROUTE_STUDENT_PORT to a local student server port.' >&2; exit 2;; esac; \
 	  test "$$ROUTE_STUDENT_PORT" -ge 1 && test "$$ROUTE_STUDENT_PORT" -le 65535 || exit 2; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
 	  test "$$(xxd -p -c32 "$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
@@ -62,11 +65,11 @@ define ROUTE_SAVE
 if test -n "$${ROUTE_RECEIPT:-}"; then \
     (stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); trap 'rm -f "$$stage"' EXIT; \
      jq -n --slurpfile events "$$work/events" --slurpfile decision "$$work/decision" --arg weights "$$(xxd -p -c32 "$$work/weights")" --arg runtime "$$(xxd -p -c32 "$$work/runtime")" \
-       '{version:1,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}' >"$$stage" && link "$$stage" "$$ROUTE_RECEIPT"); fi
+       --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}' >"$$stage" && link "$$stage" "$$ROUTE_RECEIPT"); fi
 endef
 translate-route-replay: ck
 	@$(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
-	  jq -es 'length==1 and (.[0]|.version==1 and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
-	  for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
+	  jq -es 'length==1 and (.[0]|(.version|IN(1,2)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
+	  version=$$(jq -r .version "$$work/receipt"); for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
 	  $(ROUTE_PIPELINE); test "$$turn" = "$$(jq '.events|length' "$$work/receipt")"; \
 	  jq -e --slurpfile computed "$$work/decision" '.decision==$$computed[0]' "$$work/receipt" >/dev/null; cat "$$work/output"

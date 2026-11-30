@@ -616,6 +616,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+- **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
+  own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
+  `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
+  `nothing`, `close`, `bind`, `unbind`, `fast`, `take`, `load`, `store`, `cas`, `after`, `native`, `host`, `hostTarget`, `hasTarget`, `clock`) fault; Go and Rust keep the
+  same. A call that answers nothing, nested inside another call's arguments (`need(div(a, 0))`), is not an offer: it panics `Failed` in Go and is not compared.
+  Not all fourteen packages run in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
+  three, `bml-methods` runs four functions, and the other eight (`instructions`, `write`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns`)
+  build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
+  Rust: `compile` stops at 41 errors, a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
+  Go made from the nodes or the Rust, nor the TypeScript after its imports; the table in `grade/` holds the earlier grades.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
