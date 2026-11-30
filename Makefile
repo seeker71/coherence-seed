@@ -241,7 +241,7 @@ check-header: ck
 	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
-	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
+	  sed 's/(a64.smulh 16 (hole 0) (hole 1))/(a64.smulh 16 (hole 1) (hole 0))/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
 	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \

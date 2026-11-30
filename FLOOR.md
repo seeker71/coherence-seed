@@ -1104,7 +1104,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     counting loop takes 8,340 instructions where the tree before took 8,584 by the same measure (the 6,470 above was not reproduced), a call of `fib`
     9,481 against 9,239: the returns' rows are now one piece of 18 KB with spilled values, and it is not yet better code. The machine's own count,
     read with `CK_FB` and `fb show`, is 20 steps a round and 22 a call, unchanged: those are the C walker's steps that a compiled `eval` removes.
-    A cold start compiles the leaves in about 6 s of processor time; the same measure of the tree before was not taken.
+    A cold start (`ground/add.ck` with an empty image folder) takes 62.8 G instructions and 4.0 s of processor time where the compiler before took
+    48.1 G and 2.9 s: the wider form compiles the leaves more slowly, which pass costs it is not found, and a full run whose targets each start cold
+    went past its budget with it. `check-header` plants its change of the baseline in the `mul` row (the operands of `smulh` exchanged), which the seed
+    and the form's leaf both hold; the access check it changed before is in no row the form's leaf uses, so the leaf did not move and the check failed.
   - Seeing the compiler: why a row declines was found with a scratch copy of the compiler that notes the node it could not lower. That is not the way:
     it should be a diagnostic bound over `form.lowk1` for a stretch and taken off, its notes read from the framebuffer. Tried once here, a `lazy` over a
     recipe's entry that hands the node to `base` ran until the activations were full; not understood, not built. The framebuffer has no rows for what
