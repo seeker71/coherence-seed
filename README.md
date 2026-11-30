@@ -141,8 +141,9 @@ Each entry in `ground/expect.ck` and each named Makefile check occupies one plac
 A property sweep occupies one place across all generated inputs and both ground runners.
 At the ceiling, replace or consolidate an existing test when adding coverage.
 
-`make check-full` also runs the complete ground catalogue, reference sweeps, and bootstrap and
-framebuffer checks. To compare a single ground program with its stored expectation:
+`make check-full` also runs the ground catalogue, the flows, and bootstrap and framebuffer checks
+within 213 seconds: it reuses the verdict of a target whose inputs are as they were and leaves
+the longest targets to `make check-deep`, which runs everything with no budget. To compare a single ground program with its stored expectation:
 
 ```sh
 printf %s ground/bmf-agrees.ck | ./ck run ground/check-one.ck

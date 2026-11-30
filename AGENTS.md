@@ -26,6 +26,12 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   is stored is nodes as records (`spec/node-encoding.md`, section 8), and the canonical print and
   the lens are their views (`make views` once per clone lets git show them through the lens). A new operation, area or field is added in a node
   (`lens/words.ck`, `region/layout.ck`) and `make header` writes the C header from them.
+- **Three kinds of source.** The repository holds nodes, the bootstrap's C, and the Makefile with
+  its parts; beside them only pages and the few files that have a row in `ground/repository.ck`.
+  `make check` reads every tracked file against those rows. A helper in a shell, in C or in any
+  other language lives in the session's scratchpad and is never committed: one worth keeping is
+  first written in Form and stored as nodes, and what Form cannot do yet is a line of a Makefile
+  recipe, with the missing operation named in `FLOOR.md`.
 - **Components first.** New code is a component package: interfaces, classes with their
   members and methods, templates and functions (`bmf/items.ck`, `nums/write.ck`), written with
   names (`write.named`) and resolved by `nums/resolve.ck`, so the names stay beside the nodes.
@@ -78,11 +84,15 @@ Written this way, code holds the first time and is not written again (graph node
 
 `make check` covers at most three end-to-end flows. The whole suite has room for 86 maintained
 tests, one place per ground expectation or named Makefile check. Improve or replace a test in
-place. Run the affected comparison directly or the complete catalogue with `make check-full`.
-The full run has 213 seconds (3:33) on this machine, run alone. It prints its total, each
-target's seconds and a line when it is over; `FLOOR.md` says where it stands (2,484 s of
-processor, not yet timed alone). A change that makes a target slower is seen there the day it lands: make it fast
-at its cause, or name the cut in `FLOOR.md`. A target still running after `LIMIT` seconds is
-stopped with everything it started and counts as failed.
+place. Run the affected comparison directly, or `make check-full`, the gate before a push.
+The full run has 213 seconds (3:33) on this machine. It keeps them by not running again a
+target whose verdict still holds (nothing it read has changed, nor the executables, the
+Makefiles or the tools) and by leaving the targets `DEEP_ONLY` names to `make check-deep`,
+which has no budget, reuses nothing and is run when one of those is touched and before a
+release. It prints its total, what it ran with each target's seconds by the clock and of the
+processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
+makes a target slower is seen there the day it lands: make it fast at its cause, or name the
+cut in `FLOOR.md`. A target still running after `LIMIT` seconds is stopped with everything it
+started and counts as failed.
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

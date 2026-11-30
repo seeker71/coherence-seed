@@ -65,9 +65,6 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 
 /* ---- the host: every capability the floor takes from it, one function each ------- */
 typedef struct { int64_t v, k; } Ret;              /* what code answers: v, and k saying what v is */
-#ifndef LEAF_CALL                                  /* the walker's calls of its two leaves: tools/seeddiff.c puts the seed's beside each */
-#define LEAF_CALL(r, fn, arg) ((r) = host.call(fn, arg))
-#endif
 typedef struct {
   void *(*region)(const char *name, uint64_t n);   /* the one shared region, zeroed */
   void *(*code_map)(size_t);                       /* reserve the one executable region */
@@ -170,8 +167,22 @@ static uint64_t h_memory(void) {
   return available;
 }
 #define GROW_CHUNK (1u << 20)     /* resample host headroom as new memory is touched */
+/* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (so a file given as
+ * the input is named as itself), or the path asked for and a question mark when none opened. A verdict is keyed by them. */
+static void read_noted(int fd, const char *path) {
+  const char *to = getenv("CK_READS"); char real[PATH_MAX + 8] = "", line[2 * PATH_MAX + 16]; if (!to) return;
+#ifdef __APPLE__
+  if (fd >= 0 && fcntl(fd, F_GETPATH, real) < 0) real[0] = 0;
+#else
+  char link[64]; ssize_t k = -1; if (fd >= 0) { snprintf(link, sizeof link, "/proc/self/fd/%d", fd); k = readlink(link, real, PATH_MAX); } real[k > 0 ? k : 0] = 0;
+#endif
+  if (fd < 0 && path[0] != '/' && getcwd(real, PATH_MAX)) { size_t m = strlen(real); snprintf(real + m, sizeof real - m, "/"); } else if (fd < 0) real[0] = 0;
+  int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real), out;
+  if (n > 1 && (fd < 0 || real[0] == '/') && (out = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(out, line, (size_t)n) < 0) {} close(out); }
+}
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) {
   int fd = open(path, O_RDONLY); uint64_t n = 0, admitted = 0; uint8_t extra;
+  read_noted(fd, path);
   if (fd < 0) return -1;
   struct stat st;
   if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size > cap) {
@@ -1036,12 +1047,28 @@ COLD void commit(void) {
  * host's rows. The substrate mapped at base becomes its substrate and lane its lane of it. Every node it had made is made
  * again there, oldest first, by the maker all a member's nodes come from, so content the substrate already holds answers with
  * the handle every member knows it by; then all the run holds is forwarded onto those. Lane 0 takes the catalogue with it, and
- * any other finds it there. Once begun it cannot stop half way: a fault or a full inside it ends the process. */
+ * any other finds it there. Once begun it cannot stop half way: a fault or a full inside it ends the process.
+ * A handle given as a number names the same node after only where the node keeps its handle. as_maker answers the first handle
+ * that does not: below it lies what this process made as the maker did, in the maker's order. A start that gave handles (the
+ * member record's rested: how many nodes there were when the last file of the start that gave one came to rest) must lie
+ * below it whole, or the door stays shut. A maker still taking its own start into the first lane is waited for. */
+static H as_maker(const Substrate *to, H need) {
+  const Node *sn = (const Node *)((const uint8_t *)to + to->a[S_NODES].off); const H *sk = (const H *)((const uint8_t *)to + to->a[S_CHILDREN].off);
+  const uint8_t *sb = (const uint8_t *)to + to->a[S_LEAF_BYTES].off; Lane *sl = (Lane *)((uint8_t *)to + to->a[S_LANES].off);
+  H same = SEEDED + 1, top = (H)nn, first;
+  for (int waited = 0;; waited++) { Lane *was = ln; ln = sl; first = LD(sw); ln = was;   /* how far the first lane is settled */
+    for (const Node *x, *y; same < top && same < first && (x = &nd[same])->bp == (y = &sn[same])->bp && x->comp == y->comp && x->n == y->n
+           && !memcmp(payload_of(same), y->comp ? (const void *)(sk + y->off) : (const void *)(sb + y->off), x->comp ? (size_t)x->n * 4 : x->n); same++) {}
+    if (same < first || same >= need || same >= top || !LD(sl[0].who) || waited > 100000) return same;
+    usleep(100); }
+}
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   Substrate *to = (Substrate *)(intptr_t)base; Ret no = { 0, 0 };
   if (shared || ncp || coding != 1 || !to || !name || to->version != FB_VERSION || lane < 0 || lane >= to->lanes || fb->a[A_CELLS].cap < SPAN) return no;   /* not from inside code, which holds handles */
   if (lane && (W->handeds > 1 || (W->handeds && W->handed != (H)leave))) return no;   /* a number given as a handle would name another node after: refused, not guessed */
   if (nn > sw) commit();
+  H same = lane ? as_maker(to, fb->me.rested) : 1;
+  if (lane && same < fb->me.rested) return no;        /* handles the start gave would name other nodes */
   const Node *ond = nd; const H *okids = kids; const uint8_t *obytes = bytes, *oids = ids; H top = (H)nn, at = W->at; uint64_t mark = ntext, base_tk = ntk; int was = coding, over = 0;
   coding = walking = 0; sub = to; shared = 1; fb->me.share = (uint64_t)base - (uint64_t)(uintptr_t)fb; fb->me.lane = (uint32_t)lane; strncpy((char *)fb->me.name, (const char *)(intptr_t)name, 31);
   LS = (uint32_t)__builtin_clz(sub->lanes) + 1; lb = (H)((uint64_t)lane << LS);
@@ -1051,10 +1078,8 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   ftab = (H *)((uint8_t *)sub + sub->a[S_BY_CONTENT].off); sidt = (H *)((uint8_t *)sub + sub->a[S_BY_ID].off); lanes = (Lane *)((uint8_t *)sub + sub->a[S_LANES].off); ln = lanes + lane;
   if (!lane) { nn = 1; nids = IDREC; }    /* handle 0 is nothing, and the first id lies after a record of none */
   ST(ln->n, (uint32_t)nn); ST(sw, (uint32_t)nn); room(A_SEEN, sub->lanes); N(A_SEEN) = sub->lanes;
-  fm = lane ? SEEDED + 1 : 1; ftop = top; fw = talloc((size_t)(top - fm) * 4); H same = fm, first = lsw(0, 0);
-  for (const Node *x, *y; lane && same < top && same < first && (x = &ond[same])->bp == (y = &nd[same])->bp && x->comp == y->comp && x->n == y->n   /* what it made as the */
-         && !memcmp(x->comp ? (const void *)(okids + x->off) : (const void *)(obytes + x->off), payload_of(same), x->comp ? (size_t)x->n * 4 : x->n); same++) {}   /* maker did, in the maker's order, */
-  for (H h = fm; h < top; h++) {          /* lies in the first lane at the handle it had. A node is newer than its parts, so each other is made from parts already forwarded */
+  fm = lane ? SEEDED + 1 : 1; ftop = top; fw = talloc((size_t)(top - fm) * 4);
+  for (H h = fm; h < top; h++) {          /* what lies below same keeps its handle. A node is newer than its parts, so each other is made from parts already forwarded */
     Node x = ond[h]; const void *p = obytes + x.off; H o = h;
     if (x.comp && h >= same) { room(A_GATHERING_CHILDREN, ntk + x.n); for (uint64_t i = 0; i < x.n; i++) tk[ntk + i] = fwd(okids[x.off + i]); p = tk + ntk; }
     if (h >= same) { W->at = fwd(x.by); o = make_far(x.comp, fwd(x.bp), p, x.n); } fw[h - fm] = o;
@@ -1594,7 +1619,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (door != ret_door) { void *fn = door && local_code(door) ? birth(door) : NULL; ret_fn = fn; ret_door = door; }   /* frames while it */
     int64_t arg[8] = { W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
     left = ntk;                           /* can, and answers 0, or the frame it popped and left to what follows: */
-    if (!ret_fn || LEAF_CALL(r, ret_fn, arg).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
+    if (!ret_fn || (r = host.call(ret_fn, arg)).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
       die("the cell of frame holds no return for this processor, or it answered no frame it popped");
     if (!r.v) break;
     Frame f = fr[r.v];
@@ -1682,7 +1707,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     H door = USED(A_CELLS, E(CHOICE_POINT)) ? held[E(CHOICE_POINT)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL; Ret r;
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
-    if (!fn || LEAF_CALL(r, fn, arg).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
+    if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     reclaim(q);                                                        /* the nodes made since are given back, */
     for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */
@@ -1994,10 +2019,10 @@ static int command(int argc, char **argv) {
   numeric_io = argc == 3 && !strcmp(cmd, "execute");
   /* The seed's leaves are the baseline's: every run starts with the files that compile the walker's return and restore and the digest again,
    * so that what a run walks with is the optimizing compiler's, and the region at rest after them is saved once and entered by every later run.
-   * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do, and a member of a substrate does, since what it joins
-   * is joined before anything is compiled. */
+   * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
+   * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
   static char walk_path[PATH_MAX], digest_path[PATH_MAX]; char *av[argc + 3];
-  if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT") && !getenv("CK_SHARE")) {
+  if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
     if (!access(walk_path, R_OK) && !access(digest_path, R_OK)) {
       av[0] = argv[0]; av[1] = argv[1]; av[2] = argv[2]; av[3] = walk_path; av[4] = digest_path;
@@ -2013,7 +2038,7 @@ static int command(int argc, char **argv) {
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
 #endif
   int keyed = image_enter(starts, argv + start, entered), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
-  keyed = keyed >= 0;
+  keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));
   if (!warm) sow(1);
 #ifdef NUMERIC_PORT
@@ -2024,8 +2049,10 @@ static int command(int argc, char **argv) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
     for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); return 1; } after_join();
+      if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       if (keyed) image_rest(i - 2, starts, argv + 3, warm ? entered : 0, saved); }
-    reading = 0; if (!reborn()) { say("not bound: ", "after"); return 1; }
+    reading = 0;
+    if (!reborn()) { say("not bound: ", "after"); return 1; }
     run(file_node(argv[2]));
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;

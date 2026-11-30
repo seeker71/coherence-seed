@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,157 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,184 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -28,28 +28,92 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 
 Each line here is held by a program in `make check-full`, or names how it was seen.
 
+**What the repository holds**
+
+- **Three kinds of source, and a check that keeps it so.** Nodes stored as records, the bootstrap's C
+  (`bootstrap/ck.c`, and `bootstrap/fb.h` written from nodes), and the Makefile with its parts (`*.mk`); beside them
+  pages (`*.md`). Every other tracked file needs a row in `ground/repository.ck`, which says what it is.
+  `make check` gives the tracked files to `ground/repository-check.ck`, which fails on a file with no row and on a
+  `.ck` file that is not stored records; a planted script, C tool and node file kept as text are each named. The
+  rows of kind `undecided` are the files not yet decided with whoever keeps them: the observer `tools/fb.c` and the
+  graph's checker `tools/kg.c`, the graph's text `graph/*.kg`, `axioms/core-axioms.form`, `bootstrap/jit.entitlements`,
+  `spec/feature-progress.xlsx`, `spec/licenses/Unicode-3.0.txt`, `.gitattributes` and `.gitignore`.
+- **A builder's helper is a program in Form, or stays in the scratchpad.** What the scripts of `tools/kinds/` did is
+  now done by nodes that the Makefile runs, each held by a planted case in the packages check. They are plain
+  programs written through the lens, with their parts named by recipes; none is a component package yet, and the
+  lexicon's rows have no shape of their own, so a row's word and entry are read as the first and second of a list:
+  - `make mint NAMES="a.b c.d"` (`lens/mint.ck`) gives each name `lens/words.ck` lacks the next number above those
+    the lexicon holds below 2^20, takes away the second row of a word written twice, and with no names only does
+    that. Asked nothing of a lexicon with no such word, it writes the same bytes.
+  - `printf '%s\n%s\n%s' FILE OLD NEW | make replace` (`lens/replace.ck`) changes one text of a stored file through
+    its words view and stores what the lens reads back; OLD in more than one place is refused. A fourth line makes
+    it the first OLD after that text, so `(r.type NAME` retypes one function of a package.
+  - `lens/unnamed.ck` lists, for the files named on its input, each entry the lexicon has no word for, and
+    `nums/duplicate-words.ck` each word written twice, in one pass over cells (22 s of a core before, 0.06 s now).
+  - `make kinds` stores the kind rows and `make held-back-packages` runs the packages check alone, as before.
+  - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
+    lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe,
+    since Form has no three-way merge of lines yet and no row to start a program and wait for it.
+  - `region/leaves.ck` does what `tools/seeddiff.c` did, from inside the run and through the host's rows ("Not built", under the compiler, says what it covers and what
+    it does not). The macro by which the C tool put itself between the walker and its leaves is gone from `bootstrap/ck.c`, 2,098 lines from 2,101.
+
 **The walker**
 
 - **`make check` runs three flows.** A BML expression passes through the source lens and the
   runtime. A standalone process receives a packed image and answers requests by id. A live
   recursion accepts an addition counter from another process and finishes with the expected answer.
-  `make check-full` also runs the applicable ground programs separately and together (77 on AArch64), compares the
-  generated header and checks encoding, freeze and thaw, hardened native execution, framebuffer
+  `make check-full` and `make check-deep` between them also run the applicable ground programs separately and together (77 on AArch64), compare the
+  generated header and check encoding, freeze and thaw, hardened native execution, framebuffer
   replay, deferred writes and the budget for bare numeric reads.
-- **The full run has 213 seconds, and has not been timed alone.** On 2026-11-30 on the M4 Max
-  `make check-full` took 2,484 s of processor time, every target passing, in 437 s by the clock
-  while other builders' runs held the machine at a load of 20 to 50; on main it had run in 316 s
-  beside one other run. Twelve cores for 213 s are 2,556 s, so the run fits only if the lanes pack
-  them, and that is not shown. A process an agent starts is also scheduled below an application:
-  the long recursion took 16.7 s by the clock for 5.6 s of processor, and 6.1 s started with
-  `taskpolicy -a`, so a time taken by an agent on a busy machine says little; the processor
-  seconds `time make check-full` prints are the steadier reading. Before, the run took about
-  fifty minutes. It runs its sixteen
-  targets in six lanes and ends with its seconds against the 213, each target's seconds slowest
-  first, and a line when it is over; a time is printed, never a reason to fail. Each target runs in
-  a process group of its own: one still running after `LIMIT` seconds (600) is stopped whole and
-  counts as failed, and so does one that leaves a process behind, which is listed and stopped.
-  Run with `LIMIT=4`, twelve targets were stopped and the run failed.
+- **The full run has 213 seconds and a deep run beside it.** The catalogue is 30 targets, rows of
+  the node `ground/units.ck`: each row its lane, whether the full run runs it or leaves it to the
+  deep run, its seconds of the processor as last measured, its name and what it covers. Each flow
+  of the four held-back groups is a target of its own. The Makefile reads the rows.
+  - *A verdict is kept.* A target that ended as expected leaves in `.ck-verdicts` every file it
+    read with its digest, and every file it asked for that was not there; the bootstrap notes
+    them when `CK_READS` names a file, by the path the host has for what was opened, so a file
+    given as the input, and a file of a copy of the tree, is named as itself. Beside them is one
+    digest of what every target stands on: the executables, the Makefiles, the files the start of
+    every run reads, eight files the recipes read by other hands, and the versions of the tools on
+    the host. While all of that is as it was, `make check-full` does not run the target again
+    and says it reused the verdict. Each run plants a changed file, a file that appears and a
+    changed key, and each must end a verdict. What a verdict does not see: a file a program opens
+    through the host's own rows by name, which the flows do on folders their check makes; and
+    time.
+  - *What does not fit is left to the deep run.* Five rows are marked deep: the packages check
+    (596 s), the ground programs a second way, in three processes (229 s), the three ground
+    programs that make the most nodes, as members (338 s), every file of the lens read by the
+    reader in form (82 s), and the flow of a translation delivered (111 to 168 s, one process after
+    another, the longest lane). `make check-full` uses their verdicts while they hold and names them as
+    left when they do not. `make check-deep` has no budget and reuses nothing: it runs all 30 and
+    each leaves its verdict. It is run when one of the five is touched and before a release. All
+    86 maintained tests run in one of the two.
+  - *Where it stands, 2026-11-30, M4 Max, three other builders' runs on the machine.* The rows
+    marked full are 765 s of the processor and those marked deep 1,413 s. With no verdict kept,
+    `make check-full` ran 26 targets, the delivery flow still among them, in 165 s and in 192 s by
+    the clock (874 and 887 s of the processor), every one ending as expected, at a load of 35 to
+    60; that flow alone held its lane for 128 and 189 s, which is why it is left to the deep run.
+    The 25 that remain have not been run together with no verdict kept. With every verdict kept
+    but two the run took 31 s. Before the processes were lifted (below) the
+    26 took 953 s by the clock for 1,293 s of the processor at a load over 100. The whole
+    catalogue as it was, sixteen targets, each timed alone, took 2,205 s of the processor, and
+    `make check-deep` over all 30 targets 2,172 s in 264 s by the clock, lifted. Seconds taken under load
+    are inflated, the efficiency cores doing part of the work; no run has had the machine alone.
+  Each target runs in a process group of its own: one still running after `LIMIT` seconds (600)
+  is stopped whole and counts as failed, and so does one that leaves a process behind, which is
+  listed and stopped. A run whose targets waited more than twice their processor seconds says
+  so: the clock then says nothing of the tree.
+  - *An agent's processes are scheduled below an application's.* A process started from an
+    agent's shell has no role, and what `make` starts keeps none: with the cores held, the long
+    recursion took 14.0 s by the clock for 3.7 s of the processor, and 3.7 s under
+    `taskpolicy -a`, which reaches only the process it starts. The start every run has
+    (`form/walk.ck`) now leaves a node to run after it: when `CK_APPLICATION` is set it asks the
+    host for the role of an application (`task_policy_set`) and the class of work a user began
+    for the walker's thread (`pthread_set_qos_class_self_np`), two host calls from Form; the role
+    alone does not move a thread made before it. That run took 3.7 s. The Makefile sets it on
+    macOS. Not lifted: a run with `CK_NO_BOOT`, `seed-run`, and the other tools a
+    check starts.
+  Before these steps the run took about fifty minutes.
   Where the fifty minutes were, as one core's seconds measured here:
   `ground/lens-round-trip.ck` 918 and `ground/encoding-in-form.ck`, which ran it again inside
   itself, as long; both ran twice, as a member and in the one process. Of those 918, 830 wrote
@@ -75,10 +139,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *Each render once, a handful at a time.* The Go of five packages is rendered with the others,
     and the checks that wait on nothing (words, kinds) run beside the renders, the Go and the
     Rust beside the TypeScript. Nothing given up.
-  - *Two rows run beside the members, not as members.* A member walks with the seed's own leaves:
-    `ground/compiles-its-own.ck` and `ground/bmf-agrees.ck` ran over five minutes each that way and
-    under a minute alone. Given up, and named in the target's line: that these two answer the
-    same as members of a substrate. The other 75 are held as members.
+  - *A member walks with the compiled leaves.* A member starts as every run does, with the files
+    that compile the walker's return and restore, entered from the image of that start, and joins
+    after. The bootstrap had refused a joiner that gave out a handle, as that compiling does; it
+    now opens the door when everything the start made up to its last handle lies in the first
+    lane as the maker's start made it (`spec/framebuffer.md`, Adopt). The long recursion as a
+    member took 9.6 s of processor on the seed's leaves and 3.1 s so. All 77 rows run as members
+    again, `ground/compiles-its-own.ck` and `ground/bmf-agrees.ck` with them. Nothing given up.
   - *The one process is three.* The rows are dealt into three parts by their place, each part in
     one process entered from the image of its start. Given up: a row ending as expected after
     every row before it; it ends as expected after the rows of its own part.
@@ -93,17 +160,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
     leaves first, 2.5 s of processor, and the next run saves the rest (0.9 s). The full run makes
     both once in `.ck-start-images`, kept until the compiler or the seed changes, and the folders
     that `ground-together` (three), `ground-isolated` and `held-back-flows` make for themselves
-    begin with them: a start there takes 0.01 s. How many cold starts a full run makes is not
-    counted: the region does not say whether a run entered an image.
-  - *The lanes follow the packages check.* It shares a lane with the flows; `ground-together` and
-    `ground-isolated`, the two longest, have a lane each.
+    begin with them: a start there takes 0.01 s. The region says whether a run entered an image
+    (the member record's `entered`: how many of the start's files the image stood for); nothing
+    yet counts the cold starts of a whole run from it.
   The lens refuses a nothing: `lens.raise` and `lens.lower` walked one without end, which is how
   a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
   answers such a path, and `ground-files` plants one.
   What is open: the BML reader takes about 50 s over the writer's BML (1.9 billion steps), twice;
-  `ground-isolated` waits on members entering the image with the compiled walker; a target
-  stopped at its limit leaves its scratch folders and shared memory, since its group is ended at
-  once; and what one recipe costs is not kept in the region (`region/swap.ck` counts its uses,
+  a member makes a node through the substrate's index, and the three programs that make the most
+  take 338 s of the processor as members, more than twice what the other 74 take together; the verdicts are kept for
+  a target, not yet for one ground program or one render; a target stopped at its limit leaves
+  its scratch folders and shared memory, since its group is ended at once; the stale-mapping step
+  of `ground-isolated` still waits by sleeping; and what one recipe costs is not kept in the
+  region (`region/swap.ck` counts its uses and read 0 for two recipes a render uses,
   `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
@@ -430,7 +499,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) as lookups in a registry of rendered
   functions that the writer generates per language. Three rows of `nums/names.ck` name functions the lexicon
   has no word for (the missing-words test of the packages check does not read that file).
-  `tools/kinds/` keeps the scripts that minted words and stored the rows.
+  Words are minted, a package is edited through its view and the rows are stored by programs in Form
+  (`make mint`, `make replace`, `make kinds`; "What the repository holds" below says how each is called).
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
@@ -648,9 +718,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   forwarded. A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
   saved at rest, and leaves the opening of the door and the joining to run after it, so a start
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
-  `make check-full` holds this with three flows. In the first, 75 ground programs ran as
-  members of one substrate, six at a time (the two that run longest, `ground/compiles-its-own.ck` and
-  `ground/bmf-agrees.ck`, each in a process of its own beside them, since a member walks with the seed's own leaves), each ending as expected, while one more member, the
+  `make check-full` holds this with three flows. In the first, the 77 ground programs ran as
+  members of one substrate, six at a time, each walking with the leaves its start compiled before it joined, each ending as expected, while one more member, the
   long recursion, was killed with `kill -9` in mid-run and its lane was retired by those that
   joined after; the member that held the substrate open then made every settled node of all 79
   lanes again from its parts, each answered its own handle; and when the last member left, the
@@ -1137,7 +1206,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
     so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
     `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
-  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,445
+  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,438
     instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
     at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the
     numbers were 8,034 and 9,250). Why: every `walk.f p field` was an addition checked for overflow and an access checked alone, about 21
@@ -1180,13 +1249,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     for `walk.ret` alone, accesses that are not one span. Not built: a reader of these rows in a region that is kept after its run (the cells
     of another region are not read by `region/region.ck`); the entries into a leaf, its declines and their causes while it runs, which need
     fields in the record of born code and a count where C calls it; no check pins that nothing falls over the catalogue.
-  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,445 instructions). `ck.c` is 2,071 lines (2,068 before the macro the two leaves are called by); the C that the compiled walker will replace is not removed.
-  - The start is not made by a member of a substrate (it joins before anything is compiled), nor by the seed-run port; those walk with the seed's own leaves,
-    which are right and a few times slower. A start that compiles after the join would let them have the emitted ones.
-  - `tools/seeddiff.c` (`make seeddiff`) runs each return and restore twice from one state and compares the head and the areas byte for byte, the seed's leaf and the
-    leaf the run holds: it covers the rows that move the machine (`walk.push`, `walk.args`, `walk.drop`, ...). `check-held-back` runs it over five small programs and over a seed
-    written by a changed writer. Its cost is the size of the used areas at every call, so a program of a hundred thousand returns (`held-back`, `need-moves-on`) is too long for it;
-    a smaller snapshot (the pages a leaf wrote) would let it take them.
+  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,438 instructions). `ck.c` is 2,098 lines; the C that the compiled walker will replace is not removed.
+  - The start is not made by the seed-run port, which walks with the seed's own leaves, right and a few times slower. A member of a substrate makes or enters
+    the start and joins after it.
+  - `region/leaves.ck`, a program in Form, compares the walker's two leaves, the seed's and the one the run holds, with nothing added to the bootstrap. It runs a program
+    with `add` and `fail` bound to a sampler. At each addition (before it and after it has its answer) and each fail, the sampler copies the head, the substrate's head and
+    every area but the stack, each up to its count and some way on, into two private maps, and then walks both copies down: the return of the frame the head names, on
+    one copy by the seed's leaf and on the other by the held one, until no frame is left, then the restore of each choice from the newest to the oldest with the returns
+    under it again. After each call the two answers and every byte copied must be the same; a difference is named by the area, the record and the place in it. The host is
+    asked through rows that exist: `host` by name with no choice open (`dlsym`, `mmap`), and under a choice `native` on two leaves of a few AArch64 words that call an
+    address, one of them with the copy as the region and a stack inside the copy, since a leaf measures its stack against the region it is given. `check-held-back` runs it
+    over seven programs (`recursion`: 128 states, 5,730 returns and 128 restores; `held-back`: 128 states, 8,584 returns and 416 restores; `cut-through`,
+    `recover-through-all`, `choice-reentered`, `exhausted`, `need-moves-on`) and against a seed written by a changed writer, which it tells at a return. How it differs from
+    the C tool it replaces, plainly: the states are those at the sampled operations, at most 128 a program, walked down from there, and not every return and restore as the
+    run makes it; a copy is taken area by area while the walker stands in one sequence of the sampler, so the sampler's own top frames stand in it as they were at each
+    copy; only the answer of a leaf is compared, a leaf that declines is told as a difference. Not built: the two calling leaves for x86-64, and the host's constants as
+    rows (the default handle of `dlsym` and the flags of a private map are macOS's, written as named parts of the program), so the comparison runs on macOS on AArch64
+    and says so elsewhere; a row of the host that copies several spans in one call, which would make a copy one state exactly.
   - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
     gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
   - The seed's nodes are not instances of declared blueprints: `ice/seed.ck` is one list of the layout version, the layout facts (a list of integer nodes read by
