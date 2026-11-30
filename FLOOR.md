@@ -1435,3 +1435,15 @@ Held together and kept short (graph node 7.13): only the axioms are fixed; form 
 the bootstrap only; every part replaceable; real flows watched live before checks; fail undoes
 everything back to the last choice; several parents are one composed shape; ice, water and gas
 are states of any node; all memory is the framebuffer; pages say only what is.
+
+- **Next piece: a blueprint of blueprints, and a reason for every `any`.** A blueprint is a composite that lists ids by
+  convention; nothing says what it is made of, so the solver infers part kinds and every lens guesses. The next
+  builder declares a meta blueprint (a blueprint whose instances are blueprints, each part's kind written in it),
+  declares the blueprints of the shapes the packages use as its instances (`r.function`, `r.block`, `r.call`,
+  `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`, `b.nominal`, `b.instance`, `b.function`), has the check
+  read a composite against its blueprint, and writes a reason row for each `any` (open by design, declared,
+  unproved with its cause, owed), shown by the lenses and counted by package. `nums/search.ck` is the first real
+  case: a ladder over `(blueprint tree)` where rows keyed by blueprint belong, 27 bare-number part reads, type tests
+  and nested `if` that stand for `or` and `and`, faults with no owner, and a slot packed through bytes; it faults
+  when written as a package. The measures and the order (every package, every field, highest `any` count first) are
+  in [`spec/kinds.md`](spec/kinds.md), "The next piece".

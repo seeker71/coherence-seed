@@ -155,3 +155,71 @@ Tools: `tools/kinds/` keeps the scripts that mint words (`fixwords.sh` removes o
 it did not mint; `mint.sh` adds the names it lacks), edit a package through its words view (`subr.sh`, `retype.sh`),
 store the rows (`regen.sh`) and run the packages check alone (`pk.mk`). The paths in them name a scratch
 directory; set `D` and `R` first.
+
+## The next piece: a blueprint of blueprints, and a reason for every `any`
+
+Today a blueprint (`b.nominal`, `b.member`, `b.method`, `b.template`, `b.hole`, a record shape) is a composite that
+lists ids by convention. Nothing in the nodes says what a blueprint is made of: its name, its parts and the kind of
+each part, its members and methods, whether it is a union, its arity. That is why the solver infers part kinds, why
+61 of 373 part names seem to disagree across shapes, and why every lens guesses.
+
+**The meta blueprint** is a blueprint whose instances are blueprints. It is declared once. Every blueprint is an
+instance of it, with each part's kind written in the blueprint. Then a check reads any composite against its
+blueprint at the make, the solver reads the declared part kinds where it now infers them, the lenses read types from
+the blueprints, and the runtimes write their typed records from them. A first step: the meta blueprint; then the
+blueprints of the shapes the packages use (`r.function`, `r.block`, `r.call`, `r.make`, `r.member`, `r.literal`,
+`r.parameter`, `r.local`, `b.nominal`, `b.instance`, `b.function`) as its instances; then the check.
+
+What was measured about it, on the stored nodes (524 files, 100,751 distinct composites, 12,530 shape-and-place pairs,
+1.5 seconds): 4,402 pairs are `node`, 3,662 `list`, 3,476 `b.any`, 295 `int`, 275 `root`, 52 `text`, 32 yes-or-no. The
+sharp pairs are few (46 of the kinds the solver proves are rows); the shapes the packages read are `b.any` in the
+nodes themselves because fixtures in `ground/` write one blueprint in two forms (a number in one and a text in
+another: the resolved and the named `r.parameter`; an entry and a composite key). The meta blueprint is where such a
+shape is declared a union of its forms.
+
+**`nums/search.ck` shows what the lack costs.** It is the translation of a package's `r.*` tree into walker recipes
+(`nums.search-expression`, `search-slot`, `search-plan`, `value-builder`, `load-search`), and rendered through
+`write-text` it faults, because it is not a package. Its 216 lines hold 27 reads of a part by bare number
+(`(child tree 0 r.call)`, `(child fn 1 r.function)`, `(child $0 1 nums.search-step)`), 18 tests of a blueprint, and
+these shapes the meta blueprint has to describe:
+
+1. The kinds of tree node are a ladder, not rows: `nums.search-expression` is one `if` over `(blueprint tree)`
+   against `b.instance`, `r.literal`, `r.parameter`, `r.local`, `r.call`, `r.make` and `r.member`, with the table of
+   operations (`nums.search-ops`) as the fall-through. The translation of each `r.*` kind belongs in one rows table
+   keyed by its blueprint, taken by ordered choice, so a new kind is a row and the blueprint says what each kind is.
+2. Parts are read by number and the kind is written again by hand. Each is a named part of its blueprint (`r.call`'s
+   target and arguments, `r.function`'s signature, locals and body), read by name; these are the reads the bare-read
+   budget counts.
+3. Type tests are written in the code (`((blueprint index) = int)`, `((blueprint sig) = b.function)`,
+   `((blueprint locals) = list)`, `(0 < (count sig))`). The meta blueprint's check does each once, at the make.
+4. Boolean logic is nested `if`, up to four deep (`(if (if (leaf target) yes ((blueprint target) = b.nominal)) ...)`
+   is an `or`). An `either` and `both`, or a predicate row such as "is a callable target", reads once and shows the
+   solver something it can see.
+5. Faults lose their context: `(fault e.kind)` and `(fault (tuple e.kind body))` name no function, and
+   `e.no-method` names the operation only. A fault carries the owner and the part.
+6. Slots go through a byte pack: `nums.search-place` builds `(pack nat (all (nums.natural-bytes i)))` and recurses by
+   hand over the digits. The place of a parameter or a local is a typed value of its blueprint.
+7. A step is a lazy `up` with a positional `$0` (`nums.search-step`).
+
+**A reason for every `any`.** An `any` is one of four things, written beside it as a row:
+
+- open by design: the part takes anything (a generic container, the catalogue's hole, a deliberate pass-through);
+  the row says which;
+- declared: the author declared it, and the row says what was meant;
+- unproved: the solver could not prove a kind, and the row names what blocked it (a call from outside the packages,
+  a part tested and then read, a union of forms, a name no package defines);
+- owed: a declared kind its callers have not yet paid.
+
+The check lists an `any` with no reason as a finding, and each language lens prints the reason as a comment beside
+the `any` or `Object` it writes, so a reader of the output sees why. A new unexplained `any` fails; an explained one
+is a counted, shown fact. Not built yet. The first coarse table, from `nums/kinds.ck` and the TypeScript budget: 1,042
+declared parameter kinds are owed by their callers (the owed reason), 1,523 declared kinds are not proved by the
+nodes (declared or unproved, not yet told apart), and the twelve packages write 1,002 `any` in TypeScript. The
+unproved ones are the work; the open-by-design ones are the meta blueprint's to declare.
+
+**The order after that:** every component package (the 55 the closed-world scan counts, in `nums/`, `bmf/` and
+`lens/`), every field in each (parameters, locals, results, record and object members, template parameters, class
+parts) has a stated kind, proved, declared in a blueprint and checked at the make, or an `any` with its reason. The
+reason table by package is the measure: unproved and owed fall to zero, open by design stays explained. Packages are
+taken from the highest `any` count down, each landing when its checks pass and the independent runs agree, and each
+reported with its fields by reason before and after.
