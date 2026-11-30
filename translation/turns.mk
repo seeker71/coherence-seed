@@ -188,6 +188,7 @@ coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
         elif jq -e '.complete' "$$work/validated" >/dev/null; then result=target-language-disputed; fi; fi; \
       printf %s "$$result" >"$$work/verdict-$$premise"; \
       jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
+    if test "$$version" -ge 12 && { test "$$(cat "$$work/verdict-source")" = target-language-disputed || test "$$(cat "$$work/verdict-draft")" = target-language-disputed; }; then $(call CONTRAST_CHECK_LANGUAGE,$(3)); fi; \
     a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
     case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac; fi; \
   jq -n --arg status "$$coverage" --slurpfile directions "$$work/coverage-directions" '{status:$$status,directions:$$directions[0]}' >"$$work/$(3)coverage-json"
