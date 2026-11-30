@@ -111,7 +111,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *Joining an empty list answers the other list* in `form.cat`: no change (14.154 G against 14.159 G).
   - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
     return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
-    computed only rows whose callees changed would compute about 92. Not built; it is at most 1.3 M steps.
+    computed only rows whose callees changed would compute about 92: built since (the rooms, below), and worth 0.64 M steps.
 - **The kinds of the form's operations are rows.** `form.kinds` in `form/compile.aarch64.ck` holds a row for each of the 22 kinds: whether
   an op of that kind defines a value, is pure, is an access, and which part is its first and its second source. Each row is noted under
   its kind when the file is read, `form.facts` reads it with one `held` and faults on a kind with no row, and `form.defs?`, `form.pure?`,
@@ -149,33 +149,37 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`form.kind`, `form.ops-of`, `form.lv`, `form.r-fn` and nineteen more) are gone and the part is read with its shape where it is
   wanted, 252 places, a call less each; five places that reached a part by spreading the record over a recipe of seven names read it
   with its shape; and what a body reads (`emit.reads-of`, in the baseline) is found once for a body and noted under it, where
-  every layout round and every call site found it again.
+  every layout round and every call site found it again. And a layout round (`emit.round`, in the baseline) computes a row again
+  only when that row, or a row its body may call, changed in the round before (`emit.steady?`; `emit.reach` lists for each row
+  the rows named by any node of its body outside a quote, once for a settle): `emit.kind`, `emit.wants` and `emit.many?` read
+  the rows only at the row itself and at a row a node of the body names, so a row whose own row and callees stand as they stood
+  is the row it was. The first round of a settle computes every row, and the rounds end as they did.
   How it is known, this machine, `ground/add.ck` with an empty image folder (`/usr/bin/time -l`; steps and cost rows from the same
   run published by `CK_FB`): the three leaves a cold start compiles are the same bytes at each step (`(held frame)`,
   `(held choice-point)`, `(held id)` printed and compared), the seed the same bytes, and `ground/rooms.ck`, `code-or-walker`,
   `compiles-its-own`, `encoding-in-form` and eight more that run compiled code answer as expected. The spill paths run in those
   three leaves (1,716 walks of the chain, 215 values taken out of it, 298 slots picked).
 
-  | | Before | Rooms | Rooms given back | Readers inlined | Spread parts | Reads held |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | cold start, G instructions | 13.68 | 11.31 | 11.31 | 11.07 | 10.91 | 10.47 |
-  | steps, M | 15.56 | 11.99 | 11.99 | 11.62 | | 10.94 |
+  | | Before | Rooms | Rooms given back | Readers inlined | Spread parts | Reads held | Steady rows kept |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | cold start, G instructions | 13.68 | 11.31 | 11.31 | 11.07 | 10.91 | 10.47 | 10.13 |
+  | steps, M | 15.56 | 11.99 | 11.99 | 11.62 | | 10.94 | 10.30 |
 
-  Calls of bound recipes 1.78 M before, 0.99 M now. The seed build 7.27 G before and 6.95 G now (`ck text form/seed.ck` entered
+  Calls of bound recipes 1.78 M before, 0.99 M now. The seed build 7.27 G before and 6.60 G now (`ck text form/seed.ck` entered
   from its images, the third run); `ground/compiles-its-own.ck` through `ground/check-one.ck`, entered from the images of its start, 717.0 G before
   and 638.8 G now; `make bench` 3,524 a round and 4,736 a call of `fib`, as before; `ck.c` 2,209 lines, unchanged.
-  Where the steps of the cold start are now, under each (10.21 M under `emit.floor`): the form's rows 6.08 M, of which the finish
-  3.08 M (`form.build` 1.11 with `form.words` 0.50, `form.alloc` 0.63, `form.spans` 0.46, `form.fill-rows` 0.25, `form.scan` 0.20,
-  `form.fill-loops` 0.18, `form.dedupe` 0.17) and lowering 2.63 M; the layout rounds 2.70 M (`emit.wants` 1.28 M, `emit.many?` 0.91 M);
-  `emit.gather` 0.57 M. `emit.each` is called 113 thousand times and `emit.in?` 36 thousand, 1.0 M and 0.87 M steps under them.
+  Where the steps of the cold start were before the rounds kept steady rows, under each (10.21 M under `emit.floor`): the form's
+  rows 6.08 M, of which the finish 3.08 M (`form.build` 1.11 with `form.words` 0.50, `form.alloc` 0.63, `form.spans` 0.46,
+  `form.fill-rows` 0.25, `form.scan` 0.20, `form.fill-loops` 0.18, `form.dedupe` 0.17) and lowering 2.63 M; the layout rounds 2.70 M
+  (`emit.wants` 1.28 M, `emit.many?` 0.91 M), which the steady rows bring to about 2.06 M; `emit.gather` 0.57 M. `emit.each` is called 113 thousand times and `emit.in?` 36 thousand, 1.0 M and 0.87 M steps under them.
   What it teaches: one thing a walked recipe does (an add, a load of a word, a read of a part) costs 1,500 to 2,000
   instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
   two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
   running as code. An estimate, not a run: the passes over words are some 600 operations of the form, the start now walks 2,080
   steps for each operation it compiles, so compiling them in the start costs about the 1.3 M steps they take; the compiled passes
-  would have to come with the start and not be made in it. Not done: a layout round that computes only the rows
-  whose callees changed (92 of 163 rows, at most 1.3 M steps; it needs every reach of `emit.kind`, `emit.wants` and `emit.many?`
-  past a direct callee read first); the words of an op by a row for its kind instead of the ladder in `form.words`.
+  would have to come with the start and not be made in it. Not done: the words of an op by a row for its kind
+  instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
+  spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
