@@ -76,8 +76,11 @@ header: ck
 KINDS := nums/kinds.ck
 kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell find . -name '*.ck' -not -path './.*'))
-	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
-	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
+	@set -eu; ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
+	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
+	  $(KIND_FILES) >"$$work/files"; \
+	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,
