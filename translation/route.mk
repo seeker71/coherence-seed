@@ -1,6 +1,6 @@
 # The student proposes. The default 27B observes meaning; NUMS grounds the
 # observations and selects the provider. A fallback receives the original alone.
-export ROUTE_STUDENT_PORT ROUTE_RECEIPT ROUTE_REVIEW_BANK
+export ROUTE_STUDENT_PORT ROUTE_RECEIPT ROUTE_REVIEW_BANK ROUTE_QUALIFIER_MODE
 ROUTE_TEACHER_SHA256 ?= 14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3
 ROUTE_FACETS = attribution actor negation uncertainty consent
 define ROUTE_CAPTURE
@@ -61,9 +61,20 @@ $(CONTRAST_LOCATE_QUALIFIERS); qualified=yes; printf '{}' >"$$work/qualifiers"; 
 for side in source draft; do \
   count=$$(jq length "$$work/$$side-lines"); \
   jq -n --argjson n "$$count" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def word:{type:"string",minLength:1}; obj({complete:{type:"boolean"},turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer"},observations:{type:"array",maxItems:6,items:obj({quote:word,meaning:word})}})}})' >"$$work/qualifiers-schema"; \
-  jq -n --slurpfile lines "$$work/$$side-lines" '{passage:$$lines[0]}' >"$$work/qualifier-input"; \
-  route_request "$$ROUTE_QUALIFIERS" qualifiers "$$work/qualifier-input"; observe "final-qualifiers-$$side"; \
-  if ! content >"$$work/body" || ! jq -ces --slurpfile lines "$$work/$$side-lines" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true)|.turns|select(type=="array" and map(.turn)==($$lines[0]|map(.turn)))|select(all(.[];.turn as $$n|keys==["observations","turn"] and (.observations|type=="array" and length<=6 and all(.[];keys==["meaning","quote"] and all(.[];type=="string" and test("\\S")) and (.quote as $$q|($$lines[0][$$n-1].text|indices($$q)|length)==1)))))' "$$work/body" >"$$work/qualifier-reading"; then if test "$$version" -lt 12 || ! locate_qualifiers; then qualified=no; break; fi; fi; \
+  if test "$$qualifier_mode" = turn; then \
+    printf '[]' >"$$work/turn-qualifiers"; current=1; \
+    while test "$$current" -le "$$count"; do \
+      jq -n --argjson n "$$current" --slurpfile rows "$$work/$$side-lines" '{passage:[$$rows[0][$$n-1]]}' >"$$work/qualifier-input"; \
+      jq --argjson n "$$current" '.properties.turns |= (.minItems=1|.maxItems=1|.items.properties.turn={type:"integer",enum:[$$n]})' "$$work/qualifiers-schema" >"$$work/turn-qualifier-schema"; \
+      route_request "$$ROUTE_QUALIFIERS Read this turn in isolation. Copy only its exact surface words and punctuation. If a pronoun or qualifier refers elsewhere, record what the expression leaves open. The later bilingual review resolves references using both complete conversations. Copy the supplied turn number." turn-qualifier "$$work/qualifier-input"; observe "final-qualifiers-$$side"; \
+      if ! content >"$$work/turn-body" || ! jq -ces --argjson n "$$current" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true and (.turns|type=="array" and length==1 and .[0].turn==$$n))|.turns' "$$work/turn-body" >"$$work/one-turn"; then qualified=no; break; fi; \
+      jq -s 'add' "$$work/turn-qualifiers" "$$work/one-turn" >"$$work/next-rows"; mv "$$work/next-rows" "$$work/turn-qualifiers"; current=$$((current+1)); done; \
+    test "$$qualified" = yes || break; jq '{complete:true,turns:.}' "$$work/turn-qualifiers" >"$$work/body"; \
+  else \
+    jq -n --slurpfile lines "$$work/$$side-lines" '{passage:$$lines[0]}' >"$$work/qualifier-input"; \
+    route_request "$$ROUTE_QUALIFIERS" qualifiers "$$work/qualifier-input"; observe "final-qualifiers-$$side"; \
+    if ! content >"$$work/body"; then qualified=no; break; fi; fi; \
+  if ! jq -ces --slurpfile lines "$$work/$$side-lines" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true)|.turns|select(type=="array" and map(.turn)==($$lines[0]|map(.turn)))|select(all(.[];.turn as $$n|keys==["observations","turn"] and (.observations|type=="array" and length<=6 and all(.[];keys==["meaning","quote"] and all(.[];type=="string" and test("\\S")) and (.quote as $$q|($$lines[0][$$n-1].text|indices($$q)|length)==1)))))' "$$work/body" >"$$work/qualifier-reading"; then if { test "$$version" -lt 12 && test "$$qualifier_mode" != turn; } || ! locate_qualifiers; then qualified=no; break; fi; fi; \
   jq --arg side "$$side" --slurpfile reading "$$work/qualifier-reading" '.+{($$side):$$reading[0]}' "$$work/qualifiers" >"$$work/next-qualifiers"; mv "$$work/next-qualifiers" "$$work/qualifiers"; done
 endef
 
@@ -77,33 +88,41 @@ export ROUTE_FINAL_REPAIR
 define ROUTE_WITNESS_SETUP
 printf '[]' >"$$work/used-witnesses"; printf '[]' >"$$work/disputed-frames"; \
 if test -n "$${ROUTE_REVIEW_BANK:-}"; then cp "$$ROUTE_REVIEW_BANK" "$$work/witness-bank"; \
-elif test "$$replay" = yes; then jq '{version:1,records:.review_witnesses}' "$$work/receipt" >"$$work/witness-bank"; \
+elif test "$$replay" = yes; then jq '{version:(.review_bank_version // 1),records:.review_witnesses}' "$$work/receipt" >"$$work/witness-bank"; \
 else printf '{"version":1,"records":[]}' >"$$work/witness-bank"; fi; \
 jq -ces --arg source "$$source_id" --rawfile target "$$work/target" 'def word:type=="string" and test("\\S"); def digest:type=="string" and test("^[0-9a-f]{64}$$"); \
-  select(length==1)|.[0]|select(keys==["records","version"] and .version==1)|.records|select(type=="array" and all(.[];keys==["candidate_sha256","cell","draft_quote","reason","source","source_quote","target","turn"] and all(.source,.candidate_sha256;digest) and all(.cell,.source_quote,.draft_quote,.reason,.target;word) and (.turn|type=="number" and floor==. and .>=1 and .<=32)))|map(select(.source==$$source and .target==$$target))|unique' "$$work/witness-bank" >"$$work/eligible-witnesses" || { echo 'Invalid local translation review bank.' >&2; exit 1; }
+  def ordinal:type=="number" and floor==. and .>=1 and .<=32; \
+  select(length==1)|.[0]|select(keys==["records","version"] and (.version|IN(1,2)))|.version as $$edition|.records| \
+  select(type=="array" and all(.[];keys==(["candidate_sha256","cell","draft_quote","reason","source","source_quote","target","turn"] + (if $$edition==2 then ["context_turns"] else [] end)|sort) and all(.source,.candidate_sha256;digest) and all(.cell,.source_quote,.draft_quote,.reason,.target;word) and (.turn|ordinal) and \
+    (if $$edition==2 then (.context_turns|type=="array" and length<=32 and all(.[];ordinal)) else true end)))|map(select(.source==$$source and .target==$$target))|unique' "$$work/witness-bank" >"$$work/eligible-witnesses" || { echo 'Invalid local translation review bank.' >&2; exit 1; }; \
+bank_version=$$(jq -r .version "$$work/witness-bank"); if test "$$replay" = yes; then jq -e --argjson edition "$$bank_version" 'if has("review_bank_version") then .review_bank_version==2 and $$edition==2 else $$edition==1 end' "$$work/receipt" >/dev/null; fi
 endef
 
 define ROUTE_WITNESS_CHECK
+printf '[]' >"$$work/context-reviews"; \
 jq --arg digest "$$(hash "$$work/$(1)"|xxd -p -c32)" 'map(select(.candidate_sha256==$$digest))' "$$work/eligible-witnesses" >"$$work/matched-witnesses"; \
-if jq -e 'length>0' "$$work/matched-witnesses" >/dev/null; then \
+if jq -e 'length>0' "$$work/matched-witnesses" >/dev/null || jq -e 'length>0' "$$work/disputed-frames" >/dev/null; then \
   turn_lines "$$work/$(1)" >"$$work/draft-lines"; $(call TURN_COVERAGE_FRAMES,$(1)); \
-  jq -r '$(TURN_LITERAL) def witness(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; "(list "+(map("(turn.review "+witness(.turn;.source_quote)+" "+witness(.turn;.draft_quote)+" "+("drift"|literal)+")")|join(" "))+")"' "$$work/matched-witnesses" | $(CANONICAL_WORDS) >"$$work/prior-reviews"; \
-  verdict=$$(codec translation/turn-codec.ck resolution <"$$work/coverage-source" 4<"$$work/coverage-draft" 5<"$$work/prior-reviews"); \
+fi; \
+if jq -e 'length>0' "$$work/matched-witnesses" >/dev/null; then \
+  $(call ROUTE_GROUND_WITNESSES,matched-witnesses,drift); \
   test "$$verdict" = grounded-drift || { echo 'A retained dissent quotation does not uniquely identify its turn.' >&2; exit 1; }; \
-  jq --slurpfile frames "$$work/draft-lines" '[.[]|{record:.,wording:$$frames[0][.turn-1].text}]' "$$work/matched-witnesses" >"$$work/new-frames"; \
+  jq -e --slurpfile frames "$$work/draft-lines" --slurpfile source "$$work/source-lines" '[.[]|([.turn]+(.context_turns // [])|unique) as $$scope|if all($$scope[];.<=($$frames[0]|length) and .<=($$source[0]|length)) then {record:.,context:[$$scope[] as $$n|$$frames[0][$$n-1]]} else error("Review context is outside the source or candidate") end]' "$$work/matched-witnesses" >"$$work/new-frames"; \
   jq -s 'add|unique' "$$work/new-frames" "$$work/disputed-frames" >"$$work/combined-frames"; mv "$$work/combined-frames" "$$work/disputed-frames"; \
   jq -s 'add|unique' "$$work/used-witnesses" "$$work/matched-witnesses" >"$$work/next-witnesses"; mv "$$work/next-witnesses" "$$work/used-witnesses"; witness_status=retained-dissent; \
 else witness_status=carried-dissent; fi; \
 if jq -e 'length>0' "$$work/disputed-frames" >/dev/null; then \
-  turn_lines "$$work/$(1)" >"$$work/draft-lines"; \
-  jq --slurpfile frames "$$work/draft-lines" '[.[]|select(.wording==$$frames[0][.record.turn-1].text)|.record]|unique' "$$work/disputed-frames" >"$$work/matched-witnesses"; fi
+  jq -r '$(TURN_LITERAL) "(list "+(map("(list "+(.context|map("(turn.witness "+(.turn|tostring)+" "+(.text|literal)+")")|join(" "))+")")|join(" "))+")"' "$$work/disputed-frames" | $(CANONICAL_WORDS) >"$$work/witness-contexts"; \
+  codec translation/turn-codec.ck review-contexts <"$$work/coverage-draft" 4<"$$work/witness-contexts" >"$$work/context-matches"; \
+  jq --rawfile states "$$work/context-matches" '($$states|split("\n")) as $$marks|if length!=($$marks|length) then error("Review context count differs") else [to_entries[]|select($$marks[.key]=="matched")|.value.record]|unique end' "$$work/disputed-frames" >"$$work/matched-witnesses"; \
+  if test "$$bank_version" = 2; then $(call ROUTE_RECHECK_CONTEXT,$(1)); fi; fi
 endef
 
 define ROUTE_FINAL_DELIVERY
 commit_stage=final; $(TURN_LINES); turn_lines "$$work/student-text" >"$$work/student-frames"; printf '[]' >"$$work/final-attempts"; final_status=unresolved; \
 for attempt in fallback revision; do \
   printf null >"$$work/final-coverage-json"; printf null >"$$work/final-grounds-json"; printf null >"$$work/final-names-json"; digest=''; coverage=incomplete-response; printf null >"$$work/contrast-evidence"; printf null >"$$work/ref-evidence"; printf null >"$$work/final-commitments"; printf null >"$$work/qualifiers"; \
-  printf '[]' >"$$work/matched-witnesses"; if content >"$$work/final-text"; then \
+  printf '[]' >"$$work/context-reviews"; printf '[]' >"$$work/matched-witnesses"; if content >"$$work/final-text"; then \
     digest=$$(hash "$$work/final-text"|xxd -p -c32); \
     turn_lines "$$work/final-text" >"$$work/draft-lines"; \
     if test "$$version" -ge 8; then $(call ROUTE_WITNESS_CHECK,final-text); fi; \
@@ -125,8 +144,8 @@ for attempt in fallback revision; do \
       if test "$$version" -ge 12 && test "$$coverage" = covered; then $(TURN_TEST_CONTRASTS); fi; \
     fi; \
   fi; \
-  jq --argjson v "$$version" --slurpfile tests "$$work/contrast-evidence" --slurpfile refs "$$work/ref-evidence" --slurpfile commitments "$$work/final-commitments" --slurpfile witnesses "$$work/matched-witnesses" --slurpfile qualifiers "$$work/qualifiers" --arg attempt "$$attempt" --arg result "$$digest" --arg status "$$coverage" --slurpfile review "$$work/final-coverage-json" --slurpfile grounds "$$work/final-grounds-json" --slurpfile names "$$work/final-names-json" \
-    '.+[({attempt:$$attempt,sha256:(if $$result=="" then null else $$result end),status:$$status,coverage:$$review[0],grounds:$$grounds[0],names:$$names[0],qualifiers:$$qualifiers[0]} + (if $$v>=12 then {contrast_tests:$$tests[0]} elif $$v==11 then {references:$$refs[0]} else {} end) + (if $$v>=10 and $$v<=11 then {commitments:$$commitments[0]} else {} end) + (if $$v>=8 and ($$witnesses[0]|length)>0 then {witnesses:$$witnesses[0]} else {} end))]' "$$work/final-attempts" >"$$work/next-attempts"; mv "$$work/next-attempts" "$$work/final-attempts"; \
+  jq --slurpfile ctx "$$work/context-reviews" --argjson v "$$version" --slurpfile tests "$$work/contrast-evidence" --slurpfile refs "$$work/ref-evidence" --slurpfile commitments "$$work/final-commitments" --slurpfile witnesses "$$work/matched-witnesses" --slurpfile qualifiers "$$work/qualifiers" --arg attempt "$$attempt" --arg result "$$digest" --arg status "$$coverage" --slurpfile review "$$work/final-coverage-json" --slurpfile grounds "$$work/final-grounds-json" --slurpfile names "$$work/final-names-json" \
+    '.+[({attempt:$$attempt,sha256:(if $$result=="" then null else $$result end),status:$$status,coverage:$$review[0],grounds:$$grounds[0],names:$$names[0],qualifiers:$$qualifiers[0]} + (if ($$ctx[0]|length)>0 then {context_reviews:$$ctx[0]} else {} end) + (if $$v>=12 then {contrast_tests:$$tests[0]} elif $$v==11 then {references:$$refs[0]} else {} end) + (if $$v>=10 and $$v<=11 then {commitments:$$commitments[0]} else {} end) + (if $$v>=8 and ($$witnesses[0]|length)>0 then {witnesses:$$witnesses[0]} else {} end))]' "$$work/final-attempts" >"$$work/next-attempts"; mv "$$work/next-attempts" "$$work/final-attempts"; \
   printf '"%s"' "$$coverage" | $(CANONICAL_WORDS) >"$$work/final-verdict"; printf %s "$$attempt" >"$$work/attempt-kind"; \
   action=$$(codec translation/turn-codec.ck final-action <"$$work/final-verdict" 4<"$$work/attempt-kind"); \
   case "$$action" in deliver) cp "$$work/final-text" "$$work/output"; final_status=$$attempt; break;; withhold) break;; revise) \
@@ -156,7 +175,7 @@ request "$$ASSIST_DIRECT" "$$work/input" ''; \
 endef
 
 define ROUTE_PIPELINE
-$(ROUTE_SETUP); if test "$$version" -ge 8; then $(ROUTE_WITNESS_SETUP); fi; printf null >"$$work/final-json"; printf null >"$$work/turns-json"; printf null >"$$work/coverage-json"; printf null >"$$work/repair-json"; printf null >"$$work/names-json"; printf null >"$$work/grounds-json"; if test "$${entry:-student}" = teacher; then : >"$$work/student-text"; cause=requested-teacher; else $(ROUTE_REVIEW_STUDENT); fi; \
+qualifier_mode=$${qualifier_mode:-conversation}; $(ROUTE_SETUP); if test "$$version" -ge 8; then $(ROUTE_WITNESS_SETUP); fi; printf null >"$$work/final-json"; printf null >"$$work/turns-json"; printf null >"$$work/coverage-json"; printf null >"$$work/repair-json"; printf null >"$$work/names-json"; printf null >"$$work/grounds-json"; if test "$${entry:-student}" = teacher; then : >"$$work/student-text"; cause=requested-teacher; else $(ROUTE_REVIEW_STUDENT); fi; \
   if test "$$version" -ge 10 && test "$$version" -le 11 && test "$$choice" = student; then commit_stage=student; coverage=covered; $(call TURN_COVERAGE_FRAMES,student-text); $(TURN_READ_COMMITMENTS); cp "$$work/final-commitments" "$$work/student-commitments"; if test "$$coverage" != covered; then choice=teacher; cause=$$coverage; fi; fi; \
   if test "$$version" -eq 11 && test "$$choice" = student; then $(TURN_READ_REFERENCES); cp "$$work/ref-evidence" "$$work/student-references"; if test "$$coverage" != covered; then choice=teacher; cause=$$coverage; fi; fi; \
   if test "$$version" -ge 12 && test "$$choice" = student; then commit_stage=student; $(call TURN_COVERAGE_FRAMES,student-text); $(TURN_TEST_CONTRASTS); cp "$$work/contrast-evidence" "$$work/student-contrasts"; if test "$$coverage" != covered; then choice=teacher; cause=$$coverage; fi; fi; \
@@ -177,7 +196,8 @@ translate-route-local: LOCAL_MODEL_TIMEOUT = 900
 translate-route-local translate-route-replay: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
 translate-route-local: ck
 	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-9}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-9}; case "$$version" in 8|9|10|11|12) :;; *) echo 'A review bank requires policy eight or later.' >&2; exit 2;; esac; fi; case "$$version" in 3|4|6|7|8|9|10|11|12) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7, 8, 9, 10, 11 or 12.' >&2; exit 2;; esac; \
-	  entry=student; case "$${ROUTE_STUDENT_PORT:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires a local student server port.' >&2; exit 2; }; entry=teacher;; \
+	  qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; case "$$qualifier_mode" in conversation) :;; turn) test "$$version" -ge 7 || exit 2;; *) echo 'ROUTE_QUALIFIER_MODE must be conversation or turn.' >&2; exit 2;; esac; \
+  entry=student; case "$${ROUTE_STUDENT_PORT:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires a local student server port.' >&2; exit 2; }; entry=teacher;; \
 	    *[!0-9]*) echo 'Expected a numeric local student server port.' >&2; exit 2;; *) test "$$ROUTE_STUDENT_PORT" -ge 1 && test "$$ROUTE_STUDENT_PORT" -le 65535 || exit 2;; esac; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
 	  test "$$(xxd -p -c32 "$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
@@ -186,12 +206,13 @@ define ROUTE_SAVE
 if test -n "$${ROUTE_RECEIPT:-}"; then \
     (stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); trap 'rm -f "$$stage"' EXIT; \
      jq -n --slurpfile events "$$work/events" --slurpfile decision "$$work/decision" --arg weights "$$(xxd -p -c32 "$$work/weights")" --arg runtime "$$(xxd -p -c32 "$$work/runtime")" \
-       --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}' >"$$stage"; if test "$$version" -ge 8; then jq --slurpfile used "$$work/used-witnesses" '.+{review_witnesses:$$used[0]}' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
+       --arg qualifier_mode "$$qualifier_mode" --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}+(if $$qualifier_mode=="turn" then {qualifier_mode:"turn"} else {} end)' >"$$stage"; if test "$$version" -ge 8; then jq --argjson edition "$$bank_version" --slurpfile used "$$work/used-witnesses" '.+{review_witnesses:$$used[0]}+(if $$edition==2 then {review_bank_version:2} else {} end)' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
 endef
 translate-route-replay: ck
 	@$(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
 	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
-	  version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
+	  qualifier_mode=$$(jq -er 'if has("qualifier_mode") then select(.version>=7 and .qualifier_mode=="turn")|.qualifier_mode else "conversation" end' "$$work/receipt"); \
+  version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
 	  $(ROUTE_PIPELINE); test "$$turn" = "$$(jq '.events|length' "$$work/receipt")"; \
 	  if test "$$version" -ge 8; then jq -e --slurpfile used "$$work/used-witnesses" '.review_witnesses==$$used[0]' "$$work/receipt" >/dev/null; elif test -n "$${ROUTE_REVIEW_BANK:-}"; then echo 'This archived policy did not consult a review bank.' >&2; exit 1; fi; \
   jq -e --slurpfile computed "$$work/decision" '.decision==$$computed[0]' "$$work/receipt" >/dev/null; $(ROUTE_OUTPUT)

@@ -56,9 +56,11 @@ A successful command writes only the selected wording to stdout. For an unresolv
 
 Version nine binds the model’s reported names back to their literal positions in each original turn. When a reader drops punctuation in surrounding text, the bridge uses the order of all remaining characters, including spaces and combining marks, to locate the reported name. It checks the exact original spelling and restores the original gaps. Punctuation between lexical characters stays significant. A split across a potential compound-name connector leaves the reading open. This lets a Spanish opening question mark remain in the delivered sentence while keeping Anne-Marie distinct from Anne and Marie.
 
+Set `ROUTE_QUALIFIER_MODE=turn` on `translate-route-local` to extract qualifiers from one numbered turn at a time. A reference can stay open at this stage. The subsequent bilingual review receives all turns and their grounded observations. An observation must cite a unique phrase from the current turn. A reader that cites discontinuous or altered words gets one attempt to locate the same observation in the actual turn. Each turn must complete before its observations enter the ordinary meaning review. The default conversation reading remains available under `ROUTE_QUALIFIER_MODE=conversation`. Replay reconstructs the reading mode from the receipt.
+
 ### Reusing a local review on a later delivery
 
-Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent. Version eight introduced the review bank. Version nine also accepts it. A bank contains `{"version":1,"records":[...]}`. Each record carries the following fields.
+Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent under routing policy eight or later. A bank contains a numeric `version` and an array of `records`. Both bank editions use these fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -69,6 +71,10 @@ Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent. Version 
 The caller chooses a trusted bank and its local custody. A cell label alone cannot authenticate its author. The lookup retrieves records for the actual source, language and candidate. NUMS checks both quotations against their own turn frames. A malformed matching citation stops the run before any wording is delivered. An observation can withhold a candidate or inform one correction. It cannot approve a translation or grant consent.
 
 Once a reviewed candidate appears, its disputed turn remains contested if another provider repeats that turn word for word, even when a different part of the conversation changes. A corrected turn receives a fresh assessment. A changed edition, target or previously unseen candidate begins without an exact match. The bank is for known findings. An unobserved mistake can still escape the model.
+
+Bank version two adds `context_turns` to each record. Supply the one-based turns on which the objection depends. The disputed turn is always included. An empty array limits the objection to that turn. On the first exact candidate match, NUMS grounds the original citations and the route captures the complete named turns. When all those turns recur unchanged, the objection carries forward. An edit elsewhere cannot clear it.
+
+When the disputed words recur but a named turn changes, the 27B rereads that particular objection against the current source and candidate. Each requested turn needs a unique citation on both sides. To clear an objection the reader must cite the original focal phrases and both complete current turns at each changed dependency. A second request tests that argument against the current texts with its proposed verdict hidden. Both readings must establish clearance. A continuing difference can prompt a correction. Its newly witnessed context joins the retained contexts, so an unrelated edit cannot reopen the same decision. An inconclusive reading withholds the candidate. A clearance returns the candidate to the ordinary meaning checks. The receipt records the actual readings under `.decision.final.attempts[].context_reviews` and the bank edition under `.review_bank_version`.
 
 The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Replay can reproduce a run from the retained rows alone. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
 
