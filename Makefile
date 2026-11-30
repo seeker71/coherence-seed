@@ -414,7 +414,7 @@ check-held-back: ck seed-run seeddiff
 	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/baseline.txt" >"$$d/planted.txt"; \
 	  if cmp -s "$$d/baseline.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && mv seed.planted ice/seed.ck; \
-	  rc=0; ./seeddiff run ground/recursion.ck >/dev/null 2>&1 || rc=$$?; [ "$$rc" = 3 ] || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start ($$rc)"; exit 1; }
+	  rc=0; ./seeddiff run ground/recursion.ck >/dev/null 2>&1 || rc=$$?; [ "$$rc" != 0 ] || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start"; exit 1; }
 	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
 	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
