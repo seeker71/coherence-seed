@@ -42,6 +42,19 @@ make -s meaning-combine-discovery MATCH_RECEIPTS="$dir/studies" \
 
 This command replays each study against the same independently supplied voices before combining its observations. The source identifies the recorded weights and executable. A user who supplies a receipt supplies that provenance claim. Two directions from the same checkpoint are correlated judgments. Neither model agreement nor the label “unique” grants consent to merge, publish or speak for either voice. [Voice and semantic identity](semantic-meaning.md)
 
+## Following a graph reference into model context
+
+A local 27B prototype started at observation `5.19.52` and could request up to two records named by a `from` or `src` edge in records it had already received. The caller looked up the requested record, supplied its text and kept its ID and SHA-256 digest. The model chose `5.19.45` and quoted the sentence saying the Persian and German sources pointed to *offer*, while the submitted interpretation claimed *trust*. With linked records withheld, the model tried both available edges and answered unknown. The quotation can be checked against the [graph record](../graph/5.19.kg). Its status is an observation based on synthetic accounts.
+
+These commands inspect the recorded relationship and locate the starting observation’s source in a built checkout.
+
+```sh
+rg -A10 '^n: 5\.19\.(52|45)$' graph/5.19.kg
+./kg link 5.19.52
+```
+
+The source link resolves to `ground/translation-reference.ck`. A resolved path identifies where evidence lives. The caller must read its contents before a model can cite what it says. This experiment supplied the first node and ran outside the translation commands. Finding a starting record from a free-text question, choosing between competing paths and checking that a quotation supports a new inference still need a held-out comparison.
+
 ## What the blind comparison found
 
 A sibling cell sealed 20 everyday queries, four candidates apiece, across English–Indonesian and English–French in both directions. Twelve queries have one equivalent, four have two faithful paraphrases and four have none. The supplier received only the two attributed passages for each inference. The candidate sets, reference positions and decision rule were fixed before scoring. These are internally authored cases, with five per direction. [Replayable corpus](../ground/discovery-corpus.ck)

@@ -92,6 +92,19 @@ The final five-category review records any additional material difference as the
 
 Before returning an otherwise eligible student draft, two further single-passage requests list the occurrences of personal names. Each reader segments its own turns into names and surrounding text. The pieces must join to reproduce every original turn exactly. A spelling recognized by either reader cannot also appear as a standalone word hidden in surrounding text. NUMS checks that the cited turn contains enough literal occurrences for every name and compares the spellings and counts in corresponding turns. Word order can change. A different spelling, an unresolved reading or a missing occurrence refers the original to the 27B. This conservative check can refer valid inflection, transliteration or substitution of a pronoun. If both readers classify a previously unrecognized name as ordinary text, this check can miss its replacement. The recorded inventories are in `.decision.names`. The semantic review, routing and fallback all remain local.
 
+Two cells independently graded 40 anonymous wordings on ten new synthetic conversations and audited the final 30 candidate decisions. The comparison included a live adapter draft, a direct 27B draft, a faithful authored translation and a materially altered control for each source. Two conversations were fixed after the version-six request design. Both cells judged one live 3B draft, eight direct 27B drafts and all ten faithful controls usable. The earlier version-five comparison on eight sources accepted a live substitution of Noah for Noé. Version six referred that draft and kept the live French rendering of “I’ll wait outside.”
+
+| Version-six outcome | Decisions |
+| --- | ---: |
+| Materially changed candidate referred | 19 |
+| Materially changed candidate accepted | 0 |
+| Usable candidate accepted | 5 |
+| Usable candidate referred | 6 |
+
+One cell judged 16 of the 19 warranted referrals specific, including all ten altered controls. The other credited 14 and marked two more contradictory. In those two, the receipt identified a real difference while its own directional explanations also suggested equivalence. In one live referral, the draft changed tablecloths to napkins. The route instead misidentified Paul’s speech as Sami’s. Final delivery was usable on eight of ten live conversations and 24 of 30 selections overall. Two teacher outputs each appeared in three arms. One changed a female building attendant into a male doorman. The other made one Friday sound habitual. Both replaced a faithful authored control as well as flawed drafts. Checking what the fallback actually delivers remains open in the worksheet as C-38.
+
+The final study recorded 331 reviewer or fallback exchanges across the 30 cases, with identical requests eligible for reuse. The local evidence bundle `translation-role-continuity.zip` retains the two ballots, both decision audits, the exact model exchanges and the commands to reproduce the selections.
+
 ### Cross-turn routing study
 
 Two independent cells each wrote four new conversations, a faithful translation and a minimally changed translation for each. The first implementation sometimes interpreted a detail absent from its event list as a new claim. The final policy checks the full passages when the two readings disagree. Four further conversations were held aside while that change was made. Each group covers English to French, French to English, English to Indonesian and Indonesian to English. None of the twelve source conversations matched the earlier local study or training inputs after normalization.
