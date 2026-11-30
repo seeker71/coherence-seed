@@ -198,12 +198,12 @@ BUDGET := 213
 LIMIT ?= 600
 RENDERS ?= 6
 SHARDS := 8
-LANE1 := ground-together held-back-flows
-LANE2 := ground-isolated ground-files
-LANE3 := held-back-packages
+LANE1 := ground-together
+LANE2 := ground-isolated
+LANE3 := held-back-packages held-back-flows
 LANE4 := held-back-stewards check-header
 LANE5 := held-back-delivery check-ice check-bare
-LANE6 := check-bml check-image check-live held-back-accounts check-native check-replay
+LANE6 := check-bml check-image check-live held-back-accounts check-native check-replay ground-files
 LANES := $(LANE1) $(LANE2) $(LANE3) $(LANE4) $(LANE5) $(LANE6)
 ifneq ($(sort $(LANES)),$(sort ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY))))
 $(error the lanes of check-full are not the targets of the catalogue)
@@ -343,7 +343,8 @@ ground-together: ck
 # none did. Beside the others, above, it reads the few $(FEW) notes. Here every file is read: the list is dealt into
 # $(SHARDS) parts, each part a start that notes its files, and each part is run twice, once as it stands, where the reader is the
 # bootstrap's, and once after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
-# answers that path, and the parts hold every path of the list once.
+# answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
+# the parts hold every path of the list once.
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files: ck
 	@set -e; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
@@ -354,9 +355,9 @@ ground-files: ck
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the list"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$*: $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
-	  note ' "ground/no-such-file.ck"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
-	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b])" ] || { echo "files: a path whose file does not read back was not answered: $$got"; exit 1; }; \
-	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, each once with the bootstrap's reader and once with the reader in form; a path whose file does not read back is answered"
+	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
+	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
+	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, each once with the bootstrap's reader and once with the reader in form; a path with no file and a file that is not stored records are each answered"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
