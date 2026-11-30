@@ -1,7 +1,7 @@
 /* The Seed bootstrap keeps nodes in substrate lane 0 of the shared framebuffer.
  * ck run evaluates the input after its optional preludes. ck text emits a leaf's bytes.
  * seed-run opens a numeric image and accepts requests by content ID.
- * Every process's region is seen by observers: named by CK_FB, or /ck.<pid> and dropped at its end. CK_FB set empty keeps it the process's alone.
+ * CK_FB publishes a region for observers. Anonymous regions end with their process. Every process stands in /ck.seen, with the name it published.
  * A process becomes a member of a named substrate through one door, adopt; share/share.ck does the rest.
  * The host provides virtual memory, files, threads, timing and native dispatch.
  * The node encoding, core operations and framebuffer specs describe the interfaces.
@@ -63,29 +63,25 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 
 #endif
 
-/* A region is seen unless it is asked not to be (spec/framebuffer.md, "Seen by default"). The processes that have one stand in /ck.seen, a row
- * each: a start drops the regions that processes now gone named after themselves, takes their rows away, and writes its own. */
+/* Every process stands in /ck.seen, a row each with the name its region is published under or none (spec/framebuffer.md, "The processes
+ * seen"): a start takes away the rows of processes now gone, and writes its own; the row goes when the process ends by exit. */
 typedef struct { uint32_t pid; char name[60]; } Seen;
 #define SEEN 1024
-static Seen *seen_rows; static char seen_own[60]; static const char *seen_name;
+static Seen *seen_rows; static const char *seen_name;
 static void unseen(void) {
-  if (*seen_own) shm_unlink(seen_own);
   for (int i = 0; seen_rows && i < SEEN; i++) if (seen_rows[i].pid == (uint32_t)getpid()) seen_rows[i].pid = 0;
 }
 static const char *shown_as(const char *asked) {
-  char was[60]; uint32_t me = (uint32_t)getpid(), none = 0; int fd;
-  if (asked && !*asked) return NULL;
-  if (!asked) { snprintf(seen_own, sizeof seen_own, "/ck.%u", me); asked = seen_own; }
+  uint32_t me = (uint32_t)getpid(), none = 0; int fd;
   if ((fd = shm_open("/ck.seen", O_CREAT | O_RDWR, 0600)) >= 0) {
     if (ftruncate(fd, (off_t)(SEEN * sizeof(Seen)))) errno = 0;                 /* sized by the first that made it */
     seen_rows = mmap(NULL, SEEN * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
     if (seen_rows == MAP_FAILED) seen_rows = NULL; }
   for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
     if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
-    snprintf(was, sizeof was, "/ck.%u", pid); if (!strncmp(seen_rows[i].name, was, sizeof was)) shm_unlink(was);
     __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
   for (int i = 0; seen_rows && i < SEEN; i++, none = 0)
-    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { snprintf(seen_rows[i].name, sizeof seen_rows[i].name, "%s", asked); break; }
+    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { snprintf(seen_rows[i].name, sizeof seen_rows[i].name, "%s", asked ? asked : ""); break; }
   atexit(unseen); return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */

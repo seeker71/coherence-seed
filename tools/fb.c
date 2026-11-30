@@ -297,20 +297,20 @@ static int play(const char *path, int want, int detailed, H h) {
   if (detailed) { line(want < 0 ? i - 1 : i, ms, after, n); if (h) node(h); else detail(); }
   return 0;
 }
-/* Every region a process shows (bootstrap/ck.c keeps their rows in /ck.seen): its name and process, the program, where its machine
- * is and how fast it steps, the binding it stands in, and the bindings that cost most so far. A row whose process is gone is taken
- * away here as a start takes it, with the region the process named after itself. */
+/* Every process of the bootstrap (bootstrap/ck.c keeps their rows in /ck.seen) with its program, and for one that published its
+ * region: where its machine is and how fast it steps, the binding it stands in, and the bindings that cost most so far. A row
+ * whose process is gone is taken away here as a start takes it. */
 typedef struct { uint32_t pid; char name[60]; } Seen;
 static int list(void) {
   int fd = shm_open("/ck.seen", O_RDWR, 0), any = 0;
   Seen *r = fd < 0 ? MAP_FAILED : mmap(NULL, 1024 * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-  for (int i = 0; r != MAP_FAILED && i < 1024; i++) { uint32_t pid = r[i].pid; char was[60], cmd[96];
+  for (int i = 0; r != MAP_FAILED && i < 1024; i++) { uint32_t pid = r[i].pid; char cmd[96];
     if (!pid) continue;
-    snprintf(was, sizeof was, "/ck.%u", pid);
-    if (kill((pid_t)pid, 0) && errno == ESRCH) { if (!strncmp(r[i].name, was, sizeof was)) shm_unlink(was); r[i].pid = 0; continue; }
+    if (kill((pid_t)pid, 0) && errno == ESRCH) { r[i].pid = 0; continue; }
     any = 1; fflush(stdout);
     if (!fork()) {                        /* each in a process of its own, so one that cannot be read ends only its own lines */
-      printf("%.59s  pid %u  ", r[i].name, pid); fflush(stdout); snprintf(cmd, sizeof cmd, "ps -o args= -p %u", pid); if (system(cmd)) printf("\n");
+      printf("%.59s  pid %u  ", r[i].name[0] ? r[i].name : "(not published)", pid); fflush(stdout); snprintf(cmd, sizeof cmd, "ps -o args= -p %u", pid); if (system(cmd)) printf("\n");
+      if (!r[i].name[0]) exit(0);
       const uint8_t *src = attach(r[i].name, 0); const Head *h = (const Head *)src; uint64_t *pg, after, s0 = h->m.step; double t0 = now_ms();
       usleep(200000); double rate = (double)(h->m.step - s0) * 1e3 / (now_ms() - t0);
       image(); grab(src, &pg, &after); bind();
@@ -320,7 +320,7 @@ static int list(void) {
       if (m->mode == M_DONE && m->outcome) printf("  outcome %s %s\n", m->outcome == 'n' ? "node" : m->outcome == '0' ? "nothing" : "fault", str(m->outcome == 'n' ? m->v : m->reason, 160));
       cost(5); exit(0); }
     wait(NULL); }
-  if (!any) printf("no process shows a region\n");
+  if (!any) printf("no process of the bootstrap runs\n");
   return 0;
 }
 int main(int argc, char **argv) {

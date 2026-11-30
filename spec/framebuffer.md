@@ -14,23 +14,26 @@ The substrate header also identifies its version and extent within the region.
 
 ## The region
 
-- The bootstrap reserves a shared region with stable addresses, and every process's region is
-  seen by default: with no `CK_FB` it is named `/ck.<pid>`, so the process list gives the name, and
-  is dropped when the process ends by `exit`. Set `CK_FB` to a name to choose it: such a region
-  remains after exit until `fb drop NAME`. Set `CK_FB` empty and the region is an anonymous
-  mapping, the process's alone.
-- **Seen by default.** The processes that show a region stand in one small shared object,
-  `/ck.seen`: 1,024 rows of a process id and the name it gave. A start first looks at every row:
-  where the process is gone it takes the row away and, when the name is the one that process gave
-  itself (`/ck.<its pid>`), drops that region; then it writes its own row. So a process that was
-  killed leaves its region only until the next start or the next `fb list`, which sweeps the same
-  way. What this does not cover: a process id given again by the host to another process keeps
-  the dead region until that one ends too; when all rows are taken a process is seen but not
-  listed; an object named `/ck.seen` that is not this table is not told apart.
-- `fb list` shows, for each row whose process lives: the name, the process and its program, the
-  machine's mode and step, the steps a second over a fifth of a second, the nodes, the binding
-  the running activation is charged to, the outcome when it is done, and the five bindings of most
-  steps (below, "Where a run spends its time").
+- The bootstrap reserves a shared region with stable addresses. An ordinary run uses an
+  anonymous mapping, which the OS releases even if the process is killed. Set `CK_FB` to
+  publish a run by name. A published run remains available after exit until `fb drop NAME`.
+- **The processes seen.** Every process of the bootstrap stands in one small shared object,
+  `/ck.seen`: 1,024 rows of a process id and the name its region is published under, or none.
+  A start takes away the rows of processes that are gone and writes its own, and its row goes
+  when it ends by `exit`. `fb list` shows each row whose process lives, with its program; and
+  for one that published its region the machine's mode and step, the steps a second over a
+  fifth of a second, the nodes, the binding the running activation is charged to, the outcome
+  when it is done, and the five bindings of most steps (below, "Where a run spends its time").
+  It takes away the rows of the gone as a start does. What this does not cover: a process id
+  the host gave again keeps a dead row until that process ends too; when all rows are taken a
+  process is not listed; an object named `/ck.seen` that is not this table is not told apart.
+- **Why a region is not published by default.** It was tried: with every region named
+  `/ck.<pid>`, a start that enters its image took 136 ms by the clock where an anonymous one
+  takes 6 ms (20 starts each, this machine), since a region others see cannot map the image's
+  pages and is filled by reading them into the shared object; the full run took 244 s of its
+  213 s. What would give both is open: a process that starts on an anonymous mapping and, asked
+  from outside, copies what it holds into a named object and maps that over its own addresses
+  between two steps.
 - Set `CK_SHARE` to a name and run after the prelude `share/all.ck`, and the process becomes a
   member of the substrate of that name (below). It starts alone, as any process does. The prelude
   maps the substrate at byte 2^43 of the region's addresses, as every member has it, by asking the
