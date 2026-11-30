@@ -231,8 +231,9 @@ define verify_route_receipt
   if $(MAKE) --no-print-directory -s translate-route-replay ROUTE_REVIEW_BANK="$$work/pair-bank" <"$$work/keyholder" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; if grep -Fq 'Translation unresolved' "$$work/error"; then exit 1; fi; \
   printf 'Nina a la clé.\nJe vais lui parler.\nAutre lieu.' >"$$work/prior"; \
-  address=$$(openssl dgst -sha256 -binary "$$work/prior" | xxd -p -c32); \
-  jq --rawfile prior "$$work/prior" --arg id "$$address" '.version=3|.records[0]|=(.candidate_sha256=$$id|.context_turns=[])|.candidates={($$id):$$prior}' "$$work/context-bank" >"$$work/linked-bank"; \
+  printf 'Nina a la clé.\n \nJe vais lui parler.\nAutre lieu.' >"$$work/other-layout"; \
+  address=$$(openssl dgst -sha256 -binary "$$work/prior" | xxd -p -c32); other=$$(openssl dgst -sha256 -binary "$$work/other-layout" | xxd -p -c32); \
+  jq --rawfile prior "$$work/prior" --rawfile spaced "$$work/other-layout" --arg id "$$address" --arg other "$$other" '.version=3|.records[0]|=(.candidate_sha256=$$id|.context_turns=[])|.records += [(.records[0]|.candidate_sha256=$$other)]|.candidates={($$id):$$prior,($$other):$$spaced}' "$$work/context-bank" >"$$work/linked-bank"; \
   export ROUTE_RECEIPT="$$work/linked" ROUTE_REVIEW_BANK="$$work/linked-bank"; \
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=bank-context ROUTE_QUALIFIER_MODE=turn <"$$work/keyholder" >"$$work/output"; cmp "$$work/output" "$$work/keyholder-expected"; \
   jq -e --arg id "$$address" '.review_bank_version==3 and (.review_candidates|keys)==[$$id] and .decision.reason=="carried-dissent" and .decision.student_context_reviews[0].verdict=="persists" and .decision.final.attempts[0].context_reviews[0].verdict=="cleared" and ([.events[]|select(.stage=="student-text-context-review" or .stage=="final-text-context-review")|(.request|fromjson|.messages[1].content|fromjson|.requested_turns)]==[[2,3],[1,2,3]])' "$$ROUTE_RECEIPT" >/dev/null; \
