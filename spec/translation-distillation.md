@@ -6,6 +6,26 @@ The teacher was the [default GGUF](assisted-translation.md#translate-and-inspect
 
 The experiment used sequence-level distillation. The teacher generated natural-language targets and the student learned the reviewed translations with its own tokenizer. The comparison measured direct passage translation. NUMS-assisted selection and repair have a separate evaluation. [Sequence-level distillation in translation](https://aclanthology.org/D16-1139/) · [Assisted translation](assisted-translation.md)
 
+## Second translation adapter
+
+### Why the student copied the source or repeated itself
+
+The first exam included six French or Indonesian conversations to translate into English. The frozen 3B answered all six predominantly in the source language. The 27B production instruction placed the target in a short metadata-like suffix, `Target language tag: "en".` We replayed those same conversations with the same parent, Llama template date, source bytes and greedy decoder. The local language recognizer identified English in all six responses after each of four prompt changes:
+
+| Change to the parent request | English responses | Normal stops |
+| --- | ---: | ---: |
+| Original tag suffix | 0/6 | 6/6 |
+| Spell out the target in the suffix, e.g. `Target language: English.` | 6/6 | 6/6 |
+| Keep the suffix and add an explicit direction using codes, e.g. `Translate from fr into en.` | 6/6 | 6/6 |
+| Keep the suffix and add the same instruction using language names | 6/6 | 6/6 |
+| Put the named instruction immediately before the source in the user message | 6/6 | 6/6 |
+
+These interventions isolate an actionable cause on these six inputs. The parent could follow a direction expressed using codes when it was phrased as an instruction. Naming the target alone also worked. Correct target language still allowed mistranslations such as *umbrella* for *raincoat*. The second study used the named direction in the system message so the entire user message remained the original text.
+
+The first adapter also changed which continuation greedy decoding chose. On the workshop exchange F05, its first generated token switched from the first speaker’s name to the second’s. On raincoat case F12, parent and adapter shared the first 22 generated tokens before their choices diverged. Replaying the **same** 256-token looping prefix from F12 on both models, the next repeated token had probability 0.974 for the parent and 0.998 for the first adapter. The end-of-turn token fell from rank 5 to 55. On F05, it fell from rank 154 to 22,369 at the same position. The first adapter entered the loops under the tag-only prompt and exhausted the 1,024-token allowance. Both models completed both conversations under the named direction. The measurements identify how these loops started and persisted under greedy decoding on these two conversations.
+
+All 12 first-exam conversations used speaker labels. None of the 37 first-fit sources had two labeled turns under the same line-based check. That is a measured coverage gap. Its individual contribution to repetition is unresolved. The broader fit includes labeled exchanges, quoted speech, paragraphs, reported claims, humor and conditional permission.
+
 ## First translation adapter
 
 The local 27B generated direct translations for 48 newly authored synthetic sources. A teaching cell and the experiment owner read the source, proposal and final wording. They agreed on 33 drafts as written and 15 corrections. For example, the teacher read Indonesian *layar* as a screen where the preceding sentence described a paper boat. The agreed English label used *sail*. The source author authorized local fitting and evidence use.
@@ -51,7 +71,7 @@ The strongest open question is whether a broader reviewed corpus can improve tar
 
 ## Earlier feasibility evidence
 
-The four previously disclosedtransfer passages were reused as regressions. The same direct messages went to each model with greedy decoding and a 1,024-token cap. The 27B and original Form GGUF wordings came from their retained first responses. The Form GGUF with the student template and the frozen MLX student generated new wordings. Two cells independently graded the shuffled, anonymously labeled wordings against the original sources and froze their judgments before seeing assignments. Both returned the following counts.
+The four previously disclosed transfer passages were reused as regressions. The same direct messages went to each model with greedy decoding and a 1,024-token cap. The 27B and original Form GGUF wordings came from their retained first responses. The Form GGUF with the student template and the frozen MLX student generated new wordings. Two cells independently graded the shuffled, anonymously labeled wordings against the original sources and froze their judgments before seeing assignments. Both returned the following counts.
 
 | Direct translation on four known passages | Faithful | Minor | Material | Unusable |
 | --- | ---: | ---: | ---: | ---: |
