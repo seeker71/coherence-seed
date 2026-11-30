@@ -536,6 +536,25 @@ independent projections into one concurrent batch, and ran it by ID. With the fi
 position's activations it reproduced all 132,874,240 output bytes, including the
 vocabulary logits. The resident decoder produces those activations in layer order.
 
+A decoder can include `metal.apple9-vector64()` in its product variants. This
+Form recipe supplies a `metal.vector-variant` keyed by GGUF type, input width,
+output width and stream count. On the M4 Max its Q4_K 6,144-to-5,120 row
+selects 16 SIMD groups per threadgroup at 64 streams. The batched-vector
+template uses the same group count for the Metal specialization and launch grid.
+Each SIMD group computes two output rows. The output row count must divide
+evenly into whole threadgroups. A decoder without a matching vector row uses
+the existing two-group layout.
+
+At 4,096 tokens of context, the framebuffer recorded the original and tuned
+NUMS dispatches and stock ggml on each recurrent layer's actual input. All
+three wrote the same 62,914,560 bytes across 48 layers. The tuned dispatch
+had a lower median GPU time than ggml on 47 weights, with a median paired
+saving of 0.19 ms per weight. In full decode, reversing the layout assigned
+to each position on a second pass gave 53.79 aggregate tok/s with two groups
+and 54.43 with sixteen. Both matched all 8,704 tokens from a fresh llama.cpp
+run, which delivered 61.74 tok/s in a separate pass. The local cache
+`2026-11-30-qwen27b-vector-groups` holds the receipts and replay images.
+
 #### Recurrent decoder block
 
 `nums/recurrent-block.ck` defines the block once as a NUMS template. A block binds
