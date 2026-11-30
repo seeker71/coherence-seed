@@ -339,7 +339,7 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,386 fields in the 81 files; 4,342 proved, 1,222 checked, 9 open by design, none declared, 2,508 unproved, 304
+ones): 8,403 fields in the 81 files; 4,353 proved, 1,224 checked, 9 open by design, none declared, 2,512 unproved, 304
 owed, 1 unread. Before a declared kind was checked at the entry they were 2,241 proved, 1,115 checked, 2,740 unproved
 and 2,252 owed. The owed are 170 by a maker, 90 by a caller that does not prove what it passes, 32 by a file outside
 the scope and 12 as a value: a `node`, an interface or the parts of a list, which the entry does not test. The unproved

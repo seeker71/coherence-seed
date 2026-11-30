@@ -248,8 +248,11 @@ check-image: seed-run
 	    echo "Metal: $$((2 * $(METAL_ROUNDS))) maps in one run leave in the region what $(METAL_ROUNDS) leave, and numbers only; has-target runs its value once, and a fault or a fail midway lets every object go"; \
 	  fi
 
+# The asker's start is saved before the run to ask begins, so each ask enters it and the run is still going when it asks.
 check-live: ck fb
-	@name=/ck.ask.$$$$; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; budget=33554432; (CK_MEMORY_BYTES=$$budget CK_FB=$$name ./ck run $(LONG) > /dev/null &) ; $(up); \
+	@name=/ck.ask.$$$$; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; budget=134217728; \
+	  printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
+	  (CK_MEMORY_BYTES=$$budget CK_FB=$$name ./ck run $(LONG) > /dev/null &) ; $(up); \
 	  ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '()\n'; }; \
 	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (bind add (lazy (seq (note #1002 (add 1 (if (held #1002) (held #1002) 0))) (base $$0)))))'); \
 	  one=$$(ask '(held #1002)'); two=$$(ask '(held #1002)'); off=$$(ask '(unbind add)'); three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \

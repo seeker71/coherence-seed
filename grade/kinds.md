@@ -54,8 +54,8 @@ lowered where a number fell.
 | Go errors of the fourteen | 0 | 0 |
 | rustc errors of the compiler, and clones in the five | 41, 630 | 41, 630 |
 | independent TypeScript, Go and Rust runs against ours | 12,013 cases in each, 0 differ | 12,013 cases in each, 0 differ |
-| kind rows stored (`nums/kinds.ck`) | 212 | 227 |
-| fields: proved, checked, open, unproved, owed, unread | 2,241, 1,115, 4, 2,740, 2,252, 1 of 8,353 | 4,342, 1,222, 9, 2,508, 304, 1 of 8,386 (origin/main gained 32 fields meanwhile) |
+| kind rows stored (`nums/kinds.ck`) | 212 | 229 |
+| fields: proved, checked, open, unproved, owed, unread | 2,241, 1,115, 4, 2,740, 2,252, 1 of 8,353 | 4,353, 1,224, 9, 2,512, 304, 1 of 8,403 (origin/main gained 49 fields meanwhile) |
 | conflicts stored | 34: 23 makes of another count, 11 of kinds | 24: 23 makes of another count, 1 of kinds |
 | parameters tested where a function is entered | none | every one whose kind has a test |
 
