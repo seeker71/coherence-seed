@@ -64,13 +64,48 @@ define verify_packages
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
   packages="nums/instructions.ck nums/substitution.ck nums/bml-tree.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
-  render() { name="$$work/$$(basename "$$1" .ck).$$2"; if printf '%s\nnums/lang-%s.ck\n' "$$1" "$$2" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi; }; \
-  (for p in $$packages; do render $$p java; render $$p python; done) & \
-  (for p in $$packages; do render $$p csharp; render $$p typescript; done) & \
-  (for p in $$packages; do render $$p bml; render $$p rust; done) & \
-  wait; \
+  ( test -z "$$(printf 'lens/words.ck' | ./ck text nums/duplicate-words.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
+  printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
+  test "$$(printf '%s' "$$work/twice.ck" | ./ck text nums/duplicate-words.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
+  unnamed() { for f in "$$@"; do ./ck text lens/to-words.ck lens/all.ck < "$$f" | grep -o '#[0-9]\{15,\}' | sed "s|^|$$f |"; done; }; \
+  test -z "$$(unnamed $$packages nums/write.ck nums/lang-*.ck)" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(unnamed $$packages nums/write.ck nums/lang-*.ck | head -3)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/bml-alphabet.ck | sed 's/(r.type bml.digits$$/(r.type #1152921521786799999/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/unnamed.ck"; \
+  test -n "$$(unnamed "$$work/unnamed.ck")" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
+  printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
+  if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
+  printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
+  ( kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
+  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
+  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
+  plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
+  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
+  plant_rows 's/(write.row write.rebuild node)//'; \
+  plant_rows 's/(list "owed" part.arity 0 b.method)//'; \
+  plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
+    if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
+  plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
+  plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped debt, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; ) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
+  gopackages="nums/bml-alphabet.ck lens/identifier-model.ck nums/arm.ck nums/resolve.ck nums/substitution.ck nums/instructions.ck nums/write.ck nums/compile.ck nums/part.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck"; \
+  { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
+  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
+  test "$$(ls "$$work"/*.rc | wc -l | tr -d ' ')" = "$$(wc -l < "$$work/renders" | tr -d ' ')" || { echo "a render did not run"; exit 1; }; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; return 1; }; done; }; \
-  answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust; \
+  answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
+  (CK_MEMORY_BYTES=2147483648 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & \
+  sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/write.bml" > "$$work/planted.bml"; \
+  if cmp -s "$$work/write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
+  (CK_MEMORY_BYTES=2147483648 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & \
   printf 'fault (#16)\n' > "$$work/planted"; echo 0 > "$$work/planted.rc"; \
   if answered "$$work/planted" > /dev/null; then echo "a fault was taken for an answer"; exit 1; fi; \
   : > "$$work/empty"; echo 0 > "$$work/empty.rc"; \
@@ -120,38 +155,8 @@ define verify_packages
   exports "$$work"/*.typescript; \
   printf 'function f() {}\n' > "$$work/planted.ts"; \
   if exports "$$work/planted.ts" > /dev/null; then echo "a TypeScript module that exports nothing was accepted"; exit 1; fi; \
-  test -z "$$(printf 'lens/words.ck' | ./ck text nums/duplicate-words.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
-  printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
-  test "$$(printf '%s' "$$work/twice.ck" | ./ck text nums/duplicate-words.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
-  unnamed() { for f in "$$@"; do ./ck text lens/to-words.ck lens/all.ck < "$$f" | grep -o '#[0-9]\{15,\}' | sed "s|^|$$f |"; done; }; \
-  test -z "$$(unnamed $$packages nums/write.ck nums/lang-*.ck)" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(unnamed $$packages nums/write.ck nums/lang-*.ck | head -3)"; exit 1; }; \
-  ./ck text lens/to-words.ck lens/all.ck < nums/bml-alphabet.ck | sed 's/(r.type bml.digits$$/(r.type #1152921521786799999/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/unnamed.ck"; \
-  test -n "$$(unnamed "$$work/unnamed.ck")" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
-  printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.python" 2>&1; \
-  if grep -q '^fault ' "$$work/unlisted.python" || ! test -s "$$work/unlisted.python"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
-  printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; \
-  kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
-  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
-  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
-  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
-  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
-  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
-  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
-  plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
-    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
-    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
-  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
-  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
-  plant_rows 's/(write.row write.rebuild node)//'; \
-  plant_rows 's/(list "owed" part.arity 0 b.method)//'; \
-  plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
-    if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
-    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
-    test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
-  plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
-  plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
-  test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped debt, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; \
+  wait $$words || { cat "$$work/words.out"; echo "packages: the words of the packages did not hold"; exit 1; }; cat "$$work/words.out"; \
+  wait $$kinds || { cat "$$work/kinds.out"; echo "packages: the kinds did not hold"; exit 1; }; cat "$$work/kinds.out"; \
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
@@ -193,6 +198,158 @@ define verify_packages
   ./ck text ground/independent-methods.ck > "$$work/methods.reference"; \
   test "$$(grep -c '^\["unquote"' "$$work/methods.reference")" -gt 20 && test "$$(grep -c '^\["integer"' "$$work/methods.reference")" -gt 20 || { echo "the reference answers of unquote and integer are too few"; exit 1; }; \
   (cat "$$work/independent.reference"; printf '\n'; cat "$$work/methods.reference") > "$$work/ts.reference"; \
+  ( if command -v go > /dev/null 2>&1; then \
+    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/instructions" "$$gd/write" "$$gd/compile" "$$gd/part" "$$gd/classes" "$$gd/items" "$$gd/methods" "$$gd/bmllink" "$$gd/viewpatterns" "$$gd/drive" "$$gd/broken"; \
+    ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
+    ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
+    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Take(' "$$gd/form.go" && grep -q 'panic(Fault{"take"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm nums/resolve.ck:resolve nums/substitution.ck:substitution nums/instructions.ck:instructions nums/write.ck:write nums/compile.ck:compile nums/part.ck:part nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:methods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns; do p=$${pair%%:*}; d=$${pair##*:}; \
+      cp "$$work/$$(basename "$$p" .ck).go" "$$gd/$$d/a.go"; \
+      if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
+    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
+    test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
+    gerr=0; for d in alphabet identifier resolve substitution arm instructions write compile part classes items methods bmllink viewpatterns; do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the fourteen, over the budget of $(GO_ERRORS)"; exit 1; }; \
+    echo "packages: the Go of the fourteen builds with $$gerr errors, within the budget of $(GO_ERRORS)"; \
+    ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
+    grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
+    (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
+    "$$work/drive" "$$work/ts.reference" > "$$work/independent.go.out" || { cat "$$work/independent.go.out"; echo "the packages as written in Go answer differently from ours"; exit 1; }; \
+    head -1 "$$work/independent.go.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Go and run with four functions of bml-methods, against ours/'; \
+    goran() { "$$work/drive" "$$1" 2>&1 | head -1; }; \
+    godiffers() { goran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
+    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong word of the encoder was not found by the Go run"; exit 1; }; \
+    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; }; \
+    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong tree of the resolver was not found by the Go run"; exit 1; }; \
+    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the template substitution was not found by the Go run"; exit 1; }; \
+    sed 's/^\["op","offerDiv",1,0,\["N","list"\]\]/["op","offerDiv",1,0,["N","list",1]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of an offer (a division by zero that answers) was not found by the Go run"; exit 1; }; \
+    sed 's/^\["op","first",\["N","list",3,2,1\],3\]/["op","first",["N","list",3,2,1],2]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of first was not found by the Go run"; exit 1; }; \
+    awk '/^\["op","instances"/ && /,true\]$$/ && !done { sub(/,true\]$$/, ",false]"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the equal of two instances was not found by the Go run"; exit 1; }; \
+    sed 's/^\["charAt","ab",1,98\]/["charAt","ab",1,99]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of charAt was not found by the Go run"; exit 1; }; \
+    sed 's/^\["digitValue",65,10\]/["digitValue",65,11]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of digitValue was not found by the Go run"; exit 1; }; \
+    sed 's/^\["unquote","2261626322",\[97,98,99\]\]/["unquote","2261626322",[97,98,100]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of unquote was not found by the Go run"; exit 1; }; \
+    sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of integer was not found by the Go run"; exit 1; }; \
+    cp "$$work/ts.reference" "$$work/planted.go.reference"; \
+    goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
+    gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
+      if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
+      (cd "$$d" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
+      if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    gomutate range 's/at < to; at++/at <= to; at++/'; \
+    gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
+    gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
+    gomutate equal 's/return structure(a) == structure(b)/return true/'; \
+    gomutate count '/value.(bool); ok {/{n;s/return 1/return 2/;}'; \
+    gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
+    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/'; \
+    gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
+    gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
+    gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
+    gomutate join 's/return append(\[\]any{}, items(parts)...)/return NodeOf(blueprint, items(parts)...)/'; \
+    gomutate fits 's/value < half/value <= half/' arm/a.go; \
+    gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
+    gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
+    gomutate first 's/^    return fallback$$/    return nil/'; \
+    gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
+    gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
+    gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
+    gomutate absent '/^func CharAt/,/^}/ s/return -1/return 0/' methods/a.go; \
+    gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
+    gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
+    gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
+    echo "packages: twenty-two wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
+  else echo "packages: the Go was not built and not run: no go found"; fi; ) > "$$work/go.out" 2>&1 & go=$$!; \
+  ( if command -v rustc > /dev/null 2>&1; then \
+    rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
+    ./ck text nums/runtime-rust.ck > "$$rd/form.rs"; \
+    test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
+    grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn take(' "$$rd/form.rs" && grep -q 'fault(entry("take"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
+    for pair in nums/instructions.ck:instructions nums/substitution.ck:substitution nums/write.ck:write nums/arm.ck:arm nums/compile.ck:compile nums/part.ck:part nums/resolve.ck:resolve nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:bmlmethods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier; do p=$${pair%%:*}; m=$${pair##*:}; \
+      cp "$$work/$$(basename $$p .ck).rust" "$$rd/all/$$m.rs"; done; \
+    cp "$$rd/form.rs" "$$rd/all/form.rs"; \
+    for m in alphabet identifier arm resolve substitution; do cp "$$rd/all/$$m.rs" "$$rd/five/$$m.rs"; done; cp "$$rd/form.rs" "$$rd/five/form.rs"; \
+    (printf 'mod form;\n'; for f in "$$rd"/all/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/all/lib.rs"; \
+    (printf 'mod form;\n'; for f in "$$rd"/five/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/five/lib.rs"; \
+    rust_errors() { if out=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    printf 'pub fn f() -> i64 {\n    "text"\n}\n' > "$$rd/broken/lib.rs"; \
+    test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
+    test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
+    rerr=$$(rust_errors "$$rd/all/lib.rs"); test "$$rerr" -le $(RUST_ERRORS) || { echo "packages: $$rerr rustc errors in the Rust of the fourteen, over the budget of $(RUST_ERRORS)"; exit 1; }; \
+    elsewhere=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' | grep -vc 'compile\.rs' || true); test "$$elsewhere" = 0 || { echo "packages: $$elsewhere rustc errors in the Rust of a package other than the compiler, which builds with none"; exit 1; }; \
+    clones=0; for m in alphabet identifier arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
+    test "$$clones" -le $(RUST_CLONES) || { echo "packages: $$clones clones in the Rust of the five that build, over the budget of $(RUST_CLONES)"; exit 1; }; \
+    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do eight of the other nine; the compiler stops at $$rerr rustc errors, within the budget of $(RUST_ERRORS)"; \
+    ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
+    grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
+    for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/bmlmethods.rs" "$$rd/drive/methods.rs"; cp "$$rd/all/bmlmethods.rs" "$$rd/drive/methods.rs"; \
+    rustc --edition 2021 -C opt-level=1 -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
+    "$$work/drive.rust" "$$work/ts.reference" > "$$work/independent.rust.out" || { cat "$$work/independent.rust.out"; echo "the packages as written in Rust answer differently from ours"; exit 1; }; \
+    head -1 "$$work/independent.rust.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Rust and run with four functions of bml-methods, against ours/'; \
+    rustran() { "$$work/drive.rust" "$$1" 2>&1 | head -1; }; \
+    rustdiffers() { rustran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
+    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong word of the encoder was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the alphabet was not found by the Rust run"; exit 1; }; \
+    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong tree of the resolver was not found by the Rust run"; exit 1; }; \
+    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the template substitution was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["op","offerDiv",1,0,\["N","list"\]\]/["op","offerDiv",1,0,["N","list",1]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of an offer (a division by zero that answers) was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["op","first",\["N","list",3,2,1\],3\]/["op","first",["N","list",3,2,1],2]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of first was not found by the Rust run"; exit 1; }; \
+    awk '/^\["op","instances"/ && /,true\]$$/ && !done { sub(/,true\]$$/, ",false]"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the equal of two instances was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["charAt","ab",1,98\]/["charAt","ab",1,99]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of charAt was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["digitValue",65,10\]/["digitValue",65,11]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of digitValue was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["unquote","2261626322",\[97,98,99\]\]/["unquote","2261626322",[97,98,100]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of unquote was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of integer was not found by the Rust run"; exit 1; }; \
+    cp "$$work/ts.reference" "$$work/planted.rust.reference"; \
+    rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
+    rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
+      if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
+      rustc --edition 2021 -C opt-level=1 -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
+      if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Rust ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
+    rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
+    rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
+    rustmutate parts 's/Val::Node(tree) => tree\.parts\.clone(),/Val::Node(tree) => Vec::new(),/'; \
+    rustmutate equal 's/_ => structure(&a) == structure(&b),/_ => true,/'; \
+    rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
+    rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
+    rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
+    rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
+    rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
+    rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
+    rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
+    rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
+    rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
+    rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
+    rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
+    rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
+    rustmutate unsigned 's/Val::Bool((int(&a\.into()) as u64) < (int(&b\.into()) as u64))/Val::Bool(int(\&a.into()) < int(\&b.into()))/'; \
+    rustmutate udiv 's/Val::Int((a \/ b) as i64)/Val::Int(((a as i64) \/ (b as i64)) as i64)/'; \
+    rustmutate absent '/^pub fn char_at/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
+    rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
+    rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
+    rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
+    echo "packages: twenty-two wrong Rust programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
+  else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
     modules=; for p in $$packages; do m=$$(printf '%s' "$${p%.ck}" | tr / -); cp "$$work/$$(basename $$p .ck).typescript" "$$ts/$$m.ts"; modules="$$modules ./$$m.ts"; done; \
@@ -272,157 +429,11 @@ define verify_packages
     mutate lowest 's/if (place < count(chars) - 1) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
     echo "packages: twenty-four wrong TypeScript programs (a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string) and twelve wrong references were each found by the independent run"; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
-  if command -v go > /dev/null 2>&1; then \
-    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/instructions" "$$gd/write" "$$gd/compile" "$$gd/part" "$$gd/classes" "$$gd/items" "$$gd/methods" "$$gd/bmllink" "$$gd/viewpatterns" "$$gd/drive" "$$gd/broken"; \
-    ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
-    ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
-    grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Take(' "$$gd/form.go" && grep -q 'panic(Fault{"take"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
-    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm nums/resolve.ck:resolve nums/substitution.ck:substitution nums/instructions.ck:instructions nums/write.ck:write nums/compile.ck:compile nums/part.ck:part nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:methods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns; do p=$${pair%%:*}; d=$${pair##*:}; \
-      printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
-      if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
-    printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
-    test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
-    gerr=0; for d in alphabet identifier resolve substitution arm instructions write compile part classes items methods bmllink viewpatterns; do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the fourteen, over the budget of $(GO_ERRORS)"; exit 1; }; \
-    echo "packages: the Go of the fourteen builds with $$gerr errors, within the budget of $(GO_ERRORS)"; \
-    ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
-    grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
-    (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
-    "$$work/drive" "$$work/ts.reference" > "$$work/independent.go.out" || { cat "$$work/independent.go.out"; echo "the packages as written in Go answer differently from ours"; exit 1; }; \
-    head -1 "$$work/independent.go.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Go and run with four functions of bml-methods, against ours/'; \
-    goran() { "$$work/drive" "$$1" 2>&1 | head -1; }; \
-    godiffers() { goran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
-    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong word of the encoder was not found by the Go run"; exit 1; }; \
-    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the alphabet was not found by the Go run"; exit 1; }; \
-    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong tree of the resolver was not found by the Go run"; exit 1; }; \
-    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the template substitution was not found by the Go run"; exit 1; }; \
-    sed 's/^\["op","offerDiv",1,0,\["N","list"\]\]/["op","offerDiv",1,0,["N","list",1]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of an offer (a division by zero that answers) was not found by the Go run"; exit 1; }; \
-    sed 's/^\["op","first",\["N","list",3,2,1\],3\]/["op","first",["N","list",3,2,1],2]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of first was not found by the Go run"; exit 1; }; \
-    awk '/^\["op","instances"/ && /,true\]$$/ && !done { sub(/,true\]$$/, ",false]"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the equal of two instances was not found by the Go run"; exit 1; }; \
-    sed 's/^\["charAt","ab",1,98\]/["charAt","ab",1,99]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of charAt was not found by the Go run"; exit 1; }; \
-    sed 's/^\["digitValue",65,10\]/["digitValue",65,11]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of digitValue was not found by the Go run"; exit 1; }; \
-    sed 's/^\["unquote","2261626322",\[97,98,99\]\]/["unquote","2261626322",[97,98,100]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of unquote was not found by the Go run"; exit 1; }; \
-    sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
-    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of integer was not found by the Go run"; exit 1; }; \
-    cp "$$work/ts.reference" "$$work/planted.go.reference"; \
-    goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
-    gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
-      if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
-      (cd "$$d" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
-      if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
-    gomutate range 's/at < to; at++/at <= to; at++/'; \
-    gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
-    gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
-    gomutate equal 's/return structure(a) == structure(b)/return true/'; \
-    gomutate count '/value.(bool); ok {/{n;s/return 1/return 2/;}'; \
-    gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
-    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/'; \
-    gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
-    gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
-    gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
-    gomutate join 's/return append(\[\]any{}, items(parts)...)/return NodeOf(blueprint, items(parts)...)/'; \
-    gomutate fits 's/value < half/value <= half/' arm/a.go; \
-    gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
-    gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
-    gomutate first 's/^    return fallback$$/    return *new(T)/'; \
-    gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
-    gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
-    gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
-    gomutate absent '/^func CharAt/,/^}/ s/return -1/return 0/' methods/a.go; \
-    gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
-    gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
-    gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
-    echo "packages: twenty-two wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
-  else echo "packages: the Go was not built and not run: no go found"; fi; \
-  if command -v rustc > /dev/null 2>&1; then \
-    rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
-    ./ck text nums/runtime-rust.ck > "$$rd/form.rs"; \
-    test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
-    grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn take(' "$$rd/form.rs" && grep -q 'fault(entry("take"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
-    for pair in nums/instructions.ck:instructions nums/substitution.ck:substitution nums/write.ck:write nums/arm.ck:arm nums/compile.ck:compile nums/part.ck:part nums/resolve.ck:resolve nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:bmlmethods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier; do p=$${pair%%:*}; m=$${pair##*:}; \
-      cp "$$work/$$(basename $$p .ck).rust" "$$rd/all/$$m.rs"; done; \
-    cp "$$rd/form.rs" "$$rd/all/form.rs"; \
-    for m in alphabet identifier arm resolve substitution; do cp "$$rd/all/$$m.rs" "$$rd/five/$$m.rs"; done; cp "$$rd/form.rs" "$$rd/five/form.rs"; \
-    (printf 'mod form;\n'; for f in "$$rd"/all/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/all/lib.rs"; \
-    (printf 'mod form;\n'; for f in "$$rd"/five/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/five/lib.rs"; \
-    rust_errors() { if out=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
-    printf 'pub fn f() -> i64 {\n    "text"\n}\n' > "$$rd/broken/lib.rs"; \
-    test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
-    test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
-    rerr=$$(rust_errors "$$rd/all/lib.rs"); test "$$rerr" -le $(RUST_ERRORS) || { echo "packages: $$rerr rustc errors in the Rust of the fourteen, over the budget of $(RUST_ERRORS)"; exit 1; }; \
-    elsewhere=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' | grep -vc 'compile\.rs' || true); test "$$elsewhere" = 0 || { echo "packages: $$elsewhere rustc errors in the Rust of a package other than the compiler, which builds with none"; exit 1; }; \
-    clones=0; for m in alphabet identifier arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
-    test "$$clones" -le $(RUST_CLONES) || { echo "packages: $$clones clones in the Rust of the five that build, over the budget of $(RUST_CLONES)"; exit 1; }; \
-    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do eight of the other nine; the compiler stops at $$rerr rustc errors, within the budget of $(RUST_ERRORS)"; \
-    ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
-    grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
-    for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/bmlmethods.rs" "$$rd/drive/methods.rs"; \
-    rustc --edition 2021 -C opt-level=1 -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
-    "$$work/drive.rust" "$$work/ts.reference" > "$$work/independent.rust.out" || { cat "$$work/independent.rust.out"; echo "the packages as written in Rust answer differently from ours"; exit 1; }; \
-    head -1 "$$work/independent.rust.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Rust and run with four functions of bml-methods, against ours/'; \
-    rustran() { "$$work/drive.rust" "$$1" 2>&1 | head -1; }; \
-    rustdiffers() { rustran "$$1" | grep -Eq '^independent: .*, [1-9][0-9]* differ$$'; }; \
-    awk '/^\["encode"/ && !done && /\],\[[0-9]/ { sub(/\],\[/, "],[9"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong word of the encoder was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["letter",65,true\]/["letter",65,false]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the alphabet was not found by the Rust run"; exit 1; }; \
-    awk '/^\["resolved"/ && !done { sub(/\["N","/, "[\"N\",\"x"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong tree of the resolver was not found by the Rust run"; exit 1; }; \
-    sed 's/\["N","list",20,10,7\]\]$$/["N","list",20,10,8]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the template substitution was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["op","offerDiv",1,0,\["N","list"\]\]/["op","offerDiv",1,0,["N","list",1]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of an offer (a division by zero that answers) was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["op","first",\["N","list",3,2,1\],3\]/["op","first",["N","list",3,2,1],2]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of first was not found by the Rust run"; exit 1; }; \
-    awk '/^\["op","instances"/ && /,true\]$$/ && !done { sub(/,true\]$$/, ",false]"); done = 1 } { print }' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the equal of two instances was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["charAt","ab",1,98\]/["charAt","ab",1,99]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of charAt was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["digitValue",65,10\]/["digitValue",65,11]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of digitValue was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["unquote","2261626322",\[97,98,99\]\]/["unquote","2261626322",[97,98,100]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of unquote was not found by the Rust run"; exit 1; }; \
-    sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
-    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of integer was not found by the Rust run"; exit 1; }; \
-    cp "$$work/ts.reference" "$$work/planted.rust.reference"; \
-    rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
-    rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
-      if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
-      rustc --edition 2021 -C opt-level=1 -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
-      if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Rust ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
-    rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
-    rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
-    rustmutate parts 's/Val::Node(tree) => tree\.parts\.clone(),/Val::Node(tree) => Vec::new(),/'; \
-    rustmutate equal 's/_ => structure(&a) == structure(&b),/_ => true,/'; \
-    rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
-    rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
-    rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
-    rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
-    rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
-    rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
-    rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
-    rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
-    rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
-    rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
-    rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
-    rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
-    rustmutate unsigned 's/Val::Bool((int(&a\.into()) as u64) < (int(&b\.into()) as u64))/Val::Bool(int(\&a.into()) < int(\&b.into()))/'; \
-    rustmutate udiv 's/Val::Int((a \/ b) as i64)/Val::Int(((a as i64) \/ (b as i64)) as i64)/'; \
-    rustmutate absent '/^pub fn char_at/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
-    rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
-    rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
-    rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
-    echo "packages: twenty-two wrong Rust programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
-  else echo "packages: the Rust was not built and not run: no rustc found"; fi; \
+  wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
+  wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
+  wait; \
+  test "$$(cat "$$work/read-back")" = 'node #33' || { echo "the writer's BML read back: $$(head -c 300 "$$work/read-back")"; exit 1; }; \
+  test "$$(cat "$$work/read-back.planted")" = 'node #32' || { echo "a constant changed in the writer's BML was not found when it was read back: $$(head -c 300 "$$work/read-back.planted")"; exit 1; }; \
+  echo "packages: the BML of the writer, as written here, read back into a syntax tree: its constant signatures are the nodes', and its integer and text recipes rebuilt from it answer as the originals; a constant changed in the BML is found"; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef

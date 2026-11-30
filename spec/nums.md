@@ -590,6 +590,118 @@ The local replay directory `2026-11-29-qwen27b-decoder` in the Coherence Seed ca
 contains the numeric sessions and images, compiler inputs, all token IDs, and the
 paired measurements.
 
+#### Long-context decode
+
+A `metal.attention-layout` accepts a ready Flash Attention template or a
+`metal.flash-vector-profile`. The profile specializes a one-SIMD-group prototype
+for the populated, padded KV extent. The first eligible entry in its ordered
+variant table supplies the kernel. The recipe doubles the SIMD groups while the
+additional groups cover new cache rows and fit the supplied thread and shared-memory
+limits. It updates the kernel's subgroup constant, threadgroup shape and shared
+bytes together. The tensor ABI, buffer views, partitions and reduction stay with
+the prototype. The compiler resolves the profile before the resident batch runs.
+
+`metal.apple9-flash256` supplies the Apple GPU family 9 profile for one query row,
+Float16 KV, 256-wide keys and values, and 32 parallel cache partitions. The
+tested Qwen block uses `q1_ne2` from 4,096 padded cache rows. At 4,352 rows its
+vector dispatch uses 32 × 4 threads and 7,168 shared bytes. Each of the 16 full
+attention layers then uses the same entry and grid as llama.cpp.
+[Reference tuning table](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-tuning.cpp) · [Reference dispatch](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp)
+
+On the M4 Max, llama.cpp prefilled a 4,096-token passage once. Both decoders
+restored its FP16 K/V, convolution history and recurrent state into 64 streams.
+Each stream received a distinct next input and then fed back its own greedy
+outputs. After eight warm-up positions, all 8,192 IDs across the next 128
+positions matched in both runs of each engine. NUMS delivered 43.1 and 21.4
+aggregate tok/s. The two llama.cpp runs delivered 34.1 and 23.4. Timings sum
+decode and sampling per position, including the numeric request and reply for
+NUMS. The host was shared and release checks overlapped part of the NUMS repeat.
+The short-context geometry first diverged on stream 46 at position 4,120.
+
+With one model mounted, alternating the two geometries on the same populated
+buffers took a median 211.8 ms and 205.5 ms respectively for all 16 vector
+dispatches. Of 1,620 NUMS dispatches, 1,618 matched a llama.cpp dispatch in
+entry, grid, threads and shared memory, counting repeated launches. The 449
+tiled matrix products took 829.4 ms in a separate replay.
+The local cache directory `2026-11-30-qwen27b-long-context` holds the prefix,
+numeric session, reference client, traces and per-position token and timing records.
+
+#### Scheduling wide matrix products
+
+A `metal.decoder-session` can wrap its decoder in `metal.product-schedule`.
+During image construction, the scheduler resolves the same product templates as
+the ordered decoder. For a product with an immutable packed weight, a private
+input and a private output, it can issue the product alongside earlier commands.
+Their bindings determine whether they can overlap. Two products can read the
+same activation. A write to an allocation that another active command reads or
+writes keeps the barrier. Other kernels claim every private allocation they
+bind for both reading and writing. Unknown storage may alias any allocation.
+
+The scheduler starts each group at an existing barrier and requires a joining
+barrier before the next dependent operation. It preserves explicitly unfenced
+regions and the order of all dispatches. The resulting batch runs by content ID.
+
+At position 4,098 of Qwen3.8-27B-Q4_K_M on the M4 Max, all 449 wide products
+matched llama.cpp by GGUF weight offset, GPU instruction bytes, defined ABI
+bytes, grid, threadgroup shape and shared memory. The ordered decoder inserted
+a barrier before every product. The scheduled decoder omitted 240, including
+all 176 that llama.cpp issued without a preceding barrier in its operation order.
+
+Given identical Float32 input panels, all 449 products reproduced all
+1,000,079,360 output bytes. The largest group was the 128 feed-forward gate and
+up projections. Across 12 alternating four-run trials on one mounted worker,
+their mean GPU command-buffer time fell from 484.8 to 471.0 ms. Nine trials
+favored the scheduled batch.
+
+The full-model comparison mounted the model once, restored the same 4,096-token
+prefix before each pass, then ran ordered and scheduled NUMS back to back.
+Both fed each of the 64 streams its own greedy output. A fresh llama.cpp run
+restored the same prefix after the NUMS worker retired. Every lane agreed at
+every position, including the eight warm-up positions. A second mount ran the
+schedules in reverse order using `nums.measure-answer`. Its 272 saved CKICE
+receipts independently reproduced the request IDs, elapsed times and all
+17,408 token comparisons. The first schedule to run was faster on each mount.
+Both schedules ran above and below llama.cpp's throughput on this shared host.
+
+| Resident run | Decoder | Seconds for 128 positions | Aggregate tok/s |
+| --- | --- | ---: | ---: |
+| First mount, first pass | Ordered NUMS | 303.328 | 27.01 |
+| First mount, second pass | Scheduled NUMS | 311.688 | 26.28 |
+| Fresh reference | llama.cpp | 264.044 | 31.03 |
+| Second mount, first pass | Scheduled NUMS | 215.620 | 37.99 |
+| Second mount, second pass | Ordered NUMS | 235.446 | 34.79 |
+
+Worker-clock receipts bracketed `metal.advance` for every position. They
+accounted for 303.100 and 311.421 seconds of the first mount’s two client
+times. The full-model comparison gave no consistent winner between schedules.
+On the same mount, four shorter runs used split, single, single and split
+submissions over identical positions. Both comparisons favored the single buffer.
+Submitting after dispatch 64 took 50.094 seconds across the two timed legs,
+against 47.994 seconds for one submission. Every output agreed. The reference
+chooses its first submission boundary in ggml graph nodes. A graph node may
+produce several Metal dispatches. [llama.cpp Metal submission](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-context.m#L485-L512)
+
+In a diagnostic replay of positions 4,097–4,101, Form read each completed
+Metal command buffer's GPU timestamps before its owner released it. Scheduled
+NUMS averaged 1,441 ms per position. The GPU interval averaged 1,415 ms and
+host dispatch replay averaged 7.5 ms. A Form caller timed the corresponding
+llama.cpp public calls at the same positions. Submission averaged 6.7 ms,
+synchronization 1,360 ms and greedy sampling across all lanes 29.7 ms.
+The reference synchronization interval is host elapsed time. These shorter
+runs occupied separate time windows on the shared GPU.
+
+Four isolated replays per kernel family on populated NUMS buffers put the
+449 wide products first in every round. Their median GPU interval was 579 ms,
+followed by 283 ms for the 1,091 remaining stages, 88 ms for the 32 Flash
+Attention and reduction stages, and 45 ms for the 48 gated delta stages.
+The products alone ranged from 291 to 981 ms. These measurements identify
+where Seed spends GPU time. Attributing the sustained difference to individual
+llama.cpp kernels remains open.
+
+The local caches `2026-11-30-qwen27b-wide-matrices` and
+`2026-11-30-qwen27b-resident-framebuffer` hold the per-weight comparison and
+the resident images, per-position receipts, full token streams and phase traces.
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
@@ -1492,7 +1604,7 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   when it is free. A call or list whose flat text passes the language's width (`write.width`)
   puts its arguments one per line.
 
-`ground/lens-round-trip.ck` writes the writer's package in all five languages and reads the BML
+The packages check writes the writer's package in all five languages, and `ground/writer-reads-back.ck` reads the BML
 back. It compares every emitted constant signature with its numeric original, installs the
 rebuilt integer and text recipes and invokes their numeric entries. The encoder and compiler
 packages are written the same way. On this machine the

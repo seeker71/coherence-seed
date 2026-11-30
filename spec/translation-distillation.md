@@ -111,7 +111,7 @@ The local evidence bundle `translation-lora-pilot.zip` includes the MLX adapter,
 
 ## Remaining engineering gaps
 
-The open routing problem is detecting changes of meaning in a fluent target-language answer. The second fit improved validation loss and still lost attributions, roles and conditions on new conversations. Direction-specific qualification needs broader independent evidence and a comparison of any semantic reviewer against the 27B fallback. A serving candidate also needs template-preserving GGUF conversion and a new paired comparison of its prompt tokens, termination and translations against the MLX adapter. Model distribution depends on the applicable artifact terms. [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
+The second fit still lost attributions, roles and conditions in fluent translations. The opt-in source-linked route now checks five kinds of meaning and can ask the 27B for a fresh translation. Direction-specific qualification needs independent evidence on longer conversations and more language pairs. Serving this MLX adapter as a GGUF also needs template-preserving conversion and a paired comparison of prompt tokens, termination and translations. Model distribution depends on the applicable artifact terms. [Source-linked routing](assisted-translation.md#routing-a-student-translation) · [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
 
 ## Earlier feasibility evidence
 

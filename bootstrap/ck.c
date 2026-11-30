@@ -65,6 +65,9 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 
 /* ---- the host: every capability the floor takes from it, one function each ------- */
 typedef struct { int64_t v, k; } Ret;              /* what code answers: v, and k saying what v is */
+#ifndef LEAF_CALL                                  /* the walker's calls of its two leaves: tools/seeddiff.c puts the seed's beside each */
+#define LEAF_CALL(r, fn, arg) ((r) = host.call(fn, arg))
+#endif
 typedef struct {
   void *(*region)(const char *name, uint64_t n);   /* the one shared region, zeroed */
   void *(*code_map)(size_t);                       /* reserve the one executable region */
@@ -1591,7 +1594,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (door != ret_door) { void *fn = door && local_code(door) ? birth(door) : NULL; ret_fn = fn; ret_door = door; }   /* frames while it */
     int64_t arg[8] = { W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
     left = ntk;                           /* can, and answers 0, or the frame it popped and left to what follows: */
-    if (!ret_fn || (r = host.call(ret_fn, arg)).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
+    if (!ret_fn || LEAF_CALL(r, ret_fn, arg).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
       die("the cell of frame holds no return for this processor, or it answered no frame it popped");
     if (!r.v) break;
     Frame f = fr[r.v];
@@ -1679,7 +1682,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     H door = USED(A_CELLS, E(CHOICE_POINT)) ? held[E(CHOICE_POINT)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL; Ret r;
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
-    if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
+    if (!fn || LEAF_CALL(r, fn, arg).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     reclaim(q);                                                        /* the nodes made since are given back, */
     for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */
