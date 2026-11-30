@@ -432,6 +432,17 @@ A call that fails or faults before answering leaves the previous record in the s
 The Metal ground reads that record after a failed call and compares its answer with the
 ordinary numeric call.
 
+For a resident comparison, call `nums.compare-answers(slot, prepare, reference,
+candidate)` with three resolved expressions. Form runs `prepare` before each
+path and samples the first answer from each. Use the preparation to restore
+shared inputs and any mutable state that can affect the answer. Each sample records the expression ID, both clock
+readings and the content ID of the complete answer. The clock covers execution
+through the answer, including any requested device readback. Hashing the answer
+happens afterward. The worker notes the completed pair in the caller's slot.
+`nums.same-content(pair)` compares the two answer IDs. A different answer
+leaves both samples available for inspection. A failed preparation or execution
+leaves the previous pair in the slot.
+
 The walker's registers are in the region, so looking at them at intervals is a profile.
 `region/profile.ck`, written in form, looks at another process's region once a millisecond until
 it ends, at most two thousand times, and counts two things: the node the walker was at, and the
