@@ -127,7 +127,7 @@ ground-route-receipt: ck
 	  sample() { finish=stop; case "$$1" in \
 	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; truncated) finish=length;; esac;; \
 	    turn-source) answer='{"complete":true,"people":["narrator","she"],"turns":[{"speaker":1,"addressee":0}],"facts":[{"turn":1,"quote":"She declined.","voice":0,"hearer":0,"actor":2,"recipient":0,"force":"assertion","predicate":"decline"}]}';; \
-	    turn-draft) actor=2; extra=''; case "$(ROUTE_GROUND)" in role-swap|corrected-extraction|false-witness) actor=-1;; two-findings|illegal-state|item-interrupted) actor=-1; extra='Possible additional refusal.';; unresolved-you) actor=-2;; invented|extra-interrupted) extra='Adds an instruction.';; esac; \
+	    turn-draft) actor=2; extra=''; case "$(ROUTE_GROUND)" in role-swap|corrected-extraction|false-witness) actor=-1;; two-findings|illegal-state|item-interrupted) actor=-1; extra='Possible additional refusal.';; unresolved-you|repair-role|wrong-repair) actor=-2;; invented|extra-interrupted) extra='Adds an instruction.';; esac; \
 	      answer=$$(jq -nc --argjson v "$$version" --argjson a "$$actor" --arg extra "$$extra" --rawfile q "$$work/student-text" '{complete:true,extra:(if $$v==2 then $$extra elif $$extra=="" then [] else [{turn:1,quote:$$q,claim:$$extra}] end),turns:[{speaker:1,addressee:0}],facts:[{id:1,turn:1,quote:$$q,voice:0,hearer:0,actor:$$a,recipient:0,force:"assertion"}]}'); \
 	      if test "$(ROUTE_GROUND)" = separate-additions; then answer=$$(printf %s "$$answer" | jq -c '.facts[0].quote="Elle a refusé."|.extra=[{turn:1,quote:"La boîte est verte.",claim:"The box is green."},{turn:1,quote:"Vous pouvez la copier.",claim:"Permission to copy."}]'); fi;; \
 	    turn-resolution) verdict=drift; source_quote='She declined.'; case "$(ROUTE_GROUND)" in corrected-extraction) verdict=source-reading;; false-witness) verdict=source-reading; source_quote='She promised.';; esac; \
@@ -137,6 +137,10 @@ ground-route-receipt: ck
 	      separate-additions) verdict=shared-detail; if jq -e '.dispute.draft_quote=="Vous pouvez la copier."' "$$work/turn-input" >/dev/null; then verdict=drift; else source_quote='The box is green.'; fi;; \
 	      extra-interrupted) finish=length;; illegal-state) verdict=shared-detail;; two-findings|item-interrupted) verdict=source-reading; if test "$$kind" = extra; then verdict=shared-detail; if test "$(ROUTE_GROUND)" = item-interrupted; then finish=length; fi; fi;; esac; \
 	      answer=$$(jq -nc --arg kind "$$kind" --arg state "$$verdict" --arg sq "$$source_quote" --rawfile dq "$$work/student-text" '{state:$$state,source_quote:$$sq,reason:"Both turns identify the person refusing."} + (if $$kind=="extra" then {source_turn:1} else {draft_quote:$$dq} end)');; \
+	    coverage-source|coverage-draft) state=supported; if test "$(ROUTE_GROUND)/$$1" = asymmetric/coverage-draft; then state=unsupported; fi; \
+	      answer=$$(jq -nc --arg st "$$state" --slurpfile ctx "$$work/bilateral-input" '{complete:true,target_language_ok:true,turns:[{turn:1,state:$$st,premise_quote:$$ctx[0].premise[0].text,claim_quote:$$ctx[0].claim[0].text,reason:"Compared who declined."}]}');; \
+	    repair) id=1; test "$(ROUTE_GROUND)" != wrong-repair || id=2; \
+	      answer=$$(jq -nc --argjson id "$$id" '{facts:[{id:$$id,turn:1,quote:"Elle a refusé.",voice:0,hearer:0,actor:2,recipient:0,force:"assertion"}]}');; \
 	    obligations) answer=$$(jq -nc --slurpfile f "$$work/facets" '{complete:true,facets:(reduce $$f[0][] as $$k ({};.[$$k]=[{excerpt:"She declined.",aspect:"Keep her refusal."}]))}'); \
 	      if test "$(ROUTE_GROUND)" = missing-facet; then answer=$$(printf %s "$$answer"|jq -c 'del(.facets.consent)'); fi;; \
 	    compare) state=preserved; quote='refusé'; extra=''; case "$(ROUTE_GROUND)" in changed|failed-fallback) state=changed; quote='accepté';; unknown) state=uncertain; quote='';; ungrounded) quote='jamais';; addition) extra='Unattributed permission in another turn.';; esac; \
@@ -149,13 +153,15 @@ define verify_route_receipt
 @$(MEANING_WORK); export ASSIST_TARGET=fr; \
   printf 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
   printf 'She declined. The box is green.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/two-claims"; \
-  for state in clean legacy corrected-extraction two-findings illegal-state item-interrupted extra-interrupted separate-additions false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet truncated; do \
+  for state in clean legacy repair-role wrong-repair asymmetric corrected-extraction two-findings illegal-state item-interrupted extra-interrupted separate-additions false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet truncated; do \
     occurrence=u; if test "$$state" = separate-additions; then occurrence=two-claims; fi; \
-    export ROUTE_RECEIPT="$$work/$$state"; export ROUTE_GROUND_VERSION=3; fixture=$$state; if test "$$state" = legacy; then ROUTE_GROUND_VERSION=2; fixture=corrected-extraction; fi; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/output"; \
+    export ROUTE_RECEIPT="$$work/$$state"; export ROUTE_GROUND_VERSION=3; fixture=$$state; case "$$state" in clean|repair-role|wrong-repair|asymmetric|false-witness|separate-additions) ROUTE_GROUND_VERSION=4;; esac; if test "$$state" = legacy; then ROUTE_GROUND_VERSION=2; fixture=corrected-extraction; fi; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/output"; \
     $(MAKE) --no-print-directory -s translate-route-replay <"$$work/$$occurrence" >"$$work/replayed"; cmp "$$work/replayed" "$$work/output"; \
-    case "$$state" in clean|legacy|corrected-extraction|two-findings) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
+    case "$$state" in clean|legacy|repair-role|corrected-extraction|two-findings) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
     printf %s "$$expected" >"$$work/expected"; cmp "$$work/output" "$$work/expected"; \
     case "$$state" in illegal-state|item-interrupted|extra-interrupted) detail=resolution-incomplete;; role-swap|invented|separate-additions) detail=grounded-drift;; false-witness) detail=resolution-evidence-open;; unresolved-you) detail=draft-evidence-open;; *) detail=;; esac; \
+    case "$$state" in repair-role) jq -e '.decision.turns.status=="draft-evidence-open" and .decision.repair.status=="covered" and .decision.coverage.status=="covered"' "$$ROUTE_RECEIPT" >/dev/null;; \
+      wrong-repair) jq -e '.decision.reason=="repair-incomplete"' "$$ROUTE_RECEIPT" >/dev/null;; asymmetric) jq -e '.decision.reason=="bilateral-drift" and .decision.coverage.directions.source.status=="covered"' "$$ROUTE_RECEIPT" >/dev/null;; esac; \
     if test "$$state" = separate-additions; then jq -e '[.decision.turns.resolution[]|[.draft_quote,.state]]==[["La boîte est verte.","shared-detail"],["Vous pouvez la copier.","drift"]]' "$$ROUTE_RECEIPT" >/dev/null; fi; \
     if test -n "$$detail"; then jq -e --arg why "$$detail" '.decision.turns.status==$$why' "$$ROUTE_RECEIPT" >/dev/null; fi; \
     jq -e --arg p "$$selected" '.decision.provider==$$p and (if $$p=="student" then all(.events[];.stage!="fallback") else .events[-1].stage=="fallback" end)' "$$ROUTE_RECEIPT" >/dev/null; \
@@ -186,6 +192,14 @@ define verify_turn_bindings
   verify turn-relations-differ 1 2 1 2 'she told him' 2 3 2; \
   verify draft-evidence-open 1 2 2 1 'she told him' 0 -1 -2; \
   verify draft-evidence-open 1 2 2 1 'words from another turn' 2 3 2; \
+  printf partial >"$$work/partial"; printf preserves >"$$work/preserves"; \
+  partial() { ledger 1 2 2 1 "$$@" | $(CANONICAL_WORDS) >"$$work/input"; \
+    ./ck text translation/turn-codec.ck 3<"$$work/partial" <"$$work/input"; }; \
+  partial 'she told him' 0 3 -2 >"$$work/before"; \
+  preserves() { expected=$$1; shift; partial "$$@" >"$$work/after"; \
+    test "$$(./ck text translation/turn-codec.ck 3<"$$work/preserves" <"$$work/before" 4<"$$work/after")" = "$$expected"; }; \
+  preserves covered 'she told him' 0 3 2; preserves repair-conflict 'she told him' 0 1 2; \
+  preserves repair-conflict 'I passed it.' 0 3 2; \
   printf event-resolution >"$$work/event-mode"; ledger -1 -2 -1 -2 'she told him' 2 -1 -2 | $(CANONICAL_WORDS) >"$$work/original"; \
   printf '(list 3)' | $(CANONICAL_WORDS) >"$$work/event-index"; \
   check_citation() { printf '(list (turn.review (turn.witness 2 "%s") (turn.witness 2 "%s") "source-reading"))' "$$1" "$$2" | $(CANONICAL_WORDS) >"$$work/review"; \
@@ -193,6 +207,15 @@ define verify_turn_bindings
   check_citation 'she told him' 'Then she told him.' covered; \
   check_citation 'I passed it.' 'she told him' resolution-evidence-open; \
   check_citation 'she told him' 'I passed it.' resolution-evidence-open; \
+  printf turn-coverage >"$$work/coverage"; \
+  verdict() { printf '(turn.review (turn.witness %s "I passed it.") (turn.witness %s "I passed it.") "%s")' "$$1" "$$2" "$$3"; }; \
+  coverage() { expected=$$1; shift; printf '(list %s)' "$$*" | $(CANONICAL_WORDS) >"$$work/reviews"; \
+    test "$$(./ck text translation/turn-codec.ck 3<"$$work/coverage" <"$$work/original" 4<"$$work/original" 5<"$$work/reviews")" = "$$expected"; }; \
+  first=$$(verdict 1 1 supported); second=$$(verdict 2 2 supported); \
+  coverage covered "$$first" "$$second"; coverage coverage-incomplete "$$first"; \
+  coverage resolution-evidence-open "$$first" "$$first"; coverage resolution-evidence-open "$$second" "$$first"; \
+  coverage resolution-evidence-open "$$first" "$$(verdict 2 1 supported)"; \
+  coverage grounded-drift "$$first" "$$(verdict 2 2 unsupported)"; coverage resolution-uncertain "$$first" "$$(verdict 2 2 uncertain)"; \
   scope=$$(printf unrelated|openssl dgst -sha256 -binary|xxd -p -c32); verify turn-scope-differs 1 2 2 1 'she told him' 2 3 2; \
   echo 'translation: repeated wording was grounded in its own turn, swapped roles and ungrounded quotation contexts were referred'
 endef
