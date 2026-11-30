@@ -1626,7 +1626,12 @@ The same delivery and evidence boundaries now support these observed runs.
   method is handed it.
 - **Threads.** One walker runs on one thread. A fault on a thread the host made ends the process
   with a message and does not enter the walker: provoked once by hand, with a leaf as the entry
-  of `pthread_create`; no check holds it.
+  of `pthread_create`. `host/thread.ck` / `ground/thread-gap.ck` (2026-11-30) hold that the seed
+  door table has no `pthread_create` or `pthread_join`, that start and join refuse with
+  `thread-start-not-yet`, and that the concurrency unit (graph 6.1.12) and host-thread fault path
+  remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
+  door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
+  enters the walker are not written.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
