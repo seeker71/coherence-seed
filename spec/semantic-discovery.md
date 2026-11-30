@@ -75,6 +75,22 @@ rg -A10 '^n: 5\.19\.(52|45)$' graph/5.19.kg
 
 The source link resolves to `ground/translation-reference.ck`. A resolved path identifies where evidence lives. The caller must read its contents before a model can cite what it says. This experiment supplied the first node and ran outside the translation commands. The starting address supplied in this run bypassed search.
 
+### Local 27B reading through the NUMS path port
+
+A model can ask for a linked record during inference. The caller gives it a question and a permitted starting page, runs the requested path through `witness/read-path.ck`, and returns the fields of the page that NUMS admits. The model can then answer with a page address and a literal quotation. The local host retains the graph edition, paths, requests, replies and cited text. In this prototype the host supplies the graph in context. It does not train or modify the model. The path port and its runnable example are in this repository. The model loop and the conversion of the local knowledge graph into pages were exercised in a private study.
+
+On the earlier interpretation question, the 27B followed the permitted edge and cited the record that explains the correction. With only the starting record available, it attached an authentic but irrelevant sentence to an incorrect answer. A separate reading of the cited record rejected both answers. Asking specifically what the graph record *reports* preserved the supported answer and withheld the incorrect one on that same example.
+
+Two cells then supplied four fresh questions with sealed reference facts and graded every distinct answer independently. Three questions had a recorded answer within two edges of the supplied root. One asked for an unavailable measurement. In an initial loop, six of eight runs requested another read when none remained and two exhausted their output tokens. The host delivered no answer from those runs. A final request with only answer and unknown actions gave the following results after citation review.
+
+| Records provided for the final answer | Supported answers out of three available | Outcome on the missing measurement |
+| --- | ---: | --- |
+| Starting record alone | 0 | Withheld |
+| Starting record and up to two model-selected reads | 2 | Withheld |
+| All reachable records within two links | 3 | Withheld |
+
+The selected reads missed the answer requiring two particular edges. In one raw response the text said “unknown” under an `answer` action. Both cells graded its meaning as abstention, and citation review withheld it. The two cells agreed on all nine distinct question/response pairs. This comparison used supplied roots, a local graph snapshot and a four-question test. It leaves the costs of broad traversal and retrieval from free text open. The frozen local study is `translation-graph-and-edits.zip`.
+
 ### What changes with a smaller model or an open question
 
 On the same graph question, the established local 3B requested the starting node again. The caller rejected that request because it was outside the visible edges. Supplying an explicit menu of edge IDs allowed the 3B to visit both linked records, including the relevant one. Its final reply there exhausted the output budget. With access withheld it fabricated a quotation. In a further run the caller offered exact sentences by ID and copied the selected sentence itself. The withheld run then produced an authentic quotation that did not answer the question.

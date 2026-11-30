@@ -92,6 +92,22 @@ Across four other fresh conversations, two independent cells graded eight author
 
 A private prototype generated a second 27B rendition from the source alone and judged both candidates in both presentation orders. Across seventeen selections on the four fresh and three historical conversations, it produced 10 usable, 4 materially changed, 3 withheld. A reader that then examined each candidate and the arguments for it separately withheld all seventeen. An exact supporting phrase can be attached to the wrong conclusion, and a weak explanation can cause a faithful translation to be withheld. These experiments leave the ordinary 27B route in place. All 21 route decisions and 34 experimental selections reproduced offline. The private evidence bundle is `translation-context-review.zip`.
 
+### Timing, linked usage evidence and local corrections
+
+Two independent cells authored eight fresh conversations and agreed on the grades of sixteen blinded translations, one faithful and one altered per conversation. The local 27B read each pair of passages in three conditions. The caller supplied either no usage examples, the closest lexical example record per language, or those records and their declared neighbors within two links. The same NUMS path port reproduced the examples in all 51 model requests, including three readings of an earlier failure. Each review had to anchor its claims in the conversation and any cited examples in the supplied record.
+
+| Usage examples | Faithful translations cleared (of 8) | Alterations identified (of 8) | Other fresh outcomes |
+| --- | ---: | ---: | --- |
+| None | 7 | 8 | One faithful wording flagged |
+| Lexically selected roots | 7 | 7 | One faithful and one altered wording left open |
+| Roots and linked examples | 8 | 6 | Two altered wordings left open after invalid example citations |
+
+Every setting still accepted a recurring Friday for a single date. A separate diagnostic asked the model to express two interpretations in the target language. Even after grounding the alternatives in explicit time phrases, it supported only two of eight faithful wordings and opposed one of nine altered wordings, including the earlier case. It left the other fourteen open. A resulting proposal corrected the historical date in the judgment of both cells, but the ordinary delivery review withheld that proposal. Across seventeen proposals the NUMS edit port matched the byte reference in every case. Correct application of an edit establishes which wording changed. The cells still found six materially changed translations among the seventeen resulting texts.
+
+Four fresh direct 27B translations passed ordinary delivery. Both cells accepted three and divided on the interpretation of a pickup time in the fourth. With the dissent retained locally, a whole-text retry repeated the ambiguity and delivery withheld it. On the same draft and objection, the anchored retry replaced one span in the second turn. Both cells accepted the resulting conversation. A second test supplied a model-proposed wording that added a time of day the source left open. Unaided review released it. With both cells’ objections available, an anchored retry restored the exact faithful control. The faithful control also passed unchanged with the same bank. The receipt distinguishes a supplied teacher wording from a newly generated direct draft.
+
+The default remains the 27B. Targeted retry can act on an identified discrepancy. The unsupported time of day and the recurring Friday show where the unaided reader still misses drift. The local study and original exchanges are in `translation-graph-and-edits.zip`. [Native graph traversal](semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
+
 ### Tracking roles across turns
 
 The first 27B reading builds a participant list and event ledger from the source alone. Each turn names its speaker and addressee. Each event carries a turn, a literal excerpt, the voice and listener inside any quotation, an actor, a recipient, an event description and the force of the statement. A request to pass a blanket can therefore have a different recipient from the handoff that preceded it.
