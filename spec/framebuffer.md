@@ -391,6 +391,16 @@ in the cell `fb.where` and the address of the mapping in `fb.mapped`.
 
 ## Where a run spends its time
 
+`nums/measure.ck` measures one resolved expression inside the worker. Load the package
+with `part.load` and call `nums.measure-answer(slot, expression)` by ID. It identifies the
+expression before reading the monotonic clock and records when each answer arrives.
+It returns a `nums.timed-answer` and notes the same record in the caller's slot.
+The record holds the expression's content ID, both times in nanoseconds and the
+actual answer. Alternatives share the start time and retain their original order.
+A call that fails or faults before answering leaves the previous record in the slot.
+The Metal ground reads that record after a failed call and compares its answer with the
+ordinary numeric call.
+
 The walker's registers are in the region, so looking at them at intervals is a profile.
 `region/profile.ck`, written in form, looks at another process's region once a millisecond until
 it ends, at most two thousand times, and counts two things: the node the walker was at, and the

@@ -653,11 +653,48 @@ up projections. Across 12 alternating four-run trials on one mounted worker,
 their mean GPU command-buffer time fell from 484.8 to 471.0 ms. Nine trials
 favored the scheduled batch.
 
-In separate full-model runs after the 4,096-token prefix, scheduled NUMS
-delivered 16.85 aggregate tok/s and llama.cpp delivered 17.29. All 8,192 timed
-IDs and all 512 warm-up IDs matched. The host was shared. The local cache
-`2026-11-30-qwen27b-wide-matrices` holds the release image, per-weight
-comparisons, GPU timings and full token streams.
+The full-model comparison mounted the model once, restored the same 4,096-token
+prefix before each pass, then ran ordered and scheduled NUMS back to back.
+Both fed each of the 64 streams its own greedy output. A fresh llama.cpp run
+restored the same prefix after the NUMS worker retired. Every lane agreed at
+every position, including the eight warm-up positions. The host was shared.
+
+| Decoder | Seconds for 128 positions | Aggregate tok/s |
+| --- | ---: | ---: |
+| Ordered NUMS | 303.328 | 27.01 |
+| Scheduled NUMS | 311.688 | 26.28 |
+| llama.cpp | 264.044 | 31.03 |
+
+Worker-clock receipts bracketed `metal.advance` for every position. They
+accounted for 303.100 and 311.421 seconds of the two client times. The earlier
+feed-forward speedup did not recur across the whole decoder in this pair.
+On the same mount, four shorter runs used split, single, single and split
+submissions over identical positions. Both comparisons favored the single buffer.
+Submitting after dispatch 64 took 50.094 seconds across the two timed legs,
+against 47.994 seconds for one submission. Every output agreed. The reference
+chooses its first submission boundary in ggml graph nodes. A graph node may
+produce several Metal dispatches. [llama.cpp Metal submission](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-context.m#L485-L512)
+
+In a diagnostic replay of positions 4,097–4,101, Form read each completed
+Metal command buffer's GPU timestamps before its owner released it. Scheduled
+NUMS averaged 1,441 ms per position. The GPU interval averaged 1,415 ms and
+host dispatch replay averaged 7.5 ms. A Form caller timed the corresponding
+llama.cpp public calls at the same positions. Submission averaged 6.7 ms,
+synchronization 1,360 ms and greedy sampling across all lanes 29.7 ms.
+The reference synchronization interval is host elapsed time. These shorter
+runs occupied separate time windows on the shared GPU.
+
+Four isolated replays per kernel family on populated NUMS buffers put the
+449 wide products first in every round. Their median GPU interval was 579 ms,
+followed by 283 ms for the 1,091 remaining stages, 88 ms for the 32 Flash
+Attention and reduction stages, and 45 ms for the 48 gated delta stages.
+The products alone ranged from 291 to 981 ms. These measurements identify
+where Seed spends GPU time. Attributing the sustained difference to individual
+llama.cpp kernels remains open.
+
+The local caches `2026-11-30-qwen27b-wide-matrices` and
+`2026-11-30-qwen27b-resident-framebuffer` hold the per-weight comparison and
+the resident images, per-position receipts, full token streams and phase traces.
 
 ### Recipe tokens and live variants
 
