@@ -32,7 +32,7 @@ Measured the same way on the exact tree, with the scope at the 80 component pack
 | independent TypeScript, Go and Rust runs against ours (cases the same, differing) | held by main's check, not run again here | 12,012 cases in each, all the same, 0 differ |
 | kind rows stored (`nums/kinds.ck`) | 46, over twelve packages | 212, over 81 files |
 | composites held against a declared blueprint | none | 28,024 of 29,092, none differing |
-| fields with a stated kind or a stated reason | not counted | 8,349: 2,242 proved, 1,115 checked, 4 open by design, 2,739 unproved, 2,248 owed, 1 unread |
+| fields with a stated kind or a stated reason | not counted | 8,349: 2,241 proved, 1,115 checked, 4 open by design, 2,739 unproved, 2,249 owed, 1 unread |
 | conflicts stored | 0 found, none looked for in the makes | 34: 26 makes of another count than the blueprint, 8 of kinds |
 
 What moved the `any`: a parameter declared `b.any` takes the kind every call in the tree gives it (`assumed: boolean`,

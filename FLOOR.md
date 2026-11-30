@@ -432,11 +432,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (the Makefile lists them at each run), a declared parameter kind of a function nothing outside names is a premise for as long as
   every call proves it, a parameter declared `b.any` takes the join of what its calls give, and a part read through a
   declared shape has the declared kind while every make in the scope proves it. Of 8,349 fields (results, parameters,
-  locals, members) 2,242 are proved, 1,115 are declared in a blueprint and checked, 4 are open by design with a row
-  that says why (`nums/reasons.ck`), 2,739 are unproved and 2,248 owed, each stored with its cause, and 1 is of a kind
+  locals, members) 2,241 are proved, 1,115 are declared in a blueprint and checked, 4 are open by design with a row
+  that says why (`nums/reasons.ck`), 2,739 are unproved and 2,249 owed, each stored with its cause, and 1 is of a kind
   the solver does not read; the table by package is the fifth part of `nums/kinds.ck`
   (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). The debts have roots: a function named by a file outside the
-  scope (453 owed parameters), used as a value (208) or found as a method (415) cannot be closed, and what it passes
+  scope (456 owed parameters), used as a value (208) or found as a method (415) cannot be closed, and what it passes
   on is unproved in turn. 34 conflicts stand and are stored: 26 makes of a shape with another count of parts than its
   blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
   `bmf.stop`: one blueprint in two forms) and 8 of kinds. The rows took the `any` the TypeScript of the twelve writes
