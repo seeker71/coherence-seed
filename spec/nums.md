@@ -575,6 +575,47 @@ with run order and host load, so the eight-row profile is opt-in.
 The local cache `2026-11-30-qwen27b-vector-rows` holds the receipts, per-weight
 GPU timings, native library and replay images.
 
+#### A shared prefix for FP16 attention
+
+For streams starting from the same immutable KV prefix, `metal.shared-prefix`
+takes the prefix length in rows, the private capacity in rows per stream,
+and the stream count. The first prefix-length rows are stored once. Private rows
+follow in position-major order. For example, with two shared rows and two
+private rows per stream, stream zero reads rows `[0, 1, 2, 4]` and stream one
+reads `[0, 1, 3, 5]`. A write at position three goes to rows four and five.
+Recurrent state stays private for each stream.
+
+`metal.physical-row` resolves an individual stream and position.
+`metal.row-index-table` emits the Int32 row table for ggml. At session
+construction, `metal.prefix-attention-layout` specializes the existing
+attention layout carrying a `metal.flash-vector-profile`. It binds the index
+table, the KV row width in bytes, and the stock Metal sparse-vector entry. The table maps reads back into each stream's
+original logical order. The prepared layout includes both KV writes and the
+extra threadgroup memory used for indices. This path accepts single-query,
+masked, whole 32-row blocks. It uses the stored GGUF and existing Metal library.
+
+`metal.cache-storage` sizes each allocation. `metal.prefix-restore-stage`
+copies the prefix once per K or V buffer. For streams advancing together,
+`metal.append-slots` emits the Int64 write indices. `metal.visible-mask`
+initializes the FP16 mask and `metal.cache-mask-update` exposes the next row
+for every stream in one contiguous write.
+
+With 4,096 shared rows, 256 private rows and 64 streams, each of the 32 KV
+buffers had 20,480 physical rows. The dense layout had 278,528. The mounted
+model's page-rounded allocation requirement fell from 45,446,547,200 to
+28,535,711,488 bytes, including the new index table. Across two framebuffer passes per
+layout, reversing the order on the second pair, dense and shared decode
+delivered 61.08 and 61.31 aggregate tok/s pooled over equal numbers of tokens.
+Each layout won one pair. On the same queue, the first attention dispatch and
+its reduction took median GPU times of 5.09 and 5.12 ms on identical inputs
+and produced identical results. An uninstrumented shared run reached 72.58
+tok/s. Each run
+matched all 8,704 IDs from fresh llama.cpp decode. At positions 4,096 and
+4,099 the hidden state, every stream's newest K and V rows in all 16 attention
+layers, and the last prefix row on the first and last stream matched byte for
+byte. The local cache `2026-11-30-qwen27b-shared-prefix` holds the production
+session, timing receipts and state readbacks.
+
 #### Recurrent decoder block
 
 `nums/recurrent-block.ck` defines the block once as a NUMS template. A block binds

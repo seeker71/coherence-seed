@@ -497,6 +497,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   8,704 reference tokens. Paired throughput was 72.25 and 73.34 tok/s
   respectively. A consecutive run under build load measured 39.09 and 33.14.
   The eight-row profile is opt-in. A separate llama.cpp run delivered 83.76 tok/s.
+  For 64 streams with an identical 4K prefix, the shared-prefix Form layout
+  reduced the model's required Metal allocations from 45.45 GB to 28.54 GB.
+  All 8,704 token IDs matched llama.cpp, and both layouts produced identical
+  hidden states and KV readbacks at two positions.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
