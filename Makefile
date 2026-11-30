@@ -16,6 +16,12 @@ STORE = ground/region-describes-itself.ck
 IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
 # A start saves its images in the user's cache unless CK_IMAGES says where; what make runs keeps them in the tree.
 export CK_IMAGES ?= $(CURDIR)/.ck-images
+# A run with no image of its start compiles the walker's leaves again before it walks, 2.5 s of a core, and the run after it saves the rest
+# of the start. The full run makes those two images once, in $(START_IMAGES), where they stay until the compiler or the seed changes, and
+# names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
+# that, and nothing when no folder is named, so a target run by itself starts cold as before.
+START_IMAGES := $(CURDIR)/.ck-start-images
+begun = { [ -z "$$CK_START_IMAGES" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
 
@@ -210,6 +216,7 @@ $(error the lanes of check-full are not the targets of the catalogue)
 endif
 check-full: ck fb kg seed-run seeddiff test-inventory
 	@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+	  mkdir -p "$(START_IMAGES)"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
 	  lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
 	      perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
 	      perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
@@ -295,7 +302,7 @@ ALONE := ground/compiles-its-own.ck ground/bmf-agrees.ck
 # The growing catalogue and its final observer share the runtime's host-sized allowance.
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 ground-isolated: ck fb
-	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(FEW) > $(G).few; \
+	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
@@ -330,7 +337,7 @@ ground-isolated: ck fb
 TOGETHER := 3
 ground-together: ck
 	@d=$(IMAGES); mkdir -p "$$d"; trap 'rm -rf "$$d"' EXIT; \
-	  part() { mkdir "$$d/$$1"; export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
+	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
 	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	    ./ck run ground/add.ck region/all.ck "$$start" > /dev/null; saved=$$(ls -i "$$d/$$1"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
 	    if [ "$$got" = "node (#16)" ] && [ -n "$$saved" ] && [ "$$saved" = "$$(ls -i "$$d/$$1")" ]; then : > "$$d/$$1.ok"; \
@@ -478,7 +485,7 @@ held-back-packages: ck
 	$(verify_packages)
 
 held-back-flows: ck seed-run seeddiff
-	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; total=0; \
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); total=0; \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted; do \
 	    got=$$(./seeddiff run ground/$$p.ck 2>&1 >/dev/null | tail -1); case "$$got" in "seeddiff: "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
 	  cp -R form region lens ice nums "$$d"/; cp ck seeddiff "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \
