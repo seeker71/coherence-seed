@@ -1043,9 +1043,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     lowered; a `bini` in a test routes its overflow to the else arm; a leaf row called is lowered as lets; and x2 to x5, x8
     and x9 (caller-saved) join x19 to x25, saved in frame slots around a slow path that has them live. `walk.seq` and
     `walk.args` now lower whole (a round of the counting loop takes 647 fewer instructions of about 30,500 in the bench
-    of 20,000 and 40,000 rounds). Not built: a call that is not inlined, a test of arithmetic with two variables that can
-    overflow (`bin`), the self tail call and spills past thirteen live values, so `walk.ret` and `walk.restore` still
-    decline in part and take the old emitter's code; eval does not land. Every pass is linear in the ops (lowering returns
+    of 20,000 and 40,000 rounds). Eval does not land. Every pass is linear in the ops (lowering returns
     ropes with a count and the kind of each value, a `let` is a cell per scope and place, a region tag is passed down, the
     last use of a value, the first access of a span and the first of two equal constants are cells keyed by the row's own
     ops, the plan is generated and the label positions are cells), so there is no limit on a row's length and a row of
@@ -1080,9 +1078,33 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `all`, `choice` and the like are the optimizing compiler's.
 - **Not built: what the next builder takes up.** The seed is the baseline's and every run compiles the walker's leaves again at its start
   (about 2.4 s the first time, 10 ms from the image after); the rest of the plan of `.kit/compiler/brief.md` is not made.
-  - The optimizing compiler still declines `all`, `choice`, `first`, rows that search, a call that is not inlined, the self tail call
-    and spills past thirteen values; `form.fell` is not 0 over the catalogue, `form.old` and the old emitter's node templates (`emit.*`) stand,
-    and the emitter is still what compiles the start. A row that cannot be written should be a fault of the compiler, not a fallback.
+  - The form takes every row of the walker's leaves and of the digest: over `walk.ret`, `walk.restore` and `digest.main` `form.fell` is 0 (13, 7 and 16 rows
+    taken; before, 5, 6 and 12 of them fell to the old emitter). What it gained: a test of any value (a node that is not `no`, a number that
+    answers), an `if`, an inlined row, arithmetic that can overflow and a store inside a test, each failed check going to the handler of the region it
+    stands in (an arm has the handler of the region its `if` stands in); `lt`, `eq` and `need` where a value is wanted; the self tail call as a jump back
+    to the head of its row, at the top of a row and where a row is lowered in place, with what is made before the loop kept live to the jump back and the
+    status looked at before each round; a call of a row that is not lowered in place (a body past 699 nodes, a recursion that is not a tail call),
+    arguments through six frame slots and live caller-saved registers kept around it; a value past the thirteen registers in a slot under the frame for
+    its whole life (the furthest last use goes there, up to 4,095 slots, more is a fault); a number where a node is wanted and a node where a number is
+    wanted, asked of the bootstrap; the arms of an `if` brought to one kind. Held by `ground/rooms.ck` (`flows`): 28 shapes of these over 169 pairs of
+    values each, the walker against the form's code, and that the form takes every one; the shapes were first run against the old emitter's code too.
+    Three mistakes the shapes found while this was written: an `eq` wanted as a value answered `no` for an operand that is nothing; an id of a value
+    must be its place among the ops, and a jump back that left a place out broke every op after it; the answer of a call was moved into x2 before the
+    callee's status was read from it (found by the hoisting part of `rooms`, which lets no decline pass).
+    Not built: `all`, `choice`, `first`, `some` and rows that search or answer more than once; a row of more than six arguments; an area access whose
+    group cannot be one span. Six of the 75 older shapes of `rooms` still fall; why each does was not looked at.
+    A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
+    so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
+    `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
+  - Cost, measured here by `/usr/bin/time -l`, 20,000 against 40,000 rounds and `fib` of 20 against 21, beside other builders' runs: a round of the
+    counting loop takes 8,340 instructions where the tree before took 8,584 by the same measure (the 6,470 above was not reproduced), a call of `fib`
+    9,481 against 9,239: the returns' rows are now one piece of 18 KB with spilled values, and it is not yet better code. The machine's own count,
+    read with `CK_FB` and `fb show`, is 20 steps a round and 22 a call, unchanged: those are the C walker's steps that a compiled `eval` removes.
+    A cold start compiles the leaves in about 6 s of processor time; the same measure of the tree before was not taken.
+  - Seeing the compiler: why a row declines was found with a scratch copy of the compiler that notes the node it could not lower. That is not the way:
+    it should be a diagnostic bound over `form.lowk1` for a stretch and taken off, its notes read from the framebuffer. Tried once here, a `lazy` over a
+    recipe's entry that hands the node to `base` ran until the activations were full; not understood, not built. The framebuffer has no rows for what
+    the form took and what fell, the entries into a leaf, its declines and their causes; `form.took` and `form.fell` are still notes a test reads.
   - `eval` is not compiled: the walker's steps and the C around the returns are about half of a round of the counting loop (6,470 against the C
     walker's 4,420). `ck.c` is 2,071 lines (2,068 before the macro the two leaves are called by); the C that the compiled walker will replace is not removed.
   - The start is not made by a member of a substrate (it joins before anything is compiled), nor by the seed-run port; those walk with the seed's own leaves,
