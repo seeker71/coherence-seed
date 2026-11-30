@@ -106,11 +106,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
     as many against origin/main, refused against an older commit that held 19 fewer, and where git names no such
     commit the count is said and held against nothing. `saved("bare-reads-by-file")` says where they are.
   - *The compilers' numbers*, `JAVA_ERRORS`, `TS_ERRORS`, `TS_ANY`, `RUST_ERRORS` and `RUST_CLONES` in
-    `ground/checks/packages.mk`. Each is counted at every run and held against the count the run before left on
-    the machine (`.ck-counts/`, beside the verdicts): not more, and the line says fewer, as many or more. The first
-    counts on this machine were the numbers that had been kept (deno 27, any 972, rustc 41, clones 630); no JDK
-    stood on it, so the javac count was not seen. `GO_ERRORS` was no count but an expectation, that the Go builds
-    with no error, and the check now says that.
+    `ground/checks/packages.mk`, and after them the counts the last run left on the machine. Each count (javac,
+    deno, `any`, rustc, clones, and the kinds' conflicts and fields without a proof) is asked in the same run of
+    this tree and of origin/main (`BASE=` another commit): the packages check runs on a copy of the base made by
+    `git archive`, with this tree's check and engine, beside this tree's, and this tree may not leave more. A tree
+    that is the base's own is not asked twice, and where git names no base the counts are said and held against
+    nothing. Nothing is kept on any machine. `GO_ERRORS` was no count but an expectation, that the Go builds with
+    no error, and the check says that.
+  - *The lists of packages written for the compilers*, `packages`, `gopackages` and the module names of the Go and
+    Rust loops. `saved("compiled")` answers them: every package with a row in `nums/packages.ck` but those a row of
+    `nums/compilers-apart.ck` sets apart with its reason, for all languages or for one (`nums/bml-tree.ck` is not
+    yet built in Go or Rust). A module of Go or Rust is named by its class, in lower case, as the drivers
+    (`ground/independent-go.ck`) already named it. Asked, the query gives the fifteen and the fourteen the lists
+    held, and the packages check answers as before.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
@@ -121,17 +129,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `ground/`, with its reason). The tree holds 85: `nums/measure.ck`, `nums/query.ck`, `nums/reflect.ck` and
     `translation/turn-ledger.ck` had never been added to the list. Asked over the 85, every one of the 303 rows the
     81 gave is there unchanged, with 54 more for the four, and the conflicts are the same 26. The packages check
-    holds the conflicts and the fields without a proof against the run before, like the compilers' counts.
+    holds the conflicts and the fields without a proof against origin/main, like the compilers' counts.
   - *Counts quoted on the pages* that a query gives are replaced by the query where this work touched them.
 - **What stays, because someone decided it.** The rows of `ground/repository.ck` (which kinds of file the
   repository holds), of `nums/packages.ck` (the name each package takes in a language), of `nums/reasons.ck`
   (why a field is open by design), the room for 86 tests, the 213 s and which units are deep. `nums/libraries.ck`
   stays too: asked, each row is a chosen part, in a chosen order, of the packages its package reaches by the
   entries it names (29 of its 31 rows lie inside that closure, and the two metal lenses name
-  `nums/word-target.ck` beside it), so it is what a rendering links and not a copy of the calls. Still written
-  twice and open: the lists of packages in `ground/checks/packages.mk` (`packages`, `gopackages` and the module
-  names of each compiler's loop), which are one decision, of which packages are written and built in which
-  language, and belong in rows.
+  `nums/word-target.ck` beside it), so it is what a rendering links and not a copy of the calls. The rows of
+  `nums/compilers-apart.ck` stay too: which packages are not held to the compilers, and why. Still kept by hand
+  in the check: the five whose Rust and Go the drivers run (the encoder, the alphabet and its model, the resolver,
+  the substitution), a choice of what is run, not a copy.
 - **What asking showed.** Each was an answer that surprised, seen in the run:
   - A list of the node files kept by hand, `ground/files.ck`, lacked 45 node files of the tree, and the count of
     bare reads read that list: eleven of the files it lacked hold half of them (`region/rest.ck` and
