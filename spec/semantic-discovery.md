@@ -53,7 +53,15 @@ rg -A10 '^n: 5\.19\.(52|45)$' graph/5.19.kg
 ./kg link 5.19.52
 ```
 
-The source link resolves to `ground/translation-reference.ck`. A resolved path identifies where evidence lives. The caller must read its contents before a model can cite what it says. This experiment supplied the first node and ran outside the translation commands. Finding a starting record from a free-text question, choosing between competing paths and checking that a quotation supports a new inference still need a held-out comparison.
+The source link resolves to `ground/translation-reference.ck`. A resolved path identifies where evidence lives. The caller must read its contents before a model can cite what it says. This experiment supplied the first node and ran outside the translation commands. The starting address supplied in this run bypassed search.
+
+### What changes with a smaller model or an open question
+
+On the same graph question, the established local 3B requested the starting node again. The caller rejected that request because it was outside the visible edges. Supplying an explicit menu of edge IDs allowed the 3B to visit both linked records, including the relevant one. Its final reply there exhausted the output budget. With access withheld it fabricated a quotation. In a further run the caller offered exact sentences by ID and copied the selected sentence itself. The withheld run then produced an authentic quotation that did not answer the question.
+
+A separate local prototype accepted questions without a node ID. It indexed all 1,528 graph records in SQLite FTS5, selected the three highest BM25 matches and allowed the 27B two further reads along visible edges. The model could select a source sentence by ID or answer unknown. An independent cell supplied three new questions and kept its answers sealed until the model exchanges were frozen. Of two answerable questions, the expected record appeared in the initial three for one. Neither answer was supported. In the first, the model selected a sentence about a related state even though the correct record ranked first. In the second, the model abstained after retrieval missed the needed record. The third question asked for an unrecorded measurement and the model correctly abstained. It chose no further reads in these three trials.
+
+These experiments run outside the translation commands. Retrieving a record, following an edge, copying an exact sentence and establishing that it answers the question are four separately observable outcomes.
 
 ## What the blind comparison found
 
