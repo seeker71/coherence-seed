@@ -18,6 +18,9 @@ define TURN_SETUP
 turn_lines() { jq -Rsc 'split("\n")|map(select(test("\\S")))|to_entries|map({turn:(.key+1),text:.value})' <"$$1"; }; \
   turn_lines "$$work/source" >"$$work/source-lines"; \
   for side in source draft; do jq -n --arg side "$$side" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def arr(t;n):{type:"array",items:t,maxItems:n}; def txt:{type:"string"}; def num:{type:"integer"}; def fact:obj(({turn:num,quote:txt,voice:num,hearer:num,actor:num,recipient:num,force:{type:"string",enum:["assertion","question","denial","report","possibility","intention","request","permission","condition","other"]}})+(if $$side=="source" then {predicate:txt} else {id:num} end)); obj(({complete:{type:"boolean"},turns:arr(obj({speaker:num,addressee:num});32),facts:arr(fact;24)})+(if $$side=="source" then {people:arr(txt;32)} else {extra:txt} end))' >"$$work/turn-$$side-schema"; done; \
+  draft_instruction=$$TURN_DRAFT; if test "$$version" -ge 3; then \
+    draft_instruction="$$TURN_DRAFT In extra, enter each distinct possible addition separately, with its turn, exact unique draft quotation and one specific claim. Use [] when there are none. Include the wording that actually asserts the addition. If more than 24 are needed, mark the ledger incomplete."; \
+    jq '.properties.extra={type:"array",maxItems:24,items:{type:"object",properties:{turn:{type:"integer",minimum:1,maximum:32},quote:{type:"string",minLength:1},claim:{type:"string",minLength:1}},required:["turn","quote","claim"],additionalProperties:false}}' "$$work/turn-draft-schema" >"$$work/itemized-schema"; mv "$$work/itemized-schema" "$$work/turn-draft-schema"; fi; \
   turn_read() { route_request "$$1" "turn-$$2" "$$3"; observe "turn-$$2"; content >"$$work/turn-body" && jq -ces 'select(length==1)|.[0]|select(type=="object" and .complete==true)' "$$work/turn-body" >"$$work/$$2-ledger"; }; \
   jq -n --slurpfile lines "$$work/source-lines" '{lines:$$lines[0]}' >"$$work/turn-input"
 endef
@@ -25,13 +28,13 @@ endef
 # The bridge checks the wire types and encodes text literally. The same native
 # projection resolves discourse references and validates turn-local quotations on both sides.
 define TURN_BRIDGE
-turn_checked() { jq -e --arg side "$$1" --slurpfile lines "$$work/$$1-lines" --slurpfile vocab "$$work/people" --slurpfile predicates "$$work/predicates" '\
+turn_checked() { jq -e --argjson version "$$version" --arg side "$$1" --slurpfile lines "$$work/$$1-lines" --slurpfile vocab "$$work/people" --slurpfile predicates "$$work/predicates" '\
   def integer(lo;hi):type=="number" and floor==. and .>=lo and .<=hi; def word:type=="string" and test("\\S"); \
   ($$vocab[0]|length) as $$n | .complete==true and (.turns|type=="array" and length==($$lines[0]|length) and length>=1 and length<=32 and all(.[];keys==["addressee","speaker"] and all(.speaker,.addressee;integer(0;$$n)))) and \
   (.facts|type=="array" and length>=1 and length<=24 and length==($$predicates[0]|length) and all(.[]; \
   (.turn|integer((if $$side=="source" then 1 else 0 end);($$lines[0]|length))) and (.quote|type=="string") and (if .turn>0 then (.quote|word) else .quote=="" end) and \
   all(.voice,.hearer;integer(0;$$n)) and all(.actor,.recipient;integer(-2;$$n)) and (.force|IN("assertion","question","denial","report","possibility","intention","request","permission","condition","other")))) and \
-  (if $$side=="source" then all(.facts[];.predicate|word) else (.extra|type=="string") and ([.facts[].id]==[range(1;(.facts|length)+1)]) end)' "$$work/$$1-ledger" >/dev/null; }; \
+  (if $$side=="source" then all(.facts[];.predicate|word) else (if $$version==2 then (.extra|type=="string") else (.extra|type=="array" and length<=24 and all(.[];keys==["claim","quote","turn"] and (.turn|integer(1;($$lines[0]|length))) and all(.claim,.quote;word))) end) and ([.facts[].id]==[range(1;(.facts|length)+1)]) end)' "$$work/$$1-ledger" >/dev/null; }; \
   turn_project() { jq -r --arg scope "$$turn_scope" --slurpfile lines "$$work/$$1-lines" '\
     $(TURN_LITERAL) \
     def rec(k;fields):"("+k+" "+(fields|map(tostring)|join(" "))+")"; \
@@ -49,7 +52,7 @@ $(TURN_SETUP); $(TURN_BRIDGE); printf '[]' >"$$work/disputes"; printf '[]' >"$$w
     turn_project source; turn_state=$$(codec translation/turn-codec.ck compare <"$$work/source-graph" 4<"$$work/source-graph"); \
     if test "$$turn_state" = covered; then turn_state=draft-incomplete; turn_lines "$$work/student-text" >"$$work/draft-lines"; \
       jq -n --slurpfile lines "$$work/draft-lines" --slurpfile p "$$work/people" --slurpfile events "$$work/predicates" '{lines:$$lines[0],people:$$p[0],predicates:$$events[0]}' >"$$work/turn-input"; \
-      if turn_read "$$TURN_DRAFT" draft "$$work/turn-input" && turn_checked draft; then \
+      if turn_read "$$draft_instruction" draft "$$work/turn-input" && turn_checked draft; then \
         turn_project draft; turn_state=$$(codec translation/turn-codec.ck compare <"$$work/source-graph" 4<"$$work/draft-graph"); \
         case "$$turn_state" in covered|turn-relations-differ) $(TURN_RECONCILE);; esac; \
       fi; fi; fi; \
@@ -66,17 +69,18 @@ export TURN_RESOLUTION
 
 define TURN_RECONCILE
 codec translation/turn-codec.ck differences <"$$work/source-graph" 4<"$$work/draft-graph" >"$$work/mask"; \
-  jq -Rn --rawfile mask "$$work/mask" --slurpfile s "$$work/source-ledger" --slurpfile d "$$work/draft-ledger" '\
+  jq -Rn --argjson version "$$version" --rawfile mask "$$work/mask" --slurpfile s "$$work/source-ledger" --slurpfile d "$$work/draft-ledger" '\
     ($$mask|split("\n")) as $$m | select(($$m|length)==2 and ($$m[0]|length)==($$s[0].turns|length) and ($$m[1]|length)==($$s[0].facts|length) and all($$m[];test("^[01]+$$"))) | \
     [range(0;2) as $$k | (if $$k==0 then "turns" else "facts" end) as $$field | range(0;($$m[$$k]|length)) as $$i | select($$m[$$k][$$i:$$i+1]=="1") | \
       {kind:$$field,item:($$i+1),source_turn:(if $$k==0 then $$i+1 else $$s[0].facts[$$i].turn end),draft_turn:(if $$k==0 then $$i+1 else $$d[0].facts[$$i].turn end),source_reading:$$s[0][$$field][$$i],draft_reading:$$d[0][$$field][$$i]}] \
-    + (if ($$d[0].extra|test("\\S")) then [{kind:"extra",observation:$$d[0].extra}] else [] end) | to_entries|map(.value+{id:(.key+1)})' >"$$work/disputes"; \
+    + (if $$version>=3 then [$$d[0].extra[]|{kind:"extra",observation:.claim,draft_turn:.turn,draft_quote:.quote}] elif ($$d[0].extra|test("\\S")) then [{kind:"extra",observation:$$d[0].extra}] else [] end) | to_entries|map(.value+{id:(.key+1)})' >"$$work/disputes"; \
   test -s "$$work/disputes"; if test "$$(jq length "$$work/disputes")" -gt 0; then \
     jq -n --slurpfile source "$$work/source-lines" --slurpfile draft "$$work/draft-lines" --slurpfile people "$$work/people" --slurpfile disputes "$$work/disputes" \
       '{source:$$source[0],draft:$$draft[0],people:$$people[0],disputes:$$disputes[0]}' >"$$work/turn-input"; \
-    jq -n 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def t:{type:"string"}; def i:{type:"integer"}; obj({findings:{type:"array",maxItems:57,items:obj({id:i,state:{type:"string",enum:["source-reading","draft-reading","shared-detail","drift","uncertain"]},source_turn:i,draft_turn:i,source_quote:t,draft_quote:t,reason:t})}})' >"$$work/turn-resolution-schema"; \
-    route_request "$$TURN_RESOLUTION" turn-resolution "$$work/turn-input"; observe turn-resolution; turn_state=resolution-incomplete; \
-    if content >"$$work/resolution-body" && jq -ces --slurpfile q "$$work/disputes" '\
+    turn_state=resolution-incomplete; got_findings=yes; if test "$$version" = 2; then jq -n 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def t:{type:"string"}; def i:{type:"integer"}; obj({findings:{type:"array",maxItems:57,items:obj({id:i,state:{type:"string",enum:["source-reading","draft-reading","shared-detail","drift","uncertain"]},source_turn:i,draft_turn:i,source_quote:t,draft_quote:t,reason:t})}})' >"$$work/turn-resolution-schema"; \
+    route_request "$$TURN_RESOLUTION" turn-resolution "$$work/turn-input"; observe turn-resolution; \
+    content >"$$work/resolution-body" || got_findings=no; else $(TURN_REVIEW_ITEMS); fi; \
+    if test "$$got_findings" = yes && jq -ces --slurpfile q "$$work/disputes" '\
       select(length==1)|.[0].findings|select(type=="array" and length==($$q[0]|length) and ([.[].id]==[$$q[0][].id])) | select(all(to_entries[];.key as $$i|.value| \
       all(.source_turn,.draft_turn;type=="number" and floor==. and .>0 and .<=32) and all(.source_quote,.draft_quote,.reason;type=="string" and test("\\S")) and \
       (.state|IN("source-reading","draft-reading","shared-detail","drift","uncertain")) and (if $$q[0][$$i].kind=="extra" then (.state|IN("shared-detail","drift","uncertain")) else \
@@ -84,5 +88,23 @@ codec translation/turn-codec.ck differences <"$$work/source-graph" 4<"$$work/dra
       jq -r '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; \
         "(list "+(map("(turn.review "+cite(.source_turn;.source_quote)+" "+cite(.draft_turn;.draft_quote)+" "+(.state|literal)+")")|join(" "))+")"' "$$work/resolution" >"$$work/review-words"; \
       $(CANONICAL_WORDS) <"$$work/review-words" >"$$work/reviews-nodes"; \
-      turn_state=$$(codec translation/turn-codec.ck resolution <"$$work/source-nodes" 4<"$$work/draft-nodes" 5<"$$work/reviews-nodes"); fi; fi
+      mode=resolution; : >"$$work/event-ids"; if test "$$version" -ge 3; then mode=event-resolution; \
+        jq -r '"(list "+(map(if .kind=="facts" then (.item|tostring) else "0" end)|join(" "))+")"' "$$work/disputes" | $(CANONICAL_WORDS) >"$$work/event-ids"; fi; \
+      turn_state=$$(codec translation/turn-codec.ck "$$mode" <"$$work/source-nodes" 4<"$$work/draft-nodes" 5<"$$work/reviews-nodes" 6<"$$work/event-ids"); fi; fi
+endef
+
+# Each dispute has its own legal decisions and evidence locations. Keep the
+# original pair of full passages available even when only one finding is asked.
+define TURN_REVIEW_ITEMS
+cp "$$work/turn-input" "$$work/review-context"; : >"$$work/item-findings"; \
+  count=$$(jq length "$$work/disputes"); index=0; while test "$$index" -lt "$$count"; do \
+    jq --argjson i "$$index" '.disputes[ $$i ] as $$d | del(.disputes) + {dispute:$$d}' "$$work/review-context" >"$$work/turn-input"; \
+    jq -n --slurpfile input "$$work/turn-input" 'def word:{type:"string",minLength:1}; def location(n):{type:"integer",minimum:1,maximum:n}; \
+      $$input[0] as $$ctx | $$ctx.dispute as $$d | (if $$d.kind=="extra" then ["shared-detail","drift","uncertain"] elif $$d.source_turn!=$$d.draft_turn then ["drift","uncertain"] else ["source-reading","draft-reading","drift","uncertain"] end) as $$states | \
+      ({state:{type:"string",enum:$$states},source_quote:word,reason:word} + \
+      (if $$d.kind=="extra" then {source_turn:location(($$ctx.source|length))} else {draft_quote:word} end)) as $$fields | \
+      {type:"object",properties:$$fields,required:($$fields|keys),additionalProperties:false}' >"$$work/turn-item-schema"; \
+    route_request "$$TURN_RESOLUTION Return one finding for the supplied dispute. An extra must be evaluated against its exact supplied draft quotation. Return the source wording that entails the entire addition, or choose drift or uncertain. For a disputed event, quote its complete supplied excerpt in each language, extending it with nearby wording if necessary to show the roles. For a role claim compare the two specified turns. An answer in a later turn cannot substitute for the earlier question. Keep the reason to one sentence." turn-item "$$work/turn-input"; observe turn-item; \
+    if ! content >"$$work/item" || ! jq -ces --slurpfile input "$$work/turn-input" --slurpfile schema "$$work/turn-item-schema" 'select(length==1)|.[0] | select(type=="object" and keys==$$schema[0].required and (.state as $$s|$$schema[0].properties.state.enum|index($$s)!=null)) | $$input[0].dispute as $$d | .+{id:$$d.id} + (if $$d.kind=="extra" then {draft_quote:$$d.draft_quote,draft_turn:$$d.draft_turn} else {source_turn:$$d.source_turn,draft_turn:$$d.draft_turn} end)' "$$work/item" >>"$$work/item-findings"; then break; fi; \
+    index=$$((index+1)); done; jq -s '{findings:.}' "$$work/item-findings" >"$$work/resolution-body"
 endef

@@ -132,9 +132,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path and the way back)
   and one of sixteen for each place in the list of ops (`form.places`: how often the areas' bounds moved before it, its two sources,
   what it defines, whether it is a `bin`, the registers that die there, where its value is placed, its sources' registers, what a call
-  saves, its last use, how many live values end there, the next live value). The two entries are bound to the names of their
-  words, in order, eight bytes each; the passes read them by their offsets, which is prelude until a room's words can be read by name
-  at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
+  saves, its last use, how many live values end there, the next live value; three are spare). Each of the two entries is bound to
+  the maker of one row as a record, so the names of the words are the names of its parts, in order, and lie beside the nodes: written
+  as a list of texts they stood in the compiler's own nodes, and `ground/nums-resolved.ck` answered that the image holding the
+  compiler was no longer free of text. The passes read the words by their offsets, eight bytes each, which is prelude until a
+  room's words can be read by name at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
   `form.pc`, `form.lp`), the dedupe made every op again with its sources replaced, the scan made the list of live values again at
   every op, and the allocator answered a plan node for each. Now `form.dedupe` writes which value a pure op is the same as and
   leaves that op out of the list, and `form.fill-rows` reads each op's sources through that word, once, into its place; the passes
@@ -474,10 +476,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   completion wait across 449 individually submitted products. On the 27B decoder,
   reusing recorded actions reduced median batch preparation from 6.69 s to
   5.29 s. Every encoder call and argument matched in both schedules.
-  The M4 Max vector profile ran 47 of the 48 recurrent output projections
-  faster than stock ggml on their live inputs, with every output byte equal.
-  Across 64 streams at 4K context, both Form layouts reproduced all 8,704
-  reference tokens. Paired throughput rose from 53.79 to 54.43 tok/s.
+  On the M4 Max an eight-row Q4_K projection matched all 48 stock ggml
+  outputs byte for byte and ran faster on all 48 live inputs. Across 64 streams
+  at 4K context, the two-row and eight-row Form layouts each reproduced all
+  8,704 reference tokens. Paired throughput was 72.25 and 73.34 tok/s
+  respectively. A consecutive run under build load measured 39.09 and 33.14.
+  The eight-row profile is opt-in. A separate llama.cpp run delivered 83.76 tok/s.
+  For 64 streams with an identical 4K prefix, the shared-prefix Form layout
+  reduced the model's required Metal allocations from 45.45 GB to 28.54 GB.
+  All 8,704 token IDs matched llama.cpp, and both layouts produced identical
+  hidden states and KV readbacks at two positions.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
