@@ -1,6 +1,6 @@
 # Can a 3B translation LoRA match the local 27B?
 
-The first local adapter improved two French-to-English translations over its 3B parent. Both independent cells still graded 10 of its 12 fresh conversations as materially wrong or unusable. The 27B remains the serving default.
+The 27B remains the serving default. An explicit language direction fixed the observed source echoes on the 3B. A second adapter trained on 89 reviewed translations lowered validation loss, yet two independent cells still graded 14 and 15 of its 16 new conversations as materially wrong or unusable. They each found one material error in the 27B outputs.
 
 The teacher was the [default GGUF](assisted-translation.md#translate-and-inspect). The student was the cached 4-bit MLX Llama 3.2 3B Instruct, revision `7f0dc925e0d0afb0322d96f9255cfddf2ba5636e`, with weight SHA-256 `d75e1ee0ea653cc5b76191ec934c7c0d568e94d4e47846619f1f4bc715b7b265`. The historical Form-trained 3B GGUF is a separate artifact.
 
@@ -24,7 +24,51 @@ These interventions isolate an actionable cause on these six inputs. The parent 
 
 The first adapter also changed which continuation greedy decoding chose. On the workshop exchange F05, its first generated token switched from the first speaker’s name to the second’s. On raincoat case F12, parent and adapter shared the first 22 generated tokens before their choices diverged. Replaying the **same** 256-token looping prefix from F12 on both models, the next repeated token had probability 0.974 for the parent and 0.998 for the first adapter. The end-of-turn token fell from rank 5 to 55. On F05, it fell from rank 154 to 22,369 at the same position. The first adapter entered the loops under the tag-only prompt and exhausted the 1,024-token allowance. Both models completed both conversations under the named direction. The measurements identify how these loops started and persisted under greedy decoding on these two conversations.
 
+The parent exhibited a different repetition on the Indonesian dumpling exchange F07. It gave the dialogue, added a “Translation” heading, printed the dialogue again and stopped normally. At the heading boundary the end token ranked 462nd. Replaying the named direction yielded one dialogue and a normal stop. A stop code on its own would have missed the duplicate.
+
 All 12 first-exam conversations used speaker labels. None of the 37 first-fit sources had two labeled turns under the same line-based check. That is a measured coverage gap. Its individual contribution to repetition is unresolved. The broader fit includes labeled exchanges, quoted speech, paragraphs, reported claims, humor and conditional permission.
+
+### Broader training set and independent comparison
+
+A teaching cell authored 64 new synthetic passages and reviewed each first response from the pinned 27B against the source. The review retained the original proposal, final wording and reason. For example, the teacher translated the speaker named *June* into the Indonesian month *Juni*. The reviewer restored the name. Another review corrected an English rendering that assigned the act of combing a child’s hair to the child, although the Indonesian used the passive voice.
+
+The exam author worked separately from the teaching cell. Source-family review replaced three exam candidates and excluded four new fit candidates before any student exam generation. The printing-block dialogue, for instance, could otherwise have taught nearly the same exchange as a test conversation. Earlier pilot and exam passages stayed reserved for regression. Sixteen new conversations covered English→French, French→English, English→Indonesian and Indonesian→English equally.
+
+The 27B supplied 64 drafts. Review accepted 29 as written and corrected 35. The training set combined 52 new and 37 earlier reviewed translations. Thirty-four of the 89 training passages had two or more explicitly labeled turns. Validation used 16 other reviewed passages, four per direction.
+
+The second adapter started from the original MLX parent. It used the same 655,360 rank-8 query/value parameters in the final eight layers as the first adapter, a fourfold lower Adam learning rate of 0.00005, batch size two and two passes over the reviewed data. The student saw the named direction and the unmodified source text. The native completion boundary scored the translated response including its end token. We selected a checkpoint using validation loss alone. On the fresh exam, all three student arms received identical prompt IDs. The 27B used the production prompt. Two independent agent cells graded shuffled wordings against the original, with exact duplicates shown once per conversation.
+
+The 90 updates took 129 seconds, with a reported peak of 2.94 GB. Step 45 had the lowest validation loss, 0.860 nats per supervised token, compared with 0.962 before fitting and 0.910 at the final step. The selected adapter has SHA-256 `ea875d7e3596f342b5a44827b4a6545e92a9aefc7bad2565c8596bc3dcfff48d`. On the six historical English-target failures, it stopped six times with either prompt. Only the named-direction prompt produced English on all six; the tag-only prompt produced no predominantly English outputs.
+
+### Fresh conversation results
+
+Both cells graded the full conversations before model identities were revealed. Across four arms there were 64 outputs and 63 distinct wordings to grade. Each column shows counts out of 16. A pair lists cell A first, then cell B.
+
+| Translator | Faithful · A / B | Minor · A / B | Material · A / B | Unusable · A / B |
+| --- | ---: | ---: | ---: | ---: |
+| Original MLX 3B | 1 / 0 | 1 / 1 | 13 / 13 | 1 / 2 |
+| First translation LoRA | 0 / 0 | 3 / 3 | 11 / 11 | 2 / 2 |
+| Second translation LoRA | 1 / 0 | 1 / 1 | 12 / 12 | 2 / 3 |
+| Default 27B | 13 / 12 | 2 / 3 | 1 / 1 | 0 / 0 |
+
+| Direction | Original 3B material or unusable · A / B | First LoRA | Second LoRA | Default 27B |
+| --- | ---: | ---: | ---: | ---: |
+| English → French | 4 / 4 | 2 / 2 | 4 / 4 | 0 / 0 |
+| French → English | 3 / 4 | 4 / 4 | 3 / 4 | 0 / 0 |
+| English → Indonesian | 4 / 4 | 4 / 4 | 4 / 4 | 0 / 0 |
+| Indonesian → English | 3 / 3 | 3 / 3 | 3 / 3 | 1 / 1 |
+
+Against the original 3B, each cell rated the second adapter worse once and tied it on the other 15. Against the first adapter, cell A found three improvements and three regressions. Cell B found one improvement and three regressions. Both could recover the water-level instruction in G13. In G15, however, the second adapter turned a parade passing through an alley into a gang walking and dropped the attribution to Raka. Both cells identified a teacher error in G14: a king **not in check** became a king **not checkmated**. Four conversations per direction are enough to expose these errors. They leave population error rates uncertain.
+
+### Routing decision
+
+Keep the 27B as the production default. The trial router inspected the second adapter’s wording first and selected the 27B on an abnormal stop, empty text, weak or wrong target-language identification, high source overlap, or a repeated eight-word sequence occurring at least four times. The versioned policy takes an eligible-directions list and numeric thresholds. Each decision preserves its input signals and alternative output. A different policy can be scored against both locked ballots without another model call.
+
+On the first pilot's historical translations this policy sent six of twelve parent outputs and three of twelve first-adapter outputs back to the 27B, including both token-limit loops. A subsequent refinement measured repeated 12-word spans in the answer relative to those in the source. It caught the parent’s duplicated dumpling exchange, where 43% of answer words were in a second copy, and preserved a deliberately repeated source control. That refinement changed one historical choice and none on the fresh set.
+
+On the fresh set **all 16 second-adapter outputs passed**. Every output stopped normally and the lowest target-language score was 0.960. Of the outputs the router would have served, the cells found material errors or unusable text on 14 and 15 respectively. Replaying the same evidence with no eligible student directions sent all 16 to the 27B and yielded one material error per cell. The format checks detect several observable failures, but the trial gives no direction evidence of adequate semantic fidelity for automatic student routing.
+
+The local bundle `translation-lora-second.zip` contains the selected adapter, both reviewed datasets, exact prompts and token traces, locked assessments, versioned routing policy and replay instructions. Reconstructing all 83 native source/request pairs matched the archived teacher exchanges. Reloading the adapter reproduced the example translation exactly.
 
 ## First translation adapter
 
@@ -67,7 +111,7 @@ The local evidence bundle `translation-lora-pilot.zip` includes the MLX adapter,
 
 ## Remaining engineering gaps
 
-The strongest open question is whether a broader reviewed corpus can improve target-language fidelity and preserve speaker roles, conditions and deadlines on new conversation families. The fall in training loss alongside worse validation loss warrants measuring generalization before expanding the fit. A serving candidate also needs template-preserving GGUF conversion and a new paired comparison of its prompt tokens, termination and translations against the MLX adapter. Model distribution depends on the applicable artifact terms. [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
+The open routing problem is detecting changes of meaning in a fluent target-language answer. The second fit improved validation loss and still lost attributions, roles and conditions on new conversations. Direction-specific qualification needs broader independent evidence and a comparison of any semantic reviewer against the 27B fallback. A serving candidate also needs template-preserving GGUF conversion and a new paired comparison of its prompt tokens, termination and translations against the MLX adapter. Model distribution depends on the applicable artifact terms. [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
 
 ## Earlier feasibility evidence
 
