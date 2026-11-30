@@ -381,10 +381,22 @@ define lanes_run
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
 endef
+# A full or a deep run takes its turn on the machine: one at a time, whichever checkout starts it, so runs wait in line
+# and none starves another (several at once took four times as long each and stopped at their limits). The wait is not
+# counted in the run's seconds. Where the host has no lockf, a run starts at once.
+TURN := $(shell if command -v lockf > /dev/null 2>&1; then d="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$d" && echo "lockf -k $$d/turn"; fi)
+turn = @if [ -n "$(TURN)" ] && ! $(TURN) -t 0 true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
+
 check-full: ck fb kg seed-run test-inventory
-	$(call lanes_run,)
+	$(call turn,lanes-full)
 
 check-deep: ck fb kg seed-run test-inventory
+	$(call turn,lanes-deep)
+
+lanes-full:
+	$(call lanes_run,)
+
+lanes-deep:
 	$(call lanes_run,1)
 
 check-header: ck
@@ -778,7 +790,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes ask save
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes ask save
 
 .PHONY: translate-local
 translate-local: ck
