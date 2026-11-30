@@ -59,10 +59,12 @@
 # it, and nums/kind-check.ck is given every stored node file of the tree as the possible callers (KIND_FILES lists them at each run): the rows,
 # the conflicts, each field without a proof with its reason, and the counts by package must be what nums/kinds.ck stores. Their
 # planted faults run in a copy whose scope is four packages (spec/kinds.md).
-JAVA_ERRORS = 54
-TS_ERRORS = 28
+# nums/paid.ck, which nums/search.ck reads to enter a parameter without its check, must be the parameters the solver finds every caller pays.
+JAVA_ERRORS = 53
+TS_ERRORS = 27
 # 1,001 before the packages were a closed world to the solver: a parameter declared any takes the kind its callers give it.
-TS_ANY = 979
+# 979, with 54 javac and 28 deno errors, before a declared kind was checked where a function is entered and the declarations real callers broke were mended.
+TS_ANY = 978
 GO_ERRORS = 0
 RUST_ERRORS = 41
 RUST_CLONES = 630
@@ -94,6 +96,7 @@ define verify_packages
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
   kinds_all > "$$work/kinds.all"; \
   test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; head -40 "$$work/kinds.all"; exit 1; }; \
+  printf 'paid-write\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck | cmp -s - nums/paid.ck || { echo "kinds: nums/paid.ck is not the parameters every caller pays (make kinds stores them)"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
   shapes_all > "$$work/shapes.all"; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
@@ -111,7 +114,7 @@ define verify_packages
   plant_rows 's/(write.row part.checked node)/(write.row part.checked int)/'; \
   plant_rows 's/(write.row part.checked node)/(write.row part.checked node) (write.row bmf.walk node)/'; \
   plant_rows 's/(write.row part.checked node)//'; \
-  plant_rows 's/(list (b.parameter part.arity 0) "owed" (list "caller" part.bind-each))//'; \
+  plant_rows 's|(list (b.parameter part.load 0) "owed" (list "outside" (list "nums/write-text.ck")))||'; \
   plant_rows 's/(list part.dispatcher "unproved" (list "operation" join))/(list part.dispatcher "open" "anything")/'; \
   plant_rows 's|(list "nums/bml-alphabet.ck" 9 9 0 0 0 0 0 0)|(list "nums/bml-alphabet.ck" 9 8 0 0 0 1 0 0)|'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \

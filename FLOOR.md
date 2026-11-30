@@ -502,28 +502,38 @@ Each line here is held by a program in `make check-full`, or names how it was se
   packages outside `ground/` and the blueprints. With every stored file read as a possible caller
   (the Makefile lists them at each run), a declared parameter kind of a function nothing outside names is a premise for as long as
   every call proves it, a parameter declared `b.any` takes the join of what its calls give, and a part read through a
-  declared shape has the declared kind while every make in the scope proves it. Of 8,353 fields (results, parameters,
-  locals, members) 2,241 are proved, 1,115 are declared in a blueprint and checked, 4 are open by design with a row
-  that says why (`nums/reasons.ck`), 2,740 are unproved and 2,252 owed, each stored with its cause, and 1 is of a kind
-  the solver does not read; the table by package is the fifth part of `nums/kinds.ck`, and these counts move with every change of a package: the check prints the present ones
-  (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). The debts have roots: a function named by a file outside the
-  scope (456 owed parameters), used as a value (210) or found as a method (415) cannot be closed, and what it passes
-  on is unproved in turn. 34 conflicts stand and are stored: 26 makes of a shape with another count of parts than its
+  declared shape has the declared kind while every make in the scope proves it. Every field (a result, a parameter, a
+  local, a member) is proved, declared in a blueprint and checked, open by design with a row that says why
+  (`nums/reasons.ck`), unproved or owed, each of the last two stored with its cause, or of a kind the solver does not
+  read (the counts stand in the next point); the table by package is the fifth part of `nums/kinds.ck`, and these counts move with every change of a package: the check prints the present ones
+  (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). 24 conflicts stand and are stored: 23 makes of a shape with another count of parts than its
   blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
-  `bmf.stop`: one blueprint in two forms) and 8 of kinds. The rows took the `any` the TypeScript of the twelve writes
-  from 1,000 to 979, with the Java at its 54 errors and the TypeScript at its 28; one row the nodes prove is kept from
+  `bmf.stop`: one blueprint in two forms) and 1 of kinds, a value read after a test. The TypeScript of the twelve
+  writes `any` 978 times, with the Java at 53 errors and the TypeScript at 27; one row the nodes prove is kept from
   the languages (`kinds.unwritten` in `nums/reasons.ck`: `bml.field-read` answers a node, and the Java cannot give a
   `Stream<Node>` where it wrote `Stream<Object>`). A row may not join two objects of a package to `node`: a language
   writes each as a record of its own, and 27 TypeScript errors said so before the join was mended. Not built: the reason printed by a language beside the `any`
-  it writes; a record per shape in the runtimes (a row that names a shape is written `node`); a check of the declared
-  kinds where a package is entered, which would pay the roots; `nums/search.ck` reading its parts through the
-  blueprints; the bare-read budget is where it was. Also open, as before: a kind per place inside a function, the
+  it writes; a record per shape in the runtimes (a row that names a shape is written `node`); the ladder of
+  `nums.search-expression` as rows keyed by blueprint. Also open, as before: a kind per place inside a function, the
   heavier BML functions as components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`,
   `bml.invocation-*`, `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and
   `nums.expect-token`, and the loaders as lookups in a registry of rendered functions. Three rows of `nums/names.ck`
   name functions the lexicon has no word for.
   Words are minted, a package is edited through its view and the rows are stored by programs in Form
   (`make mint`, `make replace`, `make kinds`; "What the repository holds" below says how each is called).
+- **A declared kind is checked where a function is entered.** `nums/search.ck` wraps every function and method it
+  installs (`nums.entry-guard`): a parameter whose declared kind has a test (`nums.entry-tests`: a number, a text, bytes,
+  yes or no, an entry, a list, a recipe, a declared shape, a union of those) is tested before the body, and another kind
+  faults with `e.parameter-kind`, the owner, the place, the kind and the value. The solver takes the same kinds for
+  facts, so the table stands at 4,325 proved, 1,219 checked, 9 open, 2,496 unproved and 304 owed of 8,354 fields, where
+  it stood at 2,241, 1,115, 4, 2,740 and 2,252. A parameter every caller pays is entered without its test
+  (`nums/paid.ck`, 1,088 of them, written by `make kinds` and held by the packages check). `node` is not tested: the
+  packages declare it for any Form value. Known by running the whole catalogue with the check on: each fault was a
+  declaration its callers broke, and those are mended as unions; four expectations that named a function's own fault
+  for an argument of another kind name the entry's. It costs 4.7% more steps and 24% more instructions on the writer's
+  render, and where the instructions go is not found ([`spec/kinds.md`](spec/kinds.md), "Checked where a function is
+  entered"). Not there: a test of what a function answers, a kind per place after a test, a record per shape in the
+  languages, the reason printed beside an `any`.
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
   its last part, the functions of the packages named are rebound from outside to a recipe that notes the kind of each
   argument and answer and calls the original, and afterwards the originals are back and the table is the answer

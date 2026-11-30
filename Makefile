@@ -73,9 +73,11 @@ header: ck
 # the conflicts, every field that has no proof with its reason, and the fields of each package by reason. The solver
 # reads every stored node file of the tree as the callers (KIND_FILES, ground/checks/packages.mk). A change of the nodes that moves a
 # kind or a reason fails `make check-held-back` until this stores the answer.
+# nums/paid.ck is its sixth part alone, the parameters every caller pays: nums/search.ck reads it at its start and enters those without a check.
 kinds: ck
 	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
-	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
+	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && \
+	  printf 'paid-write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/paid.ck; rm -f .ck-kinds-files
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,

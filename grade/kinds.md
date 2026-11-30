@@ -40,3 +40,27 @@ What moved the `any`: a parameter declared `b.any` takes the kind every call in 
 kinds the runtime gives every part (`Node`) and of generators the nodes call any. A first version of the join took two
 objects of one package for a `node` and added 27 TypeScript errors (`Type 'Arithmetic' is missing the following
 properties from type 'Node'`); the join now answers `b.any` there. No fresh agent re-graded.
+
+## Checked where a function is entered
+
+Measured the same way on the exact tree (`make held-back-packages` with JDK 17, deno, go and rustc). The budgets were
+lowered where a number fell.
+
+| measure | origin/main before | with the entry check and the mended declarations |
+| --- | --- | --- |
+| javac errors, the Java of the twelve (JDK 17) | 54 | 53 |
+| `deno check` errors, the TypeScript of the twelve (strict) | 28 | 27 |
+| `any` the TypeScript writes for a kind the nodes do not say | 979 | 978 |
+| Go errors of the fourteen | 0 | 0 |
+| rustc errors of the compiler, and clones in the five | 41, 630 | 41, 630 |
+| independent TypeScript, Go and Rust runs against ours | 12,013 cases in each, 0 differ | 12,013 cases in each, 0 differ |
+| kind rows stored (`nums/kinds.ck`) | 212 | 227 |
+| fields: proved, checked, open, unproved, owed, unread | 2,241, 1,115, 4, 2,740, 2,252, 1 of 8,353 | 4,325, 1,219, 9, 2,496, 304, 1 of 8,354 |
+| conflicts stored | 34: 23 makes of another count, 11 of kinds | 24: 23 makes of another count, 1 of kinds |
+| parameters entered without a test, every caller paying | none tested | 1,088 |
+
+The languages moved by one each, and by the declarations, not by the proofs: `write.typed` is declared to take the
+`write.raw` it is given, which was the Java's `Raw cannot be converted to Node` and the TypeScript's like error. On the
+way a union written as the widest type added ten Java errors and ten TypeScript ones, until a value read out of a union
+was read as `any` and cast at its use; and a row `(list (list int))` was written `readonly readonly number[][]`, so the
+TypeScript writes a list as `ReadonlyArray<T>`. No fresh agent re-graded.
