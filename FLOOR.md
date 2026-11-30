@@ -221,6 +221,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   with the engine order reversed, both peaked at 64 streams, at 80.3 and 68.8 tok/s.
   With 4,096 prefix tokens per stream, the context-aware Flash Attention profile
   reproduced all 8,192 greedy IDs over 128 measured positions at 64 streams.
+  The product scheduler also reproduced those IDs while allowing 240 of 449
+  wide matrix dispatches to start without a preceding buffer barrier.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
