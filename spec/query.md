@@ -1,0 +1,123 @@
+# Asking the nodes
+
+A question about the system is a query over its nodes: the stored files, and the region of a run that
+is going or was kept. A derived table is asked for, not stored. The engine is the component package
+[`nums/query.ck`](../nums/query.ck), written in Form; `nums/ask.ck` asks, `nums/save.ck` keeps a query
+under a name, and the kept ones are rows of `nums/queries.ck`.
+
+```sh
+make ask Q='lines open ** :child | count'                   # over every stored node file under the tree
+make ask Q='saved("bare-reads")'                            # a query kept under a name
+git ls-files | make ask Q='saved("inventory")' IN=/dev/stdin    # `lines` are the lines of IN
+make ask Q='region("/ck.name") saved("heaviest") | take(8)'    # a region, going or kept, by its name
+printf '%s\n' 'file("lens/rows.ck") ** :hole | count' | ./ck text nums/ask.ck    # without make
+make save NAME=holes Q='lines open ** :hole | count'        # keeps it; saved("holes") asks it
+```
+
+## What a query is
+
+A query is a node. Each step is an instance of a class of the package (`q.then`, `q.is`, `q.count`), and
+running a step on a subject is a search: it answers nothing, one node or many, one at a time, as the
+walker's own choice and fail give them. So a query is lazy: `take(3)` stops its source after three.
+Nodes are read in place by `child`, `blueprint` and `count`; nothing is copied or printed on the way.
+The text below is a shorter way to write the same node: `make ask Q='node("** :child | count")'` shows
+`(q.count (q.then (q.deep) (q.is child)))`, and a kept query is shown through the lens like any node
+(`./ck text lens/to-words.ck lens/all.ck < nums/queries.ck`).
+
+## The text form
+
+Tokens stand apart: a space between steps and around `=`, `<` and the other signs.
+
+| Written | Answers |
+| --- | --- |
+| `.` | the subject |
+| `.name` | the part of that name: the lexicon's names for the blueprint, then the members its package declares (`nums/blueprints.ck` for the shapes packages are made of). A member declared variadic answers each of the rest. On a row of a region, the field. |
+| `.2` | the part at that place, from 0 |
+| `*` `**` `***` | each part; the subject and everything under it, in order, once for each place it stands; the same with blueprints entered too |
+| `until(q)` | as `**`, but a node on which q answers is neither answered nor entered |
+| `^` `#` `last` | the blueprint; how many parts, or bytes of a leaf; the last part |
+| `:word` | the subject, when its blueprint is that entry |
+| `[q]` `[! q]` | the subject, when q answers something other than no; when it does not |
+| `[a = b]` | also `!=` `<` `<=` `>` `>=`, between numbers, texts and entries by their words; `~` matches a text or an entry's word against a pattern in which `*` is any run of bytes |
+| `{a, b}` | a list of what a and b answer, once for each pair of answers |
+| `(a, b)` | what a answers, then what b answers |
+| `"text"` `12` `'word` `word` | the text, the number, the entry. A bare word that is a step of the language is the step, so the entry `count` is written `'count`. |
+| `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
+| `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
+| `lines` `files` `words` | each line given to the query; each path of `ground/files.ck`; each row of the lexicon |
+| `saved("name")` `node("text")` | the kept query, asked; the node a text is |
+| `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
+| `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
+| `record("activations")` | the record of that area at the place the subject, a number, says |
+| `machine` `cell(key)` | the walker's registers as a row; what the cell of that leaf holds |
+
+After a `\|` a stage takes everything before it; a path may follow it directly. `count(q)` is `q \| count`.
+
+| Stage | Answers |
+| --- | --- |
+| `count` `sum` | how many; their sum |
+| `distinct` `repeated` | each once; each that came before |
+| `tally(key)` `group(key)` | for each key in the order first seen, the key and how many, or the key and a list of them |
+| `sort(key)` `rsort(key)` | in rising or falling order of the key, keeping the order of equals |
+| `take(n)` | the first n, and no more is asked of the source |
+| `join(other, mine, theirs)` | a pair for each answer and each answer of other whose key is the same |
+| `cross(other)` `except(other)` | a pair with each answer of other; the answers that other does not give |
+
+A step of the text form is a class of the package and its members say what it takes, so the table above
+is itself asked: `make ask Q='file("nums/query.ck") .declarations [.shape :b.object * :b.interface] .name'`.
+Text that cannot be read is a fault that says what and where: `unknown-word`, `trailing`, `unclosed`,
+`unexpected`, `number`, `arguments` for a step given too few or too many, `literal` where a step takes a
+value and was given a query.
+
+## Worked queries
+
+Each was run on this tree on 2026-11-30; a count moves with the tree, which is the point.
+
+1. **Every read of a part by a bare number**, the count `make check-bare` holds: 836 in 0.9 s.
+   `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`;
+   `saved("bare-reads-by-file") | rsort(.1) | take(3)` answers `region/rest.ck 244`, `nums/kind-infer.ck 140`,
+   `lens/lens.ck 135`.
+2. **A word written twice in the lexicon**: `lines open .1 .0 .0 * .0 | repeated` over `lens/words.ck`
+   answers nothing (`saved("words-twice")`).
+3. **Entries a file uses that the lexicon has no word for**: `lines {., open *** :root [! word]} | distinct`
+   (`saved("words-lacking")`); over the packages the writer shows, nothing.
+4. **Every use of a word**: `lines {., count(open *** [. = 'r.while])} [.1 > 0] | rsort(.1)` answers
+   `nums/compile.ck 3` first, in 3 s.
+5. **The members of a package with their declared kinds, and those with none**:
+   `"nums/query.ck" open .declarations {.name, .shape :b.object .parts :b.member} {.0, .1 .key, .1 .type}`
+   answers `q.row q.kind text` first; `saved("members") [.2 = 'b.any] | count` answers 235 over the tree.
+6. **The parameters declared any, by package**:
+   `lines {., open .declarations .shape :r.function .signature .parameters} [.1 = 'b.any] | tally(.0) | rsort(.1)`
+   answers `nums/write.ck 108`, `nums/compile.ck 99`.
+7. **Every make whose part count differs from its blueprint** (`saved("makes-off-blueprint")`): 23, the same
+   23 that `nums/kinds.ck` stores as its `shape` findings (`r.type 1` twelve times, `stream.slot 1` four).
+8. **The fields without a proof, by package and reason** (`saved("reasons-by-package")`): the reasons of
+   `nums/kinds.ck` joined to the package that declares each owner. Its 123 rows are, byte for byte, the
+   columns open, unproved, owed and unread of the counts by package that the same file stores.
+9. **Which packages a package calls into**:
+   `"nums/part.ck" open ** :r.call .target | distinct | join(lines {., open .declarations .name}, ., .1) {.0, .1 .0}`
+   answers `nums.argument-places nums/classes.ck` first.
+10. **The repository by kind of file** (`saved("inventory")`, over the tracked files): `nodes 582`,
+    `undecided 67`, `page 36`, `makefile 26`, `bootstrap 2`. `saved("files-without-a-row")` and
+    `saved("node-files-not-stored")` are what `make check` holds the tree to.
+11. **The heaviest bindings of a run**:
+    `region("/ck.name") area("bindings") [.steps > 0] {.entry, .steps, .made, .uses} | rsort(.1) | take(3)`
+    answered, of a run that read every file through the lens, `lens.bare 9261579 35498 489372`: the rows
+    `fb cost` shows, with the entry in its word. Without `region(..)` the query asks its own run.
+12. **The recipe each frame stands in**: `region("/ck.name") area("frames") {.node, .env record("activations") .recipe}`.
+13. **The targets of a full run and their state**, while it goes:
+    `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
+14. **Which node files the list `ground/files.ck` lacks**: `lines | except(files)` answers 45.
+
+## Limits
+
+- No variables: an inner query cannot name an outer subject. A pair made by `{a, b}`, `cross` or `join`
+  carries what a later step needs.
+- No arithmetic beyond `count` and `sum`.
+- One region to a query, watched before the search begins. A region's nodes are read through
+  `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
+  A cell of a far region is found by the handle of a leaf key in its first lane. Areas that are tables of
+  words or bytes have no rows yet, and a recording is not a source.
+- `files` is the hand-kept list; `lines`, which `make ask` fills from the tree, is what is there.
+- The engine walks a query: each step of a path costs a call found through a cell, about 23 walker
+  steps. A query made into one recipe once, with its parts closed over, would cost a call.

@@ -19,6 +19,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Engine | [`spec/nums.md`](spec/nums.md), [`nums/`](nums) | written in form: the NUMS catalogue at its numbers, cells made from blueprints, conversions between every numeric layout, templates and genetics, a generic runtime that runs declared functions as written, arithmetic on every float layout as one exact recipe, and a compiler written as components that writes AArch64 for whole functions and what they call, casts included, through an encoder written as components over rows of instructions |
 | Writer | [`spec/nums.md`](spec/nums.md), [`nums/write.ck`](nums/write.ck) | a component package that writes any component package as Python, C#, TypeScript, Java or BML from rows per language, with names kept beside the nodes and methods called on their receivers |
 | Region | [`region/`](region) | written in form: the layout of the region as a node, from which the C header is made, programs that show a region, ask a running program to evaluate a node, say where it spends its time, and have it compile what it is in most, `region/far.ck`, which maps another process's region by the host's rows and reads it with the load leaf, and `region/rest.ck`, which says of a start saved at rest what it read and whether that still holds |
+| Query | [`spec/query.md`](spec/query.md), [`nums/query.ck`](nums/query.ck) | written in form, a component package: a query is a node whose steps are classes, run as a search over stored files and over a region going or kept; `make ask Q='...'` asks, and a kept query is a row of `nums/queries.ck` |
 | Programs | [`ground/`](ground) | The ground expectation table is exercised by a program in Form under `make check-full` |
 | Observer | [`tools/fb.c`](tools/fb.c) | in C, from a second process: records a run in motion and replays it. A named substrate and its lanes are shown by `share/show.ck`, in Form |
 | Substrate | [`share/`](share) | written in form, a component package over the host's rows: making or joining a named substrate, claiming a lane, telling whether a member stands, retiring, burying, leaving, and listing one |
@@ -33,8 +34,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **Three kinds of source, and a check that keeps it so.** Nodes stored as records, the bootstrap's C
   (`bootstrap/ck.c`, and `bootstrap/fb.h` written from nodes), and the Makefile with its parts (`*.mk`); beside them
   pages (`*.md`). Every other tracked file needs a row in `ground/repository.ck`, which says what it is.
-  `make check` gives the tracked files to `ground/repository-check.ck`, which fails on a file with no row and on a
-  `.ck` file that is not stored records; a planted script, C tool and node file kept as text are each named. The
+  `make check` asks two kept queries of the tracked files, `saved("files-without-a-row")` and
+  `saved("node-files-not-stored")`, and fails on any answer; a planted script, C tool and node file kept as text are
+  each named. `git ls-files | make ask Q='saved("inventory")' IN=/dev/stdin` counts the files by kind. The
   rows of kind `undecided` are the files not yet decided with whoever keeps them: the observer `tools/fb.c` and the
   graph's checker `tools/kg.c`, the graph's text `graph/*.kg`, `axioms/core-axioms.form`, `bootstrap/jit.entitlements`,
   `spec/feature-progress.xlsx`, `spec/licenses/Unicode-3.0.txt`, `.gitattributes` and `.gitignore`.
@@ -48,14 +50,58 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - `printf '%s\n%s\n%s' FILE OLD NEW | make replace` (`lens/replace.ck`) changes one text of a stored file through
     its words view and stores what the lens reads back; OLD in more than one place is refused. A fourth line makes
     it the first OLD after that text, so `(r.type NAME` retypes one function of a package.
-  - `lens/unnamed.ck` lists, for the files named on its input, each entry the lexicon has no word for, and
-    `nums/duplicate-words.ck` each word written twice, in one pass over cells (22 s of a core before, 0.06 s now).
+  - Each entry a file uses that the lexicon has no word for, and each word written twice, are asked:
+    `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).
   - `make kinds` stores the kind rows and `make held-back-packages` runs the packages check alone, as before.
   - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
     lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe,
     since Form has no three-way merge of lines yet and no row to start a program and wait for it.
   - `region/leaves.ck` does what `tools/seeddiff.c` did, from inside the run and through the host's rows ("Not built", under the compiler, says what it covers and what
     it does not). The macro by which the C tool put itself between the walker and its leaves is gone from `bootstrap/ck.c`, 2,098 lines from 2,101.
+
+**Asking the nodes**
+
+- **A question is a query, and a derived table is asked for.** `nums/query.ck` is a component package in Form
+  ([`spec/query.md`](spec/query.md)): a query is a node, each step an instance of a class whose `q.run` answers as a
+  search, so paths, filters, records, `tally`, `group`, `sort`, `join` and `take` are the walker's own choice, `all`
+  and fail over nodes read in place. Its text form is read by the package from its own class declarations (a word is
+  a class, its members say what it takes); `make ask Q='...'` asks, `make save` keeps a query as a row of
+  `nums/queries.ck`. One query runs over stored files and over a region: `area("bindings")` answers the records of a
+  published region, or of the query's own run, as rows whose fields `region/layout.ck` names.
+- **What the queries replaced, and how the agreement was seen.** Four programs are gone, each after its query gave the
+  same answer on this tree: `ground/reads-by-number.ck` (425 and the same count for each of 28 files, over the list
+  it read), `nums/duplicate-words.ck` and `lens/unnamed.ck` (nothing on the tree and the planted word and entry; the
+  same 108 lines over every node file), `ground/repository-check.ck` (nothing on the tracked files, the three planted
+  files named). `make check-bare`, the word tests of the packages check and the repository test of `make check` ask
+  the kept queries. Compared by hand in one session, each pair run on the same input; the planted cases the checks
+  already held now run through the queries.
+- **What asking showed.** Each was an answer that surprised, seen in the run:
+  - `ground/files.ck`, a list kept by hand, lacks 45 node files of the tree (`lines | except(files)`), and the
+    bare-read count read that list: eleven of the files it lacks hold 420 reads by a bare number
+    (`region/rest.ck` 244, `nums/kind-infer.ck` 140). `make check-bare` now asks every stored node file under the
+    tree, and its budget is what is there, 836: the 416 the list's files hold and those 420. All 45 round-trip
+    through the lens (run once, a file at a time, 68 s of the processor); they are not added to the list, which the
+    lens round trip and the kind check still read, because the full run's budget has no room for them measured.
+  - The lexicon names the parts of `b.object` `shape`, `fields` and `ctor`; `nums/blueprints.ck` declares one
+    variadic member, `parts`. A part asked by name is looked for in both.
+  - The counts by package that `nums/kinds.ck` stores are, in four of their eight columns (open, unproved, owed,
+    unread), the tally of the reasons the same file stores, joined to the declaring package: 123 rows, the same
+    bytes (`saved("reasons-by-package")`). Its 23 `shape` findings are answered from the packages
+    (`saved("makes-off-blueprint")`). Both are still stored, since `nums/kind-check.ck` writes them.
+  - `nums/libraries.ck` holds 127 pairs where the calls of the packages name 77: it is not only what a package calls.
+  - A method call through `nums.method-key` costs 31 walker steps: two records made by `all` over `choice` and a
+    `held` (seen in the cost rows of a query's own run, 22.3 M of 55.5 M steps). The engine finds a step's method
+    once for each class and keeps it in a cell, 23 steps a step with its body; every package's method calls would
+    gain from the same.
+- **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
+  files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
+  0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
+- **Open.** The package is not in the scope of the kinds: put there, the solver counts 559 fields, 207 proved and
+  295 unproved, since a step takes any node. A query is walked, not made into one recipe. No variables and no
+  arithmetic. One region to a query; a far region's nodes are built on this side by `region/region.ck`, its
+  tables of words and bytes have no rows, and a recording is no source. What the form took and what fell is asked
+  as a cell (`cell('form.falls)`) and was not run against a compile. `saved("run")` read the rows of another
+  full run while it went, by hand.
 
 **The walker**
 
@@ -118,7 +164,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `form.access?`, `form.s0` and `form.s1` read it; they were a search of a quoted list at each ask and two ladders of thirteen and six
   cases. `form.kind` and its seven fellows read their part as a field of `form.op` (`child` of a record, its place and its shape, which
   faults on a record of another shape) in one step and no longer call `form.part0` to `form.part7`; `form.setag` reads them so too. The
-  reads by a bare number stay at their budget of 425: a part read through the lens's name for it (`o.kind`) is stored as a read by a
+  reads by a bare number are as many as before: a part read through the lens's name for it (`o.kind`) is stored as a read by a
   number and counted, so the fields are written with their shape. The three leaves a cold start compiles are the same bytes, the seed the same bytes
   (`./ck text form/seed.ck`, compared). Before and after, this machine: the cold start 15.23 G instructions and 17.50 M steps, now
   13.62 G and 15.52 M; `ground/compiles-its-own.ck` 657.3 G, now 646.5 G; the seed build 7.00 G both (the baseline does not use the form);
@@ -586,7 +632,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (numbers), since the lexicon holds no kind per part; a few lines run past 120 columns; the Python
   imports a runtime name that only a sentence mentions; the writer and the compiler are one class each;
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
-  (`nums/duplicate-words.ck`), and a package with no row in `nums/packages.ck` faults in a language that
+  (`saved("words-twice")`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
 - **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
@@ -1694,8 +1740,8 @@ The same delivery and evidence boundaries now support these observed runs.
   ms and read every page in. The node an image runs before it is entered may use only the
   operations of the bootstrap, the values it carries and the files beside the executable, since
   nothing is bound where it runs, so
-  `region/rest.ck` is a `let` of recipes and not a component package, and it is not among the
-  files `make check-bare` counts.
+  `region/rest.ck` is a `let` of recipes and not a component package; its 244 reads by a bare
+  number are among those `make check-bare` counts.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code

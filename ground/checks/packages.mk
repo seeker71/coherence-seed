@@ -49,9 +49,9 @@
 # a limit of what a number holds) are written from the real one by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
 # resolver names and resolves back must be the package it was given.
-# No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
-# nums/packages.ck faults and does not write a header with nothing in it. The programs that keep the lexicon are run on
-# planted cases: lens/unnamed.ck lists an entry the lexicon has no word for, planted by lens/replace.ck, which refuses a
+# No word of lens/words.ck is written twice (the query saved("words-twice") of nums/queries.ck lists them), and a package with no row in
+# nums/packages.ck faults and does not write a header with nothing in it. The queries and programs that keep the lexicon are asked
+# planted cases: saved("words-lacking") lists an entry the lexicon has no word for, planted by lens/replace.ck, which refuses a
 # text that stands in more than one place; lens/mint.ck drops the second of a word written twice, gives a name the
 # lexicon lacks the first free number, mints none again, leaves lens/words.ck as it is when asked nothing, and refuses a
 # name that cannot be a word.
@@ -75,13 +75,13 @@ define verify_packages
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
   packages="nums/instructions.ck nums/substitution.ck nums/bml-tree.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
-  ( test -z "$$(printf 'lens/words.ck' | ./ck text nums/duplicate-words.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
+  ( test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
   printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
-  test "$$(printf '%s' "$$work/twice.ck" | ./ck text nums/duplicate-words.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
-  unnamed=$$(printf '%s\n' $$packages nums/write.ck nums/lang-*.ck | ./ck text lens/unnamed.ck); \
+  test "$$(printf '%s\n' 'saved("words-twice")' "$$work/twice.ck" | ./ck text nums/ask.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
+  unnamed=$$(printf '%s\n' 'saved("words-lacking")' $$packages nums/write.ck nums/lang-*.ck | ./ck text nums/ask.ck); \
   test -z "$$unnamed" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(printf '%s\n' "$$unnamed" | head -3)"; exit 1; }; \
   printf '%s\n%s\n%s' nums/bml-alphabet.ck '(r.type bml.digits' '(r.type #1152921521786799999' | ./ck text lens/replace.ck lens/all.ck > "$$work/unnamed.ck"; \
-  test "$$(printf '%s\n' "$$work/unnamed.ck" | ./ck text lens/unnamed.ck)" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
+  test "$$(printf '%s\n' 'saved("words-lacking")' "$$work/unnamed.ck" | ./ck text nums/ask.ck | tr '\t' ' ')" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
   printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
   test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" bytes) (list "d" text) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the first free numbers"; exit 1; }; \

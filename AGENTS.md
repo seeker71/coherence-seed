@@ -14,6 +14,9 @@ Everything a session needs is in this repository, and it builds with a C compile
 
 3. Read the design you are about to touch: `./kg brief | grep '^5\.'` for the design, `'^7\.'` for
    the path, `'^6\.'` for what is open.
+4. Ask the nodes before trusting a page or a table about them ([`spec/query.md`](spec/query.md)):
+   `make ask Q='saved("bare-reads-by-file")'` over the stored files,
+   `make ask Q='region("/ck.name") saved("heaviest") | take(8)'` over a run, going or kept.
 
 ## Guidance
 

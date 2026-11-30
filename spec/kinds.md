@@ -443,8 +443,13 @@ Tools, each a program in Form that the Makefile runs: `make mint NAMES="a.b c.d"
 lacks their numbers and takes away only the second row of a word written twice (`lens/mint.ck`);
 `printf '%s\n%s\n%s' FILE OLD NEW | make replace` changes one text of a package through its words view, and with a
 fourth line `(r.type NAME` the first OLD after it, which retypes one function (`lens/replace.ck`); `make kinds`
-stores the rows; `make held-back-packages` runs the packages check alone; `lens/unnamed.ck` lists the entries of
-the files named on its input that the lexicon has no word for.
+stores the rows; `make held-back-packages` runs the packages check alone; the kept query `saved("words-lacking")`
+lists the entries of the files given to it that the lexicon has no word for (`spec/query.md`).
+
+What this table stores can also be asked (`spec/query.md`, worked queries 5 to 8). `saved("reasons-by-package")`
+joins the reasons to the package that declares each owner, and its rows are the columns open, unproved, owed and
+unread of the counts by package; `saved("makes-off-blueprint")` answers the `shape` findings from the packages
+themselves. The kind rows, the proofs and the three other columns are the solver's and are not in the nodes it reads.
 
 The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046. The
 solver, the checks and the witness are stored as nodes (`nums/kind-infer.ck`, `nums/kind-check.ck`,
