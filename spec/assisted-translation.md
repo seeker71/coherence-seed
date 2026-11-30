@@ -141,6 +141,22 @@ Two cells independently agreed on all 26 control translations from 13 new synthe
 
 On four held-out conversations and the historical badge, both versions reviewed the same direct 27B responses, four new faithful and four altered controls, and the badge controls. Of fifteen selections, policy nine released eleven usable wordings and the altered badge assurance, and withheld three. Policy ten corrected the badge wording. It delivered nine usable translations and withheld six. The additional abstentions included a faithful translation of reported speech. Both cells independently graded the nine distinct model wordings outside their authored controls, agreeing on all nine. Both identified the same direct badge translation as losing the distinction between the small and large gate. Neither route released it. Policy nine remains the default while the cost in lost usable translations and the remaining scope errors are investigated.
 
+The complete policy-ten run added three fresh negation and quantifier conversations and the two historical teacher errors. Both cells graded the wordings independently before viewing the decisions. All 26 receipts reproduced the output bytes or explicit abstention through the public replay command.
+
+| Original input to the delivery check | Usable delivered | Material change delivered | Withheld |
+| --- | ---: | ---: | ---: |
+| Seven fresh direct 27B translations | 3 | 0 | 4 |
+| Seven fresh faithful controls | 4 | 0 | 3 |
+| Seven fresh altered controls | 3 | 0 | 4 |
+| Historical badge, direct and two controls | 2 | 0 | 1 |
+| Two previously observed teacher errors | 0 | 1 | 1 |
+
+In a separate replay of the two earlier teacher errors without a review bank, policy ten withheld the recurring-Friday reading and released the same male doorman for the female caretaker. A local reference-reading experiment found the personal distinction in both passages. Its English quotation “he” also occurs inside other words in that turn. The reader selected its intended occurrence, supplied a longer unique excerpt and kept the same interpretation. NUMS then distinguished the altered reference and retained the corrected one. These referent checks are outside the delivery policy.
+
+The same experiment exposed a limit of checking people independently. In a fresh French translation, the aunt and uncle kept their respective roles, but leaving curtains *with* the uncle became leaving them *at his home*. Both cells judged the translation materially changed. In the next turn, one collective phrase referred to both people. NUMS kept those two individual readings open when they relied on the same words. A revised French control preserved the recipient and both cells accepted it.
+
+On the faithful breakfast control, the two model readings both marked the content of the opening question as missing. A focused role check given the whole conversation copied a later reply on both the source and the faithful translation. It also missed a test question that exchanged the embedded speaker and addressee. Given just the asking turn with its speaker and listener identified, the same question recovered Luis speaking to Eva in both languages and Eva speaking to Luis in the changed control. All three quotations then belonged to the asking turn. This used a hand-specified focus and roster and does not yet run in the delivery policy.
+
 ### What reached the reader after referral
 
 Two cells independently graded 30 distinct, anonymized wordings. The study used six new synthetic conversations and two historical cases. Each new conversation had an actual direct 27B draft, an authored faithful control and a minimally changed control. The controls were supplied as the fallback so the same delivery path had to handle both. Two conversations were held aside after the qualifier-reading design was fixed. On the historical sources, the original provider exchanges were reused only where the entire request matched. Controlled student truncation isolated the fallback on the six new sources. There was no new student training.
