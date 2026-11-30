@@ -1104,9 +1104,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     counting loop takes 8,340 instructions where the tree before took 8,584 by the same measure (the 6,470 above was not reproduced), a call of `fib`
     9,481 against 9,239: the returns' rows are now one piece of 18 KB with spilled values, and it is not yet better code. The machine's own count,
     read with `CK_FB` and `fb show`, is 20 steps a round and 22 a call, unchanged: those are the C walker's steps that a compiled `eval` removes.
-    A cold start (`ground/add.ck` with an empty image folder) takes 62.8 G instructions and 4.0 s of processor time where the compiler before took
-    48.1 G and 2.9 s: the wider form compiles the leaves more slowly, which pass costs it is not found, and a full run whose targets each start cold
-    went past its budget with it. `check-header` plants its change of the baseline in the `mul` row (the operands of `smulh` exchanged), which the seed
+    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 38.0 G instructions where the compiler before the wider
+    form took 48.1 G and the wider form at first 62.8 G. Three things brought it down, each found by looking from outside (`region/profile.ck` on the
+    compile, and a `lazy` bound from outside over `form.reg-of` and `emit.slot` that counts and hands on with `base`): the allocator kept its live
+    values as a list and searched it for every operand, a list that reaches 36 with values in slots, and now keeps the busy registers as one number,
+    each value's place in a cell and what a place lets go at an op in a cell under that op (the three leaves are the same bytes); `emit.slot`, the
+    row an entry names, was a search of the rows at every node and is now a note under the rows and the entry (a `hold` there is put back by the
+    fail of the test it stands in, so it kept almost nothing: 3,701 of 4,690 lookups searched again); and `form/walk.ck` compiles the return before
+    the restore, since the return's leaf is what the walker spends its steps in (the restore after it costs 2.3 G where it costs 6.2 G first, the
+    digest 16.4 G where it costs 49 G on the seed's return). What a step costs here, measured as N against 2N rounds of a loop: an addition 2,154
+    instructions on the compiled return and 6,398 on the seed's, a call of a recipe 4,297 and 11,381, a cell read under a joined key 8,220 and
+    20,425, one item of a search by `choice` over a list about 4,400 and 14,000. The compile is still walked: the return's leaf takes 19 G on the
+    seed's return, about a million instructions for each byte of code it makes. `check-header` plants its change of the baseline in the `mul` row (the operands of `smulh` exchanged), which the seed
     and the form's leaf both hold; the access check it changed before is in no row the form's leaf uses, so the leaf did not move and the check failed.
   - Seeing the compiler: why a row declines was found with a scratch copy of the compiler that notes the node it could not lower. That is not the way:
     it should be a diagnostic bound over `form.lowk1` for a stretch and taken off, its notes read from the framebuffer. Tried once here, a `lazy` over a
