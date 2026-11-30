@@ -590,6 +590,42 @@ The local replay directory `2026-11-29-qwen27b-decoder` in the Coherence Seed ca
 contains the numeric sessions and images, compiler inputs, all token IDs, and the
 paired measurements.
 
+#### Long-context decode
+
+A `metal.attention-layout` accepts a ready Flash Attention template or a
+`metal.flash-vector-profile`. The profile specializes a one-SIMD-group prototype
+for the populated, padded KV extent. The first eligible entry in its ordered
+variant table supplies the kernel. The recipe doubles the SIMD groups while the
+additional groups cover new cache rows and fit the supplied thread and shared-memory
+limits. It updates the kernel's subgroup constant, threadgroup shape and shared
+bytes together. The tensor ABI, buffer views, partitions and reduction stay with
+the prototype. The compiler resolves the profile before the resident batch runs.
+
+`metal.apple9-flash256` supplies the Apple GPU family 9 profile for one query row,
+Float16 KV, 256-wide keys and values, and 32 parallel cache partitions. The
+tested Qwen block uses `q1_ne2` from 4,096 padded cache rows. At 4,352 rows its
+vector dispatch uses 32 × 4 threads and 7,168 shared bytes. Each of the 16 full
+attention layers then uses the same entry and grid as llama.cpp.
+[Reference tuning table](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-tuning.cpp) · [Reference dispatch](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/ggml/src/ggml-metal/ggml-metal-ops.cpp)
+
+On the M4 Max, llama.cpp prefilled a 4,096-token passage once. Both decoders
+restored its FP16 K/V, convolution history and recurrent state into 64 streams.
+Each stream received a distinct next input and then fed back its own greedy
+outputs. After eight warm-up positions, all 8,192 IDs across the next 128
+positions matched in both runs of each engine. NUMS delivered 43.1 and 21.4
+aggregate tok/s. The two llama.cpp runs delivered 34.1 and 23.4. Timings sum
+decode and sampling per position, including the numeric request and reply for
+NUMS. The host was shared and release checks overlapped part of the NUMS repeat.
+The short-context geometry first diverged on stream 46 at position 4,120.
+
+With one model mounted, alternating the two geometries on the same populated
+buffers took a median 211.8 ms and 205.5 ms respectively for all 16 vector
+dispatches. Of 1,620 NUMS dispatches, 1,618 matched a llama.cpp dispatch in
+entry, grid, threads and shared memory, counting repeated launches. The 449
+tiled matrix products took 829.4 ms in a separate replay.
+The local cache directory `2026-11-30-qwen27b-long-context` holds the prefix,
+numeric session, reference client, traces and per-position token and timing records.
+
 ### Recipe tokens and live variants
 
 `nums.token-request` takes a vocabulary, a token number and the argument ids. A vocabulary is
