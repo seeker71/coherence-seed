@@ -108,6 +108,14 @@ Four fresh direct 27B translations passed ordinary delivery. Both cells accepted
 
 The default remains the 27B. Targeted retry can act on an identified discrepancy. The unsupported time of day and the recurring Friday show where the unaided reader still misses drift. The local study and original exchanges are in `translation-graph-and-edits.zip`. [Native graph traversal](semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
 
+### Independent readings of concrete alternatives
+
+A local study compared two ways of checking which timing claims survive translation. Two cells authored four fresh conversations, agreed on the grades of eight anonymous controls and independently graded the four direct 27B drafts. Both cells found two usable and two materially changed drafts. Ordinary reviewed delivery returned one usable wording and one with a material change, and withheld two. The released error weakened the reference to a particular later occasion.
+
+In the first diagnostic, each monolingual reader listed timed events. A separate request aligned their actions within each turn using descriptions that omitted timing. Three of four faithful controls showed a difference between profiles. Of the four altered controls, two showed a difference, one aligned and one remained open. Even when the profiles were filled in accurately, two counts per week and two per month could share the same count per period. Two distinct clock times could both be represented as afternoon. These separate boundary controls identify information lost by the representation.
+
+In the second diagnostic, the caller supplied concrete alternative interpretations of a particular event. Each listener saw one passage and answered in both presentation orders. NUMS checked the question identity, selected alternatives, exact focal quotation and supporting quotations in the attributed utterance. The comparison distinguishes an unreadable question from a wording that allows all offered readings. A reader still has to establish that the time condition applies to the action and speaker named in the question. [Question and ballot contract](semantic-meaning.md#compare-what-two-passages-allow)
+
 ### Tracking roles across turns
 
 The first 27B reading builds a participant list and event ledger from the source alone. Each turn names its speaker and addressee. Each event carries a turn, a literal excerpt, the voice and listener inside any quotation, an actor, a recipient, an event description and the force of the statement. A request to pass a blanket can therefore have a different recipient from the handoff that preceded it.
