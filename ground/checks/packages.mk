@@ -49,10 +49,14 @@
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
 # nums/packages.ck faults and does not write a header with nothing in it.
+# nums/blueprint-check.ck holds every composite of the scope of nums/kinds.ck against the blueprint nums/blueprints.ck declares for
+# it, and nums/kind-check.ck is given every stored node file of the tree as the possible callers (tools/kinds/files.sh): the rows,
+# the conflicts, each field without a proof with its reason, and the counts by package must be what nums/kinds.ck stores. Their
+# planted faults run in a copy whose scope is four packages (spec/kinds.md).
 JAVA_ERRORS = 55
 TS_ERRORS = 28
-# 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its two any are a parsed tree, which is a leaf or a node, and a part of a node, which the nodes cannot say sharper; 999 without it.
-TS_ANY = 1001
+# 1,001 before the packages were a closed world to the solver: a parameter declared any takes the kind its callers give it.
+TS_ANY = 980
 GO_ERRORS = 0
 RUST_ERRORS = 194
 RUST_CLONES = 630

@@ -16,6 +16,12 @@ STORE = ground/region-describes-itself.ck
 IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
 # A start saves its images in the user's cache unless CK_IMAGES says where; what make runs keeps them in the tree.
 export CK_IMAGES ?= $(CURDIR)/.ck-images
+# A run with no image of its start compiles the walker's leaves again before it walks, 2.5 s of a core, and the run after it saves the rest
+# of the start. The full run makes those two images once, in $(START_IMAGES), where they stay until the compiler or the seed changes, and
+# names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
+# that, and nothing when no folder is named, so a target run by itself starts cold as before.
+START_IMAGES := $(CURDIR)/.ck-start-images
+begun = { [ -z "$$CK_START_IMAGES" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
 
@@ -201,18 +207,19 @@ BUDGET := 213
 LIMIT ?= 600
 RENDERS ?= 6
 SHARDS := 8
-LANE1 := ground-together held-back-flows
-LANE2 := ground-isolated ground-files
-LANE3 := held-back-packages
+LANE1 := ground-together
+LANE2 := ground-isolated
+LANE3 := held-back-packages held-back-flows
 LANE4 := held-back-stewards check-header
 LANE5 := held-back-delivery check-ice check-bare
-LANE6 := check-bml check-image check-live held-back-accounts check-native check-replay
+LANE6 := check-bml check-image check-live held-back-accounts check-native check-replay ground-files
 LANES := $(LANE1) $(LANE2) $(LANE3) $(LANE4) $(LANE5) $(LANE6)
 ifneq ($(sort $(LANES)),$(sort ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY))))
 $(error the lanes of check-full are not the targets of the catalogue)
 endif
 check-full: ck fb kg seed-run seeddiff test-inventory
 	@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+	  mkdir -p "$(START_IMAGES)"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
 	  lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
 	      perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
 	      perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
@@ -298,7 +305,7 @@ ALONE := ground/compiles-its-own.ck ground/bmf-agrees.ck
 # The growing catalogue and its final observer share the runtime's host-sized allowance.
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 ground-isolated: ck fb
-	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(FEW) > $(G).few; \
+	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
@@ -333,7 +340,7 @@ ground-isolated: ck fb
 TOGETHER := 3
 ground-together: ck
 	@d=$(IMAGES); mkdir -p "$$d"; trap 'rm -rf "$$d"' EXIT; \
-	  part() { mkdir "$$d/$$1"; export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
+	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
 	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	    ./ck run ground/add.ck region/all.ck "$$start" > /dev/null; saved=$$(ls -i "$$d/$$1"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
 	    if [ "$$got" = "node (#16)" ] && [ -n "$$saved" ] && [ "$$saved" = "$$(ls -i "$$d/$$1")" ]; then : > "$$d/$$1.ok"; \
@@ -346,7 +353,8 @@ ground-together: ck
 # none did. Beside the others, above, it reads the few $(FEW) notes. Here every file is read: the list is dealt into
 # $(SHARDS) parts, each part a start that notes its files, and each part is run twice, once as it stands, where the reader is the
 # bootstrap's, and once after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
-# answers that path, and the parts hold every path of the list once.
+# answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
+# the parts hold every path of the list once.
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files: ck
 	@set -e; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
@@ -357,15 +365,15 @@ ground-files: ck
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the list"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$*: $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
-	  note ' "ground/no-such-file.ck"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
-	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b])" ] || { echo "files: a path whose file does not read back was not answered: $$got"; exit 1; }; \
-	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, each once with the bootstrap's reader and once with the reader in form; a path whose file does not read back is answered"
+	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
+	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
+	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, each once with the bootstrap's reader and once with the reader in form; a path with no file and a file that is not stored records are each answered"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
         ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk translation/embedding.mk translation/sanskrit.mk \
-        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk ground/checks/translation.mk \
+        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/route.mk ground/checks/translation.mk \
         ground/checks/value.mk ground/checks/voice.mk ground/checks/world.mk
 
 # A region saved at rest by one process is entered by the next, and each case where it must not be is not, pinned by
@@ -480,7 +488,7 @@ held-back-packages: ck
 	$(verify_packages)
 
 held-back-flows: ck seed-run seeddiff
-	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; total=0; \
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); total=0; \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted; do \
 	    got=$$(./seeddiff run ground/$$p.ck 2>&1 >/dev/null | tail -1); case "$$got" in "seeddiff: "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
 	  cp -R form region lens ice nums "$$d"/; cp ck seeddiff "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \

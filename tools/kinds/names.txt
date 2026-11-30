@@ -158,3 +158,5 @@ kinds.observed-report
 kinds.seen-part
 kinds.outside-room
 kinds.digits
+kinds.catalogue
+kinds.unwritten

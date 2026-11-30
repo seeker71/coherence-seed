@@ -36,9 +36,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `make check-full` also runs the applicable ground programs separately and together (77 on AArch64), compares the
   generated header and checks encoding, freeze and thaw, hardened native execution, framebuffer
   replay, deferred writes and the budget for bare numeric reads.
-- **The full run has 213 seconds, and is not inside them yet.** `make check-full` ran in 323 s on
-  2026-11-30 on the M4 Max, every target passing, while another builder's full run used the same
-  cores; alone it has not been timed. Before, it took about fifty minutes. It runs its sixteen
+- **The full run has 213 seconds, and has not been timed alone.** On 2026-11-30 on the M4 Max
+  `make check-full` took 2,484 s of processor time, every target passing, in 437 s by the clock
+  while other builders' runs held the machine at a load of 20 to 50; on main it had run in 316 s
+  beside one other run. Twelve cores for 213 s are 2,556 s, so the run fits only if the lanes pack
+  them, and that is not shown. A process an agent starts is also scheduled below an application:
+  the long recursion took 16.7 s by the clock for 5.6 s of processor, and 6.1 s started with
+  `taskpolicy -a`, so a time taken by an agent on a busy machine says little; the processor
+  seconds `time make check-full` prints are the steadier reading. Before, the run took about
+  fifty minutes. It runs its sixteen
   targets in six lanes and ends with its seconds against the 213, each target's seconds slowest
   first, and a line when it is over; a time is printed, never a reason to fail. Each target runs in
   a process group of its own: one still running after `LIMIT` seconds (600) is stopped whole and
@@ -76,11 +82,29 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The one process is three.* The rows are dealt into three parts by their place, each part in
     one process entered from the image of its start. Given up: a row ending as expected after
     every row before it; it ends as expected after the rows of its own part.
-  What is open: the writer still finds a symbol, a row and a package by walking a list each time
-  (`write.symbols-of`, `write.row-of`, `write.package-of` were where a render stood in six looks of
-  ten), so `nums/write.ck` takes 32 s a language; the BML reader takes about 50 s over the writer's
-  BML; a file that is not stored records sent `lens.stored` into a loop that did not end; and a
-  target stopped at its limit leaves its scratch folders and shared memory.
+  - *The writer keeps what its lookups found.* `write.kinded` walked every symbol for each part of
+    each node it wrote, in the languages that cast, and `write.row-of`, `write.symbols-row`,
+    `write.declaration-of` and the three method lookups walked their list on every call. Each walk
+    now runs once for its list and key, and its answer is kept with `note`. The Java of
+    `nums/compile.ck` went from 48 s to 3.5 s, and the 95 renders of the packages check from
+    1,140 s of processor to 100 s; the 89 that are not the writer's own are the same bytes, and
+    the budgets of the check stand where they were. Nothing given up.
+  - *The start's images are made once.* A run with no image of its start compiles the walker's
+    leaves first, 2.5 s of processor, and the next run saves the rest (0.9 s). The full run makes
+    both once in `.ck-start-images`, kept until the compiler or the seed changes, and the folders
+    that `ground-together` (three), `ground-isolated` and `held-back-flows` make for themselves
+    begin with them: a start there takes 0.01 s. How many cold starts a full run makes is not
+    counted: the region does not say whether a run entered an image.
+  - *The lanes follow the packages check.* It shares a lane with the flows; `ground-together` and
+    `ground-isolated`, the two longest, have a lane each.
+  The lens refuses a nothing: `lens.raise` and `lens.lower` walked one without end, which is how
+  a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
+  answers such a path, and `ground-files` plants one.
+  What is open: the BML reader takes about 50 s over the writer's BML (1.9 billion steps), twice;
+  `ground-isolated` waits on members entering the image with the compiled walker; a target
+  stopped at its limit leaves its scratch folders and shared memory, since its group is ended at
+  once; and what one recipe costs is not kept in the region (`region/swap.ck` counts its uses,
+  `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds. A call held back with `after` is made when every choice open at the time is
@@ -219,6 +243,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Peak warm medians in the width sweep were 103.4 aggregate tok/s for Seed at 16
   streams and 106.1 for llama.cpp at 64 on the 40-core M4 Max. In a later sweep
   with the engine order reversed, both peaked at 64 streams, at 80.3 and 68.8 tok/s.
+  With 4,096 prefix tokens per stream, the context-aware Flash Attention profile
+  reproduced all 8,192 greedy IDs over 128 measured positions at 64 streams.
+  The product scheduler also reproduced those IDs while allowing 240 of 449
+  wide matrix dispatches to start without a preceding buffer barrier.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -379,7 +407,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
   parameters, and `nums/kinds.ck` stores each kind that is tighter than the declared one as a row beside the node
-  (214 rows; 46 when the scope was twelve packages). `nums/write-text.ck` applies the rows before the writer sees a
+  (212 rows; 46 when the scope was twelve packages). `nums/write-text.ck` applies the rows before the writer sees a
   package, so every language writes them. A declared kind is a claim, not a premise: a first version that built on
   declared parameter kinds was falsified by a run. `nums/kind-check.ck` re-infers and compares;
   `ground/checks/packages.mk` plants faults in a copy with a scope of four, each refused ([`spec/kinds.md`](spec/kinds.md)).
@@ -390,7 +418,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   written in (`r.type`, `r.function`, `r.block`, `r.call`, `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`
   and the other `r.*` forms, `b.member`, `b.method`, `b.interface`, `b.union`, `b.template`, `b.hole`, `b.instance`,
   `b.function`, `b.nominal`, the package itself) and every object a package declares. `nums/blueprint-check.ck` holds
-  each composite of the 81 files of the scope against its blueprint: 27,456 composites of a declared blueprint, none
+  each composite of the 81 files of the scope against its blueprint: 27,849 composites of a declared blueprint, none
   differing, known by running it; eight planted faults are refused, three of them changes of the blueprints
   themselves. It reads stored nodes and the `r.make`s the solver sees; a composite a program builds with a computed
   blueprint is not checked where it is made.
@@ -398,15 +426,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
   packages outside `ground/` and the blueprints. With every stored file read as a possible caller
   (`tools/kinds/files.sh`), a declared parameter kind of a function nothing outside names is a premise for as long as
   every call proves it, a parameter declared `b.any` takes the join of what its calls give, and a part read through a
-  declared shape has the declared kind while every make in the scope proves it. Of 8,207 fields (results, parameters,
-  locals, members) 2,200 are proved, 1,105 are declared in a blueprint and checked, 4 are open by design with a row
-  that says why (`nums/reasons.ck`), 2,694 are unproved and 2,203 owed, each stored with its cause, and 1 is of a kind
+  declared shape has the declared kind while every make in the scope proves it. Of 8,314 fields (results, parameters,
+  locals, members) 2,235 are proved, 1,115 are declared in a blueprint and checked, 4 are open by design with a row
+  that says why (`nums/reasons.ck`), 2,731 are unproved and 2,228 owed, each stored with its cause, and 1 is of a kind
   the solver does not read; the table by package is the fifth part of `nums/kinds.ck`
   (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). The debts have roots: a function named by a file outside the
-  scope (435 owed parameters), used as a value (199) or found as a method (409) cannot be closed, and what it passes
+  scope (453 owed parameters), used as a value (208) or found as a method (415) cannot be closed, and what it passes
   on is unproved in turn. 34 conflicts stand and are stored: 26 makes of a shape with another count of parts than its
   blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
-  `bmf.stop`: one blueprint in two forms) and 8 of kinds. Not built: the reason printed by a language beside the `any`
+  `bmf.stop`: one blueprint in two forms) and 8 of kinds. The rows took the `any` the TypeScript of the twelve writes
+  from 1,001 to 980, with the Java at its 55 errors and the TypeScript at its 28; one row the nodes prove is kept from
+  the languages (`kinds.unwritten` in `nums/reasons.ck`: `bml.field-read` answers a node, and the Java cannot give a
+  `Stream<Node>` where it wrote `Stream<Object>`). A row may not join two objects of a package to `node`: a language
+  writes each as a record of its own, and 27 TypeScript errors said so before the join was mended. Not built: the reason printed by a language beside the `any`
   it writes; a record per shape in the runtimes (a row that names a shape is written `node`); a check of the declared
   kinds where a package is entered, which would pay the roots; `nums/search.ck` reading its parts through the
   blueprints; the bare-read budget is where it was. Also open, as before: a kind per place inside a function, the
@@ -1269,7 +1301,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. An explicit direction recovered English on six prior 3B source echoes. A second adapter trained on 89 reviewed examples. On 16 fresh conversations, two independent cells judged 14 and 15 of its outputs materially wrong or unusable, versus one each for the 27B. All 16 passed a trial language and repetition filter. [Translate and replay](spec/assisted-translation.md) · [Student and routing evidence](spec/translation-distillation.md#second-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** An opt-in route asks the 3B for a draft and checks source-linked claims about speakers, actors, negation, uncertainty and consent. On 16 fresh conversations it referred 13 to the 27B and kept three. Two independent cells found 13 and 11 material or unusable student translations, 3 and 1 after routing, and 2 and 1 with the 27B. Every delivered wording replayed from its receipt. Speaker identity across turns and unsupported inferences remain open. [Route and independent findings](spec/assisted-translation.md#fresh-conversations-and-independent-review) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)

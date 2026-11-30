@@ -42,8 +42,9 @@ test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { pri
 	    attempts=$$((attempts+1)); sleep 0.1; done
 endef
 
+LOCAL_MODEL_TIMEOUT ?= 180
 define LOCAL_MODEL_CALL
-curl -qfsS --max-time 180 --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
+curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
 	    -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"
 endef
 

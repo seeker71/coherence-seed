@@ -26,6 +26,7 @@ define verify_translation_delivery
 $(verify_meaning_receipt)
 $(verify_discovery_receipt)
 $(verify_assist_receipt)
+$(verify_route_receipt)
 endef
 
 # Reparse a retained provider reply with the ordinary offline verifier. The
@@ -113,4 +114,38 @@ define verify_assist_receipt
   jq -e '.events[2].reply|fromjson|.transport_exit==28 and .partial_base64=="/w=="' "$$work/transport" >/dev/null; \
   jq -e '.events[2].reply|fromjson|.non_utf8_reply_base64=="/w=="' "$$work/malformed" >/dev/null; \
   echo 'translation: grounded revision selected, incomplete review and failed repair kept the original, altered evidence refused'
+endef
+
+# Exercise the live route with deterministic provider exchanges, then replay
+# through the same public verifier. The ground source used here is "She declined."
+.PHONY: ground-route-receipt
+ground-route-receipt: ASSIST_PROVIDER_CALL = sample "$$stage" >"$$work/reply"
+ground-route-receipt: ck
+	@$(ASSIST_SETUP); replay=no; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
+	  sample() { finish=stop; case "$$1" in \
+	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in changed|failed-fallback) answer='Elle a accepté.';; truncated) finish=length;; esac;; \
+	    obligations) answer=$$(jq -nc --slurpfile f "$$work/facets" '{complete:true,facets:(reduce $$f[0][] as $$k ({};.[$$k]=[{excerpt:"She declined.",aspect:"Keep her refusal."}]))}'); \
+	      if test "$(ROUTE_GROUND)" = missing-facet; then answer=$$(printf %s "$$answer"|jq -c 'del(.facets.consent)'); fi;; \
+	    compare) state=preserved; quote='refusé'; extra=''; case "$(ROUTE_GROUND)" in changed|failed-fallback) state=changed; quote='accepté';; unknown) state=uncertain; quote='';; ungrounded) quote='jamais';; addition) extra='Unattributed permission in another turn.';; esac; \
+	      answer=$$(jq -nc --arg state "$$state" --arg quote "$$quote" --arg extra "$$extra" '{unaccounted:$$extra,marks:[range(5)|{index:.,state:$$state,excerpt:$$quote}]}');; \
+	    fallback) answer='Elle a dit non.'; if test "$(ROUTE_GROUND)" = failed-fallback; then finish=length; fi;; *) return 1;; esac; \
+	    jq -nc --arg answer "$$answer" --arg finish "$$finish" '{choices:[{finish_reason:$$finish,message:{role:"assistant",content:$$answer}}]}'; }; \
+	  $(ROUTE_PIPELINE); $(ROUTE_SAVE); cat "$$work/output"
+
+define verify_route_receipt
+@$(MEANING_WORK); export ASSIST_TARGET=fr; \
+  printf 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
+  for state in clean changed unknown ungrounded addition missing-facet truncated; do \
+    export ROUTE_RECEIPT="$$work/$$state"; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$state" <"$$work/u" >"$$work/output"; \
+    $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/replayed" "$$work/output"; \
+    case "$$state" in clean) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
+    printf %s "$$expected" >"$$work/expected"; cmp "$$work/output" "$$work/expected"; \
+    jq -e --arg p "$$selected" '.decision.provider==$$p and (if $$p=="student" then all(.events[];.stage!="fallback") else .events[-1].stage=="fallback" end)' "$$ROUTE_RECEIPT" >/dev/null; \
+  done; \
+  export ROUTE_RECEIPT="$$work/altered"; jq '.decision.provider="student"' "$$work/changed" >"$$ROUTE_RECEIPT"; \
+  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo 'A substituted route verified.' >&2; exit 1; fi; \
+  export ROUTE_RECEIPT="$$work/failure"; if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
+  test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; grep -Fq 'fallback did not return a complete translation' "$$work/error"; \
+  echo 'translation route: grounded student preserved, drift and incomplete evidence selected the teacher, failed fallback withheld delivery'
 endef

@@ -438,6 +438,22 @@ the program runs, and `(unbind add)` takes it off. The asker maps the region thr
 own `shm_open` and `mmap`, called by name, writes with `memcpy`, and waits by looking at the
 count once a millisecond.
 
+`region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
+each on a line. `count` binds a counter over the entry, which notes each use and then runs what
+would have run; `read` answers the count so far; `release` takes the counter off:
+
+```bash
+printf '/ck.demo\ncount\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+printf '/ck.demo\nread\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+printf '/ck.demo\nrelease\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+```
+
+Over a render of `nums/write.ck` in Java it read 622,040 uses of `write.row-of` and 313,701 of
+`write.kinded` in about two seconds each, and the render's text was the same bytes with the
+counter on and off. It read 0 for `write.symbols-row` and `write.static-type`, which that render
+does use: why a counter over those entries is not reached is open. It counts uses and not what a
+use costs: the steps a recipe takes between its entry and its return are not kept in the region.
+
 A request can load a module. Asked
 
 ```
