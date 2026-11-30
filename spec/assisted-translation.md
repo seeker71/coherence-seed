@@ -54,4 +54,4 @@ The transfer sample showed no gain or regression from selecting with NUMS. It ex
 
 A separate controlled test supplied a French draft that reversed “Please don't send a copy to anyone.” The live local 27B model reviewed the source, and the NUMS recipe requested a repair and selected the restored prohibition. The selected wording was “Vous pouvez lire la lettre ici. Veuillez ne pas envoyer de copie à quiconque.” The synthetic initial error makes this an exercise of the repair mechanism.
 
-A 3B student trained on reviewed 27B translations. Two independent cells compared the original 3B, its first adapter and the default 27B on twelve fresh conversations. [Adapter training and blind results](translation-distillation.md#first-translation-adapter)
+A 3B student and two translation adapters were compared with the default 27B on 16 new conversations. Naming the language direction improved target-language delivery. A trial router still accepted substantive translation errors in fluent outputs. [Adapter training, independent grades and router replay](translation-distillation.md#second-translation-adapter)
