@@ -119,6 +119,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     yet built in Go or Rust). A module of Go or Rust is named by its class, in lower case, as the drivers
     (`ground/independent-go.ck`) already named it. Asked, the query gives the fifteen and the fourteen the lists
     held, and the packages check answers as before.
+  - *What an operation or an expression gives*, the rows `nums.result-gives` of `nums/search.ck`. The rows
+    of `form/operations.ck` say it now: `eq`, `lt`, `ult`, `leaf`, `has-target`, `bind`, `unbind` and
+    `fast` give `b.bool`, `nothing`, `fault` and `fail` give `b.void`; and each expression shape declares
+    it as the signature of its method `blueprint.gives` (`spec/reflect.md`). `nums.gives` reads both, and
+    the search loads the two files it reads. The baseline compiler reads a yes or no and a nothing as it
+    read a node before, and `make header` and the Go, Rust and TypeScript runtimes write the same bytes.
+    Seen, by a probe that asks `nums.result-check` of every function of the packages written for the
+    compilers: the result guards went from 126 to 119 of 623, since a division, a remainder, an exclusive
+    or, `!=`, `>`, `>=` and the operations that give an int now say so; read without the declarations
+    loaded the guards were 221, which is why the search loads them.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
