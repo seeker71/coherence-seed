@@ -32,10 +32,6 @@ ck: $(BOOT)
 seed-run: ck $(BOOT)
 	$(CC) $(CFLAGS) -DNUMERIC_PORT -o $@ bootstrap/ck.c $(LDLIBS)
 
-# The walker with the seed's leaf beside the one the run holds, each return and restore made twice from one state and compared byte for byte.
-seeddiff: tools/seeddiff.c $(BOOT)
-	$(CC) $(CFLAGS) -Wno-unused-function -o $@ tools/seeddiff.c $(LDLIBS)
-
 # The observer: a second process that shows, records and replays a framebuffer.
 fb: tools/fb.c bootstrap/fb.h
 	$(CC) $(CFLAGS) -o fb tools/fb.c $(LDLIBS)
@@ -71,6 +67,31 @@ header: ck
 kinds: ck
 	@printf write | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck
 
+# The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
+# make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,
+# and takes away the second row of a word written twice (lens/mint.ck); with no names it only takes those away.
+mint: ck
+	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
+
+# printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
+# OLD must stand in exactly one place. With a fourth line, the first OLD after that text is changed instead, so
+# '(r.type NAME' retypes one function of a package. The request comes on the input, since make would read a $ in it.
+replace: ck
+	@cat > .ck-request; path=$$(head -1 .ck-request); ./ck text lens/replace.ck lens/all.ck < .ck-request > .ck-replaced || { cat .ck-replaced; rm -f .ck-request .ck-replaced; exit 1; }; \
+	  mv .ck-replaced "$$path"; rm -f .ck-request
+
+# make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file through their views and stores the
+# result in OURS. The lens shows and reads; the joining of three texts by lines is git's, which Form has no program for yet.
+# Where the two changes meet, OURS.view is left with both for a person to settle. In a git merge the three are
+# `git show :1:F`, `:2:F` and `:3:F`; a word both sides added to lens/words.ck is then taken away by `make mint`.
+merge-nodes: ck
+	@set -e; : "$${BASE:?the file both began from}" "$${OURS:?our file, which takes the result}" "$${THEIRS:?their file}"; \
+	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	  ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
+	  if git merge-file -L ours -L base -L theirs "$$d/ours" "$$d/base" "$$d/theirs"; then \
+	    ./ck text lens/to-nodes.ck lens/all.ck < "$$d/ours" > "$$d/merged" || { cat "$$d/merged"; echo "merge-nodes: the joined view is not read back"; exit 1; }; mv "$$d/merged" "$$OURS"; echo "merge-nodes: merged into $$OURS"; \
+	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
+
 # Wait until the region named $name stands, for at most ten seconds.
 up = n=0; until ./fb show $$name > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done
 
@@ -90,12 +111,21 @@ $(error make check has room for three flows)
 endif
 check: test-inventory $(CHECK_FLOWS)
 
-# One slot per ground expectation or named Makefile check, including host-specific checks.
+# One slot per ground expectation or named Makefile check, including host-specific checks. With them, what the repository
+# holds: ground/repository-check.ck reads the tracked files against the rows of ground/repository.ck, so a new kind of
+# file is a row someone writes, and a script or a tool in another language is not kept.
 test-inventory: ck
 	@set -e; paths=$$(./ck text ground/paths.ck); ground=$$(printf '%s' "$$paths" | awk 'END {print NR}'); \
 	  flows=$(words $(sort $(CHECK_FLOWS) $(FULL_ONLY))); total=$$((ground + flows)); \
 	  echo "maintained tests: $$total/$(TEST_LIMIT) ($$ground ground, $$flows Makefile)"; \
 	  [ "$$total" -le "$(TEST_LIMIT)" ] || { echo "replace or consolidate an existing test"; exit 1; }
+	@set -e; if tracked=$$(git ls-files 2>/dev/null) && [ -n "$$tracked" ]; then \
+	  other=$$(printf '%s\n' "$$tracked" | ./ck text ground/repository-check.ck); \
+	  [ -z "$$other" ] || { echo "the repository holds nodes, the bootstrap's C, the Makefile and pages; a file of another kind is transmuted into nodes or given a row in ground/repository.ck:"; echo "$$other"; exit 1; }; \
+	  work=$$(mktemp -d "$$PWD/.ck-repository.XXXXXX"); trap 'rm -rf "$$work"' EXIT; printf '(add 1 2)' > "$$work/text.ck"; \
+	  planted=$$(printf '%s\n' tools/helper.sh Makefile "$$work/text.ck" ground/add.ck tools/helper.c notes.md | ./ck text ground/repository-check.ck | tr '\n' ';'); \
+	  [ "$$planted" = "tools/helper.sh has no row;$$work/text.ck is not stored records;tools/helper.c has no row;" ] || { echo "repository: a script, a C tool and a node file kept as text were not the three named: $$planted"; exit 1; }; \
+	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
 	@got=$$(printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck | ./ck run /dev/stdin nums/run.ck) && \
@@ -214,7 +244,7 @@ LANES := $(LANE1) $(LANE2) $(LANE3) $(LANE4) $(LANE5) $(LANE6)
 ifneq ($(sort $(LANES)),$(sort ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY))))
 $(error the lanes of check-full are not the targets of the catalogue)
 endif
-check-full: ck fb kg seed-run seeddiff test-inventory
+check-full: ck fb kg seed-run test-inventory
 	@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
 	  mkdir -p "$(START_IMAGES)"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
 	  lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
@@ -484,22 +514,28 @@ check-held-back: held-back-flows held-back-stewards held-back-delivery held-back
 held-back-packages: ck
 	$(verify_packages)
 
-held-back-flows: ck seed-run seeddiff
-	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); total=0; \
-	  for p in recursion cut-through recover-through-all choice-reentered exhausted; do \
-	    got=$$(./seeddiff run ground/$$p.ck 2>&1 >/dev/null | tail -1); case "$$got" in "seeddiff: "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
-	  cp -R form region lens ice nums "$$d"/; cp ck seeddiff "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \
+# region/leaves.ck runs a program and, at each addition and each fail of it, copies the used region twice and walks both
+# copies down with the walker's two leaves, the seed's on one and the held on the other, comparing every byte after each
+# return and restore. Its two leaves of machine code that call an address are AArch64, and its host constants macOS's.
+held-back-flows: ck seed-run
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
+	  if [ "$$(uname -sm)" = "Darwin arm64" ]; then \
+	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
+	    got=$$(printf 'ground/%s.ck' "$$p" | ./ck text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
+	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \
 	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/baseline.txt" >"$$d/planted.txt"; \
 	  if cmp -s "$$d/baseline.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
-	  cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && mv seed.planted ice/seed.ck; \
-	  rc=0; ./seeddiff run ground/recursion.ck >/dev/null 2>&1 || rc=$$?; [ "$$rc" != 0 ] || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start"; exit 1; }
+	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
+	  rc=0; printf 'ground/recursion.ck\n%s' "$$d/seed.planted" | ./ck text region/leaves.ck >"$$d/planted.out" 2>&1 || rc=$$?; \
+	  { [ "$$rc" != 0 ] && grep -q 6c65617665732d646966666572 "$$d/planted.out"; } || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start: $$(head -c 300 "$$d/planted.out")"; exit 1; }; \
+	  else echo "held back: the two leaves are not compared on $$(uname -sm): region/leaves.ck has rows for macOS on AArch64 only"; fi
 	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
 	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
 	  for p in recursion need-moves-on cut-through recover-through-all choice-reentered exhausted fault; do \
 	    [ "$$(./ck run ground/$$p.ck $(PLAIN))" = "$$(./ck run ground/$$p.ck)" ] || { echo "held back: $$p answers otherwise when the walker returns and restores by the baseline's leaves"; exit 1; }; done; \
 	  if [ "$$floor" = "$$got" ] && [ "$$plain" = "$$got" ] && [ "$$got" = "held node (#16 [#4 04] [#2 626f6f6d] [#2 697272657665727369626c65] [#1 340a] (#16 [#4 64] [#4]) (#16 [#2 67] [#4 08] (#16 [#2 66] [#4 01] [#4 02] [#4 03] ^7))) " ]; \
-	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed, and the leaf held at the start is the seed's byte for byte in the head and the areas after each of their returns and restores, and a seed written by a changed writer differs from it"; \
+	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed, and where region/leaves.ck has rows for the host, the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of those seven, and a seed written by a changed writer differs from it"; \
 	  else echo "held back: '$$got', after $(FLOOR): '$$floor'"; exit 1; fi
 
 	@test "$$(./ck run ground/circle-turns.ck)" = 'node #33'
@@ -556,10 +592,10 @@ check-bare: ck
 	  else echo "parts by name: $$n reads by a bare number, over the budget of $(BARE); name the parts"; exit 1; fi
 
 clean:
-	rm -f ck fb kg seeddiff seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
+	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
+.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes
 
 .PHONY: translate-local
 translate-local: ck

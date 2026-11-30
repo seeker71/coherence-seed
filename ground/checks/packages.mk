@@ -50,7 +50,11 @@
 # word, answer and tree planted in the reference. The Python of each package is read for a class declared before its base, and what the
 # resolver names and resolves back must be the package it was given.
 # No word of lens/words.ck is written twice (nums/duplicate-words.ck lists them), and a package with no row in
-# nums/packages.ck faults and does not write a header with nothing in it.
+# nums/packages.ck faults and does not write a header with nothing in it. The programs that keep the lexicon are run on
+# planted cases: lens/unnamed.ck lists an entry the lexicon has no word for, planted by lens/replace.ck, which refuses a
+# text that stands in more than one place; lens/mint.ck drops the second of a word written twice, gives a name the
+# lexicon lacks the first free number, mints none again, leaves lens/words.ck as it is when asked nothing, and refuses a
+# name that cannot be a word.
 JAVA_ERRORS = 54
 TS_ERRORS = 28
 # 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its two any are a parsed tree, which is a leaf or a node, and a part of a node, which the nodes cannot say sharper; 999 without it.
@@ -67,10 +71,16 @@ define verify_packages
   ( test -z "$$(printf 'lens/words.ck' | ./ck text nums/duplicate-words.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
   printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
   test "$$(printf '%s' "$$work/twice.ck" | ./ck text nums/duplicate-words.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
-  unnamed() { for f in "$$@"; do ./ck text lens/to-words.ck lens/all.ck < "$$f" | grep -o '#[0-9]\{15,\}' | sed "s|^|$$f |"; done; }; \
-  test -z "$$(unnamed $$packages nums/write.ck nums/lang-*.ck)" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(unnamed $$packages nums/write.ck nums/lang-*.ck | head -3)"; exit 1; }; \
-  ./ck text lens/to-words.ck lens/all.ck < nums/bml-alphabet.ck | sed 's/(r.type bml.digits$$/(r.type #1152921521786799999/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/unnamed.ck"; \
-  test -n "$$(unnamed "$$work/unnamed.ck")" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
+  unnamed=$$(printf '%s\n' $$packages nums/write.ck nums/lang-*.ck | ./ck text lens/unnamed.ck); \
+  test -z "$$unnamed" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(printf '%s\n' "$$unnamed" | head -3)"; exit 1; }; \
+  printf '%s\n%s\n%s' nums/bml-alphabet.ck '(r.type bml.digits' '(r.type #1152921521786799999' | ./ck text lens/replace.ck lens/all.ck > "$$work/unnamed.ck"; \
+  test "$$(printf '%s\n' "$$work/unnamed.ck" | ./ck text lens/unnamed.ck)" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
+  if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
+  printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" bytes) (list "d" text) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the first free numbers"; exit 1; }; \
+  printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
+  printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
+  if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
