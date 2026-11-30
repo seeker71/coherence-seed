@@ -79,5 +79,10 @@ Written this way, code holds the first time and is not written again (graph node
 `make check` covers at most three end-to-end flows. The whole suite has room for 86 maintained
 tests, one place per ground expectation or named Makefile check. Improve or replace a test in
 place. Run the affected comparison directly or the complete catalogue with `make check-full`.
+The full run has 213 seconds (3:33) on this machine, run alone. It prints its total, each
+target's seconds and a line when it is over; `FLOOR.md` says where it stands (323 s beside
+another run). A change that makes a target slower is seen there the day it lands: make it fast
+at its cause, or name the cut in `FLOOR.md`. A target still running after `LIMIT` seconds is
+stopped with everything it started and counts as failed.
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

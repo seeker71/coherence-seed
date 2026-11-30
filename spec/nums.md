@@ -1492,7 +1492,7 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   when it is free. A call or list whose flat text passes the language's width (`write.width`)
   puts its arguments one per line.
 
-`ground/lens-round-trip.ck` writes the writer's package in all five languages and reads the BML
+The packages check writes the writer's package in all five languages, and `ground/writer-reads-back.ck` reads the BML
 back. It compares every emitted constant signature with its numeric original, installs the
 rebuilt integer and text recipes and invokes their numeric entries. The encoder and compiler
 packages are written the same way. On this machine the

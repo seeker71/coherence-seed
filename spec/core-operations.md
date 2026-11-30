@@ -352,8 +352,8 @@ has closed. `form/id.ck` is entries 78 and 87: SHA-256 written over the bits of 
 canonical bytes of a node, and the id as the one of the other, kept once computed.
 `form/decode.ck` is entry 88, the reader of bytes: it holds every node whose id it has computed
 and names the first rule a node's bytes break. With all five bound, the 142 vectors hold, ids
-among them; with the reader and the printer bound, the lens shows and reads every file here and
-every ground program ends as it does on the bootstrap's own (`ground/encoding-in-form.ck`).
+among them; with the reader bound, the lens shows and reads every file here (`make ground-files`), and with the
+reader and the printer bound every ground program ends as it does on the bootstrap's own (`ground/encoding-in-form.ck`).
 
 Every operation can be replaced; the others are not yet written in form. `ground/` shows the
 kinds of swap: a diagnostic on `choice` (`traced-choice.ck`), one recipe tracked on every call and

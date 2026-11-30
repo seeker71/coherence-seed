@@ -36,6 +36,51 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `make check-full` also runs the applicable ground programs separately and together (77 on AArch64), compares the
   generated header and checks encoding, freeze and thaw, hardened native execution, framebuffer
   replay, deferred writes and the budget for bare numeric reads.
+- **The full run has 213 seconds, and is not inside them yet.** `make check-full` ran in 323 s on
+  2026-11-30 on the M4 Max, every target passing, while another builder's full run used the same
+  cores; alone it has not been timed. Before, it took about fifty minutes. It runs its sixteen
+  targets in six lanes and ends with its seconds against the 213, each target's seconds slowest
+  first, and a line when it is over; a time is printed, never a reason to fail. Each target runs in
+  a process group of its own: one still running after `LIMIT` seconds (600) is stopped whole and
+  counts as failed, and so does one that leaves a process behind, which is listed and stopped.
+  Run with `LIMIT=4`, twelve targets were stopped and the run failed.
+  Where the fifty minutes were, as one core's seconds measured here:
+  `ground/lens-round-trip.ck` 918 and `ground/encoding-in-form.ck`, which ran it again inside
+  itself, as long; both ran twice, as a member and in the one process. Of those 918, 830 wrote
+  the writer's package five times. The packages check wrote 15 packages in six languages at 189 s
+  a language. What changed, and what each change gave up:
+  - *The writer keeps its table of answers through a fail.* `write.answers` held the table it fills
+    from a template with `hold`, which a fail undoes, so it was filled again after every fail; it
+    is kept with `note` now. A language's renders fell from 189 s to 66 s and every render is the
+    same bytes. Nothing given up.
+  - *The files of the lens are read in parts, once each way.* `ground/lens-round-trip.ck` reads the
+    files a start noted, or all 524. `make ground-files` deals the list into eight parts and runs
+    each with the bootstrap's reader and with the reader in form, six at a time (190 s of a core,
+    45 s by the clock); the parts are compared with the list, and a path whose file does not
+    read back is answered. As a row, beside the others, the program reads three files. Given up:
+    every file read again as a member of the substrate and again in the one process, which showed
+    nothing about the lens that one reading does not.
+  - *The writer's BML is read back where it is written.* The packages check already writes
+    `nums/write.ck` in every language; `ground/writer-reads-back.ck` reads back the BML that check
+    wrote, where the ground row wrote it a second time, and a constant changed in that BML is
+    found. The row no longer writes the Python, C#, TypeScript and Java only to count them: the
+    packages check holds that each answers text. Given up: the read-back as a member and in the
+    one process.
+  - *Each render once, a handful at a time.* The Go of five packages is rendered with the others,
+    and the checks that wait on nothing (words, kinds) run beside the renders, the Go and the
+    Rust beside the TypeScript. Nothing given up.
+  - *Two rows run beside the members, not as members.* A member walks with the seed's own leaves:
+    `ground/compiles-its-own.ck` and `ground/bmf-agrees.ck` ran over five minutes each that way and
+    under a minute alone. Given up, and named in the target's line: that these two answer the
+    same as members of a substrate. The other 75 are held as members.
+  - *The one process is three.* The rows are dealt into three parts by their place, each part in
+    one process entered from the image of its start. Given up: a row ending as expected after
+    every row before it; it ends as expected after the rows of its own part.
+  What is open: the writer still finds a symbol, a row and a package by walking a list each time
+  (`write.symbols-of`, `write.row-of`, `write.package-of` were where a render stood in six looks of
+  ten), so `nums/write.ck` takes 32 s a language; the BML reader takes about 50 s over the writer's
+  BML; a file that is not stored records sent `lens.stored` into a loop that did not end; and a
+  target stopped at its limit leaves its scratch folders and shared memory.
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds. A call held back with `after` is made when every choice open at the time is
@@ -269,8 +314,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **A package reads in five languages.** `nums/write.ck` is written as components and writes
   itself, from the same nodes, as Python, C#, TypeScript, Java and BML: generators, LINQ and
   `function*` for searches in the first three, `Stream` with `flatMap` in Java, Form's own
-  `choice` and `fail` in BML. `ground/lens-round-trip.ck` writes all five and reads the BML back
-  into a syntax tree. Seed recovers the writer's constant signatures from that section,
+  `choice` and `fail` in BML. The packages check writes all five, and `ground/writer-reads-back.ck` reads the BML it wrote back
+  into a syntax tree; a constant changed in that BML is found. Seed recovers the writer's constant signatures from that section,
   rebuilds its integer and text recipes, and runs them by numeric entry. The collection
   initializers and the writer's free calls still need executable readback. For the
   cross-object search example, Seed reads
@@ -562,8 +607,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   forwarded. A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
   saved at rest, and leaves the opening of the door and the joining to run after it, so a start
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
-  `make check-full` holds this with three flows. In the first, all 77 ground programs ran as
-  members of one substrate, six at a time, each ending as expected, while one more member, the
+  `make check-full` holds this with three flows. In the first, 75 ground programs ran as
+  members of one substrate, six at a time (the two that run longest, `ground/compiles-its-own.ck` and
+  `ground/bmf-agrees.ck`, each in a process of its own beside them, since a member walks with the seed's own leaves), each ending as expected, while one more member, the
   long recursion, was killed with `kill -9` in mid-run and its lane was retired by those that
   joined after; the member that held the substrate open then made every settled node of all 79
   lanes again from its parts, each answered its own handle; and when the last member left, the
@@ -708,8 +754,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   pages copy-on-write instead of running the start. The builder goes on from its own image, so a
   cold and a warm start meet the program in the same region. `make check` holds that the image
   flow replies the same bytes cold, while saving and entered, and that the image was entered and
-  not made again; `make check-full` runs every ground program in one process entered from the
-  image of `region/all.ck`, and in `check-ice` two builds of one start are the same bytes and
+  not made again; `make check-full` deals the ground programs into three parts and runs each part in one process entered from the
+  image of its start, and in `check-ice` two builds of one start are the same bytes and
   each case that must not be entered is not: a start file changed, changed with its size and
   times put back, another executable, another layout version, an allowance smaller than the image
   charges, `CK_SHARE`, an image cut short, a builder's file left mid-save, and a start that read
@@ -1147,7 +1193,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 **Writing**
 
 - **The lens reads its own definition.** It shows and reads back the records listed in
-  `ground/files.ck`, including their names, byte for byte. Text it cannot read is a fault
+  `ground/files.ck`, including their names, byte for byte: `make ground-files` deals the list into eight parts and
+  runs `ground/lens-round-trip.ck` over each, once with the bootstrap's reader and once with the reader in form. Text it cannot read is a fault
   that names what and where.
 - **Names lie beside the nodes.** Arguments are numbers in a node and names in records stored after
   the node's in its file. Every module and ground program was named; naming changed no node. A sign stands
