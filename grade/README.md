@@ -18,9 +18,9 @@ The Go grade is of what the grader tried before the Go runtime was made from the
 
 | | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 55 | 28 | 0 of the encoder, of the alphabet and its model, of the resolver and of the template substitution; 250 lines for nine more (`write` 87, `compile` 61, `bml-methods` 27, `bml-link` 26, `items` 18, `part` 17, `classes` 8, `view-patterns` 4, `instructions` 2) | 0 of the encoder, of the alphabet and its model, of the resolver and of the template substitution; 194 for nine more (`compile` 64, `write` 38, `bml-link` 20, `part` 19, `items` 11, `bml-methods` 8, `view-patterns` 5, `classes` 4, and 25 at the macros of the runtime) |
-| A kind the nodes do not say, written `Object` or `any` | | 1,001 | not counted again | every part a `Val`; 630 clones in the five that build |
-| Packages that compile clean | 1 | 4 | 5 of 14 | 5 of 14 |
+| Errors of the twelve against the runtime made from the nodes | 54 | 28 | 0 for all fourteen | 0 for thirteen; 41 for `compile` |
+| A kind the nodes do not say, written `Object` or `any` | | 1,000 | not counted again | every part a `Val`; 630 clones in the five that ran before |
+| Packages that compile clean | 1 | 4 | 14 of 14 | 13 of 14 |
 | Packages that load and run | | 14 of 14 load (the twelve, the instruction emitter, the template substitution), 4 run against ours | 4 run against ours (the encoder, the alphabet, the resolver, the template substitution), and the runtime's operations | the same four, and the runtime's operations |
 | What ours answers and the language's run answers, case by case | | 6,881 judged, 6,881 the same, none refused, 0 differ (ints past 2^53 as bigints) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as int64) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as i64) |
 
