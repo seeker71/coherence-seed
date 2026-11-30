@@ -78,12 +78,16 @@ Written this way, code holds the first time and is not written again (graph node
 
 `make check` covers at most three end-to-end flows. The whole suite has room for 86 maintained
 tests, one place per ground expectation or named Makefile check. Improve or replace a test in
-place. Run the affected comparison directly or the complete catalogue with `make check-full`.
-The full run has 213 seconds (3:33) on this machine, run alone. It prints its total, each
-target's seconds and a line when it is over; `FLOOR.md` says where it stands (2,484 s of
-processor, not yet timed alone). A change that makes a target slower is seen there the day it lands: make it fast
-at its cause, or name the cut in `FLOOR.md`. A target still running after `LIMIT` seconds is
-stopped with everything it started and counts as failed.
+place. Run the affected comparison directly, or `make check-full`, the gate before a push.
+The full run has 213 seconds (3:33) on this machine. It keeps them by not running again a
+target whose verdict still holds (nothing it read has changed, nor the executables, the
+Makefiles or the tools) and by leaving the targets `DEEP_ONLY` names to `make check-deep`,
+which has no budget, reuses nothing and is run when one of those is touched and before a
+release. It prints its total, what it ran with each target's seconds by the clock and of the
+processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
+makes a target slower is seen there the day it lands: make it fast at its cause, or name the
+cut in `FLOOR.md`. A target still running after `LIMIT` seconds is stopped with everything it
+started and counts as failed.
 A change to a component package moves what `nums/kinds.ck` stores of it (its kinds and the reason of each field): `make kinds`
 stores the answer again, and the diff shows what moved.
 `make check`, the affected comparisons and `./kg check` pass, and

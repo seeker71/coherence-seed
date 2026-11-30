@@ -115,7 +115,14 @@ function of what was read, and is saved once; every later start with the same na
   extents, and only then does the bootstrap make the region zero again and map the pages
   copy-on-write (`CK_FB`: read into the shared object instead), and the words of `fb.own` are
   this process's again. Any other answer makes the region what `fb_open` made, and the start
-  runs cold and saves a new image.
+  runs cold and saves a new image. The member record's `entered` says which happened: how many
+  of the start's files the image this run entered stood for, and 0 for a start that ran cold.
+  It is one of the process's own words, so no image keeps it.
+- **What a run read.** When `CK_READS` names a file, the bootstrap adds a line to it for every
+  file a process reads: the path the host has for what was opened, so a file given as the input
+  is named as itself, or a question mark and the path asked for when none opened. A start that
+  was entered read none of the files its image stands for, and notes none. `make check-full`
+  keys a target's verdict by these lines (the Makefile says how).
 - **What runs after.** A node a start leaves in the cell under the entry `after` runs once the
   start is over (when two of its files leave one each, the first, then the second), in every process, whether the start ran or was entered: a package's opening, the
   door, the device, the join, follows its loading and is not saved with it. `share/all.ck` and
@@ -303,8 +310,15 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   compared with that lane and keeps its handle without the index being asked. It is refused while
   a choice is open, from inside machine code, twice, in a process started without `CK_SHARE`, and,
   for a lane other than the first, in a process that has given out a handle above the catalogue
-  other than the one of its leaving, since that number would name another node after;
-  once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  other than the one of its leaving, since that number would name another node after. A start
+  may give handles, as the compiling of the walker's leaves does: when a file of the start has
+  given one, the member record's `rested` holds how many nodes there were when that file came
+  to rest, the image of the start keeps it, and the door opens only when all of them lie in the
+  first lane as the maker's start made them, each at the handle it had. A joiner that reaches
+  the end of what the maker has settled before `rested` waits for the maker, which is still
+  taking its own start into its lane. So a member walks with the leaves its start compiled,
+  entered from the image of that start like any run, and a member whose start differs from the
+  maker's before `rested` is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the
