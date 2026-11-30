@@ -119,6 +119,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
     yet built in Go or Rust). A module of Go or Rust is named by its class, in lower case, as the drivers
     (`ground/independent-go.ck`) already named it. Asked, the query gives the fifteen and the fourteen the lists
     held, and the packages check answers as before.
+  - *What an operation or an expression gives*, the rows `nums.result-gives` of `nums/search.ck`. The rows
+    of `form/operations.ck` say it now: `eq`, `lt`, `ult`, `leaf`, `has-target`, `bind`, `unbind` and
+    `fast` give `b.bool`, `nothing`, `fault` and `fail` give `b.void`; and each expression shape declares
+    it as the signature of its method `blueprint.gives` (`spec/reflect.md`). `nums.gives` reads both, and
+    the search loads the two files it reads. The baseline compiler reads a yes or no and a nothing as it
+    read a node before, and `make header` and the Go, Rust and TypeScript runtimes write the same bytes.
+    Seen, by a probe that asks `nums.result-check` of every function of the packages written for the
+    compilers and names each that keeps a guard on its result: seven guards went, those of
+    `bml.blueprint-body`, `bml.class-body`, `bml.function-decl`, `bml.interface-decl`, `bml.method-decl`,
+    `bml.template-decl` and `write.named-declaration`. Each returns a make of a shape `nums/blueprints.ck`
+    declares (`r.type`, `b.method` and the like), which the search could not see before it loaded the
+    declarations; the new results of the division and the comparisons moved none. Read without the
+    declarations loaded, the guards were nearly twice as many. A method may be declared by its signature
+    alone, as in an interface: class gathering (`nums.class-part`) holds the signature and binds no recipe.
+    The Java runtime writer reads which operations give a yes or no from the same rows, where it kept a
+    list of one (`leaf`): `lt`, `eq`, `ult`, `has-target`, `bind`, `unbind` and `fast` are now written
+    `boolean`. Of them the Java of the packages calls only `Runtime.bind`, as a statement; no JDK ran here,
+    so the javac count of this change was not seen.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
@@ -1761,6 +1779,7 @@ running compiled code against frames all the way down).
 - **Local GGUF translation uses the 27B by default.** NUMS can follow a prior review into a separate delivery when the source, target, paragraph layout and complete focal turn match. On four fresh conversations both cells accepted all four direct 27B drafts. Three 3B drafts changed meaning. The route corrected two and released one venue error. With both cells’ findings it referred that draft and delivered the usable 27B wording. [Receipts and independent grades](spec/assisted-translation.md#following-a-review-across-separate-deliveries) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **Separate local readings can check a translated situation.** The 27B can describe each passage in isolation and question every grounded observation in both directions. A controlled refusal reversal was detected. A genuine 3B venue error still passed this bilingual check. [Method and limits](spec/assisted-translation.md#checking-the-practical-meaning-of-each-turn)
 - **A local model can follow permitted graph links through NUMS.** On four fresh questions, the 27B answered two of three available facts by choosing links and three when supplied the full two-link neighborhood. Each answer cited a record. Both cells agreed that the fourth fact was unavailable. [Runnable path reader and model study](spec/semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
 - **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)

@@ -81,6 +81,14 @@ When the disputed words recur but a named turn changes, the 27B rereads that par
 
 The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Editions one and two replay from the retained rows. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
 
+#### Checking the practical meaning of each turn
+
+Set `ROUTE_READING=scene` on `translate-route-local` to try a separate reading of the circumstances each turn describes. The 27B remains the default translator. Each reader receives one passage and its own language tag. It records a contextual meaning with a quotation unique in the numbered turn. Both directions of the bilingual review receive those readings. The next reader checks each recorded claim against the opposite passage. NUMS requires every turn to have evidence, every observation to return in order, and each pair of quotations to resolve within its own turn. An incomplete reading can refer a student or withhold a final candidate. The ordinary mode remains available. Offline replay uses the mode recorded in the receipt.
+
+The route retains individual grounded objections for the life of that delivery. When the disputed quotation recurs uniquely in its numbered turn, the reader revisits that particular objection. Clearance after a change in the focal turn requires quotations of the complete changed turn. Clearance needs a second reading with the proposed verdict hidden. When the revised turn replaces the disputed words, the selected mode reviews the new wording. The private receipt can contain both conversations and each intermediate interpretation.
+
+A sibling exercised a reversal of refusal into agreement. A general explanation approving the two passages passed the earlier review. A separate judgment of the disputed action found the reversal. Missing observations, swapped identifiers and quotations belonging to another turn left the decision open. On an actual 3B candidate from the earlier venue study, the separated readers described different settings. The bilingual per-observation reviewer still approved the wording in both directions. Correctly located evidence makes this error inspectable. Its semantic interpretation remains fallible.
+
 #### Following a review across separate deliveries
 
 A version-three bank also contains a `candidates` object. Each key is the lowercase SHA-256 of an earlier reviewed translation’s exact UTF-8 bytes. Its value is that complete wording. The records have the fields of edition two, including `context_turns`. The caller selects the private bank through the existing `ROUTE_REVIEW_BANK` setting. The 27B remains the default provider.

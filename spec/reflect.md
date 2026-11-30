@@ -21,7 +21,7 @@ brought to a signature by `reflect.recipe-of`, so it reads through the same inte
 | Thing | Its signature |
 | --- | --- |
 | an entry a package declares as a function | the declaration's |
-| an operation of the bootstrap | its row of `form/operations.ck`: what it gives, then what it takes |
+| an operation of the bootstrap | its row of `form/operations.ck`: what it gives (`int`, `b.bool` for a yes or no, `b.void` for one that answers nothing, `node` for any other node, `no` where it gives what it runs), then what it takes |
 | an entry bound to a recipe | that recipe's |
 | a plain `recipe` | any, for each name kept beside it, or for each argument its body reads |
 | a `closed` recipe | the inner one's, less the values it holds |
@@ -97,10 +97,18 @@ make ask Q='lines open .declarations [.shape :b.object] {.name, count(.shape par
 
 Where a thing is declared and who uses it are queries over the files (`spec/query.md`, 4 and 9).
 
+## What an expression gives
+
+What an expression gives is declared on its shape in `nums/blueprints.ck`: `r.plus` keeps the method
+`blueprint.gives`, declared by its signature alone as in an interface, which says `int`, `r.eq` says `b.bool`, `r.fail` says `b.void`, so
+`'r.plus methods [.name = 'blueprint.gives] result` answers `int`. A shape that gives one of its
+parts (`r.and`, `r.if`) declares none. The result tests of the search (`nums.gives` in `nums/search.ck`)
+read these declarations and the rows of the operations, where a table of their own stood.
+
 ## What is not there
 
-- The lens, the kind solver, the writers and the observer still read blueprints in their own ways; the
-  query engine is the first reader of this interface.
+- The lens, the kind solver, the writers and the observer still read blueprints in their own ways, and
+  the entry tests of the search (`nums.entry-tests`) are still rows of their own.
 - A recipe says its parameters, result and arity. Its names, what it may leave behind, the operations
   it steps and how often it answers are not methods yet: the names lie in `nums/names.ck`, the steps
   are a query (`until(:quote) ^ | distinct` over its body), and how often it answers is the writer's.
