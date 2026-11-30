@@ -653,6 +653,32 @@ up projections. Across 12 alternating four-run trials on one mounted worker,
 their mean GPU command-buffer time fell from 484.8 to 471.0 ms. Nine trials
 favored the scheduled batch.
 
+For a dispatch-by-dispatch comparison, Form and the stock ggml Metal encoder
+alternated on one resident command queue. Each used the same packed weight,
+Float32 panel and output buffer. The caller filled the output with a different
+byte before each engine ran. The framebuffer receipts contain the output hash,
+the command buffer’s GPU start and end times, and the host times at submission
+and completion. All 449 hashes matched the independent reference. The largest
+initial GPU difference, 2.605 ms, fell to 0.035 ms on repetition.
+
+The repeatable difference was on the host. Before the completion wait, the
+median difference across weights was 0.534 ms. Each resident submission built
+an NSData key to find its replay cache in the station’s pipeline dictionary.
+The station now resolves the cache once at mount and holds it through that
+dictionary. Previously mounted stations retain the lookup path. Alternating
+the two layouts on the same station, queue and cache reduced pre-wait time
+for all 449 weights, by a median 0.067 ms per isolated submission. The full
+decoder replays many products in one submission.
+
+With this cache, scheduled and ordered decode each matched all 8,704 tokens
+from a fresh llama.cpp run at 4K context and 64 streams. After eight warm-up
+positions, the 128 measured positions delivered 37.37 aggregate tok/s for
+scheduled NUMS, 20.47 for ordered NUMS and 17.39 for llama.cpp. These ran
+in separate time windows on the shared M4 Max. The paired dispatch receipts
+isolate the cache saving. The per-weight comparisons, all 272 full-model
+receipts and the replay programs are in the local cache directory
+`2026-11-30-qwen27b-dispatch-framebuffer`.
+
 The full-model comparison mounted the model once, restored the same 4,096-token
 prefix before each pass, then ran ordered and scheduled NUMS back to back.
 Both fed each of the 64 streams its own greedy output. A fresh llama.cpp run

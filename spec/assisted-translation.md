@@ -46,15 +46,55 @@ make -s translate-route-replay < original.nums > replayed.txt
 cmp selected.txt replayed.txt
 ```
 
-The first 27B observation sees the original alone. It proposes exact source quotations and a meaning to preserve for attribution, actor and recipient, negation, uncertainty and consent. A category absent from the source still has an obligation to check for inventions. The second observation compares the draft with the complete source and every numbered obligation. It can also report an addition or omission beyond those obligations.
+### Tracking roles across turns
 
-NUMS binds the blueprint to the source occurrence and target. It independently locates each quoted source span and draft span, applies the effective verdict, and verifies the candidate against the plan. Keeping the student requires all five categories to have been captured, every obligation to have a grounded preservation finding, and the reverse comparison to have found no additional drift. Ambiguous quotation matches, an empty capture, omitted or disordered review rows, an uncertain verdict and an incomplete student reply all select the teacher. The semantic judgment comes from the reviewer; a unique byte match establishes where its evidence occurs.
+The first 27B reading builds a participant list and event ledger from the source alone. Each turn names its speaker and addressee. Each event carries a turn, a literal excerpt, the voice and listener inside any quotation, an actor, a recipient, an event description and the force of the statement. A request to pass a blanket can therefore have a different recipient from the handoff that preceded it.
 
-The receipt retains the local student request and reply, the reviewer's observed weight and runtime digests, source-only obligations, exact comparisons, NUMS plan and candidate, provider choice and selected text hash. Replay rebuilds the requests, assessment and selected wording offline. To detect replacement of an entire self-consistent receipt, retain its SHA-256 separately at generation time. For an experiment requiring a pinned student, also record the weights and adapter actually loaded by the student server. The local 27B is both semantic reviewer and fallback translator, so keeping a student draft still uses the 27B. A semantic finding about consent describes the conversation; authorization to share it remains with the separate participant consent flow.
+A second reading sees the draft, the participant names and the event descriptions. It reconstructs the roles and the force of each event from the draft. The source's turn assignments, role assignments and quotations are withheld. It can also identify an extra claim, such as observing somebody put an object away when the speaker only described seeing it there.
+
+NUMS assigns the participant and event IDs a scope derived from the original occurrence, target language and both vocabularies. The same recipe projects each ledger. It resolves first-person and second-person references in their speaking context and locates each quotation within its own turn. Identical wording in different turns can support different actors. An unresolved pronoun, a missing or nonunique excerpt within its turn, different frame counts, or an incomplete ledger sends the original to the 27B.
+
+For two grounded ledgers, NUMS compares the speaker and addressee of every turn and the resolved roles and speech act of every event. It identifies the exact rows that differ. Each difference and any proposed extra detail receive a bilingual review against both full passages. To clear a role discrepancy, the reviewer must select a specific observed reading that both passages support. To clear an extra detail, it must identify the wording in the original that supports the assertion in the draft. Every finding requires a reason and quotations that NUMS can locate uniquely in the corresponding turns. A missing finding, uncertainty, unsupported evidence or confirmed drift sends the original to the 27B. The receipt preserves both initial readings and the resolution.
+
+When the projections agree or the reviewer resolves every discrepancy with grounded evidence, the existing five-category review examines attribution, agency, negation, uncertainty and consent. It also rereads both ledgers against the entire passages for unsupported inferences that might have appeared in both readings. Semantic interpretation still comes from a model. NUMS verifies identity, grounding and agreement.
+
+The wire format accepts up to 32 nonblank lines, 32 people and 24 events per passage within the existing byte limit. A nonblank line is one turn frame. Rewrapping a turn, changing an implicit listener or leaving a quote ambiguous can trigger a referral on a faithful translation. Direct 27B translation remains available for those passages.
+
+To inspect the speaker and event IDs for a version-two decision, read its projections through the lens. The `turn-source` exchange holds the corresponding participant and event descriptions.
+
+```sh
+jq '.decision.turns.status' "$ROUTE_RECEIPT"
+jq -jr '.decision.turns.source_projection | select(length>0)' "$ROUTE_RECEIPT" |
+  ./ck text lens/show-canonical.ck lens/all.ck
+```
+
+The receipt retains the local student request and reply, the reviewer's observed weight and runtime digests, source-only obligations, exact comparisons, NUMS plan and candidate, provider choice and selected text hash. Version-two receipts include the two NUMS ledgers and their projections when available. Replay rebuilds the requests, assessment and selected wording offline. Version-one receipts replay under their original policy. To detect replacement of an entire self-consistent receipt, retain its SHA-256 separately at generation time. For an experiment requiring a pinned student, also record the weights and adapter actually loaded by the student server. The local 27B is both semantic reviewer and fallback translator, so keeping a student draft still uses the 27B. A semantic finding about consent describes the conversation; authorization to share it remains with the separate participant consent flow.
+
+### Cross-turn routing study
+
+Two independent cells each wrote four new conversations, a faithful translation and a minimally changed translation for each. The first implementation sometimes interpreted a detail absent from its event list as a new claim. The final policy checks the full passages when the two readings disagree. Four further conversations were held aside while that change was made. Each group covers English to French, French to English, English to Indonesian and Indonesian to English. None of the twelve source conversations matched the earlier local study or training inputs after normalization.
+
+Both cells graded anonymous wordings independently and locked their judgments before examining route decisions. They could recognize cases they had authored. The development comparison reused the exact 3B reply so a change in wording could not influence the policy comparison. Each confirmation conversation used a fresh 3B call. A controlled run substitutes only the authored student reply. Review and fallback still use the local 27B. Identical 27B requests could share the exact observed reply within the pinned experiment.
+
+| Material or unusable live translations | Development, 8 conversations (A / B) | Held-out confirmation, 4 conversations (A / B) |
+|---|---:|---:|
+| 3B with the second adapter | 5 / 4 | 2 / 2 |
+| NUMS-routed output | 0 / 0 | 1 / 1 |
+| Direct 27B | 0 / 0 | 1 / 1 |
+
+All twelve live student drafts went to the 27B. On C1 both cells found that the fallback changed June's mistaken identification of the listener as the whistler into hearing “someone” whistle. The correction in the next turn then lost its point.
+
+Both cells judged all twelve authored controls faithful or minor and all twelve deliberately altered translations materially wrong. The router referred all 24. Of the twelve faithful controls, nine had incomplete dispute resolutions, two had unresolved draft evidence and one had an incomplete source ledger. A recurring failure was a finding that called a detail shared without identifying which disputed role assignment both passages supported. After locking their blind grades, they independently inspected the actual reason for each challenge referral. Both found that four decisions established the intended defect. All four were in the eight development conversations. The other eight referrals, including all four confirmation cases, remained inconclusive. The reviewers gave credit only for a completed finding supported by the two passages.
+
+In A1 the source gave Eli a blanket to pass to Max. The French challenge gave it to Max to pass to Eli. NUMS kept the two handoffs distinct, and both cells confirmed the finding. In A4 an accurate Indonesian quote accompanied an English inference that somebody wanted *the other person* to sit. The cited roles exposed the invented intention. In B4 the draft reader noticed an invented source of information, but the route did not complete a finding that established it.
+
+Two historical cases were replayed separately with the exact student drafts the previous route had retained. In R05 the source ledger correctly assigned the intern's congratulations to the second speaker. The student translation was faithful, but the reviewer failed to select a supported role reading for every dispute. In R08 the new route withheld the draft that turned soap at a grandmother's house into soap she personally used. The bilingual finding reached its generation limit. The receipt records an abstention. It leaves the underlying inference unresolved.
+
+The controlled fixtures also exercise the keep path through the public route: a faithful wording survives a mistaken role extraction when both citations support a specific reading. No live student or authored faithful control cleared all checks in this study. Direct 27B remains the default. The local bundle `translation-cross-turn.zip` contains the 36 fresh decision receipts, the two historical regressions, the locked blind grades, the independent audits and the offline replay and scoring tools.
 
 ### Fresh conversations and independent review
 
-Two independent cells scored 16 previously unseen synthetic conversations, four each from English to French, French to English, English to Indonesian and Indonesian to English. One cell wrote the sources before generation. Both saw the complete source and anonymous translations and locked their judgments independently. They graded 32 initial wordings and 15 additional wordings observed during live routing. Neither cell's grades nor its notes entered the model requests. The comparison uses the student reply the router actually received and the 27B wording it actually delivered on fallback. Each retained student has a separately generated direct 27B comparison.
+In the version-one study, two independent cells scored 16 previously unseen synthetic conversations, four each from English to French, French to English, English to Indonesian and Indonesian to English. One cell wrote the sources before generation. Both saw the complete source and anonymous translations and locked their judgments independently. They graded 32 initial wordings and 15 additional wordings observed during live routing. Neither cell's grades nor its notes entered the model requests. The comparison uses the student reply the router actually received and the 27B wording it actually delivered on fallback. Each retained student has a separately generated direct 27B comparison.
 
 The route kept 3 student translations and referred 13 originals. It made 16 student calls, 32 calls to the 27B for capture and comparison, and 13 direct 27B fallback calls. Across 124 obligations, the native assessment recorded 79 preserved, 42 changed and 3 uncertain. All 16 receipts reproduced the delivered text byte for byte offline.
 
