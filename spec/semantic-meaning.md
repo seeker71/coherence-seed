@@ -20,6 +20,12 @@ Mira also says her shoulders tightened when a tray rattled, then loosened after 
 
 There is no fixed list of emotions, social roles, relationships or grammatical cases. A reader can introduce a distinction by issuing a key. An authority and an edition make that choice visible. Equal English labels or nearby embedding vectors alone supply no cross-language mapping. A shared key records a reader’s deliberate alignment and can be challenged by offering another reading. The original words, including hesitation, punctuation, scripts and line breaks, remain available even where interpretation stops.
 
+## Apply corrections to an attributed wording
+
+`translation/apply-edits.ck` reads an original canonical `lingua.utterance` on standard input. With the raw word `identity` on descriptor 3 it emits that utterance’s canonical identity. With `apply` on descriptor 3 and a canonical list of `voice.substitution(anchor, replacement_text)` values on descriptor 4, it returns the resulting text bytes. Each `voice.anchor` supplies the original utterance identity, start, end and exact excerpt. Positions are zero-based, half-open UTF-8 byte offsets in the original. Repeated text can be edited at a specific occurrence. A replacement may be empty.
+
+Supply edits in ascending order. Adjacent spans are permitted. The complete plan must match the original voice, edition, byte boundaries and quoted text before any edits take effect. Bytes between spans, including line endings, are copied from the original. The result is a proposed wording that can be reviewed or captured as its own utterance.
+
 ## Use an attributed passage
 
 From the repository root, these commands capture any UTF-8 passage, attach an initially empty set of readings and recover the supplied bytes. Choose a distinct occurrence for each turn. Keep the independently retained utterance available for replay.

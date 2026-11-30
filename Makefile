@@ -563,7 +563,7 @@ include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
         ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk translation/embedding.mk translation/sanskrit.mk \
-        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/turns.mk translation/commitments.mk translation/references.mk translation/contrasts.mk translation/review-context.mk translation/route.mk ground/checks/translation.mk \
+        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/turns.mk translation/commitments.mk translation/references.mk translation/contrasts.mk translation/review-context.mk translation/wording-edits.mk translation/route.mk ground/checks/translation.mk \
         ground/checks/value.mk ground/checks/voice.mk ground/checks/world.mk
 
 # A region saved at rest by one process is entered by the next, and each case where it must not be is not, pinned by
