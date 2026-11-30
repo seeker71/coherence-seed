@@ -84,5 +84,7 @@ target's seconds and a line when it is over; `FLOOR.md` says where it stands (2,
 processor, not yet timed alone). A change that makes a target slower is seen there the day it lands: make it fast
 at its cause, or name the cut in `FLOOR.md`. A target still running after `LIMIT` seconds is
 stopped with everything it started and counts as failed.
+A change to a component package moves what `nums/kinds.ck` stores of it (its kinds and the reason of each field): `make kinds`
+stores the answer again, and the diff shows what moved.
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

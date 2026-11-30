@@ -194,7 +194,7 @@ its blueprint included) and holds it against the declaration of its blueprint: t
 members, the variadic and the optional ones, and each part against its kind. A package's own objects are blueprints
 like the catalogue's, so a literal `(bmf.range 48 57)` is checked against `bmf.range` by the same rule. It answers
 `ok` with the counts or `differs` with each composite that does not conform, the place and what stood there. Known by
-running it: 28,024 composites of a declared blueprint, of 29,092 in the 81 files, and none differs. The other 1,068
+running it: 28,035 composites of a declared blueprint, of 29,103 in the 81 files, and none differs. The other 1,068
 are of blueprints nothing declares (the engine's operations inside a quoted recipe, lists).
 
 What the check does not reach: a composite built while a program runs. `r.make` of a declared shape is checked by the
@@ -275,11 +275,12 @@ field that has its proof, and a row whose word is neither, are findings of the c
 compares every field and every count with what is stored. `printf 'reasons\n' | ./ck text nums/kind-check.ck` prints
 the table, `fields` every field without a proof.
 
-Known by running it on the tree: 8,349 fields in the 81 files; 2,241 proved, 1,115 checked, 4 open by design, none
-declared, 2,739 unproved, 2,249 owed, 1 unread. The owed are 897 by a caller that does not prove what it passes, 456
-by a file outside the scope, 415 as a method, 273 by a maker, 208 as a value. The unproved are 852 by a result that
+Known by running it on the tree (the counts move with every change of a package, and the check prints the present
+ones): 8,353 fields in the 81 files; 2,241 proved, 1,115 checked, 4 open by design, none
+declared, 2,740 unproved, 2,252 owed, 1 unread. The owed are 897 by a caller that does not prove what it passes, 456
+by a file outside the scope, 415 as a method, 274 by a maker, 210 as a value. The unproved are 852 by a result that
 is not proved, 320 by an operation that answers any node, 317 by a caller, 288 by a member declared `b.any`, 218 by a
-parameter, 140 by a local, 103 outside, 100 by a maker, 93 as a method, 85 computed, 72 by the parts of a list, 67 as
+parameter, 140 by a local, 103 outside, 101 by a maker, 93 as a method, 85 computed, 72 by the parts of a list, 67 as
 a value, 65 a union of forms, 15 a shape nothing declares, 3 uncalled, 1 made of a computed shape. The largest are
 `nums/write.ck` (1,243 fields: 457 proved, 16 checked, 415 unproved, 355 owed) and `nums/compile.ck` (1,081: 334, 44,
 439, 264). When the scope was twelve packages and every name of the lexicon counted as a use outside, the writer

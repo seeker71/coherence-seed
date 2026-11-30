@@ -251,7 +251,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   aggregate tok/s. A second mount ran scheduled then ordered at 37.99 and
   34.79. A fresh llama.cpp run delivered 31.03. In the framebuffer phase trace,
   GPU execution accounted for most of the turn. Wide matrix products took
-  the longest in each isolated replay.
+  the longest in each isolated replay. The resident station now resolves its replay
+  cache at mount. On the same queue this saved a median 67 µs before the
+  completion wait across 449 individually submitted products.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -423,7 +425,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   written in (`r.type`, `r.function`, `r.block`, `r.call`, `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`
   and the other `r.*` forms, `b.member`, `b.method`, `b.interface`, `b.union`, `b.template`, `b.hole`, `b.instance`,
   `b.function`, `b.nominal`, the package itself) and every object a package declares. `nums/blueprint-check.ck` holds
-  each composite of the 81 files of the scope against its blueprint: 28,024 composites of a declared blueprint, none
+  each composite of the 81 files of the scope against its blueprint: 28,035 composites of a declared blueprint, none
   differing, known by running it; eight planted faults are refused, three of them changes of the blueprints
   themselves. It reads stored nodes and the `r.make`s the solver sees; a composite a program builds with a computed
   blueprint is not checked where it is made.
@@ -431,12 +433,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   packages outside `ground/` and the blueprints. With every stored file read as a possible caller
   (the Makefile lists them at each run), a declared parameter kind of a function nothing outside names is a premise for as long as
   every call proves it, a parameter declared `b.any` takes the join of what its calls give, and a part read through a
-  declared shape has the declared kind while every make in the scope proves it. Of 8,349 fields (results, parameters,
+  declared shape has the declared kind while every make in the scope proves it. Of 8,353 fields (results, parameters,
   locals, members) 2,241 are proved, 1,115 are declared in a blueprint and checked, 4 are open by design with a row
-  that says why (`nums/reasons.ck`), 2,739 are unproved and 2,249 owed, each stored with its cause, and 1 is of a kind
-  the solver does not read; the table by package is the fifth part of `nums/kinds.ck`
+  that says why (`nums/reasons.ck`), 2,740 are unproved and 2,252 owed, each stored with its cause, and 1 is of a kind
+  the solver does not read; the table by package is the fifth part of `nums/kinds.ck`, and these counts move with every change of a package: the check prints the present ones
   (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). The debts have roots: a function named by a file outside the
-  scope (456 owed parameters), used as a value (208) or found as a method (415) cannot be closed, and what it passes
+  scope (456 owed parameters), used as a value (210) or found as a method (415) cannot be closed, and what it passes
   on is unproved in turn. 34 conflicts stand and are stored: 26 makes of a shape with another count of parts than its
   blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
   `bmf.stop`: one blueprint in two forms) and 8 of kinds. The rows took the `any` the TypeScript of the twelve writes
@@ -1312,7 +1314,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** An opt-in route asks the 3B for a draft and checks source-linked claims about speakers, actors, negation, uncertainty and consent. On 16 fresh conversations it referred 13 to the 27B and kept three. Two independent cells found 13 and 11 material or unusable student translations, 3 and 1 after routing, and 2 and 1 with the 27B. Every delivered wording replayed from its receipt. Speaker identity across turns and unsupported inferences remain open. [Route and independent findings](spec/assisted-translation.md#fresh-conversations-and-independent-review) · [Student training](spec/translation-distillation.md#second-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** The opt-in 3B route projects speakers, quoted voices, actors and recipients into conversation-scoped NUMS records. It checks disputed readings against both passages. On twelve fresh conversations it referred every live student draft, every faithful control and every altered challenge. Two independent cells verified the specific defect behind four challenge referrals. The other eight were inconclusive. Resolving faithful paraphrases and returning complete evidence remain open. [Cross-turn routing study](spec/assisted-translation.md#cross-turn-routing-study) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
