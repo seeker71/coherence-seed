@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,154 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,157 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -1032,6 +1032,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed is 87,342 bytes
   against 86,230 for the emitted one, an image of 2.3 MB is read in 1.4 s against 0.47 s (42 s before the stencils), and the bytes are the same.
   `all`, `choice` and the like are the optimizing compiler's.
+- **Not built: what the next builder takes up.** The seed is the baseline's and every run compiles the walker's leaves again at its start
+  (about 2.4 s the first time, 10 ms from the image after); the rest of the plan of `.kit/compiler/brief.md` is not made.
+  - The optimizing compiler still declines `all`, `choice`, `first`, rows that search, a call that is not inlined, the self tail call
+    and spills past thirteen values; `form.fell` is not 0 over the catalogue, `form.old` and the old emitter's node templates (`emit.*`) stand,
+    and the emitter is still what compiles the start. A row that cannot be written should be a fault of the compiler, not a fallback.
+  - `eval` is not compiled: the walker's steps and the C around the returns are about half of a round of the counting loop (6,470 against the C
+    walker's 4,420). `ck.c` is 2,071 lines (2,068 before the macro the two leaves are called by); the C that the compiled walker will replace is not removed.
+  - The start is not made by a member of a substrate (it joins before anything is compiled), nor by the seed-run port; those walk with the seed's own leaves,
+    which are right and a few times slower. A start that compiles after the join would let them have the emitted ones.
+  - `tools/seeddiff.c` (`make seeddiff`) runs each return and restore twice from one state and compares the head and the areas byte for byte, the seed's leaf and the
+    leaf the run holds: it covers the rows that move the machine (`walk.push`, `walk.args`, `walk.drop`, ...). `check-held-back` runs it over five small programs and over a seed
+    written by a changed writer. Its cost is the size of the used areas at every call, so a program of a hundred thousand returns (`held-back`, `need-moves-on`) is too long for it;
+    a smaller snapshot (the pages a leaf wrote) would let it take them.
+  - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
+    gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
+  - `lens/words.ck` of main lost the baseline's words once (a3a452d); a merge of it in text (`./ck text lens/to-words.ck`, `git merge-file`, `lens/to-nodes.ck`) keeps them.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does

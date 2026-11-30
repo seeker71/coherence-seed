@@ -26,6 +26,10 @@ ck: $(BOOT)
 seed-run: ck $(BOOT)
 	$(CC) $(CFLAGS) -DNUMERIC_PORT -o $@ bootstrap/ck.c $(LDLIBS)
 
+# The walker with the seed's leaf beside the one the run holds, each return and restore made twice from one state and compared byte for byte.
+seeddiff: tools/seeddiff.c $(BOOT)
+	$(CC) $(CFLAGS) -Wno-unused-function -o $@ tools/seeddiff.c $(LDLIBS)
+
 # The observer: a second process that shows, records and replays a framebuffer.
 fb: tools/fb.c bootstrap/fb.h
 	$(CC) $(CFLAGS) -o fb tools/fb.c $(LDLIBS)
@@ -402,14 +406,22 @@ check-replay: ck fb
 	  if [ $$ok = 1 ] && [ $$frames -ge 2 ]; then echo "framebuffer: a second process recorded $$frames frames of a run in motion; the last holds the answer and its writer"; \
 	  else echo "framebuffer: $$frames frames in motion; last frame says '$$last'"; exit 1; fi
 
-check-held-back: ck seed-run
+check-held-back: ck seed-run seeddiff
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; total=0; \
+	  for p in recursion cut-through recover-through-all choice-reentered exhausted; do \
+	    got=$$(./seeddiff run ground/$$p.ck 2>&1 >/dev/null | tail -1); case "$$got" in "seeddiff: "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
+	  cp -R form region lens ice nums "$$d"/; cp ck seeddiff "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \
+	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/baseline.txt" >"$$d/planted.txt"; \
+	  if cmp -s "$$d/baseline.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
+	  cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && mv seed.planted ice/seed.ck; \
+	  rc=0; ./seeddiff run ground/recursion.ck >/dev/null 2>&1 || rc=$$?; [ "$$rc" = 3 ] || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start ($$rc)"; exit 1; }
 	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
 	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
 	  for p in recursion need-moves-on cut-through recover-through-all choice-reentered exhausted fault; do \
 	    [ "$$(./ck run ground/$$p.ck $(PLAIN))" = "$$(./ck run ground/$$p.ck)" ] || { echo "held back: $$p answers otherwise when the walker returns and restores by the baseline's leaves"; exit 1; }; done; \
 	  if [ "$$floor" = "$$got" ] && [ "$$plain" = "$$got" ] && [ "$$got" = "held node (#16 [#4 04] [#2 626f6f6d] [#2 697272657665727369626c65] [#1 340a] (#16 [#4 64] [#4]) (#16 [#2 67] [#4 08] (#16 [#2 66] [#4 01] [#4 02] [#4 03] ^7))) " ]; \
-	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed"; \
+	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed, and the leaf held at the start is the seed's byte for byte in the head and the areas after each of their returns and restores, and a seed written by a changed writer differs from it"; \
 	  else echo "held back: '$$got', after $(FLOOR): '$$floor'"; exit 1; fi
 
 	@test "$$(./ck run ground/circle-turns.ck)" = 'node #33'
@@ -464,7 +476,7 @@ check-bare: ck
 	  else echo "parts by name: $$n reads by a bare number, over the budget of $(BARE); name the parts"; exit 1; fi
 
 clean:
-	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
+	rm -f ck fb kg seeddiff seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images
 
 .PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-together watch clean header kinds
