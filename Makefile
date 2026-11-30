@@ -68,10 +68,10 @@ header: ck
 
 # nums/kinds.ck is what nums/kind-check.ck infers from the packages its first part names (spec/kinds.md): the kind rows,
 # the conflicts, every field that has no proof with its reason, and the fields of each package by reason. The solver
-# reads every stored node file of the tree as the callers (tools/kinds/files.sh). A change of the nodes that moves a
+# reads every stored node file of the tree as the callers (KIND_FILES, ground/checks/packages.mk). A change of the nodes that moves a
 # kind or a reason fails `make check-held-back` until this stores the answer.
 kinds: ck
-	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; sh tools/kinds/files.sh .ck-kinds-files && \
+	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
 	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
 
 # Wait until the region named $name stands, for at most ten seconds.

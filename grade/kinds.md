@@ -24,15 +24,15 @@ Measured the same way on the exact tree, with the scope at the 80 component pack
 
 | measure | origin/main before | with the blueprints and the closed world |
 | --- | --- | --- |
-| javac errors, the Java of the twelve (JDK 17) | 55 | 55 |
+| javac errors, the Java of the twelve (JDK 17) | 54 | 54 |
 | `deno check` errors, the TypeScript of the twelve (strict) | 28 | 28 |
-| `any` the TypeScript writes for a kind the nodes do not say | 1,001 | 980 |
-| Go errors of the encoder | 0 | 0 |
-| rustc errors of the nine that do not build, and clones in the five | 194, 630 | 194, 630 |
-| independent TypeScript, Go and Rust runs against ours (cases the same, differing) | held by main's check, not run again here | 12,003, 11,601 and 11,601 the same, 0 differ |
+| `any` the TypeScript writes for a kind the nodes do not say | 1,000 | 979 |
+| Go errors of the fourteen | 0 | 0 |
+| rustc errors of the compiler, and clones in the five | 41, 630 | 41, 630 |
+| independent TypeScript, Go and Rust runs against ours (cases the same, differing) | held by main's check, not run again here | 12,012 cases in each, all the same, 0 differ |
 | kind rows stored (`nums/kinds.ck`) | 46, over twelve packages | 212, over 81 files |
-| composites held against a declared blueprint | none | 27,849 of 28,915, none differing |
-| fields with a stated kind or a stated reason | not counted | 8,314: 2,235 proved, 1,115 checked, 4 open by design, 2,731 unproved, 2,228 owed, 1 unread |
+| composites held against a declared blueprint | none | 28,024 of 29,092, none differing |
+| fields with a stated kind or a stated reason | not counted | 8,349: 2,242 proved, 1,115 checked, 4 open by design, 2,739 unproved, 2,248 owed, 1 unread |
 | conflicts stored | 0 found, none looked for in the makes | 34: 26 makes of another count than the blueprint, 8 of kinds |
 
 What moved the `any`: a parameter declared `b.any` takes the kind every call in the tree gives it (`assumed: boolean`,

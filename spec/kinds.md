@@ -194,7 +194,7 @@ its blueprint included) and holds it against the declaration of its blueprint: t
 members, the variadic and the optional ones, and each part against its kind. A package's own objects are blueprints
 like the catalogue's, so a literal `(bmf.range 48 57)` is checked against `bmf.range` by the same rule. It answers
 `ok` with the counts or `differs` with each composite that does not conform, the place and what stood there. Known by
-running it: 27,849 composites of a declared blueprint, of 28,915 in the 81 files, and none differs. The other 1,066
+running it: 28,024 composites of a declared blueprint, of 29,092 in the 81 files, and none differs. The other 1,068
 are of blueprints nothing declares (the engine's operations inside a quoted recipe, lists).
 
 What the check does not reach: a composite built while a program runs. `r.make` of a declared shape is checked by the
@@ -206,7 +206,7 @@ be measured through the framebuffer before it is put on the path.
 ## A closed world
 
 The scope is every component package of the tree but the fixtures in `ground/`: 80 files, and `nums/blueprints.ck`.
-The solver reads every stored node file as the possible callers (`tools/kinds/files.sh` lists them at each run, so a
+The solver reads every stored node file as the possible callers (the Makefile lists them at each run, `KIND_FILES`, so a
 new file cannot be missed) and, with all of them in view, takes three steps it could not take before:
 
 - **A declared parameter kind is paid by its callers.** A function is closed when no file outside the scope names it
@@ -275,14 +275,14 @@ field that has its proof, and a row whose word is neither, are findings of the c
 compares every field and every count with what is stored. `printf 'reasons\n' | ./ck text nums/kind-check.ck` prints
 the table, `fields` every field without a proof.
 
-Known by running it on the tree: 8,314 fields in the 81 files; 2,235 proved, 1,115 checked, 4 open by design, none
-declared, 2,731 unproved, 2,228 owed, 1 unread. The owed are 879 by a caller that does not prove what it passes, 453
-by a file outside the scope, 415 as a method, 273 by a maker, 208 as a value. The unproved are 843 by a result that
-is not proved, 320 by a caller, 320 by an operation that answers any node, 288 by a member declared `b.any`, 218 by a
-parameter, 139 by a local, 102 outside, 100 by a maker, 93 as a method, 85 computed, 72 by the parts of a list, 67 as
+Known by running it on the tree: 8,349 fields in the 81 files; 2,242 proved, 1,115 checked, 4 open by design, none
+declared, 2,739 unproved, 2,248 owed, 1 unread. The owed are 899 by a caller that does not prove what it passes, 453
+by a file outside the scope, 415 as a method, 273 by a maker, 208 as a value. The unproved are 852 by a result that
+is not proved, 320 by an operation that answers any node, 318 by a caller, 288 by a member declared `b.any`, 218 by a
+parameter, 140 by a local, 102 outside, 100 by a maker, 93 as a method, 85 computed, 72 by the parts of a list, 67 as
 a value, 65 a union of forms, 15 a shape nothing declares, 3 uncalled, 1 made of a computed shape. The largest are
-`nums/write.ck` (1,210 fields: 450 proved, 16 checked, 409 unproved, 335 owed) and `nums/compile.ck` (1,079: 334, 44,
-437, 264). When the scope was twelve packages and every name of the lexicon counted as a use outside, the writer
+`nums/write.ck` (1,243 fields: 457 proved, 16 checked, 415 unproved, 355 owed) and `nums/compile.ck` (1,081: 334, 44,
+439, 264). When the scope was twelve packages and every name of the lexicon counted as a use outside, the writer
 stood at 273 proved, 448 unproved and 464 owed of 1,196.
 
 ## What the makes show
@@ -332,6 +332,8 @@ declared to take a node and is given a list, and `assist.route` is declared to t
   `nums/search.ck` is what makes recipes run. Each language's runtime row is a lookup in a registry of rendered
   functions by name, which the writer generates beside that language's output.
 
-Tools: `tools/kinds/mint.sh` adds to the lexicon the names of a names file that it lacks, each at the number of its
-line (`names.txt` from 51000, `blueprint-names.txt` from 52000); `files.sh` lists the stored files; `pk.mk` runs the
-packages check alone. Set `D` (a scratch directory) and `R` (the tree) first.
+The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046; a new
+word takes the next number no stored program claims. The solver, the checks and the witness are stored as nodes
+(`nums/kind-infer.ck`, `nums/kind-check.ck`, `nums/blueprint-check.ck`, `nums/kind-observe.ck`,
+`nums/kind-observing.ck`) and are edited through their words view; no helper script was added for them.
+`tools/kinds/pk.mk` runs the packages check alone.
