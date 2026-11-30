@@ -158,16 +158,20 @@ define TURN_ATTACH_QUALIFIERS
 jq --arg p "$$premise" --arg c "$$claim" --slurpfile lenses "$$work/$(1)" '.+{premise_readings:$$lenses[0][$$p],claim_readings:$$lenses[0][$$c]}' "$$work/bilateral-input" >"$$work/with-readings"; mv "$$work/with-readings" "$$work/bilateral-input";
 endef
 
+define TURN_COVERAGE_FRAMES
+jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "$$(hash "$$work/$(or $(1),student-text)"|xxd -p -c32)" '[$$source,$$target,$$draft]' >"$$work/coverage-scope"; \
+    coverage_scope=$$(hash "$$work/coverage-scope"|xxd -p -c32); \
+    for side in source draft; do \
+      jq -r --arg scope "$$coverage_scope" '$(TURN_LITERAL) "(turn.ledger [bytes "+$$scope+"] (list "+(map("(turn.frame 0 0 "+(.text|literal)+")")|join(" "))+") (list))"' "$$work/$$side-lines" >"$$work/coverage-words"; \
+      $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-$$side"; done
+endef
+
 define TURN_COVERAGE
 coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
   turn_lines "$$work/$(or $(1),student-text)" >"$$work/draft-lines"; \
   if jq -e '.source_language!=.target_language' "$$work/input" >/dev/null && cmp -s "$$work/source" "$$work/$(or $(1),student-text)"; then coverage=unchanged-cross-language; \
   elif jq -en --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" '($$s[0]|length) as $$n|$$n>0 and $$n<=32 and ($$d[0]|length)==$$n' >/dev/null; then \
-    jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "$$(hash "$$work/$(or $(1),student-text)"|xxd -p -c32)" '[$$source,$$target,$$draft]' >"$$work/coverage-scope"; \
-    coverage_scope=$$(hash "$$work/coverage-scope"|xxd -p -c32); \
-    for side in source draft; do \
-      jq -r --arg scope "$$coverage_scope" '$(TURN_LITERAL) "(turn.ledger [bytes "+$$scope+"] (list "+(map("(turn.frame 0 0 "+(.text|literal)+")")|join(" "))+") (list))"' "$$work/$$side-lines" >"$$work/coverage-words"; \
-      $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-$$side"; done; \
+    $(call TURN_COVERAGE_FRAMES,$(1)); \
     count=$$(jq length "$$work/source-lines"); \
     jq -n --argjson n "$$count" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def word:{type:"string",minLength:1}; def flag:{type:"boolean"}; obj({complete:flag,target_language_ok:flag,turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]},premise_quote:word,claim_quote:word,reason:word})}})' >"$$work/bilateral-schema"; \
     for premise in source draft; do \

@@ -54,6 +54,22 @@ A grounded difference can trigger one complete revision. Both directional checks
 
 A successful command writes only the selected wording to stdout. For an unresolved delivery, generation and replay return a nonzero status, print a diagnostic to stderr and write zero translation bytes. The receipt has `.decision.provider == "none"`, a null output digest and an explanation for each attempted wording under `.decision.final.attempts`. Setting `ROUTE_RECEIPT` chooses its location. An unresolved live run without that setting reports the path of a private temporary receipt. An unsigned receipt can be checked against a digest retained separately.
 
+### Reusing a local review on a later delivery
+
+Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent. This selects version eight. A bank contains `{"version":1,"records":[...]}`. Each record carries the following fields.
+
+| Field | Meaning |
+| --- | --- |
+| `source`, `target`, `candidate_sha256` | The receipt’s attributed source occurrence ID, target language and SHA-256 of the exact candidate’s UTF-8 bytes |
+| `turn`, `source_quote`, `draft_quote` | The one-based nonblank turn and one literal phrase unique in that turn on each side |
+| `cell`, `reason` | The reviewer’s recorded identity and the specific change the two phrases support |
+
+The caller chooses a trusted bank and its local custody. A cell label alone cannot authenticate its author. The lookup retrieves records for the actual source, language and candidate. NUMS checks both quotations against their own turn frames. A malformed matching citation stops the run before any wording is delivered. An observation can withhold a candidate or inform one correction. It cannot approve a translation or grant consent.
+
+Once a reviewed candidate appears, its disputed turn remains contested if another provider repeats that turn word for word, even when a different part of the conversation changes. A corrected turn receives a fresh assessment. A changed edition, target or previously unseen candidate begins without an exact match. The bank is for known findings. An unobserved mistake can still escape the model.
+
+The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Replay can reproduce a run from the retained rows alone. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
+
 ### Tracking roles across turns
 
 The first 27B reading builds a participant list and event ledger from the source alone. Each turn names its speaker and addressee. Each event carries a turn, a literal excerpt, the voice and listener inside any quotation, an actor, a recipient, an event description and the force of the statement. A request to pass a blanket can therefore have a different recipient from the handoff that preceded it.
