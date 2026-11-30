@@ -84,6 +84,37 @@ watch: ck fb
 	  ./fb play .ck-watch.rec | head -3; ./fb play .ck-watch.rec | tail -1; ./fb play .ck-watch.rec -1 | grep '^outcome'; \
 	  ./fb drop $$name; rm -f .ck-watch.rec
 
+# What the walker costs, by one method; FLOOR.md states these numbers. A round of the counting loop, a call of fib and a
+# cold start, as instructions retired (/usr/bin/time -l) and as steps of the machine (CK_FB, fb show). Why each part:
+# one image folder made here, which the cold start saves the start in and every measured run enters, so no run pays for
+# a start (a run that finds a part of the start missing compiles it, 16 G instructions that are not the loop's); a
+# difference of two runs divided by the rounds between, so what a run costs beside its rounds falls out; 400,000 rounds
+# between the two, since one run's count moves by up to 3 million from one time to the next (the host's work for the
+# process is counted with it), which is 150 a round at 20,000 rounds and 8 at 400,000; the loop 10,000 deep run 40 times
+# against 80, so both runs use the same memory, used again each time; every answer compared with the one expected, so a
+# run that ended early stops the bench; each difference taken twice, from four runs, and both printed. CK_NO_BOOT=1
+# measures the seed's own leaves.
+BENCH_LOOP = {n | (if (n = 0) 0 (call (self) (n - 1)))}
+BENCH_FIB = {n | (if (n < 2) n ((call (self) (n - 1)) + (call (self) (n - 2))))}
+bench: ck fb
+	@set -eu; work=$$(mktemp -d "$$PWD/.ck-bench.XXXXXX"); name=/ck.bench.$$$$; trap './fb drop $$name > /dev/null 2>&1 || true; rm -rf "$$work"' EXIT; \
+	  export CK_IMAGES="$$work/images" CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; mkdir "$$CK_IMAGES"; ulimit -s 65520 2> /dev/null || true; \
+	  run() { got=$$( { /usr/bin/time -l ./ck run "$$1" 2> "$$work/time"; } 2>&1 ) || true; \
+	    [ "$$got" = "$$2" ] || { echo "bench: $$1 answered '$$got', expected '$$2'" >&2; exit 1; }; awk '/instructions retired/ { print $$1 }' "$$work/time"; }; \
+	  steps() { CK_FB=$$name ./ck run "$$1" > /dev/null 2>&1 || true; \
+	    ./fb show $$name | awk '/^frame/ { for (i = 1; i < NF; i++) if ($$i == "step") print $$(i + 1) }'; ./fb drop $$name > /dev/null 2>&1; }; \
+	  words() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$1.ck"; }; \
+	  twice() { a1=$$(run "$$work/$$1.ck" "$$3"); b1=$$(run "$$work/$$2.ck" "$$4"); a2=$$(run "$$work/$$1.ck" "$$3"); b2=$$(run "$$work/$$2.ck" "$$4"); \
+	    sa=$$(steps "$$work/$$1.ck"); sb=$$(steps "$$work/$$2.ck"); \
+	    echo "$$(( (b1 - a1) / $$5 )) and $$(( (b2 - a2) / $$5 )) instructions, $$(( (sb - sa) / $$5 )) steps"; }; \
+	  cold=$$(run ground/add.ck 'node [#4 2a]'); echo "bench: a cold start, $$cold instructions"; \
+	  [ -n "$$(ls "$$CK_IMAGES")" ] || [ -n "$${CK_NO_BOOT:-}" ] || { echo "bench: the start was not saved" >&2; exit 1; }; \
+	  words loop1 '(call {m | (if (m = 0) 0 (seq (call $(BENCH_LOOP) 10000) (call (self) (m - 1))))} 40)'; \
+	  words loop2 '(call {m | (if (m = 0) 0 (seq (call $(BENCH_LOOP) 10000) (call (self) (m - 1))))} 80)'; \
+	  echo "bench: a round of the counting loop, $$(twice loop1 loop2 'node [#4]' 'node [#4]' 400000) (10,000 deep, 40 times against 80)"; \
+	  words fib1 '(call $(BENCH_FIB) 26)'; words fib2 '(call $(BENCH_FIB) 27)'; \
+	  echo "bench: a call of fib, $$(twice fib1 fib2 'node [#4 31da01]' 'node [#4 42ff02]' 242786) (fib 26 against fib 27, 2 f(26) calls between)"
+
 # Three end-to-end flows at most. The ground catalogue is exercised by check-full.
 CHECK_FLOWS := check-bml check-image check-live
 FULL_ONLY := check-header check-ice check-native check-replay check-held-back check-bare
@@ -251,7 +282,7 @@ check-header: ck
 	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
-	  sed 's/(a64.tst (r + 1) size)/(a64.tst (r + 1) 0)/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
+	  sed 's/(a64.smulh 16 (hole 0) (hole 1))/(a64.smulh 16 (hole 1) (hole 0))/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
 	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
@@ -562,7 +593,7 @@ clean:
 	rm -f ck fb kg seeddiff seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
 
 .PHONY: translate-local
 translate-local: ck
