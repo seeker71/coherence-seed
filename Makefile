@@ -16,6 +16,13 @@ STORE = ground/region-describes-itself.ck
 IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
 # A start saves its images in the user's cache unless CK_IMAGES says where; what make runs keeps them in the tree.
 export CK_IMAGES ?= $(CURDIR)/.ck-images
+# A process started from an agent's shell is scheduled below an application's, and what make starts stays there: with the cores
+# held, a loop of 3.7 s of the processor took 14 s by the clock so, and 3.7 s as an application's. When CK_APPLICATION is set, the
+# start every run has (form/walk.ck) asks the host, after it, for the role of an application and the class of work a user began:
+# two host calls from Form, on this host. A run that walks with the seed's own leaves, and the port, do not ask.
+ifeq ($(shell uname -s),Darwin)
+export CK_APPLICATION ?= 1
+endif
 # A run with no image of its start compiles the walker's leaves again before it walks, 2.5 s of a core, and the run after it saves the rest
 # of the start. The full run makes those two images once, in $(START_IMAGES), where they stay until the compiler or the seed changes, and
 # names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
@@ -227,7 +234,7 @@ VERDICTS := $(CURDIR)/.ck-verdicts
 ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
-UNITS := $(sort ground-isolated ground-files ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
 @t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
@@ -273,6 +280,7 @@ define lanes_run
     echo "  reused, the verdict kept while what the target read is as it was: $${reused:-none}"; \
     echo "  left to make check-deep, whose verdict is none or of other files: $${left:-none}"; \
     [ $$total -le $(BUDGET) ] || echo "$$name: OVER its $(BUDGET) s by $$((total - $(BUDGET))) s"; fi; \
+  awk '$$4 != "kept" && $$4 != "left" { clock += $$1; cpu += $$2 } END { if (cpu > 20 && clock > 2 * cpu) printf "  the machine held this run back: its targets waited %d s by the clock for %d s of the processor, so the clock says nothing of the tree and a target stopped at its limit may only have waited\n", clock, cpu }' "$$t/times"; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
 endef
@@ -349,8 +357,22 @@ G = .ck-ground
 # after: what its start made lies in the first lane as the maker's start made it, so the handles its compiling gave still hold.
 # The growing catalogue and its final observer share the runtime's host-sized allowance.
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
+# The rows of $(SLOW) make the most nodes, and a member makes a node through the substrate's index: as members they take
+# more of the processor than the other 74 together. ground-isolated-slow runs them, members of a substrate of their own
+# whose maker then makes every settled node again; ground-isolated runs every other row.
+SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
+ground-isolated-slow: ck
+	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few; exit $$rc' EXIT; export CK_SHARE=$$name; \
+	  { $(call joined,$$name); printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
+	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
+	  differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
+	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
+	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
+	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate; over what they left: $$held"
+
 ground-isolated: ck fb
-	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
+	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
@@ -376,7 +398,7 @@ ground-isolated: ck fb
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
 	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1); alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1); \
 	  [ "$$direct" = "$$alone" ] || { echo "ground: a member making with no choice open answered: $$(printf %s "$$direct" | cut -c1-300)"; exit 1; }; \
-	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs passed as members of one substrate, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
+	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
 # each part runs its rows one after another in one process, which is entered from the image of its start, saved at rest by
@@ -396,23 +418,24 @@ ground-together: ck
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or every file of ground/files.ck when
 # none did. Beside the others, above, it reads the few $(FEW) notes. Here every file is read: the list is dealt into
-# $(SHARDS) parts, each part a start that notes its files, and each part is run twice, once as it stands, where the reader is the
-# bootstrap's, and once after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
+# $(SHARDS) parts, each part a start that notes its files. ground-files runs each part as it stands, where the reader is the
+# bootstrap's, and ground-files-form runs each after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
 # answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
 # the parts hold every path of the list once.
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
-ground-files: ck
+ground-files-form: READER = form
+ground-files ground-files-form: ck
 	@set -e; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  printf '(let files (read (file "ground/files.ck")) (pack text (all (let path (child files (range 0 (count files))) (choice (byte path (range 0 (count path))) 10)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/list.ck"; \
 	  ./ck text "$$work/list.ck" > "$$work/paths"; n=$$(wc -l < "$$work/paths" | tr -d ' '); [ "$$n" -gt 100 ]; \
 	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk -v n=$(SHARDS) -v k=$$k 'NR % n == k { printf " \"%s\"", $$0 }' "$$work/paths")" > "$$work/part$$k.ck"; \
-	    awk -v n=$(SHARDS) -v k=$$k 'NR % n == k' "$$work/paths" >> "$$work/dealt"; echo "$$work/part$$k.ck"; echo "form/nodes.ck form/read.ck $$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
+	    awk -v n=$(SHARDS) -v k=$$k 'NR % n == k' "$$work/paths" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the list"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$*: $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
 	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
-	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, each once with the bootstrap's reader and once with the reader in form; a path with no file and a file that is not stored records are each answered"
+	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
@@ -629,7 +652,7 @@ clean:
 	rm -f ck fb kg seeddiff seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
+.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
 
 .PHONY: translate-local
 translate-local: ck
