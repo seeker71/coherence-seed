@@ -337,6 +337,14 @@ pairs the batch with byte updates to declared scratch views. This lets one plan
 serve changing rotary positions, KV slots, masks and initial token IDs. `metal.retire`
 releases the worker's ownership and makes the ID available for a fresh mount.
 
+During recording, `metal.invocation-book` indexes each encoder action by the
+content ID of its recipe closed over the actual arguments. On first use it
+records the sequence of native invocations emitted by that action. The next
+occurrence appends the same sequence to the batch in order. Inline bytes, word
+values and grid dimensions enter the key before they pass through native scratch
+storage. The index belongs to one recording. The finished batch owns the
+invocations and copied argument data it needs for replay.
+
 A worker can call `metal.schedule-batch(batch, boundary)` by ID. A positive boundary
 counts the stages in the first submission and must leave at least one stage in the
 second. Zero restores single-buffer execution. The choice belongs to that exact
@@ -669,6 +677,16 @@ dictionary. Previously mounted stations retain the lookup path. Alternating
 the two layouts on the same station, queue and cache reduced pre-wait time
 for all 449 weights, by a median 0.067 ms per isolated submission. The full
 decoder replays many products in one submission.
+
+Recording the scheduled 27B batch on one resident station took a median 6.69 s
+with the previous recorder and 5.29 s with action reuse. Four paired comparisons
+alternated which recorder ran first. The 12,103 scheduled calls used 2,689
+distinct invocation objects and 39 owned inline argument copies. Reading both
+native call lists in order matched all 28,286 arguments, including inline
+payload contents. The ordered batch matched all 12,343 calls and 28,526
+arguments. Both schedules reproduced every reference token across 136 positions
+and 64 streams after restoring the 4,096-token prefix. The local cache
+`2026-11-30-qwen27b-recording` holds the framebuffer receipts and replay images.
 
 With this cache, scheduled and ordered decode each matched all 8,704 tokens
 from a fresh llama.cpp run at 4K context and 64 streams. After eight warm-up
