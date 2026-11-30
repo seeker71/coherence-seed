@@ -88,5 +88,20 @@ processor, what it reused and what it left; `FLOOR.md` says where it stands. A c
 makes a target slower is seen there the day it lands: make it fast at its cause, or name the
 cut in `FLOOR.md`. A target still running after `LIMIT` seconds is stopped with everything it
 started and counts as failed.
+A run is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
+rows: one for each thing that happens to a target (running, ok, kept, left, FAILED, stopped at
+its limit), with its seconds by the clock and of the processor and the key it was judged
+under. The name is in `.ck-run`. While the run is in flight, and from any shell:
+
+```bash
+printf '%s\n(held "run")' "$(cat .ck-run)" | ./ck text region/ask.ck region/all.ck
+```
+
+A failed row is there the moment its target ends, so act on the first one. When the run is
+over its region is kept until the next run starts, and its last answer is the same rows:
+
+```bash
+./fb show "$(cat .ck-run)" | grep '^outcome'
+```
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

@@ -64,7 +64,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `make check-full` ran 26 targets, the delivery flow still among them, in 165 s and in 192 s by
     the clock (874 and 887 s of the processor), every one ending as expected, at a load of 35 to
     60; that flow alone held its lane for 128 and 189 s, which is why it is left to the deep run.
-    The 25 that remain have not been run together with no verdict kept. With every verdict kept
+    The 25 that remain, with no verdict kept, ran in 102 s by the clock and 556 s of the
+    processor at a load near 15, every one ending as expected. With every verdict kept
     but two the run took 31 s. Before the processes were lifted (below) the
     26 took 953 s by the clock for 1,293 s of the processor at a load over 100. The whole
     catalogue as it was, sixteen targets, each timed alone, took 2,205 s of the processor, and
@@ -74,6 +75,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is stopped whole and counts as failed, and so does one that leaves a process behind, which is
   listed and stopped. A run whose targets waited more than twice their processor seconds says
   so: the clock then says nothing of the tree.
+  - *A run is a region.* `ground/run.ck` runs for the length of the run in a region of its own
+    name (kept in `.ck-run`) and holds the run's state as rows: for each thing that happens to a
+    target, its name, what became of it (running, ok, kept, left, FAILED, stopped at its limit),
+    its seconds by the clock and of the processor, and the key it was judged under. The lanes
+    tell it each row by asking it from outside (`region/ask.ck`), one at a time, and the summary
+    is printed from the rows it answers. Anyone asks it the same way while it runs, so a failed
+    row is seen when its target ends; when the run is over the region stays until the next run
+    and `fb show` gives its last answer, the rows (`AGENTS.md`, Before a commit). Seen: asked
+    forty seconds into a run it answered 31 rows, 12 targets ended and 8 running. Not there: a
+    region for each process of a target (`CK_FB` names one region, and a target starts many
+    processes), the first differing answer and whether a process entered an image in the row,
+    and a lane that stops or goes on by the rows.
   - *An agent's processes are scheduled below an application's.* A process started from an
     agent's shell has no role, and what `make` starts keeps none: with the cores held, the long
     recursion took 14.0 s by the clock for 3.7 s of the processor, and 3.7 s under
@@ -141,8 +154,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a member makes a node through the substrate's index, and the three programs that make the most
   take 338 s of the processor as members, more than twice what the other 74 take together; the verdicts are kept for
   a target, not yet for one ground program or one render; a target stopped at its limit leaves
-  its scratch folders and shared memory, since its group is ended at once; the stale-mapping step
-  of `ground-isolated` still waits by sleeping; and what one recipe costs is not kept in the
+  its scratch folders and shared memory, since its group is ended at once; and what one recipe costs is not kept in the
   region (`region/swap.ck` counts its uses and read 0 for two recipes a render uses,
   `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
