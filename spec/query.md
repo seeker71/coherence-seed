@@ -43,6 +43,9 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `(a, b)` | what a answers, then what b answers |
 | `"text"` `12` `'word` `word` | the text, the number, the entry. A bare word that is a step of the language is the step, so the entry `count` is written `'count`. |
 | `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
+| `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root |
+| `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
+| `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`) |
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
 | `lines` `files` `words` | each line given to the query; each path of `ground/files.ck`; each row of the lexicon |
 | `saved("name")` `node("text")` | the kept query, asked; the node a text is |
@@ -66,7 +69,8 @@ After a `\|` a stage takes everything before it; a path may follow it directly. 
 A step of the text form is a class of the package and its members say what it takes, so the table above
 is itself asked: `make ask Q='file("nums/query.ck") .declarations [.shape :b.object * :b.interface] .name'`.
 Text that cannot be read is a fault that says what and where: `unknown-word`, `trailing`, `unclosed`,
-`unexpected`, `number`, `arguments` for a step given too few or too many, `literal` where a step takes a
+`unexpected`, `number`, `part-count` and `part-kind` for a step given parts its class does not take (the
+step is made by `emit.instance`, against its blueprint), `literal` where a step takes a
 value and was given a query.
 
 ## Worked queries

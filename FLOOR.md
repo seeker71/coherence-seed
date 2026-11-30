@@ -19,6 +19,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Engine | [`spec/nums.md`](spec/nums.md), [`nums/`](nums) | written in form: the NUMS catalogue at its numbers, cells made from blueprints, conversions between every numeric layout, templates and genetics, a generic runtime that runs declared functions as written, arithmetic on every float layout as one exact recipe, and a compiler written as components that writes AArch64 for whole functions and what they call, casts included, through an encoder written as components over rows of instructions |
 | Writer | [`spec/nums.md`](spec/nums.md), [`nums/write.ck`](nums/write.ck) | a component package that writes any component package as Python, C#, TypeScript, Java or BML from rows per language, with names kept beside the nodes and methods called on their receivers |
 | Region | [`region/`](region) | written in form: the layout of the region as a node, from which the C header is made, programs that show a region, ask a running program to evaluate a node, say where it spends its time, and have it compile what it is in most, `region/far.ck`, which maps another process's region by the host's rows and reads it with the load leaf, and `region/rest.ck`, which says of a start saved at rest what it read and whether that still holds |
+| Reflect and emit | [`spec/reflect.md`](spec/reflect.md), [`nums/reflect.ck`](nums/reflect.ck) | written in form: two component interfaces implemented at the meta level in `nums/blueprints.ck`, functions that bring any blueprint, recipe or operation to them, an instance made checked against its blueprint, and a thing written in a form given as an argument |
 | Query | [`spec/query.md`](spec/query.md), [`nums/query.ck`](nums/query.ck) | written in form, a component package: a query is a node whose steps are classes, run as a search over stored files and over a region going or kept; `make ask Q='...'` asks, and a kept query is a row of `nums/queries.ck` |
 | Programs | [`ground/`](ground) | The ground expectation table is exercised by a program in Form under `make check-full` |
 | Observer | [`tools/fb.c`](tools/fb.c) | in C, from a second process: records a run in motion and replays it. A named substrate and its lanes are shown by `share/show.ck`, in Form |
@@ -68,6 +69,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a class, its members say what it takes); `make ask Q='...'` asks, `make save` keeps a query as a row of
   `nums/queries.ck`. One query runs over stored files and over a region: `area("bindings")` answers the records of a
   published region, or of the query's own run, as rows whose fields `region/layout.ck` names.
+- **Reflect, emit and query are interfaces on the things themselves** ([`spec/reflect.md`](spec/reflect.md)).
+  `nums/blueprints.ck` declares `reflect.blueprint` (parts, methods, faces) and `reflect.recipe` (parameters, result,
+  arity) as component interfaces, and implements them once: on the meta blueprint `b.object` and on `b.interface`,
+  and on `b.function`, `r.function` and `b.method`, so every declared blueprint and function answers through a
+  method found by its own blueprint. `nums/reflect.ck` brings a thing in hand to that level: an entry by its
+  declaration, an operation of the bootstrap by its row of `form/operations.ck`, a bound entry, a plain or closed
+  recipe and a template by a signature made for them. `emit.instance` makes an instance against its blueprint and
+  refuses a wrong count or kind at the make; `emit.written` writes a thing in a form that is an argument (records,
+  print, words). The query engine is their first reader: a part by name is `reflect.part-of`, the text form reads a
+  step's class through `reflect.faces` and `reflect.parts-of`, and every step is made by `emit.instance`. Seen by
+  asking: `'add parameters .kind` answers `int int`, `'r.function parts .name` its four members,
+  `lines | take("x")` is refused `(list "part-kind" q.take 1 int "x")`.
+  **For the kinds:** what the solver, the entry checks (`nums.entry-test`), `nums.value-fits` and
+  `nums/blueprint-check.ck` each read by hand from `(held (r.type ..))` and by `(blueprint shape)` ladders is one
+  call here: a blueprint's parts with their kinds in order (`reflect.parts-of`), a recipe's parameters, result and
+  arity whatever it is written as (`reflect.recipe-of`), and a make checked where it is made (`emit.instance`, which
+  asks `nums.value-fits` for each part). They do not read it yet.
 - **What the queries replaced, and how the agreement was seen.** Four programs are gone, each after its query gave the
   same answer on this tree: `ground/reads-by-number.ck` (425 and the same count for each of 28 files, over the list
   it read), `nums/duplicate-words.ck` and `lens/unnamed.ck` (nothing on the tree and the planted word and entry; the
@@ -83,7 +101,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     through the lens (run once, a file at a time, 68 s of the processor); they are not added to the list, which the
     lens round trip and the kind check still read, because the full run's budget has no room for them measured.
   - The lexicon names the parts of `b.object` `shape`, `fields` and `ctor`; `nums/blueprints.ck` declares one
-    variadic member, `parts`. A part asked by name is looked for in both.
+    variadic member, `parts`. A part asked by name is looked for in both (`reflect.place`).
   - The counts by package that `nums/kinds.ck` stores are, in four of their eight columns (open, unproved, owed,
     unread), the tally of the reasons the same file stores, joined to the declaring package: 123 rows, the same
     bytes (`saved("reasons-by-package")`). Its 23 `shape` findings are answered from the packages
