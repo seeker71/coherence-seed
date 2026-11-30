@@ -6,14 +6,14 @@
 # its siblings by using static; every TypeScript module exports. Each rule is run
 # against a planted file and must refuse it. Where a JDK is found, the packages are also compiled against a runtime that
 # nums/runtime-text.ck writes from the nodes (the engine operations of form/operations.ck, the part names of the lexicon):
-# the errors that remain are the Java's own, and they may not exceed JAVA_ERRORS, which is lowered and never raised. Ordered
+# the errors that remain are the Java's own, and they are counted, not held to a number someone keeps (see no_more below). Ordered
 # choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
 # (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
 # Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
 # the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
-# remain may not exceed TS_ERRORS, and a kind the nodes do not say is written any, which may not be written more often than TS_ANY; both are
-# lowered and never raised. The twelve are then run where they load: ground/independent-encoder.ck and ground/independent-resolver.ck write what
+# remain are counted, and a kind the nodes do not say is written any, which is counted too; neither may
+# be more than it was. The twelve are then run where they load: ground/independent-encoder.ck and ground/independent-resolver.ck write what
 # our runtime answers for the AArch64 encoder, the identifier alphabet and the name resolver over ten packages, ground/independent-targets.ck
 # writes the TypeScript that parses those answers, runs arm.ts, bml-alphabet.ts and resolve.ts under deno and compares each answer byte for
 # byte; a case the TypeScript refuses (an int past 2^53 is not exact in a number) is counted and never taken for the same; a planted wrong
@@ -23,8 +23,7 @@
 # Where go is found the Go of the identifier alphabet and of its model, of the resolver and of the template substitution (nums/lang-go.ck) is built
 # with no error against the runtime nums/runtime-go.ck writes from the nodes (a Node with its blueprint and its parts, the part names of every lens shape,
 # interned entries, exact two's complement on an int64, and a function for each engine operation of form/operations.ck that the TypeScript runtime also
-# runs; the others fault with their name, and none answers nothing), and the Go of the encoder with the errors that remain, which may not exceed
-# GO_ERRORS (lowered, never raised). The driver is written by ground/independent-go.ck from rows: the case table, the calls and the imports are made
+# runs; the others fault with their name, and none answers nothing), and so is the Go of the encoder. The driver is written by ground/independent-go.ck from rows: the case table, the calls and the imports are made
 # from the packages the lens wrote, and only the glue that reads a line of the reference and writes an answer as the reference writes it is text. It runs
 # the encoder, the alphabet, the resolver and the template substitution, and the runtime's operations, against the same reference lines as the
 # TypeScript, and must answer each byte for byte; a planted wrong word, answer, tree and template are found. Rows a lens may add: write.class-close,
@@ -33,15 +32,15 @@
 # write.part-read and write.part-cast read a part of a node by name where the lens does not read it as a member, and the name of a method's receiver kind is
 # cast when the nodes call it any.
 # The Go and the Rust run the same reference as the TypeScript, which holds the answers of charAt, digitValue, integer and unquote of nums/bml-methods.ck as well, with four planted wrong
-# references and four wrong programs each (the TypeScript ones). All fourteen packages build in Go with no error; the Rust of thirteen builds with none, and the compiler stops at RUST_ERRORS.
+# references and four wrong programs each (the TypeScript ones). All fourteen packages build in Go with no error; the Rust of thirteen builds with none, and the errors the compiler stops at are counted.
 # Eighteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
 # a field's edge in the encoder, a template slot, an offer that does not recover, a first, a need, an unsigned compare and an unsigned division) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer, tree and template planted in the reference.
 # Where rustc is found the Rust of the fourteen (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
 # from the nodes (one Val for everything a package holds, a part read by its name, a fault a panic, nothing answered as Val::Nothing, exact i64 with wrapping
 # arithmetic, and a function for each engine operation that the Go runtime runs; the others fault with their name, and none answers nothing). The
-# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and the other nine may not exceed RUST_ERRORS
-# (lowered, never raised); the clones where a package reads a name it holds (write.read) are counted in the five, and may not exceed RUST_CLONES. The driver
+# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and the errors of the other nine are counted;
+# the clones where a package reads a name it holds (write.read) are counted in the five. Neither may be more than it was. The driver
 # is written by ground/independent-rust.ck from rows, and runs the same reference lines as the TypeScript and the Go, byte for byte, with the same eighteen
 # wrong programs (written from the Rust runtime and packages by a sed each) and the same seven wrong references, each of which must be found. Rows a lens may
 # add: write.read, write.number-open, write.number-close, write.text-form, write.wrapped, write.method-close and write.many-method-close.
@@ -59,14 +58,11 @@
 # it, and nums/kind-check.ck is given every stored node file of the tree as the possible callers (KIND_FILES lists them at each run): the rows,
 # the conflicts, each field without a proof with its reason, and the counts by package must be what nums/kinds.ck stores. Their
 # planted faults run in a copy whose scope is four packages (spec/kinds.md).
-JAVA_ERRORS = 53
-TS_ERRORS = 27
-# 1,001 before the packages were a closed world to the solver: a parameter declared any takes the kind its callers give it.
-# 979, with 54 javac and 28 deno errors, before a declared kind was checked where a function is entered and the declarations real callers broke were mended.
-TS_ANY = 972
-GO_ERRORS = 0
-RUST_ERRORS = 41
-RUST_CLONES = 630
+# What a compiler still says of the written packages is a count, and no number is kept for it in the tree. no_more NAME COUNT WHAT
+# keeps the count beside the verdicts, in $(COUNTS)/NAME on this machine, and refuses a count above the one last kept there: a
+# change may not leave more than there were. A machine that has counted nothing yet holds the count against nothing and says so.
+# The line of each count says which way it moved. To accept a count that rose, by a decision, remove its file.
+COUNTS := $(CURDIR)/.ck-counts
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
 KIND_FILES = { printf '(list'; find . -name '*.ck' -not -path './.*' | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 define verify_packages
@@ -74,6 +70,9 @@ define verify_packages
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
+  no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; mkdir -p "$(COUNTS)"; was=$$(cat "$(COUNTS)/$$1" 2> /dev/null || true); \
+    if [ -n "$$was" ] && [ "$$2" -gt "$$was" ]; then echo "packages: $$2 $$3, $$(($$2 - was)) more than the $$was last counted on this machine ($(COUNTS)/$$1)"; exit 1; fi; echo "$$2" > "$(COUNTS)/$$1"; \
+    if [ -z "$$was" ]; then moved="held against nothing, none having been counted on this machine"; elif [ "$$2" -lt "$$was" ]; then moved="$$((was - $$2)) fewer than last counted on this machine"; else moved="as many as last counted on this machine"; fi; }; \
   packages="nums/instructions.ck nums/substitution.ck nums/bml-tree.ck nums/write.ck nums/arm.ck nums/compile.ck nums/part.ck nums/resolve.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck nums/bml-alphabet.ck lens/identifier-model.ck"; \
   ( test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
   printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
@@ -98,12 +97,12 @@ define verify_packages
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
   shapes_all > "$$work/shapes.all"; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
-  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree/ground"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
-  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/ground/files.ck"; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
   printf '(list (list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck") (list) (list) (list) (list))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/nums/kinds.ck"; \
-  (cd "$$kinds_tree" && printf write | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  (cd "$$kinds_tree" && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
   cp "$$kinds_tree/nums/kinds.ck" "$$work/kinds.small"; \
-  kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  kinds_first() { (cd "$$kinds_tree" && printf 'check\ncallers.ck\n' | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree with a scope of four does not check: $$(kinds_first)"; exit 1; }; \
   ./ck text lens/to-words.ck lens/all.ck < "$$work/kinds.small" > "$$work/kinds.txt"; \
   plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
@@ -125,9 +124,9 @@ define verify_packages
   plant_node nums/bml-alphabet.ck 's/(r.return (r.literal (bmf.range 48 57)))/(r.return (r.make bmf.range 48))/'; \
   plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.checked (list "open" "anything")) (write.row kinds.beside/'; \
   plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.dispatcher (list "perhaps" "anything")) (write.row kinds.beside/'; \
-  cp "$$kinds_tree/ground/files.ck" "$$work/files.small"; \
-  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck" "nums/bml-reader.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/ground/files.ck"; \
-  test "$$(kinds_first)" = 'differs' || { echo "kinds: a new file that names a function of the scope was not refused: $$(kinds_first)"; exit 1; }; cp "$$work/files.small" "$$kinds_tree/ground/files.ck"; \
+  cp "$$kinds_tree/callers.ck" "$$work/files.small"; \
+  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck" "nums/bml-reader.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
+  test "$$(kinds_first)" = 'differs' || { echo "kinds: a new file that names a function of the scope was not refused: $$(kinds_first)"; exit 1; }; cp "$$work/files.small" "$$kinds_tree/callers.ck"; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
   shapes_first() { (cd "$$kinds_tree" && ./ck text nums/blueprint-check.ck < /dev/null | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
   test "$$(shapes_first)" = 'ok' || { echo "blueprints: the copy of the tree does not conform: $$(shapes_first)"; exit 1; }; \
@@ -226,8 +225,8 @@ define verify_packages
     test "$$(errors_of "$$tree"/form/*.java "$$tree/form/arm/Arm.java" "$$tree/form/template/Substitution.java")" = 0 || { echo "the projected instruction, Arm and template packages must compile against the generated runtime"; exit 1; }; \
     test "$$(errors_of "$$tree"/form/*.java "$$work/Broken.java")" -ge 1 || { echo "javac took a type error for Java"; exit 1; }; \
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
-    test "$$errors" -le $(JAVA_ERRORS) || { echo "packages: $$errors javac errors across the generated packages, over the budget of $(JAVA_ERRORS)"; exit 1; }; \
-    echo "packages: javac reports $$errors errors across the generated packages (budget $(JAVA_ERRORS))"; \
+    no_more javac-errors "$$errors" "javac errors across the generated packages"; \
+    echo "packages: javac reports $$errors errors across the generated packages, $$moved"; \
   else echo "packages: the Java was not parsed: no JDK found (set JAVA_HOME)"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
@@ -261,8 +260,8 @@ define verify_packages
     go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
-    gerr=0; for d in alphabet identifier resolve substitution arm instructions write compile part classes items methods bmllink viewpatterns; do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the fourteen, over the budget of $(GO_ERRORS)"; exit 1; }; \
-    echo "packages: the Go of the fourteen builds with $$gerr errors, within the budget of $(GO_ERRORS)"; \
+    gerr=0; for d in alphabet identifier resolve substitution arm instructions write compile part classes items methods bmllink viewpatterns; do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the fourteen, which is expected to build with none"; exit 1; }; \
+    echo "packages: the Go of the fourteen builds with no error"; \
     ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
     grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
     (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
@@ -337,11 +336,11 @@ define verify_packages
     printf 'pub fn f() -> i64 {\n    "text"\n}\n' > "$$rd/broken/lib.rs"; \
     test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
     test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
-    rerr=$$(rust_errors "$$rd/all/lib.rs"); test "$$rerr" -le $(RUST_ERRORS) || { echo "packages: $$rerr rustc errors in the Rust of the fourteen, over the budget of $(RUST_ERRORS)"; exit 1; }; \
+    rerr=$$(rust_errors "$$rd/all/lib.rs"); no_more rustc-errors "$$rerr" "rustc errors in the Rust of the fourteen"; rmoved=$$moved; \
     elsewhere=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' | grep -vc 'compile\.rs' || true); test "$$elsewhere" = 0 || { echo "packages: $$elsewhere rustc errors in the Rust of a package other than the compiler, which builds with none"; exit 1; }; \
     clones=0; for m in alphabet identifier arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
-    test "$$clones" -le $(RUST_CLONES) || { echo "packages: $$clones clones in the Rust of the five that build, over the budget of $(RUST_CLONES)"; exit 1; }; \
-    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do eight of the other nine; the compiler stops at $$rerr rustc errors, within the budget of $(RUST_ERRORS)"; \
+    no_more rust-clones "$$clones" "clones in the Rust of the five that build"; \
+    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds, $$moved), and so do eight of the other nine; the compiler stops at $$rerr rustc errors, $$rmoved"; \
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
     grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
     for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/bmlmethods.rs" "$$rd/drive/methods.rs"; cp "$$rd/all/bmlmethods.rs" "$$rd/drive/methods.rs"; \
@@ -411,10 +410,11 @@ define verify_packages
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
     errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
-    test "$${errors:-999999}" -le $(TS_ERRORS) || { echo "packages: $$errors deno check errors in the TypeScript of the twelve, over the budget of $(TS_ERRORS)"; exit 1; }; \
+    test -n "$${errors:-}" || { echo "packages: the deno check errors in the TypeScript of the twelve were not counted"; exit 1; }; \
+    no_more deno-errors "$$errors" "deno check errors in the TypeScript of the twelve"; emoved=$$moved; \
     anys=$$(for m in $$modules; do cat "$$ts/$$m"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
-    test "$$anys" -le $(TS_ANY) || { echo "packages: $$anys kinds written any in the TypeScript of the twelve, over the budget of $(TS_ANY)"; exit 1; }; \
-    echo "packages: the TypeScript of the twelve type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, within the budget of $(TS_ERRORS), and writes $$anys kinds the nodes do not say as any, within the budget of $(TS_ANY)"; \
+    no_more typescript-any "$$anys" "kinds written any in the TypeScript of the twelve"; \
+    echo "packages: the TypeScript of the twelve type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, $$emoved, and writes $$anys kinds the nodes do not say as any, $$moved"; \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
     printf 'export const n: number = "text";\n' > "$$work/ts-probe/broken.ts"; \

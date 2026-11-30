@@ -94,12 +94,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the kept queries. Compared by hand in one session, each pair run on the same input; the planted cases the checks
   already held now run through the queries.
 - **What asking showed.** Each was an answer that surprised, seen in the run:
-  - `ground/files.ck`, a list kept by hand, lacks 45 node files of the tree (`lines | except(files)`), and the
-    bare-read count read that list: eleven of the files it lacks hold 420 reads by a bare number
-    (`region/rest.ck` 244, `nums/kind-infer.ck` 140). `make check-bare` now asks every stored node file under the
-    tree, and its budget is what is there, 836: the 416 the list's files hold and those 420. All 45 round-trip
-    through the lens (run once, a file at a time, 68 s of the processor); they are not added to the list, which the
-    lens round trip and the kind check still read, because the full run's budget has no room for them measured.
+  - A list of the node files kept by hand, `ground/files.ck`, lacked 45 node files of the tree, and the count of
+    bare reads read that list: eleven of the files it lacked hold half of them (`region/rest.ck` and
+    `nums/kind-infer.ck` the most; `make ask Q='saved("bare-reads-by-file") | rsort(.1) | take(3)'`). The list is
+    gone: the lens round trip, the count and the kind check read every stored node file under the tree as it
+    stands when they run.
   - The lexicon names the parts of `b.object` `shape`, `fields` and `ctor`; `nums/blueprints.ck` declares one
     variadic member, `parts`. A part asked by name is looked for in both (`reflect.place`).
   - The counts by package that `nums/kinds.ck` stores are, in four of their eight columns (open, unproved, owed,
@@ -623,8 +622,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Where a JDK
   is found the check compiles the packages against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
-  the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
+  the part names of the lexicon), and the errors left, which are the Java's own, are counted at each run
+  and may not be more than the run before counted (`no_more`, `ground/checks/packages.mk`). The Arm encoder compiles as a complete Java class.
   Its three tables share the row interface and its instruction words carry their integer element type.
   The Java writer uses the type of a receiving local when a list element or a call result
   has an open type. The BMF traversal exposes both node children and typed Java lists from
@@ -732,8 +731,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,376 kinds the
-  nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
+  takes the twelve against it with 123 errors of their own, and the twelve write 1,376 kinds the
+  nodes do not say as `any`; both are counted at each run and may not be more than the run before counted. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
   link); the rest are a list read where a node is meant, a class that does not declare the interface it is passed as,
@@ -763,9 +762,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   text uses, spelled as the sibling spells them; the module file of a package is its path without `.ck` and with `-` for
   `/` (`nums-bml-link.ts`), which `nums/write-text.ck` derives and the check and the driver follow. `part.ts` is 182
   lines, where it was 992 with `Items` copied into it. `deno check` (strict) takes the 14 modules (the twelve, the
-  instruction emitter and the template substitution) against the runtime with 28 errors of their own, within
-  `TS_ERRORS`, none of them an import of a name nothing declares, and they write 1,000 kinds the nodes do not say as
-  `any`, within `TS_ANY`; both are lowered and never raised. The errors left are a list read where a node is meant
+  instruction emitter and the template substitution) against the runtime with 28 errors of their own,
+  none of them an import of a name nothing declares, and they write 1,000 kinds the nodes do not say as
+  `any`; both are counted at each run and may not be more than the run before counted. The errors left are a list read where a node is meant
   (`Operand` is sometimes an item and sometimes a number, text, root or hole), a class that does not declare the
   interface it is passed as, a text called a node, and one name a package declares that the runtime imports too
   (`bind`). A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a generator written
@@ -839,7 +838,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a
   list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a
   shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and eleven wrong references (the four, an offer, a `first`, the equal of two instances, a `charAt`, a `digitValue`, an `unquote`, an `integer`) are each
-  found. **All fourteen build with no error** (`GO_ERRORS` is 0 over the fourteen). A list is `[]any` whatever element kind the nodes say, and a loop
+  found. **All fourteen build with no error**, which the check expects. A list is `[]any` whatever element kind the nodes say, and a loop
   variable, a subscript and a choice the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`; `form.As`, `form.IndexAs`,
   `form.Select[T]`); a loop variable that may stay unused is `_ =` (`write.for-used`); a held recipe or an operation of the engine that answers more than once is ranged over as
   `form.Each(...)` (`write.each-call`), and a held recipe is called as `form.Recipe(x)(...)`; the operations of the runtime take any number kind and answer a list as `[]any`,
@@ -872,7 +871,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   judges 11,996 cases, 11,996 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 638 over the ten
   packages, the template substitution's 30, the runtime's 9,261 operation cases (the same as Go's) and the four functions of `bml-methods` (`rustc` of one crate, no dependency). Twenty-two wrong Rust
   programs (the Go ones) and eleven wrong references (the Go ones) are each found. **Thirteen of the fourteen build with no error**: the five that
-  ran before hold 630 `.clone()` between them (`RUST_CLONES`, a budget that is lowered and never raised), and `compile` stops at 41 `rustc` errors (`RUST_ERRORS`): an interface a class takes is
+  ran before hold 630 `.clone()` between them, and `compile` stops at 41 `rustc` errors (both counted at each run, neither may be more than the run before counted): an interface a class takes is
   read from a `Val` where a part of it is passed, and a value is moved into a closure that the loop asks again. What stands: the methods of a class are one `impl` (`write.methods-open` and `write.methods-close`,
   where each had its own and conflicted); a class instance, and a call that answers more than once, is made a `Val` where one is wanted (`write.convert`, `Val::from`); a loop variable, a subscript and a choice
   the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`, `form::as_`); an operation or a recipe of the numeric port that this runtime does not run is a function of the
@@ -1614,8 +1613,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **Writing**
 
-- **The lens reads its own definition.** It shows and reads back the records listed in
-  `ground/files.ck`, including their names, byte for byte: `make ground-files` deals the list into eight parts and
+- **The lens reads its own definition.** It shows and reads back every stored node file under the tree,
+  including their names, byte for byte: `make ground-files` deals the files the tree holds into eight parts and
   runs `ground/lens-round-trip.ck` over each, once with the bootstrap's reader and once with the reader in form. Text it cannot read is a fault
   that names what and where.
 - **Names lie beside the nodes.** Arguments are numbers in a node and names in records stored after
@@ -1912,5 +1911,5 @@ are states of any node; all memory is the framebuffer; pages say only what is.
 
 - **The seed's own nodes are not held to blueprints.** The meta blueprint and the check stand for the component
   packages. The files the seed is made of (`form/`, `lens/lens.ck`, `region/`) are Form bound by name: their records
-  are read by a bare number (the budget of `make check-bare`), nothing declares their shapes in
+  are read by a bare number (`make ask Q='saved("bare-reads-by-file")'` says where), nothing declares their shapes in
   `nums/blueprints.ck`, and `nums/search.ck` still walks a package by a ladder over `(blueprint tree)`.

@@ -45,14 +45,20 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   person to read; a lens can always show it. What a thing is, takes and gives is itself a node
   that programs read (`form/operations.ck`), and knowledge is rows of data before it is code.
   A part read by a bare number, a raw constant inside a definition and a ladder of cases are
-  prelude: like the bootstrap they stand only until they can be replaced. `make check-full` counts
-  the bare reads in the nodes against a budget that is lowered and never raised.
+  prelude: like the bootstrap they stand only until they can be replaced. A bare read is a program
+  taking a part of a record by its place, `(child x 1)`, where the record's blueprint gives that part
+  a name. Nobody keeps their number: `make ask Q='saved("bare-reads")'` counts them in the stored
+  nodes, `saved("bare-reads-by-file")` says where they are, and `make check-bare` asks the same of
+  the tree this one came from (origin/main) and refuses a tree that holds more.
 - **Every part can be replaced.** The bootstrap's code is one implementation of each part; a
   recipe or machine code can take its place while the system runs.
 - **Follow a real flow.** Make something run end to end and watch it through the framebuffer. A
   running program says more than a check, a table or a page about it.
 - **Only what is.** Pages and nodes say what is true now, briefly and at a high level. History
-  lives in git; what no longer matches is taken out.
+  lives in git; what no longer matches is taken out. A fact the nodes or the tree already hold is
+  asked for when it is needed (`make ask`, [`spec/query.md`](spec/query.md)): no list, count or
+  time that a query can answer is kept by hand, and a page points at the query for the number.
+  What is kept is what someone decided: a name, a declared kind, an expectation, a budget of time.
 - **The framebuffer is the memory.** What the runtime keeps lives in the shared region with its
   blueprint and its writer, so seeing it needs nothing added.
 - **The real work over the shortcut.** When the aligned way cannot run yet, build what it needs,
@@ -90,7 +96,7 @@ tests, one place per ground expectation or named Makefile check. Improve or repl
 place. Run the affected comparison directly, or `make check-full`, the gate before a push.
 The full run has 213 seconds (3:33) on this machine. It keeps them by not running again a
 target whose verdict still holds (nothing it read has changed, nor the executables, the
-Makefiles or the tools) and by leaving the targets `DEEP_ONLY` names to `make check-deep`,
+Makefiles or the tools) and by leaving the targets `ground/units.ck` marks deep to `make check-deep`,
 which has no budget, reuses nothing and is run when one of those is touched and before a
 release. It prints its total, what it ran with each target's seconds by the clock and of the
 processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
