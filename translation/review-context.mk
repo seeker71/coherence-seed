@@ -38,10 +38,10 @@ endef
 define ROUTE_RECHECK_CONTEXT
 $(ROUTE_CONTEXT_READER); \
 jq --rawfile marks "$$work/context-matches" --slurpfile frames "$$work/draft-lines" --slurpfile retained "$$work/matched-witnesses" \
-  '($$marks|split("\n")) as $$states|[to_entries[]|.key as $$i|.value as $$old|select($$states[$$i]=="changed" and $$old.rechecked!=true and ($$retained[0]|index($$old.record))==null)|$$old|select(any(.context[];.turn==$$old.record.turn and .==$$frames[0][.turn-1]))]' "$$work/disputed-frames" >"$$work/changed-contexts"; \
+  '($$marks|split("\n")) as $$states|[to_entries[]|.key as $$i|.value as $$old|select($$states[$$i]=="changed" and $$old.rechecked!=true and ($$retained[0]|index($$old.record))==null)|$$old|select(any(.context[];.turn==$$old.record.turn and .==$$frames[0][.turn-1]))]' "$$work/active-frames" >"$$work/changed-contexts"; \
 context_index=0; while test "$$context_index" -lt "$$(jq length "$$work/changed-contexts")"; do \
-  jq -n --slurpfile old "$$work/changed-contexts" --argjson i "$$context_index" --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" \
-    '$$old[0][$$i] as $$o|{earlier:$$o,requested_turns:[$$o.context[].turn],source:$$s[0],candidate:$$d[0]}' >"$$work/context-question"; \
+  jq -n --argjson edition "$$bank_version" --slurpfile old "$$work/changed-contexts" --argjson i "$$context_index" --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" \
+    '$$old[0][$$i] as $$o|($$o|if $$edition==3 then . as $$entry|.context|=map(select(.turn as $$n|. != $$d[0][$$n-1] or $$n==$$entry.record.turn or ($$entry.record.context_turns|index($$n))!=null)) else . end) as $$prior|{earlier:($$prior|del(.layout)),requested_turns:[$$prior.context[].turn],source:$$s[0],candidate:$$d[0]}' >"$$work/context-question"; \
   jq -n 'def obj(p):{type:"object",properties:p,required:(p|keys_unsorted),additionalProperties:false}; def word:{type:"string",minLength:1}; obj({state:{type:"string",enum:["cleared","persists","open"]},reason:word,citations:{type:"array",items:obj({turn:{type:"integer"},source_quote:word,draft_quote:word})}})' >"$$work/context-check-schema"; \
   read_context "$$ROUTE_CONTEXT_READ" "$$work/context-question" "$(1)-context-review"; cp "$$work/context-reading" "$$work/first-context"; \
   printf null >"$$work/confirm-context"; if test "$$context_verdict" = cleared; then \
@@ -49,9 +49,47 @@ context_index=0; while test "$$context_index" -lt "$$(jq length "$$work/changed-
     read_context "$$ROUTE_CONTEXT_CONFIRM" "$$work/context-confirm" "$(1)-context-confirm"; cp "$$work/context-reading" "$$work/confirm-context"; fi; \
   jq --slurpfile request "$$work/context-question" --slurpfile reading "$$work/first-context" --slurpfile confirmation "$$work/confirm-context" --arg state "$$context_verdict" '.+[{objection:$$request[0].earlier.record,verdict:$$state,reading:$$reading[0]}+(if $$confirmation[0]==null then {} else {confirmation:$$confirmation[0]} end)]' "$$work/context-reviews" >"$$work/next-contexts"; mv "$$work/next-contexts" "$$work/context-reviews"; \
   if test "$$context_verdict" = persists; then \
-    jq --slurpfile q "$$work/context-question" '$$q[0] as $$p|.+[{record:$$p.earlier.record,context:[$$p.requested_turns[] as $$n|$$p.candidate[$$n-1]],rechecked:true}]|unique' "$$work/disputed-frames" >"$$work/next-frames"; mv "$$work/next-frames" "$$work/disputed-frames"; fi; \
+    jq --argjson edition "$$bank_version" --slurpfile old "$$work/changed-contexts" --argjson i "$$context_index" --slurpfile q "$$work/context-question" '$$q[0] as $$p|.+[({record:$$p.earlier.record,context:(if $$edition==3 then $$p.candidate else [$$p.requested_turns[] as $$n|$$p.candidate[$$n-1]] end),rechecked:true}+(if $$edition==3 then {layout:$$old[0][$$i].layout} else {} end))]|unique' "$$work/disputed-frames" >"$$work/next-frames"; mv "$$work/next-frames" "$$work/disputed-frames"; fi; \
   context_index=$$((context_index+1)); done; \
 if jq -e 'length>0' "$$work/context-reviews" >/dev/null; then \
   if ! jq -e 'length>0' "$$work/matched-witnesses" >/dev/null; then witness_status=$$(jq -r 'if any(.[];.verdict=="persists") then "carried-dissent" else "context-review-open" end' "$$work/context-reviews"); fi; \
   jq --slurpfile review "$$work/context-reviews" '.+[$$review[0][]|select(.verdict!="cleared")|.objection]|unique' "$$work/matched-witnesses" >"$$work/context-objections"; mv "$$work/context-objections" "$$work/matched-witnesses"; fi
+endef
+
+
+# Only the linked prior candidates that entered a decision travel in its receipt.
+REVIEWED_CONTENT = def consulted: reduce ($$used[0][].candidate_sha256) as $$id ({};.[$$id]=$$bank[0].candidates[$$id]);
+
+define ROUTE_MATCH_CONTEXTS
+jq -r '$(TURN_LITERAL) "(list "+(map("(list "+(.context|map("(turn.witness "+(.turn|tostring)+" "+(.text|literal)+")")|join(" "))+")")|join(" "))+")"' "$$work/$(1)" | $(CANONICAL_WORDS) >"$$work/witness-contexts"; \
+  codec translation/turn-codec.ck review-contexts <"$$work/coverage-draft" 4<"$$work/witness-contexts" >"$$work/$(2)"
+endef
+
+# Verify the original bytes once per eligible content address, before searching
+# the numbered frames. Records belonging to other sources and targets stay local.
+define ROUTE_LOAD_REVIEWED
+$(TURN_LINES); review_layout() { jq -Rsc 'split("\n")|map(if test("\\S") then null else . end)' <"$$1"; }; jq -r 'map(.candidate_sha256)|unique[]' "$$work/eligible-witnesses" >"$$work/review-addresses"; \
+while IFS= read -r address; do \
+  jq -ej --arg id "$$address" '.candidates[$$id]|strings' "$$work/witness-bank" >"$$work/prior-text" && \
+    test "$$(hash "$$work/prior-text" | xxd -p -c32)" = "$$address" || { echo 'Reviewed candidate differs from its content address.' >&2; exit 1; }; \
+  turn_lines "$$work/prior-text" >"$$work/prior-$$address"; review_layout "$$work/prior-text" >"$$work/layout-$$address"; \
+  jq -e --slurpfile src "$$work/source-lines" --slurpfile rows "$$work/eligible-witnesses" --arg id "$$address" \
+    'length as $$n|$$n==($$src[0]|length) and $$n>0 and $$n<=32 and all($$rows[0][]|select(.candidate_sha256==$$id);all(.turn,.context_turns[];.<= $$n))' "$$work/prior-$$address" >/dev/null || { echo 'Reviewed candidate has an incompatible turn layout.' >&2; exit 1; }; \
+done <"$$work/review-addresses"; \
+if test "$$replay" = yes; then \
+  jq -e --slurpfile eligible "$$work/eligible-witnesses" --slurpfile bank "$$work/witness-bank" \
+    '.review_witnesses as $$rows|($$rows|type=="array") and all($$rows[];. as $$r|($$eligible[0]|index($$r))!=null) and (.review_candidates==(reduce ($$rows[].candidate_sha256) as $$id ({};.[$$id]=$$bank[0].candidates[$$id])))' "$$work/receipt" >/dev/null || { echo 'The supplied review bank does not support the retained findings and prior wordings.' >&2; exit 1; }; fi
+endef
+
+# Consult a review when its complete focal turn recurs at the same place.
+# The native turn port compares both the focal frame and the whole earlier edition.
+define ROUTE_LINK_REVIEWED
+review_layout "$$work/$(1)" >"$$work/current-layout"; : >"$$work/review-stream"; while IFS= read -r address; do \
+  cmp -s "$$work/layout-$$address" "$$work/current-layout" || continue; \
+  jq -c --slurpfile layout "$$work/current-layout" --arg id "$$address" --slurpfile old "$$work/prior-$$address" --slurpfile now "$$work/draft-lines" \
+    '.[]|select(.candidate_sha256==$$id and ($$old[0]|length)==($$now[0]|length))|{record:.,context:$$old[0],layout:$$layout[0]}' "$$work/eligible-witnesses" >>"$$work/review-stream"; \
+done <"$$work/review-addresses"; jq -s . "$$work/review-stream" >"$$work/review-history"; \
+jq 'map(.context=[.context[.record.turn-1]])' "$$work/review-history" >"$$work/focal-frames"; \
+$(call ROUTE_MATCH_CONTEXTS,focal-frames,focal-matches); \
+jq --rawfile marks "$$work/focal-matches" '($$marks|split("\n")) as $$states|if length!=($$states|length) then error("Focal count differs") else [to_entries[]|select($$states[.key]=="matched")|.value] end' "$$work/review-history" >"$$work/new-frames"
 endef

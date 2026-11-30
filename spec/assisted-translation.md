@@ -60,7 +60,7 @@ Set `ROUTE_QUALIFIER_MODE=turn` on `translate-route-local` to extract qualifiers
 
 ### Reusing a local review on a later delivery
 
-Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent under routing policy eight or later. A bank contains a numeric `version` and an array of `records`. Both bank editions use these fields.
+Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent under routing policy eight or later. A bank contains a numeric `version` and an array of `records`. All bank editions use these fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -76,7 +76,27 @@ Bank version two adds `context_turns` to each record. Supply the one-based turns
 
 When the disputed words recur but a named turn changes, the 27B rereads that particular objection against the current source and candidate. Each requested turn needs a unique citation on both sides. To clear an objection the reader must cite the original focal phrases and both complete current turns at each changed dependency. When the source, earlier candidate and current candidate share the same speaker heading, a complete spoken line on either side can stand for that turn. The confirming reader still receives the full labeled turns. Receipts with `.context_reading` set to `shared-heading` record that rule. Earlier receipts replay their original whole-turn check. A second request tests that argument against the current texts with its proposed verdict hidden. Both readings must establish clearance. A continuing difference can prompt a correction. Its newly witnessed context joins the retained contexts, so an unrelated edit cannot reopen the same decision. An inconclusive reading withholds the candidate. A clearance returns the candidate to the ordinary meaning checks. The receipt records the actual readings under `.decision.final.attempts[].context_reviews` and the bank edition under `.review_bank_version`.
 
-The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Replay can reproduce a run from the retained rows alone. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
+The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Editions one and two replay from the retained rows. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
+
+#### Following a review across separate deliveries
+
+A version-three bank also contains a `candidates` object. Each key is the lowercase SHA-256 of an earlier reviewed translation’s exact UTF-8 bytes. Its value is that complete wording. The records have the fields of edition two, including `context_turns`. The caller selects the private bank through the existing `ROUTE_REVIEW_BANK` setting. The 27B remains the default provider.
+
+For a version-two bank whose findings all refer to a single prior wording, this creates the linked bank from the retained bytes. Use the same private file that was reviewed, including its original line endings.
+
+```sh
+id=$(openssl dgst -sha256 -binary earlier.txt | xxd -p -c32)
+jq -e --arg id "$id" --rawfile earlier earlier.txt '
+  select(.version==2 and (.records|length)>0 and all(.records[];.candidate_sha256==$id))
+  | .version=3 | .candidates={($id):$earlier}
+' reviewed.json > linked-bank.json
+ASSIST_TARGET=fr ROUTE_REVIEW_BANK="$PWD/linked-bank.json" ROUTE_RECEIPT="$PWD/delivery.json" \
+  make -s translate-route-local < original.nums
+```
+
+For the same source occurrence and target, the route verifies each eligible earlier wording against its address. The historical and current renditions must have the same number of nonblank turns as the source. Changing the arrangement or contents of their blank lines leaves the earlier objection outside the lookup. This preserves paragraph boundaries that can affect a reading. The NUMS reader checks whether the complete focal turn recurs at its original position. It then checks the entire prior turn sequence. If another turn changes, the local reviewer receives the focal turn, the declared dependencies and every changed turn as evidence to revisit. An earlier finding can persist, remain open or clear on the current reading. Clearance requires a second grounded reading before ordinary review resumes. Changed or relocated focal wording returns to ordinary review. A repeated short quotation on its own cannot transfer an objection.
+
+Only consulted findings and their original translations travel in the private receipt under `.review_witnesses` and `.review_candidates`. Keeping the full original allows offline replay to verify its digest and the position of its excerpts. The contextual question sent to the model includes earlier text only for the requested turns. The current source and current candidate are supplied in full. Student-side contextual readings appear under `.decision.student_context_reviews`; final attempts retain their own readings. Supplying the independently held bank to replay also checks for missing or altered consulted evidence.
 
 ### Revising the words named in an objection
 
