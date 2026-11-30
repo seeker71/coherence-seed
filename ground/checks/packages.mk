@@ -54,7 +54,7 @@ TS_ERRORS = 28
 # 1,000 before nums/bml-tree.ck, the first of the BML reader's functions written as components: its two any are a parsed tree, which is a leaf or a node, and a part of a node, which the nodes cannot say sharper; 999 without it.
 TS_ANY = 1001
 GO_ERRORS = 0
-RUST_ERRORS = 194
+RUST_ERRORS = 41
 RUST_CLONES = 630
 define verify_packages
 @set -eu; \
@@ -267,19 +267,18 @@ define verify_packages
     echo "packages: twenty-four wrong TypeScript programs (a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string) and twelve wrong references were each found by the independent run"; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   if command -v go > /dev/null 2>&1; then \
-    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/drive" "$$gd/broken"; \
+    gd="$$work/go"; mkdir "$$gd" "$$gd/alphabet" "$$gd/identifier" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/instructions" "$$gd/write" "$$gd/compile" "$$gd/part" "$$gd/classes" "$$gd/items" "$$gd/bmlmethods" "$$gd/bmllink" "$$gd/viewpatterns" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Take(' "$$gd/form.go" && grep -q 'panic(Fault{"take"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
-    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm nums/resolve.ck:resolve nums/substitution.ck:substitution; do p=$${pair%%:*}; d=$${pair##*:}; \
+    for pair in nums/bml-alphabet.ck:alphabet lens/identifier-model.ck:identifier nums/arm.ck:arm nums/resolve.ck:resolve nums/substitution.ck:substitution nums/instructions.ck:instructions nums/write.ck:write nums/compile.ck:compile nums/part.ck:part nums/classes.ck:classes bmf/items.ck:items nums/bml-methods.ck:bmlmethods nums/bml-link.ck:bmllink nums/view-patterns.ck:viewpatterns; do p=$${pair%%:*}; d=$${pair##*:}; \
       printf '%s\nnums/lang-go.ck\n' "$$p" | ./ck text nums/write-text.ck > "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
     go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
-    for d in alphabet identifier resolve substitution; do test "$$(go_errors $$d)" = 0 || { echo "the Go of $$d does not build"; exit 1; }; done; \
-    gerr=$$(go_errors arm); test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the encoder, over the budget of $(GO_ERRORS)"; exit 1; }; \
-    echo "packages: the Go of the identifier alphabet and of its model, of the resolver and of the template substitution builds, and the Go of the encoder stops at $$gerr errors of its own, within the budget of $(GO_ERRORS)"; \
+    gerr=0; for d in alphabet identifier resolve substitution arm instructions write compile part classes items bmlmethods bmllink viewpatterns; do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" -le $(GO_ERRORS) || { echo "packages: $$gerr go build errors in the Go of the fourteen, over the budget of $(GO_ERRORS)"; exit 1; }; \
+    echo "packages: the Go of the fourteen builds with $$gerr errors, within the budget of $(GO_ERRORS)"; \
     ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
     grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
     (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
@@ -321,7 +320,7 @@ define verify_packages
     gomutate fits 's/value < half/value <= half/' arm/a.go; \
     gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
     gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
-    gomutate first 's/^    return fallback$$/    return nil/'; \
+    gomutate first 's/^    return fallback$$/    return *new(T)/'; \
     gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
     gomutate unsigned 's/return uint64(a) < uint64(b)/return a < b/'; \
     gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
@@ -343,9 +342,10 @@ define verify_packages
     test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
     test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
     rerr=$$(rust_errors "$$rd/all/lib.rs"); test "$$rerr" -le $(RUST_ERRORS) || { echo "packages: $$rerr rustc errors in the Rust of the fourteen, over the budget of $(RUST_ERRORS)"; exit 1; }; \
+    elsewhere=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' | grep -vc 'compile\.rs' || true); test "$$elsewhere" = 0 || { echo "packages: $$elsewhere rustc errors in the Rust of a package other than the compiler, which builds with none"; exit 1; }; \
     clones=0; for m in alphabet identifier arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
     test "$$clones" -le $(RUST_CLONES) || { echo "packages: $$clones clones in the Rust of the five that build, over the budget of $(RUST_CLONES)"; exit 1; }; \
-    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and the other nine stop at $$rerr rustc errors between them, within the budget of $(RUST_ERRORS)"; \
+    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do eight of the other nine; the compiler stops at $$rerr rustc errors, within the budget of $(RUST_ERRORS)"; \
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
     grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
     for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; \
