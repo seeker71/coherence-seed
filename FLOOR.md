@@ -153,7 +153,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     is gone: `q.go` is the method call, 10 steps a step where it was 21, and the bare-read query takes 19.0 M steps
     in bound recipes where it took 28.7 M, 1.53 s of the processor where it took 1.91 s (run back to back). The
     limit: the second key does not hold the class's shape, so a class declared again in the same layer without a
-    method it had keeps the old method under that key; no package does this.
+    method it had keeps the old method under that key. No flow was seen to do so: the packages check and the full
+    run answer as before.
 - **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
   files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
   0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
