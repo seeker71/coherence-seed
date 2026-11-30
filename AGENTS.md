@@ -26,6 +26,12 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   is stored is nodes as records (`spec/node-encoding.md`, section 8), and the canonical print and
   the lens are their views (`make views` once per clone lets git show them through the lens). A new operation, area or field is added in a node
   (`lens/words.ck`, `region/layout.ck`) and `make header` writes the C header from them.
+- **Three kinds of source.** The repository holds nodes, the bootstrap's C, and the Makefile with
+  its parts; beside them only pages and the few files that have a row in `ground/repository.ck`.
+  `make check` reads every tracked file against those rows. A helper in a shell, in C or in any
+  other language lives in the session's scratchpad and is never committed: one worth keeping is
+  first written in Form and stored as nodes, and what Form cannot do yet is a line of a Makefile
+  recipe, with the missing operation named in `FLOOR.md`.
 - **Components first.** New code is a component package: interfaces, classes with their
   members and methods, templates and functions (`bmf/items.ck`, `nums/write.ck`), written with
   names (`write.named`) and resolved by `nums/resolve.ck`, so the names stay beside the nodes.
@@ -103,5 +109,7 @@ over its region is kept until the next run starts, and its last answer is the sa
 ```bash
 ./fb show "$(cat .ck-run)" | grep '^outcome'
 ```
+A change to a component package moves what `nums/kinds.ck` stores of it (its kinds and the reason of each field): `make kinds`
+stores the answer again, and the diff shows what moved.
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.
