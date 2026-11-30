@@ -340,9 +340,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
   proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
   row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
-  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
-  the parts of the catalogue shapes, a typed run against an untyped one ([`spec/kinds.md`](spec/kinds.md),
-  `.kit/kinds/next.md`).
+  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet, for the next builder
+  ([`spec/kinds.md`](spec/kinds.md), "What stays open", has the measures): a kind per place inside a function (a
+  parameter that a branch has tested), typed records per shape for the runtime's parts, the closed-world pass that
+  pays the 1,042 owed parameter kinds (46 names are used outside the packages), the heavier BML functions as
+  components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`, `bml.invocation-*`,
+  `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and `nums.expect-token` (the
+  methods package has `bml.char-at` and `bml.digit-value` that do the same work), and the loaders
+  (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) as lookups in a registry of rendered
+  functions that the writer generates per language. Three rows of `nums/names.ck` name functions the lexicon
+  has no word for (the missing-words test of the packages check does not read that file).
+  `tools/kinds/` keeps the scripts that minted words and stored the rows.
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of

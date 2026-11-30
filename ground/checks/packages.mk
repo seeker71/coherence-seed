@@ -121,6 +121,10 @@ define verify_packages
   test -z "$$(printf 'lens/words.ck' | ./ck text nums/duplicate-words.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
   printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
   test "$$(printf '%s' "$$work/twice.ck" | ./ck text nums/duplicate-words.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
+  unnamed() { for f in "$$@"; do ./ck text lens/to-words.ck lens/all.ck < "$$f" | grep -o '#[0-9]\{15,\}' | sed "s|^|$$f |"; done; }; \
+  test -z "$$(unnamed $$packages nums/write.ck nums/lang-*.ck)" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(unnamed $$packages nums/write.ck nums/lang-*.ck | head -3)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < nums/bml-alphabet.ck | sed 's/(r.type bml.digits$$/(r.type #1152921521786799999/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/unnamed.ck"; \
+  test -n "$$(unnamed "$$work/unnamed.ck")" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.python" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.python" || ! test -s "$$work/unlisted.python"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; \

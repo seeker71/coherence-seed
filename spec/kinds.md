@@ -129,3 +129,29 @@ the remaining `any` is a part that is tested and then read, and the writer carri
 place); the kinds of the parts of the catalogue shapes (the runtime says every part is a `Node` first); a parameter by
 the kinds of its callers (the packages are open; a named closed world would give it); a run of each package with and
 without the rows, compared byte for byte.
+
+## What stays open
+
+In the order of cost, for the next builder (the measures were taken on the stored nodes; the packages check holds
+the rest):
+
+- The heavier BML functions as components: `bml.lower`, `bml.scope-local`, `bml.function-locals`,
+  `bml.index-rules`, `bml.invocation-type` and `-path`, `bml.show`, `lens.emit`. The helper chain (`bml.leaves`,
+  `bml.item`, `bml.unquote`, `bml.digits-end`, `bml.integer`) is done. Each port is compared with the form-level
+  definition it replaces, over the edges of what it takes, with a planted fault (`ground/bml-captures.ck` does it
+  for the tree readers). `lens.ch`, `lens.digit?`, `lens.hexval` and `nums.expect-token` are still form-level; the
+  methods package already holds `bml.char-at` and `bml.digit-value` for the same work. A package that passes a
+  blueprint constant (`bml.numeric`) needs the writer to say it as a value.
+- The loaders (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) cannot be packages:
+  `nums/search.ck` is what makes recipes run. Each language's runtime row is a lookup in a registry of rendered
+  functions by name, which the writer generates beside that language's output.
+- The closed-world pass: widen the scope to the 55 packages and pay the owed parameter kinds from the callers
+  (1,042 are owed; 46 names are used outside the packages; a name used as a value stays open).
+- Typed records per shape, and a kind per place (after a test of the blueprint, a parameter is that shape in the
+  branch): worth the change in the writer only where a count of `any` and of Java errors says so.
+- A typed run against an untyped one, byte for byte.
+
+Tools: `tools/kinds/` keeps the scripts that mint words (`fixwords.sh` removes only a word written twice and never one
+it did not mint; `mint.sh` adds the names it lacks), edit a package through its words view (`subr.sh`, `retype.sh`),
+store the rows (`regen.sh`) and run the packages check alone (`pk.mk`). The paths in them name a scratch
+directory; set `D` and `R` first.
