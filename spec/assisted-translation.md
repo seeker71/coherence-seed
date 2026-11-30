@@ -131,6 +131,14 @@ One cell judged 16 of the 19 warranted referrals specific, including all ten alt
 
 The final study recorded 331 reviewer or fallback exchanges across the 30 cases, with identical requests eligible for reuse. The local evidence bundle `translation-role-continuity.zip` retains the two ballots, both decision audits, the exact model exchanges and the commands to reproduce the selections.
 
+### Checking which person a quotation describes
+
+The local 27B remains the default translator. Set `ROUTE_POLICY_VERSION=11` on `translate-route-local` to check personal references after the commitment review. Each focus identifies a turn and a role, such as the person reporting a leak. Separate readings of the original and the translation record the exact mention, its containing clause, any personal marking, the relationship to a physical handoff and whose relative or representative is speaking. An unresolved affiliation has its own value. A second request on each side checks whether the mention actually identifies the participant in that role. It can decline the reading. An empty source inventory calls for a separate inventory of the draft.
+
+NUMS locates each mention inside a unique clause in its own turn. Two foci claiming overlapping parts of one mention stay open. Different people can share a clause. NUMS compares the grounded categories under the same passage and focus identities. A definite discrepancy can request one 27B revision. Repeating a disputed turn keeps it withheld. A receipt retains the requests, candidate and decision for offline replay.
+
+A sibling's controlled example showed why checking occurrence alone was insufficient. In “the mother, the woman in red, carried the tray,” two disjoint phrases describe the carrier. Either phrase can be copied accurately into an answer about the person who held the door. Whether the quoted words establish that role remains a reading of the passage. A matching byte range establishes where the words came from.
+
 ### Testing what a speaker committed to
 
 Policy 10 can be selected with `ROUTE_POLICY_VERSION=10` on `translate-route-local`. The 27B is the default translator. A source-only pass names each action and its turn. Two separate requests read how the source and candidate speakers present each action, including who is speaking inside a quotation. NUMS compares their readings. A difference in categories proposes a question. Each reader gets the same two possible meanings and its own passage. A separate question distinguishes denying an undertaking from making an undertaking with negative content. Both sides retain the exact wording that supports their answers.
@@ -151,7 +159,7 @@ The complete policy-ten run added three fresh negation and quantifier conversati
 | Historical badge, direct and two controls | 2 | 0 | 1 |
 | Two previously observed teacher errors | 0 | 1 | 1 |
 
-In a separate replay of the two earlier teacher errors without a review bank, policy ten withheld the recurring-Friday reading and released the same male doorman for the female caretaker. A local reference-reading experiment found the personal distinction in both passages. Its English quotation “he” also occurs inside other words in that turn. The reader selected its intended occurrence, supplied a longer unique excerpt and kept the same interpretation. NUMS then distinguished the altered reference and retained the corrected one. These referent checks are outside the delivery policy.
+In a separate replay of the two earlier teacher errors without a review bank, policy ten withheld the recurring-Friday reading and released the same male doorman for the female caretaker. A local reference-reading experiment found the personal distinction in both passages. Its English quotation “he” also occurs inside other words in that turn. The reader selected its intended occurrence, supplied a longer unique excerpt and kept the same interpretation. NUMS then distinguished the altered reference and retained the corrected one. That experiment used a separate reference reader.
 
 The same experiment exposed a limit of checking people independently. In a fresh French translation, the aunt and uncle kept their respective roles, but leaving curtains *with* the uncle became leaving them *at his home*. Both cells judged the translation materially changed. In the next turn, one collective phrase referred to both people. NUMS kept those two individual readings open when they relied on the same words. A revised French control preserved the recipient and both cells accepted it.
 

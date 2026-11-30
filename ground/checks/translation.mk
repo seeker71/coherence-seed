@@ -125,7 +125,7 @@ ground-route-receipt: ck
 	@$(ASSIST_SETUP); replay=no; version=$(or $(ROUTE_GROUND_VERSION),3); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
 	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
 	  sample() { finish=stop; case "$$1" in \
-	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in force-student) answer='Elle a peut-être refusé.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci.');; name-change) answer='Nina: Elle a refusé.';; separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; truncated|force-change|final-correction|same-revision|name-punctuation|name-inside|split-compound) finish=length;; esac;; \
+	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in ref-student) answer='Il a refusé.';; force-student) answer='Elle a peut-être refusé.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci.');; name-change) answer='Nina: Elle a refusé.';; separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; truncated|ref-correction|force-change|final-correction|same-revision|name-punctuation|name-inside|split-compound) finish=length;; esac;; \
 	    turn-source) answer='{"complete":true,"people":["narrator","she"],"turns":[{"speaker":1,"addressee":0}],"facts":[{"turn":1,"quote":"She declined.","voice":0,"hearer":0,"actor":2,"recipient":0,"force":"assertion","predicate":"decline"}]}';; \
 	    turn-draft) actor=2; extra=''; case "$(ROUTE_GROUND)" in role-swap|corrected-extraction|false-witness) actor=-1;; two-findings|illegal-state|item-interrupted) actor=-1; extra='Possible additional refusal.';; unresolved-you|repair-role|wrong-repair) actor=-2;; invented|extra-interrupted) extra='Adds an instruction.';; esac; \
 	      answer=$$(jq -nc --argjson v "$$version" --argjson a "$$actor" --arg extra "$$extra" --rawfile q "$$work/student-text" '{complete:true,extra:(if $$v==2 then $$extra elif $$extra=="" then [] else [{turn:1,quote:$$q,claim:$$extra}] end),turns:[{speaker:1,addressee:0}],facts:[{id:1,turn:1,quote:$$q,voice:0,hearer:0,actor:$$a,recipient:0,force:"assertion"}]}'); \
@@ -139,6 +139,9 @@ ground-route-receipt: ck
 	      separate-additions) verdict=shared-detail; if jq -e '.dispute.draft_quote=="Vous pouvez la copier."' "$$work/turn-input" >/dev/null; then verdict=drift; else source_quote='The box is green.'; fi;; \
 	      extra-interrupted) finish=length;; illegal-state) verdict=shared-detail;; two-findings|item-interrupted) verdict=source-reading; if test "$$kind" = extra; then verdict=shared-detail; if test "$(ROUTE_GROUND)" = item-interrupted; then finish=length; fi; fi;; esac; \
 	      answer=$$(jq -nc --arg kind "$$kind" --arg state "$$verdict" --arg sq "$$source_quote" --rawfile dq "$$work/student-text" '{state:$$state,source_quote:$$sq,reason:"Both turns identify the person refusing."} + (if $$kind=="extra" then {source_turn:1} else {draft_quote:$$dq} end)');; \
+	    *-references-source|*-references-draft) answer='{"complete":true,"anchors":[],"items":[{"turn":1,"focus":"the person declining"}]}';; \
+	    *-reference-reading-*) answer=$$(jq -c '.passage[0].text as $$q|{rows:[{id:1,marking:(if ($$q|startswith("Il ")) then "masculine" else "feminine" end),situation:"ordinary",affiliation:0,mention:($$q|split(" ")[0]),context:$$q}]}' "$$work/ref-input");; \
+	    *-reference-anchor-*) answer=$$(jq -c '{rows:[.items[]|{id,supports:true,context:.turn.text}]}' "$$work/ref-input");; \
 	    final-focus|student-focus) answer='{"complete":true,"rows":[{"turn":1,"focus":"the person declining"}]}';; \
 	    final-force-*|final-confirm-*|student-force-*|student-confirm-*) answer=$$(jq -c --arg stage "$$1" '.passage[0].text as $$q | ($$q|contains("peut-être")) as $$hedge | {rows:[{id:1,quote:$$q}+(if ($$stage|contains("-force-")) then {force:(if $$hedge then "tentative" else "stated" end),polarity:"positive"} else {choice:(if $$hedge then "one" else "two" end)} end)]}' "$$work/commit-input");; \
 	    final-qualifiers-source|final-qualifiers-draft) answer=$$(jq -c '{complete:true,turns:[.passage[]|{turn,observations:[{quote:.text,meaning:"Check the act."}]}]}' "$$work/qualifier-input");; \
@@ -153,7 +156,7 @@ ground-route-receipt: ck
 	    compare) state=preserved; quote='refusé'; extra=''; case "$(ROUTE_GROUND)" in changed|failed-fallback) state=changed; quote='accepté';; unknown) state=uncertain; quote='';; ungrounded) quote='jamais';; addition) extra='Unattributed permission in another turn.';; esac; \
 	      answer=$$(jq -nc --arg state "$$state" --arg quote "$$quote" --arg extra "$$extra" '{unaccounted:$$extra,marks:[range(5)|{index:.,state:$$state,excerpt:$$quote}]}'); if test "$$version" -ge 5; then answer=$$(printf %s "$$answer" | jq -c '.complete=true | .unaccounted=(if .unaccounted=="" then [] else [{source_understanding:"No permission.",draft_understanding:"Permission.",consequence:.unaccounted}] end)'); if test "$(ROUTE_GROUND)" = unresolved-audit; then answer=$$(printf %s "$$answer" | jq -c '.complete=false'); fi; fi;; \
 	    final-revision) answer='Elle a dit non.'; if test "$(ROUTE_GROUND)" = bank-carry; then answer=$$(printf 'Elle a accepté.\nIci encore.'); fi; if test "$(ROUTE_GROUND)" = same-revision; then answer=$$(printf '\nElle a accepté.'); fi;; \
-	    fallback) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in force-change) answer='Elle a peut-être refusé.';; split-compound) answer='Invite Anne, Marie.';; name-punctuation) answer='Mina: «Elle a dit non.»';; name-inside) answer='O’Brien: Elle a dit non.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci !');; final-correction|same-revision) answer='Elle a accepté.';; esac; if test "$(ROUTE_GROUND)" = failed-fallback; then finish=length; fi;; *) return 1;; esac; \
+	    fallback) answer='Elle a dit non.'; case "$(ROUTE_GROUND)" in ref-correction) answer='Il a refusé.';; force-change) answer='Elle a peut-être refusé.';; split-compound) answer='Invite Anne, Marie.';; name-punctuation) answer='Mina: «Elle a dit non.»';; name-inside) answer='O’Brien: Elle a dit non.';; bank-carry) answer=$$(printf 'Elle a accepté.\nIci !');; final-correction|same-revision) answer='Elle a accepté.';; esac; if test "$(ROUTE_GROUND)" = failed-fallback; then finish=length; fi;; *) return 1;; esac; \
 	    jq -nc --arg answer "$$answer" --arg finish "$$finish" '{choices:[{finish_reason:$$finish,message:{role:"assistant",content:$$answer}}]}'; }; \
 	  $(ROUTE_PIPELINE); $(ROUTE_SAVE); $(ROUTE_OUTPUT)
 
@@ -229,6 +232,12 @@ define verify_route_receipt
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=force-student <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
   jq -e '.decision|.reason=="commitment-drift" and .provider=="teacher" and .student_commitments.confirmation==["differs"]' "$$ROUTE_RECEIPT" >/dev/null; \
   $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
+  export ROUTE_GROUND_VERSION=11; \
+  for fixture in ref-correction ref-student; do \
+    export ROUTE_RECEIPT="$$work/$$fixture"; \
+    $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
+    jq -e '.decision|.provider=="teacher" and (.final.attempts[-1].references.comparison==["agrees"]) and ((.student_references // .final.attempts[0].references).comparison==["differs"])' "$$ROUTE_RECEIPT" >/dev/null; \
+    $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; done; \
   echo 'translation route: grounded student preserved, drift and incomplete evidence selected the teacher, failed fallback withheld delivery'
 endef
 
@@ -267,6 +276,19 @@ define verify_turn_bindings
   names() { test "$$(./ck text translation/turn-codec.ck 3<"$$work/name-mode" <"$$work/$$1" 4<"$$work/$$2" 5<"$$work/$$3" 6<"$$work/$$4")" = "$$5"; }; \
   names repeated-name repeated-name ann-twice ann-twice covered; names two-names two-names ann-lee lee-ann covered; \
   names repeated-name two-names ann-twice ann-lee name-binding-differs; names repeated-name two-names ann-twice ann-twice name-evidence-open; \
+  printf reference-comparison >"$$work/ref-mode"; \
+  ref_book() { printf '(turn.ledger [bytes %s] (list (turn.frame 0 0 "%s")) (list %s %s))' "$$scope" "$$1" "$$2" "$$3" | $(CANONICAL_WORDS); }; \
+  person() { printf '(turn.reference 1 %s "%s" "%s" %s referent.ordinary %s)' "$$1" "$$2" "$$3" "$$4" "$$5"; }; \
+  subjects='The young woman arrived. A man stayed.'; first=$$(person 1 'young woman' 'young woman arrived' referent.feminine 0); \
+  compare_people() { ref_book "$$subjects" "$$first" "$$1" >"$$work/ref-proposal"; \
+    test "$$(./ck text translation/turn-codec.ck 3<"$$work/ref-mode" <"$$work/ref-baseline" 4<"$$work/ref-proposal")" = "$$(printf '%s\n%s' "$$2" "$$3")"; }; \
+  distinct=$$(person 2 'A man' 'A man stayed' referent.masculine 0); ref_book "$$subjects" "$$first" "$$distinct" >"$$work/ref-baseline"; \
+  compare_people "$$distinct" agrees agrees; \
+  compare_people "$$(person 2 'woman' 'The young woman arrived.' referent.feminine 0)" open open; \
+  compare_people "$$(person 2 'A man' 'A man stayed' referent.masculine 1)" agrees differs; \
+  compare_people "$$(person 2 'A man' 'A man stayed' assist.open 0)" agrees open; \
+  compare_people "$$(person 2 'A man' '' referent.masculine 0)" agrees open; \
+  compare_people "$$(person 2 'A man' 'A man stayed' referent.premises 0)" agrees open; \
   printf reread-event >"$$work/event-mode"; \
   variant() { ledger "$$@" | $(CANONICAL_WORDS); }; \
   variant 1 2 2 1 'she told him' 2 3 2 >"$$work/baseline"; \
