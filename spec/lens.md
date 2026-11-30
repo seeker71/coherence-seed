@@ -175,8 +175,8 @@ printf %s '{left right | (left + right)}' |
   once by a substitution of numbers for words; since then its source is its own showing. Names
   were read by a second lens written in the first, and its own arguments were then named without
   one byte of its node changing.
-- `ground/lens-round-trip.ck`, written in the lens, shows, reads and stores again every file of
-  nodes in `ground/files.ck`, or the files a start noted, as `make ground-files` runs it, part by part: none differs, its node or its names; and for each, the node read
+- `ground/lens-round-trip.ck`, written in the lens, shows, reads and stores again the files a start noted,
+  every stored node file under the tree as `make ground-files` runs it, part by part: none differs, its node or its names; and for each, the node read
   back from the records `bin.write` makes of it is the same node, and writing it again gives the
   same bytes.
 

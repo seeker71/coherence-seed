@@ -1718,7 +1718,7 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   have distinct declaration IDs and identical BML. The blueprint reader supplies that
   constructor. Rebuilding the whole writer and encoder from those sections remains open.
 - **A method is called on its receiver.** `part.load` (`nums/part.ck`) binds each method a package
-  declares to a recipe that calls the receiver's own method (`nums.method-key`), in one layer with
+  declares to a recipe that calls the receiver's own method, held under `(CLASS nums.method-key METHOD)`, in one layer with
   the package's own declarations, so that a method can call the package's functions and they its
   methods. A call `(r.call M receiver …)` dispatches by the receiver's blueprint and is written
   `receiver.m(…)`.

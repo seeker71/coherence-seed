@@ -47,7 +47,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`) |
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
-| `lines` `files` `words` | each line given to the query; each path of `ground/files.ck`; each row of the lexicon |
+| `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
 | `saved("name")` `node("text")` | the kept query, asked; the node a text is |
 | `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
@@ -77,7 +77,7 @@ value and was given a query.
 
 Each was run on this tree on 2026-11-30; a count moves with the tree, which is the point.
 
-1. **Every read of a part by a bare number**, the count `make check-bare` holds: 836 in 0.9 s.
+1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from, in under a second each.
    `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`;
    `saved("bare-reads-by-file") | rsort(.1) | take(3)` answers `region/rest.ck 244`, `nums/kind-infer.ck 140`,
    `lens/lens.ck 135`.
@@ -93,11 +93,11 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 6. **The parameters declared any, by package**:
    `lines {., open .declarations .shape :r.function .signature .parameters} [.1 = 'b.any] | tally(.0) | rsort(.1)`
    answers `nums/write.ck 108`, `nums/compile.ck 99`.
-7. **Every make whose part count differs from its blueprint** (`saved("makes-off-blueprint")`): 23, the same
-   23 that `nums/kinds.ck` stores as its `shape` findings (`r.type 1` twelve times, `stream.slot 1` four).
+7. **Every make whose part count differs from its blueprint** (`saved("makes-off-blueprint")`): the same
+   makes that `nums/kinds.ck`, the solver's answer, holds as its `shape` findings (`r.type 1` twelve times, `stream.slot 1` four).
 8. **The fields without a proof, by package and reason** (`saved("reasons-by-package")`): the reasons of
-   `nums/kinds.ck` joined to the package that declares each owner. Its 123 rows are, byte for byte, the
-   columns open, unproved, owed and unread of the counts by package that the same file stores.
+   `nums/kinds.ck` joined to the package that declares each owner. Its rows are, byte for byte, the
+   columns open, unproved, owed and unread of the counts by package in the same answer.
 9. **Which packages a package calls into**:
    `"nums/part.ck" open ** :r.call .target | distinct | join(lines {., open .declarations .name}, ., .1) {.0, .1 .0}`
    answers `nums.argument-places nums/classes.ck` first.
@@ -111,7 +111,6 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 12. **The recipe each frame stands in**: `region("/ck.name") area("frames") {.node, .env record("activations") .recipe}`.
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
-14. **Which node files the list `ground/files.ck` lacks**: `lines | except(files)` answers 45.
 
 ## Limits
 
@@ -122,6 +121,7 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
   A cell of a far region is found by the handle of a leaf key in its first lane. Areas that are tables of
   words or bytes have no rows yet, and a recording is not a source.
-- `files` is the hand-kept list; `lines`, which `make ask` fills from the tree, is what is there.
-- The engine walks a query: each step of a path costs a call found through a cell, about 23 walker
+- The files of the tree are given to a query as its lines, by the Makefile's `find`: Form has no program that
+  lists a folder yet.
+- The engine walks a query: each step of a path costs a method call, about 10 walker
   steps. A query made into one recipe once, with its parts closed over, would cost a call.

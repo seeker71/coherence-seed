@@ -1,6 +1,6 @@
 # Kinds: the effect on the languages
 
-Measured by `ground/checks/packages.mk` on the exact tree: the twelve packages rendered by `nums/write-text.ck` and compiled where a compiler stands. The budgets there may be lowered and never raised.
+Measured by `ground/checks/packages.mk` on the exact tree: the twelve packages rendered by `nums/write-text.ck` and compiled where a compiler stands. The counts there are held, at each run, against the run before on the same machine.
 
 | measure | origin/main before | with kinds |
 | --- | --- | --- |

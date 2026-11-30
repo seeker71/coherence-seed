@@ -53,7 +53,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     it the first OLD after that text, so `(r.type NAME` retypes one function of a package.
   - Each entry a file uses that the lexicon has no word for, and each word written twice, are asked:
     `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).
-  - `make kinds` stores the kind rows and `make held-back-packages` runs the packages check alone, as before.
+  - `make kinds` asks the solver for the kind rows, which are an answer beside the tree and not a stored file, and
+    `make held-back-packages` runs the packages check alone.
   - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
     lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe,
     since Form has no three-way merge of lines yet and no row to start a program and wait for it.
@@ -93,29 +94,74 @@ Each line here is held by a program in `make check-full`, or names how it was se
   files named). `make check-bare`, the word tests of the packages check and the repository test of `make check` ask
   the kept queries. Compared by hand in one session, each pair run on the same input; the planted cases the checks
   already held now run through the queries.
+- **Nothing a query can answer is kept by hand.** A fact the nodes or the tree hold is asked for when it is needed.
+  What went, each after its question gave the same answer on the tree, and what is asked now:
+  - *The list of node files*, `ground/files.ck`. The lens round trip (`make ground-files`), the count of bare reads
+    and the kind check read every stored node file under the tree as it stands when they run; the `files` step of
+    the query language is gone and `lines` is what `make ask` fills from the tree. The round trip over all of them
+    takes 63 s of the processor in eight parts, where the list's 540 were measured at 86 s.
+  - *The number of bare reads*, `BARE` in the Makefile. A bare read is a program taking a part of a record by its
+    place where its blueprint names the part. `make check-bare` asks `saved("bare-reads")` of this tree and, with
+    this tree's engine, of the node files of origin/main (`git archive`), and refuses a tree that holds more. Seen:
+    as many against origin/main, refused against an older commit that held 19 fewer, and where git names no such
+    commit the count is said and held against nothing. `saved("bare-reads-by-file")` says where they are.
+  - *The compilers' numbers*, `JAVA_ERRORS`, `TS_ERRORS`, `TS_ANY`, `RUST_ERRORS` and `RUST_CLONES` in
+    `ground/checks/packages.mk`. Each is counted at every run and held against the count the run before left on
+    the machine (`.ck-counts/`, beside the verdicts): not more, and the line says fewer, as many or more. The first
+    counts on this machine were the numbers that had been kept (deno 27, any 972, rustc 41, clones 630); no JDK
+    stood on it, so the javac count was not seen. `GO_ERRORS` was no count but an expectation, that the Go builds
+    with no error, and the check now says that.
+  - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
+    what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
+    and each full run prints what the rows marked full and deep took when they last ran on the machine.
+  - *The kinds table as a stored file*, `nums/kinds.ck`, and `make kinds` as a step after every change of a package.
+    It is the solver's answer, made in 6 s by the targets that read it when a node file is newer than it, and git
+    does not hold it. Its scope was a list of 81 packages kept inside it; it is now asked: every component package
+    among the node files under the tree, but those under a prefix that a row of `nums/scope.ck` sets apart (one row,
+    `ground/`, with its reason). The tree holds 85: `nums/measure.ck`, `nums/query.ck`, `nums/reflect.ck` and
+    `translation/turn-ledger.ck` had never been added to the list. Asked over the 85, every one of the 303 rows the
+    81 gave is there unchanged, with 54 more for the four, and the conflicts are the same 26. The packages check
+    holds the conflicts and the fields without a proof against the run before, like the compilers' counts.
+  - *Counts quoted on the pages* that a query gives are replaced by the query where this work touched them.
+- **What stays, because someone decided it.** The rows of `ground/repository.ck` (which kinds of file the
+  repository holds), of `nums/packages.ck` (the name each package takes in a language), of `nums/reasons.ck`
+  (why a field is open by design), the room for 86 tests, the 213 s and which units are deep. `nums/libraries.ck`
+  stays too: asked, each row is a chosen part, in a chosen order, of the packages its package reaches by the
+  entries it names (29 of its 31 rows lie inside that closure, and the two metal lenses name
+  `nums/word-target.ck` beside it), so it is what a rendering links and not a copy of the calls. Still written
+  twice and open: the lists of packages in `ground/checks/packages.mk` (`packages`, `gopackages` and the module
+  names of each compiler's loop), which are one decision, of which packages are written and built in which
+  language, and belong in rows.
 - **What asking showed.** Each was an answer that surprised, seen in the run:
-  - `ground/files.ck`, a list kept by hand, lacks 45 node files of the tree (`lines | except(files)`), and the
-    bare-read count read that list: eleven of the files it lacks hold 420 reads by a bare number
-    (`region/rest.ck` 244, `nums/kind-infer.ck` 140). `make check-bare` now asks every stored node file under the
-    tree, and its budget is what is there, 836: the 416 the list's files hold and those 420. All 45 round-trip
-    through the lens (run once, a file at a time, 68 s of the processor); they are not added to the list, which the
-    lens round trip and the kind check still read, because the full run's budget has no room for them measured.
+  - A list of the node files kept by hand, `ground/files.ck`, lacked 45 node files of the tree, and the count of
+    bare reads read that list: eleven of the files it lacked hold half of them (`region/rest.ck` and
+    `nums/kind-infer.ck` the most; `make ask Q='saved("bare-reads-by-file") | rsort(.1) | take(3)'`). The list is
+    gone: the lens round trip, the count and the kind check read every stored node file under the tree as it
+    stands when they run.
   - The lexicon names the parts of `b.object` `shape`, `fields` and `ctor`; `nums/blueprints.ck` declares one
     variadic member, `parts`. A part asked by name is looked for in both (`reflect.place`).
   - The counts by package that `nums/kinds.ck` stores are, in four of their eight columns (open, unproved, owed,
     unread), the tally of the reasons the same file stores, joined to the declaring package: 123 rows, the same
     bytes (`saved("reasons-by-package")`). Its 23 `shape` findings are answered from the packages
-    (`saved("makes-off-blueprint")`). Both are still stored, since `nums/kind-check.ck` writes them.
-  - `nums/libraries.ck` holds 127 pairs where the calls of the packages name 77: it is not only what a package calls.
-  - A method call through `nums.method-key` costs 31 walker steps: two records made by `all` over `choice` and a
-    `held` (seen in the cost rows of a query's own run, 22.3 M of 55.5 M steps). The engine finds a step's method
-    once for each class and keeps it in a cell, 23 steps a step with its body; every package's method calls would
-    gain from the same.
+    (`saved("makes-off-blueprint")`).
+  - A method call cost 48 walker steps with the smallest body, 31 of them in `nums.method-key`, which made two
+    records by `all` over `choice` to find the cell the method is held in. Now the class holds each method a second
+    time under `(CLASS nums.method-key METHOD)` (`nums.class-part`), a key the call builds with one `join` from the
+    receiver's blueprint and a quoted list: `(call (held (join (blueprint $0) (quote (list nums.method-key M)))) ..)`,
+    14 steps with the same body (100,000 calls of `q.run` on a step that answers its subject, by the cost rows of
+    the run, before and after). It serves every component package. The query engine's own cell for a step's method
+    is gone: `q.go` is the method call, 10 steps a step where it was 21, and the bare-read query takes 19.0 M steps
+    in bound recipes where it took 28.7 M, 1.53 s of the processor where it took 1.91 s (run back to back). The
+    limit: the second key does not hold the class's shape, so a class declared again in the same layer without a
+    method it had keeps the old method under that key. No flow was seen to do so: the packages check and the full
+    run answer as before.
 - **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
   files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
   0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
-- **Open.** The package is not in the scope of the kinds: put there, the solver counts 559 fields, 207 proved and
-  295 unproved, since a step takes any node. A query is walked, not made into one recipe. No variables and no
+- **Open.** The query package is in the scope of the kinds now, with most of its fields unproved, since a step
+  takes any node. A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
+  observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
+  program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
   arithmetic. One region to a query; a far region's nodes are built on this side by `region/region.ck`, its
   tables of words and bytes have no rows, and a recording is no source. What the form took and what fell is asked
   as a cell (`cell('form.falls)`) and was not run against a compile. `saved("run")` read the rows of another
@@ -676,8 +722,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Where a JDK
   is found the check compiles the packages against `form.Entry`, `Blueprinted`, `Fault`, `Recipe`, `Node` and
   `Runtime` as `nums/runtime-text.ck` writes them from the nodes (the operations of `form/operations.ck`,
-  the part names of the lexicon), and the errors left, which are the Java's own, may not exceed
-  `JAVA_ERRORS`, which is lowered and never raised. The Arm encoder compiles as a complete Java class.
+  the part names of the lexicon), and the errors left, which are the Java's own, are counted at each run
+  and may not be more than the run before counted (`no_more`, `ground/checks/packages.mk`). The Arm encoder compiles as a complete Java class.
   Its three tables share the row interface and its instruction words carry their integer element type.
   The Java writer uses the type of a receiving local when a list element or a call result
   has an open type. The BMF traversal exposes both node children and typed Java lists from
@@ -791,8 +837,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens/words.ck` as the named parts of a `Node`, so a part read from a node of another shape faults as ours does. The
   text of its rows is the prelude (`Entry`, `Fault`, `Node`, the getters of the part names) and the bodies of the 28
   functions it runs (`holds`, `equal`, `count`, `shl`, ...), as the Java runtime's helpers are. `deno check` (strict)
-  takes the twelve against it with 123 errors of their own, within `TS_ERRORS`, and the twelve write 1,376 kinds the
-  nodes do not say as `any`, within `TS_ANY`; both are lowered and never raised. Of the errors 45 are imports of
+  takes the twelve against it with 123 errors of their own, and the twelve write 1,376 kinds the
+  nodes do not say as `any`; both are counted at each run and may not be more than the run before counted. Of the errors 45 are imports of
   names no package of the twelve declares (29 names: 27 library bindings of the numeric port, `applyTemplate`,
   `searchFunction`, `append`, ..., which the Java lacks too, and two that a package declares and another does not
   link); the rest are a list read where a node is meant, a class that does not declare the interface it is passed as,
@@ -822,9 +868,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   text uses, spelled as the sibling spells them; the module file of a package is its path without `.ck` and with `-` for
   `/` (`nums-bml-link.ts`), which `nums/write-text.ck` derives and the check and the driver follow. `part.ts` is 182
   lines, where it was 992 with `Items` copied into it. `deno check` (strict) takes the 14 modules (the twelve, the
-  instruction emitter and the template substitution) against the runtime with 28 errors of their own, within
-  `TS_ERRORS`, none of them an import of a name nothing declares, and they write 1,000 kinds the nodes do not say as
-  `any`, within `TS_ANY`; both are lowered and never raised. The errors left are a list read where a node is meant
+  instruction emitter and the template substitution) against the runtime with 28 errors of their own,
+  none of them an import of a name nothing declares, and they write 1,000 kinds the nodes do not say as
+  `any`; both are counted at each run and may not be more than the run before counted. The errors left are a list read where a node is meant
   (`Operand` is sometimes an item and sometimes a number, text, root or hole), a class that does not declare the
   interface it is passed as, a text called a node, and one name a package declares that the runtime imports too
   (`bind`). A condition rejects `no`, as `holds` does; a method names its receiver `self`, since a generator written
@@ -898,7 +944,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a
   list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a
   shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and eleven wrong references (the four, an offer, a `first`, the equal of two instances, a `charAt`, a `digitValue`, an `unquote`, an `integer`) are each
-  found. **All fourteen build with no error** (`GO_ERRORS` is 0 over the fourteen). A list is `[]any` whatever element kind the nodes say, and a loop
+  found. **All fourteen build with no error**, which the check expects. A list is `[]any` whatever element kind the nodes say, and a loop
   variable, a subscript and a choice the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`; `form.As`, `form.IndexAs`,
   `form.Select[T]`); a loop variable that may stay unused is `_ =` (`write.for-used`); a held recipe or an operation of the engine that answers more than once is ranged over as
   `form.Each(...)` (`write.each-call`), and a held recipe is called as `form.Recipe(x)(...)`; the operations of the runtime take any number kind and answer a list as `[]any`,
@@ -931,7 +977,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   judges 11,996 cases, 11,996 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 638 over the ten
   packages, the template substitution's 30, the runtime's 9,261 operation cases (the same as Go's) and the four functions of `bml-methods` (`rustc` of one crate, no dependency). Twenty-two wrong Rust
   programs (the Go ones) and eleven wrong references (the Go ones) are each found. **Thirteen of the fourteen build with no error**: the five that
-  ran before hold 630 `.clone()` between them (`RUST_CLONES`, a budget that is lowered and never raised), and `compile` stops at 41 `rustc` errors (`RUST_ERRORS`): an interface a class takes is
+  ran before hold 630 `.clone()` between them, and `compile` stops at 41 `rustc` errors (both counted at each run, neither may be more than the run before counted): an interface a class takes is
   read from a `Val` where a part of it is passed, and a value is moved into a closure that the loop asks again. What stands: the methods of a class are one `impl` (`write.methods-open` and `write.methods-close`,
   where each had its own and conflicted); a class instance, and a call that answers more than once, is made a `Val` where one is wanted (`write.convert`, `Val::from`); a loop variable, a subscript and a choice
   the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`, `form::as_`); an operation or a recipe of the numeric port that this runtime does not run is a function of the
@@ -1673,8 +1719,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **Writing**
 
-- **The lens reads its own definition.** It shows and reads back the records listed in
-  `ground/files.ck`, including their names, byte for byte: `make ground-files` deals the list into eight parts and
+- **The lens reads its own definition.** It shows and reads back every stored node file under the tree,
+  including their names, byte for byte: `make ground-files` deals the files the tree holds into eight parts and
   runs `ground/lens-round-trip.ck` over each, once with the bootstrap's reader and once with the reader in form. Text it cannot read is a fault
   that names what and where.
 - **Names lie beside the nodes.** Arguments are numbers in a node and names in records stored after
@@ -1698,9 +1744,10 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** The opt-in 3B route projects speakers, quoted voices, actors and recipients into conversation-scoped NUMS records. It checks disputed readings against both passages. On twelve fresh conversations it referred every live student draft, every faithful control and every altered challenge. Two independent cells verified the specific defect behind four challenge referrals. The other eight were inconclusive. Resolving faithful paraphrases and returning complete evidence remain open. [Cross-turn routing study](spec/assisted-translation.md#cross-turn-routing-study) · [Student training](spec/translation-distillation.md#second-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** NUMS compares what each wording allows and retains the exact turns and quotations behind a finding. On four fresh direct translations, model-assisted review delivered one usable wording and one material error, and withheld two. Both independent cells accepted the revision after their findings identified the lost time reference. [Delivered wording and independent grades](spec/assisted-translation.md#independent-readings-of-concrete-alternatives) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
+- **A local model can follow permitted graph links through NUMS.** On four fresh questions, the 27B answered two of three available facts by choosing links and three when supplied the full two-link neighborhood. Each answer cited a record. Both cells agreed that the fourth fact was unavailable. [Runnable path reader and model study](spec/semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
 - **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
 - **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
@@ -1971,5 +2018,5 @@ are states of any node; all memory is the framebuffer; pages say only what is.
 
 - **The seed's own nodes are not held to blueprints.** The meta blueprint and the check stand for the component
   packages. The files the seed is made of (`form/`, `lens/lens.ck`, `region/`) are Form bound by name: their records
-  are read by a bare number (the budget of `make check-bare`), nothing declares their shapes in
+  are read by a bare number (`make ask Q='saved("bare-reads-by-file")'` says where), nothing declares their shapes in
   `nums/blueprints.ck`, and `nums/search.ck` still walks a package by a ladder over `(blueprint tree)`.

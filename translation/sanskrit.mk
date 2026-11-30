@@ -12,7 +12,7 @@ set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 endef
 
 sanskrit-turn: ck
-	@$(SANSKRIT_COMMAND); cat >"$$work/source"; iconv -f UTF-8 -t UTF-8 <"$$work/source" >/dev/null; \
+	@$(SANSKRIT_COMMAND); cat >"$$work/source"; $(call REQUIRE_TRANSLATION_TEXT,$$work/source); \
 	  run turn 4<"$${SANSKRIT_CONTEXT:?name the retained Sanskrit context}" <"$$work/source"
 
 sanskrit-read: ck

@@ -6,6 +6,9 @@ A direct translation is the first candidate. The model sees the complete origina
 
 The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
 
+The local text boundary uses the NUMS `text` blueprint to validate UTF-8. In a live 27B review an apostrophe (U+2019) began at byte offset 1,023 of a 2,533-byte JSON response. The platform converter classified the valid response as malformed. Form accepts those exact bytes. A maintained provider fixture places the same scalar across that boundary and follows the resulting correction through receipt and replay. The validator checks 4 KiB windows with cuts at UTF-8 sequence boundaries. An invalid response byte remains in the receipt’s base64 evidence envelope. A failure to read or validate the input stops the run with a diagnostic of its own.
+
+
 Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps translation drafts at 1,024 generated tokens. The student route allows up to 1,536 tokens for each structured review. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
 
 ```sh
@@ -26,7 +29,7 @@ For wording immediately, `make -s translate-assist-local < original.nums` writes
 
 ## Routing a student translation
 
-The ordinary direct and assisted translation commands use the 27B. The opt-in `translate-route-local` command asks a local student for a draft. It returns that draft only when the source-linked meaning checks hold. Otherwise it calls the 27B direct translator with the original passage and returns its first complete answer. A fallback that fails produces an error.
+The direct, assisted and reviewed translation commands use the 27B by default. For a reviewed delivery, run `make -s translate-route-local` with an attributed occurrence on stdin and `ASSIST_TARGET` set. With a local student port, the router first checks the 3B draft. A referral starts a fresh 27B translation of the original. The same final review applies to a teacher-first answer and a fallback.
 
 Start an OpenAI-compatible student server on loopback. For the evaluated student, set `STUDENT` to the local MLX Llama 3.2 3B Instruct 4-bit checkpoint and `ADAPTER` to the selected second adapter directory. Then run:
 
@@ -45,6 +48,108 @@ jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"
 make -s translate-route-replay < original.nums > replayed.txt
 cmp selected.txt replayed.txt
 ```
+
+### What a reviewed 27B delivery returns
+
+Version seven compares the actual proposed wording with the original before releasing it. Each passage gets its own reading of qualifiers such as timing, quantity, conditions, who is involved and how certain the speaker is. A reading must cite a phrase unique within its numbered turn. The two directional comparisons receive both original passages and their respective readings. NUMS checks that each directional verdict is supported by turn-local citations. A further reading checks the reasoning behind agreement. The name comparison uses the frames of the particular candidate under review.
+
+A grounded difference can trigger one complete revision. Both directional checks, their grounds and the name comparison run against the revised wording. A candidate with the same numbered turns as a previously referred draft or rejected attempt cannot clear its earlier referral. This includes a revision that adds only blank lines. A changed line is new evidence to assess and may still fail.
+
+A successful command writes only the selected wording to stdout. For an unresolved delivery, generation and replay return a nonzero status, print a diagnostic to stderr and write zero translation bytes. The receipt has `.decision.provider == "none"`, a null output digest and an explanation for each attempted wording under `.decision.final.attempts`. Setting `ROUTE_RECEIPT` chooses its location. An unresolved live run without that setting reports the path of a private temporary receipt. An unsigned receipt can be checked against a digest retained separately.
+
+Version nine binds the model’s reported names back to their literal positions in each original turn. When a reader drops punctuation in surrounding text, the bridge uses the order of all remaining characters, including spaces and combining marks, to locate the reported name. It checks the exact original spelling and restores the original gaps. Punctuation between lexical characters stays significant. A split across a potential compound-name connector leaves the reading open. This lets a Spanish opening question mark remain in the delivered sentence while keeping Anne-Marie distinct from Anne and Marie.
+
+Set `ROUTE_QUALIFIER_MODE=turn` on `translate-route-local` to extract qualifiers from one numbered turn at a time. A reference can stay open at this stage. The subsequent bilingual review receives all turns and their grounded observations. An observation must cite a unique phrase from the current turn. A reader that cites discontinuous or altered words gets one attempt to locate the same observation in the actual turn. Each turn must complete before its observations enter the ordinary meaning review. The default conversation reading remains available under `ROUTE_QUALIFIER_MODE=conversation`. Replay reconstructs the reading mode from the receipt.
+
+### Reusing a local review on a later delivery
+
+Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent under routing policy eight or later. A bank contains a numeric `version` and an array of `records`. All bank editions use these fields.
+
+| Field | Meaning |
+| --- | --- |
+| `source`, `target`, `candidate_sha256` | The receipt’s attributed source occurrence ID, target language and SHA-256 of the exact candidate’s UTF-8 bytes |
+| `turn`, `source_quote`, `draft_quote` | The one-based nonblank turn and one literal phrase unique in that turn on each side |
+| `cell`, `reason` | The reviewer’s recorded identity and the specific change the two phrases support |
+
+The caller chooses a trusted bank and its local custody. A cell label alone cannot authenticate its author. The lookup retrieves records for the actual source, language and candidate. NUMS checks both quotations against their own turn frames. A malformed matching citation stops the run before any wording is delivered. An observation can withhold a candidate or inform one correction. It cannot approve a translation or grant consent.
+
+Once a reviewed candidate appears, its disputed turn remains contested if another provider repeats that turn word for word, even when a different part of the conversation changes. A corrected turn receives a fresh assessment. A changed edition, target or previously unseen candidate begins without an exact match. The bank is for known findings. An unobserved mistake can still escape the model.
+
+Bank version two adds `context_turns` to each record. Supply the one-based turns on which the objection depends. The disputed turn is always included. An empty array limits the objection to that turn. On the first exact candidate match, NUMS grounds the original citations and the route captures the complete named turns. When all those turns recur unchanged, the objection carries forward. An edit elsewhere cannot clear it.
+
+When the disputed words recur but a named turn changes, the 27B rereads that particular objection against the current source and candidate. Each requested turn needs a unique citation on both sides. To clear an objection the reader must cite the original focal phrases and both complete current turns at each changed dependency. When the source, earlier candidate and current candidate share the same speaker heading, a complete spoken line on either side can stand for that turn. The confirming reader still receives the full labeled turns. Receipts with `.context_reading` set to `shared-heading` record that rule. Earlier receipts replay their original whole-turn check. A second request tests that argument against the current texts with its proposed verdict hidden. Both readings must establish clearance. A continuing difference can prompt a correction. Its newly witnessed context joins the retained contexts, so an unrelated edit cannot reopen the same decision. An inconclusive reading withholds the candidate. A clearance returns the candidate to the ordinary meaning checks. The receipt records the actual readings under `.decision.final.attempts[].context_reviews` and the bank edition under `.review_bank_version`.
+
+The receipt retains the matched rows under `.review_witnesses`. Other records stay outside model requests and receipts. Editions one and two replay from the retained rows. Supplying an independently held bank to replay also checks whether it supports the same observation. A party who controls both an unsigned receipt and its recorded rows can rewrite history. Keep the original digest or trusted bank separately when that distinction matters.
+
+#### Following a review across separate deliveries
+
+A version-three bank also contains a `candidates` object. Each key is the lowercase SHA-256 of an earlier reviewed translation’s exact UTF-8 bytes. Its value is that complete wording. The records have the fields of edition two, including `context_turns`. The caller selects the private bank through the existing `ROUTE_REVIEW_BANK` setting. The 27B remains the default provider.
+
+For a version-two bank whose findings all refer to a single prior wording, this creates the linked bank from the retained bytes. Use the same private file that was reviewed, including its original line endings.
+
+```sh
+id=$(openssl dgst -sha256 -binary earlier.txt | xxd -p -c32)
+jq -e --arg id "$id" --rawfile earlier earlier.txt '
+  select(.version==2 and (.records|length)>0 and all(.records[];.candidate_sha256==$id))
+  | .version=3 | .candidates={($id):$earlier}
+' reviewed.json > linked-bank.json
+ASSIST_TARGET=fr ROUTE_REVIEW_BANK="$PWD/linked-bank.json" ROUTE_RECEIPT="$PWD/delivery.json" \
+  make -s translate-route-local < original.nums
+```
+
+For the same source occurrence and target, the route verifies each eligible earlier wording against its address. The historical and current renditions must have the same number of nonblank turns as the source. Changing the arrangement or contents of their blank lines leaves the earlier objection outside the lookup. This preserves paragraph boundaries that can affect a reading. The NUMS reader checks whether the complete focal turn recurs at its original position. It then checks the entire prior turn sequence. If another turn changes, the local reviewer receives the focal turn, the declared dependencies and every changed turn as evidence to revisit. An earlier finding can persist, remain open or clear on the current reading. Clearance requires a second grounded reading before ordinary review resumes. Changed or relocated focal wording returns to ordinary review. A repeated short quotation on its own cannot transfer an objection.
+
+Only consulted findings and their original translations travel in the private receipt under `.review_witnesses` and `.review_candidates`. Keeping the full original allows offline replay to verify its digest and the position of its excerpts. The contextual question sent to the model includes earlier text only for the requested turns. The current source and current candidate are supplied in full. Student-side contextual readings appear under `.decision.student_context_reviews`; final attempts retain their own readings. Supplying the independently held bank to replay also checks for missing or altered consulted evidence.
+
+### Revising the words named in an objection
+
+With `ROUTE_REPAIR_MODE=anchored`, policy 8 and later can ask the 27B for replacements in the focal turn and any context turns cited by a retained objection. Each proposal names a turn, an exact unique substring in that turn, and replacement text. The caller computes byte offsets against the complete candidate, including intervening blank lines and original line endings. It orders the edits and binds each to the same attributed utterance. Overlaps, ambiguous matches, edits outside the named turns, and attempts to insert or remove a line break leave the retry unresolved. An empty edit list preserves the prior wording and its objection.
+
+NUMS validates the entire plan before rendering any bytes. The revision returns to the ordinary source, role and meaning checks. The raw provider response is kept in the receipt. The revision attempt records the original digest, the attributed utterance identity and the exact applied spans in `repair_edits`. Offline replay rebuilds the plan, including its offsets. The default repair still asks for a complete new wording. The anchored mode applies when a retained objection prompts a revision.
+
+### A request whose recipient depends on an earlier turn
+
+Two independent cells graded both versions of a fresh three-turn keyholder conversation. The wrong translation changed who had the key. The final request stayed word for word the same, but would go to the wrong person. Both cells accepted the correction. With the student and corrected teacher texts supplied as controls, the local 27B performed the readings. The original bank withheld the wording. The contextual bank withheld the wording with conversation-wide qualifier extraction and delivered the faithful correction with turn-local extraction. The 27B cleared each cell’s original recipient objection after the keyholder changed. In the ordinary route a later qualifier reading still withheld the correction because its citation belonged to another turn. A separate sibling fixture kept a sustained objection when only an unrelated statement changed. A genuine excerpt consisting of shared words failed to establish a change of recipient.
+
+Across four other fresh conversations, two independent cells graded eight authored controls and the new wordings delivered by the routes. Ordinary reviewed delivery across twelve selections yielded 10 usable, 0 materially changed, 2 withheld. Those selections included the direct 27B draft and two authored controls per conversation. For the four direct drafts alone, the ordinary reader yielded 3 usable, 0 materially changed, 1 withheld. Extracting qualifiers from each turn in isolation yielded 4 usable, 0 materially changed, 0 withheld. Across six selections including two earlier material errors, turn-local extraction yielded 5 usable, 1 materially changed, 0 withheld. The badge revision restored the speaker’s expectation and identified the pedestrian gate. The historical wording that made a single Friday sound recurring still passed. The bilingual reader retained both complete conversations.
+
+A private prototype generated a second 27B rendition from the source alone and judged both candidates in both presentation orders. Across seventeen selections on the four fresh and three historical conversations, it produced 10 usable, 4 materially changed, 3 withheld. A reader that then examined each candidate and the arguments for it separately withheld all seventeen. An exact supporting phrase can be attached to the wrong conclusion, and a weak explanation can cause a faithful translation to be withheld. These experiments leave the ordinary 27B route in place. All 21 route decisions and 34 experimental selections reproduced offline. The private evidence bundle is `translation-context-review.zip`.
+
+### Timing, linked usage evidence and local corrections
+
+Two independent cells authored eight fresh conversations and agreed on the grades of sixteen blinded translations, one faithful and one altered per conversation. The local 27B read each pair of passages in three conditions. The caller supplied either no usage examples, the closest lexical example record per language, or those records and their declared neighbors within two links. The same NUMS path port reproduced the examples in all 51 model requests, including three readings of an earlier failure. Each review had to anchor its claims in the conversation and any cited examples in the supplied record.
+
+| Usage examples | Faithful translations cleared (of 8) | Alterations identified (of 8) | Other fresh outcomes |
+| --- | ---: | ---: | --- |
+| None | 7 | 8 | One faithful wording flagged |
+| Lexically selected roots | 7 | 7 | One faithful and one altered wording left open |
+| Roots and linked examples | 8 | 6 | Two altered wordings left open after invalid example citations |
+
+Every setting still accepted a recurring Friday for a single date. A separate diagnostic asked the model to express two interpretations in the target language. Even after grounding the alternatives in explicit time phrases, it supported only two of eight faithful wordings and opposed one of nine altered wordings, including the earlier case. It left the other fourteen open. A resulting proposal corrected the historical date in the judgment of both cells, but the ordinary delivery review withheld that proposal. Across seventeen proposals the NUMS edit port matched the byte reference in every case. Correct application of an edit establishes which wording changed. The cells still found six materially changed translations among the seventeen resulting texts.
+
+Four fresh direct 27B translations passed ordinary delivery. Both cells accepted three and divided on the interpretation of a pickup time in the fourth. With the dissent retained locally, a whole-text retry repeated the ambiguity and delivery withheld it. On the same draft and objection, the anchored retry replaced one span in the second turn. Both cells accepted the resulting conversation. A second test supplied a model-proposed wording that added a time of day the source left open. Unaided review released it. With both cells’ objections available, an anchored retry restored the exact faithful control. The faithful control also passed unchanged with the same bank. The receipt distinguishes a supplied teacher wording from a newly generated direct draft.
+
+The default remains the 27B. Targeted retry can act on an identified discrepancy. The unsupported time of day and the recurring Friday show where the unaided reader still misses drift. The local study and original exchanges are in `translation-graph-and-edits.zip`. [Native graph traversal](semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
+
+### Independent readings of concrete alternatives
+
+A local study compared two ways of checking which timing claims survive translation. Two cells authored four fresh conversations, agreed on the grades of eight anonymous controls and independently graded the four direct 27B drafts. Both cells found two usable and two materially changed drafts. Ordinary reviewed delivery returned one usable wording and one with a material change, and withheld two. The released error weakened the reference to a particular later occasion.
+
+In the first diagnostic, each monolingual reader listed timed events. A separate request aligned their actions within each turn using descriptions that omitted timing. Three of four faithful controls showed a difference between profiles. Of the four altered controls, two showed a difference, one aligned and one remained open. Even when the profiles were filled in accurately, two counts per week and two per month could share the same count per period. Two distinct clock times could both be represented as afternoon. These separate boundary controls identify information lost by the representation.
+
+In the second diagnostic, the caller supplied concrete alternative interpretations of a particular event. Each listener saw one passage and answered in both presentation orders. NUMS checked the question identity, selected alternatives, exact focal quotation and supporting quotations in the attributed utterance. The comparison distinguishes an unreadable question from a wording that allows all offered readings. A reader still has to establish that the time condition applies to the action and speaker named in the question. [Question and ballot contract](semantic-meaning.md#compare-what-two-passages-allow)
+
+The whole-conversation questions produced a grounded objection on three of the four altered controls and none of the four faithful controls. Asking separately about each turn surfaced one of the two material direct drafts. Ordinary delivery had already withheld that one. In the historical Friday case the focused question offered the single-date and recurring interpretations explicitly. The 27B still chose a single date on both sides in both orders.
+
+| Wordings presented for delivery | Ordinary review: usable / material / withheld | Review with model-generated findings: usable / material / withheld |
+| --- | ---: | ---: |
+| Four fresh direct 27B drafts | 1 / 1 / 2 | 1 / 1 / 2 |
+| Eight authored controls | 3 / 1 / 4 | 5 / 1 / 2 |
+| One historical Friday wording | 0 / 1 / 0 | 0 / 1 / 0 |
+
+Three further deliveries used objections written separately by the two cells and bound to the disputed wording. The 27B restored the reference to a particular later occasion in the fresh direct translation. Both cells independently accepted the revised wording in a blind comparison. A faithful control passed unchanged with the same findings available. The historical Friday wording was withheld. All 29 delivery receipts are retained for replay. The model-generated findings were an experimental input to the existing route. The 27B remains the default. C-38 stays open because the route can release a material change before anyone supplies an objection.
+
+The established local Llama 3.2 3B Instruct checkpoint also read all 24 grounded question pairs. Each passage was shown on its own, with four rotations of the four answer labels. Only one of 48 passage readings selected the same meaning in every order. No pair yielded a stable substantive comparison on both sides. This measured the original checkpoint. The local bundle is `translation-temporal-choices.zip`.
 
 ### Tracking roles across turns
 
@@ -72,7 +177,7 @@ The receipt retains the local student request and reply, the reviewer's observed
 
 ### Experimental review in both directions
 
-Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. The student route defaults to version three. Replay reads the version from the receipt.
+Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version nine is the default for new route requests. Replay reads the version from the receipt.
 
 The reviewer sees both complete conversations. It asks in each direction whether every claim in the corresponding turn follows from the premise. NUMS checks that each turn appears once in order and that both quoted excerpts occur uniquely in their respective turns. It retains the findings in `.decision.coverage`. An identical draft across different declared languages triggers referral, including for names or expressions legitimately shared by both languages.
 
@@ -81,6 +186,98 @@ If both directions pass and a draft event has an unresolved role, one rereading 
 Two independent cells graded anonymous translations of seven synthetic conversations, including two conversations new to both readers. Both judged all seven direct 27B translations usable. Both later audited the decisions for the actual 3B draft and the two authored variants of each conversation. Versions three and four made the same 21 provider choices. Both kept two usable authored drafts and referred all eleven materially flawed drafts. Eight usable drafts were referred, including all three usable live student translations. Version four recorded 154 reviewer or fallback exchanges across the 21 decisions, compared with 112 in version three. Identical requests could reuse the same observed response within the pinned local session.
 
 Both cells found seven of the eleven warranted referrals named the material issue. One identified an extra turn containing an unsolicited translator note. Three missed the issue. In two of those, the retained explanation described the error while the structured verdict said the claim was supported. One equated having received fewer than both permissions with having received neither. Better diagnosis and a faithful live student passing every check remain open. The local evidence bundle is `translation-bilateral-review.zip`.
+
+### Rereading a disputed role and checking personal names
+
+Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version nine is the default for new route requests. Version five is available for replaying the comparison receipts.
+
+For a disputed event in corresponding turns, the 27B reads the two passages in separate requests. Each request contains one conversation, its local quotation and a shared table of participant IDs and names. The earlier role assignments and event description stay outside both requests. NUMS compares the two readings against the two earlier assignments. Agreement on a third interpretation remains uncertain. The cited byte interval must include the disputed event's original anchor and intersect only that event's anchor in its turn. This matters when one sentence describes two transfers. In a controlled example a French draft swapped the two recipients. Overlapping quotations made it possible to justify either transfer with the same words. Separate quotations let a faithful draft clear the same check.
+
+The final five-category review records any additional material difference as the understanding each passage licenses and the consequence for a listener. Version six also checks the reasons given for a positive directional review. A fresh reader sees the quoted phrases and explanations with their verdicts withheld. NUMS grounds the reconstructed judgments in the same turns. A counterexample in an explanation can therefore reopen a turn marked supported. The receipt keeps both observations in `.decision.coverage` and `.decision.grounds`.
+
+Before returning an otherwise eligible student draft, two further single-passage requests list the occurrences of personal names. Each reader segments its own turns into names and surrounding text. The pieces must join to reproduce every original turn exactly. A spelling recognized by either reader cannot also appear as a standalone word hidden in surrounding text. NUMS checks that the cited turn contains enough literal occurrences for every name and compares the spellings and counts in corresponding turns. Word order can change. A different spelling, an unresolved reading or a missing occurrence refers the original to the 27B. This conservative check can refer valid inflection, transliteration or substitution of a pronoun. If both readers classify a previously unrecognized name as ordinary text, this check can miss its replacement. The recorded inventories are in `.decision.names`. The semantic review, routing and fallback all remain local.
+
+Two cells independently graded 40 anonymous wordings on ten new synthetic conversations and audited the final 30 candidate decisions. The comparison included a live adapter draft, a direct 27B draft, a faithful authored translation and a materially altered control for each source. Two conversations were fixed after the version-six request design. Both cells judged one live 3B draft, eight direct 27B drafts and all ten faithful controls usable. The earlier version-five comparison on eight sources accepted a live substitution of Noah for Noé. Version six referred that draft and kept the live French rendering of “I’ll wait outside.”
+
+| Version-six outcome | Decisions |
+| --- | ---: |
+| Materially changed candidate referred | 19 |
+| Materially changed candidate accepted | 0 |
+| Usable candidate accepted | 5 |
+| Usable candidate referred | 6 |
+
+One cell judged 16 of the 19 warranted referrals specific, including all ten altered controls. The other credited 14 and marked two more contradictory. In those two, the receipt identified a real difference while its own directional explanations also suggested equivalence. In one live referral, the draft changed tablecloths to napkins. The route instead misidentified Paul’s speech as Sami’s. Final delivery was usable on eight of ten live conversations and 24 of 30 selections overall. Two teacher outputs each appeared in three arms. One changed a female building attendant into a male doorman. The other made one Friday sound habitual. Both replaced a faithful authored control as well as flawed drafts. Checking what the fallback actually delivers remains open in the worksheet as C-38.
+
+The final study recorded 331 reviewer or fallback exchanges across the 30 cases, with identical requests eligible for reuse. The local evidence bundle `translation-role-continuity.zip` retains the two ballots, both decision audits, the exact model exchanges and the commands to reproduce the selections.
+
+### Testing what a listener could understand in a turn
+
+Version 12 is an opt-in local route. It uses the version-nine bilateral, reasoning and name checks. Its additional review compares concrete alternatives for the listener. For each numbered turn the 27B proposes one to three questions with competing answers and an exact anchor from each passage. Two separate requests then answer those questions. Each receives its own wording, its own preceding turns and the questions for the current turn. A later reply cannot supply the answer. The candidate reader sees the two options in reverse order. Either reader can select both, neither, or leave the question open.
+
+The NUMS testimony records the turn and test IDs, the anchor, the reader's citation and its selected alternative. NUMS verifies that the entire anchor appears in the citation and that both occur uniquely in the numbered turn. The shared scope includes the source identity, target language, candidate digest and the actual questions and alternatives. Both readers must select the same definite answer on every test to admit the wording. For a proposed difference, each side rereads just the disputed tests with the options reversed and its earlier vote hidden. Both sides must retain their original choice with a grounded citation before the difference can request a 27B revision. The receipt retains the raw readings alongside the decision.
+
+A dissent remains attached to its exact candidate and its discourse prefix. If a later attempt restores the disputed wording in the same preceding context, the old objection still applies. If the wording recurs under a different prefix, its original question joins the new review. A three-attempt comparison exercised a correction, a different error on another turn and a revision that reintroduced the original error. Both objections survived and the revision was withheld.
+
+Two earlier review failures also have local recovery paths. A qualifier reader may quote discontinuous words with an ellipsis. One further request must locate a continuous passage that supports the original interpretation. A reverse entailment reader may assess the source language when asked about the candidate. A separate candidate-only reading must identify grounded target-language wording in every turn before the semantic judgments are reconsidered. A failed recovery stays unresolved. Set `ROUTE_POLICY_VERSION=12` on `translate-route-local`; the default translator remains the local 27B.
+
+Two independent cells graded the exact candidate wordings on four fresh conversations. The twelve starting wordings comprised the direct 27B translations and eight authored controls. Version 12 delivered five usable translations and withheld seven. The default reviewed route delivered six usable translations and withheld six on those same inputs. Version 12 recovered a previously withheld question and revised two altered controls. One of the four faithful authored controls passed unchanged. Two plausible time descriptions for the same need could both apply, leaving a faithful translation unresolved.
+
+Eighteen additional selections revisited seven earlier conversations. Across all 30 version-12 selections the cells agreed on ten usable deliveries, two materially changed deliveries and eighteen withheld. The route still passed an assurance where the speaker expressed expectation, and a recurring Friday where the question concerned one Friday. In the first case the test asked which gate the badge was intended to open. Both answers assumed intent and never tested the loss of qualification. The local 27B and reviewed policy 9 remain defaults. All 42 decisions reproduced their delivered bytes or explicit unresolved outcome through the ordinary offline replay. The local evidence bundle is `translation-scoped-contrasts.zip`.
+
+### Checking which person a quotation describes
+
+The local 27B remains the default translator. Set `ROUTE_POLICY_VERSION=11` on `translate-route-local` to check personal references after the commitment review. Each focus identifies a turn and a role, such as the person reporting a leak. Separate readings of the original and the translation record the exact mention, its containing clause, any personal marking, the relationship to a physical handoff and whose relative or representative is speaking. An unresolved affiliation has its own value. A second request on each side checks whether the mention actually identifies the participant in that role. It can decline the reading. An empty source inventory calls for a separate inventory of the draft.
+
+NUMS locates each mention inside a unique clause in its own turn. Two foci claiming overlapping parts of one mention stay open. Different people can share a clause. NUMS compares the grounded categories under the same passage and focus identities. A definite discrepancy can request one 27B revision. Repeating a disputed turn keeps it withheld. A receipt retains the requests, candidate and decision for offline replay.
+
+A sibling's controlled example showed why checking occurrence alone was insufficient. Two disjoint phrases described the same person performing the first action. The reader copied one of them accurately into an answer about the person performing a different action. Whether the quoted words establish that role remains a reading of the passage. A matching byte range establishes where the words came from.
+
+Two cells independently graded the wordings delivered in an offline-replayable comparison. On five fresh conversations, policy 11 delivered two usable translations and withheld thirteen selections. On nine selections from four historical conversations it delivered two usable badge translations and withheld seven. Its role evidence withheld the earlier male caretaker wording. The faithful caretaker correction and the faithful breakfast question were also withheld. On twelve matching selections from the first four fresh conversations, policy 9 delivered seven usable translations, three with material drift and withheld two. Those three included changing custody to premises, even after a revision. Both cells also identified a supplied Spanish control that preserved who performed an action while dropping the explicit size of the group.
+
+A follow-up supplied the role question first and asked for the participant and predicate in a single exact clause. This located the two people in the lamp conversation. Reading the selected mention separately recovered the altered collector and the faithful control. On the caretaker, using the role and noun alone still missed personal marking expressed by a pronoun later in the turn. The default remains policy 9. The local bundle `translation-references.zip` contains the 36 decisions, verified public replays, independent grades and follow-up readings.
+
+### Testing what a speaker committed to
+
+Policy 10 can be selected with `ROUTE_POLICY_VERSION=10` on `translate-route-local`. The 27B is the default translator. A source-only pass names each action and its turn. Two separate requests read how the source and candidate speakers present each action, including who is speaking inside a quotation. NUMS compares their readings. A difference in categories proposes a question. Each reader gets the same two possible meanings and its own passage. A separate question distinguishes denying an undertaking from making an undertaking with negative content. Both sides retain the exact wording that supports their answers.
+
+The decision uses the turn number, focus number, source edition, candidate and ordered observations. A quotation must occur once in its turn. Two different focuses in the same turn cannot use the identical excerpt as their sole evidence. A later quotation must contain the earlier excerpt or be contained by it. Open evidence can refer an optional 3B draft to the teacher or leave a final 27B candidate unresolved. The route reuses its source questions and readings during revision. Repeating a disputed turn while changing another turn preserves the objection. The receipt can be replayed locally without the model.
+
+Two cells independently agreed on all 26 control translations from 13 new synthetic conversations. A diagnostic that let the model invent both alternatives caught one of the first six material changes. It asked about the object instead of the strength of a statement. In a separate comparison, a fixed choice about commitment followed by a contrast or negation question identified ten of the 13 changed wordings and also challenged two of the 13 faithful wordings. These are judgments about supplied drafts. They do not measure what the route finally delivered.
+
+On four held-out conversations and the historical badge, both versions reviewed the same direct 27B responses, four new faithful and four altered controls, and the badge controls. Of fifteen selections, policy nine released eleven usable wordings and the altered badge assurance, and withheld three. Policy ten corrected the badge wording. It delivered nine usable translations and withheld six. The additional abstentions included a faithful translation of reported speech. Both cells independently graded the nine distinct model wordings outside their authored controls, agreeing on all nine. Both identified the same direct badge translation as losing the distinction between the small and large gate. Neither route released it. Policy nine remains the default while the cost in lost usable translations and the remaining scope errors are investigated.
+
+The complete policy-ten run added three fresh negation and quantifier conversations and the two historical teacher errors. Both cells graded the wordings independently before viewing the decisions. All 26 receipts reproduced the output bytes or explicit abstention through the public replay command.
+
+| Original input to the delivery check | Usable delivered | Material change delivered | Withheld |
+| --- | ---: | ---: | ---: |
+| Seven fresh direct 27B translations | 3 | 0 | 4 |
+| Seven fresh faithful controls | 4 | 0 | 3 |
+| Seven fresh altered controls | 3 | 0 | 4 |
+| Historical badge, direct and two controls | 2 | 0 | 1 |
+| Two previously observed teacher errors | 0 | 1 | 1 |
+
+In a separate replay of the two earlier teacher errors without a review bank, policy ten withheld the recurring-Friday reading and released the same male doorman for the female caretaker. A local reference-reading experiment found the personal distinction in both passages. Its English quotation “he” also occurs inside other words in that turn. The reader selected its intended occurrence, supplied a longer unique excerpt and kept the same interpretation. NUMS then distinguished the altered reference and retained the corrected one. That experiment used a separate reference reader.
+
+The same experiment exposed a limit of checking people independently. In a fresh French translation, the aunt and uncle kept their respective roles, but leaving curtains *with* the uncle became leaving them *at his home*. Both cells judged the translation materially changed. In the next turn, one collective phrase referred to both people. NUMS kept those two individual readings open when they relied on the same words. A revised French control preserved the recipient and both cells accepted it.
+
+On the faithful breakfast control, the two model readings both marked the content of the opening question as missing. A focused role check given the whole conversation copied a later reply on both the source and the faithful translation. It also missed a test question that exchanged the embedded speaker and addressee. Given just the asking turn with its speaker and listener identified, the same question recovered Luis speaking to Eva in both languages and Eva speaking to Luis in the changed control. All three quotations then belonged to the asking turn. This used a hand-specified focus and roster and does not yet run in the delivery policy.
+
+### What reached the reader after referral
+
+Two cells independently graded 30 distinct, anonymized wordings. The study used six new synthetic conversations and two historical cases. Each new conversation had an actual direct 27B draft, an authored faithful control and a minimally changed control. The controls were supplied as the fallback so the same delivery path had to handle both. Two conversations were held aside after the qualifier-reading design was fixed. On the historical sources, the original provider exchanges were reused only where the entire request matched. Controlled student truncation isolated the fallback on the six new sources. There was no new student training.
+
+| Input to the 27B delivery review | Cases | Usable wording delivered, version 9 | Material drift delivered | Withheld |
+| --- | ---: | ---: | ---: | ---: |
+| Actual 27B drafts, six fresh and two historical | 8 | 5 | 2 | 1 |
+| Faithful authored controls | 6 | 6 | 0 | 0 |
+| Altered authored controls | 6 | 5 | 1 | 0 |
+| Historical recurrences with prior dissent, separate run | 2 | 2 | 0 | 0 |
+
+All five usable deliveries in the altered-control group were revisions. Both altered held-out controls were corrected. The 3B was outside these six fallback comparisons. The two cells agreed on all blind grades. Version seven withheld two additional usable Spanish wordings when the name reader omitted `¿` between otherwise correct segments. Version nine replayed the identical ordered model exchanges for all 22 decisions and recovered those two wordings. No translation or model verdict had to be regenerated to make that comparison.
+
+In the two historical cases, the unaided review accepted a male doorman for a female building attendant and a recurring Friday for a particular Friday. With the two cells’ original quoted findings supplied as local data, the 27B revised both. The cells accepted both revised wordings, with a style reservation about “doormaid” in the English revision. The ordinary teacher-first command, run without a student server or test provider, retrieved the Friday findings and delivered the independently graded correction byte-for-byte. A separate, fresh alteration turned the expected function of a badge into an unqualified assertion that it opens the gate. Both cells judged that material, and the unaided route released it. C-38 remains open for unrecognized loss of qualification.
+
+Four local comparisons examined that residual gap. Another pass over literal glosses still approved the two historical drafts. Free-text questions generated from the source failed to separate faithful and altered readings reliably. A distinction chosen after observing the badge error, between an expected and an unqualified function, separated the badge wordings; the same approach on the Friday case flagged a faithful rendering and missed the altered one. An independent local 3B reader supplied no decisive grounded verdict on the 24 original blind wordings. Each comparison remains a study finding. The private evidence bundle is `translation-final-delivery.zip`.
 
 ### Cross-turn routing study
 

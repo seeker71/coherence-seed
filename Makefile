@@ -1,10 +1,6 @@
 # The bootstrap's build. Its lines are counted at each build (graph node 5.9.2): the count is to fall
 # as parts leave C for Form, and no fixed number holds work back.
 # Nothing here needs more than a C compiler: no part of the old kernel builds or runs this repository.
-# How many times the stored nodes may still read a part of a node by a bare number (graph node
-# 7.22). The count is of the nodes, whatever names lie beside them: the query saved("bare-reads") of
-# nums/queries.ck, asked of every stored node file under the tree. It is lowered, never raised.
-BARE = 836
 CC ?= cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra -Werror
 ifeq ($(shell uname -s),Linux)
@@ -70,13 +66,21 @@ header: ck
 	./ck text form/seed.ck > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
 
-# nums/kinds.ck is what nums/kind-check.ck infers from the packages its first part names (spec/kinds.md): the kind rows,
-# the conflicts, every field that has no proof with its reason, and the fields of each package by reason. The solver
-# reads every stored node file of the tree as the callers (KIND_FILES, ground/checks/packages.mk). A change of the nodes that moves a
-# kind or a reason fails `make check-held-back` until this stores the answer.
-kinds: ck
-	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
-	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
+# nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
+# was asked over, the kind rows, the conflicts, every field that has no proof with its reason, and the fields of each
+# package by reason. It is an answer and not a stored file: git does not hold it, and it is made again when a node file
+# is newer than it, by the targets that read it (those that write a package in a language or check the kinds); `make kinds`
+# asks for it by name. Its scope is asked too: every component package among the node files under the tree, but those
+# under a prefix that a row of nums/scope.ck sets apart, each with its reason. The solver reads every stored node file of
+# the tree as the callers (KIND_FILES, ground/checks/packages.mk).
+KINDS := nums/kinds.ck
+kinds: $(KINDS)
+$(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell find . -name '*.ck' -not -path './.*'))
+	@set -eu; ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
+	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
+	  $(KIND_FILES) >"$$work/files"; \
+	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,
@@ -305,11 +309,12 @@ METAL_ROUNDS ?= 2
 # (the flows that do so read and write folders their check makes), and the time; each run plants a changed file, a file that
 # appears and a changed key, and each must end the verdict.
 # What does not fit is left to the deep run. The targets are rows of the node ground/units.ck, which answers a line for each:
-# its lane, whether the full run runs it (full) or leaves it (deep), its seconds of the processor as last measured alone, its
-# name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
+# its lane, whether the full run runs it (full) or leaves it (deep), its name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
 # not the run says the target is left to `make check-deep`. The deep run has no budget and reuses nothing: it runs every
-# target, and each leaves its verdict. It is run on demand and before a release. Which rows are marked deep is chosen from
-# the seconds the rows hold, so that what is marked full fits the budget when nothing is kept.
+# target, and each leaves its verdict. It is run on demand and before a release. No row holds a time: a target that ends
+# as expected leaves the seconds of the processor it took beside its verdict ($(VERDICTS)/TARGET.seconds), and each run
+# says what the rows marked full and deep took when they last ran on this machine. Which rows are marked deep is chosen
+# by a person from that line, so that what is marked full fits the budget when nothing is kept.
 # At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
 # processor, what it reused and what it left. A time is printed and judged by whoever reads it, since a time moves without a
 # defect. The run's state is rows in a named region that ground/run.ck holds for its length (AGENTS.md says how to watch it): the lanes
@@ -331,8 +336,10 @@ define lanes_run
   key() { { grep -v '^?' "$$t/start.reads" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
-  ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f4 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
-  echo "full run: the rows of ground/units.ck give what is marked full $$(awk '$$2 == "full" { c += $$3 } END { print c + 0 }' "$$t/units") s of the processor when no verdict is kept, and what is marked deep $$(awk '$$2 == "deep" { c += $$3 } END { print c + 0 }' "$$t/units") s more"; \
+  ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
+  took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do [ ! -s "$(VERDICTS)/$$u.seconds" ] || c=$$((c + $$(cat "$(VERDICTS)/$$u.seconds"))); done; echo $$c; }; \
+  unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -s "$(VERDICTS)/$$u.seconds" ] || printf '%s ' $$u; done); \
+  echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
   kept() { v="$(VERDICTS)/$$1"; [ -f "$$v" ] && [ "$$(sed -n 1p "$$v")" = "key $$global" ] && [ -z "$$(sed -n 's/^absent //p' "$$v" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '1d;/^absent /d' "$$v" | shasum -a 256 -c --status - 2> /dev/null; }; \
   keep() { { echo "key $$global"; sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
         case "$$p" in "$$root"/*) r="$${p#$$root/}";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
@@ -352,7 +359,7 @@ define lanes_run
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  ./fb show $$run | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
-      if [ -z "$$deep" ] && grep -q "^[0-9]* deep [0-9]* $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
+      if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
       mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; rm -f "$(VERDICTS)/$$target"; \
       CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
@@ -363,9 +370,9 @@ define lanes_run
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$(VERDICTS)/$$target.seconds"; rm -rf "$$t/$$target.images"; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
-  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$4 }' "$$t/units") & done; wait; \
+  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
   ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
   total=$$(( $$(date +%s) - start )); name=$$([ -n "$$deep" ] && echo "deep run" || echo "full run"); \
@@ -388,10 +395,10 @@ endef
 TURN := $(shell if command -v lockf > /dev/null 2>&1; then d="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$d" && echo "lockf -k $$d/turn"; fi)
 turn = @if [ -n "$(TURN)" ] && ! $(TURN) -t 0 true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
 
-check-full: ck fb kg seed-run test-inventory
+check-full: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-full)
 
-check-deep: ck fb kg seed-run test-inventory
+check-deep: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-deep)
 
 lanes-full:
@@ -523,7 +530,7 @@ TOGETHER := 3
 ground-together: ck
 	@d=$(IMAGES); mkdir -p "$$d"; trap 'rm -rf "$$d"' EXIT; \
 	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
-	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
+	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	    ./ck run ground/add.ck region/all.ck "$$start" > /dev/null; saved=$$(ls -i "$$d/$$1"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
 	    if [ "$$got" = "node (#16)" ] && [ -n "$$saved" ] && [ "$$saved" = "$$(ls -i "$$d/$$1")" ]; then : > "$$d/$$1.ok"; \
 	    else echo "one run: part $$1 of $(TOGETHER): path and outcome of each program that ends otherwise in one process: $$got; the image before '$$saved', after '$$(ls -i "$$d/$$1")'"; fi; }; \
@@ -531,32 +538,32 @@ ground-together: ck
 	  [ "$$(ls "$$d"/*.ok 2>/dev/null | wc -l | tr -d ' ')" = $(TOGETHER) ] || exit 1; \
 	  echo "one run: the rows dealt into $(TOGETHER) parts, each part's programs in one process, entered from the image of its start, end as expected, since a fail gives back what it returns past"
 
-# ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or every file of ground/files.ck when
-# none did. Beside the others, above, it reads the few $(FEW) notes. Here every file is read: the list is dealt into
+# ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
+# Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree
+# holds them when the target runs ($(NODE_FILES), the paths `make ask` gives a query as its lines): they are dealt into
 # $(SHARDS) parts, each part a start that notes its files. ground-files runs each part as it stands, where the reader is the
 # bootstrap's, and ground-files-form runs each after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
 # answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
-# the parts hold every path of the list once.
-FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/files.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
+# the parts hold every path once.
+FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
 ground-files ground-files-form: ck
 	@set -e; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
-	  printf '(let files (read (file "ground/files.ck")) (pack text (all (let path (child files (range 0 (count files))) (choice (byte path (range 0 (count path))) 10)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/list.ck"; \
-	  ./ck text "$$work/list.ck" > "$$work/paths"; n=$$(wc -l < "$$work/paths" | tr -d ' '); [ "$$n" -gt 100 ]; \
+	  $(NODE_FILES) > "$$work/paths"; n=$$(wc -l < "$$work/paths" | tr -d ' '); [ "$$n" -gt 100 ]; \
 	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk -v n=$(SHARDS) -v k=$$k 'NR % n == k { printf " \"%s\"", $$0 }' "$$work/paths")" > "$$work/part$$k.ck"; \
 	    awk -v n=$(SHARDS) -v k=$$k 'NR % n == k' "$$work/paths" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
-	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the list"; exit 1; }; \
+	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$*: $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
 	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
-	  echo "files: the lens showed, read and stored again each of the $$n files of ground/files.ck, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered"
+	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
         ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk translation/embedding.mk translation/sanskrit.mk \
-        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/turns.mk translation/route.mk ground/checks/translation.mk \
+        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/turns.mk translation/commitments.mk translation/references.mk translation/contrasts.mk translation/review-context.mk translation/wording-edits.mk translation/route.mk ground/checks/translation.mk \
         ground/checks/value.mk ground/checks/voice.mk ground/checks/world.mk
 
 # A region saved at rest by one process is entered by the next, and each case where it must not be is not, pinned by
@@ -678,7 +685,7 @@ held-back-stewards: flow-stewardship flow-resume flow-dispatch flow-projection
 held-back-delivery: flow-reconnection flow-render flow-translation-delivery
 held-back-accounts: flow-participant-account flow-translation-reference flow-key-recovery
 
-held-back-packages: ck
+held-back-packages: ck $(KINDS)
 	$(verify_packages)
 
 # region/leaves.ck runs a program and, at each addition and each fail of it, copies the used region twice and walks both
@@ -729,7 +736,7 @@ flow-resume: ck seed-run
 flow-dispatch: ck seed-run
 	$(verify_dispatch)
 
-flow-projection: ck seed-run
+flow-projection: ck seed-run $(KINDS)
 	$(verify_projection)
 
 flow-reconnection: ck seed-run
@@ -769,10 +776,23 @@ resident-replay: ck
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
 
+# A program can read a part of a record by its place, a bare number, where the part has a name its blueprint declares
+# (graph node 7.22). The kept query saved("bare-reads") of nums/queries.ck counts those reads in every stored node file
+# under the tree. No number is kept for it: the same query is asked, by this tree's engine, of the node files of the tree
+# this one came from (origin/main, or BASE=a commit), and this tree may not hold more. The line says both counts and which
+# way they moved. Where git names no such commit the count is said and held against nothing.
+BASE ?= origin/main
 check-bare: ck
-	@n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); \
-	  if [ "$${n:-99999}" -le $(BARE) ]; then echo "parts by name: $$n reads by a bare number are left in the stored form, within the budget of $(BARE)"; \
-	  else echo "parts by name: $$n reads by a bare number, over the budget of $(BARE); name the parts"; exit 1; fi
+	@set -e; work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
+	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
+	  git ls-tree -r --name-only "$$base" | grep '\.ck$$' | LC_ALL=C sort > "$$work/names"; mkdir "$$work/tree"; git archive "$$base" | tar -x -C "$$work/tree"; \
+	  m=$$({ printf '%s\n' 'saved("bare-reads")'; sed "s|^|$$work/tree/|" "$$work/names"; } | ./ck text nums/ask.ck); [ -n "$$m" ] || { echo "parts by name: the count of $(BASE) was not answered"; exit 1; }; \
+	  short=$$(printf %s "$$base" | cut -c1-7); \
+	  if [ "$$n" -gt "$$m" ]; then echo "parts by name: $$n reads of a part by a bare number, $$((n - m)) more than the $$m of the tree this came from ($(BASE), $$short); name the parts (make ask Q='saved(\"bare-reads-by-file\")' says where they are)"; exit 1; \
+	  elif [ "$$n" -lt "$$m" ]; then echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
+	  else echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, as many as in the tree this came from ($(BASE), $$short)"; fi
 
 clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened

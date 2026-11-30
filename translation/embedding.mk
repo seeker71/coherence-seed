@@ -41,7 +41,7 @@ endef
 .PHONY: relay-tokenize relay-embed relay-embedding-vector
 relay-tokenize: ck
 	@$(GGUF_EMBED_WORKER); \
-	  cat >"$$work/text"; iconv -f UTF-8 -t UTF-8 <"$$work/text" >/dev/null; \
+	  cat >"$$work/text"; $(call REQUIRE_TRANSLATION_TEXT,$$work/text); \
 	  jq -Rs '{content:.,add_special:true,parse_special:false}' <"$$work/text" >"$$work/request"; \
 	  post tokenize "$$work/request" >"$$work/reply"; \
 	  jq -er --argjson limit "$$context" --argjson size "$$vocab" \
