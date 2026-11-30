@@ -269,6 +269,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `(held choice-point)`, `(held id)` printed and compared), the seed the same bytes, and `ground/rooms.ck`, `code-or-walker`,
   `compiles-its-own`, `encoding-in-form` and eight more that run compiled code answer as expected. The spill paths run in those
   three leaves (1,716 walks of the chain, 215 values taken out of it, 298 slots picked).
+  One expectation moved with it and was mended: `ground/rooms.ck` compared a walked read of the process's own by-content index
+  (area 3) with code's read of the same words, and that index is a table every node made changes, the walker's answer among them.
+  With fewer nodes standing after a compile a member's working index is smaller and fuller, and a node landed in the words
+  between the two reads in three runs of five of `ground-isolated` (`0x4400042c00000000` walked, `0x4400042c44000fc4` by code:
+  the second slot filled in between), in none of four on the tree before. The shape reads `bound-by-node` (area 13) in its place,
+  a table nothing writes between the two reads, and the comparison is exact as it was: six runs of six.
 
   | | Before | Rooms | Rooms given back | Readers inlined | Spread parts | Reads held | Steady rows kept |
   | --- | --- | --- | --- | --- | --- | --- | --- |
