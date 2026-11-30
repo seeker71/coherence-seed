@@ -260,7 +260,7 @@ define verify_packages
     gomutate fits 's/value < half/value <= half/' arm/a.go; \
     gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
     gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
-    gomutate first 's/^    return fallback$$/    return nil/'; \
+    gomutate first 's/^    return fallback$$/    return *new(T)/'; \
     gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
     gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
     gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
