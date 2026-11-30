@@ -27,6 +27,7 @@ $(verify_meaning_receipt)
 $(verify_discovery_receipt)
 $(verify_assist_receipt)
 $(verify_route_receipt)
+$(verify_turn_bindings)
 endef
 
 # Reparse a retained provider reply with the ordinary offline verifier. The
@@ -85,7 +86,7 @@ endef
 .PHONY: ground-assist-receipt
 ground-assist-receipt: LOCAL_MODEL_CALL = sample "$$stage" >"$$work/reply"
 ground-assist-receipt: ck
-	@$(ASSIST_SETUP); replay=no; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	@$(ASSIST_SETUP); replay=no; version=2; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
 	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
 	  sample() { case "$$1" in direct) answer='Elle a accepté.';; capture) answer='{"cues":[{"excerpt":"declined","aspect":"refusal"}]}';; \
 	    review.0) case "$(ASSIST_GROUND_RESPONSE)" in transport) printf '\377'; return 28;; malformed) printf '\377'; return 0;; esac; \
@@ -121,10 +122,15 @@ endef
 .PHONY: ground-route-receipt
 ground-route-receipt: ASSIST_PROVIDER_CALL = sample "$$stage" >"$$work/reply"
 ground-route-receipt: ck
-	@$(ASSIST_SETUP); replay=no; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+	@$(ASSIST_SETUP); replay=no; version=2; printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
 	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
 	  sample() { finish=stop; case "$$1" in \
 	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in changed|failed-fallback) answer='Elle a accepté.';; truncated) finish=length;; esac;; \
+	    turn-source) answer='{"complete":true,"people":["narrator","she"],"turns":[{"speaker":1,"addressee":0}],"facts":[{"turn":1,"quote":"She declined.","voice":0,"hearer":0,"actor":2,"recipient":0,"force":"assertion","predicate":"decline"}]}';; \
+	    turn-draft) actor=2; extra=''; case "$(ROUTE_GROUND)" in role-swap|corrected-extraction|false-witness) actor=-1;; unresolved-you) actor=-2;; invented) extra='Adds an instruction.';; esac; \
+	      answer=$$(jq -nc --argjson a "$$actor" --arg extra "$$extra" --rawfile q "$$work/student-text" '{complete:true,extra:$$extra,turns:[{speaker:1,addressee:0}],facts:[{id:1,turn:1,quote:$$q,voice:0,hearer:0,actor:$$a,recipient:0,force:"assertion"}]}');; \
+	    turn-resolution) verdict=drift; source_quote='She declined.'; case "$(ROUTE_GROUND)" in corrected-extraction) verdict=source-reading;; false-witness) verdict=source-reading; source_quote='She promised.';; esac; \
+	      answer=$$(jq -nc --slurpfile d "$$work/disputes" --rawfile q "$$work/student-text" --arg s "$$source_quote" --arg v "$$verdict" '{findings:[$$d[0][]|{id,state:$$v,source_turn:1,draft_turn:1,source_quote:$$s,draft_quote:$$q,reason:"Checked the person refusing against both turns."}]}');; \
 	    obligations) answer=$$(jq -nc --slurpfile f "$$work/facets" '{complete:true,facets:(reduce $$f[0][] as $$k ({};.[$$k]=[{excerpt:"She declined.",aspect:"Keep her refusal."}]))}'); \
 	      if test "$(ROUTE_GROUND)" = missing-facet; then answer=$$(printf %s "$$answer"|jq -c 'del(.facets.consent)'); fi;; \
 	    compare) state=preserved; quote='refusé'; extra=''; case "$(ROUTE_GROUND)" in changed|failed-fallback) state=changed; quote='accepté';; unknown) state=uncertain; quote='';; ungrounded) quote='jamais';; addition) extra='Unattributed permission in another turn.';; esac; \
@@ -136,11 +142,13 @@ ground-route-receipt: ck
 define verify_route_receipt
 @$(MEANING_WORK); export ASSIST_TARGET=fr; \
   printf 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
-  for state in clean changed unknown ungrounded addition missing-facet truncated; do \
+  for state in clean corrected-extraction false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet truncated; do \
     export ROUTE_RECEIPT="$$work/$$state"; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$state" <"$$work/u" >"$$work/output"; \
     $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/replayed" "$$work/output"; \
-    case "$$state" in clean) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
+    case "$$state" in clean|corrected-extraction) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
     printf %s "$$expected" >"$$work/expected"; cmp "$$work/output" "$$work/expected"; \
+    case "$$state" in role-swap|invented) detail=grounded-drift;; false-witness) detail=resolution-evidence-open;; unresolved-you) detail=draft-evidence-open;; *) detail=;; esac; \
+    if test -n "$$detail"; then jq -e --arg why "$$detail" '.decision.turns.status==$$why' "$$ROUTE_RECEIPT" >/dev/null; fi; \
     jq -e --arg p "$$selected" '.decision.provider==$$p and (if $$p=="student" then all(.events[];.stage!="fallback") else .events[-1].stage=="fallback" end)' "$$ROUTE_RECEIPT" >/dev/null; \
   done; \
   export ROUTE_RECEIPT="$$work/altered"; jq '.decision.provider="student"' "$$work/changed" >"$$ROUTE_RECEIPT"; \
@@ -148,4 +156,27 @@ define verify_route_receipt
   export ROUTE_RECEIPT="$$work/failure"; if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; grep -Fq 'fallback did not return a complete translation' "$$work/error"; \
   echo 'translation route: grounded student preserved, drift and incomplete evidence selected the teacher, failed fallback withheld delivery'
+endef
+
+# A relative pronoun and an explicit identity should yield the same event.
+# The same words in a second turn are anchored independently.
+define verify_turn_bindings
+@$(MEANING_WORK); \
+  printf project >"$$work/project"; printf compare >"$$work/compare"; \
+  compile() { printf %s "$$1"|$(CANONICAL_WORDS) >"$$work/input"; \
+    ./ck text translation/turn-codec.ck 3<"$$work/project" <"$$work/input"; }; \
+  scope=$$(printf original|openssl dgst -sha256 -binary|xxd -p -c32); frames='(list (turn.frame 1 2 "I passed it.") (turn.frame 2 1 "I passed it. Then she told him."))'; \
+  ledger() { printf '(turn.ledger [bytes %s] %s (list %s %s %s))' "$$scope" "$$frames" \
+    "(turn.fact 1 \"I passed it.\" 0 0 $$1 $$2 \"assertion\" 1)" \
+    "(turn.fact 2 \"I passed it.\" 0 0 $$3 $$4 \"assertion\" 2)" \
+    "(turn.fact 2 \"$$5\" 3 $$6 $$7 $$8 \"report\" 3)"; }; \
+  compile "$$(ledger -1 -2 -1 -2 'she told him' 2 -1 -2)" >"$$work/source"; \
+  verify() { result=$$1; shift; compile "$$(ledger "$$@")" >"$$work/draft"; \
+    test "$$(./ck text translation/turn-codec.ck 3<"$$work/compare" <"$$work/source" 4<"$$work/draft")" = "$$result"; }; \
+  verify covered 1 2 2 1 'she told him' 2 3 2; \
+  verify turn-relations-differ 1 2 1 2 'she told him' 2 3 2; \
+  verify draft-evidence-open 1 2 2 1 'she told him' 0 -1 -2; \
+  verify draft-evidence-open 1 2 2 1 'words from another turn' 2 3 2; \
+  scope=$$(printf unrelated|openssl dgst -sha256 -binary|xxd -p -c32); verify turn-scope-differs 1 2 2 1 'she told him' 2 3 2; \
+  echo 'translation: repeated wording was grounded in its own turn, swapped roles and ungrounded quotation contexts were referred'
 endef

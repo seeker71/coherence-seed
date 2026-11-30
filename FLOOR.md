@@ -251,7 +251,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   aggregate tok/s. A second mount ran scheduled then ordered at 37.99 and
   34.79. A fresh llama.cpp run delivered 31.03. In the framebuffer phase trace,
   GPU execution accounted for most of the turn. Wide matrix products took
-  the longest in each isolated replay.
+  the longest in each isolated replay. The resident station now resolves its replay
+  cache at mount. On the same queue this saved a median 67 µs before the
+  completion wait across 449 individually submitted products.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -582,6 +584,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+- **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
+  own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
+  `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
+  `nothing`, `close`, `bind`, `unbind`, `fast`, `take`, `load`, `store`, `cas`, `after`, `native`, `host`, `hostTarget`, `hasTarget`, `clock`) fault; Go and Rust keep the
+  same. A call that answers nothing, nested inside another call's arguments (`need(div(a, 0))`), is not an offer: it panics `Failed` in Go and is not compared.
+  Not all fourteen packages run in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
+  three, `bml-methods` runs four functions, and the other eight (`instructions`, `write`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns`)
+  build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
+  Rust: `compile` stops at 41 errors, a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
+  Go made from the nodes or the Rust, nor the TypeScript after its imports; the table in `grade/` holds the earlier grades.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
@@ -1314,7 +1326,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** An opt-in route asks the 3B for a draft and checks source-linked claims about speakers, actors, negation, uncertainty and consent. On 16 fresh conversations it referred 13 to the 27B and kept three. Two independent cells found 13 and 11 material or unusable student translations, 3 and 1 after routing, and 2 and 1 with the 27B. Every delivered wording replayed from its receipt. Speaker identity across turns and unsupported inferences remain open. [Route and independent findings](spec/assisted-translation.md#fresh-conversations-and-independent-review) · [Student training](spec/translation-distillation.md#second-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** The opt-in 3B route projects speakers, quoted voices, actors and recipients into conversation-scoped NUMS records. It checks disputed readings against both passages. On twelve fresh conversations it referred every live student draft, every faithful control and every altered challenge. Two independent cells verified the specific defect behind four challenge referrals. The other eight were inconclusive. Resolving faithful paraphrases and returning complete evidence remain open. [Cross-turn routing study](spec/assisted-translation.md#cross-turn-routing-study) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
