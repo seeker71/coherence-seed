@@ -48,8 +48,15 @@ A kind is stored only where the nodes prove it, from these and nothing else:
   the condition and both arms of an `r.if-else`, the condition and the arm of an `r.if`, and the strict arguments of a call
   count as read on every path. A parameter is `node` for a `S` that is not a declared object.
 
-Not proof by itself: a declared parameter kind (a caller may pass anything), a declared result or local kind, the
-`b.member` kinds of an object. A declared parameter kind and a declared member kind become premises only as "A closed
+- **An entry that faults.** A function is entered through a check of its declared parameter kinds ("Checked where a
+  function is entered" below): a run that gives another kind faults there, so the parameter has its declared kind in
+  every run that answers. This holds for the kinds the check has a test for, and for no other.
+- **An answer that faults.** A declared result kind that has a test is held where the function answers ("Checked
+  where a function answers" below), so a call of that function is of its declared kind, or of the narrower kind its
+  returns prove.
+
+Not proof by itself: a declared parameter or result kind that has no test (`node`, an interface, the parts of a
+`(list K)`), a declared local kind, the `b.member` kinds of an object. Those become premises only as "A closed
 world" says below: when every caller, or every make, in the tree is seen and proves it. Where the proof stops the kind
 is `b.any`.
 
@@ -62,8 +69,8 @@ packages run. `nums/run.ck` lowers it to `yes`; a row about a function that ends
 
 1. every function, and every method of an object, is declared in a table by its key (a name, or
    `(b.method owner name)`) with its signature, locals, body and the local declarations in the body;
-2. a parameter takes the kind of its uses that fault; in a closed function it takes its declared kind while every
-   call pays it, or, declared `b.any`, the join of what its calls give it;
+2. a parameter takes the kind of its uses that fault and the kind its entry tests; in a closed function it takes its
+   declared kind while every call pays it, or, declared `b.any`, the join of what its calls give it;
 3. a result starts at `b.void` and becomes the join of the kind of every `r.return` value of the function; a local
    becomes the join of the kind of every value it is bound to;
 4. a round computes every result and local from the round before and stops when none moved. Kinds only rise, so
@@ -99,7 +106,9 @@ declared `node`) or the call is wrong. Fixed in the declarations as they were un
 keyed on that declaration. A union is typed in each language: `Node | readonly unknown[]` in TypeScript, `Node | list[Any]`
 in Python, `[]any` in Go (a list and a Node are one there), and the widest type where the language has no union value
 type (Java, C#, BML). Where a language converts `any` to a union without a cast (TypeScript, Python) the writer does not
-write one. The conflicts that stand are listed under "What the makes show".
+write one. A value read out of a union is read as `any`, so the use is written with its cast, unless the language has a
+row for that very union (`write.static-type`); a union with no row is written from its members (`number | Entry | Node`).
+The conflicts that stand are listed under "What the makes show".
 
 A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. `nums/kinds.ck` stores each
 with its cause, so a new debt and a paid one are read in the diff and the check fails until `make kinds` stores them.
@@ -146,15 +155,98 @@ holds the proof against change:
   that `holds` is what the callers of that run paid. The region keeps 127 bindings from outside at once (the area
   `outside` of `region/layout.ck`), so a package of more functions is watched in passes. A function is seen when it
   is called through its name; a method, found in a table, is not. Observed over the render of `nums/part.ck` in Java
-  and of `nums/arm.ck` in TypeScript, watching the writer's functions 127 to 253: 39 and 45 proved slots held and
-  none broke; 52 and 67 owed parameters held; `write.typed`, `write.element-type` and `write.kind` are declared to
-  take a `node` and were given an entry or a number, and `write.slice` and `write.find-byte` (among functions 0 to
-  126), declared to take a text, were given the bytes of the input. It observes a run and proves nothing about
+  and of `nums/arm.ck` in TypeScript, watching the writer's functions 127 to 253, it named five declarations real
+  callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
 
-What is not claimed: a kind per place inside a function (after `(r.eq (r.call blueprint x) B)` or
-`(r.call leaf x)` a parameter is a `B` or a composite in that branch, and the writer carries a kind per function, not
-per place); a run of each package with and without the rows, compared byte for byte.
+What is not claimed: a kind per place inside a function (after `(r.eq (r.call blueprint x) B)`, `(r.call leaf x)` or
+`(r.eq x no)` a parameter is a `B`, a composite or the rest of its union in that branch, and the solver and the writer
+carry a kind per function, not per place); a run of each package with and without the rows, compared byte for byte.
+
+## Checked where a function is entered
+
+`nums/search.ck` is where a package becomes recipes (`nums.install-types`), and there every function and every method
+is wrapped (`nums.entry-guard`): before its body, each parameter whose declared kind has a test is tested, and a value
+of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the owner a function's name or
+`(list class method)`. The tests are rows (`nums.entry-tests`), one template per kind, and the solver reads the same
+rule (`kinds.entry-checkable?`), so what one tests is what the other takes for a fact:
+
+| declared | tested as |
+| --- | --- |
+| `int`, `text`, `bytes`, `nat`, `list`, `(list K)` | the blueprint of the value is that leaf blueprint, or `list` (the parts of a `(list K)` are not walked: they stay owed by the callers) |
+| `b.bool` | `yes` or `no` |
+| `root` | an entry that is neither |
+| `recipe` | a `recipe` or a `closed` |
+| a declared object, or a name nothing declares | the blueprint of the value is that name; an object with no member is also given as its bare entry (`bmf.eof` in a grammar) |
+| a union, written or named | any of its members, when each has a test |
+| `node`, an interface, `b.any`, a function type | not tested |
+
+`node` is not tested because the packages declare it for any Form value, a leaf included: `nums.expand-templates`,
+`bml.integer` and every tree walker take a `node` and begin with `(r.call leaf ..)`. Tested as a composite it faults
+at the start of every run. Until the declarations say which they mean, a declared `node` is paid by the callers or owed.
+
+Every such parameter is tested, also the 1,090 that every caller in the closed world already pays
+(`printf 'paid\n' | ./ck text nums/kind-check.ck` lists them). Entering those without their test was built and taken
+out again: the table of them, read by `nums/search.ck` at its start, made the start depend on the directory it runs
+in and on a file `make kinds` writes with that same start, and a cold start of the image no longer replied as one
+entered from it. The test of a paid parameter is what is left to save.
+
+The check is written so the emitter compiles it (`choice`, `seq`, `cut`, `need`, `eq`, `blueprint`, `fault`): the image's
+`compile bmf.width` answers code as before. What it does not reach: an `r.function` compiled from its declaration
+without being installed (`run.code-of`), and a function written as a value inside another (`nums.search-callable`);
+neither is a field of the table. A language that types its parameters holds the same by its compiler and its casts.
+
+Known by running it. The whole catalogue (`make check-deep`) ran with the check on every parameter, and each fault was
+a declaration that did not say what its callers give; they are mended in the nodes, as unions where the code takes
+several shapes:
+
+- `write.slice`, `write.find-byte`: `(b.union text bytes)` (the input file is bytes); `stream.flush-panel`:
+  `(b.union bytes b.bool)` (no panel is `no`); `share.end`, `share.bury`: `(b.union int bytes)` (a name or its address;
+  `share.bury` declared a number where the name goes);
+- `write.typed`, `write.element-type`, `write.kind`: `(b.union node root int)`, `write.typed` also a `write.raw`;
+  `write.offering`, `write.callee-kind-plain`, `write.method-owner`, `write.whole` and two locals:
+  `(b.union root node int text b.bool bytes)`, what an expression is; `write.word`, `write.has-word`:
+  `(b.union root node list)`, what a kind is written as; `bmf.at`, `x64.ordered-children`: `(b.union list node)`;
+- `match.ballot?` takes anything, being the test; `relay.validate` answers yes or no.
+
+Four expectations named a function's own fault for an argument of another kind (`relay.plan-of` with a text for its
+count, `match.observe` with `yes` for a ballot and a text for a method, `speech.align` with `yes` for its list). The
+entry refuses those first now, and the expectations name that fault (`ground/document-plan.ck`,
+`ground/translation-discovery.ck`, `ground/translation-alignment.ck`).
+
+Its cost, measured on the render of `nums/write.ck` in TypeScript through the framebuffer (`CK_FB`, `fb show`):
+495.3 million steps before and 581.7 million with every parameter tested (17% more; 518.4 million, 4.7% more, when
+the paid ones were entered without a test); by `/usr/bin/time -l`, 164 thousand million instructions before and 215
+after (31% more). The instructions rise more than the steps, and where they go is not found: it is not the fault's
+payload and not the test of `write.find-byte`'s union, both tried. A cold start leaves about 102,500 nodes where it
+left 100,500, most of them the recipes of the check itself. The full run took 110 to 167 s of its 213 s with the
+check on.
+
+## Checked where a function answers
+
+The same wrap holds the declared result (`nums.result-check`). A result whose kind has a test is tested with that
+test, and another kind faults with `(list e.result-kind OWNER KIND value)`. Two things keep it true to what ran before:
+
+- **Nothing passes with its reason.** A function may answer nothing (`(r.call nothing reason)`); that is not a kind.
+  The check asks first whether there is a value at all, before any operation reads it, so the reason arrives as it
+  was given; `no`, which is a value, is told from nothing by `(count (all value))` and is tested like any other.
+- **What the tree already shows is not tested.** `nums.result-held?` reads the returned expression: a literal of the
+  kind, arithmetic, a comparison, `r.all`, a make of the declared shape, a parameter the entry tested as the same
+  kind, a call of a function declared to answer the same kind (it is held there), a form that answers no value
+  (`r.throw`, `r.fail`, `nothing`), and `r.if-else`, `r.choice`, `r.local-decl`, `r.and`, `r.or` over those. The rows
+  are `nums.result-gives`. Such a function keeps its body as it was, tail call included; only what the tree does not
+  show is wrapped.
+
+`code` has a row among the tests: a leaf of blueprint `code` or of `(code TARGET)`, the two forms the assemblers make.
+
+Known by running the catalogue with it on, which is its test: the full run, the packages check and the three
+independent runs passed after four declarations their own runs refused were mended. `write.package-of` was declared
+`(list r.type)` and answers a package, which is not a list: `(b.union list node)`. `bml.leaves` was declared a union of
+four leaf kinds and answers a leaf of any blueprint (`[bml.identifier ..]`): `b.any`, open, with its reason.
+`ed25519.fault-result` was declared an entry and also answers a `(fault (quote ..))` node: `(b.union root node)`.
+`x64.assemble` answers `(code amd64-sysv)` bytes, which the row for `code` now takes. The render of `nums/write.ck` in
+TypeScript takes 200.2 million steps with it and 195.0 without (2.7% more), by `CK_FB` and `fb show`; the instructions
+(`/usr/bin/time -l`) moved less than they move between two runs of one tree.
 
 ## The meta blueprint
 
@@ -276,20 +368,21 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,353 fields in the 81 files; 2,241 proved, 1,115 checked, 4 open by design, none
-declared, 2,740 unproved, 2,252 owed, 1 unread. The owed are 897 by a caller that does not prove what it passes, 456
-by a file outside the scope, 415 as a method, 274 by a maker, 210 as a value. The unproved are 852 by a result that
-is not proved, 320 by an operation that answers any node, 317 by a caller, 288 by a member declared `b.any`, 218 by a
-parameter, 140 by a local, 103 outside, 101 by a maker, 93 as a method, 85 computed, 72 by the parts of a list, 67 as
-a value, 65 a union of forms, 15 a shape nothing declares, 3 uncalled, 1 made of a computed shape. The largest are
-`nums/write.ck` (1,243 fields: 457 proved, 16 checked, 415 unproved, 355 owed) and `nums/compile.ck` (1,081: 334, 44,
-439, 264). When the scope was twelve packages and every name of the lexicon counted as a use outside, the writer
-stood at 273 proved, 448 unproved and 464 owed of 1,196.
+ones): 8,403 fields in the 81 files; 4,900 proved, 1,250 checked, 10 open by design, none declared, 1,965 unproved, 277
+owed, 1 unread. Before a declared result was held where a function answers they were 4,353, 1,224, 9, 2,512 and 304;
+before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed. The owed
+are 144 by a maker, 89 by a caller that does not prove what it passes, 32 by a file outside the scope and 12 as a
+value: a `node`, an interface or the parts of a list, which have no test. The unproved are 368 by a result that is not
+proved, 312 by a caller, 256 by an operation that answers any node, 284 by a member declared `b.any`, 130 by the parts
+of a list, 66 by a local, 103 outside, 99 as a method, 75 by a parameter, 73 computed, 68 by a maker, 48 a union of
+forms, 67 as a value, 12 a shape nothing declares, 3 uncalled, 1 made of a
+computed shape. The largest are `nums/write.ck` (1,244 fields: 743 proved, 17 checked, 405 unproved, 79 owed; it stood
+at 457, 16, 415 and 355) and `nums/compile.ck` (1,081: 589, 49, 2 open, 425, 16; from 334, 44, 439, 264).
 
 ## What the makes show
 
-The solver also reads the count of parts of every `r.make` of a declared shape. 26 makes build a shape with another
-count than its blueprint says, and they are stored with the 34 conflicts as `(list "shape" F S n)`:
+The solver also reads the count of parts of every `r.make` of a declared shape. 23 makes build a shape with another
+count than its blueprint says, and they are stored with the 24 conflicts as `(list "shape" F S n)`:
 
 - `(r.make r.type name)` and `(r.make b.method owner name faces)` are keys of the tables `hold` and `held` keep, built
   on the blueprint of the thing they look up (`nums/classes.ck`, `nums/generics.ck`, `nums/view-patterns.ck`,
@@ -302,24 +395,37 @@ Each is one blueprint in two forms. They are not mended here: the trust of those
 are owed, with the maker named), and each is either a key that wants a blueprint of its own or a declaration that wants
 its second form.
 
-Eight conflicts are of kinds: a part read through `blueprint.expression` (a leaf or a node) is passed where `node` or
-`root` is declared (`write.method-owner`, `write.whole`, `write.offering`, a local of `write.numbers-beside`, a local
-of `sa.named-slot`), `relay.validate` is declared to answer an entry and answers yes or no, `x64.ordered-children` is
-declared to take a node and is given a list, and `assist.route` is declared to take a recipe and is given a node.
+One conflict is of kinds, where there were eleven: `stream.flush-panel` gives `nums.run-panel` its panel, bytes or
+`no`, in the branch where it has tested that it is not `no`. It is true in the run and waits for a kind per place. The
+others were mended in the declarations ("Checked where a function is entered"), and two were the solver's: a literal
+recipe is a `recipe`, and a union meets itself.
 
 ## What stays open
 
-- **The debts have roots.** Of the fields without a proof most are downstream of a few: a function named outside the
-  scope, used as a value or found as a method cannot be closed, and what it passes on is unproved in turn (`caller`,
-  `result`, `parameter`). The roots are the entries of the packages. A check of the declared kinds where an entry is
-  entered, as `r.member` faults on another shape, makes each a use that faults and pays them; it is not built.
+- **What a function answers.** 368 fields are unproved through a result, where there were 716. What is left is
+  declared `b.any`: generic by design (`bmf.each` answers a part of what it is given, `part.checked` the value it was
+  given), and the solver has no kind that depends on an argument; six have their reason written (`nums/reasons.ck`).
+  `share.ask`, `bmf.each`, `part.checked` and `jit.kept` stand behind 119 of them.
+- **`node` means two things, and a leaf has no kind.** The solver's `node` is a composite; the packages' is any Form
+  value. Neither the entry nor the answer can test it, so 277 fields stay owed, and every language writes it `Node`.
+  The mended results show the three kinds that are missing: any leaf (`bml.leaves`), any composite
+  (`write.package-of`), any value.
+- **A surprise is kept nowhere.** A refused parameter or result is a fault that ends the run. It is not yet a signal
+  the runtime keeps in the region (what, where, how often, the first instance) for a flow to handle by a row and for
+  `fb show` to show while it runs; the witness (`nums/kind-observe.ck`) is a second mechanism for the same thing.
+- **A kind per place.** After a test of a blueprint, of `leaf` or against `no`, a value is narrower in that branch. The
+  one conflict of kinds left is such a place, and so are the functions that validate what they are given.
+- **The cost of the entry check**: 17% more steps and 31% more instructions on the writer's render. A parameter every
+  caller pays (1,090) needs no test, and where the instructions go beyond the steps is not found.
+- **A composite made with a computed blueprint** is still not checked where it is made.
 - **The lenses do not print the reason yet.** The reasons are stored beside the nodes with their keys; no language
   writes one beside the `any` it writes.
 - **No record per shape.** The runtimes still read every part as a `Node`; `kinds.nameable` is where a shape's name
-  is given up for `node`.
-- **`nums/search.ck` is as it was**: its ladder over `(blueprint tree)`, its reads and its faults. The blueprints it
-  would read are declared now.
-- **The bare-read budget did not move.** It counts the files of `ground/files.ck`, and none of those was changed.
+  is given up for `node`. The one proved row kept from the languages (`bml.field-read`) is still kept.
+- **`nums/search.ck` reads by name and has no bare read**, and its entry tests are rows; its ladder over
+  `(blueprint tree)` in `nums.search-expression` and its hand-written kind tests are as they were.
+- **The makes of another count** (23): keys built on `r.type` and `b.method`, `x64.label`, `x64.relative`,
+  `stream.slot`, `bmf.cut`, `bmf.stop`.
 - The conformance functions and the solver are Form bound by name (`kinds.*`), not a component package.
 - A kind per place inside a function, and a typed run against an untyped one, as before.
 - The heavier BML functions as components: `bml.lower`, `bml.scope-local`, `bml.function-locals`,
