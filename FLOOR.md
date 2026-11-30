@@ -70,12 +70,71 @@ Each line here is held by a program in `make check-full`, or names how it was se
   about 9,000 steps for each of the 5,254 operations of the 36 functions compiled. The steps were not alike: counted with the
   thread's own instruction counter in a scratch build, the first compile, of `walk.ret` under the seed's plain return leaf,
   took 14.7 M steps at 1,286 instructions each (70% of them inside that leaf), the rest 32.5 M steps at about 400.
+- **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
+  walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
+  instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
+  published by `CK_FB`; the walker's parts by `sample` over six cold starts of a build with debug lines (2,057 looks at the walker's thread).
+  Before the kinds table below, 15.23 G instructions and 17.50 M steps:
+
+  | Phase | Steps | Instructions | A step |
+  | --- | --- | --- | --- |
+  | reading the compiler and the recipes | 0.05 M | 0.05 G | |
+  | `walk.ret`, under the seed's plain return | 5.50 M | 6.48 G | 1,178 |
+  | `walk.restore`, under the compiled return | 1.86 M | 1.45 G | 777 |
+  | `digest.main` and its file | 10.14 M | 7.14 G | 703 |
+
+  So 43% of the start runs under the seed's plain leaf, which costs about 440 instructions a step more than the compiled one: 2.4 G.
+  By pass, steps under each (a look every 4,096th step, so each is within a few thousand): `emit.floor` 16.38 M; the form's rows
+  (`form.row`) 11.89 M, of which the finish passes 8.40 M (`form.build` 2.20, `form.alloc` 1.54, `form.wordsx` 1.36, `form.spans` 1.18,
+  `form.scan` 1.16, `form.dedupe` 1.10) and lowering 3.08 M; the layout rounds (`emit.settle`) 2.94 M. By what the steps are: 2.20 M calls
+  of bound recipes, 2.11 M `choice`, 0.94 M `seq`, 0.40 M `join` (0.26 M `all`, most of them a `tuple`), 0.10 M `held` and 0.02 M `hold`;
+  1.92 M fails, each a call of the restore leaf (0.75 M into a `range`, 0.49 M into the other arm of an `if`, 0.26 M ending an `all`);
+  5.35 M calls of the return leaf; 2.62 M nodes asked of the store, 1.88 M of them integers, 0.42 M new. By where the processor is: the
+  compiled leaves 28%, making and finding nodes 10%, looking up bindings 10%, valuing in place 17%, the rest of the walker's loop 19%.
+  Nothing stands out, which is the finding: the cost is 3,300 general steps for each of 5,254 operations, at about 870 instructions a step.
+  What was tried and measured, and is not in the tree:
+  - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
+    call costs more than a fail into a `range`. Judge by instructions.
+  - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
+    such `all`s took it, the leaves were the same bytes, the cold start 14.65 G (3.8% less) and the seed build 6.89 G (1.6% less). Not taken:
+    it is C added where C is to come out.
+  - *The digest's leaf on first ask.* Every run asks the digest: 64 times (3 KB) to enter its image, 3,031 times (266 KB) for one read
+    through the lens, 10,497 times (979 KB) to show the compiler in words. The plain leaf is about three times slower, so leaving the
+    compile out of the start would cost every later run more than the start saves.
+  - *The return compiled in two stages.* The old emitter's `walk.ret` takes 4.79 M steps and 6.06 G under the plain leaf, as much as the
+    form's, and the form's compile under it runs at 805 instructions a step: nothing gained.
+  - *The compiler's own recipes compiled one at a time.* Nine small readers compiled first cost 4.36 G and left the next compile 4% shorter;
+    `emit.in?` alone, 14% fewer steps. The passes themselves do not become code: `(held form.falls)` says the form falls on a quoted list
+    or entry as a value, on `held` and `hold` under a joined key, and on every record maker, since `tuple` is an `all` over a `choice` and
+    so a row that searches; the old emitter takes many of the readers but not `form.op` (eight parts, where `serve` gathers six), `hold`,
+    or the fill, alloc and scan passes. So the form as integers in an area comes before the compiler compiled.
+  - *Joining an empty list answers the other list* in `form.cat`: no change (14.154 G against 14.159 G).
+  - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
+    return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
+    computed only rows whose callees changed would compute about 92. Not built; it is at most 1.3 M steps.
+- **The kinds of the form's operations are rows.** `form.kinds` in `form/compile.aarch64.ck` holds a row for each of the 22 kinds: whether
+  an op of that kind defines a value, is pure, is an access, and which part is its first and its second source. Each row is noted under
+  its kind when the file is read, `form.facts` reads it with one `held` and faults on a kind with no row, and `form.defs?`, `form.pure?`,
+  `form.access?`, `form.s0` and `form.s1` read it; they were a search of a quoted list at each ask and two ladders of thirteen and six
+  cases. `form.kind` and its seven fellows read their part as a field of `form.op` (`child` of a record, its place and its shape, which
+  faults on a record of another shape) in one step and no longer call `form.part0` to `form.part7`; `form.setag` reads them so too. The
+  reads by a bare number stay at their budget of 425: a part read through the lens's name for it (`o.kind`) is stored as a read by a
+  number and counted, so the fields are written with their shape. The three leaves a cold start compiles are the same bytes, the seed the same bytes
+  (`./ck text form/seed.ck`, compared). Before and after, this machine: the cold start 15.23 G instructions and 17.50 M steps, now
+  13.62 G and 15.52 M; `ground/compiles-its-own.ck` 657.3 G, now 646.5 G; the seed build 7.00 G both (the baseline does not use the form);
+  `make bench` 3,516 a round and 4,735 a call of `fib`, both as before. `ck.c` is 2,209 lines, unchanged.
+  Open, and not understood: with the readers of the other records (`form.out`, `form.live`, `form.plan`, `emit.row`) named the same way,
+  through the lens's names, and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
+  `ground/compiles-its-own.ck` faulted `kind`: once `form.part0` is compiled, the next compile faults. Whether the move or the naming
+  does it was not found; that change is not in the tree.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
   Publishing every region by default was tried and taken back: a start from its image took 136 ms where it takes 6 ms, and
   the full run 244 s of its 213 s; the spec says what would give both. Seen by hand, on two runs started together, one
-  published and one not. No ground program holds it yet.
+  published and one not. `check-live` holds it: while its long run goes, `fb list` must show the run among the processes seen and
+  `fb cost` its cost rows. `fb list` reads each process in a process of its own, so a region that cannot be read ends only its own
+  lines (read in `tools/fb.c`, not planted).
 - **A node that stands is valued where it stands.** A node that answers itself (data, a quote, an argument, `self`) or is an
   operation that only makes a value from values, on such nodes four deep, takes no step, frame, link or return of its own:
   the walker values it in the step of the node it is part of. So a node whose parts all stand runs in one step; a `let` of
@@ -368,10 +427,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   completion wait across 449 individually submitted products. On the 27B decoder,
   reusing recorded actions reduced median batch preparation from 6.69 s to
   5.29 s. Every encoder call and argument matched in both schedules.
-  The M4 Max vector profile ran 47 of the 48 recurrent output projections
-  faster than stock ggml on their live inputs, with every output byte equal.
-  Across 64 streams at 4K context, both Form layouts reproduced all 8,704
-  reference tokens. Paired throughput rose from 53.79 to 54.43 tok/s.
+  On the M4 Max an eight-row Q4_K projection matched all 48 stock ggml
+  outputs byte for byte and ran faster on all 48 live inputs. Across 64 streams
+  at 4K context, the two-row and eight-row Form layouts each reproduced all
+  8,704 reference tokens. Paired throughput was 72.25 and 73.34 tok/s
+  respectively. A consecutive run under build load measured 39.09 and 33.14.
+  The eight-row profile is opt-in. A separate llama.cpp run delivered 83.76 tok/s.
+  For 64 streams with an identical 4K prefix, the shared-prefix Form layout
+  reduced the model's required Metal allocations from 45.45 GB to 28.54 GB.
+  All 8,704 token IDs matched llama.cpp, and both layouts produced identical
+  hidden states and KV readbacks at two positions.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -580,8 +645,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   leaf of any blueprint. A refusal is handled by a row, the cell `nums.surprise-handling` read when a package is
   installed: with nothing held it is the fault it was, with `nums.go-on` held the run goes on and the refusal is noted
   in the region's cells (`nums.surprises`: what, where, the kinds, how often, the first value), so one run shows them
-  all. The table stands at 4,955 proved, 1,250 checked, 10 open, 83 declared, 1,943 unproved and 161 owed of 8,403
-  fields, where it stood at 4,353, 1,224, 9, 0, 2,512 and 304 before results were held and `node` was settled, and at
+  all. The table stands at 5,036 proved, 1,250 checked, 10 open, 83 declared, 1,969 unproved and 167 owed of 8,516
+  fields, where it stood at 4,353, 1,224, 9, 0, 2,512 and 304 of 8,403 before results were held and `node` was settled, and at
   2,241, 1,115, 4, 0, 2,740 and 2,252 of 8,353 before the entry. Known by running the whole catalogue with the tests
   on: each refusal was a declaration that did not say what the runs give, mended in the nodes. The render of
   `nums/write.ck` in TypeScript takes 180.1 million steps with no test, 196.0 with the parameters tested (8.8% more)

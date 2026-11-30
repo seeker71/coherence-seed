@@ -393,14 +393,14 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,403 fields in the 81 files; 4,955 proved, 1,250 checked, 10 open by design, 83 declared any value, 1,943
-unproved, 161 owed, 1 unread. Before results were held and `node` was settled they were 4,353, 1,224, 9, none, 2,512
-and 304; before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
-The owed are 144 by a maker, 10 by a file outside the scope, 6 by a caller that does not prove what it passes and 1
+ones): 8,516 fields in the 81 files; 5,036 proved, 1,250 checked, 10 open by design, 83 declared any value, 1,969
+unproved, 167 owed, 1 unread. Before results were held and `node` was settled they were 4,353, 1,224, 9, none, 2,512
+and 304 of 8,403 (origin/main gained 113 fields since); before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
+The owed are 150 by a maker, 10 by a file outside the scope, 6 by a caller that does not prove what it passes and 1
 as a value: an interface or the parts of a list, which have no test, and the members whose makes are of another
-count. The unproved are 350 by a result that is not proved, 304 by a caller, 285 by a member declared `b.any`, 254 by
-an operation that answers any node, 152 by the parts of a list, 103 outside, 99 as a method, 73 computed, 67 as a
-value, 67 by a maker, 65 by a local, 56 by a parameter, 52 a union of forms, 12 a shape nothing declares, 3
+count. The unproved are 350 by a result that is not proved, 305 by a caller, 289 by a member declared `b.any`, 271 by
+an operation that answers any node, 152 by the parts of a list, 102 outside, 99 as a method, 73 computed, 68 as a
+value, 71 by a maker, 64 by a local, 56 by a parameter, 53 a union of forms, 12 a shape nothing declares, 3
 uncalled, 1 made of a
 computed shape. The largest are `nums/write.ck` (1,244 fields: 857 proved, 17 checked, 43 declared, 311 unproved, 16
 owed; it stood at 743, 17, 0, 405 and 79) and `nums/compile.ck` (1,081: 680, 50, 2 open, 334, 15; from 589, 49, 2,

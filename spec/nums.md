@@ -536,24 +536,85 @@ independent projections into one concurrent batch, and ran it by ID. With the fi
 position's activations it reproduced all 132,874,240 output bytes, including the
 vocabulary logits. The resident decoder produces those activations in layer order.
 
-A decoder can include `metal.apple9-vector64()` in its product variants. This
-Form recipe supplies a `metal.vector-variant` keyed by GGUF type, input width,
-output width and stream count. On the M4 Max its Q4_K 6,144-to-5,120 row
-selects 16 SIMD groups per threadgroup at 64 streams. The batched-vector
-template uses the same group count for the Metal specialization and launch grid.
-Each SIMD group computes two output rows. The output row count must divide
-evenly into whole threadgroups. A decoder without a matching vector row uses
-the existing two-group layout.
+The batched-vector planner matches the stored GGUF type, input width, output
+width and stream count. A `metal.vector-variant` chooses a threadgroup size
+for the stock two-row Q4_K entry. A `metal.vector-rows` pairs that variant
+with the number of output rows per SIMD group and the compiled entry's name
+as Metal ABI bytes. One Form method uses the profile for the specialization,
+the argument buffer and the dispatch grid. The output width must divide
+evenly into whole threadgroups. Without a matching row, the planner uses
+two rows and two SIMD groups.
 
-At 4,096 tokens of context, the framebuffer recorded the original and tuned
-NUMS dispatches and stock ggml on each recurrent layer's actual input. All
-three wrote the same 62,914,560 bytes across 48 layers. The tuned dispatch
-had a lower median GPU time than ggml on 47 weights, with a median paired
-saving of 0.19 ms per weight. In full decode, reversing the layout assigned
-to each position on a second pass gave 53.79 aggregate tok/s with two groups
-and 54.43 with sixteen. Both matched all 8,704 tokens from a fresh llama.cpp
-run, which delivered 61.74 tok/s in a separate pass. The local cache
-`2026-11-30-qwen27b-vector-groups` holds the receipts and replay images.
+On the M4 Max, `metal.apple9-recurrent-rows8()` selects eight output rows and
+eight SIMD groups for each 6,144-to-5,120 Q4_K recurrent output projection
+at 64 streams. Include it in the decoder's product variants and build the
+matching Metal library. Feed ggml's `ggml-metal/kernels/mul_mv.metal` to
+`./ck text nums/vector-entry-source.ck`, append its output to that translation
+unit and compile it with the model's other kernels. The Form lens specializes
+ggml's existing Q4_K implementation. Each SIMD group reuses its activation
+loads across eight output rows and retains the stock reduction order within
+each row. The older `metal.apple9-vector64()` profile uses the stock entry
+with sixteen SIMD groups and two rows.
+
+At 4,096 tokens of context the framebuffer timed both Form layouts and
+stock ggml on the same queue with each layer's live activations. All three
+wrote identical Float32 outputs across 48 weights (62,914,560 unique bytes).
+The eight-row layout had a lower median GPU time on 47 of 48 weights versus
+the two-row profile and on all 48 versus ggml. The median paired savings
+were 0.47 ms and 2.14 ms per weight respectively, on this shared host.
+
+On one resident model, two passes exchanged the layout assigned to each
+position. Both layouts reproduced all 8,704 token IDs from llama.cpp. After
+eight warm-up positions, aggregate decode throughput was 72.25 tok/s with
+two rows and 73.34 with eight. Stock llama.cpp delivered 83.76 tok/s in a
+separate run. The eight-row layout won 65 of the 128 paired positions. During a second
+run alongside build and verification work, uninterrupted decode measured
+33.14 tok/s with eight rows first and 39.09 with two rows second. The
+dispatch improvement repeated across weights. Whole-model throughput varied
+with run order and host load, so the eight-row profile is opt-in.
+The local cache `2026-11-30-qwen27b-vector-rows` holds the receipts, per-weight
+GPU timings, native library and replay images.
+
+#### A shared prefix for FP16 attention
+
+For streams starting from the same immutable KV prefix, `metal.shared-prefix`
+takes the prefix length in rows, the private capacity in rows per stream,
+and the stream count. The first prefix-length rows are stored once. Private rows
+follow in position-major order. For example, with two shared rows and two
+private rows per stream, stream zero reads rows `[0, 1, 2, 4]` and stream one
+reads `[0, 1, 3, 5]`. A write at position three goes to rows four and five.
+Recurrent state stays private for each stream.
+
+`metal.physical-row` resolves an individual stream and position.
+`metal.row-index-table` emits the Int32 row table for ggml. At session
+construction, `metal.prefix-attention-layout` specializes the existing
+attention layout carrying a `metal.flash-vector-profile`. It binds the index
+table, the KV row width in bytes, and the stock Metal sparse-vector entry. The table maps reads back into each stream's
+original logical order. The prepared layout includes both KV writes and the
+extra threadgroup memory used for indices. This path accepts single-query,
+masked, whole 32-row blocks. It uses the stored GGUF and existing Metal library.
+
+`metal.cache-storage` sizes each allocation. `metal.prefix-restore-stage`
+copies the prefix once per K or V buffer. For streams advancing together,
+`metal.append-slots` emits the Int64 write indices. `metal.visible-mask`
+initializes the FP16 mask and `metal.cache-mask-update` exposes the next row
+for every stream in one contiguous write.
+
+With 4,096 shared rows, 256 private rows and 64 streams, each of the 32 KV
+buffers had 20,480 physical rows. The dense layout had 278,528. The mounted
+model's page-rounded allocation requirement fell from 45,446,547,200 to
+28,535,711,488 bytes, including the new index table. Across two framebuffer passes per
+layout, reversing the order on the second pair, dense and shared decode
+delivered 61.08 and 61.31 aggregate tok/s pooled over equal numbers of tokens.
+Each layout won one pair. On the same queue, the first attention dispatch and
+its reduction took median GPU times of 5.09 and 5.12 ms on identical inputs
+and produced identical results. An uninstrumented shared run reached 72.58
+tok/s. Each run
+matched all 8,704 IDs from fresh llama.cpp decode. At positions 4,096 and
+4,099 the hidden state, every stream's newest K and V rows in all 16 attention
+layers, and the last prefix row on the first and last stream matched byte for
+byte. The local cache `2026-11-30-qwen27b-shared-prefix` holds the production
+session, timing receipts and state readbacks.
 
 #### Recurrent decoder block
 
