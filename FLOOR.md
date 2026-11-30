@@ -36,9 +36,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `make check-full` also runs the applicable ground programs separately and together (77 on AArch64), compares the
   generated header and checks encoding, freeze and thaw, hardened native execution, framebuffer
   replay, deferred writes and the budget for bare numeric reads.
-- **The full run has 213 seconds, and is not inside them yet.** `make check-full` ran in 323 s on
-  2026-11-30 on the M4 Max, every target passing, while another builder's full run used the same
-  cores; alone it has not been timed. Before, it took about fifty minutes. It runs its sixteen
+- **The full run has 213 seconds, and has not been timed alone.** On 2026-11-30 on the M4 Max
+  `make check-full` took 2,484 s of processor time, every target passing, in 437 s by the clock
+  while other builders' runs held the machine at a load of 20 to 50; on main it had run in 316 s
+  beside one other run. Twelve cores for 213 s are 2,556 s, so the run fits only if the lanes pack
+  them, and that is not shown. A process an agent starts is also scheduled below an application:
+  the long recursion took 16.7 s by the clock for 5.6 s of processor, and 6.1 s started with
+  `taskpolicy -a`, so a time taken by an agent on a busy machine says little; the processor
+  seconds `time make check-full` prints are the steadier reading. Before, the run took about
+  fifty minutes. It runs its sixteen
   targets in six lanes and ends with its seconds against the 213, each target's seconds slowest
   first, and a line when it is over; a time is printed, never a reason to fail. Each target runs in
   a process group of its own: one still running after `LIMIT` seconds (600) is stopped whole and
@@ -76,11 +82,29 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The one process is three.* The rows are dealt into three parts by their place, each part in
     one process entered from the image of its start. Given up: a row ending as expected after
     every row before it; it ends as expected after the rows of its own part.
-  What is open: the writer still finds a symbol, a row and a package by walking a list each time
-  (`write.symbols-of`, `write.row-of`, `write.package-of` were where a render stood in six looks of
-  ten), so `nums/write.ck` takes 32 s a language; the BML reader takes about 50 s over the writer's
-  BML; a file that is not stored records sent `lens.stored` into a loop that did not end; and a
-  target stopped at its limit leaves its scratch folders and shared memory.
+  - *The writer keeps what its lookups found.* `write.kinded` walked every symbol for each part of
+    each node it wrote, in the languages that cast, and `write.row-of`, `write.symbols-row`,
+    `write.declaration-of` and the three method lookups walked their list on every call. Each walk
+    now runs once for its list and key, and its answer is kept with `note`. The Java of
+    `nums/compile.ck` went from 48 s to 3.5 s, and the 95 renders of the packages check from
+    1,140 s of processor to 100 s; the 89 that are not the writer's own are the same bytes, and
+    the budgets of the check stand where they were. Nothing given up.
+  - *The start's images are made once.* A run with no image of its start compiles the walker's
+    leaves first, 2.5 s of processor, and the next run saves the rest (0.9 s). The full run makes
+    both once in `.ck-start-images`, kept until the compiler or the seed changes, and the folders
+    that `ground-together` (three), `ground-isolated` and `held-back-flows` make for themselves
+    begin with them: a start there takes 0.01 s. How many cold starts a full run makes is not
+    counted: the region does not say whether a run entered an image.
+  - *The lanes follow the packages check.* It shares a lane with the flows; `ground-together` and
+    `ground-isolated`, the two longest, have a lane each.
+  The lens refuses a nothing: `lens.raise` and `lens.lower` walked one without end, which is how
+  a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
+  answers such a path, and `ground-files` plants one.
+  What is open: the BML reader takes about 50 s over the writer's BML (1.9 billion steps), twice;
+  `ground-isolated` waits on members entering the image with the compiled walker; a target
+  stopped at its limit leaves its scratch folders and shared memory, since its group is ended at
+  once; and what one recipe costs is not kept in the region (`region/swap.ck` counts its uses,
+  `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds. A call held back with `after` is made when every choice open at the time is
@@ -222,7 +246,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   With 4,096 prefix tokens per stream, the context-aware Flash Attention profile
   reproduced all 8,192 greedy IDs over 128 measured positions at 64 streams.
   The product scheduler also reproduced those IDs while allowing 240 of 449
-  wide matrix dispatches to start without a preceding buffer barrier.
+  wide matrix dispatches to start without a preceding buffer barrier. On one
+  resident model, ordered and scheduled decode delivered 27.01 and 26.28
+  aggregate tok/s. A second mount ran scheduled then ordered at 37.99 and
+  34.79. A fresh llama.cpp run delivered 31.03. In the framebuffer phase trace,
+  GPU execution accounted for most of the turn. Wide matrix products took
+  the longest in each isolated replay.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker

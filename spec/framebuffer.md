@@ -391,6 +391,16 @@ in the cell `fb.where` and the address of the mapping in `fb.mapped`.
 
 ## Where a run spends its time
 
+`nums/measure.ck` measures one resolved expression inside the worker. Load the package
+with `part.load` and call `nums.measure-answer(slot, expression)` by ID. It identifies the
+expression before reading the monotonic clock and records when each answer arrives.
+It returns a `nums.timed-answer` and notes the same record in the caller's slot.
+The record holds the expression's content ID, both times in nanoseconds and the
+actual answer. Alternatives share the start time and retain their original order.
+A call that fails or faults before answering leaves the previous record in the slot.
+The Metal ground reads that record after a failed call and compares its answer with the
+ordinary numeric call.
+
 The walker's registers are in the region, so looking at them at intervals is a profile.
 `region/profile.ck`, written in form, looks at another process's region once a millisecond until
 it ends, at most two thousand times, and counts two things: the node the walker was at, and the
@@ -437,6 +447,22 @@ puts a counter on every addition the program makes from then on, `(held #1002)` 
 the program runs, and `(unbind add)` takes it off. The asker maps the region through the host's
 own `shm_open` and `mmap`, called by name, writes with `memcpy`, and waits by looking at the
 count once a millisecond.
+
+`region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
+each on a line. `count` binds a counter over the entry, which notes each use and then runs what
+would have run; `read` answers the count so far; `release` takes the counter off:
+
+```bash
+printf '/ck.demo\ncount\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+printf '/ck.demo\nread\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+printf '/ck.demo\nrelease\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+```
+
+Over a render of `nums/write.ck` in Java it read 622,040 uses of `write.row-of` and 313,701 of
+`write.kinded` in about two seconds each, and the render's text was the same bytes with the
+counter on and off. It read 0 for `write.symbols-row` and `write.static-type`, which that render
+does use: why a counter over those entries is not reached is open. It counts uses and not what a
+use costs: the steps a recipe takes between its entry and its return are not kept in the region.
 
 A request can load a module. Asked
 
