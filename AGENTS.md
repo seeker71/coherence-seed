@@ -118,7 +118,8 @@ over its region is kept until the next run starts, and its last answer is the sa
 ```bash
 ./fb show "$(cat .ck-run)" | grep '^outcome'
 ```
-A change to a component package moves what `nums/kinds.ck` stores of it (its kinds and the reason of each field): `make kinds`
-stores the answer again, and the diff shows what moved.
+The kinds of a component package's fields are the solver's answer, `nums/kinds.ck`, which git does not hold: the targets
+that read it ask again when a node file is newer, and `make kinds` asks by name. What moved is asked of it:
+`make ask Q='saved("reasons-by-package")'` ([`spec/kinds.md`](spec/kinds.md)).
 `make check`, the affected comparisons and `./kg check` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

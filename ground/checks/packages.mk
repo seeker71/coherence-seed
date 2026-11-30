@@ -64,7 +64,7 @@
 # The line of each count says which way it moved. To accept a count that rose, by a decision, remove its file.
 COUNTS := $(CURDIR)/.ck-counts
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
-KIND_FILES = { printf '(list'; find . -name '*.ck' -not -path './.*' | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
+KIND_FILES = { printf '(list'; find . -name '*.ck' -not -path './.*' -not -path './nums/kinds.ck' | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -93,13 +93,12 @@ define verify_packages
   ( $(KIND_FILES) > "$$work/files.ck"; \
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
   kinds_all > "$$work/kinds.all"; \
-  test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; head -40 "$$work/kinds.all"; exit 1; }; \
+  test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: nums/kinds.ck is not what the solver answers for the nodes now (make kinds asks again)"; head -40 "$$work/kinds.all"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
   shapes_all > "$$work/shapes.all"; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
   kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
-  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
-  printf '(list (list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck") (list) (list) (list) (list))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/nums/kinds.ck"; \
+  printf '(list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck" "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
   (cd "$$kinds_tree" && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
   cp "$$kinds_tree/nums/kinds.ck" "$$work/kinds.small"; \
   kinds_first() { (cd "$$kinds_tree" && printf 'check\ncallers.ck\n' | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
@@ -124,7 +123,7 @@ define verify_packages
   plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.checked (list "open" "anything")) (write.row kinds.beside/'; \
   plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.dispatcher (list "perhaps" "anything")) (write.row kinds.beside/'; \
   cp "$$kinds_tree/callers.ck" "$$work/files.small"; \
-  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck" "nums/bml-reader.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
+  printf '(list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck" "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck" "nums/bml-reader.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
   test "$$(kinds_first)" = 'differs' || { echo "kinds: a new file that names a function of the scope was not refused: $$(kinds_first)"; exit 1; }; cp "$$work/files.small" "$$kinds_tree/callers.ck"; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
   shapes_first() { (cd "$$kinds_tree" && ./ck text nums/blueprint-check.ck < /dev/null | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
@@ -145,7 +144,9 @@ define verify_packages
   head -1 "$$work/shapes.all" | sed 's/^ok /blueprints: /'; \
   echo "blueprints: every composite of a declared blueprint in the scope has the parts its blueprint says (nums/blueprints.ck, the meta blueprint among them); a part of another kind, a part too many, a node of no declared shape, a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints themselves (a part kind, the key of the meta blueprint, its parts) are each refused"; \
   head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and in a copy with a scope of four storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
+  no_more kind-conflicts "$$(sed -n '1s/^ok [0-9]* kind rows, \([0-9]*\) conflicts.*/\1/p' "$$work/kinds.all")" "conflicts between a declared kind and what the nodes say"; echo "kinds: the conflicts are $$moved"; \
+  no_more kinds-unproved "$$(sed -n '1s/.* unproved \([0-9]*\),.*/\1/p' "$$work/kinds.all")" "fields the solver has no proof for"; echo "kinds: the fields without a proof are $$moved"; \
+  echo "kinds: nums/kinds.ck is what the solver answers for the nodes, and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages="nums/bml-alphabet.ck lens/identifier-model.ck nums/arm.ck nums/resolve.ck nums/substitution.ck nums/instructions.ck nums/write.ck nums/compile.ck nums/part.ck nums/classes.ck bmf/items.ck nums/bml-methods.ck nums/bml-link.ck nums/view-patterns.ck"; \
   { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \

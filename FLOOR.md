@@ -53,7 +53,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     it the first OLD after that text, so `(r.type NAME` retypes one function of a package.
   - Each entry a file uses that the lexicon has no word for, and each word written twice, are asked:
     `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).
-  - `make kinds` stores the kind rows and `make held-back-packages` runs the packages check alone, as before.
+  - `make kinds` asks the solver for the kind rows, which are an answer beside the tree and not a stored file, and
+    `make held-back-packages` runs the packages check alone.
   - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
     lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe,
     since Form has no three-way merge of lines yet and no row to start a program and wait for it.
@@ -93,6 +94,44 @@ Each line here is held by a program in `make check-full`, or names how it was se
   files named). `make check-bare`, the word tests of the packages check and the repository test of `make check` ask
   the kept queries. Compared by hand in one session, each pair run on the same input; the planted cases the checks
   already held now run through the queries.
+- **Nothing a query can answer is kept by hand.** A fact the nodes or the tree hold is asked for when it is needed.
+  What went, each after its question gave the same answer on the tree, and what is asked now:
+  - *The list of node files*, `ground/files.ck`. The lens round trip (`make ground-files`), the count of bare reads
+    and the kind check read every stored node file under the tree as it stands when they run; the `files` step of
+    the query language is gone and `lines` is what `make ask` fills from the tree. The round trip over all of them
+    takes 63 s of the processor in eight parts, where the list's 540 were measured at 86 s.
+  - *The number of bare reads*, `BARE` in the Makefile. A bare read is a program taking a part of a record by its
+    place where its blueprint names the part. `make check-bare` asks `saved("bare-reads")` of this tree and, with
+    this tree's engine, of the node files of origin/main (`git archive`), and refuses a tree that holds more. Seen:
+    as many against origin/main, refused against an older commit that held 19 fewer, and where git names no such
+    commit the count is said and held against nothing. `saved("bare-reads-by-file")` says where they are.
+  - *The compilers' numbers*, `JAVA_ERRORS`, `TS_ERRORS`, `TS_ANY`, `RUST_ERRORS` and `RUST_CLONES` in
+    `ground/checks/packages.mk`. Each is counted at every run and held against the count the run before left on
+    the machine (`.ck-counts/`, beside the verdicts): not more, and the line says fewer, as many or more. The first
+    counts on this machine were the numbers that had been kept (deno 27, any 972, rustc 41, clones 630); no JDK
+    stood on it, so the javac count was not seen. `GO_ERRORS` was no count but an expectation, that the Go builds
+    with no error, and the check now says that.
+  - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
+    what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
+    and each full run prints what the rows marked full and deep took when they last ran on the machine.
+  - *The kinds table as a stored file*, `nums/kinds.ck`, and `make kinds` as a step after every change of a package.
+    It is the solver's answer, made in 6 s by the targets that read it when a node file is newer than it, and git
+    does not hold it. Its scope was a list of 81 packages kept inside it; it is now asked: every component package
+    among the node files under the tree, but those under a prefix that a row of `nums/scope.ck` sets apart (one row,
+    `ground/`, with its reason). The tree holds 85: `nums/measure.ck`, `nums/query.ck`, `nums/reflect.ck` and
+    `translation/turn-ledger.ck` had never been added to the list. Asked over the 85, every one of the 303 rows the
+    81 gave is there unchanged, with 54 more for the four, and the conflicts are the same 26. The packages check
+    holds the conflicts and the fields without a proof against the run before, like the compilers' counts.
+  - *Counts quoted on the pages* that a query gives are replaced by the query where this work touched them.
+- **What stays, because someone decided it.** The rows of `ground/repository.ck` (which kinds of file the
+  repository holds), of `nums/packages.ck` (the name each package takes in a language), of `nums/reasons.ck`
+  (why a field is open by design), the room for 86 tests, the 213 s and which units are deep. `nums/libraries.ck`
+  stays too: asked, each row is a chosen part, in a chosen order, of the packages its package reaches by the
+  entries it names (29 of its 31 rows lie inside that closure, and the two metal lenses name
+  `nums/word-target.ck` beside it), so it is what a rendering links and not a copy of the calls. Still written
+  twice and open: the lists of packages in `ground/checks/packages.mk` (`packages`, `gopackages` and the module
+  names of each compiler's loop), which are one decision, of which packages are written and built in which
+  language, and belong in rows.
 - **What asking showed.** Each was an answer that surprised, seen in the run:
   - A list of the node files kept by hand, `ground/files.ck`, lacked 45 node files of the tree, and the count of
     bare reads read that list: eleven of the files it lacked hold half of them (`region/rest.ck` and
@@ -104,17 +143,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - The counts by package that `nums/kinds.ck` stores are, in four of their eight columns (open, unproved, owed,
     unread), the tally of the reasons the same file stores, joined to the declaring package: 123 rows, the same
     bytes (`saved("reasons-by-package")`). Its 23 `shape` findings are answered from the packages
-    (`saved("makes-off-blueprint")`). Both are still stored, since `nums/kind-check.ck` writes them.
-  - `nums/libraries.ck` holds 127 pairs where the calls of the packages name 77: it is not only what a package calls.
-  - A method call through `nums.method-key` costs 31 walker steps: two records made by `all` over `choice` and a
-    `held` (seen in the cost rows of a query's own run, 22.3 M of 55.5 M steps). The engine finds a step's method
-    once for each class and keeps it in a cell, 23 steps a step with its body; every package's method calls would
-    gain from the same.
+    (`saved("makes-off-blueprint")`).
+  - A method call cost 48 walker steps with the smallest body, 31 of them in `nums.method-key`, which made two
+    records by `all` over `choice` to find the cell the method is held in. Now the class holds each method a second
+    time under `(CLASS nums.method-key METHOD)` (`nums.class-part`), a key the call builds with one `join` from the
+    receiver's blueprint and a quoted list: `(call (held (join (blueprint $0) (quote (list nums.method-key M)))) ..)`,
+    14 steps with the same body (100,000 calls of `q.run` on a step that answers its subject, by the cost rows of
+    the run, before and after). It serves every component package. The query engine's own cell for a step's method
+    is gone: `q.go` is the method call, 10 steps a step where it was 21, and the bare-read query takes 19.0 M steps
+    in bound recipes where it took 28.7 M, 1.53 s of the processor where it took 1.91 s (run back to back). The
+    limit: the second key does not hold the class's shape, so a class declared again in the same layer without a
+    method it had keeps the old method under that key; no package does this.
 - **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
   files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
   0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
-- **Open.** The package is not in the scope of the kinds: put there, the solver counts 559 fields, 207 proved and
-  295 unproved, since a step takes any node. A query is walked, not made into one recipe. No variables and no
+- **Open.** The query package is in the scope of the kinds now, with most of its fields unproved, since a step
+  takes any node. A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
+  observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
+  program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
   arithmetic. One region to a query; a far region's nodes are built on this side by `region/region.ck`, its
   tables of words and bytes have no rows, and a recording is no source. What the form took and what fell is asked
   as a cell (`cell('form.falls)`) and was not run against a compile. `saved("run")` read the rows of another

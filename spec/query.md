@@ -93,11 +93,11 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 6. **The parameters declared any, by package**:
    `lines {., open .declarations .shape :r.function .signature .parameters} [.1 = 'b.any] | tally(.0) | rsort(.1)`
    answers `nums/write.ck 108`, `nums/compile.ck 99`.
-7. **Every make whose part count differs from its blueprint** (`saved("makes-off-blueprint")`): 23, the same
-   23 that `nums/kinds.ck` stores as its `shape` findings (`r.type 1` twelve times, `stream.slot 1` four).
+7. **Every make whose part count differs from its blueprint** (`saved("makes-off-blueprint")`): the same
+   makes that `nums/kinds.ck`, the solver's answer, holds as its `shape` findings (`r.type 1` twelve times, `stream.slot 1` four).
 8. **The fields without a proof, by package and reason** (`saved("reasons-by-package")`): the reasons of
-   `nums/kinds.ck` joined to the package that declares each owner. Its 123 rows are, byte for byte, the
-   columns open, unproved, owed and unread of the counts by package that the same file stores.
+   `nums/kinds.ck` joined to the package that declares each owner. Its rows are, byte for byte, the
+   columns open, unproved, owed and unread of the counts by package in the same answer.
 9. **Which packages a package calls into**:
    `"nums/part.ck" open ** :r.call .target | distinct | join(lines {., open .declarations .name}, ., .1) {.0, .1 .0}`
    answers `nums.argument-places nums/classes.ck` first.
@@ -123,5 +123,5 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
   words or bytes have no rows yet, and a recording is not a source.
 - The files of the tree are given to a query as its lines, by the Makefile's `find`: Form has no program that
   lists a folder yet.
-- The engine walks a query: each step of a path costs a call found through a cell, about 23 walker
+- The engine walks a query: each step of a path costs a method call, about 10 walker
   steps. A query made into one recipe once, with its parts closed over, would cost a call.

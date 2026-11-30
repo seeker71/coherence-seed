@@ -66,11 +66,16 @@ header: ck
 	./ck text form/seed.ck > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
 
-# nums/kinds.ck is what nums/kind-check.ck infers from the packages its first part names (spec/kinds.md): the kind rows,
-# the conflicts, every field that has no proof with its reason, and the fields of each package by reason. The solver
-# reads every stored node file of the tree as the callers (KIND_FILES, ground/checks/packages.mk). A change of the nodes that moves a
-# kind or a reason fails `make check-held-back` until this stores the answer.
-kinds: ck
+# nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
+# was asked over, the kind rows, the conflicts, every field that has no proof with its reason, and the fields of each
+# package by reason. It is an answer and not a stored file: git does not hold it, and it is made again when a node file
+# is newer than it, by the targets that read it (those that write a package in a language or check the kinds); `make kinds`
+# asks for it by name. Its scope is asked too: every component package among the node files under the tree, but those
+# under a prefix that a row of nums/scope.ck sets apart, each with its reason. The solver reads every stored node file of
+# the tree as the callers (KIND_FILES, ground/checks/packages.mk).
+KINDS := nums/kinds.ck
+kinds: $(KINDS)
+$(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell find . -name '*.ck' -not -path './.*'))
 	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
 	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
 
@@ -387,10 +392,10 @@ endef
 TURN := $(shell if command -v lockf > /dev/null 2>&1; then d="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$d" && echo "lockf -k $$d/turn"; fi)
 turn = @if [ -n "$(TURN)" ] && ! $(TURN) -t 0 true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
 
-check-full: ck fb kg seed-run test-inventory
+check-full: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-full)
 
-check-deep: ck fb kg seed-run test-inventory
+check-deep: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-deep)
 
 lanes-full:
@@ -677,7 +682,7 @@ held-back-stewards: flow-stewardship flow-resume flow-dispatch flow-projection
 held-back-delivery: flow-reconnection flow-render flow-translation-delivery
 held-back-accounts: flow-participant-account flow-translation-reference flow-key-recovery
 
-held-back-packages: ck
+held-back-packages: ck $(KINDS)
 	$(verify_packages)
 
 # region/leaves.ck runs a program and, at each addition and each fail of it, copies the used region twice and walks both
@@ -728,7 +733,7 @@ flow-resume: ck seed-run
 flow-dispatch: ck seed-run
 	$(verify_dispatch)
 
-flow-projection: ck seed-run
+flow-projection: ck seed-run $(KINDS)
 	$(verify_projection)
 
 flow-reconnection: ck seed-run

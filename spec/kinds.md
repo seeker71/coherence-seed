@@ -66,7 +66,8 @@ packages run. `nums/run.ck` lowers it to `yes`; a row about a function that ends
 
 ## The inference
 
-`nums/kind-infer.ck` is Form. It reads the packages of the scope that `nums/kinds.ck` names and runs to a fixpoint:
+`nums/kind-infer.ck` is Form. It reads the packages of its scope and runs to a fixpoint. The scope is asked of the tree: every component package
+among the stored node files, but those under a prefix that a row of `nums/scope.ck` sets apart with its reason:
 
 1. every function, and every method of an object, is declared in a table by its key (a name, or
    `(b.method owner name)`) with its signature, locals, body and the local declarations in the body;
@@ -111,8 +112,10 @@ write one. A value read out of a union is read as `any`, so the use is written w
 row for that very union (`write.static-type`); a union with no row is written from its members (`number | Entry | Node`).
 The conflicts that stand are listed under "What the makes show".
 
-A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. `nums/kinds.ck` stores each
-with its cause, so a new debt and a paid one are read in the diff and the check fails until `make kinds` stores them.
+A declared kind the nodes cannot prove, or contradict, is a debt: the caller owes it. `nums/kinds.ck`, the solver's answer, holds each
+with its cause. It is made by `make kinds` and by every target that reads it, when a node file is newer than it, and
+git does not hold it: a new debt and a paid one are asked of it (`saved("reasons-by-package")`), and the packages
+check says whether the conflicts and the fields without a proof are more or fewer than the run before counted.
 The language lenses pay a debt with a cast where the static kind is `b.any`.
 
 ## How a language reads it
@@ -126,10 +129,10 @@ are beside them, as the names are. A declared kind that is not tighter than its 
 A row is true when every run that answers has that kind. The rules above are the proof for each row; the check
 holds the proof against change:
 
-- `nums/kind-check.ck` re-infers the scope and compares rows, conflicts, reasons and counts with `nums/kinds.ck`, as
-  the seed's fixpoint compares what it makes with what is stored. A node change that moves a kind, adds or removes a
-  conflict, or moves a field from one reason to another fails until `make kinds` stores the new answer, and the stored
-  answer is read in the diff.
+- `nums/kind-check.ck` re-infers the scope and compares rows, conflicts, reasons and counts with the answer
+  `nums/kinds.ck` holds, as the seed's fixpoint compares what it makes with what is stored. On the tree the answer is
+  made fresh, so the two agree; in the copy below, a node change that moves a kind, adds or removes a conflict, or
+  moves a field from one reason to another is refused against the answer made before it.
 - `ground/checks/packages.mk` runs it on the tree, and `nums/blueprint-check.ck` beside it. In a copy with a scope of
   four packages it plants one fault at a time and requires each refused with `differs`: a wrong row, a row with no
   proof, a dropped row, a changed reason, a changed count, a node whose body changes the kind of a
