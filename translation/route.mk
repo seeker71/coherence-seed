@@ -95,7 +95,7 @@ jq -ces --arg source "$$source_id" --rawfile target "$$work/target" 'def word:ty
   select(length==1)|.[0]|select(keys==["records","version"] and (.version|IN(1,2)))|.version as $$edition|.records| \
   select(type=="array" and all(.[];keys==(["candidate_sha256","cell","draft_quote","reason","source","source_quote","target","turn"] + (if $$edition==2 then ["context_turns"] else [] end)|sort) and all(.source,.candidate_sha256;digest) and all(.cell,.source_quote,.draft_quote,.reason,.target;word) and (.turn|ordinal) and \
     (if $$edition==2 then (.context_turns|type=="array" and length<=32 and all(.[];ordinal)) else true end)))|map(select(.source==$$source and .target==$$target))|unique' "$$work/witness-bank" >"$$work/eligible-witnesses" || { echo 'Invalid local translation review bank.' >&2; exit 1; }; \
-bank_version=$$(jq -r .version "$$work/witness-bank"); if test "$$replay" = yes; then jq -e --argjson edition "$$bank_version" 'if has("review_bank_version") then .review_bank_version==2 and $$edition==2 else $$edition==1 end' "$$work/receipt" >/dev/null; fi
+context_edition=shared-heading; bank_version=$$(jq -r .version "$$work/witness-bank"); if test "$$replay" = yes; then context_edition=$$(jq -er 'if has("context_reading") then select(.review_bank_version==2 and .context_reading=="shared-heading")|.context_reading else "whole-turn" end' "$$work/receipt"); jq -e --argjson edition "$$bank_version" 'if has("review_bank_version") then .review_bank_version==2 and $$edition==2 else $$edition==1 end' "$$work/receipt" >/dev/null; fi
 endef
 
 define ROUTE_WITNESS_CHECK
@@ -206,7 +206,7 @@ define ROUTE_SAVE
 if test -n "$${ROUTE_RECEIPT:-}"; then \
     (stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); trap 'rm -f "$$stage"' EXIT; \
      jq -n --slurpfile events "$$work/events" --slurpfile decision "$$work/decision" --arg weights "$$(xxd -p -c32 "$$work/weights")" --arg runtime "$$(xxd -p -c32 "$$work/runtime")" \
-       --arg qualifier_mode "$$qualifier_mode" --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}+(if $$qualifier_mode=="turn" then {qualifier_mode:"turn"} else {} end)' >"$$stage"; if test "$$version" -ge 8; then jq --argjson edition "$$bank_version" --slurpfile used "$$work/used-witnesses" '.+{review_witnesses:$$used[0]}+(if $$edition==2 then {review_bank_version:2} else {} end)' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
+       --arg qualifier_mode "$$qualifier_mode" --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}+(if $$qualifier_mode=="turn" then {qualifier_mode:"turn"} else {} end)' >"$$stage"; if test "$$version" -ge 8; then jq --argjson edition "$$bank_version" --slurpfile used "$$work/used-witnesses" '.+{review_witnesses:$$used[0]}+(if $$edition==2 then {review_bank_version:2,context_reading:"shared-heading"} else {} end)' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
 endef
 translate-route-replay: ck
 	@$(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \

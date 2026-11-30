@@ -209,6 +209,7 @@ define verify_route_receipt
     if $(MAKE) --no-print-directory -s "$$operation" ROUTE_GROUND=bank-carry <"$$work/pair" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
     test ! -s "$$work/out"; grep -Fq 'Translation unresolved' "$$work/error"; done; \
   jq -e '.decision|.reason=="retained-dissent" and .provider=="none" and [.final.attempts[].status]==["carried-dissent","carried-dissent"]' "$$ROUTE_RECEIPT" >/dev/null; \
+  jq -en --arg edition shared-heading '$(strip $(CONTEXT_CLAUSES)) def cited(d):{source_quote:"Mara has it.",draft_quote:d}; complete("Jules: Mara has it.";"Jules ： Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene.")) and (complete("Jules: Mara has it.";"Alex: Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Alex: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Jules: Nina la tiene.";cited("la tiene."))|not)' >/dev/null; \
   printf 'Mara has the key.\nI will tell her.\nHere.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=keyholder MEANING_LANGUAGE=en >"$$work/keyholder"; \
   source=$$(./ck text lens/to-print.ck form/interchange.ck <"$$work/keyholder" | openssl dgst -sha256 -binary | xxd -p -c32); \
   candidate=$$(printf 'Nina a la clé.\nJe vais lui parler.\nIci.' | openssl dgst -sha256 -binary | xxd -p -c32); \

@@ -13,6 +13,18 @@ jq -r --arg state "$(2)" '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tost
 verdict=$$(codec translation/turn-codec.ck resolution <"$$work/coverage-source" 4<"$$work/coverage-draft" 5<"$$work/prior-reviews")
 endef
 
+# A source and candidate may quote the complete spoken text under the same
+# unchanged heading. The confirmation also receives the complete bound turns.
+define CONTEXT_CLAUSES
+def frame: (try capture("^(?<heading>[^:：\\n]+)[:：]\\s*(?<body>.*)$$") catch null) // null | if .==null then null else .heading|=sub("\\s+$$";"") end;
+def complete(s;d;old;c):
+  if c.source_quote==s and c.draft_quote==d then true
+  elif $$edition!="shared-heading" then false
+  else (s|frame) as $$s|(d|frame) as $$d|(old|frame) as $$before|
+    $$s!=null and $$d!=null and $$before!=null and ($$s.heading|length)>0 and $$s.heading==$$d.heading and $$s.heading==$$before.heading and
+    (c.source_quote==s or c.source_quote==$$s.body) and (c.draft_quote==d or c.draft_quote==$$d.body) end;
+endef
+
 define ROUTE_CONTEXT_READER
 read_context() { route_request "$$1" context-check "$$2"; observe "$$3" || exit 1; \
   context_verdict=open; printf null >"$$work/context-reading"; \
@@ -20,7 +32,7 @@ read_context() { route_request "$$1" context-check "$$2"; observe "$$3" || exit 
     cp "$$work/context-valid" "$$work/context-reading"; \
     jq '.citations' "$$work/context-reading" >"$$work/context-citations"; $(call ROUTE_GROUND_WITNESSES,context-citations,shared-detail); \
     if test "$$verdict" = covered; then context_verdict=$$(jq -r .state "$$work/context-reading"); \
-      if test "$$context_verdict" = cleared && ! jq -e --slurpfile q "$$work/context-question" '$$q[0] as $$p | $$p.earlier.record as $$r | all(.citations[];. as $$c|if .turn==$$r.turn then (.source_quote|contains($$r.source_quote)) and (.draft_quote|contains($$r.draft_quote)) else ($$p.earlier.context[]|select(.turn==$$c.turn)|.text) as $$old|$$p.candidate[.turn-1].text as $$now|$$old==$$now or (.draft_quote==$$now and .source_quote==$$p.source[.turn-1].text) end)' "$$work/context-reading" >/dev/null; then context_verdict=open; fi; fi; fi; }
+      if test "$$context_verdict" = cleared && ! jq -e --arg edition "$$context_edition" --slurpfile q "$$work/context-question" '$(strip $(CONTEXT_CLAUSES)) $$q[0] as $$p | $$p.earlier.record as $$r | all(.citations[];. as $$c|if .turn==$$r.turn then (.source_quote|contains($$r.source_quote)) and (.draft_quote|contains($$r.draft_quote)) else ($$p.earlier.context[]|select(.turn==$$c.turn)|.text) as $$old|$$p.candidate[.turn-1].text as $$now|$$old==$$now or complete($$p.source[.turn-1].text;$$now;$$old;$$c) end)' "$$work/context-reading" >/dev/null; then context_verdict=open; fi; fi; fi; }
 endef
 
 define ROUTE_RECHECK_CONTEXT
