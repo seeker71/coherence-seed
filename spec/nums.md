@@ -657,17 +657,23 @@ The full-model comparison mounted the model once, restored the same 4,096-token
 prefix before each pass, then ran ordered and scheduled NUMS back to back.
 Both fed each of the 64 streams its own greedy output. A fresh llama.cpp run
 restored the same prefix after the NUMS worker retired. Every lane agreed at
-every position, including the eight warm-up positions. The host was shared.
+every position, including the eight warm-up positions. A second mount ran the
+schedules in reverse order using `nums.measure-answer`. Its 272 saved CKICE
+receipts independently reproduced the request IDs, elapsed times and all
+17,408 token comparisons. The first schedule to run was faster on each mount.
+Both schedules ran above and below llama.cpp's throughput on this shared host.
 
-| Decoder | Seconds for 128 positions | Aggregate tok/s |
-| --- | ---: | ---: |
-| Ordered NUMS | 303.328 | 27.01 |
-| Scheduled NUMS | 311.688 | 26.28 |
-| llama.cpp | 264.044 | 31.03 |
+| Resident run | Decoder | Seconds for 128 positions | Aggregate tok/s |
+| --- | --- | ---: | ---: |
+| First mount, first pass | Ordered NUMS | 303.328 | 27.01 |
+| First mount, second pass | Scheduled NUMS | 311.688 | 26.28 |
+| Fresh reference | llama.cpp | 264.044 | 31.03 |
+| Second mount, first pass | Scheduled NUMS | 215.620 | 37.99 |
+| Second mount, second pass | Ordered NUMS | 235.446 | 34.79 |
 
 Worker-clock receipts bracketed `metal.advance` for every position. They
-accounted for 303.100 and 311.421 seconds of the two client times. The earlier
-feed-forward speedup did not recur across the whole decoder in this pair.
+accounted for 303.100 and 311.421 seconds of the first mount’s two client
+times. The full-model comparison gave no consistent winner between schedules.
 On the same mount, four shorter runs used split, single, single and split
 submissions over identical positions. Both comparisons favored the single buffer.
 Submitting after dispatch 64 took 50.094 seconds across the two timed legs,

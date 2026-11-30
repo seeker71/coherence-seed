@@ -248,9 +248,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The product scheduler also reproduced those IDs while allowing 240 of 449
   wide matrix dispatches to start without a preceding buffer barrier. On one
   resident model, ordered and scheduled decode delivered 27.01 and 26.28
-  aggregate tok/s. A fresh llama.cpp run delivered 31.03. Framebuffer receipts
-  showed that GPU work dominated both NUMS passes, with wide matrix products
-  the largest family in isolated replay.
+  aggregate tok/s. A second mount ran scheduled then ordered at 37.99 and
+  34.79. A fresh llama.cpp run delivered 31.03. In the framebuffer phase trace,
+  GPU execution accounted for most of the turn. Wide matrix products took
+  the longest in each isolated replay.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
