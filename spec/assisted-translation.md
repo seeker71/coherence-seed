@@ -116,6 +116,18 @@ In the first diagnostic, each monolingual reader listed timed events. A separate
 
 In the second diagnostic, the caller supplied concrete alternative interpretations of a particular event. Each listener saw one passage and answered in both presentation orders. NUMS checked the question identity, selected alternatives, exact focal quotation and supporting quotations in the attributed utterance. The comparison distinguishes an unreadable question from a wording that allows all offered readings. A reader still has to establish that the time condition applies to the action and speaker named in the question. [Question and ballot contract](semantic-meaning.md#compare-what-two-passages-allow)
 
+The whole-conversation questions produced a grounded objection on three of the four altered controls and none of the four faithful controls. Asking separately about each turn surfaced one of the two material direct drafts. Ordinary delivery had already withheld that one. In the historical Friday case the focused question offered the single-date and recurring interpretations explicitly. The 27B still chose a single date on both sides in both orders.
+
+| Wordings presented for delivery | Ordinary review: usable / material / withheld | Review with model-generated findings: usable / material / withheld |
+| --- | ---: | ---: |
+| Four fresh direct 27B drafts | 1 / 1 / 2 | 1 / 1 / 2 |
+| Eight authored controls | 3 / 1 / 4 | 5 / 1 / 2 |
+| One historical Friday wording | 0 / 1 / 0 | 0 / 1 / 0 |
+
+Three further deliveries used objections written separately by the two cells and bound to the disputed wording. The 27B restored the reference to a particular later occasion in the fresh direct translation. Both cells independently accepted the revised wording in a blind comparison. A faithful control passed unchanged with the same findings available. The historical Friday wording was withheld. All 29 delivery receipts are retained for replay. The model-generated findings were an experimental input to the existing route. The 27B remains the default. C-38 stays open because the route can release a material change before anyone supplies an objection.
+
+The established local Llama 3.2 3B Instruct checkpoint also read all 24 grounded question pairs. Each passage was shown on its own, with four rotations of the four answer labels. Only one of 48 passage readings selected the same meaning in every order. No pair yielded a stable substantive comparison on both sides. This measured the original checkpoint. The local bundle is `translation-temporal-choices.zip`.
+
 ### Tracking roles across turns
 
 The first 27B reading builds a participant list and event ledger from the source alone. Each turn names its speaker and addressee. Each event carries a turn, a literal excerpt, the voice and listener inside any quotation, an actor, a recipient, an event description and the force of the statement. A request to pass a blanket can therefore have a different recipient from the handoff that preceded it.
