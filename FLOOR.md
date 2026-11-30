@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,184 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,299 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -59,6 +59,37 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **A run's cost is in its region, by binding.** The walker counts, in each binding's record, the steps that began in its
+  activations, the nodes they made and the times it was applied, and every 4,096th step gives each binding on the continuation
+  those steps (`spec/framebuffer.md`, "Where a run spends its time"). `fb show` lists the heaviest, `fb cost NAME` all, and
+  `region/costs.ck` shows them in words. `ground/code-on-nodes.ck` and `ground/code-without-search.ck` judge by it that code
+  answered: a call that leaves its binding's `steps` as they were was not walked. Before, they compared step counts of two
+  runs, which a body of one step no longer tells apart. Seen on the cold start of `ground/add.ck` before the change below:
+  47.2 M steps and 1.09 M nodes made, no recipe above 8% (`emit.each` 7.8%, `emit.in?` 5.7%, the four `form.part` readers 5.7%,
+  `emit.wants` 3.3%, `form.s0` 3.3%), by pass the form's finish 22.8 M steps under it, its lowering 8.5 M, the layout rounds 7.6 M:
+  about 9,000 steps for each of the 5,254 operations of the 36 functions compiled. The steps were not alike: counted with the
+  thread's own instruction counter in a scratch build, the first compile, of `walk.ret` under the seed's plain return leaf,
+  took 14.7 M steps at 1,286 instructions each (70% of them inside that leaf), the rest 32.5 M steps at about 400.
+- **Every process is seen.** A `ck` or `seed-run` process's region is named `/ck.<pid>` unless `CK_FB` names it or, set empty,
+  keeps it private; `fb list` shows every live one with its program, mode, step, steps a second, the binding it stands in
+  and its heaviest bindings; a region whose process was killed is dropped by the next start or the next `fb list`
+  (`spec/framebuffer.md`, "Seen by default", with what that does not cover). Seen by hand: two runs started with no name
+  listed while running and gone from the list after; a start from the image takes 60.0 M instructions seen and 59.5 M
+  with `CK_FB` empty. No ground program holds it yet.
+- **A node that stands is valued where it stands.** A node that answers itself (data, a quote, an argument, `self`) or is an
+  operation that only makes a value from values, on such nodes four deep, takes no step, frame, link or return of its own:
+  the walker values it in the step of the node it is part of. So a node whose parts all stand runs in one step; a `let` of
+  such a value, a `need` of one and the parts of a `seq` likewise; and an option that begins `(cut (need test))`, which is
+  what `if` is, has its test before any choice is opened, so an `if` whose test stands opens none and fails into nothing.
+  A binding on the operation, on `step`, or an argument that is nothing sends the node the walked way as before. Held by
+  the whole catalogue answering as it did; the three leaves a cold start compiles are the same bytes with it and without
+  (`form/walk.ck`, `form/digest.ck`; compared in a scratch build with the valuing switched off). What differs in the region:
+  nodes a failed test made are no longer given back by that fail (it opens no choice), and step counts are smaller.
+  By the same method on this machine, before and after: a cold start of `ground/add.ck` with an empty image folder 30.79 G
+  instructions and 47.2 M steps, now 15.22 G and 17.5 M; `make bench`, a round of the counting loop 7,437 instructions and
+  20 steps, now 3,516 and 2, a call of `fib` 8,493 and 22, now 4,735 and 3; the seed build 9.53 G, now 7.00 G;
+  `ground/compiles-its-own.ck` 904.8 G, now 657.3 G. `ck.c` is 2,213 lines from 2,098, of which 25 are the rows of the processes seen. Also in the measure: code that asks
+  `at` of a handle is answered without a number being made for it (6.4 M asks of the cold start).
 - **`make check` runs three flows.** A BML expression passes through the source lens and the
   runtime. A standalone process receives a packed image and answers requests by id. A live
   recursion accepts an addition counter from another process and finishes with the expected answer.

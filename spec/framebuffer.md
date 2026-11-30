@@ -14,9 +14,23 @@ The substrate header also identifies its version and extent within the region.
 
 ## The region
 
-- The bootstrap reserves a shared region with stable addresses. An ordinary run uses an
-  anonymous mapping, which the OS releases even if the process is killed. Set `CK_FB` to
-  publish a run by name. A published run remains available after exit until `fb drop NAME`.
+- The bootstrap reserves a shared region with stable addresses, and every process's region is
+  seen by default: with no `CK_FB` it is named `/ck.<pid>`, so the process list gives the name, and
+  is dropped when the process ends by `exit`. Set `CK_FB` to a name to choose it: such a region
+  remains after exit until `fb drop NAME`. Set `CK_FB` empty and the region is an anonymous
+  mapping, the process's alone.
+- **Seen by default.** The processes that show a region stand in one small shared object,
+  `/ck.seen`: 1,024 rows of a process id and the name it gave. A start first looks at every row:
+  where the process is gone it takes the row away and, when the name is the one that process gave
+  itself (`/ck.<its pid>`), drops that region; then it writes its own row. So a process that was
+  killed leaves its region only until the next start or the next `fb list`, which sweeps the same
+  way. What this does not cover: a process id given again by the host to another process keeps
+  the dead region until that one ends too; when all rows are taken a process is seen but not
+  listed; an object named `/ck.seen` that is not this table is not told apart.
+- `fb list` shows, for each row whose process lives: the name, the process and its program, the
+  machine's mode and step, the steps a second over a fifth of a second, the nodes, the binding
+  the running activation is charged to, the outcome when it is done, and the five bindings of most
+  steps (below, "Where a run spends its time").
 - Set `CK_SHARE` to a name and run after the prelude `share/all.ck`, and the process becomes a
   member of the substrate of that name (below). It starts alone, as any process does. The prelude
   maps the substrate at byte 2^43 of the region's addresses, as every member has it, by asking the
@@ -427,6 +441,32 @@ printf /ck.demo | ./ck text region/profile.ck
 
 The run that is looked at does nothing for it. A look is a sample: what is met often is seen,
 what is met rarely is not.
+
+**A binding's cost** is counted by the walker itself and lies in the binding's record, so the
+profile of any run is in its region with nothing added:
+
+- `steps`: the walker's steps that began in an activation charged to the binding. An activation is
+  charged to the binding that entered it; a recipe called with no binding of its own is charged to
+  its caller's, and a recipe whose code declined to its own. Steps charged to no binding are the
+  machine's `step` less the sum.
+- `made`: the nodes those steps made, counted when made, whether or not a fail gave them back.
+- `uses`: the times the binding was applied, its code or its recipe.
+- `under`: every 4,096th step each binding with an activation on the continuation is given 4,096
+  steps, once however often it stands there (`seen` holds the look that last counted it). It is a
+  look, not a count: a recipe left by a call in its last place is no longer on the continuation.
+
+A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
+enters the image of its start begins with every cost at 0, so what it shows is its own; the cost of
+a start is seen in the run that made the image. `fb show NAME` lists the 24
+bindings of most steps, `fb cost NAME` all of them, and `region/costs.ck` the same with the lens's
+words, a line each to sort:
+
+```bash
+printf /ck.demo | ./ck text region/costs.ck | sort -rn | head -30
+```
+
+What the count does not see: the instructions inside a step (a step that makes a node, restores a
+choice or runs the return leaf costs many times one that does not), and anything code does.
 
 ## Asking a running program
 

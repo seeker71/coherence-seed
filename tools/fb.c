@@ -27,6 +27,7 @@
 #include <unistd.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include "../bootstrap/fb.h"
 
 #define STACK_TOP (1u << 18)              /* how much of the machine stack a frame keeps: its newest end */
@@ -185,6 +186,20 @@ static void node(H h) {
   printf("  %s, %llu %s\n  written by ", nd[h].comp ? "composite" : "leaf", (unsigned long long)nd[h].n, nd[h].comp ? "children" : "bytes");
   writer(nd[h].by); printf("\n");
 }
+/* What the run cost, by binding (spec/framebuffer.md): the most steps first, as many rows as asked. */
+static void cost(uint32_t rows) {
+  const Binding *ob = at(A_OUTSIDE);
+  uint64_t bound = 0, last = ~0ull; uint32_t nb = (uint32_t)hd->a[A_BINDINGS].n, no = (uint32_t)hd->a[A_OUTSIDE].n, was = 0;
+  for (uint32_t i = 0; i < nb + no; i++) bound += (i < nb ? bd[i] : ob[i - nb]).steps;
+  if (bound) printf("cost     %llu steps in bound recipes%s; under is looked at every 4096th step, along the continuation\n         steps        under       uses       made  binding\n", (unsigned long long)bound, hd->me.entered ? " since the start's image was entered" : "");
+  for (uint32_t j = 0; bound && j < rows; j++) {        /* the next row: fewer steps than the last shown, or as many and a later binding */
+    const Binding *best = NULL; uint32_t at = 0;
+    for (uint32_t i = 0; i < nb + no; i++) { const Binding *b = i < nb ? &bd[i] : &ob[i - nb];
+      if (b->steps && (b->steps < last || (b->steps == last && i > was)) && (!best || b->steps > best->steps)) { best = b; at = i; } }
+    if (!best) break;
+    last = best->steps; was = at; printf("  %12llu %12llu %10u %10u  %s %u  %s\n", (unsigned long long)best->steps, (unsigned long long)best->under, best->uses, best->made, at < nb ? "binding" : "outside", at < nb ? at + 1 : at - nb + 1, str(best->entry, 60));
+  }
+}
 static void detail(void) {
   const Machine *m = &hd->m;
   printf("framebuffer version %u, writer pid %u, %llu bytes reserved\n", hd->version, hd->pid, (unsigned long long)hd->bytes);
@@ -223,6 +238,7 @@ static void detail(void) {
   for (uint32_t i = hd->a[A_CHOICE_POINTS].n, j = 0; i > 0 && j < 4; i--, j++)
     printf("choice point %u  next option %u of %s\n", i - 1, cp[i-1].i, str(cp[i-1].node, 100));
   const Binding *ob = at(A_OUTSIDE);
+  cost(24);
   for (uint32_t i = hd->a[A_OUTSIDE].n; i > 0; i--) if (ob[i-1].entry)          /* what was bound from outside the run */
     { printf("outside %u  %s ", i, str(ob[i-1].entry, 60)); printf("is run by %s\n", str(ob[i-1].impl, 100)); }
   for (uint32_t i = hd->a[A_BINDINGS].n, j = 0; i > 0 && j < 12; i--, j++) {      /* what runs, newest first */
@@ -281,18 +297,46 @@ static int play(const char *path, int want, int detailed, H h) {
   if (detailed) { line(want < 0 ? i - 1 : i, ms, after, n); if (h) node(h); else detail(); }
   return 0;
 }
+/* Every region a process shows (bootstrap/ck.c keeps their rows in /ck.seen): its name and process, the program, where its machine
+ * is and how fast it steps, the binding it stands in, and the bindings that cost most so far. A row whose process is gone is taken
+ * away here as a start takes it, with the region the process named after itself. */
+typedef struct { uint32_t pid; char name[60]; } Seen;
+static int list(void) {
+  int fd = shm_open("/ck.seen", O_RDWR, 0), any = 0;
+  Seen *r = fd < 0 ? MAP_FAILED : mmap(NULL, 1024 * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  for (int i = 0; r != MAP_FAILED && i < 1024; i++) { uint32_t pid = r[i].pid; char was[60], cmd[96];
+    if (!pid) continue;
+    snprintf(was, sizeof was, "/ck.%u", pid);
+    if (kill((pid_t)pid, 0) && errno == ESRCH) { if (!strncmp(r[i].name, was, sizeof was)) shm_unlink(was); r[i].pid = 0; continue; }
+    any = 1; fflush(stdout);
+    if (!fork()) {                        /* each in a process of its own, so one that cannot be read ends only its own lines */
+      printf("%.59s  pid %u  ", r[i].name, pid); fflush(stdout); snprintf(cmd, sizeof cmd, "ps -o args= -p %u", pid); if (system(cmd)) printf("\n");
+      const uint8_t *src = attach(r[i].name, 0); const Head *h = (const Head *)src; uint64_t *pg, after, s0 = h->m.step; double t0 = now_ms();
+      usleep(200000); double rate = (double)(h->m.step - s0) * 1e3 / (now_ms() - t0);
+      image(); grab(src, &pg, &after); bind();
+      const Machine *m = &hd->m; uint32_t b = m->env < hd->a[A_ACTIVATIONS].n ? act[m->env].charged : 0;
+      printf("  %s  step %llu  %.0f steps a second  nodes %llu  in %s\n", MODE[m->mode <= M_DONE ? m->mode : 0], (unsigned long long)m->step, rate,
+             (unsigned long long)hd->a[A_NODES].n, b && b <= hd->a[A_BINDINGS].n ? str(bd[b-1].entry, 60) : "no binding");
+      if (m->mode == M_DONE && m->outcome) printf("  outcome %s %s\n", m->outcome == 'n' ? "node" : m->outcome == '0' ? "nothing" : "fault", str(m->outcome == 'n' ? m->v : m->reason, 160));
+      cost(5); exit(0); }
+    wait(NULL); }
+  if (!any) printf("no process shows a region\n");
+  return 0;
+}
 int main(int argc, char **argv) {
   const char *c = argc > 1 ? argv[1] : "";
+  if (argc == 2 && !strcmp(c, "list")) return list();
   if ((argc == 3 || argc == 4) && !strcmp(c, "show")) {
     const uint8_t *src = attach(argv[2], 0); uint64_t *pg, after; image();
     uint32_t n = grab(src, &pg, &after); bind(); line(0, 0, after, n);
     if (argc == 4) node((H)strtoul(argv[3], NULL, 10)); else detail();
     return 0;
   }
+  if (argc == 3 && !strcmp(c, "cost")) { const uint8_t *src = attach(argv[2], 0); uint64_t *pg, after; image(); grab(src, &pg, &after); bind(); cost(~0u); return 0; }
   if ((argc == 4 || argc == 5) && !strcmp(c, "record")) return record(argv[2], argv[3], argc == 5 ? atof(argv[4]) : 5);
   if (argc == 3 && !strcmp(c, "play")) return play(argv[2], 0, 0, 0);
   if ((argc == 4 || argc == 5) && !strcmp(c, "play")) return play(argv[2], atoi(argv[3]), 1, argc == 5 ? (H)strtoul(argv[4], NULL, 10) : 0);
   if (argc == 3 && !strcmp(c, "drop")) { if (shm_unlink(argv[2])) stop("no framebuffer named ", argv[2]); return 0; }
-  fprintf(stderr, "usage: fb show NAME [H] | record NAME FILE [MS] | play FILE [N [H]] | drop NAME\n");
+  fprintf(stderr, "usage: fb list | show NAME [H] | cost NAME | record NAME FILE [MS] | play FILE [N [H]] | drop NAME\n");
   return 2;
 }

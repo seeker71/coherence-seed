@@ -1,7 +1,7 @@
 /* The Seed bootstrap keeps nodes in substrate lane 0 of the shared framebuffer.
  * ck run evaluates the input after its optional preludes. ck text emits a leaf's bytes.
  * seed-run opens a numeric image and accepts requests by content ID.
- * CK_FB publishes a region for observers. Anonymous regions end with their process.
+ * Every process's region is seen by observers: named by CK_FB, or /ck.<pid> and dropped at its end. CK_FB set empty keeps it the process's alone.
  * A process becomes a member of a named substrate through one door, adopt; share/share.ck does the rest.
  * The host provides virtual memory, files, threads, timing and native dispatch.
  * The node encoding, core operations and framebuffer specs describe the interfaces.
@@ -63,6 +63,31 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
 
 #endif
 
+/* A region is seen unless it is asked not to be (spec/framebuffer.md, "Seen by default"). The processes that have one stand in /ck.seen, a row
+ * each: a start drops the regions that processes now gone named after themselves, takes their rows away, and writes its own. */
+typedef struct { uint32_t pid; char name[60]; } Seen;
+#define SEEN 1024
+static Seen *seen_rows; static char seen_own[60]; static const char *seen_name;
+static void unseen(void) {
+  if (*seen_own) shm_unlink(seen_own);
+  for (int i = 0; seen_rows && i < SEEN; i++) if (seen_rows[i].pid == (uint32_t)getpid()) seen_rows[i].pid = 0;
+}
+static const char *shown_as(const char *asked) {
+  char was[60]; uint32_t me = (uint32_t)getpid(), none = 0; int fd;
+  if (asked && !*asked) return NULL;
+  if (!asked) { snprintf(seen_own, sizeof seen_own, "/ck.%u", me); asked = seen_own; }
+  if ((fd = shm_open("/ck.seen", O_CREAT | O_RDWR, 0600)) >= 0) {
+    if (ftruncate(fd, (off_t)(SEEN * sizeof(Seen)))) errno = 0;                 /* sized by the first that made it */
+    seen_rows = mmap(NULL, SEEN * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
+    if (seen_rows == MAP_FAILED) seen_rows = NULL; }
+  for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
+    if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
+    snprintf(was, sizeof was, "/ck.%u", pid); if (!strncmp(seen_rows[i].name, was, sizeof was)) shm_unlink(was);
+    __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
+  for (int i = 0; seen_rows && i < SEEN; i++, none = 0)
+    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { snprintf(seen_rows[i].name, sizeof seen_rows[i].name, "%s", asked); break; }
+  atexit(unseen); return asked;
+}
 /* ---- the host: every capability the floor takes from it, one function each ------- */
 typedef struct { int64_t v, k; } Ret;              /* what code answers: v, and k saying what v is */
 typedef struct {
@@ -159,7 +184,7 @@ static uint64_t h_memory(void) {
   available /= 1 + (uint64_t)(cpus > 0 ? cpus : 1);
 #ifdef __linux__
   struct statvfs fs;
-  if (getenv("CK_FB") && !statvfs("/dev/shm", &fs)) {
+  if (seen_name && !statvfs("/dev/shm", &fs)) {
     uint64_t backing = (uint64_t)fs.f_bavail * fs.f_frsize / 2;
     if (backing < available) available = backing;
   }
@@ -217,6 +242,7 @@ static __attribute__((noinline)) uint32_t lsw(uint64_t j, uint64_t past) {   /* 
   uint32_t s = LD(lanes[j].sw); if (s < past) TIDE; while (s < past && !CAS(lanes[j].sw, &s, (uint32_t)past)) {} return s; }   /* settled with all below it in its lane, so who takes it from there says so, past it */
 static const uint8_t LANED[A_COUNT] = { [A_NODES] = S_NODES + 1, [A_LEAF_BYTES] = S_LEAF_BYTES + 1, [A_CHILDREN] = S_CHILDREN + 1, [A_IDS] = S_IDS + 1 };   /* in the lane: which area, plus one */
 static Node *nd; static uint8_t *bytes, *tb, *text, *tbits;
+static Binding nobody, *charged = &nobody;   /* the binding the step now running counts for: a recipe's steps and the nodes they make are its binding's cost */
 static H *kids, *tab, *idtab, *stab, *sidt, *seen, *argp, *opened, *tk, *aft, *noted, *hand; static uint32_t *pnum, *bykey; static H *held;
 static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms; static RoomTrail *rtrail; static H *gives; static uint8_t *ids;
 #define N(i) (fb->a[i].n)
@@ -350,7 +376,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
-  uint64_t budget = host.memory(), bits = 0; struct rlimit limit;
+  seen_name = shown_as(getenv("CK_FB")); uint64_t budget = host.memory(), bits = 0; struct rlimit limit;
   if (!getrlimit(RLIMIT_AS, &limit) && limit.rlim_cur < budget) budget = limit.rlim_cur;
   const char *setting = getenv("CK_MEMORY_BYTES");
   if (setting) {
@@ -384,7 +410,7 @@ static void fb_open(void) {
     off[a] = at + hue; at += (L[a].size * cap[a] + hue + FB_PAGE - 1) / FB_PAGE * FB_PAGE;     /* cache set no other's first use */
   }
   for (int i = 0; i < A_COUNT; i++) if (LANED[i]) off[i] = off[SA(LANED[i] - 1)];
-  if (!(fb = host.region(getenv("CK_FB"), at))) die("cannot make the framebuffer");
+  if (!(fb = host.region(seen_name, at))) die("cannot make the framebuffer");
   sub = (Substrate *)((uint8_t *)fb + share);
 #define AT(i) ((void *)((uint8_t *)fb + off[i]))
   nd = AT(A_NODES); bytes = AT(A_LEAF_BYTES); kids = AT(A_CHILDREN); tab = AT(A_BY_CONTENT); idtab = AT(A_BY_ID); fr = AT(A_FRAMES);
@@ -613,7 +639,7 @@ HOT H make(int comp, H bp, const void *payload, uint64_t n, Status *why, const i
   if (comp) { room(A_CHILDREN, nkids + n); x->off = nkids; memcpy(kids + nkids, payload, sz); nkids += n; }
   else { room(A_LEAF_BYTES, nbytes + n); x->off = nbytes; memcpy(bytes + nbytes, payload, sz); nbytes += n; }
   if (!settle) tab[i] = (H)nn; else if (!far) stab[s] = (H)nn; else if ((h = publish((H)nn, s)) != nn) { if (comp) nkids -= n; else nbytes -= n; return h; }   /* its place is free again: none saw it */
-  h = (H)nn++; if (settle && !far) sw = (uint32_t)nn; else if (far) { ST(ln->n, (uint32_t)nn); if (settle) { TIDE; ST(sw, (uint32_t)nn); } } return h;
+  h = (H)nn++; charged->made++; if (settle && !far) sw = (uint32_t)nn; else if (far) { ST(ln->n, (uint32_t)nn); if (settle) { TIDE; ST(sw, (uint32_t)nn); } } return h;
 }
 COLD H make_far(int comp, H bp, const void *payload, uint64_t n) { return make(comp, bp, payload, n, NULL, 1); }   /* two makers, so that a process alone runs what */
 static H mk(int comp, H bp, const void *payload, uint64_t n, Status *why) { return make(comp, bp, payload, n, why, 0); }   /* it ran; a member's leaves that one where it asks the settled index */
@@ -804,9 +830,9 @@ static uint32_t again(uint32_t env, uint32_t n) {       /* a new activation like
   o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += n;
   return nact++;
 }
-static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t up, uint32_t cut) {
+static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t up, uint32_t cut, uint32_t charged) {   /* charged: the binding its steps count for */
   room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + n);
-  memcpy(argp + nargp, a, sizeof(H) * n); act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut }; nargp += n;
+  memcpy(argp + nargp, a, sizeof(H) * n); act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged }; nargp += n;
   return nact++;
 }
 /* What runs entry e. A program's own bindings are counted from 1 and a limit says how many of them
@@ -1166,7 +1192,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     if (!r || !nd[B(r)->impl].comp) { fault(S_KIND); return 1; }
     H *t = in_hand((uint64_t)c + 1); t[0] = impl; if (c) memcpy(t + 1, a, sizeof(H) * c); a = t; c++; b = r; impl = B(r)->impl;
   }
-  uint32_t cool = node ? 0 : act[from].lim & COOL;
+  uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses++;
   if (nd[impl].comp && !node && B(b)->fast && !cool && !watched()) {       /* the recipe has a faster form: tried first, */
     Status result = execute_code(B(b)->fast, a, c, 0, from);
     if (result == S_OK) { W->mode = M_RET; return 1; }
@@ -1178,7 +1204,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     uint32_t sees = b > OUT ? (lim & PM) | out[b-OUT-1].sees << 24                         /* bound from outside, it acts from there */
                             : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
     sees |= cool;
-    W->env = enter(impl, a, c, sees, up, cut); if (!node || !is_lazy(impl)) W->cut = ncp;
+    W->env = enter(impl, a, c, sees, up, cut, b); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
   if (execute_code(impl, a, c, node, from) != S_OK) return 0;
@@ -1216,9 +1242,9 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if ((e >= 0 && is_data(e)) || (e < 0 && !nd[x].comp) || (nd[l].comp && !is_recipe(l) && !is_lazy(l))) { fault(S_KIND); return; }
     if (!own) {                           /* bound from outside the run: seen at every limit, and no fail undoes it */
       if (nout == OMOST) { fault(S_FULL); return; }
-      out[nout] = (Binding){ E(BINDING), W->at, x, l, 0, nout, 0 }; nout++; W->v = E(YES); return; }
+      out[nout] = (Binding){ E(BINDING), W->at, x, l, 0, nout, 0, 0, 0, 0, 0, 0 }; nout++; W->v = E(YES); return; }
     room(A_BINDINGS, (uint64_t)nbind + 1); touch(A_BOUND_BY_NODE, x);
-    bd[nbind] = (Binding){ E(BINDING), W->at, x, l, bykey[x], nbind, 0 }; bykey[x] = ++nbind; W->v = E(YES); return;
+    bd[nbind] = (Binding){ E(BINDING), W->at, x, l, bykey[x], nbind, 0, 0, 0, 0, 0, 0 }; bykey[x] = ++nbind; W->v = E(YES); return;
   }
   if (op == BLUEPRINT) { if (!(W->v = nd[x].bp)) W->reason = notice(S_ROOT); return; }
   if (op == COUNT) { W->v = mki(nd[x].n); return; }
@@ -1408,7 +1434,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       W->v = j && a[0] ? E(YES) : E(NO); return;
     }
     if (!a[0] || !USED(A_BOUND_BY_NODE, a[0]) || !bykey[a[0]]) { W->v = E(NO); return; }
-    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ E(BINDING), W->at, a[0], 0, bykey[a[0]], nbind, 0 }; nbind++;
+    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ E(BINDING), W->at, a[0], 0, bykey[a[0]], nbind, 0, 0, 0, 0, 0, 0 }; nbind++;
     bykey[a[0]] = bd[bykey[a[0]] - 1].prev; W->v = E(YES); return;
   }
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
@@ -1494,6 +1520,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   x = a[0];                               /* what code reads most is answered without a number being built for it */
   if (x && op == COUNT && num && c == 1) return (Ret){ nd[x].n, 0 };
   if (x && op == BYTE && num && c == 2 && !(cm >> 9 & 1) && !nd[x].comp && (uint64_t)v[1] < nd[x].n) return (Ret){ bytes[nd[x].off + v[1]], 0 };
+  if (op == AT && !num && c == 1 && !(cm >> 8 & 1) && known(v[0])) return (Ret){ v[0], 4 };
   if (x && op == CHILD && c == 2 && !(cm >> 9 & 1) && nd[x].comp && (uint64_t)v[1] < nd[x].n) W->v = KID(x, v[1]);
   else {
     for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);
@@ -1511,13 +1538,67 @@ static Ret serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v; W->reason = why; return r;
 }
 
+/* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no
+ * binding that it called; made, the nodes those steps made; uses, the times it was applied. under is looked at, not counted: at
+ * every UNDER-th step each binding with an activation on the continuation is given UNDER steps, once however often it stands there. */
+#define UNDER 4096u
+COLD void under_all(void) {
+  uint32_t look = (uint32_t)(W->step / UNDER) + 1;
+  for (uint32_t e = W->env, k = W->k;; e = fr[k].env, k = fr[k].t == F_ALL || fr[k].t == F_OUTCOME ? fr[k].vals : fr[k].k) {
+    uint32_t b = act[e].charged;
+    if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += UNDER; }
+    if (!k) return;
+  }
+}
+/* What a node answers where it stands, with no step of its own: data itself, a quote its part, an argument its value, self the recipe.
+ * Nothing when a binding would run it, or it answers nothing or faults: then it is walked as any node is. */
+HOT H own(H y) {
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; const Activation *e = &act[W->env];
+  if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
+  if (is_data(op)) return y;
+  if (op == QUOTE) return nd[y].n == 1 ? KID(y, 0) : 0;
+  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n ? argp[e->off + j] : 0; }
+  return op == SELF ? e->recipe : 0;
+}
+/* The operations that only make a value from values. A node stands when it answers itself or is such an operation on nodes that stand,
+ * DEEP levels down: by its shape alone, so nothing is done for a node that will be walked. Its value is then had in the step of the
+ * node it is a part of, with no frame, link or return of its own: valued says 0 when a binding, an argument that is nothing or a
+ * fault ends that, and the node is walked as before, or the fault is the step's. */
+#define DEEP 4
+static int quick(long long op) { return (op >= ADD && op <= LT) || (op >= BLUEPRINT && op <= JOIN) || op == DIV || op == MOD || op == HELD || (op >= BAND && op <= SHR) || (op >= WADD && op <= UMOD); }
+static int stands(H y, int deep) {
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n;
+  if (op < 0 ? !nd[y].comp : is_data(op) || op == QUOTE || op == ARG || op == SELF) return 1;
+  if (!deep || !quick(op) || !c || c > 6) return 0;
+  for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
+  return 1;
+}
+static int valued(H y, H *v) {
+  long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
+  if (!quick(op)) return (*v = own(y)) != 0;
+  if ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim)) return 0;
+  for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j])) return 0;
+  W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
+  W->at = at; *v = W->v; return 1;
+}
+/* A part of a seq done where it stands: a value (0), the need of one (1), the cut of such a need (2); t is the node valued. -1: it is walked. */
+static int part(H s, H *t) {
+  int k = 0; uint32_t lim = act[W->env].lim;
+  if (nd[s].comp && nd[s].bp == E(CUT) && nd[s].n == 1 && nd[KID(s, 0)].comp && nd[KID(s, 0)].bp == E(NEED)) {
+    if ((nbind || nout) && bound(E(CUT), E(STEP), lim)) return -1;
+    s = KID(s, 0); k = 1; }
+  if (nd[s].comp && nd[s].bp == E(NEED) && nd[s].n == 1) {
+    if ((nbind || nout) && bound(E(NEED), E(STEP), lim)) return -1;
+    s = KID(s, 0); k++; }
+  *t = s; return stands(s, DEEP) ? k : -1;
+}
 static H ret_door; static void *ret_fn;   /* the leaf of the cell of frame, born */
 static uint32_t top = ~COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
-  Status why; H *a = hand;
+  Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
   ret_door = 0; ret_fn = NULL; W->serve = (uint64_t)(uintptr_t)serve; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
-  nfr = nlink = nact = 1; nargp = ncp = ncoll = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0 }; W->one = 0;
+  nfr = nlink = nact = 1; nargp = ncp = ncoll = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: coding = 0; ntk = left; nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 2: if (answering == 2) answering = 0; while (ntk) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
@@ -1525,7 +1606,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     coding = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
   case 3: coding = 0; ntk = left; nnoted = 0; break;                              /* an operation code asked for faulted: the fault is the program's */
   }
-  for (nhand = 0;; W->step++, nhand = 0) switch (W->mode) {
+  for (nhand = 0;; W->step++, nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb ? B(cb) : &nobody; charged->steps++; if (!(W->step & (UNDER - 1))) under_all();
+  switch (W->mode) {
   case M_EVAL: {
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw) commit(); }        /* every choice is closed: what was made under one settles before */
     if (nafter && !ncp) {                 /* anything runs, and what was held back for that is done now */
@@ -1544,7 +1626,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->x = q; W->env = W->one = 0; W->cut = ncp;
     }
     H x = W->x; W->at = x;
-    long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0;
+    long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
     uint32_t lim = W->one ? W->one - 1 : act[W->env].lim; W->one = 0;
     /* The newest binding that says what runs x: its blueprint's, which may be a composite such as
      * an instance of a recipe, or the step's, which is given every node. A step or a lazy gets x
@@ -1564,14 +1646,31 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
       if (c != 3 || argn(KID(x, 0)) < 0) { fault(S_ARITY); break; }
+      if (stands(KID(x, 1), DEEP) && valued(KID(x, 1), &v)) {      /* a value that stands: the let's activation is made now, as its return makes it */
+        uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); argp[act[W->env].off + j] = v; W->x = KID(x, 2); break; }
+      if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:
       if (!c) { answer(E(YES)); break; }
-      if (c > 1) W->k = push(F_SEQ, x, 1, W->env, W->cut, 0, W->k, 0);
-      W->x = KID(x, 0); break;
+      i = 0; v = E(YES);
+    parts:                                /* its parts that stand are done here, in order: a need that fails fails the step, a cut cuts */
+      for (int k; i < c && (k = part(KID(x, i), &t)) >= 0 && valued(t, &v); i++) {
+        if (k && (!v || v == E(NO))) { W->v = v; W->mode = M_FAILED; break; }
+        if (k == 2) cutto(W->cut); }
+      if (W->mode != M_EVAL) break;
+      if (i == c) { answer(v); break; }
+      if (i + 1 < c) W->k = push(F_SEQ, x, i + 1, W->env, W->cut, 0, W->k, 0);
+      W->x = KID(x, i); break;
     case CHOICE:
       if (!c) { W->mode = M_FAILED; break; }
-      W->cut = ncp;
+      W->cut = ncp; t = KID(x, 0);        /* an option that begins with the cut of a need that stands is an if: its test is had before a choice is opened */
+      if (c > 1 && nd[t].comp && nd[t].bp == E(SEQ) && nd[t].n && !((nbind || nout) && bound(E(SEQ), E(STEP), act[W->env].lim)) && part(KID(t, 0), &u) == 2) {
+        if (valued(u, &v)) {
+          if (v && v != E(NO)) { cutto(W->cut); W->at = x = t; c = nd[t].n; i = 1; goto parts; }      /* it holds: the cut would close the choice, so none was opened */
+          W->v = 0; W->x = KID(x, 1);     /* it fails with nothing to put back: the next option, the choice left open if more follow */
+          if (c > 2) { opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, 0, x, 2, W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++; }
+          break; }
+        if (W->mode == M_FAULT) break; }
       if (c > 1) { opening();
         cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, 0, x, 1, W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++; }
       W->x = KID(x, 0); break;
@@ -1588,7 +1687,10 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       opening();
       cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, 1, x, ncoll, W->env, W->k, nfr, nlink, nact, nargp, ++W->gathers, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++;
       W->k = push(F_ALL, x, 0, W->env, W->cut, W->k, 0, W->gathers); W->cut = ncp; W->x = KID(x, 0); break;
-    case NEED: if (c != 1) { fault(S_ARITY); break; } W->k = push(F_NEED, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
+    case NEED: if (c != 1) { fault(S_ARITY); break; }
+      if (stands(KID(x, 0), DEEP) && valued(KID(x, 0), &v)) { if (v && v != E(NO)) answer(v); else { W->v = v; W->mode = M_FAILED; } break; }
+      if (W->mode == M_FAULT) break;
+      W->k = push(F_NEED, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
     case RECOVER: if (c != 2) { fault(S_ARITY); break; } W->k = push(F_RECOVER, x, nafter, W->env, W->cut, ncoll, W->k, ncp); W->x = KID(x, 0); break;
     case OUTSIDE:                         /* x runs as if asked from outside the run: what it binds is seen by every */
       if (c != 1) { fault(S_ARITY); break; }      /* layer of the program, and a fail does not take it away */
@@ -1604,7 +1706,14 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         while (b && !apply(b, lim, hand, 0, W->env, 0)) b = bound(nd[x].bp, 0, lim = under(b, lim));
         if (!b) { if (op == CLOCK) { fb->me.taken += reading; answer(mki(host.clock())); } else if (op == HOST_TARGET) answer(catalogue(HOST_ABI ? HOST_ABI : NO)); else fault(S_ARITY); }
         break; }
-      W->k = push(F_ARGS, x, 1, W->env, W->cut, 0, W->k, lim); W->x = KID(x, 0); break;
+      a = in_hand(c); i = 0;              /* the children that stand are valued here: when all are, the node has its values in this step; */
+      while (i < c && stands(KID(x, i), DEEP) && valued(KID(x, i), &a[i])) i++;      /* else the first that does not is walked, after links of */
+      if (W->mode == M_FAULT) break;                                                  /* those before it. When all after it stand, the frame's */
+      f = (Frame){ E(FRAME), 0, F_ARGS, x, c, W->env, W->cut, 0, W->k, lim, 0, 0 };   /* child is the count and one more than its own place: its */
+      if (i == c) { W->mode = M_RET; goto given; }                                    /* return is the node's last, and they are valued then */
+    relink: f.vals = 0; uint32_t n = nd[f.node].n, j = i + 1; while (j < n && stands(KID(f.node, j), DEEP)) j++;
+      for (uint32_t k = 0; k < i; k++) { room(A_LINKS, (uint64_t)nlink + 1); lk[nlink] = (Link){ E(LINK), f.node, a[k], f.vals }; f.vals = nlink++; }
+      W->k = push(F_ARGS, f.node, i + 1 + (j == n && i + 1 < n ? n : 0), f.env, f.cut, f.vals, W->k, f.aux); W->x = KID(f.node, i); W->mode = M_EVAL; break;
     }
     break; }
   case M_RET: {
@@ -1622,7 +1731,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!ret_fn || (r = host.call(ret_fn, arg)).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
       die("the cell of frame holds no return for this processor, or it answered no frame it popped");
     if (!r.v) break;
-    Frame f = fr[r.v];
+    f = fr[r.v];
     switch (f.t) {
     case F_CUT: cutto(f.cut); break;
     case F_ALL:
@@ -1631,7 +1740,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case F_ASIDE: {                       /* something done between two steps is over: the run goes on where it was */
       if (f.aux == 2) { W->v = f.node; break; }            /* or ends with the answer it had */
       if (f.aux == 3) { H c[2] = { f.node, mk(1, E(QUOTE), &W->v, 1, &why) }; W->x = mk(1, E(CALL), c, 2, &why);   /* the outcome, */
-        W->x = mk(1, E(OUTCOME), &W->x, 1, &why); W->env = enter(0, 0, 0, 0, 0, ncp); W->cut = ncp; W->mode = M_EVAL; answering = 2; break; }   /* with SPARE */   /* written beneath every binding */
+        W->x = mk(1, E(OUTCOME), &W->x, 1, &why); W->env = enter(0, 0, 0, 0, 0, ncp, 0); W->cut = ncp; W->mode = M_EVAL; answering = 2; break; }   /* with SPARE */   /* written beneath every binding */
       if (!f.aux) {                       /* it was asked from outside: the outcome goes back to who asked */
         H b = nd[W->v].comp && nd[W->v].n == 2 && KID(W->v, 0) == notice(S_NODE) && !nd[KID(W->v, 1)].comp ? KID(W->v, 1) : 0;   /* in text: the bytes */
         uint64_t n = numeric_io ? 32 : b && nd[b].n <= fb->a[A_ANSWERED].cap ? nd[b].n : 0;  /* the asked node answered, */
@@ -1650,11 +1759,16 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case F_HANDLER: {
       const H *full; H node = f.node; uint32_t n; H to = callee(W->v, &node, 1, &full, &n);
       if (!to) { fault(S_NOT_A_RECIPE); break; }
-      W->env = enter(W->v, full, n, act[f.env].lim, act[f.env].up, act[f.env].cut); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break; }
+      W->env = enter(W->v, full, n, act[f.env].lim, act[f.env].up, act[f.env].cut, act[f.env].charged); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break; }
     case F_ARGS: {                        /* the leaf linked the last value */
       uint32_t c = nd[f.node].n, vals = nlink - 1; if (lk[vals].next != f.vals) die("the cell of frame linked no value");
-      a = in_hand(c); for (uint32_t j = c, q = vals; j > 0; j--, q = lk[q].next) a[j-1] = lk[q].v;
-      unlink_vals(vals, c);
+      i = f.i > c ? f.i - c : c;          /* how many values are linked: all, or those up to the last child walked */
+      a = in_hand(c); for (uint32_t j = i, q = vals; j > 0; j--, q = lk[q].next) a[j-1] = lk[q].v;
+      unlink_vals(vals, i); W->cut = f.cut; W->env = f.env;
+      while (i < c && valued(KID(f.node, i), &a[i])) i++;
+      if (W->mode == M_FAULT) break;
+      if (i < c) goto relink;             /* one that stood must be walked after all */
+    given: c = nd[f.node].n; W->v = a[c-1];      /* the node's values are in hand, f saying where it stands */
       long long op = catn(nd[f.node].bp);
       uint32_t b = 0, lim = f.aux;        /* code that declines leaves the values to what lies beneath it. So does a */
       W->cut = f.cut; W->env = f.env;     /* lazy bound after this node began: it takes nodes, and here are answers */
@@ -1678,13 +1792,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         }
       }
       if (op == CALL) {
-        const H *full; uint32_t n, on = act[f.env].lim;
+        const H *full; uint32_t n, on = act[f.env].lim, d = act[f.env].charged;    /* a recipe whose code declined is charged its own walk */
         H to = callee(a[0], a + 1, c - 1, &full, &n);    /* a call its own code declined runs wholly on what lies beneath that code */
         if (!to) { fault(S_NOT_A_RECIPE); break; }
-        for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
+        for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
         uint32_t up = act[f.env].up, cut = act[f.env].cut; last(up);
-        W->env = enter(a[0], full, n, on, up, cut); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
+        W->env = enter(a[0], full, n, on, up, cut, d); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
       }
       if (op == NATIVE_OP) {              /* code for a target this processor does not run is run by what its blueprint */
         b = c && code_target(a[0]) && !local_code(a[0]) ? bound(nd[a[0]].bp, 0, f.aux) : 0;       /* is bound to, given the leaf */
@@ -1745,7 +1859,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     W->k = push(F_HANDLER, W->reason, 0, f.env, f.cut, 0, f.k, 0);      /* and the handler takes the recover's frame */
     W->env = f.env; W->cut = f.cut; W->x = KID(f.node, 1); W->mode = M_EVAL; break; }
   default: return;
-  }
+  } }
 }
 
 static void run(H top) { walking = 1; walk(top); walking = 0; }
@@ -1842,7 +1956,7 @@ static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_T
 static void image_load(int fd, const Extent *e, uint32_t n) {
   keep_own(); wipe();
   for (uint32_t i = 0; i < n; i++)
-    if (getenv("CK_FB") ? pread(fd, (uint8_t *)fb + e[i].off, (size_t)e[i].n, (off_t)e[i].at) != (ssize_t)e[i].n     /* a region others see is filled */
+    if (seen_name ? pread(fd, (uint8_t *)fb + e[i].off, (size_t)e[i].n, (off_t)e[i].at) != (ssize_t)e[i].n     /* a region others see is filled */
         : mmap((uint8_t *)fb + e[i].off, (size_t)e[i].n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_FIXED, fd, (off_t)e[i].at) == MAP_FAILED) die("an image could not be mapped");
   put_own();
 }
@@ -2038,6 +2152,7 @@ static int command(int argc, char **argv) {
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
 #endif
   int keyed = image_enter(starts, argv + start, entered), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
+  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->uses = b->made = b->seen = 0; }   /* a run's costs are its own, not its start's */
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));
   if (!warm) sow(1);
