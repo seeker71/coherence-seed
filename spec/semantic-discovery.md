@@ -44,6 +44,26 @@ This command replays each study against the same independently supplied voices b
 
 ## Following a graph reference into model context
 
+### Reading a permitted NUMS path
+
+A caller can give a model a starting page, accept its choice of an outgoing address and retrieve the destination with `witness/read-path.ck`. A page is a `witness.page` with a text address, a list of content nodes and a list of outgoing addresses. The caller supplies the locally readable edition on file descriptor 3, permitted starting addresses on descriptor 4 and the complete requested path on standard input. Supply canonical NUMS on all three streams.
+
+```sh
+work=$(mktemp -d)
+canonical() { ./ck text lens/to-canonical.ck lens/all.ck; }
+printf '%s' '(list (witness.page "invitation" (list "See the reply.") (list "reply"))
+                   (witness.page "reply" (list "The invitation is still open.") (list)))' |
+  canonical > "$work/pages"
+printf '%s' '(list "invitation")' | canonical > "$work/roots"
+printf '%s' '(list "invitation" "reply")' | canonical |
+  ./ck text witness/read-path.ck 3<"$work/pages" 4<"$work/roots" |
+  ./ck text lens/show-canonical.ck lens/all.ck
+```
+
+The example returns the complete `reply` page. A single address reads a permitted root. At each subsequent step the preceding page must name the requested address and the edition must contain exactly one matching page. An empty path, a missing edge or an ambiguous address returns `no`. Revisits are possible over declared edges. A malformed link on a selected page faults. An unrelated record without a matching page address leaves the readable path intact. Entries may contain arbitrary NUMS values. The caller chooses the readable edition and retains it for replay. A model still needs to establish that a returned passage supports its answer.
+
+### What the model did with graph records
+
 A local 27B prototype started at observation `5.19.52` and could request up to two records named by a `from` or `src` edge in records it had already received. The caller looked up the requested record, supplied its text and kept its ID and SHA-256 digest. The model chose `5.19.45` and quoted the sentence saying the Persian and German sources pointed to *offer*, while the submitted interpretation claimed *trust*. With linked records withheld, the model tried both available edges and answered unknown. The quotation can be checked against the [graph record](../graph/5.19.kg). Its status is an observation based on synthetic accounts.
 
 These commands inspect the recorded relationship and locate the starting observation’s source in a built checkout.
