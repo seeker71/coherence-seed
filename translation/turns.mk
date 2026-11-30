@@ -222,6 +222,36 @@ For each numbered turn split the original text into consecutive segments that, c
 endef
 export TURN_NAMES_PROMPT
 
+# A model labels names; punctuation surrounding a name belongs to the original.
+# Its non-punctuation position identifies a single possible literal span.
+define TURN_REBIND_NAMES
+def spine: gsub("\\p{P}";"");
+def lexical_spine: [match("[^\\p{P}]|(?<=[\\p{L}\\p{M}\\p{N}])\\p{P}+(?=[\\p{L}\\p{M}\\p{N}])";"g").string]|join("");
+def whole_names:
+  reduce .segments[] as $$part ({ok:true,prior:false,gap:""};
+    if $$part.kind=="name" then
+      .ok=(.ok and ((.prior and (.gap|test("^[\\p{Pd}\\p{Pc}’ʼ·\\u0027]+$$")))|not)) | .prior=true | .gap=""
+    else .gap+=$$part.text end) | .ok;
+def gap(chars): if (chars|length)>0 then [{kind:"other",text:(chars|implode)}] else [] end;
+def rebind($$original):
+  (.segments|map(.text)|join("")) as $$copy | if $$copy==$$original then . else
+    select(($$copy|lexical_spine)==($$original|lexical_spine)) |
+    ($$original|explode) as $$chars |
+    ([$$chars|to_entries[]|select(([.value]|implode|test("^\\p{P}$$"))|not)|.key]) as $$offsets |
+    .segments as $$reported | (reduce $$reported[] as $$part ({ok:true,lex:0,end:0,parts:[]};
+      ($$part.text|spine|length) as $$n |
+      if $$part.kind=="name" and $$n>0 then
+        ($$offsets[.lex]-($$part.text|match("^\\p{P}*").length)) as $$a |
+        ($$a+($$part.text|length)) as $$b |
+        if $$a>=.end and ($$chars[$$a:$$b]|implode)==$$part.text then
+          .parts+=(gap($$chars[.end:$$a])+[$$part]) | .end=$$b
+        else .ok=false end
+      elif $$part.kind=="name" then .ok=false else . end | .lex+=$$n)) as $$bound |
+    select($$bound.ok and ([$$bound.parts[]|select(.kind=="name")|.text]==[$$reported[]|select(.kind=="name")|.text])) |
+    .segments=($$bound.parts+gap($$chars[$$bound.end:]))
+  end;
+endef
+
 define TURN_NAME_CHECK
 name_state=name-evidence-open; printf '{}' >"$$work/name-observations"; \
 for side in source draft; do \
@@ -229,8 +259,9 @@ for side in source draft; do \
   jq -n --argjson n "$$count" 'def obj(f):{type:"object",properties:f,required:(f|keys),additionalProperties:false}; obj({complete:{type:"boolean"},turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},segments:{type:"array",minItems:1,maxItems:64,items:obj({kind:{type:"string",enum:["name","other"]},text:{type:"string",minLength:1}})}})}})' >"$$work/identity-schema"; \
   jq -n --slurpfile passage "$$work/$$side-lines" '{passage:$$passage[0]}' >"$$work/identity-input"; \
   route_request "$$TURN_NAMES_PROMPT" identity "$$work/identity-input"; observe "$(1)names-$$side"; \
-  if ! content >"$$work/name-body" || ! jq -ces --slurpfile passage "$$work/$$side-lines" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true) | .turns | select(type=="array" and map(.turn)==($$passage[0]|map(.turn))) | \
+  if ! content >"$$work/name-body" || ! jq -ces --argjson version "$$version" --slurpfile passage "$$work/$$side-lines" '$(strip $(TURN_REBIND_NAMES)) select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true) | .turns | select(type=="array" and map(.turn)==($$passage[0]|map(.turn))) | \
     select(all(.[];keys==["segments","turn"] and (.segments|type=="array" and length>=1 and length<=64 and all(.[];keys==["kind","text"] and (.kind|IN("name","other")) and (.text|type=="string" and length>0))))) | \
+    (if $$version>=9 then map(rebind($$passage[0][.turn-1].text)|select(whole_names)) else . end) | \
     select(map(.segments|map(.text)|join(""))==($$passage[0]|map(.text))) | \
     def wordedge: "[\\p{L}\\p{M}\\p{N}]"; \
     select(all(.[];.segments as $$segments | all(range(1;($$segments|length)); . as $$i| $$segments[$$i-1] as $$a|$$segments[$$i] as $$b|(($$a.kind=="other" and $$b.kind=="other") or (($$a.text|test(wordedge+"$$")) and ($$b.text|test("^"+wordedge))|not))))) | \

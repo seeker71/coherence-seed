@@ -164,7 +164,7 @@ endef
 translate-route-local: LOCAL_MODEL_TIMEOUT = 900
 translate-route-local translate-route-replay: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
 translate-route-local: ck
-	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-7}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-8}; test "$$version" = 8 || { echo 'A review bank requires policy eight.' >&2; exit 2; }; fi; case "$$version" in 3|4|6|7|8) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7 or 8.' >&2; exit 2;; esac; \
+	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-9}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-9}; case "$$version" in 8|9) :;; *) echo 'A review bank requires policy eight or nine.' >&2; exit 2;; esac; fi; case "$$version" in 3|4|6|7|8|9) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7, 8 or 9.' >&2; exit 2;; esac; \
 	  entry=student; case "$${ROUTE_STUDENT_PORT:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires a local student server port.' >&2; exit 2; }; entry=teacher;; \
 	    *[!0-9]*) echo 'Expected a numeric local student server port.' >&2; exit 2;; *) test "$$ROUTE_STUDENT_PORT" -ge 1 && test "$$ROUTE_STUDENT_PORT" -le 65535 || exit 2;; esac; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
@@ -178,7 +178,7 @@ if test -n "$${ROUTE_RECEIPT:-}"; then \
 endef
 translate-route-replay: ck
 	@$(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
-	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
+	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8,9)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
 	  version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
 	  $(ROUTE_PIPELINE); test "$$turn" = "$$(jq '.events|length' "$$work/receipt")"; \
 	  if test "$$version" -ge 8; then jq -e --slurpfile used "$$work/used-witnesses" '.review_witnesses==$$used[0]' "$$work/receipt" >/dev/null; elif test -n "$${ROUTE_REVIEW_BANK:-}"; then echo 'This archived policy did not consult a review bank.' >&2; exit 1; fi; \

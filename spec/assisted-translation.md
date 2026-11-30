@@ -54,9 +54,11 @@ A grounded difference can trigger one complete revision. Both directional checks
 
 A successful command writes only the selected wording to stdout. For an unresolved delivery, generation and replay return a nonzero status, print a diagnostic to stderr and write zero translation bytes. The receipt has `.decision.provider == "none"`, a null output digest and an explanation for each attempted wording under `.decision.final.attempts`. Setting `ROUTE_RECEIPT` chooses its location. An unresolved live run without that setting reports the path of a private temporary receipt. An unsigned receipt can be checked against a digest retained separately.
 
+Version nine binds the model’s reported names back to their literal positions in each original turn. When a reader drops punctuation in surrounding text, the bridge uses the order of all remaining characters, including spaces and combining marks, to locate the reported name. It checks the exact original spelling and restores the original gaps. Punctuation between lexical characters stays significant. A split across a potential compound-name connector leaves the reading open. This lets a Spanish opening question mark remain in the delivered sentence while keeping Anne-Marie distinct from Anne and Marie.
+
 ### Reusing a local review on a later delivery
 
-Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent. This selects version eight. A bank contains `{"version":1,"records":[...]}`. Each record carries the following fields.
+Set `ROUTE_REVIEW_BANK` to a local JSON file to apply recorded dissent. Version eight introduced the review bank. Version nine also accepts it. A bank contains `{"version":1,"records":[...]}`. Each record carries the following fields.
 
 | Field | Meaning |
 | --- | --- |
@@ -96,7 +98,7 @@ The receipt retains the local student request and reply, the reviewer's observed
 
 ### Experimental review in both directions
 
-Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version seven is the default for new route requests. Replay reads the version from the receipt.
+Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version nine is the default for new route requests. Replay reads the version from the receipt.
 
 The reviewer sees both complete conversations. It asks in each direction whether every claim in the corresponding turn follows from the premise. NUMS checks that each turn appears once in order and that both quoted excerpts occur uniquely in their respective turns. It retains the findings in `.decision.coverage`. An identical draft across different declared languages triggers referral, including for names or expressions legitimately shared by both languages.
 
@@ -108,7 +110,7 @@ Both cells found seven of the eleven warranted referrals named the material issu
 
 ### Rereading a disputed role and checking personal names
 
-Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version seven is the default for new route requests. Version five is available for replaying the comparison receipts.
+Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version nine is the default for new route requests. Version five is available for replaying the comparison receipts.
 
 For a disputed event in corresponding turns, the 27B reads the two passages in separate requests. Each request contains one conversation, its local quotation and a shared table of participant IDs and names. The earlier role assignments and event description stay outside both requests. NUMS compares the two readings against the two earlier assignments. Agreement on a third interpretation remains uncertain. The cited byte interval must include the disputed event's original anchor and intersect only that event's anchor in its turn. This matters when one sentence describes two transfers. In a controlled example a French draft swapped the two recipients. Overlapping quotations made it possible to justify either transfer with the same words. Separate quotations let a faithful draft clear the same check.
 
@@ -128,6 +130,23 @@ Two cells independently graded 40 anonymous wordings on ten new synthetic conver
 One cell judged 16 of the 19 warranted referrals specific, including all ten altered controls. The other credited 14 and marked two more contradictory. In those two, the receipt identified a real difference while its own directional explanations also suggested equivalence. In one live referral, the draft changed tablecloths to napkins. The route instead misidentified Paul’s speech as Sami’s. Final delivery was usable on eight of ten live conversations and 24 of 30 selections overall. Two teacher outputs each appeared in three arms. One changed a female building attendant into a male doorman. The other made one Friday sound habitual. Both replaced a faithful authored control as well as flawed drafts. Checking what the fallback actually delivers remains open in the worksheet as C-38.
 
 The final study recorded 331 reviewer or fallback exchanges across the 30 cases, with identical requests eligible for reuse. The local evidence bundle `translation-role-continuity.zip` retains the two ballots, both decision audits, the exact model exchanges and the commands to reproduce the selections.
+
+### What reached the reader after referral
+
+Two cells independently graded 30 distinct, anonymized wordings. The study used six new synthetic conversations and two historical cases. Each new conversation had an actual direct 27B draft, an authored faithful control and a minimally changed control. The controls were supplied as the fallback so the same delivery path had to handle both. Two conversations were held aside after the qualifier-reading design was fixed. On the historical sources, the original provider exchanges were reused only where the entire request matched. Controlled student truncation isolated the fallback on the six new sources. There was no new student training.
+
+| Input to the 27B delivery review | Cases | Usable wording delivered, version 9 | Material drift delivered | Withheld |
+| --- | ---: | ---: | ---: | ---: |
+| Actual 27B drafts, six fresh and two historical | 8 | 5 | 2 | 1 |
+| Faithful authored controls | 6 | 6 | 0 | 0 |
+| Altered authored controls | 6 | 5 | 1 | 0 |
+| Historical recurrences with prior dissent, separate run | 2 | 2 | 0 | 0 |
+
+All five usable deliveries in the altered-control group were revisions. Both altered held-out controls were corrected. The 3B was outside these six fallback comparisons. The two cells agreed on all blind grades. Version seven withheld two additional usable Spanish wordings when the name reader omitted `¿` between otherwise correct segments. Version nine replayed the identical ordered model exchanges for all 22 decisions and recovered those two wordings. No translation or model verdict had to be regenerated to make that comparison.
+
+In the two historical cases, the unaided review accepted a male doorman for a female building attendant and a recurring Friday for a particular Friday. With the two cells’ original quoted findings supplied as local data, the 27B revised both. The cells accepted both revised wordings, with a style reservation about “doormaid” in the English revision. The ordinary teacher-first command, run without a student server or test provider, retrieved the Friday findings and delivered the independently graded correction byte-for-byte. A separate, fresh alteration turned the expected function of a badge into an unqualified assertion that it opens the gate. Both cells judged that material, and the unaided route released it. C-38 remains open for unrecognized loss of qualification.
+
+Four local comparisons examined that residual gap. Another pass over literal glosses still approved the two historical drafts. Free-text questions generated from the source failed to separate faithful and altered readings reliably. A distinction chosen after observing the badge error, between an expected and an unqualified function, separated the badge wordings; the same approach on the Friday case flagged a faithful rendering and missed the altered one. An independent local 3B reader supplied no decisive grounded verdict on the 24 original blind wordings. Each comparison remains a study finding. The private evidence bundle is `translation-final-delivery.zip`.
 
 ### Cross-turn routing study
 
