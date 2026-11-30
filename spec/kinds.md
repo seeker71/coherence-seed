@@ -333,8 +333,13 @@ declared to take a node and is given a list, and `assist.route` is declared to t
   `nums/search.ck` is what makes recipes run. Each language's runtime row is a lookup in a registry of rendered
   functions by name, which the writer generates beside that language's output.
 
-The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046; a new
-word takes the next number no stored program claims. The solver, the checks and the witness are stored as nodes
-(`nums/kind-infer.ck`, `nums/kind-check.ck`, `nums/blueprint-check.ck`, `nums/kind-observe.ck`,
-`nums/kind-observing.ck`) and are edited through their words view; no helper script was added for them.
-`tools/kinds/pk.mk` runs the packages check alone.
+Tools, each a program in Form that the Makefile runs: `make mint NAMES="a.b c.d"` gives the names the lexicon
+lacks their numbers and takes away only the second row of a word written twice (`lens/mint.ck`);
+`printf '%s\n%s\n%s' FILE OLD NEW | make replace` changes one text of a package through its words view, and with a
+fourth line `(r.type NAME` the first OLD after it, which retypes one function (`lens/replace.ck`); `make kinds`
+stores the rows; `make held-back-packages` runs the packages check alone; `lens/unnamed.ck` lists the entries of
+the files named on its input that the lexicon has no word for.
+
+The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046. The
+solver, the checks and the witness are stored as nodes (`nums/kind-infer.ck`, `nums/kind-check.ck`,
+`nums/blueprint-check.ck`, `nums/kind-observe.ck`, `nums/kind-observing.ck`) and are edited through their words view.
