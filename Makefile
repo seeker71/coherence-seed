@@ -193,45 +193,94 @@ check-live: ck fb
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2
-# The full run. Its targets run in lanes: one lane runs its targets one after another, and the lanes run beside each other, a
-# handful of processes at a time. Each target's output is printed whole when it ends. At the end the run prints its seconds
-# against the $(BUDGET) it has, and each target's, slowest first, so a target that grew is seen in the run where it grew. A
-# target that fails fails the run; the time is printed and judged by whoever reads it, since a time moves without a defect.
-# Each target runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and
-# counts as failed: a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is
-# listed, stopped and counts as failed too, so the run leaves no process behind.
+# The full run and the deep run. Both run the catalogue's targets in lanes: one lane runs its targets one after another, and the
+# lanes run beside each other, a handful of processes at a time. Each target's output is printed whole when it ends. Each target
+# runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
+# a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
+# counts as failed too, so the run leaves no process behind. A target that fails fails the run.
+#
+# The full run, `make check-full`, has $(BUDGET) seconds. It keeps them in two ways.
+# A verdict is kept. A target that ended as expected leaves in $(VERDICTS) the files it read, each with its digest, and the
+# files it asked for that were not there. The bootstrap notes them (CK_READS): every file a process read, by the path the host
+# has for it, so a file given as the input is named as itself, and a file of a copy of the tree is the file it was copied
+# from. Beside them stands one digest of what every target stands on: the executables, the Makefiles, the files the start of
+# every run reads, the files the recipes read by other hands than the bootstrap's ($(ALSO_READ)), and the versions of the tools
+# found on this host. While all of that is as it was the target is not run again: its verdict is still true, and the run says
+# so. A target that runs gets an image folder of its own, begun with the start's two images only, so every other start is made
+# once in it and its files are noted. What a verdict does not see: a file a program opens through the host's own rows by name
+# (the flows that do so read and write folders their check makes), and the time; each run plants a changed file, a file that
+# appears and a changed key, and each must end the verdict.
+# What does not fit is left to the deep run. The targets are rows of the node ground/units.ck, which answers a line for each:
+# its lane, whether the full run runs it (full) or leaves it (deep), its seconds of the processor as last measured alone, its
+# name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
+# not the run says the target is left to `make check-deep`. The deep run has no budget and reuses nothing: it runs every
+# target, and each leaves its verdict. It is run on demand and before a release. Which rows are marked deep is chosen from
+# the seconds the rows hold, so that what is marked full fits the budget when nothing is kept.
+# At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
+# processor, what it reused and what it left. A time is printed and judged by whoever reads it, since a time moves without a
+# defect.
 BUDGET := 213
 LIMIT ?= 600
 RENDERS ?= 6
 SHARDS := 8
-LANE1 := ground-together
-LANE2 := ground-isolated
-LANE3 := held-back-packages held-back-flows
-LANE4 := held-back-stewards check-header
-LANE5 := held-back-delivery check-ice check-bare
-LANE6 := check-bml check-image check-live held-back-accounts check-native check-replay ground-files
-LANES := $(LANE1) $(LANE2) $(LANE3) $(LANE4) $(LANE5) $(LANE6)
-ifneq ($(sort $(LANES)),$(sort ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY))))
-$(error the lanes of check-full are not the targets of the catalogue)
-endif
+VERDICTS := $(CURDIR)/.ck-verdicts
+ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
+FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
+         flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
+UNITS := $(sort ground-isolated ground-files ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+# $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
+define lanes_run
+@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+  deep=$(1); root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
+  CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
+  key() { { grep -v '^?' "$$t/start.reads" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg seeddiff ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
+      for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
+  global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
+  ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f4 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
+  echo "full run: the rows of ground/units.ck give what is marked full $$(awk '$$2 == "full" { c += $$3 } END { print c + 0 }' "$$t/units") s of the processor when no verdict is kept, and what is marked deep $$(awk '$$2 == "deep" { c += $$3 } END { print c + 0 }' "$$t/units") s more"; \
+  kept() { v="$(VERDICTS)/$$1"; [ -f "$$v" ] && [ "$$(sed -n 1p "$$v")" = "key $$global" ] && [ -z "$$(sed -n 's/^absent //p' "$$v" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '1d;/^absent /d' "$$v" | shasum -a 256 -c --status - 2> /dev/null; }; \
+  keep() { { echo "key $$global"; sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
+        case "$$p" in "$$root"/*) r="$${p#$$root/}";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
+        case "$$r" in "") continue;; .ck-verdicts/*) ;; .ck-*|*/.ck-*) continue;; esac; \
+        if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | while IFS= read -r line; do \
+        case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && mv "$$t/$$1.verdict" "$(VERDICTS)/$$1"; }; \
+  plant="$(VERDICTS)/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$root/.ck-verdicts/plant.$$$$.input" "$$root/.ck-verdicts/plant.$$$$.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; said=; \
+  kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the file put back did not"; \
+  : > "$$plant.absent"; ! kept plant.$$$$ || said="$$said; a file that appeared kept its verdict"; rm -f "$$plant.absent"; was=$$global; global=$$(key planted); ! kept plant.$$$$ || said="$$said; a changed key kept its verdict"; global=$$was; \
+  rm -f "$$plant" "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
+  lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
+      if [ -z "$$deep" ] && kept $$target; then echo "0 0 $$target kept" >> "$$t/times"; continue; fi; \
+      if [ -z "$$deep" ] && grep -q "^[0-9]* deep [0-9]* $$target " "$$t/units"; then echo "0 0 $$target left" >> "$$t/times"; continue; fi; \
+      mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; rm -f "$(VERDICTS)/$$target"; \
+      CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
+      perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
+      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
+      if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
+      n=0; while pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
+      if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
+      cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
+      awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; rm -rf "$$t/$$target.images"; \
+      echo "$$(( $$(date +%s) - s )) $$cpu $$target $$r" >> "$$t/times"; done; }; \
+  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$4 }' "$$t/units") & done; wait; \
+  total=$$(( $$(date +%s) - start )); name=$$([ -n "$$deep" ] && echo "deep run" || echo "full run"); \
+  ran=$$(awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | wc -l | tr -d ' '); \
+  if [ -n "$$deep" ]; then echo "$$name: $$total s by the clock, $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor; it has no budget and reuses no verdict"; \
+  else echo "$$name: $$total s of the $(BUDGET) s it has, $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor"; fi; \
+  echo "  ran $$ran, each with its seconds by the clock and of the processor, slowest first:"; \
+  awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | sort -rn | awk '{ printf "  %4d s  %5d s  %s%s\n", $$1, $$2, $$3, ($$4 == "ok" ? "" : "  " $$4) }'; \
+  if [ -z "$$deep" ]; then reused=$$(awk '$$4 == "kept" { printf "%s ", $$3 }' "$$t/times"); left=$$(awk '$$4 == "left" { printf "%s ", $$3 }' "$$t/times"); \
+    echo "  reused, the verdict kept while what the target read is as it was: $${reused:-none}"; \
+    echo "  left to make check-deep, whose verdict is none or of other files: $${left:-none}"; \
+    [ $$total -le $(BUDGET) ] || echo "$$name: OVER its $(BUDGET) s by $$((total - $(BUDGET))) s"; fi; \
+  [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
+  echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
+endef
 check-full: ck fb kg seed-run seeddiff test-inventory
-	@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
-	  mkdir -p "$(START_IMAGES)"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
-	  lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
-	      perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
-	      perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
-	      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
-	      if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
-	      n=0; while pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
-	      if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
-	      cat "$$t/$$target.log"; echo "$$(( $$(date +%s) - s )) $$target $$r" >> "$$t/times"; done; }; \
-	  lane $(LANE1) & lane $(LANE2) & lane $(LANE3) & lane $(LANE4) & lane $(LANE5) & lane $(LANE6) & wait; \
-	  total=$$(( $$(date +%s) - start )); \
-	  echo "full run: $$total s of the $(BUDGET) s it has; each target's seconds, slowest first:"; \
-	  sort -rn "$$t/times" | awk '{ printf "  %4d s  %s%s\n", $$1, $$2, ($$3 == "ok" ? "" : "  " $$3) }'; \
-	  [ $$total -le $(BUDGET) ] || echo "full run: OVER its $(BUDGET) s by $$((total - $(BUDGET))) s"; \
-	  [ "$$(grep -c ' ok$$' "$$t/times")" = $(words $(LANES)) ] || { echo "full run: failed, stopped, left processes or not run: $$(for target in $(LANES); do grep -q "^[0-9]* $$target ok$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
-	  echo "full run: every target ended within its $(LIMIT) s and left no process of its group behind"
+	$(call lanes_run,)
+
+check-deep: ck fb kg seed-run seeddiff test-inventory
+	$(call lanes_run,1)
 
 check-header: ck
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
@@ -296,9 +345,8 @@ G = .ck-ground
 # leaves and another process makes one of the same name, and buries through that stale mapping: the live one's name
 # must stand. Every name is dropped at the end, and each substrate has a small allowance, so nothing here can hold
 # the machine's memory.
-# A member walks with the seed's own leaves, several times slower than a run that compiles the walker again at its start. The
-# rows of $(ALONE) are the two that run longest: each runs here in a process of its own beside the members, not as one.
-ALONE := ground/compiles-its-own.ck ground/bmf-agrees.ck
+# A member starts as every run does, with the leaves the walker's compiler makes, entered from the image of that start, and joins
+# after: what its start made lies in the first lane as the maker's start made it, so the handles its compiling gave still hold.
 # The growing catalogue and its final observer share the runtime's host-sized allowance.
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 ground-isolated: ck fb
@@ -306,8 +354,8 @@ ground-isolated: ck fb
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
-	    (sleep 0.4; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed) & \
-	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'case " $(ALONE) " in *" $$0 "*) got=$$(printf %s "$$0" | env -u CK_SHARE ./ck run ground/check-one.ck $(G).few 2>&1);; *) got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few 2>&1);; esac; [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).differences; \
+	    (n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed) & \
+	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).held || { cat $(G).held $(G).differences >&2; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
@@ -328,7 +376,7 @@ ground-isolated: ck fb
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
 	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1); alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1); \
 	  [ "$$direct" = "$$alone" ] || { echo "ground: a member making with no choice open answered: $$(printf %s "$$direct" | cut -c1-300)"; exit 1; }; \
-	  echo "ground: $$(($$(printf '%s\n' "$$paths" | wc -l) - $(words $(ALONE)))) applicable programs passed as members of one substrate, and $(words $(ALONE)) each in a process of its own ($(ALONE)), each fail restored by the leaf of the seed, which a member holds before it joins, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
+	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs passed as members of one substrate, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
 # each part runs its rows one after another in one process, which is entered from the image of its start, saved at rest by
@@ -481,10 +529,17 @@ check-replay: ck fb
 # every language.
 check-held-back: held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages
 
+# Each flow of the four groups is a target of its own, which the full run judges, times and keeps the verdict of alone. A group
+# is its flows, one after another.
+held-back-flows: flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative
+held-back-stewards: flow-stewardship flow-resume flow-dispatch flow-projection
+held-back-delivery: flow-reconnection flow-render flow-translation-delivery
+held-back-accounts: flow-participant-account flow-translation-reference flow-key-recovery
+
 held-back-packages: ck
 	$(verify_packages)
 
-held-back-flows: ck seed-run seeddiff
+flow-walker: ck seed-run seeddiff
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); total=0; \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted; do \
 	    got=$$(./seeddiff run ground/$$p.ck 2>&1 >/dev/null | tail -1); case "$$got" in "seeddiff: "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
@@ -493,8 +548,8 @@ held-back-flows: ck seed-run seeddiff
 	  if cmp -s "$$d/baseline.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted && mv seed.planted ice/seed.ck; \
 	  rc=0; ./seeddiff run ground/recursion.ck >/dev/null 2>&1 || rc=$$?; [ "$$rc" != 0 ] || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start"; exit 1; }
-	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
-	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
+
+flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
 	  for p in recursion need-moves-on cut-through recover-through-all choice-reentered exhausted fault; do \
 	    [ "$$(./ck run ground/$$p.ck $(PLAIN))" = "$$(./ck run ground/$$p.ck)" ] || { echo "held back: $$p answers otherwise when the walker returns and restores by the baseline's leaves"; exit 1; }; done; \
@@ -502,33 +557,48 @@ held-back-flows: ck seed-run seeddiff
 	  then echo "held back: of five tries in a search only the one that held wrote its line; a faulted path wrote nothing; a hundred held calls ran in the order held, and a fault past a closed choice kept what was held outside it, restored by the seed's leaf, by the leaf $(FLOOR) compiles in the run and by the baseline's $(PLAIN) alike, and seven programs of returns, cuts, recovers and choices answer as they do under the seed, and the leaf held at the start is the seed's byte for byte in the head and the areas after each of their returns and restores, and a seed written by a changed writer differs from it"; \
 	  else echo "held back: '$$got', after $(FLOOR): '$$floor'"; exit 1; fi
 
+flow-rows: ck
+	@test "$$(./ck run ground/learning-trial.ck)" = 'node #33'
+	@test "$$(./ck run ground/witness-review.ck)" = 'node #33'
 	@test "$$(./ck run ground/circle-turns.ck)" = 'node #33'
+
+flow-exchange: ck seed-run
 	$(verify_exchange)
 
+flow-signed-controls: ck seed-run
 	$(verify_signed_controls)
 
+flow-derivative: ck seed-run
 	$(verify_derivative)
 
-held-back-stewards: ck seed-run
+flow-stewardship: ck seed-run
 	$(verify_stewardship)
 
+flow-resume: ck seed-run
 	$(verify_resume)
 
+flow-dispatch: ck seed-run
 	$(verify_dispatch)
 
+flow-projection: ck seed-run
 	$(verify_projection)
 
-held-back-delivery: ck seed-run
+flow-reconnection: ck seed-run
 	$(verify_reconnection)
 
+flow-render: ck seed-run
 	$(verify_render)
+
+flow-translation-delivery: ck seed-run
 	$(verify_translation_delivery)
 
-held-back-accounts: ck seed-run
+flow-participant-account: ck seed-run
 	$(verify_participant_account)
 
+flow-translation-reference: ck
 	@test "$$(./ck run ground/translation-reference.ck)" = 'node #33'
 
+flow-key-recovery: ck seed-run
 	$(verify_key_recovery)
 
 # The resident model image and its matching native runtime are deployment inputs.
@@ -559,7 +629,7 @@ clean:
 	rm -f ck fb kg seeddiff seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
+.PHONY: all views metal-image check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-files ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds
 
 .PHONY: translate-local
 translate-local: ck
