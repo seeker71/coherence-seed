@@ -182,11 +182,11 @@ rule (`kinds.entry-checkable?`), so what one tests is what the other takes for a
 `bml.integer` and every tree walker take a `node` and begin with `(r.call leaf ..)`. Tested as a composite it faults
 at the start of every run. Until the declarations say which they mean, a declared `node` is paid by the callers or owed.
 
-A parameter every caller in the closed world pays needs no test. `make kinds` stores those as the sixth part of
-`nums/kinds.ck` and, alone, as `nums/paid.ck`, which `nums/search.ck` reads at its start: 1,088 parameters are entered
-without their check, and the packages check holds the file against the solver. A test stands for every other
-parameter with a testable kind: an entry of the package (a function a file outside the scope names, one used as a
-value, a method) and a closed function some caller does not prove.
+Every such parameter is tested, also the 1,090 that every caller in the closed world already pays
+(`printf 'paid\n' | ./ck text nums/kind-check.ck` lists them). Entering those without their test was built and taken
+out again: the table of them, read by `nums/search.ck` at its start, made the start depend on the directory it runs
+in and on a file `make kinds` writes with that same start, and a cold start of the image no longer replied as one
+entered from it. The test of a paid parameter is what is left to save.
 
 The check is written so the emitter compiles it (`choice`, `seq`, `cut`, `need`, `eq`, `blueprint`, `fault`): the image's
 `compile bmf.width` answers code as before. What it does not reach: an `r.function` compiled from its declaration
@@ -212,11 +212,12 @@ entry refuses those first now, and the expectations name that fault (`ground/doc
 `ground/translation-discovery.ck`, `ground/translation-alignment.ck`).
 
 Its cost, measured on the render of `nums/write.ck` in TypeScript through the framebuffer (`CK_FB`, `fb show`):
-495.3 million steps before, 581.7 million with every parameter tested, 518.4 million with the paid ones entered
-without a test (4.7% more); by `/usr/bin/time -l`, 164 thousand million instructions before and 204 after (24% more).
-The instructions rise more than the steps, and where they go is not found: it is not the fault's payload and not the
-test of `write.find-byte`'s union, both tried. A cold start leaves 102,462 nodes where it left 100,496. The full run
-took 147 to 167 s of its 213 s with the check on.
+495.3 million steps before and 581.7 million with every parameter tested (17% more; 518.4 million, 4.7% more, when
+the paid ones were entered without a test); by `/usr/bin/time -l`, 164 thousand million instructions before and 215
+after (31% more). The instructions rise more than the steps, and where they go is not found: it is not the fault's
+payload and not the test of `write.find-byte`'s union, both tried. A cold start leaves about 102,500 nodes where it
+left 100,500, most of them the recipes of the check itself. The full run took 110 to 167 s of its 213 s with the
+check on.
 
 ## The meta blueprint
 
@@ -338,7 +339,7 @@ compares every field and every count with what is stored. `printf 'reasons\n' | 
 the table, `fields` every field without a proof.
 
 Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,354 fields in the 81 files; 4,325 proved, 1,219 checked, 9 open by design, none declared, 2,496 unproved, 304
+ones): 8,386 fields in the 81 files; 4,342 proved, 1,222 checked, 9 open by design, none declared, 2,508 unproved, 304
 owed, 1 unread. Before a declared kind was checked at the entry they were 2,241 proved, 1,115 checked, 2,740 unproved
 and 2,252 owed. The owed are 170 by a maker, 90 by a caller that does not prove what it passes, 32 by a file outside
 the scope and 12 as a value: a `node`, an interface or the parts of a list, which the entry does not test. The unproved
@@ -379,7 +380,8 @@ recipe is a `recipe`, and a union meets itself.
   test it, so 304 fields stay owed, and every language writes it `Node`.
 - **A kind per place.** After a test of a blueprint, of `leaf` or against `no`, a value is narrower in that branch. The
   one conflict of kinds left is such a place, and so are the functions that validate what they are given.
-- **Where the instructions of the entry check go**: 24% more on the writer's render for 4.7% more steps.
+- **The cost of the entry check**: 17% more steps and 31% more instructions on the writer's render. A parameter every
+  caller pays (1,090) needs no test, and where the instructions go beyond the steps is not found.
 - **A composite made with a computed blueprint** is still not checked where it is made.
 - **The lenses do not print the reason yet.** The reasons are stored beside the nodes with their keys; no language
   writes one beside the `any` it writes.
@@ -406,7 +408,7 @@ Tools, each a program in Form that the Makefile runs: `make mint NAMES="a.b c.d"
 lacks their numbers and takes away only the second row of a word written twice (`lens/mint.ck`);
 `printf '%s\n%s\n%s' FILE OLD NEW | make replace` changes one text of a package through its words view, and with a
 fourth line `(r.type NAME` the first OLD after it, which retypes one function (`lens/replace.ck`); `make kinds`
-stores the rows and `nums/paid.ck`; `make held-back-packages` runs the packages check alone; `lens/unnamed.ck` lists the entries of
+stores the rows; `make held-back-packages` runs the packages check alone; `lens/unnamed.ck` lists the entries of
 the files named on its input that the lexicon has no word for.
 
 The words of the solver are entries 51001 and up in `lens/words.ck`, those of the blueprints 52001 to 52046. The

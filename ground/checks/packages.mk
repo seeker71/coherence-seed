@@ -59,7 +59,6 @@
 # it, and nums/kind-check.ck is given every stored node file of the tree as the possible callers (KIND_FILES lists them at each run): the rows,
 # the conflicts, each field without a proof with its reason, and the counts by package must be what nums/kinds.ck stores. Their
 # planted faults run in a copy whose scope is four packages (spec/kinds.md).
-# nums/paid.ck, which nums/search.ck reads to enter a parameter without its check, must be the parameters the solver finds every caller pays.
 JAVA_ERRORS = 53
 TS_ERRORS = 27
 # 1,001 before the packages were a closed world to the solver: a parameter declared any takes the kind its callers give it.
@@ -96,7 +95,6 @@ define verify_packages
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
   kinds_all > "$$work/kinds.all"; \
   test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; head -40 "$$work/kinds.all"; exit 1; }; \
-  printf 'paid-write\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck | cmp -s - nums/paid.ck || { echo "kinds: nums/paid.ck is not the parameters every caller pays (make kinds stores them)"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
   shapes_all > "$$work/shapes.all"; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \

@@ -100,9 +100,15 @@ static const uint8_t *attach(const char *name, double wait_ms) {   /* waits for 
 /* Copies the pages of one frame that differ from the image; lists their offsets in *pg. */
 static uint32_t grab(const uint8_t *src, uint64_t **pg, uint64_t *step_after) {
   static uint8_t head[FB_PAGE], shead[FB_PAGE]; static uint64_t *list; static uint32_t cap; uint32_t n = 0;
-  memcpy(head, src, FB_PAGE);                             /* the counts are read once, first */
   const Head *h = (const Head *)head; const Substrate *s = (const Substrate *)shead;
-  if (!far) { memcpy(shead, src + h->me.share, FB_PAGE); require_substrate(h, s); }   /* and the substrate's, which lies at share */
+  for (double t0 = now_ms();;) {                          /* a process that saves its start holds its region at rest for a moment: */
+    memcpy(head, src, FB_PAGE);                           /* its own words are 0 there, as an image has them. The frame waits for it */
+    int rests = !h->pid || h->me.share < FB_PAGE || h->me.share > size - FB_PAGE;   /* the counts are read once, first */
+    if (!far && !rests) { memcpy(shead, src + h->me.share, FB_PAGE); rests = !s->bytes; }   /* and the substrate's, which lies at share */
+    if (!rests || now_ms() - t0 >= 5000) break;
+    usleep(200);
+  }
+  if (!far) require_substrate(h, s);
   for (int i = -1; i <= (far ? A_COUNT - 1 : A_COUNT + S_COUNT); i++) {
     uint64_t off = 0, len = FB_PAGE;
     if (far && i >= 0 && h->a[i].off >= h->me.share) continue;   /* a named substrate's tables are not in the frame */

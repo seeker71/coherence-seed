@@ -73,11 +73,9 @@ header: ck
 # the conflicts, every field that has no proof with its reason, and the fields of each package by reason. The solver
 # reads every stored node file of the tree as the callers (KIND_FILES, ground/checks/packages.mk). A change of the nodes that moves a
 # kind or a reason fails `make check-held-back` until this stores the answer.
-# nums/paid.ck is its sixth part alone, the parameters every caller pays: nums/search.ck reads it at its start and enters those without a check.
 kinds: ck
 	@ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; $(KIND_FILES) > .ck-kinds-files && \
-	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && \
-	  printf 'paid-write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/paid.ck; rm -f .ck-kinds-files
+	  printf 'write\n.ck-kinds-files\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck; rm -f .ck-kinds-files
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,
@@ -291,7 +289,8 @@ METAL_ROUNDS ?= 2
 # the seconds the rows hold, so that what is marked full fits the budget when nothing is kept.
 # At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
 # processor, what it reused and what it left. A time is printed and judged by whoever reads it, since a time moves without a
-# defect.
+# defect. The run's state is rows in a named region that ground/run.ck holds for its length (AGENTS.md says how to watch it): the lanes
+# tell it what happens to each target and the summary is printed from what it answers.
 BUDGET := 213
 LIMIT ?= 600
 RENDERS ?= 6
@@ -303,7 +302,7 @@ FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow
 UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
-@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   key() { { grep -v '^?' "$$t/start.reads" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
@@ -321,9 +320,17 @@ define lanes_run
   kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the file put back did not"; \
   : > "$$plant.absent"; ! kept plant.$$$$ || said="$$said; a file that appeared kept its verdict"; rm -f "$$plant.absent"; was=$$global; global=$$(key planted); ! kept plant.$$$$ || said="$$said; a changed key kept its verdict"; global=$$was; \
   rm -f "$$plant" "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
+  run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
+  ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
+  n=0; until case "$$(ask '(held "run")')" in '(list "node"'*) true;; *) false;; esac || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+  tell() { until mkdir "$$t/telling" 2> /dev/null; do sleep 0.02; done; k=0; \
+    until case "$$(ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))")" in '(list "node"'*) true;; *) false;; esac || [ $$k -ge 5 ]; do k=$$((k+1)); done; rmdir "$$t/telling"; }; \
+  echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \
+  echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  ./fb show $$run | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
-      if [ -z "$$deep" ] && kept $$target; then echo "0 0 $$target kept" >> "$$t/times"; continue; fi; \
-      if [ -z "$$deep" ] && grep -q "^[0-9]* deep [0-9]* $$target " "$$t/units"; then echo "0 0 $$target left" >> "$$t/times"; continue; fi; \
+      if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
+      if [ -z "$$deep" ] && grep -q "^[0-9]* deep [0-9]* $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
+      tell $$target running 0 0; \
       mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; rm -f "$(VERDICTS)/$$target"; \
       CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
@@ -334,8 +341,10 @@ define lanes_run
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; rm -rf "$$t/$$target.images"; \
-      echo "$$(( $$(date +%s) - s )) $$cpu $$target $$r" >> "$$t/times"; done; }; \
+      tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
   for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$4 }' "$$t/units") & done; wait; \
+  ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
+  ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
   total=$$(( $$(date +%s) - start )); name=$$([ -n "$$deep" ] && echo "deep run" || echo "full run"); \
   ran=$$(awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | wc -l | tr -d ' '); \
   if [ -n "$$deep" ]; then echo "$$name: $$total s by the clock, $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor; it has no budget and reuses no verdict"; \
@@ -417,7 +426,7 @@ G = .ck-ground
 # runs but was started at another instant, as a process id the host gave again would leave them; the next to open it
 # buries it and makes a new one. Then ground/substrate-stale.ck keeps a third substrate mapped while its last member
 # leaves and another process makes one of the same name, and buries through that stale mapping: the live one's name
-# must stand. Every name is dropped at the end, and each substrate has a small allowance, so nothing here can hold
+# must stand; each step waits for the one before it (the program leaves a mark when it has mapped, each member reads its program when told). Every name is dropped at the end, and each substrate has a small allowance, so nothing here can hold
 # the machine's memory.
 # A member starts as every run does, with the leaves the walker's compiler makes, entered from the image of that start, and joins
 # after: what its start made lies in the first lane as the maker's start made it, so the handles its compiling gave still hold.
@@ -439,7 +448,7 @@ ground-isolated-slow: ck
 
 ground-isolated: ck fb
 	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
 	    (n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed) & \
@@ -458,9 +467,14 @@ ground-isolated: ck fb
 	    $(call shown,$$dead) | head -1 > $(G).new; cat ground/add.ck; } | ./ck run /dev/stdin $(MEMBER)); new=$$(cat $(G).new); \
 	  [ "$$got" = 'node [#4 2a]' ] && [ -n "$$old" ] && [ -n "$$new" ] && [ "$$new" != "$$old" ] && ! $(call shown,$$dead) > /dev/null 2>&1 || \
 	    { echo "ground: after every member was killed the next answered '$$got'; the substrate before: '$$old', after: '$$new'"; exit 1; }; \
-	  export CK_SHARE=$$stale; ( (sleep 1; cat ground/add.ck) | ./ck run /dev/stdin $(MEMBER) > /dev/null 2>&1 &); $(call joined,$$stale); \
-	  (printf %s $$stale | env -u CK_SHARE CK_NO_BOOT=1 ./ck run ground/substrate-stale.ck > $(G).stale 2>&1 &); sleep 1.3; \
-	  ( (sleep 2; cat ground/add.ck) | ./ck run /dev/stdin $(MEMBER) > /dev/null 2>&1 &); sleep 3.2; \
+	  export CK_SHARE=$$stale; rm -f $(G).mapped $(G).staled $(G).first $(G).second; mkfifo $(G).first $(G).second; \
+	  (./ck run /dev/stdin $(MEMBER) < $(G).first > /dev/null 2>&1 &); exec 8> $(G).first; $(call joined,$$stale); \
+	  (printf %s $$stale | env -u CK_SHARE CK_NO_BOOT=1 ./ck run ground/substrate-stale.ck > $(G).stale 2>&1; : > $(G).staled) 8>&- & \
+	  n=0; until [ -e $(G).mapped ] || [ -e $(G).staled ] || [ $$n -gt 1200 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  cat ground/add.ck >&8; exec 8>&-; n=0; while $(call shown,$$stale) > /dev/null 2>&1 && [ $$n -lt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  (./ck run /dev/stdin $(MEMBER) < $(G).second > /dev/null 2>&1 &); exec 8> $(G).second; \
+	  n=0; until [ -e $(G).staled ] || [ $$n -gt 2400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  cat ground/add.ck >&8; exec 8>&-; n=0; while $(call shown,$$stale) > /dev/null 2>&1 && [ $$n -lt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
 	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1); alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1); \
 	  [ "$$direct" = "$$alone" ] || { echo "ground: a member making with no choice open answered: $$(printf %s "$$direct" | cut -c1-300)"; exit 1; }; \
@@ -590,7 +604,11 @@ check-ice: ck fb
 	  [ $$fail = 0 ]
 
 check-native: ck
-	@set -e; if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
+	@set -e; gap=$$(./ck run ground/thread-gap.ck 2>&1); \
+	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
+	  || { echo "thread gap: $$gap"; exit 1; }; \
+	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
+	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \
 	  test "$$("$$binary" run ground/native-add.ck)" = 'node [#4 2a]'; \

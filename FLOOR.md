@@ -93,7 +93,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `make check-full` ran 26 targets, the delivery flow still among them, in 165 s and in 192 s by
     the clock (874 and 887 s of the processor), every one ending as expected, at a load of 35 to
     60; that flow alone held its lane for 128 and 189 s, which is why it is left to the deep run.
-    The 25 that remain have not been run together with no verdict kept. With every verdict kept
+    The 25 that remain, with no verdict kept, ran in 102 s by the clock and 556 s of the
+    processor at a load near 15, every one ending as expected. With every verdict kept
     but two the run took 31 s. Before the processes were lifted (below) the
     26 took 953 s by the clock for 1,293 s of the processor at a load over 100. The whole
     catalogue as it was, sixteen targets, each timed alone, took 2,205 s of the processor, and
@@ -103,6 +104,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is stopped whole and counts as failed, and so does one that leaves a process behind, which is
   listed and stopped. A run whose targets waited more than twice their processor seconds says
   so: the clock then says nothing of the tree.
+  - *A run is a region.* `ground/run.ck` runs for the length of the run in a region of its own
+    name (kept in `.ck-run`) and holds the run's state as rows: for each thing that happens to a
+    target, its name, what became of it (running, ok, kept, left, FAILED, stopped at its limit),
+    its seconds by the clock and of the processor, and the key it was judged under. The lanes
+    tell it each row by asking it from outside (`region/ask.ck`), one at a time, and the summary
+    is printed from the rows it answers. Anyone asks it the same way while it runs, so a failed
+    row is seen when its target ends; when the run is over the region stays until the next run
+    and `fb show` gives its last answer, the rows (`AGENTS.md`, Before a commit). Seen: asked
+    forty seconds into a run it answered 31 rows, 12 targets ended and 8 running. Not there: a
+    region for each process of a target (`CK_FB` names one region, and a target starts many
+    processes), the first differing answer and whether a process entered an image in the row,
+    and a lane that stops or goes on by the rows.
   - *An agent's processes are scheduled below an application's.* A process started from an
     agent's shell has no role, and what `make` starts keeps none: with the cores held, the long
     recursion took 14.0 s by the clock for 3.7 s of the processor, and 3.7 s under
@@ -170,8 +183,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a member makes a node through the substrate's index, and the three programs that make the most
   take 338 s of the processor as members, more than twice what the other 74 take together; the verdicts are kept for
   a target, not yet for one ground program or one render; a target stopped at its limit leaves
-  its scratch folders and shared memory, since its group is ended at once; the stale-mapping step
-  of `ground-isolated` still waits by sleeping; and what one recipe costs is not kept in the
+  its scratch folders and shared memory, since its group is ended at once; and what one recipe costs is not kept in the
   region (`region/swap.ck` counts its uses and read 0 for two recipes a render uses,
   `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
@@ -322,7 +334,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   GPU execution accounted for most of the turn. Wide matrix products took
   the longest in each isolated replay. The resident station now resolves its replay
   cache at mount. On the same queue this saved a median 67 µs before the
-  completion wait across 449 individually submitted products.
+  completion wait across 449 individually submitted products. On the 27B decoder,
+  reusing recorded actions reduced median batch preparation from 6.69 s to
+  5.29 s. Every encoder call and argument matched in both schedules.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
@@ -525,13 +539,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   installs (`nums.entry-guard`): a parameter whose declared kind has a test (`nums.entry-tests`: a number, a text, bytes,
   yes or no, an entry, a list, a recipe, a declared shape, a union of those) is tested before the body, and another kind
   faults with `e.parameter-kind`, the owner, the place, the kind and the value. The solver takes the same kinds for
-  facts, so the table stands at 4,325 proved, 1,219 checked, 9 open, 2,496 unproved and 304 owed of 8,354 fields, where
-  it stood at 2,241, 1,115, 4, 2,740 and 2,252. A parameter every caller pays is entered without its test
-  (`nums/paid.ck`, 1,088 of them, written by `make kinds` and held by the packages check). `node` is not tested: the
+  facts, so the table stands at 4,342 proved, 1,222 checked, 9 open, 2,508 unproved and 304 owed of 8,386 fields, where
+  it stood at 2,241, 1,115, 4, 2,740 and 2,252 of 8,353. `node` is not tested: the
   packages declare it for any Form value. Known by running the whole catalogue with the check on: each fault was a
   declaration its callers broke, and those are mended as unions; four expectations that named a function's own fault
-  for an argument of another kind name the entry's. It costs 4.7% more steps and 24% more instructions on the writer's
-  render, and where the instructions go is not found ([`spec/kinds.md`](spec/kinds.md), "Checked where a function is
+  for an argument of another kind name the entry's. It costs 17% more steps and 31% more instructions on the writer's
+  render; the 1,090 parameters every caller already pays are tested too, and where the instructions go is not found ([`spec/kinds.md`](spec/kinds.md), "Checked where a function is
   entered"). Not there: a test of what a function answers, a kind per place after a test, a record per shape in the
   languages, the reason printed beside an `any`.
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
@@ -1247,22 +1260,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     must be its place among the ops, and a jump back that left a place out broke every op after it; the answer of a call was moved into x2 before the
     callee's status was read from it (found by the hoisting part of `rooms`, which lets no decline pass).
     Not built: `all`, `choice`, `first`, `some` and rows that search or answer more than once; a row of more than six arguments; an area access whose
-    group cannot be one span. Six of the 75 older shapes of `rooms` still fall; why each does was not looked at.
+    group cannot be one span. Five of the 75 older shapes of `rooms` still fall (one more is taken since a store that moves an area's bounds splits a group and no longer declines the row); `form.falls` says why each does, and they were not looked at.
     A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
     so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
     `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
-  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 8,267
-    instructions and a call of `fib` 9,486, where the tree before the wider form takes 8,028 and 9,250 by the same bench: the form's leaf of the
-    return is 3% worse code than what it replaced. With the row of `walk.ret` alone left to the old emitter the numbers are 8,034 and 9,250, so
-    the whole difference is in how the form lowers that one row. What was looked at: the allocator puts only join values in slots there (six in
-    the row's 917 ops, each one store and one load a pass), and a row with a slot checks the stack's room at its entry; and every `walk.f p field`
-    is an addition checked for overflow and an access checked alone, about 21 instructions, because the field is an argument of the row lowered
-    in place and not a literal the span can take as an offset. Putting literal arguments in place (`emit.moved-in`, as the old emitter does) was
-    tried: the form then declines 10 rows of the return's leaf before `form.finish` (no span group is refused), why is not found, and it is not
-    in the tree. The machine's own count is 20 steps a round and 22 a call: those are the C walker's steps that a compiled `eval` removes.
+  - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,438
+    instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
+    at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the
+    numbers were 8,034 and 9,250). Why: every `walk.f p field` was an addition checked for overflow and an access checked alone, about 21
+    instructions, because the field is an argument of the row lowered in place and not a literal the span takes as an offset. Now a literal
+    argument of a row lowered in place is put in its body (`form.put`; not in a row that loops, whose arguments move, nor one the body binds
+    again), and the accesses of one area off one index are a group for each stretch between stores that move an area's bounds (the count of
+    such stores before an op is part of the group's key), where one such store between two accesses declined the whole row. The return's leaf
+    is 15 KB where it was 18 KB. The allocator puts only join values in slots there, each one store and one load a pass. The machine's own
+    count is 20 steps a round and 22 a call: those are the C walker's steps that a compiled `eval` removes.
     Numbers of a round stated before this bench (7,100, 6,761, 6,470, 8,340 against 8,584) were differences over 20,000 rounds, where the count
     of one run moves by up to 3 million instructions from one time to the next, 150 a round: they are not held by it, nor is the C walker's 4,420.
-    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 33.0 G instructions where the compiler before the wider
+    A cold start (`ground/add.ck` with an empty image folder, `/usr/bin/time -l`) takes 30.8 G instructions where the compiler before the wider
     form took 48.1 G and the wider form at first 62.8 G. Four things brought it down, each found by looking from outside (`region/profile.ck` on the
     compile, and a `lazy` bound from outside over `form.reg-of` and `emit.slot` that counts and hands on with `base`): the allocator kept its live
     values as a list and searched it for every operand, a list that reaches 36 with values in slots, and now keeps the busy registers as one number,
@@ -1282,10 +1296,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     calls of the recipe from other recipes and not the recipe's calls of itself, so it goes over a recipe that is called once a step
     (`form.reg-of` gave the allocator's steps and the length of its list, `emit.slot` the lookups); an argument is read with `(up (child $0 i))`;
     of two such bindings the first does not see the second beneath its `base`. `region/profile.ck`, run with `region/all.ck` as its start so that
-    it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in. Not built: rows
-    in the region for what the form took and what fell, the entries into a leaf, its declines and their causes; `form.took` and `form.fell` are
-    still notes a test reads, and why the form declines a row is still not seen without a changed copy of the compiler.
-  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 8,267 instructions). `ck.c` is 2,098 lines; the C that the compiled walker will replace is not removed.
+    it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in.
+    What the form took and what fell are rows: `(held form.falls)` is a list, newest first, of a row for each row of a leaf the form was asked
+    for, the entry it is bound to and, when it fell, the cause: the innermost node the lowering could not take (`form.whynot`, the first noted
+    since the row began), or an entry that says the row searches (`form.y-searches`), answers more than once (`form.y-many`), has more than
+    six arguments (`form.y-arguments`) or holds accesses that are not one span (`form.y-span`); a cause is an entry and not a text, since the
+    compiler's nodes go into images that hold no text (`ground/nums-resolved.ck` told it). They are notes, so they lie in the region's cells with the node that wrote them, are read in the run or asked from outside through
+    `region/ask.ck`, and a fail does not take them back. They found in two runs why the literal arguments made ten rows fall: the cause was
+    the node `(arg)`, since `emit.moved-in` builds an argument again and `emit.argn` of 0 is not the argument 0 the reader makes; and then,
+    for `walk.ret` alone, accesses that are not one span. Not built: a reader of these rows in a region that is kept after its run (the cells
+    of another region are not read by `region/region.ck`); the entries into a leaf, its declines and their causes while it runs, which need
+    fields in the record of born code and a count where C calls it; no check pins that nothing falls over the catalogue.
+  - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,438 instructions). `ck.c` is 2,098 lines; the C that the compiled walker will replace is not removed.
   - The start is not made by the seed-run port, which walks with the seed's own leaves, right and a few times slower. A member of a substrate makes or enters
     the start and joins after it.
   - `region/leaves.ck`, a program in Form, compares the walker's two leaves, the seed's and the one the run holds, with nothing added to the bootstrap. It runs a program
@@ -1615,7 +1637,12 @@ The same delivery and evidence boundaries now support these observed runs.
   method is handed it.
 - **Threads.** One walker runs on one thread. A fault on a thread the host made ends the process
   with a message and does not enter the walker: provoked once by hand, with a leaf as the entry
-  of `pthread_create`; no check holds it.
+  of `pthread_create`. `host/thread.ck` / `ground/thread-gap.ck` (2026-11-30) hold that the seed
+  door table has no `pthread_create` or `pthread_join`, that start and join refuse with
+  `thread-start-not-yet`, and that the concurrency unit (graph 6.1.12) and host-thread fault path
+  remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
+  door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
+  enters the walker are not written.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes

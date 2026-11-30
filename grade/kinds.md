@@ -55,9 +55,9 @@ lowered where a number fell.
 | rustc errors of the compiler, and clones in the five | 41, 630 | 41, 630 |
 | independent TypeScript, Go and Rust runs against ours | 12,013 cases in each, 0 differ | 12,013 cases in each, 0 differ |
 | kind rows stored (`nums/kinds.ck`) | 212 | 227 |
-| fields: proved, checked, open, unproved, owed, unread | 2,241, 1,115, 4, 2,740, 2,252, 1 of 8,353 | 4,325, 1,219, 9, 2,496, 304, 1 of 8,354 |
+| fields: proved, checked, open, unproved, owed, unread | 2,241, 1,115, 4, 2,740, 2,252, 1 of 8,353 | 4,342, 1,222, 9, 2,508, 304, 1 of 8,386 (origin/main gained 32 fields meanwhile) |
 | conflicts stored | 34: 23 makes of another count, 11 of kinds | 24: 23 makes of another count, 1 of kinds |
-| parameters entered without a test, every caller paying | none tested | 1,088 |
+| parameters tested where a function is entered | none | every one whose kind has a test |
 
 The languages moved by one each, and by the declarations, not by the proofs: `write.typed` is declared to take the
 `write.raw` it is given, which was the Java's `Raw cannot be converted to Node` and the TypeScript's like error. On the
