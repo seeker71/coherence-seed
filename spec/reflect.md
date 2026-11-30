@@ -100,7 +100,7 @@ Where a thing is declared and who uses it are queries over the files (`spec/quer
 ## What an expression gives
 
 What an expression gives is declared on its shape in `nums/blueprints.ck`: `r.plus` keeps the method
-`blueprint.gives` whose signature says `int`, `r.eq` says `b.bool`, `r.fail` says `b.void`, so
+`blueprint.gives`, declared by its signature alone as in an interface, which says `int`, `r.eq` says `b.bool`, `r.fail` says `b.void`, so
 `'r.plus methods [.name = 'blueprint.gives] result` answers `int`. A shape that gives one of its
 parts (`r.and`, `r.if`) declares none. The result tests of the search (`nums.gives` in `nums/search.ck`)
 read these declarations and the rows of the operations, where a table of their own stood.

@@ -126,9 +126,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the search loads the two files it reads. The baseline compiler reads a yes or no and a nothing as it
     read a node before, and `make header` and the Go, Rust and TypeScript runtimes write the same bytes.
     Seen, by a probe that asks `nums.result-check` of every function of the packages written for the
-    compilers: the result guards went from 126 to 119 of 623, since a division, a remainder, an exclusive
-    or, `!=`, `>`, `>=` and the operations that give an int now say so; read without the declarations
-    loaded the guards were 221, which is why the search loads them.
+    compilers and names each that keeps a guard on its result: seven guards went, those of
+    `bml.blueprint-body`, `bml.class-body`, `bml.function-decl`, `bml.interface-decl`, `bml.method-decl`,
+    `bml.template-decl` and `write.named-declaration`. Each returns a make of a shape `nums/blueprints.ck`
+    declares (`r.type`, `b.method` and the like), which the search could not see before it loaded the
+    declarations; the new results of the division and the comparisons moved none. Read without the
+    declarations loaded, the guards were nearly twice as many. A method may be declared by its signature
+    alone, as in an interface: class gathering (`nums.class-part`) holds the signature and binds no recipe.
+    The Java runtime writer reads which operations give a yes or no from the same rows, where it kept a
+    list of one (`leaf`): `lt`, `eq`, `ult`, `has-target`, `bind`, `unbind` and `fast` are now written
+    `boolean`. Of them the Java of the packages calls only `Runtime.bind`, as a statement; no JDK ran here,
+    so the javac count of this change was not seen.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
