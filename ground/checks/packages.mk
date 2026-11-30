@@ -142,7 +142,7 @@ define verify_packages
   plant_shape nums/bml-alphabet.ck 's/(r.literal (bmf.range 48 57))/(r.literal (bmf.range 48 "9"))/'; \
   plant_shape nums/blueprints.ck 's/(r.type r.parameter (b.object (b.member blueprint.place int)))/(r.type r.parameter (b.object (b.member blueprint.place text)))/'; \
   plant_shape nums/blueprints.ck 's/(b.member blueprint.key root)/(b.member blueprint.key int)/'; \
-  plant_shape nums/blueprints.ck 's/(b.member blueprint.parts (b.variadic blueprint.part))))/(b.member blueprint.parts (b.variadic b.method))))/'; \
+  plant_shape nums/blueprints.ck 's/(b.member blueprint.parts (b.variadic blueprint.part))$$/(b.member blueprint.parts (b.variadic b.method))/'; \
   test "$$(shapes_first)" = 'ok' || { echo "blueprints: the copy of the tree stopped conforming"; exit 1; }; \
   head -1 "$$work/shapes.all" | sed 's/^ok /blueprints: /'; \
   echo "blueprints: every composite of a declared blueprint in the scope has the parts its blueprint says (nums/blueprints.ck, the meta blueprint among them); a part of another kind, a part too many, a node of no declared shape, a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints themselves (a part kind, the key of the meta blueprint, its parts) are each refused"; \
