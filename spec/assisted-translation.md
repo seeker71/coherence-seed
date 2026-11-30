@@ -26,7 +26,7 @@ For wording immediately, `make -s translate-assist-local < original.nums` writes
 
 ## Routing a student translation
 
-The ordinary direct and assisted translation commands use the 27B. The opt-in `translate-route-local` command asks a local student for a draft. It returns that draft only when the source-linked meaning checks hold. Otherwise it calls the 27B direct translator with the original passage and returns its first complete answer. A fallback that fails produces an error.
+The direct, assisted and reviewed translation commands use the 27B by default. For a reviewed delivery, run `make -s translate-route-local` with an attributed occurrence on stdin and `ASSIST_TARGET` set. With a local student port, the router first checks the 3B draft. A referral starts a fresh 27B translation of the original. The same final review applies to a teacher-first answer and a fallback.
 
 Start an OpenAI-compatible student server on loopback. For the evaluated student, set `STUDENT` to the local MLX Llama 3.2 3B Instruct 4-bit checkpoint and `ADAPTER` to the selected second adapter directory. Then run:
 
@@ -45,6 +45,14 @@ jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"
 make -s translate-route-replay < original.nums > replayed.txt
 cmp selected.txt replayed.txt
 ```
+
+### What a reviewed 27B delivery returns
+
+Version seven compares the actual proposed wording with the original before releasing it. Each passage gets its own reading of qualifiers such as timing, quantity, conditions, who is involved and how certain the speaker is. A reading must cite a phrase unique within its numbered turn. The two directional comparisons receive both original passages and their respective readings. NUMS checks that each directional verdict is supported by turn-local citations. A further reading checks the reasoning behind agreement. The name comparison uses the frames of the particular candidate under review.
+
+A grounded difference can trigger one complete revision. Both directional checks, their grounds and the name comparison run against the revised wording. A candidate with the same numbered turns as a previously referred draft or rejected attempt cannot clear its earlier referral. This includes a revision that adds only blank lines. A changed line is new evidence to assess and may still fail.
+
+A successful command writes only the selected wording to stdout. For an unresolved delivery, generation and replay return a nonzero status, print a diagnostic to stderr and write zero translation bytes. The receipt has `.decision.provider == "none"`, a null output digest and an explanation for each attempted wording under `.decision.final.attempts`. Setting `ROUTE_RECEIPT` chooses its location. An unresolved live run without that setting reports the path of a private temporary receipt. An unsigned receipt can be checked against a digest retained separately.
 
 ### Tracking roles across turns
 
@@ -72,7 +80,7 @@ The receipt retains the local student request and reply, the reviewer's observed
 
 ### Experimental review in both directions
 
-Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. The student route defaults to version three. Replay reads the version from the receipt.
+Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version seven is the default for new route requests. Replay reads the version from the receipt.
 
 The reviewer sees both complete conversations. It asks in each direction whether every claim in the corresponding turn follows from the premise. NUMS checks that each turn appears once in order and that both quoted excerpts occur uniquely in their respective turns. It retains the findings in `.decision.coverage`. An identical draft across different declared languages triggers referral, including for names or expressions legitimately shared by both languages.
 
@@ -84,7 +92,7 @@ Both cells found seven of the eleven warranted referrals named the material issu
 
 ### Rereading a disputed role and checking personal names
 
-Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and the opt-in student route defaults to version three. Version five is available for replaying the comparison receipts.
+Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version seven is the default for new route requests. Version five is available for replaying the comparison receipts.
 
 For a disputed event in corresponding turns, the 27B reads the two passages in separate requests. Each request contains one conversation, its local quotation and a shared table of participant IDs and names. The earlier role assignments and event description stay outside both requests. NUMS compares the two readings against the two earlier assignments. Agreement on a third interpretation remains uncertain. The cited byte interval must include the disputed event's original anchor and intersect only that event's anchor in its turn. This matters when one sentence describes two transfers. In a controlled example a French draft swapped the two recipients. Overlapping quotations made it possible to justify either transfer with the same words. Separate quotations let a faithful draft clear the same check.
 

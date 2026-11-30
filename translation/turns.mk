@@ -14,9 +14,13 @@ Also re-read both passages against the supplied role ledgers. Check whether the 
 endef
 export TURN_SOURCE TURN_DRAFT TURN_ENTAIL
 
-define TURN_SETUP
+define TURN_LINES
 turn_lines() { jq -Rsc 'split("\n")|map(select(test("\\S")))|to_entries|map({turn:(.key+1),text:.value})' <"$$1"; }; \
-  turn_lines "$$work/source" >"$$work/source-lines"; \
+  turn_lines "$$work/source" >"$$work/source-lines"
+endef
+
+define TURN_SETUP
+$(TURN_LINES); \
   for side in source draft; do jq -n --arg side "$$side" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def arr(t;n):{type:"array",items:t,maxItems:n}; def txt:{type:"string"}; def num:{type:"integer"}; def fact:obj(({turn:num,quote:txt,voice:num,hearer:num,actor:num,recipient:num,force:{type:"string",enum:["assertion","question","denial","report","possibility","intention","request","permission","condition","other"]}})+(if $$side=="source" then {predicate:txt} else {id:num} end)); obj(({complete:{type:"boolean"},turns:arr(obj({speaker:num,addressee:num});32),facts:arr(fact;24)})+(if $$side=="source" then {people:arr(txt;32)} else {extra:txt} end))' >"$$work/turn-$$side-schema"; done; \
   draft_instruction=$$TURN_DRAFT; if test "$$version" -ge 3; then \
     draft_instruction="$$TURN_DRAFT In extra, enter each distinct possible addition separately, with its turn, exact unique draft quotation and one specific claim. Use [] when there are none. Include the wording that actually asserts the addition. If more than 24 are needed, mark the ledger incomplete."; \
@@ -150,12 +154,16 @@ $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-reviews"; \
 result=$$(codec translation/turn-codec.ck turn-coverage <"$$work/coverage-$$premise" 4<"$$work/coverage-$$claim" 5<"$$work/coverage-reviews")
 endef
 
+define TURN_ATTACH_QUALIFIERS
+jq --arg p "$$premise" --arg c "$$claim" --slurpfile lenses "$$work/$(1)" '.+{premise_readings:$$lenses[0][$$p],claim_readings:$$lenses[0][$$c]}' "$$work/bilateral-input" >"$$work/with-readings"; mv "$$work/with-readings" "$$work/bilateral-input";
+endef
+
 define TURN_COVERAGE
 coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
-  turn_lines "$$work/student-text" >"$$work/draft-lines"; \
-  if jq -e '.source_language!=.target_language' "$$work/input" >/dev/null && cmp -s "$$work/source" "$$work/student-text"; then coverage=unchanged-cross-language; \
+  turn_lines "$$work/$(or $(1),student-text)" >"$$work/draft-lines"; \
+  if jq -e '.source_language!=.target_language' "$$work/input" >/dev/null && cmp -s "$$work/source" "$$work/$(or $(1),student-text)"; then coverage=unchanged-cross-language; \
   elif jq -en --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" '($$s[0]|length) as $$n|$$n>0 and $$n<=32 and ($$d[0]|length)==$$n' >/dev/null; then \
-    jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "$$(hash "$$work/student-text"|xxd -p -c32)" '[$$source,$$target,$$draft]' >"$$work/coverage-scope"; \
+    jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "$$(hash "$$work/$(or $(1),student-text)"|xxd -p -c32)" '[$$source,$$target,$$draft]' >"$$work/coverage-scope"; \
     coverage_scope=$$(hash "$$work/coverage-scope"|xxd -p -c32); \
     for side in source draft; do \
       jq -r --arg scope "$$coverage_scope" '$(TURN_LITERAL) "(turn.ledger [bytes "+$$scope+"] (list "+(map("(turn.frame 0 0 "+(.text|literal)+")")|join(" "))+") (list))"' "$$work/$$side-lines" >"$$work/coverage-words"; \
@@ -166,7 +174,8 @@ coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
       claim=source; if test "$$premise" = source; then claim=draft; fi; \
       jq -n --arg side "$$premise" --slurpfile p "$$work/$$premise-lines" --slurpfile c "$$work/$$claim-lines" --slurpfile input "$$work/input" \
         '{translation_side:(if $$side=="source" then "claim" else "premise" end),requested_target_language:$$input[0].target_language,premise:$$p[0],claim:$$c[0]}' >"$$work/bilateral-input"; \
-      route_request "$$TURN_COVERAGE_PROMPT" bilateral "$$work/bilateral-input"; observe "coverage-$$premise"; \
+      $(if $(4),$(call TURN_ATTACH_QUALIFIERS,$(4))) \
+      route_request "$$TURN_COVERAGE_PROMPT$(2)" bilateral "$$work/bilateral-input"; observe "$(3)coverage-$$premise"; \
       result=coverage-incomplete; printf null >"$$work/coverage-reading"; \
       if content >"$$work/coverage-body" && jq -ces --argjson n "$$count" 'select(length==1)|.[0]|select(type=="object" and keys==["complete","target_language_ok","turns"] and (.complete|type=="boolean") and (.target_language_ok|type=="boolean") and (.turns|type=="array" and length==$$n and map(.turn)==[range(1;$$n+1)] and all(.[];keys==["claim_quote","premise_quote","reason","state","turn"] and (.state|IN("supported","unsupported","uncertain")) and all(.claim_quote,.premise_quote,.reason;type=="string" and test("\\S")))))' "$$work/coverage-body" >"$$work/validated"; then \
         cp "$$work/validated" "$$work/coverage-reading"; \
@@ -177,7 +186,7 @@ coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
       jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
     a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
     case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac; fi; \
-  jq -n --arg status "$$coverage" --slurpfile directions "$$work/coverage-directions" '{status:$$status,directions:$$directions[0]}' >"$$work/coverage-json"
+  jq -n --arg status "$$coverage" --slurpfile directions "$$work/coverage-directions" '{status:$$status,directions:$$directions[0]}' >"$$work/$(3)coverage-json"
 endef
 
 # Recover what each explanation actually concludes without showing its verdict.
@@ -188,17 +197,17 @@ export TURN_GROUNDS_PROMPT
 
 define TURN_CHECK_GROUNDS
 grounds=coverage-reason-open; \
-jq -c '[.directions | ("source","draft") as $$side | .[$$side].reading.turns[] | {side:$$side,turn,premise_quote,claim_quote,reason}]|to_entries|map(.value+{id:(.key+1)})' "$$work/coverage-json" >"$$work/arguments"; \
+jq -c '[.directions | ("source","draft") as $$side | .[$$side].reading.turns[] | {side:$$side,turn,premise_quote,claim_quote,reason}]|to_entries|map(.value+{id:(.key+1)})' "$$work/$(1)coverage-json" >"$$work/arguments"; \
 count=$$(jq length "$$work/arguments"); \
 jq -n --argjson n "$$count" 'def obj(f):{type:"object",properties:f,required:(f|keys),additionalProperties:false}; obj({rows:{type:"array",minItems:$$n,maxItems:$$n,items:obj({id:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]}})}})' >"$$work/grounds-schema"; \
-route_request "$$TURN_GROUNDS_PROMPT" grounds "$$work/arguments"; observe grounds; printf null >"$$work/reconstructed"; \
+route_request "$$TURN_GROUNDS_PROMPT" grounds "$$work/arguments"; observe "$(1)grounds"; printf null >"$$work/reconstructed"; \
 if content >"$$work/grounds-body" && jq -ces --argjson n "$$count" 'select(length==1)|.[0]|select(keys==["rows"])|.rows|select(type=="array" and map(.id)==[range(1;$$n+1)] and all(.[];keys==["id","state"] and (.state|IN("supported","unsupported","uncertain"))))' "$$work/grounds-body" >"$$work/replies"; then \
   jq --slurpfile replies "$$work/replies" 'map(.+{state:$$replies[0][.id-1].state})' "$$work/arguments" >"$$work/reconstructed"; \
   for premise in source draft; do claim=source; if test "$$premise" = source; then claim=draft; fi; \
     jq --arg side "$$premise" '{turns:map(select(.side==$$side))}' "$$work/reconstructed" >"$$work/validated"; \
     $(TURN_SCORE_COVERAGE); printf %s "$$result" >"$$work/grounds-$$premise"; done; \
   case "$$(cat "$$work/grounds-source")/$$(cat "$$work/grounds-draft")" in covered/covered) grounds=covered;; *grounded-drift*) grounds=coverage-reason-conflict;; esac; fi; \
-jq -n --arg status "$$grounds" --slurpfile rows "$$work/reconstructed" '{status:$$status,readings:$$rows[0]}' >"$$work/grounds-json"; coverage=$$grounds
+jq -n --arg status "$$grounds" --slurpfile rows "$$work/reconstructed" '{status:$$status,readings:$$rows[0]}' >"$$work/$(1)grounds-json"; coverage=$$grounds
 endef
 
 # Both inventories start from one passage and reconstruct every numbered turn.
@@ -215,7 +224,7 @@ for side in source draft; do \
   count=$$(jq length "$$work/$$side-lines"); \
   jq -n --argjson n "$$count" 'def obj(f):{type:"object",properties:f,required:(f|keys),additionalProperties:false}; obj({complete:{type:"boolean"},turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},segments:{type:"array",minItems:1,maxItems:64,items:obj({kind:{type:"string",enum:["name","other"]},text:{type:"string",minLength:1}})}})}})' >"$$work/identity-schema"; \
   jq -n --slurpfile passage "$$work/$$side-lines" '{passage:$$passage[0]}' >"$$work/identity-input"; \
-  route_request "$$TURN_NAMES_PROMPT" identity "$$work/identity-input"; observe "names-$$side"; \
+  route_request "$$TURN_NAMES_PROMPT" identity "$$work/identity-input"; observe "$(1)names-$$side"; \
   if ! content >"$$work/name-body" || ! jq -ces --slurpfile passage "$$work/$$side-lines" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true) | .turns | select(type=="array" and map(.turn)==($$passage[0]|map(.turn))) | \
     select(all(.[];keys==["segments","turn"] and (.segments|type=="array" and length>=1 and length<=64 and all(.[];keys==["kind","text"] and (.kind|IN("name","other")) and (.text|type=="string" and length>0))))) | \
     select(map(.segments|map(.text)|join(""))==($$passage[0]|map(.text))) | \
@@ -228,9 +237,8 @@ for side in source draft; do \
 if jq -e 'keys==["draft","source"]' "$$work/name-observations" >/dev/null && jq -en --slurpfile inventory "$$work/name-observations" --slurpfile s "$$work/name-partition-source" --slurpfile d "$$work/name-partition-draft" '\
   def letter: if .==null or .<0 then false else [.]|implode|test("[\\p{L}\\p{M}\\p{N}]") end; \
   def concealed($$chars;$$name): any(($$chars|indices($$name))[]; . as $$i|(($$i>0 and ($$chars[$$i-1]|letter) and ($$name[0]|letter)) or (($$chars[$$i+($$name|length)]|letter) and ($$name[-1]|letter))|not)); \
-  ([$$inventory[0][][]|.text|explode]|unique) as $$names | all(($$s[0]+$$d[0])[]; ([.segments[]|if .kind=="other" then (.text|explode[]) else -1 end]) as $$chars | all($$names[];concealed($$chars;.)|not))' >/dev/null; then name_state=$$(codec translation/turn-codec.ck name-coverage <"$$work/source-nodes" 4<"$$work/draft-nodes" 5<"$$work/named-source" 6<"$$work/named-draft"); fi; \
-jq -n --arg status "$$name_state" --slurpfile readings "$$work/name-observations" '{status:$$status,readings:$$readings[0]}' >"$$work/names-json"; \
-if test "$$name_state" != covered; then choice=teacher; cause=$$name_state; fi
+  ([$$inventory[0][][]|.text|explode]|unique) as $$names | all(($$s[0]+$$d[0])[]; ([.segments[]|if .kind=="other" then (.text|explode[]) else -1 end]) as $$chars | all($$names[];concealed($$chars;.)|not))' >/dev/null; then name_state=$$(codec translation/turn-codec.ck name-coverage <"$$work/$(or $(2),source-nodes)" 4<"$$work/$(or $(3),draft-nodes)" 5<"$$work/named-source" 6<"$$work/named-draft"); fi; \
+jq -n --arg status "$$name_state" --slurpfile readings "$$work/name-observations" '{status:$$status,readings:$$readings[0]}' >"$$work/$(1)names-json"
 endef
 
 # Only a missing projection offers a repair. An existing event binding, turn
