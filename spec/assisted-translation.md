@@ -6,7 +6,7 @@ A direct translation is the first candidate. The model sees the complete origina
 
 The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
 
-Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps each generation at 1,024 tokens. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
+Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps translation drafts at 1,024 generated tokens. The student route allows up to 1,536 tokens for each structured review. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
 
 ```sh
 export ASSIST_TARGET=fr
@@ -23,6 +23,64 @@ make -s translate-assist-replay < original.nums > translated.txt
 ```
 
 For wording immediately, `make -s translate-assist-local < original.nums` writes the selected draft to stdout. Set `ASSIST_RECEIPT` to a fresh path to keep its exchanges. Replay and verification work offline without the weights. `translate-assist-trace` reconstructs the NUMS trace from the exchanges. The receipt contains the original, drafts and model responses. Comparing against a separately retained generation-time trace detects changed evidence, including changes to a reply that leave the selected wording identical.
+
+## Routing a student translation
+
+The ordinary direct and assisted translation commands use the 27B. The opt-in `translate-route-local` command asks a local student for a draft. It returns that draft only when the source-linked meaning checks hold. Otherwise it calls the 27B direct translator with the original passage and returns its first complete answer. A fallback that fails produces an error.
+
+Start an OpenAI-compatible student server on loopback. For the evaluated student, set `STUDENT` to the local MLX Llama 3.2 3B Instruct 4-bit checkpoint and `ADAPTER` to the selected second adapter directory. Then run:
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 mlx_lm.server \
+  --host 127.0.0.1 --port 8093 --model "$STUDENT" --adapter-path "$ADAPTER"
+```
+
+In another terminal, use the attributed `original.nums` from the example above. Give each new receipt its own private filename:
+
+```sh
+export ROUTE_STUDENT_PORT=8093 ASSIST_TARGET=fr
+export ROUTE_RECEIPT="$PWD/route.json"
+make -s translate-route-local < original.nums > selected.txt
+jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"
+make -s translate-route-replay < original.nums > replayed.txt
+cmp selected.txt replayed.txt
+```
+
+The first 27B observation sees the original alone. It proposes exact source quotations and a meaning to preserve for attribution, actor and recipient, negation, uncertainty and consent. A category absent from the source still has an obligation to check for inventions. The second observation compares the draft with the complete source and every numbered obligation. It can also report an addition or omission beyond those obligations.
+
+NUMS binds the blueprint to the source occurrence and target. It independently locates each quoted source span and draft span, applies the effective verdict, and verifies the candidate against the plan. Keeping the student requires all five categories to have been captured, every obligation to have a grounded preservation finding, and the reverse comparison to have found no additional drift. Ambiguous quotation matches, an empty capture, omitted or disordered review rows, an uncertain verdict and an incomplete student reply all select the teacher. The semantic judgment comes from the reviewer; a unique byte match establishes where its evidence occurs.
+
+The receipt retains the local student request and reply, the reviewer's observed weight and runtime digests, source-only obligations, exact comparisons, NUMS plan and candidate, provider choice and selected text hash. Replay rebuilds the requests, assessment and selected wording offline. To detect replacement of an entire self-consistent receipt, retain its SHA-256 separately at generation time. For an experiment requiring a pinned student, also record the weights and adapter actually loaded by the student server. The local 27B is both semantic reviewer and fallback translator, so keeping a student draft still uses the 27B. A semantic finding about consent describes the conversation; authorization to share it remains with the separate participant consent flow.
+
+### Fresh conversations and independent review
+
+Two independent cells scored 16 previously unseen synthetic conversations, four each from English to French, French to English, English to Indonesian and Indonesian to English. One cell wrote the sources before generation. Both saw the complete source and anonymous translations and locked their judgments independently. They graded 32 initial wordings and 15 additional wordings observed during live routing. Neither cell's grades nor its notes entered the model requests. The comparison uses the student reply the router actually received and the 27B wording it actually delivered on fallback. Each retained student has a separately generated direct 27B comparison.
+
+The route kept 3 student translations and referred 13 originals. It made 16 student calls, 32 calls to the 27B for capture and comparison, and 13 direct 27B fallback calls. Across 124 obligations, the native assessment recorded 79 preserved, 42 changed and 3 uncertain. All 16 receipts reproduced the delivered text byte for byte offline.
+
+| Independent judgment, out of 16 conversations | Cell A | Cell B |
+|---|---:|---:|
+| Material or unusable 3B translations | 13 | 11 |
+| Material or unusable routed translations | 3 | 1 |
+| Material or unusable direct 27B translations | 2 | 1 |
+| Referred student translations with a material error in the five checked categories | 10 of 11 | 9 of 9 |
+| Referred student translations graded faithful or minor | 1 | 2 |
+
+All three retained drafts were French to English. Both cells spotted the same narrowing in one of them, R08. The original recalled soap at a grandmother's house. The student said the grandmother personally used it. Cell A graded the invented action material and Cell B graded it minor. Both judged one 27B fallback, R15, materially wrong because it turned a guide into a driver. Cell A also found a changed referent in R04 after fallback.
+
+The route can select the right provider for the wrong reason. The table counts conversations where a cell found material drift in a category. “Matched finding” means that NUMS recorded a changed or missing finding in that same category somewhere in the conversation. Reasons can overlap.
+
+| Category | Cell A referred / flagged | A matched finding | Cell B referred / flagged | B matched finding |
+|---|---:|---:|---:|---:|
+| Who said or reported it | 3 / 3 | 2 | 2 / 2 | 2 |
+| Who acted on whom or what | 7 / 8 | 5 | 7 / 7 | 5 |
+| Negation and scope | 2 / 2 | 0 | 1 / 1 | 0 |
+| Uncertainty | No flagged case | — | 2 / 2 | 1 |
+| Consent and its limits | 3 / 3 | 1 | 2 / 2 | 1 |
+
+The receipts expose two different kinds of evidence. In R03, the patient asked the dentist for a warning before tilting the chair and declined a running commentary. The student's French changed that preference to sticking to facts and identified the dentist as an orator. The comparison flagged both changes. The fallback restored the speaker's profession and the limit on narration. In R05, the English student correctly retained “she congratulated me.” The capture attributed the congratulations to the wrong recipient in its explanation of the French. The source quote itself was exact, and the comparison accepted it. Exact anchoring makes a mistaken reading inspectable. Speaker and recipient identity across turns remain an open verification problem.
+
+These four directions and short conversations support keeping direct 27B translation as the default. Review adds 27B calls, and substitution can still yield a material error. The local evidence bundle `translation-meaning-route.zip` includes the original passages and model exchanges, replayable receipts, both locked ballots, individual findings and the paired scores.
 
 ## What the recipe checks
 
