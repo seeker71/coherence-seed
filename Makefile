@@ -2,8 +2,9 @@
 # as parts leave C for Form, and no fixed number holds work back.
 # Nothing here needs more than a C compiler: no part of the old kernel builds or runs this repository.
 # How many times the stored nodes may still read a part of a node by a bare number (graph node
-# 7.22). The count is of the nodes, whatever names lie beside them. It is lowered, never raised.
-BARE = 425
+# 7.22). The count is of the nodes, whatever names lie beside them: the query saved("bare-reads") of
+# nums/queries.ck, asked of every stored node file under the tree. It is lowered, never raised.
+BARE = 836
 CC ?= cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra -Werror
 ifeq ($(shell uname -s),Linux)
@@ -90,6 +91,20 @@ replace: ck
 	@cat > .ck-request; path=$$(head -1 .ck-request); ./ck text lens/replace.ck lens/all.ck < .ck-request > .ck-replaced || { cat .ck-replaced; rm -f .ck-request .ck-replaced; exit 1; }; \
 	  mv .ck-replaced "$$path"; rm -f .ck-request
 
+# make ask Q='lines open ** :child | count' asks the nodes (spec/query.md). The query is the first line nums/ask.ck reads,
+# in the text form of nums/query.ck; the lines after it are what `lines` answers: every stored node file under the tree,
+# or the lines of IN when it is given (IN=/dev/stdin takes them from a pipe). A region is asked by its name:
+# make ask Q='region("/ck.name") area("bindings") | count'.
+NODE_FILES = find . -name '*.ck' -not -path './.*' | sed 's|^\./||' | LC_ALL=C sort
+ask: ck
+	@{ printf '%s\n' "$$Q"; if [ -n "$${IN:-}" ]; then cat "$$IN"; else $(NODE_FILES); fi; } | ./ck text nums/ask.ck > .ck-asked || \
+	  { printf 'not asked: '; sed 's/^fault //' .ck-asked | ./ck text lens/show-canonical.ck lens/all.ck; echo; rm -f .ck-asked; exit 1; }; cat .ck-asked; rm -f .ck-asked
+
+# make save NAME=bare-reads Q='...' keeps a query under a name, as a row of nums/queries.ck; saved("bare-reads") asks it.
+save: ck
+	@: "$${NAME:?the name the query is kept under}"; printf '%s\n%s\n' "$$NAME" "$$Q" | ./ck text nums/save.ck > .ck-queries || { cat .ck-queries; rm -f .ck-queries; exit 1; }; \
+	  mv .ck-queries nums/queries.ck
+
 # make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file through their views and stores the
 # result in OURS. The lens shows and reads; the joining of three texts by lines is git's, which Form has no program for yet.
 # Where the two changes meet, OURS.view is left with both for a person to settle. In a git merge the three are
@@ -153,19 +168,22 @@ endif
 check: test-inventory $(CHECK_FLOWS)
 
 # One slot per ground expectation or named Makefile check, including host-specific checks. With them, what the repository
-# holds: ground/repository-check.ck reads the tracked files against the rows of ground/repository.ck, so a new kind of
-# file is a row someone writes, and a script or a tool in another language is not kept.
+# holds: two queries of nums/queries.ck ask the tracked files against the rows of ground/repository.ck, which file has no
+# row and which node file is not stored records, so a new kind of file is a row someone writes, and a script or a tool in
+# another language is not kept. `git ls-files | make ask Q='saved("inventory")' IN=/dev/stdin` counts them by kind.
 test-inventory: ck
 	@set -e; paths=$$(./ck text ground/paths.ck); ground=$$(printf '%s' "$$paths" | awk 'END {print NR}'); \
 	  flows=$(words $(sort $(CHECK_FLOWS) $(FULL_ONLY))); total=$$((ground + flows)); \
 	  echo "maintained tests: $$total/$(TEST_LIMIT) ($$ground ground, $$flows Makefile)"; \
 	  [ "$$total" -le "$(TEST_LIMIT)" ] || { echo "replace or consolidate an existing test"; exit 1; }
 	@set -e; if tracked=$$(git ls-files 2>/dev/null) && [ -n "$$tracked" ]; then \
-	  other=$$(printf '%s\n' "$$tracked" | ./ck text ground/repository-check.ck); \
+	  asked() { { printf '%s\n' "$$1"; cat "$$work/asked"; } | ./ck text nums/ask.ck | sed "s/\$$/ $$2/"; }; \
+	  both() { asked 'saved("files-without-a-row")' 'has no row'; asked 'saved("node-files-not-stored")' 'is not stored records'; }; \
+	  work=$$(mktemp -d "$$PWD/.ck-repository.XXXXXX"); trap 'rm -rf "$$work"' EXIT; printf '%s\n' "$$tracked" > "$$work/asked"; other=$$(both); \
 	  [ -z "$$other" ] || { echo "the repository holds nodes, the bootstrap's C, the Makefile and pages; a file of another kind is transmuted into nodes or given a row in ground/repository.ck:"; echo "$$other"; exit 1; }; \
-	  work=$$(mktemp -d "$$PWD/.ck-repository.XXXXXX"); trap 'rm -rf "$$work"' EXIT; printf '(add 1 2)' > "$$work/text.ck"; \
-	  planted=$$(printf '%s\n' tools/helper.sh Makefile "$$work/text.ck" ground/add.ck tools/helper.c notes.md | ./ck text ground/repository-check.ck | tr '\n' ';'); \
-	  [ "$$planted" = "tools/helper.sh has no row;$$work/text.ck is not stored records;tools/helper.c has no row;" ] || { echo "repository: a script, a C tool and a node file kept as text were not the three named: $$planted"; exit 1; }; \
+	  printf '(add 1 2)' > "$$work/text.ck"; \
+	  printf '%s\n' tools/helper.sh Makefile "$$work/text.ck" ground/add.ck tools/helper.c notes.md > "$$work/asked"; planted=$$(both | tr '\n' ';'); \
+	  [ "$$planted" = "tools/helper.sh has no row;tools/helper.c has no row;$$work/text.ck is not stored records;" ] || { echo "repository: a script, a C tool and a node file kept as text were not the three named: $$planted"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
@@ -740,7 +758,7 @@ resident-replay: ck
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
 
 check-bare: ck
-	@n=$$(./ck text ground/reads-by-number.ck | head -1); \
+	@n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); \
 	  if [ "$${n:-99999}" -le $(BARE) ]; then echo "parts by name: $$n reads by a bare number are left in the stored form, within the budget of $(BARE)"; \
 	  else echo "parts by name: $$n reads by a bare number, over the budget of $(BARE); name the parts"; exit 1; fi
 
@@ -748,7 +766,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes ask save
 
 .PHONY: translate-local
 translate-local: ck

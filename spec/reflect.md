@@ -1,0 +1,115 @@
+# Reflect, emit and query
+
+Three interfaces belong on the things themselves: a blueprint and a recipe say what they are
+(**reflect**), an instance is made from parts and a thing is written out in a form (**emit**), and
+what lies under a thing is asked (**query**, [`spec/query.md`](query.md)). Each is declared as a
+component interface, a node, and implemented once at the meta level, so every blueprint and every
+recipe has it and nothing is told twice.
+
+## The two meta levels
+
+A blueprint is an instance of the meta blueprint `b.object` (`nums/blueprints.ck`): its parts in order,
+each a member with its key and kind, a method, an interface it keeps, or a template. `b.object` is
+declared by itself. A method declared on `b.object` therefore runs for every blueprint: the method
+call finds it by the blueprint of the receiver, and the receiver is the declaration.
+
+A recipe is said by a signature, `(b.function result parameter..)`. The shapes a recipe is written in
+are `r.function` (a signature, the kinds of its locals, a body), `b.method` (a name and a function)
+and `b.function` itself; each implements the recipe interface. What is not written in one of them is
+brought to a signature by `reflect.recipe-of`, so it reads through the same interface:
+
+| Thing | Its signature |
+| --- | --- |
+| an entry a package declares as a function | the declaration's |
+| an operation of the bootstrap | its row of `form/operations.ck`: what it gives, then what it takes |
+| an entry bound to a recipe | that recipe's |
+| a plain `recipe` | any, for each name kept beside it, or for each argument its body reads |
+| a `closed` recipe | the inner one's, less the values it holds |
+| a template | any, for each hole its arity says |
+
+## The interfaces
+
+They are declared in `nums/blueprints.ck`, beside the shapes they describe:
+
+```
+(r.type reflect.blueprint
+  (b.interface
+    (b.method reflect.parts (b.function reflect.part reflect.blueprint))
+    (b.method reflect.methods (b.function b.method reflect.blueprint))
+    (b.method reflect.faces (b.function b.any reflect.blueprint))))
+(r.type reflect.recipe
+  (b.interface
+    (b.method reflect.parameters (b.function reflect.part reflect.recipe))
+    (b.method reflect.result (b.function b.any reflect.recipe))
+    (b.method reflect.arity (b.function int reflect.recipe))))
+(r.type reflect.part
+  (b.object (b.member reflect.place int) (b.member reflect.name b.any)
+    (b.member reflect.kind b.any) (b.member reflect.many b.bool)))
+```
+
+`b.object` and `b.interface` keep `reflect.blueprint`; `b.function`, `r.function` and `b.method` keep
+`reflect.recipe`. A part or a parameter is answered as a `reflect.part`: its place, its name (a
+member's key; a parameter has none in the node, its name lies beside), its kind, and whether it takes
+the rest. Each method is a search: `reflect.parts` answers the parts one at a time, in order.
+
+`nums/reflect.ck` is the level of a thing in hand, a component package of functions over those methods:
+
+| Function | Answers |
+| --- | --- |
+| `reflect.shape` entry | the shape its package declares |
+| `reflect.of` node | the shape of its blueprint |
+| `reflect.up` node | its blueprint, that one's, and so on to the root |
+| `reflect.parts-of` blueprint | its declared parts, or the names the lexicon gives it, as parts of kind any |
+| `reflect.methods-of` blueprint | its methods |
+| `reflect.place` blueprint, name | where the part of that name stands; found once and kept in a cell |
+| `reflect.part-of` node, name | the part of that name, each of the rest for one that takes the rest |
+| `reflect.recipe-of` thing | its signature, as in the table above |
+| `reflect.parameters-of`, `reflect.result-of`, `reflect.arity-of` | the recipe interface on any recipe |
+
+Emit is in the same package:
+
+| Function | Does |
+| --- | --- |
+| `emit.instance` blueprint, parts | makes the instance, and refuses it at the make: `part-count` for too few or too many, `part-kind` with the place, the kind declared and the part given, `no-blueprint` for an entry nothing describes |
+| `emit.written` thing, form | writes the thing in the form: one act, the form an argument |
+
+A form is an instance of a class that keeps `emit.target`, an interface of one method, `emit.write`:
+`(emit.records)` gives the stored records, `(emit.print)` the canonical print, `(emit.words)` the
+lens's words, `(emit.code)` what `compile` answers for a recipe where the emitter is loaded. A recipe is built by
+`emit.instance` of `r.function` from a signature, its locals and a body, checked like any instance.
+
+## Query stands on them
+
+The query engine reads through reflect and makes through emit. A part by name (`.kind`) is
+`reflect.part-of`. The text form finds a step's class by `reflect.faces` and what it takes by
+`reflect.parts-of`, and builds the step with `emit.instance`, so a step given the wrong number of parts
+or a part of the wrong kind is refused where it is made. Reflection is asked as steps, and its answers
+are nodes like any others:
+
+```sh
+make ask Q="'r.function parts {.place, .name, .kind}"         # the parts of a blueprint
+make ask Q="'q.step methods .name"                           # the methods of an interface
+make ask Q="'add parameters .kind"                            # an operation of the bootstrap
+make ask Q="'part.load {arity, result}"                       # a function of a loaded package
+make ask Q='file("lens/rows.ck") up'                          # a node's blueprint, up to the root
+make ask Q='lines open .declarations [.shape :b.object] {.name, count(.shape parts)} | rsort(.1) | take(3)'
+```
+
+Where a thing is declared and who uses it are queries over the files (`spec/query.md`, 4 and 9).
+
+## What is not there
+
+- The lens, the kind solver, the writers and the observer still read blueprints in their own ways; the
+  query engine is the first reader of this interface.
+- A recipe says its parameters, result and arity. Its names, what it may leave behind, the operations
+  it steps and how often it answers are not methods yet: the names lie in `nums/names.ck`, the steps
+  are a query (`until(:quote) ^ | distinct` over its body), and how often it answers is the writer's.
+- A plain `recipe`, a `closed` one and a template are brought to a signature by a function with a case
+  for each, since they are entries of the bootstrap with no declaration to hold a method.
+- `emit.written` has no form for a language yet: the writers are a program over a whole package. The form
+  `(emit.code)` was not run: `nums/ask.ck` does not load the emitter. Seen by asking, 2026-11-30:
+  `{3} made('q.at)` answers `(q.at 3)`, `{"x"} made('q.at)` is refused `(list "part-kind" q.at 0 int "x")`,
+  `{1, 2} made('q.at)` `(list "part-count" q.at 1 2)`; `node(". .1") written('emit.words)` answers
+  `(q.then (q.self) (q.at 1))`, and the print and the records of a node are written the same way.
+- `emit.instance` is asked by the query engine only. The makes in the packages (`r.make`) are still
+  checked afterwards, by `nums/blueprint-check.ck`.
