@@ -92,6 +92,7 @@ define verify_packages
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
   ( $(KIND_FILES) > "$$work/files.ck"; \
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
+  ./ck run ground/kind-projections.ck > "$$work/kinds.projections" && grep -qx 'node #33' "$$work/kinds.projections" || { cat "$$work/kinds.projections"; exit 1; }; \
   kinds_all > "$$work/kinds.all"; \
   test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: nums/kinds.ck is not what the solver answers for the nodes now (make kinds asks again)"; head -40 "$$work/kinds.all"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \

@@ -409,6 +409,12 @@ computed shape. The largest are `nums/write.ck` (1,244 fields: 857 proved, 17 ch
 owed; it stood at 743, 17, 0, 405 and 79) and `nums/compile.ck` (1,081: 680, 50, 2 open, 334, 15; from 589, 49, 2,
 425, 16).
 
+## What a generic call returns for these arguments
+
+For a function with a generic result, the solver can sometimes prove a more precise result at a particular call. It examines the current function body after registering the packages. A subscript of a formal at a literal index, or over that formal’s full range, yields its known list element kind on a successful call. A guard can establish that a value is a composite with the blueprint supplied in another formal. When every supported success path returns that value and the caller supplied a literal declared object, the result has that nominal kind. The proof leaves nested member validity to the member checks.
+
+The solver verifies the formal and local slots, argument count and argument kinds. An unrecognized body, an unsupported control path or a dynamic blueprint leaves the ordinary result inference in place. Replacing a function under the same name recalculates its projection. A call can still fault or yield no value. In the translation ballot study the two rules reduced unproved fields from 2,365 to 2,329 on the same 9,377 fields. [Runtime comparison and changed-body controls](../ground/kind-projections.ck)
+
 ## What the makes show
 
 The solver also reads the count of parts of every `r.make` of a declared shape. 23 makes build a shape with another
@@ -432,10 +438,9 @@ recipe is a `recipe`, and a union meets itself.
 
 ## What stays open
 
-- **What a function answers.** 350 fields are unproved through a result, where there were 716. What is left is
-  declared `b.any`: generic by design (`bmf.each` answers a part of what it is given, `part.checked` the value it was
-  given), and the solver has no kind that depends on an argument; six have their reason written (`nums/reasons.ck`).
-  `share.ask`, `bmf.each`, `part.checked` and `jit.kept` stand behind 119 of them.
+- **What a function answers.** A generic result can now be established when a caller supplies the element kind
+  of a list or the literal blueprint of a guarded result. Calls with unknown operands and functions whose bodies
+  do not establish a projection retain the general result. Six generic results have reasons in `nums/reasons.ck`.
 - **`b.anything` is wide.** 83 fields are declared any value. Some are narrower in truth (a leaf or a node of a few
   shapes, as the BML items are) and want their union; `b.leaf` is declared and tested and no signature uses it yet.
   The locals and members declared `node` were not gone through, only signatures.
