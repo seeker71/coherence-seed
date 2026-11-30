@@ -123,10 +123,57 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`./ck text form/seed.ck`, compared). Before and after, this machine: the cold start 15.23 G instructions and 17.50 M steps, now
   13.62 G and 15.52 M; `ground/compiles-its-own.ck` 657.3 G, now 646.5 G; the seed build 7.00 G both (the baseline does not use the form);
   `make bench` 3,516 a round and 4,735 a call of `fib`, both as before. `ck.c` is 2,209 lines, unchanged.
-  Open, and not understood: with the readers of the other records (`form.out`, `form.live`, `form.plan`, `emit.row`) named the same way,
-  through the lens's names, and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
+  Open, and not understood: with the readers of the other records (`form.out`, `form.live`, `emit.row`) named through the lens's names,
+  and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
   `ground/compiles-its-own.ck` faulted `kind`: once `form.part0` is compiled, the next compile faults. Whether the move or the naming
-  does it was not found; that change is not in the tree.
+  does it was not found. Read with their shape, as the next part does, they hold.
+- **What the form's passes keep is words in two rooms, and no pass rewrites an op.** The ops stay the nodes lowering made. For each
+  function `form.placed` takes a room of ten words for each value (`form.values`: the value it is the same as, its last use, where
+  it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path and the way back)
+  and one of sixteen for each place in the list of ops (`form.places`: how often the areas' bounds moved before it, its two sources,
+  what it defines, whether it is a `bin`, the registers that die there, where its value is placed, its sources' registers, what a call
+  saves, its last use, how many live values end there, the next live value). The two entries are bound to the names of their
+  words, in order, eight bytes each; the passes read them by their offsets, which is prelude until a room's words can be read by name
+  at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
+  `form.pc`, `form.lp`), the dedupe made every op again with its sources replaced, the scan made the list of live values again at
+  every op, and the allocator answered a plan node for each. Now `form.dedupe` writes which value a pure op is the same as and
+  leaves that op out of the list, and `form.fill-rows` reads each op's sources through that word, once, into its place; the passes
+  after it (`form.fill-loops`, `form.scan`, `form.alloc`) read words only. The live values are a chain through the places, in the
+  order they were defined, with a count of those that end at each place, so a value past its last use costs nothing until a spill
+  walks the chain. The spans still make their own ops (one `span` and the accesses under it), and the equal constants and the
+  groups of accesses are still found by a held key. `form.finish` runs `form.placed` under an `all`, so the rooms, the lists and
+  the keys of one function are given back when its words are answered: a start's image is 2.61 MB where it was 3.97 MB, and
+  51,292 nodes stand after a cold start where 99,269 did. In the same change: the readers of one part of a record
+  (`form.kind`, `form.ops-of`, `form.lv`, `form.r-fn` and nineteen more) are gone and the part is read with its shape where it is
+  wanted, 252 places, a call less each; five places that reached a part by spreading the record over a recipe of seven names read it
+  with its shape; and what a body reads (`emit.reads-of`, in the baseline) is found once for a body and noted under it, where
+  every layout round and every call site found it again.
+  How it is known, this machine, `ground/add.ck` with an empty image folder (`/usr/bin/time -l`; steps and cost rows from the same
+  run published by `CK_FB`): the three leaves a cold start compiles are the same bytes at each step (`(held frame)`,
+  `(held choice-point)`, `(held id)` printed and compared), the seed the same bytes, and `ground/rooms.ck`, `code-or-walker`,
+  `compiles-its-own`, `encoding-in-form` and eight more that run compiled code answer as expected. The spill paths run in those
+  three leaves (1,716 walks of the chain, 215 values taken out of it, 298 slots picked).
+
+  | | Before | Rooms | Rooms given back | Readers inlined | Spread parts | Reads held |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | cold start, G instructions | 13.68 | 11.31 | 11.31 | 11.07 | 10.91 | 10.47 |
+  | steps, M | 15.56 | 11.99 | 11.99 | 11.62 | | 10.94 |
+
+  Calls of bound recipes 1.78 M before, 0.99 M now. The seed build 7.27 G before and 6.95 G now (`ck text form/seed.ck` entered
+  from its images, the third run); `ground/compiles-its-own.ck` through `ground/check-one.ck`, entered from the images of its start, 717.0 G before
+  and 638.8 G now; `make bench` 3,524 a round and 4,736 a call of `fib`, as before; `ck.c` 2,209 lines, unchanged.
+  Where the steps of the cold start are now, under each (10.21 M under `emit.floor`): the form's rows 6.08 M, of which the finish
+  3.08 M (`form.build` 1.11 with `form.words` 0.50, `form.alloc` 0.63, `form.spans` 0.46, `form.fill-rows` 0.25, `form.scan` 0.20,
+  `form.fill-loops` 0.18, `form.dedupe` 0.17) and lowering 2.63 M; the layout rounds 2.70 M (`emit.wants` 1.28 M, `emit.many?` 0.91 M);
+  `emit.gather` 0.57 M. `emit.each` is called 113 thousand times and `emit.in?` 36 thousand, 1.0 M and 0.87 M steps under them.
+  What it teaches: one thing a walked recipe does (an add, a load of a word, a read of a part) costs 1,500 to 2,000
+  instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
+  two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
+  running as code. An estimate, not a run: the passes over words are some 600 operations of the form, the start now walks 2,080
+  steps for each operation it compiles, so compiling them in the start costs about the 1.3 M steps they take; the compiled passes
+  would have to come with the start and not be made in it. Not done: a layout round that computes only the rows
+  whose callees changed (92 of 163 rows, at most 1.3 M steps; it needs every reach of `emit.kind`, `emit.wants` and `emit.many?`
+  past a direct callee read first); the words of an op by a row for its kind instead of the ladder in `form.words`.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
@@ -1296,7 +1343,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and, for a row of thousands of words, more than twice what the same emitter took before. Not built: the form
     between nodes and words that the passes need (values in registers, a check per run, widths); this pass works on the words.
   - The form: floor rows of lets, arithmetic, head places and area loads and stores (`walk.push` is one) are lowered to
-    ops with one value each (`form.low`), their last uses are facts the allocator reads (`form.last`, `form.alloc`, x19 to
+    ops with one value each (`form.low`), their last uses are words the allocator reads (`form.fill-rows`, `form.alloc`, x19 to
     x25), the accesses of one area off one index are one checked `span` (sign, alignment of the widest access, bound once,
     the base read once, then an immediate offset), and every failed check jumps to one stub after the epilogue. A round of the
     counting loop takes 6,761 instructions where it took 7,073 (the leaf's code 3,148 where it was 3,451; `walk.push`
