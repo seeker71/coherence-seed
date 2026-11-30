@@ -149,9 +149,9 @@ endef
 export TURN_COVERAGE_PROMPT
 
 define TURN_SCORE_COVERAGE
-jq -r '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; "(list "+(.turns|map("(turn.review "+cite(.turn;.premise_quote)+" "+cite(.turn;.claim_quote)+" "+(.state|literal)+")")|join(" "))+")"' "$$work/validated" >"$$work/coverage-words"; \
+jq -r --arg mode "$(or $(1),turn-coverage)" '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; def review($$n): "(turn.review "+cite($$n;.premise_quote)+" "+cite($$n;.claim_quote)+" "+(.state|literal)+")"; def group: .turn as $$n|if $$mode=="scene-coverage" then "(list "+(.checks|map(review($$n))|join(" "))+")" else review($$n) end; "(list "+(.turns|map(group)|join(" "))+")"' "$$work/validated" >"$$work/coverage-words"; \
 $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-reviews"; \
-result=$$(codec translation/turn-codec.ck turn-coverage <"$$work/coverage-$$premise" 4<"$$work/coverage-$$claim" 5<"$$work/coverage-reviews")
+result=$$(codec translation/turn-codec.ck $(or $(1),turn-coverage) <"$$work/coverage-$$premise" 4<"$$work/coverage-$$claim" 5<"$$work/coverage-reviews")
 endef
 
 define TURN_ATTACH_QUALIFIERS
@@ -166,31 +166,42 @@ jq -nc --arg source "$$source_id" --rawfile target "$$work/target" --arg draft "
       $(CANONICAL_WORDS) <"$$work/coverage-words" >"$$work/coverage-$$side"; done
 endef
 
+define TURN_DIRECTIONAL_COVERAGE
+$(call TURN_COVERAGE_FRAMES,$(1)); \
+    count=$$(jq length "$$work/source-lines"); \
+    jq -n --argjson n "$$count" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def word:{type:"string",minLength:1}; def flag:{type:"boolean"}; obj({complete:flag,target_language_ok:flag,turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]},premise_quote:word,claim_quote:word,reason:word})}})' >"$$work/bilateral-schema"; \
+    if test "$$reading_mode" = scene; then jq '.properties.turns.items.properties.reason.maxLength=240' "$$work/bilateral-schema" >"$$work/brief-reasons"; mv "$$work/brief-reasons" "$$work/bilateral-schema"; fi; \
+    for premise in source draft; do \
+      claim=source; if test "$$premise" = source; then claim=draft; fi; \
+      jq -n --arg side "$$premise" --slurpfile p "$$work/$$premise-lines" --slurpfile c "$$work/$$claim-lines" --slurpfile input "$$work/input" \
+        '{translation_side:(if $$side=="source" then "claim" else "premise" end),requested_target_language:$$input[0].target_language,premise:$$p[0],claim:$$c[0]}' >"$$work/bilateral-input"; \
+      $(if $(4),$(call TURN_ATTACH_QUALIFIERS,$(4)),if test "$$reading_mode" = scene; then $(call TURN_ATTACH_QUALIFIERS,student-scene) fi;) \
+      direction_focus=$$coverage_focus; if test "$$reading_mode" = scene; then \
+        jq --arg side "$$premise" --slurpfile input "$$work/input" '.+{premise_language:(if $$side=="source" then $$input[0].source_language else $$input[0].target_language end),claim_language:(if $$side=="source" then $$input[0].target_language else $$input[0].source_language end)}' "$$work/bilateral-input" >"$$work/named-sides"; mv "$$work/named-sides" "$$work/bilateral-input"; \
+        direction_focus="$$coverage_focus The two passages have explicit language tags. Test the target language only on the $$(jq -r .translation_side "$$work/bilateral-input") side. Give one concrete reason in at most 240 characters per turn."; fi; \
+      route_request "$$TURN_COVERAGE_PROMPT$$direction_focus" bilateral "$$work/bilateral-input"; observe "$(3)coverage-$$premise"; \
+      result=coverage-incomplete; printf null >"$$work/coverage-reading"; \
+      if content >"$$work/coverage-body" && jq -ces --argjson n "$$count" 'select(length==1)|.[0]|select(type=="object" and keys==["complete","target_language_ok","turns"] and (.complete|type=="boolean") and (.target_language_ok|type=="boolean") and (.turns|type=="array" and length==$$n and map(.turn)==[range(1;$$n+1)] and all(.[];keys==["claim_quote","premise_quote","reason","state","turn"] and (.state|IN("supported","unsupported","uncertain")) and all(.claim_quote,.premise_quote,.reason;type=="string" and test("\\S")))))' "$$work/coverage-body" >"$$work/validated"; then \
+        cp "$$work/validated" "$$work/coverage-reading"; \
+        if jq -e '.complete and .target_language_ok' "$$work/validated" >/dev/null; then \
+          $(call TURN_SCORE_COVERAGE,turn-coverage); \
+        elif jq -e '.complete' "$$work/validated" >/dev/null; then result=target-language-disputed; fi; fi; \
+      printf %s "$$result" >"$$work/verdict-$$premise"; \
+      jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
+    if { test "$$version" -ge 12 || test "$$reading_mode" = scene; } && { test "$$(cat "$$work/verdict-source")" = target-language-disputed || test "$$(cat "$$work/verdict-draft")" = target-language-disputed; }; then $(call CONTRAST_CHECK_LANGUAGE,$(3)); fi; \
+    if test "$$reading_mode" = scene; then jq -c 'to_entries[]|.key as $$p|.value.reading.turns[]?|select(.state=="unsupported")|{turn,reason,source_quote:(if $$p=="source" then .premise_quote else .claim_quote end),draft_quote:(if $$p=="source" then .claim_quote else .premise_quote end)}' "$$work/coverage-directions" >"$$work/scene-objections"; $(SCENE_RETAIN); fi; \
+    a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
+    case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac;
+endef
+
 define TURN_COVERAGE
 coverage=coverage-incomplete; printf '{}' >"$$work/coverage-directions"; \
   turn_lines "$$work/$(or $(1),student-text)" >"$$work/draft-lines"; \
   if jq -e '.source_language!=.target_language' "$$work/input" >/dev/null && cmp -s "$$work/source" "$$work/$(or $(1),student-text)"; then coverage=unchanged-cross-language; \
   elif jq -en --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" '($$s[0]|length) as $$n|$$n>0 and $$n<=32 and ($$d[0]|length)==$$n' >/dev/null; then \
-    $(call TURN_COVERAGE_FRAMES,$(1)); \
-    count=$$(jq length "$$work/source-lines"); \
-    jq -n --argjson n "$$count" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def word:{type:"string",minLength:1}; def flag:{type:"boolean"}; obj({complete:flag,target_language_ok:flag,turns:{type:"array",minItems:$$n,maxItems:$$n,items:obj({turn:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]},premise_quote:word,claim_quote:word,reason:word})}})' >"$$work/bilateral-schema"; \
-    for premise in source draft; do \
-      claim=source; if test "$$premise" = source; then claim=draft; fi; \
-      jq -n --arg side "$$premise" --slurpfile p "$$work/$$premise-lines" --slurpfile c "$$work/$$claim-lines" --slurpfile input "$$work/input" \
-        '{translation_side:(if $$side=="source" then "claim" else "premise" end),requested_target_language:$$input[0].target_language,premise:$$p[0],claim:$$c[0]}' >"$$work/bilateral-input"; \
-      $(if $(4),$(call TURN_ATTACH_QUALIFIERS,$(4))) \
-      route_request "$$TURN_COVERAGE_PROMPT$(2)" bilateral "$$work/bilateral-input"; observe "$(3)coverage-$$premise"; \
-      result=coverage-incomplete; printf null >"$$work/coverage-reading"; \
-      if content >"$$work/coverage-body" && jq -ces --argjson n "$$count" 'select(length==1)|.[0]|select(type=="object" and keys==["complete","target_language_ok","turns"] and (.complete|type=="boolean") and (.target_language_ok|type=="boolean") and (.turns|type=="array" and length==$$n and map(.turn)==[range(1;$$n+1)] and all(.[];keys==["claim_quote","premise_quote","reason","state","turn"] and (.state|IN("supported","unsupported","uncertain")) and all(.claim_quote,.premise_quote,.reason;type=="string" and test("\\S")))))' "$$work/coverage-body" >"$$work/validated"; then \
-        cp "$$work/validated" "$$work/coverage-reading"; \
-        if jq -e '.complete and .target_language_ok' "$$work/validated" >/dev/null; then \
-          $(TURN_SCORE_COVERAGE); \
-        elif jq -e '.complete' "$$work/validated" >/dev/null; then result=target-language-disputed; fi; fi; \
-      printf %s "$$result" >"$$work/verdict-$$premise"; \
-      jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
-    if test "$$version" -ge 12 && { test "$$(cat "$$work/verdict-source")" = target-language-disputed || test "$$(cat "$$work/verdict-draft")" = target-language-disputed; }; then $(call CONTRAST_CHECK_LANGUAGE,$(3)); fi; \
-    a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
-    case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac; fi; \
+    qualified=yes; coverage_focus='$(2)'; \
+    $(if $(4),,if test "$$reading_mode" = scene; then $(call ROUTE_READ_QUALIFIERS,student); cp "$$work/qualifiers" "$$work/student-scene"; coverage_focus='$(ROUTE_FINAL_FOCUS)'; fi;) \
+    if test "$$qualified" = yes; then $(call TURN_DIRECTIONAL_COVERAGE,$(1),$(2),$(3),$(4)) else coverage=qualifier-evidence-open; fi; fi; \
   jq -n --arg status "$$coverage" --slurpfile directions "$$work/coverage-directions" '{status:$$status,directions:$$directions[0]}' >"$$work/$(3)coverage-json"
 endef
 
@@ -200,9 +211,14 @@ For each numbered row read the recorded explanation, with its premise and claim 
 endef
 export TURN_GROUNDS_PROMPT
 
+define TURN_GROUNDS_VERDICT
+case "$$(cat "$$work/grounds-source")/$$(cat "$$work/grounds-draft")" in covered/covered) grounds=covered;; *grounded-drift*) grounds=coverage-reason-conflict;; esac
+endef
+
 define TURN_CHECK_GROUNDS
 grounds=coverage-reason-open; \
 jq -c '[.directions | ("source","draft") as $$side | .[$$side].reading.turns[] | {side:$$side,turn,premise_quote,claim_quote,reason}]|to_entries|map(.value+{id:(.key+1)})' "$$work/$(1)coverage-json" >"$$work/arguments"; \
+if test "$$reading_mode" = scene; then $(call SCENE_RECHECK_GROUNDS,$(1)); else \
 count=$$(jq length "$$work/arguments"); \
 jq -n --argjson n "$$count" 'def obj(f):{type:"object",properties:f,required:(f|keys),additionalProperties:false}; obj({rows:{type:"array",minItems:$$n,maxItems:$$n,items:obj({id:{type:"integer",minimum:1,maximum:$$n},state:{type:"string",enum:["supported","unsupported","uncertain"]}})}})' >"$$work/grounds-schema"; \
 route_request "$$TURN_GROUNDS_PROMPT" grounds "$$work/arguments"; observe "$(1)grounds"; printf null >"$$work/reconstructed"; \
@@ -210,8 +226,8 @@ if content >"$$work/grounds-body" && jq -ces --argjson n "$$count" 'select(lengt
   jq --slurpfile replies "$$work/replies" 'map(.+{state:$$replies[0][.id-1].state})' "$$work/arguments" >"$$work/reconstructed"; \
   for premise in source draft; do claim=source; if test "$$premise" = source; then claim=draft; fi; \
     jq --arg side "$$premise" '{turns:map(select(.side==$$side))}' "$$work/reconstructed" >"$$work/validated"; \
-    $(TURN_SCORE_COVERAGE); printf %s "$$result" >"$$work/grounds-$$premise"; done; \
-  case "$$(cat "$$work/grounds-source")/$$(cat "$$work/grounds-draft")" in covered/covered) grounds=covered;; *grounded-drift*) grounds=coverage-reason-conflict;; esac; fi; \
+    $(call TURN_SCORE_COVERAGE,turn-coverage); printf %s "$$result" >"$$work/grounds-$$premise"; done; \
+  $(TURN_GROUNDS_VERDICT); fi; fi; \
 jq -n --arg status "$$grounds" --slurpfile rows "$$work/reconstructed" '{status:$$status,readings:$$rows[0]}' >"$$work/$(1)grounds-json"; coverage=$$grounds
 endef
 
