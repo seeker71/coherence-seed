@@ -39,7 +39,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   graph's checker `tools/kg.c`, the graph's text `graph/*.kg`, `axioms/core-axioms.form`, `bootstrap/jit.entitlements`,
   `spec/feature-progress.xlsx`, `spec/licenses/Unicode-3.0.txt`, `.gitattributes` and `.gitignore`.
 - **A builder's helper is a program in Form, or stays in the scratchpad.** What the scripts of `tools/kinds/` did is
-  now done by nodes that the Makefile runs, each held by a planted case in the packages check:
+  now done by nodes that the Makefile runs, each held by a planted case in the packages check. They are plain
+  programs written through the lens, with their parts named by recipes; none is a component package yet, and the
+  lexicon's rows have no shape of their own, so a row's word and entry are read as the first and second of a list:
   - `make mint NAMES="a.b c.d"` (`lens/mint.ck`) gives each name `lens/words.ck` lacks the next number above those
     the lexicon holds below 2^20, takes away the second row of a word written twice, and with no names only does
     that. Asked nothing of a lexicon with no such word, it writes the same bytes.

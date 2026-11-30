@@ -21,7 +21,7 @@ export CK_IMAGES ?= $(CURDIR)/.ck-images
 # names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
 # that, and nothing when no folder is named, so a target run by itself starts cold as before.
 START_IMAGES := $(CURDIR)/.ck-start-images
-begun = { [ -z "$$CK_START_IMAGES" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
+begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
 
