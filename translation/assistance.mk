@@ -26,7 +26,7 @@ $(LOCAL_MODEL_WORK); \
   codec translation/discovery-codec.ck source <"$$work/utterance" >"$$work/source"; \
   codec translation/discovery-codec.ck language <"$$work/utterance" >"$$work/language"; \
   bytes=$$(wc -c <"$$work/source"); test "$$bytes" -gt 0 && test "$$bytes" -le 4096 || { echo 'Local translation accepts 1 to 4096 UTF-8 bytes per passage.' >&2; exit 1; }; \
-  iconv -f UTF-8 -t UTF-8 <"$$work/source" >/dev/null; \
+  $(call REQUIRE_TRANSLATION_TEXT,$$work/source); \
   jq -n --rawfile source "$$work/source" --rawfile from "$$work/language" --arg to "$$ASSIST_TARGET" '{source_language:$$from,target_language:$$to,passage:$$source}' >"$$work/input"; \
   jq -n 'def record(f): {type:"object",properties:f,required:(f|keys),additionalProperties:false}; def rows(s): {type:"array",items:s,maxItems:6}; def word: {type:"string",minLength:1}; record({cues:rows(record({excerpt:word,aspect:word}))})' >"$$work/capture-schema"; \
   jq -n '{type:"object",properties:{state:{type:"string",enum:["preserved","changed","missing","uncertain"]},excerpt:{type:"string"}},required:["state","excerpt"],additionalProperties:false}' >"$$work/review-schema"; \
@@ -41,7 +41,7 @@ $(LOCAL_MODEL_WORK); \
       jq -je --argjson i "$$turn" --arg n "$$stage" '.events[$$i] | select(.stage==$$n) | .request | strings' "$$work/receipt" >"$$work/claimed" || return 1; cmp "$$work/request" "$$work/claimed" >&2 || return 1; \
       jq -je --argjson i "$$turn" '.events[$$i].reply | strings' "$$work/receipt" >"$$work/reply" || return 1; \
     else if $(ASSIST_PROVIDER_CALL); then :; else code=$$?; mv "$$work/reply" "$$work/partial" || return 1; openssl base64 -A -in "$$work/partial" -out "$$work/encoded" || return 1; jq -nc --argjson code "$$code" --rawfile partial "$$work/encoded" '{transport_exit:$$code,partial_base64:$$partial}' >"$$work/reply" || return 1; fi; \
-      if ! iconv -f UTF-8 -t UTF-8 <"$$work/reply" >/dev/null 2>&1; then openssl base64 -A -in "$$work/reply" -out "$$work/encoded" || return 1; jq -nc --rawfile raw "$$work/encoded" '{non_utf8_reply_base64:$$raw}' >"$$work/reply" || return 1; fi; \
+      $(call READ_TRANSLATION_TEXT,$$work/reply); if test "$$text_state" = invalid; then openssl base64 -A -in "$$work/reply" -out "$$work/encoded" || return 1; jq -nc --rawfile raw "$$work/encoded" '{non_utf8_reply_base64:$$raw}' >"$$work/reply" || return 1; fi; \
       jq -nc --arg stage "$$stage" --rawfile request "$$work/request" --rawfile reply "$$work/reply" '{stage:$$stage,request:$$request,reply:$$reply}' >>"$$work/events" || return 1; fi; \
     cat "$$work/weights" "$$work/runtime" >"$$work/hashes"; hash "$$work/request" >>"$$work/hashes"; hash "$$work/reply" >>"$$work/hashes"; \
     hash "$$work/hashes" >"$$work/$$stage-proof"; turn=$$((turn+1)); }

@@ -92,7 +92,7 @@ ground-assist-receipt: ck
 	    review.0) case "$(ASSIST_GROUND_RESPONSE)" in transport) printf '\377'; return 28;; malformed) printf '\377'; return 0;; esac; \
 	      answer='{"state":"changed","excerpt":"accepté"}';; repair) answer='Elle a refusé.';; \
 	    recheck.0) answer='{"state":"preserved","excerpt":"refusé"}';; *) return 1;; esac; \
-	    jq -nc --arg answer "$$answer" '{choices:[{finish_reason:"stop",message:{role:"assistant",content:$$answer}}]}'; }; \
+	    jq -nc --arg answer "$$answer" --arg test "$(ASSIST_GROUND_RESPONSE)-$$1" '(if $$test=="boundary-review.0" then {note:(("a"*1014)+"’")} else {} end) + {choices:[{finish_reason:"stop",message:{role:"assistant",content:$$answer}}]}'; }; \
 	  $(ASSIST_PIPELINE); $(ASSIST_SAVE_RECEIPT); cat "$$work/trace"
 
 define verify_assist_receipt
@@ -112,6 +112,12 @@ define verify_assist_receipt
   for response in transport malformed; do \
     $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE="$$response" ASSIST_RECEIPT="$$work/$$response" <"$$work/u" >"$$work/trace"; \
     run translate-assist-verify "$$response"; run translate-assist-replay "$$response" >"$$work/out"; cmp "$$work/direct" "$$work/out"; done; \
+  for width in 4093 4094 4095 4096; do \
+    test "$$(printf '%*s🌱' "$$width" '' | ./ck text translation/check-text.ck)" = valid; \
+    test "$$(printf '%*s\360\237\214' "$$width" '' | ./ck text translation/check-text.ck)" = invalid; done; \
+  $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE=boundary ASSIST_RECEIPT="$$work/boundary" <"$$work/u" >"$$work/trace"; \
+  jq -e '.events[2].reply | startswith("{\"note\":\""+("a"*1014)+"’")' "$$work/boundary" >/dev/null; \
+  run translate-assist-verify boundary; run translate-assist-replay boundary >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
   jq -e '.events[2].reply|fromjson|.transport_exit==28 and .partial_base64=="/w=="' "$$work/transport" >/dev/null; \
   jq -e '.events[2].reply|fromjson|.non_utf8_reply_base64=="/w=="' "$$work/malformed" >/dev/null; \
   echo 'translation: grounded revision selected, incomplete review and failed repair kept the original, altered evidence refused'

@@ -59,7 +59,7 @@ endef
 relay-encode: ck
 	@$(MLX_RELAY); \
 	  test ! -e "$$cache" && test ! -L "$$cache" || { echo "Detached cache already exists." >&2; exit 1; }; \
-	  head -c $$((context+1)) >"$$work/source"; test "$$(wc -c <"$$work/source")" -le "$$context" || { echo "Source exceeds this provider context budget." >&2; exit 1; }; iconv -f UTF-8 -t UTF-8 <"$$work/source" >/dev/null; codec layout <"$$work/source" >"$$work/layout"; \
+	  head -c $$((context+1)) >"$$work/source"; test "$$(wc -c <"$$work/source")" -le "$$context" || { echo "Source exceeds this provider context budget." >&2; exit 1; }; $(call REQUIRE_TRANSLATION_TEXT,$$work/source); codec layout <"$$work/source" >"$$work/layout"; \
 	  codec prefix <"$$work/source" >"$$work/prefix"; bytes=$$(wc -c <"$$work/prefix"); \
 	  test $$((bytes+256+1024)) -le "$$context" || { echo "Input exceeds the verified context window." >&2; exit 1; }; \
 	  (cd "$$work"; "$$encoder" --model ./model --prompt - --prompt-cache-file "$$work/state.safetensors" <prefix) >&2; \

@@ -26,7 +26,7 @@ relay-document-encode: ck
 	  limit=$${RELAY_SECTION_BYTES:-$$(plan default)}; \
 	  case "$$limit" in ''|0*|*[!0-9]*) echo "Use a canonical positive decimal section size." >&2; exit 2;; esac; \
 	  test "$${#limit}" -le 19 && number "$$limit" >"$$work/limit" && canon=$$(plan size <"$$work/limit") && test "$$canon" = "$$limit" || { echo "Section size must be a representable integer of at least four bytes." >&2; exit 2; }; \
-	  cat >"$$work/source"; iconv -f UTF-8 -t UTF-8 <"$$work/source" >/dev/null; \
+	  cat >"$$work/source"; $(call REQUIRE_TRANSLATION_TEXT,$$work/source); \
 	  plan plan 4<"$$work/limit" <"$$work/source" >"$$work/plan" || { echo "Could not plan document sections." >&2; cat "$$work/plan" >&2; exit 1; }; \
 	  plan bounds <"$$work/plan" >"$$work/bounds"; \
 	  plan gaps <"$$work/plan" >"$$work/gaps"; mkdir "$$work/records"; \

@@ -6,6 +6,9 @@ A direct translation is the first candidate. The model sees the complete origina
 
 The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
 
+The local text boundary uses the NUMS `text` blueprint to validate UTF-8. In a live 27B review an apostrophe (U+2019) began at byte offset 1,023 of a 2,533-byte JSON response. The platform converter classified the valid response as malformed. Form accepts those exact bytes. A maintained provider fixture places the same scalar across that boundary and follows the resulting correction through receipt and replay. The validator checks 4 KiB windows with cuts at UTF-8 sequence boundaries. An invalid response byte remains in the receipt’s base64 evidence envelope. A failure to read or validate the input stops the run with a diagnostic of its own.
+
+
 Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps translation drafts at 1,024 generated tokens. The student route allows up to 1,536 tokens for each structured review. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
 
 ```sh
