@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,138 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,154 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -340,9 +340,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
   proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
   row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
-  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet: a kind inside a branch that tests it, the kinds of
-  the parts of the catalogue shapes, a typed run against an untyped one ([`spec/kinds.md`](spec/kinds.md),
-  `.kit/kinds/next.md`).
+  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet, for the next builder
+  ([`spec/kinds.md`](spec/kinds.md), "What stays open", has the measures): a kind per place inside a function (a
+  parameter that a branch has tested), typed records per shape for the runtime's parts, the closed-world pass that
+  pays the 1,042 owed parameter kinds (46 names are used outside the packages), the heavier BML functions as
+  components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`, `bml.invocation-*`,
+  `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and `nums.expect-token` (the
+  methods package has `bml.char-at` and `bml.digit-value` that do the same work), and the loaders
+  (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) as lookups in a registry of rendered
+  functions that the writer generates per language. Three rows of `nums/names.ck` name functions the lexicon
+  has no word for (the missing-words test of the packages check does not read that file).
+  `tools/kinds/` keeps the scripts that minted words and stored the rows.
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
@@ -927,10 +935,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - A cell with no code this processor runs ends the process at its first use; a processor fault
     in a leaf is the walker's own. A process with a missing seed or a seed made for another
     layout version reports the startup error.
-  - The seed is built by the system: `form/seed.ck` compiles the shared walker and digest recipes
-    for both ABIs and writes their rows with `bin.write`. `make header` writes it, and `check-header`
-    builds it again on the seed itself, walking with its own return, and compares the bytes:
-    the same bytes, and a seed built under a changed emitter is not the same. `check-held-back` holds that leaves the
+  - The seed is built by the system and by the baseline writer alone: `form/seed.ck` writes the walker's return and restore
+    and the digest with `base.floor` for AArch64 (the emitter is not stepped) and with `x64.floor` for amd64, and writes their rows with
+    `bin.write`. `make header` writes it (87,342 bytes), and `check-header` builds it again on the seed itself, walking
+    with its own return, and compares the bytes: the same bytes; with a change planted in the emitter (`form/compile.aarch64.ck`) they are
+    the same, with one planted in the baseline (`form/baseline.aarch64.ck`) they are not; and with the baseline changed a run
+    holds another leaf in the cell of `frame` than the image of the compiler before the change held, and the same as before when it is put back.
+    Every `ck run` and `ck text` first runs `form/walk.ck` and `form/digest.ck`, which compile the return, the restore and the digest with the
+    optimizing emitter and hold them over the seed's (not as a member of a substrate, which joins before anything is compiled, nor with
+    `CK_NO_BOOT` set). That start is saved as an image once, under the names of the files it read and of the executable, and entered by
+    every later run: about 2.4 s the first time, 10 ms after. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
@@ -1010,12 +1024,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the baseline's `walk.restore` and `walk.ret` in their cells. Held: `ground/code-or-walker.ck` runs each shape, and the
   walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
   baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
-  leaves. Open: the seed is not written by it yet (the baseline's digest is about ninety times slower than the emitted
-  one, so a seed of baseline leaves alone would want them compiled at the start), and `all`/`choice` are the optimizing
-  compiler's. Measured: the seed the baseline writes (`form/seed.ck` with `base.floor` for the three rows) is 102,322
-  bytes against 86,230, and builds in under a second; a run on it that starts `form/walk.ck` and `form/digest.ck` takes about 30
-  seconds a process and is not saved as an image (code ran in it), where on the emitted seed it takes under a second. The seed
-  switches when a start that compiles the leaves can be saved and entered.
+  leaves. Wrapping and checked arithmetic (`add sub mul wadd wsub wmul band bor bxor shl shr div mod`), `lt` and `eq` of two values of one kind,
+  and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed is 87,342 bytes
+  against 86,230 for the emitted one, an image of 2.3 MB is read in 1.4 s against 0.47 s (42 s before the stencils), and the bytes are the same.
+  `all`, `choice` and the like are the optimizing compiler's.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
   lies elsewhere), the leaf is given its place, its length and a scratch of 480 bytes there, does
@@ -1154,7 +1166,7 @@ running compiled code against frames all the way down).
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
   fail. The categorical model is separate from the fitted language model below.
-- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. A local 3B translation LoRA trained on 37 reviewed examples. On 12 fresh conversations two independent cells counted material errors or unusable translations on 11 original 3B outputs, 10 adapted outputs and respectively 3 and 5 default 27B outputs. [Translate and replay](spec/assisted-translation.md) · [First translation adapter](spec/translation-distillation.md#first-translation-adapter)
+- **Local GGUF translation uses the 27B by default.** NUMS keeps the direct draft, checks source and target quotations and records a single revision decision. A controlled French revision restored a prohibition on sharing. An explicit direction recovered English on six prior 3B source echoes. A second adapter trained on 89 reviewed examples. On 16 fresh conversations, two independent cells judged 14 and 15 of its outputs materially wrong or unusable, versus one each for the 27B. All 16 passed a trial language and repetition filter. [Translate and replay](spec/assisted-translation.md) · [Student and routing evidence](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
@@ -1419,3 +1431,15 @@ Held together and kept short (graph node 7.13): only the axioms are fixed; form 
 the bootstrap only; every part replaceable; real flows watched live before checks; fail undoes
 everything back to the last choice; several parents are one composed shape; ice, water and gas
 are states of any node; all memory is the framebuffer; pages say only what is.
+
+- **Next piece: a blueprint of blueprints, and a reason for every `any`.** A blueprint is a composite that lists ids by
+  convention; nothing says what it is made of, so the solver infers part kinds and every lens guesses. The next
+  builder declares a meta blueprint (a blueprint whose instances are blueprints, each part's kind written in it),
+  declares the blueprints of the shapes the packages use as its instances (`r.function`, `r.block`, `r.call`,
+  `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`, `b.nominal`, `b.instance`, `b.function`), has the check
+  read a composite against its blueprint, and writes a reason row for each `any` (open by design, declared,
+  unproved with its cause, owed), shown by the lenses and counted by package. `nums/search.ck` is the first real
+  case: a ladder over `(blueprint tree)` where rows keyed by blueprint belong, 27 bare-number part reads, type tests
+  and nested `if` that stand for `or` and `and`, faults with no owner, and a slot packed through bytes; it faults
+  when written as a package. The measures and the order (every package, every field, highest `any` count first) are
+  in [`spec/kinds.md`](spec/kinds.md), "The next piece".

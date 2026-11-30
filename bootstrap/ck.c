@@ -1989,6 +1989,18 @@ static int command(int argc, char **argv) {
 #ifndef NUMERIC_PORT
   const char *cmd = argc > 1 ? argv[1] : "";
   numeric_io = argc == 3 && !strcmp(cmd, "execute");
+  /* The seed's leaves are the baseline's: every run starts with the files that compile the walker's return and restore and the digest again,
+   * so that what a run walks with is the optimizing compiler's, and the region at rest after them is saved once and entered by every later run.
+   * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do, and a member of a substrate does, since what it joins
+   * is joined before anything is compiled. */
+  static char walk_path[PATH_MAX], digest_path[PATH_MAX]; char *av[argc + 3];
+  if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT") && !getenv("CK_SHARE")) {
+    snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
+    if (!access(walk_path, R_OK) && !access(digest_path, R_OK)) {
+      av[0] = argv[0]; av[1] = argv[1]; av[2] = argv[2]; av[3] = walk_path; av[4] = digest_path;
+      for (int i = 3; i < argc; i++) av[i + 2] = argv[i];
+      argv = av; argc += 2; }
+  }
 #endif
   text_base = ntext; store_init(); sow(0);
   char entered[PATH_MAX] = "";                              /* the start: the image seed-run opens, or the files before the program */
