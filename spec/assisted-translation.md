@@ -6,7 +6,7 @@ A direct translation is the first candidate. The model sees the complete origina
 
 The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
 
-Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps each generation at 1,024 tokens. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
+Give a passage or conversation turn an attributed occurrence and keep the files in a private directory. The local adapter accepts 1–4,096 UTF-8 bytes and caps translation drafts at 1,024 generated tokens. The student route allows up to 1,536 tokens for each structured review. The [document workflow](translation.md#translate-locally) handles longer inputs in sections.
 
 ```sh
 export ASSIST_TARGET=fr
@@ -23,6 +23,34 @@ make -s translate-assist-replay < original.nums > translated.txt
 ```
 
 For wording immediately, `make -s translate-assist-local < original.nums` writes the selected draft to stdout. Set `ASSIST_RECEIPT` to a fresh path to keep its exchanges. Replay and verification work offline without the weights. `translate-assist-trace` reconstructs the NUMS trace from the exchanges. The receipt contains the original, drafts and model responses. Comparing against a separately retained generation-time trace detects changed evidence, including changes to a reply that leave the selected wording identical.
+
+## Routing a student translation
+
+The ordinary direct and assisted translation commands use the 27B. The opt-in `translate-route-local` command asks a local student for a draft. It returns that draft only when the source-linked meaning checks hold. Otherwise it calls the 27B direct translator with the original passage and returns its first complete answer. A fallback that fails produces an error.
+
+Start an OpenAI-compatible student server on loopback. For the evaluated student, set `STUDENT` to the local MLX Llama 3.2 3B Instruct 4-bit checkpoint and `ADAPTER` to the selected second adapter directory. Then run:
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 mlx_lm.server \
+  --host 127.0.0.1 --port 8093 --model "$STUDENT" --adapter-path "$ADAPTER"
+```
+
+In another terminal, use the attributed `original.nums` from the example above. Give each new receipt its own private filename:
+
+```sh
+export ROUTE_STUDENT_PORT=8093 ASSIST_TARGET=fr
+export ROUTE_RECEIPT="$PWD/route.json"
+make -s translate-route-local < original.nums > selected.txt
+jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"
+make -s translate-route-replay < original.nums > replayed.txt
+cmp selected.txt replayed.txt
+```
+
+The first 27B observation sees the original alone. It proposes exact source quotations and a meaning to preserve for attribution, actor and recipient, negation, uncertainty and consent. A category absent from the source still has an obligation to check for inventions. The second observation compares the draft with the complete source and every numbered obligation. It can also report an addition or omission beyond those obligations.
+
+NUMS binds the blueprint to the source occurrence and target. It independently locates each quoted source span and draft span, applies the effective verdict, and verifies the candidate against the plan. Keeping the student requires all five categories to have been captured, every obligation to have a grounded preservation finding, and the reverse comparison to have found no additional drift. Ambiguous quotation matches, an empty capture, omitted or disordered review rows, an uncertain verdict and an incomplete student reply all select the teacher. The semantic judgment comes from the reviewer; a unique byte match establishes where its evidence occurs.
+
+The receipt retains the local student request and reply, the reviewer's observed weight and runtime digests, source-only obligations, exact comparisons, NUMS plan and candidate, provider choice and selected text hash. Replay rebuilds the requests, assessment and selected wording offline. To detect replacement of an entire self-consistent receipt, retain its SHA-256 separately at generation time. For an experiment requiring a pinned student, also record the weights and adapter actually loaded by the student server. The local 27B is both semantic reviewer and fallback translator, so keeping a student draft still uses the 27B. A semantic finding about consent describes the conversation; authorization to share it remains with the separate participant consent flow.
 
 ## What the recipe checks
 

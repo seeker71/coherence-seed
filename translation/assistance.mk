@@ -14,6 +14,8 @@ Translate the full original into the target language again. Use the draft and th
 endef
 export ASSIST_DIRECT ASSIST_CAPTURE ASSIST_REVIEW ASSIST_REPAIR
 
+ASSIST_PROVIDER_CALL = $(LOCAL_MODEL_CALL)
+
 define ASSIST_SETUP
 $(LOCAL_MODEL_WORK); \
   test -n "$$ASSIST_TARGET"; case "$$ASSIST_TARGET" in *[!A-Za-z0-9-]*|-*|*-) echo 'Expected a target language tag.' >&2; exit 1;; esac; \
@@ -38,21 +40,25 @@ $(LOCAL_MODEL_WORK); \
     if test "$$replay" = yes; then \
       jq -je --argjson i "$$turn" --arg n "$$stage" '.events[$$i] | select(.stage==$$n) | .request | strings' "$$work/receipt" >"$$work/claimed" || return 1; cmp "$$work/request" "$$work/claimed" >&2 || return 1; \
       jq -je --argjson i "$$turn" '.events[$$i].reply | strings' "$$work/receipt" >"$$work/reply" || return 1; \
-    else if $(LOCAL_MODEL_CALL); then :; else code=$$?; mv "$$work/reply" "$$work/partial" || return 1; openssl base64 -A -in "$$work/partial" -out "$$work/encoded" || return 1; jq -nc --argjson code "$$code" --rawfile partial "$$work/encoded" '{transport_exit:$$code,partial_base64:$$partial}' >"$$work/reply" || return 1; fi; \
+    else if $(ASSIST_PROVIDER_CALL); then :; else code=$$?; mv "$$work/reply" "$$work/partial" || return 1; openssl base64 -A -in "$$work/partial" -out "$$work/encoded" || return 1; jq -nc --argjson code "$$code" --rawfile partial "$$work/encoded" '{transport_exit:$$code,partial_base64:$$partial}' >"$$work/reply" || return 1; fi; \
       if ! iconv -f UTF-8 -t UTF-8 <"$$work/reply" >/dev/null 2>&1; then openssl base64 -A -in "$$work/reply" -out "$$work/encoded" || return 1; jq -nc --rawfile raw "$$work/encoded" '{non_utf8_reply_base64:$$raw}' >"$$work/reply" || return 1; fi; \
       jq -nc --arg stage "$$stage" --rawfile request "$$work/request" --rawfile reply "$$work/reply" '{stage:$$stage,request:$$request,reply:$$reply}' >>"$$work/events" || return 1; fi; \
     cat "$$work/weights" "$$work/runtime" >"$$work/hashes"; hash "$$work/request" >>"$$work/hashes"; hash "$$work/reply" >>"$$work/hashes"; \
     hash "$$work/hashes" >"$$work/$$stage-proof"; turn=$$((turn+1)); }
 endef
 
-define ASSIST_ROWS
+define ASSIST_ROW_WRITER
 rows() { kind=$$1; leaf() { jq -j --argjson i "$$i" --arg f "$$1" '.[$$i][$$f]' "$$work/rows" >"$$work/field"; printf '[text '; od -An -v -tx1 "$$work/field" | tr -d '[:space:]'; printf '] '; }; \
     size=$$(jq length "$$work/rows"); i=0; \
     { printf '(list '; while test "$$i" -lt "$$size"; do case "$$kind" in \
       cues) printf '(assist.cue '; leaf excerpt; leaf aspect;; \
       marks) jq -jr --argjson i "$$i" '.[$$i] | "(assist.mark \(.index) assist.\(.state) "' "$$work/rows"; leaf excerpt;; esac; \
       printf ') '; i=$$((i+1)); done; printf ')'; } >"$$work/row-words"; \
-    $(CANONICAL_WORDS) <"$$work/row-words"; }; \
+    $(CANONICAL_WORDS) <"$$work/row-words"; }
+endef
+
+define ASSIST_ROWS
+$(ASSIST_ROW_WRITER); \
   assess() { who=$$1; review=$$2; : >"$$work/reviews"; : >"$$work/review-digests"; \
     at=0; while test "$$at" -lt "$$cue_count"; do \
       printf %s "$$at" | $(CANONICAL_WORDS) >"$$work/ordinal"; \
