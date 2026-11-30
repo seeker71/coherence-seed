@@ -558,7 +558,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). 24 conflicts stand and are stored: 23 makes of a shape with another count of parts than its
   blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
   `bmf.stop`: one blueprint in two forms) and 1 of kinds, a value read after a test. The TypeScript of the twelve
-  writes `any` 978 times, with the Java at 53 errors and the TypeScript at 27; one row the nodes prove is kept from
+  writes `any` 972 times, with the Java at 53 errors and the TypeScript at 27; one row the nodes prove is kept from
   the languages (`kinds.unwritten` in `nums/reasons.ck`: `bml.field-read` answers a node, and the Java cannot give a
   `Stream<Node>` where it wrote `Stream<Object>`). A row may not join two objects of a package to `node`: a language
   writes each as a record of its own, and 27 TypeScript errors said so before the join was mended. Not built: the reason printed by a language beside the `any`
@@ -574,8 +574,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   installs (`nums.entry-guard`): a parameter whose declared kind has a test (`nums.entry-tests`: a number, a text, bytes,
   yes or no, an entry, a list, a recipe, a declared shape, a union of those) is tested before the body, and another kind
   faults with `e.parameter-kind`, the owner, the place, the kind and the value. The solver takes the same kinds for
-  facts, so the table stands at 4,353 proved, 1,224 checked, 9 open, 2,512 unproved and 304 owed of 8,403 fields, where
-  it stood at 2,241, 1,115, 4, 2,740 and 2,252 of 8,353. `node` is not tested: the
+  facts. A declared result is held the same way where the function answers (`nums.result-check`,
+  `e.result-kind`), except where the returned expression already shows the kind, and an answer of nothing passes with
+  its reason; that costs 2.7% more steps on the writer's render. The table stands at 4,900 proved, 1,250 checked, 10
+  open, 1,965 unproved and 277 owed of 8,403 fields, where it stood at 4,353, 1,224, 9, 2,512 and 304 before results
+  were held, and at 2,241, 1,115, 4, 2,740 and 2,252 of 8,353 before the entry. `node` is not tested: the
   packages declare it for any Form value. Known by running the whole catalogue with the check on: each fault was a
   declaration its callers broke, and those are mended as unions; four expectations that named a function's own fault
   for an argument of another kind name the entry's. It costs 17% more steps and 31% more instructions on the writer's

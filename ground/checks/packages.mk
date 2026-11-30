@@ -63,7 +63,7 @@ JAVA_ERRORS = 53
 TS_ERRORS = 27
 # 1,001 before the packages were a closed world to the solver: a parameter declared any takes the kind its callers give it.
 # 979, with 54 javac and 28 deno errors, before a declared kind was checked where a function is entered and the declarations real callers broke were mended.
-TS_ANY = 978
+TS_ANY = 972
 GO_ERRORS = 0
 RUST_ERRORS = 41
 RUST_CLONES = 630
@@ -113,7 +113,7 @@ define verify_packages
   plant_rows 's/(write.row part.checked node)/(write.row part.checked node) (write.row bmf.walk node)/'; \
   plant_rows 's/(write.row part.checked node)//'; \
   plant_rows 's|(list (b.parameter part.load 0) "owed" (list "outside" (list "nums/write-text.ck")))||'; \
-  plant_rows 's/(list part.dispatcher "unproved" (list "operation" join))/(list part.dispatcher "open" "anything")/'; \
+  plant_rows 's/(list (b.local part.bind-each 0) "unproved" (list "elements" list))/(list (b.local part.bind-each 0) "open" "anything")/'; \
   plant_rows 's|(list "nums/bml-alphabet.ck" 9 9 0 0 0 0 0 0)|(list "nums/bml-alphabet.ck" 9 8 0 0 0 1 0 0)|'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
     if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
