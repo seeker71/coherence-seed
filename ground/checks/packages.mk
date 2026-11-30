@@ -72,28 +72,63 @@ define verify_packages
   printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
   printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
-  ( kinds_say() { printf check | ./ck text nums/kind-check.ck | cut -c1-3; }; \
-  test "$$(kinds_say)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; printf check | ./ck text nums/kind-check.ck; exit 1; }; \
-  printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
-  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  ( sh tools/kinds/files.sh "$$work/files.ck"; \
+  kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
+  kinds_all > "$$work/kinds.all"; \
+  test "$$(cut -c1-3 "$$work/kinds.all" | head -1)" = 'ok ' || { echo "kinds: the nodes say what nums/kinds.ck does not (make kinds stores the answer)"; head -40 "$$work/kinds.all"; exit 1; }; \
+  shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
+  shapes_all > "$$work/shapes.all"; \
+  test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
+  kinds_tree="$$work/kinds"; mkdir -p "$$kinds_tree/ground"; cp -R nums bmf lens ice form region "$$kinds_tree"/; cp ck "$$kinds_tree/ck"; \
+  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/ground/files.ck"; \
+  printf '(list (list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck") (list) (list) (list) (list))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/nums/kinds.ck"; \
+  (cd "$$kinds_tree" && printf write | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf write | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
+  cp "$$kinds_tree/nums/kinds.ck" "$$work/kinds.small"; \
   kinds_first() { (cd "$$kinds_tree" && printf check | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
-  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree does not check: $$(kinds_first)"; exit 1; }; \
-  ./ck text lens/to-words.ck lens/all.ck < nums/kinds.ck > "$$work/kinds.txt"; \
+  test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree with a scope of four does not check: $$(kinds_first)"; exit 1; }; \
+  ./ck text lens/to-words.ck lens/all.ck < "$$work/kinds.small" > "$$work/kinds.txt"; \
   plant_rows() { sed "$$1" "$$work/kinds.txt" > "$$work/kinds.planted"; if cmp -s "$$work/kinds.txt" "$$work/kinds.planted"; then echo "kinds: the plant '$$1' changed nothing"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/kinds.planted" > "$$kinds_tree/nums/kinds.ck"; \
-    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp nums/kinds.ck "$$kinds_tree/nums/kinds.ck"; }; \
-  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild int)/'; \
-  plant_rows 's/(write.row write.rebuild node)/(write.row write.rebuild node) (write.row (b.parameter part.dispatcher 0) node)/'; \
-  plant_rows 's/(write.row write.rebuild node)//'; \
-  plant_rows 's/(list "owed" part.arity 0 b.method)//'; \
+    test "$$(kinds_first)" = 'differs' || { echo "kinds: stored rows changed by '$$1' were not refused: $$(kinds_first)"; exit 1; }; cp "$$work/kinds.small" "$$kinds_tree/nums/kinds.ck"; }; \
+  plant_rows 's/(write.row part.checked node)/(write.row part.checked int)/'; \
+  plant_rows 's/(write.row part.checked node)/(write.row part.checked node) (write.row bmf.walk node)/'; \
+  plant_rows 's/(write.row part.checked node)//'; \
+  plant_rows 's/(list (b.parameter part.arity 0) "owed" (list "caller" part.bind-each))//'; \
+  plant_rows 's/(list part.dispatcher "unproved" (list "operation" join))/(list part.dispatcher "open" "anything")/'; \
+  plant_rows 's|(list "nums/bml-alphabet.ck" 9 9 0 0 0 0 0 0)|(list "nums/bml-alphabet.ck" 9 8 0 0 0 1 0 0)|'; \
   plant_node() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/node.txt"; sed "$$2" "$$work/node.txt" > "$$work/node.planted"; \
     if cmp -s "$$work/node.txt" "$$work/node.planted"; then echo "kinds: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
     ./ck text lens/to-nodes.ck lens/all.ck < "$$work/node.planted" > "$$kinds_tree/$$1"; \
     test "$$(kinds_first)" = 'differs' || { echo "kinds: $$1 changed by '$$2' was not refused: $$(kinds_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
   plant_node bmf/items.ck 's/(r.make bmf.atom (r.parameter 0))/(r.literal 5)/'; \
   plant_node nums/part.ck 's/(b.function int b.method)/(b.function text b.method)/'; \
+  plant_node nums/bml-alphabet.ck 's/(r.if-else (r.call bml.letter (r.parameter 0))/(r.if-else (r.call bml.letter "a")/'; \
+  plant_node nums/bml-alphabet.ck 's/(r.return (r.literal (bmf.range 48 57)))/(r.return (r.make bmf.range 48))/'; \
+  plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.checked (list "open" "anything")) (write.row kinds.beside/'; \
+  plant_node nums/reasons.ck 's/(write.row kinds.beside/(write.row part.dispatcher (list "perhaps" "anything")) (write.row kinds.beside/'; \
+  cp "$$kinds_tree/ground/files.ck" "$$work/files.small"; \
+  printf '(list "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck" "nums/bml-reader.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/ground/files.ck"; \
+  test "$$(kinds_first)" = 'differs' || { echo "kinds: a new file that names a function of the scope was not refused: $$(kinds_first)"; exit 1; }; cp "$$work/files.small" "$$kinds_tree/ground/files.ck"; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: the copy of the tree stopped checking"; exit 1; }; \
-  echo "kinds: the nodes say what nums/kinds.ck stores, and storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped debt, and two changes of the nodes (a result that changes kind, a declared result that conflicts) are each refused"; ) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
+  shapes_first() { (cd "$$kinds_tree" && ./ck text nums/blueprint-check.ck < /dev/null | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
+  test "$$(shapes_first)" = 'ok' || { echo "blueprints: the copy of the tree does not conform: $$(shapes_first)"; exit 1; }; \
+  plant_shape() { ./ck text lens/to-words.ck lens/all.ck < "$$1" > "$$work/shape.txt"; sed "$$2" "$$work/shape.txt" > "$$work/shape.planted"; \
+    if cmp -s "$$work/shape.txt" "$$work/shape.planted"; then echo "blueprints: the plant '$$2' changed nothing in $$1"; exit 1; fi; \
+    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/shape.planted" > "$$kinds_tree/$$1"; \
+    test "$$(shapes_first)" = 'differs' || { echo "blueprints: $$1 changed by '$$2' was not refused: $$(shapes_first)"; exit 1; }; cp "$$1" "$$kinds_tree/$$1"; }; \
+  plant_shape bmf/items.ck 's/(r.member bmf.parser 1 (r.parameter 1))/(r.member bmf.parser "one" (r.parameter 1))/'; \
+  plant_shape bmf/items.ck 's/(r.member bmf.parser 1 (r.parameter 1))/(r.member bmf.parser 1 (r.parameter 1) 7)/'; \
+  plant_shape bmf/items.ck 's/(r.member bmf.parser 1 (r.parameter 1))/(r.for (r.parameter 1))/'; \
+  plant_shape bmf/items.ck 's/(b.member bmf.position int)/(b.member bmf.position)/'; \
+  plant_shape nums/bml-alphabet.ck 's/(r.literal (bmf.range 48 57))/(r.literal (bmf.range 48 "9"))/'; \
+  plant_shape nums/blueprints.ck 's/(r.type r.parameter (b.object (b.member blueprint.place int)))/(r.type r.parameter (b.object (b.member blueprint.place text)))/'; \
+  plant_shape nums/blueprints.ck 's/(b.member blueprint.key root)/(b.member blueprint.key int)/'; \
+  plant_shape nums/blueprints.ck 's/(b.member blueprint.parts (b.variadic blueprint.part))))/(b.member blueprint.parts (b.variadic b.method))))/'; \
+  test "$$(shapes_first)" = 'ok' || { echo "blueprints: the copy of the tree stopped conforming"; exit 1; }; \
+  head -1 "$$work/shapes.all" | sed 's/^ok /blueprints: /'; \
+  echo "blueprints: every composite of a declared blueprint in the scope has the parts its blueprint says (nums/blueprints.ck, the meta blueprint among them); a part of another kind, a part too many, a node of no declared shape, a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints themselves (a part kind, the key of the meta blueprint, its parts) are each refused"; \
+  head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
+  echo "kinds: the nodes say what nums/kinds.ck stores, and in a copy with a scope of four storing it again changes nothing; a wrong row, a row with no proof, a dropped row, a dropped reason, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages="nums/bml-alphabet.ck lens/identifier-model.ck nums/arm.ck nums/resolve.ck nums/substitution.ck"; \
   { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \

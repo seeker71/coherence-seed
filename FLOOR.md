@@ -378,24 +378,54 @@ Each line here is held by a program in `make check-full`, or names how it was se
   names its package (the Java).
 - **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
-  parameters the declarations leave `b.any` (or `list`), and `nums/kinds.ck` stores each as a row beside the node
-  (46 rows) with the conflicts between a declared kind and what the nodes show (none left: `bmf.each`, called with nodes
-  and lists, is declared a union that each language types). `nums/write-text.ck` applies the rows before the writer sees a package, so every
-  language writes them. A declared kind is a claim, not a premise: a first version that built on declared parameter
-  kinds was falsified by a run (a parameter declared `node` was given a number), and 1,497 declared kinds are not
-  proved by the nodes. `nums/kind-check.ck` re-infers and compares; `ground/checks/packages.mk` plants a wrong row, a
-  row with no proof, a dropped row and two changes of the nodes, each refused. The conflicts fixed in declarations
-  took the Java from 65 errors to 55 and the TypeScript from 60 errors and 1,022 `any` to 28 and 1,001 (`grade/kinds.md`). Not yet, for the next builder
-  ([`spec/kinds.md`](spec/kinds.md), "What stays open", has the measures): a kind per place inside a function (a
-  parameter that a branch has tested), typed records per shape for the runtime's parts, the closed-world pass that
-  pays the 1,042 owed parameter kinds (46 names are used outside the packages), the heavier BML functions as
-  components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`, `bml.invocation-*`,
-  `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and `nums.expect-token` (the
-  methods package has `bml.char-at` and `bml.digit-value` that do the same work), and the loaders
-  (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) as lookups in a registry of rendered
-  functions that the writer generates per language. Three rows of `nums/names.ck` name functions the lexicon
-  has no word for (the missing-words test of the packages check does not read that file).
-  `tools/kinds/` keeps the scripts that minted words and stored the rows.
+  parameters, and `nums/kinds.ck` stores each kind that is tighter than the declared one as a row beside the node
+  (214 rows; 46 when the scope was twelve packages). `nums/write-text.ck` applies the rows before the writer sees a
+  package, so every language writes them. A declared kind is a claim, not a premise: a first version that built on
+  declared parameter kinds was falsified by a run. `nums/kind-check.ck` re-infers and compares;
+  `ground/checks/packages.mk` plants faults in a copy with a scope of four, each refused ([`spec/kinds.md`](spec/kinds.md)).
+- **A blueprint says what it is made of, and every composite of the packages is held to it.** `nums/blueprints.ck`
+  declares the meta blueprint, `b.object`, as an instance of itself: a blueprint is named by its `r.type` and lists its
+  parts in order as `b.member`, each with its kind (a leaf kind, a declared shape, `(list K)`, `(b.variadic K)` for an
+  open arity, `(b.optional K)` for a part that may be absent, a union). Its instances are the shapes the packages are
+  written in (`r.type`, `r.function`, `r.block`, `r.call`, `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`
+  and the other `r.*` forms, `b.member`, `b.method`, `b.interface`, `b.union`, `b.template`, `b.hole`, `b.instance`,
+  `b.function`, `b.nominal`, the package itself) and every object a package declares. `nums/blueprint-check.ck` holds
+  each composite of the 81 files of the scope against its blueprint: 27,456 composites of a declared blueprint, none
+  differing, known by running it; eight planted faults are refused, three of them changes of the blueprints
+  themselves. It reads stored nodes and the `r.make`s the solver sees; a composite a program builds with a computed
+  blueprint is not checked where it is made.
+- **The packages are a closed world to the solver, and every field has its reason.** The scope is the 80 component
+  packages outside `ground/` and the blueprints. With every stored file read as a possible caller
+  (`tools/kinds/files.sh`), a declared parameter kind of a function nothing outside names is a premise for as long as
+  every call proves it, a parameter declared `b.any` takes the join of what its calls give, and a part read through a
+  declared shape has the declared kind while every make in the scope proves it. Of 8,207 fields (results, parameters,
+  locals, members) 2,200 are proved, 1,105 are declared in a blueprint and checked, 4 are open by design with a row
+  that says why (`nums/reasons.ck`), 2,694 are unproved and 2,203 owed, each stored with its cause, and 1 is of a kind
+  the solver does not read; the table by package is the fifth part of `nums/kinds.ck`
+  (`printf 'reasons\n' | ./ck text nums/kind-check.ck`). The debts have roots: a function named by a file outside the
+  scope (435 owed parameters), used as a value (199) or found as a method (409) cannot be closed, and what it passes
+  on is unproved in turn. 34 conflicts stand and are stored: 26 makes of a shape with another count of parts than its
+  blueprint says (a key built on `r.type` or `b.method`, `x64.label`, `x64.relative`, `stream.slot`, `bmf.cut`,
+  `bmf.stop`: one blueprint in two forms) and 8 of kinds. Not built: the reason printed by a language beside the `any`
+  it writes; a record per shape in the runtimes (a row that names a shape is written `node`); a check of the declared
+  kinds where a package is entered, which would pay the roots; `nums/search.ck` reading its parts through the
+  blueprints; the bare-read budget is where it was. Also open, as before: a kind per place inside a function, the
+  heavier BML functions as components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`,
+  `bml.invocation-*`, `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and
+  `nums.expect-token`, and the loaders as lookups in a registry of rendered functions. Three rows of `nums/names.ck`
+  name functions the lexicon has no word for.
+- **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
+  its last part, every bound function of the scope is rebound from outside to a recipe that notes the kind of each
+  argument and answer and calls the original, and afterwards the originals are back and the table is the answer
+  (`nums/kind-observe.ck`). Watching 127 of the writer's functions over the render of `nums/part.ck` in Java and of
+  `nums/arm.ck` in TypeScript: the 39 and 45 slots the solver calls proved held and none broke; 52 and 67 owed
+  parameters were paid in those runs; three declarations were broken by a real caller (`write.typed`,
+  `write.element-type` and `write.kind` are declared to take a `node` and are given an entry or a number), and
+  `write.slice` and `write.find-byte`, declared to take a text, are given the bytes of the input by
+  `nums/write-text.ck`. A run observes and proves nothing about another run. The region keeps 127 bindings from
+  outside at once (`outside` in `region/layout.ck`), so a package of more functions is watched in passes; the
+  framebuffer named that limit, as the fault `full` at the `bind`. A method is found in a table and not bound by
+  name, so the wrappers do not see it.
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
@@ -1505,14 +1535,7 @@ the bootstrap only; every part replaceable; real flows watched live before check
 everything back to the last choice; several parents are one composed shape; ice, water and gas
 are states of any node; all memory is the framebuffer; pages say only what is.
 
-- **Next piece: a blueprint of blueprints, and a reason for every `any`.** A blueprint is a composite that lists ids by
-  convention; nothing says what it is made of, so the solver infers part kinds and every lens guesses. The next
-  builder declares a meta blueprint (a blueprint whose instances are blueprints, each part's kind written in it),
-  declares the blueprints of the shapes the packages use as its instances (`r.function`, `r.block`, `r.call`,
-  `r.make`, `r.member`, `r.literal`, `r.parameter`, `r.local`, `b.nominal`, `b.instance`, `b.function`), has the check
-  read a composite against its blueprint, and writes a reason row for each `any` (open by design, declared,
-  unproved with its cause, owed), shown by the lenses and counted by package. `nums/search.ck` is the first real
-  case: a ladder over `(blueprint tree)` where rows keyed by blueprint belong, 27 bare-number part reads, type tests
-  and nested `if` that stand for `or` and `and`, faults with no owner, and a slot packed through bytes; it faults
-  when written as a package. The measures and the order (every package, every field, highest `any` count first) are
-  in [`spec/kinds.md`](spec/kinds.md), "The next piece".
+- **The seed's own nodes are not held to blueprints.** The meta blueprint and the check stand for the component
+  packages. The files the seed is made of (`form/`, `lens/lens.ck`, `region/`) are Form bound by name: their records
+  are read by a bare number (the budget of `make check-bare`), nothing declares their shapes in
+  `nums/blueprints.ck`, and `nums/search.ck` still walks a package by a ladder over `(blueprint tree)`.
