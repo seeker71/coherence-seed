@@ -502,8 +502,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   it made a leaf of 170 of their 497 definitions; with search, of 291 of 532, taking 996 G instructions; with a wider frame for a
   row that needs it and a row written in place no deeper than three nor into itself, of 344 of 536, taking 322 G (18 MB at most).
   A subset of every eighth definition took 38 G; with no cap on a gather each definition gathers its whole reach, and the subset
-  takes 434 G (17 s) and makes 53 of its 70 (49 before an empty `choice` was written as a fail). Asked of `base.floor` alone, its whole reach gathered as one leaf (306 rows, 71 of which answer more
-  than once, every one of them pure and so written as a row that returns its list; 101 G, 28 MB; `cb1/stage.txt` in the
+  takes 434 G (17 s) and makes 53 of its 70 (49 before an empty `choice` was written as a fail); with every row that answers
+  more than once written as a list row it takes 531 G (21 s) and makes 54 of 71. Gathered once for the whole subset, the
+  union of their reaches (588 rows) settled once and each row written once, the same 54 are made in 161 G (6 s): 10 G to
+  read the files, 39 G to gather, 30 G to settle and 82 G to write the rows, of which the rows that answer more than once
+  take about half and the 87 that decline in the 496-byte frame are written again in the wide one (`cb1/cens.txt`; not below
+  43 G yet, and kept in the scratchpad, since it is a census and not a check). Asked of `base.floor` alone, its whole reach gathered as one leaf (307 rows, 71 of which answer more
+  than once, every one of them pure and so written as a row that returns its list; 116 G, 31 MB; `cb1/stage.txt` in the
   builder's scratchpad), no row is not made, from 10 before the arguments past the sixth, 7 before a row that calls itself may
   answer its own before its calls, 2 before `emit.fill` encoded by arithmetic over rows instead of stepping a node it builds,
   and 1 before a row that answers more than once was written as one that returns its answers: `base.made-of` searches the
@@ -588,6 +593,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     declines, and a list row whose body still declines in the wide frame is written as that stub and noted under its name
     (`(join base.fn (tuple named))`). The walk that found the marks before followed every path through the rows and took 2.8 T
     instructions for `base.floor`'s reach; the fixed point takes 44 G for the same rows.
+  - **The baseline compiles itself, and its leaf does not run yet.** `(base.floor base.floor)` is a code leaf of 702,404 bytes
+    (117 G to write, by the walker). Run natively on a recipe, it declines where the walker answers, and so it is not yet in the
+    seed: a seed that held it would hold a leaf nobody can use. Taken apart row by row against the walker (`cb1/self2.txt`),
+    the plainer, the gather, the reach, the marks, `emit.row-again`, `emit.wants`, `emit.kind`, `emit.many?`, `emit.round` and
+    `emit.ungive` agree; `emit.settling` declines. Found so far: an `op.spread` whose recipe is written in place was called as a
+    row when `op.spread` itself had been gathered as one, and that row is the stub that declines (now `base.node` writes it in
+    place first; `emit.assumed`, `emit.check`, `emit.outside-check` and `emit.ungive` read their rows' parts as fields instead of
+    spreading a recipe the writer cannot take in place, a nested one or one past its frame). Open: `emit.wants` takes a place a
+    `let` binds as an integer, so in `(let n a (if (n = b) 1 2))` it wants `b` as an integer, and the leaf declines at its
+    entry when the walker hands it a node. `code-or-walker` counts a decline of the code as agreeing with the walker; of its
+    3,185 pairs of shapes that are code, 375 decline when run (415 before `op.spread` was written in place), among them every
+    pair of a division by zero inside a `first` and of `(all (#1042 ...))`.
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
