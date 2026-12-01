@@ -89,6 +89,21 @@ The route retains individual grounded objections for the life of that delivery. 
 
 A sibling exercised a reversal of refusal into agreement. A general explanation approving the two passages passed the earlier review. A separate judgment of the disputed action found the reversal. Missing observations, swapped identifiers and quotations belonging to another turn left the decision open. On an actual 3B candidate from the earlier venue study, the separated readers described different settings. The bilingual per-observation reviewer still approved the wording in both directions. Correctly located evidence makes this error inspectable. Its semantic interpretation remains fallible.
 
+#### Following a person or object across turns
+
+Use `ROUTE_READING=linked` to include a check of cross-turn references after the scene and ordinary meaning checks. The source and candidate each contribute pairs of role questions with an earlier and a later turn address. For example, one role might ask who receives an item, and the other whose arrival conditions that handoff. The route combines both inventories, coalesces exact duplicate questions and preserves their origins in the receipt. Each reader sees its own numbered passage, its language and the shared role questions. Those questions are generated text and can themselves suggest an interpretation.
+
+```sh
+ASSIST_TARGET=fr ROUTE_READING=linked ROUTE_RECEIPT="$PWD/delivery.json" \
+  make -s translate-route-local < original.nums
+ASSIST_TARGET=fr ROUTE_RECEIPT="$PWD/delivery.json" \
+  make -s translate-route-replay < original.nums
+```
+
+For each pair the reader proposes two quotations and a relationship. NUMS checks the shared scope, the ordered addresses and the unique occurrence of each quotation inside its own turn. The two roles may identify one referent, two referents, conflicting cues, or an undetermined relationship. A difference between grounded determinate readings can refer the student or request a teacher revision. An undetermined reading, or conflict reported on both sides, stays open. A single turn has no cross-turn pairs. An empty completed inventory only establishes what the model proposed.
+
+The receipt carries the inventories, the two readings and the native comparison under `.decision.student_links` or `.decision.final.attempts[].reference_links`. A later incomplete batch cannot erase an already grounded disagreement. Its objection retains both addressed turns. If the original disputed phrases recur, clearing it requires evidence for the second role too. A changed second turn requires its current wording and a separate confirmation. Role assignment and the interpretation of an exact quotation still depend on the readers.
+
 #### Following a review across separate deliveries
 
 A version-three bank also contains a `candidates` object. Each key is the lowercase SHA-256 of an earlier reviewed translation’s exact UTF-8 bytes. Its value is that complete wording. The records have the fields of edition two, including `context_turns`. The caller selects the private bank through the existing `ROUTE_REVIEW_BANK` setting. The 27B remains the default provider.
