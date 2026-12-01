@@ -28,28 +28,47 @@ set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d /tmp/seed-meaning.XXXXXXX
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { openssl dgst -sha256 -binary "$$1"; }; \
+  shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers"; \
+  digest() { at="$$shared/digest.$$(printf '%s %s' "$$1" "$$(stat -f '%z %m %i %c' "$$1")" | openssl dgst -sha256 -r | cut -c1-32)"; \
+    test -s "$$at" || { hash "$$1" >"$$at.$$$$" && mv "$$at.$$$$" "$$at"; }; cat "$$at"; }; \
   canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
 endef
 
+# One model server is shared by every case and every checkout, through a socket named by the digests of the weights
+# and of the server: a start finds it answering and uses it, or starts it, apart from this recipe and from the run's
+# process group, with a watcher that stops it after LOCAL_MODEL_IDLE seconds unasked. The weights are mapped by the
+# server, not read into it. A digest of a file is kept beside its size, time and inode and taken again when one moves.
+# An answer is kept by the digest of the weights, the server and the request (each asks at temperature 0 with a seed),
+# so a request asked before is not asked again.
+LOCAL_MODEL_IDLE ?= 600
 define LOCAL_MODEL_START
 test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \
-	  server=$$(command -v llama-server); sock="$$work/worker.sock"; \
-	  hash "$$MEANING_GGUF" >"$$work/weights"; hash "$$server" >"$$work/runtime"; \
-	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
-	    -m "$$MEANING_GGUF" -np 1 -c 8192 >"$$work/server.log" 2>&1 & pid=$$!; \
-	  attempts=0; until curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; do \
-	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 900; then cat "$$work/server.log" >&2; exit 1; fi; \
-	    attempts=$$((attempts+1)); sleep 0.1; done
+	  server=$$(command -v llama-server); \
+	  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$server" >"$$work/runtime"; \
+	  sock="$$shared/$$(xxd -p -c 32 "$$work/weights" | cut -c1-16)-$$(xxd -p -c 32 "$$work/runtime" | cut -c1-16).sock"; \
+	  answering() { curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; }; \
+	  if ! answering; then lockf "$$sock.lock" sh -c ' \
+	    curl -qfsS --max-time 2 --noproxy "*" --unix-socket "$$1" http://localhost/health >/dev/null 2>&1 && exit 0; rm -f "$$1"; \
+	    perl -e "use POSIX; setsid(); exec @ARGV" sh -c " \
+	      \"\$$0\" --offline --no-webui --no-context-shift --host \"\$$1\" --alias local-meaning -m \"\$$2\" -np 1 -c 8192 >\"\$$1.log\" 2>&1 & s=\$$!; touch \"\$$1.used\"; \
+	      while kill -0 \$$s 2>/dev/null; do sleep 30; test \$$((\$$(date +%s) - \$$(stat -f %m \"\$$1.used\"))) -lt $(LOCAL_MODEL_IDLE) || { kill \$$s; wait \$$s; rm -f \"\$$1\"; exit 0; }; done" \
+	      "$$3" "$$1" "$$2" </dev/null >/dev/null 2>&1 &' sh "$$sock" "$$MEANING_GGUF" "$$server"; \
+	    attempts=0; until answering; do \
+	      if test "$$attempts" -ge 1800; then cat "$$sock.log" >&2; exit 1; fi; attempts=$$((attempts+1)); sleep 0.1; done; fi; \
+	  touch "$$sock.used"
 endef
 
 LOCAL_MODEL_TIMEOUT ?= 180
 define LOCAL_MODEL_CALL
-curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
-	    -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"
+asked="$$shared/answers/$$(cat "$$work/weights" "$$work/runtime" "$$work/request" | openssl dgst -sha256 -r | cut -c1-64)"; \
+	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; else \
+	    curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
+	      -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \
+	    cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; fi; touch "$$sock.used"
 endef
 
 define LOCAL_MODEL_CHECK
-hash "$$MEANING_GGUF" >"$$work/weights-after"; hash "$$server" >"$$work/runtime-after"; \
+digest "$$MEANING_GGUF" >"$$work/weights-after"; digest "$$server" >"$$work/runtime-after"; \
 	  cmp "$$work/weights" "$$work/weights-after"; cmp "$$work/runtime" "$$work/runtime-after"
 endef
 
