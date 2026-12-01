@@ -313,7 +313,8 @@ static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *c
 #define nfr N(A_FRAMES)
 #define nlink N(A_LINKS)
 #define nact N(A_ACTIVATIONS)
-#define nargp N(A_ARGUMENTS)
+#define nargp N(A_ARGUMENTS)                     /* in words: an argument is two (fb.h, Argument) */
+#define ARGS(off) ((Argument *)(argp + (off)))      /* the arguments of an activation, from its first word */
 #define ncp N(A_CHOICE_POINTS)
 #define ncoll N(A_GATHERED)
 #define nborn N(A_BORN_CODE)
@@ -884,15 +885,16 @@ static void last(uint32_t up) {
 }
 static uint32_t again(uint32_t env, uint32_t n) {       /* a new activation like env, with room for n arguments */
   Activation o = act[env]; if (n < o.n) n = o.n;
-  last(o.up); room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + n);
-  memmove(argp + nargp, argp + o.off, sizeof(H) * o.n);            /* its own arguments may be the ones just given back */
-  for (uint32_t i = o.n; i < n; i++) argp[nargp + i] = 0;
-  o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += n;
+  last(o.up); room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
+  memmove(ARGS(nargp), ARGS(o.off), sizeof(Argument) * o.n);      /* its own arguments may be the ones just given back */
+  for (uint32_t i = o.n; i < n; i++) ARGS(nargp)[i] = (Argument){ 0, 0 };
+  o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += 2 * n;
   return nact++;
 }
 static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t up, uint32_t cut, uint32_t charged) {   /* charged: the binding its steps count for */
-  room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + n);
-  memcpy(argp + nargp, a, sizeof(H) * n); act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged, foreign }; nargp += n;
+  room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
+  for (uint32_t i = 0; i < n; i++) ARGS(nargp)[i] = (Argument){ a[i], 0 };
+  act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged, foreign }; nargp += 2 * n;
   return nact++;
 }
 /* What runs entry e. A program's own bindings are counted from 1 and a limit says how many of them
@@ -1696,7 +1698,7 @@ HOT H own(H y) {
   if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
   if (is_data(op)) return y;
   if (op == QUOTE) return nd[y].n == 1 ? KID(y, 0) : 0;
-  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n ? argp[e->off + j] : 0; }
+  if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n ? ARGS(e->off)[j].v : 0; }
   return op == SELF ? e->recipe : 0;
 }
 /* The operations that only make a value from values. A node stands when it answers itself or is such an operation on nodes that stand,
@@ -1791,13 +1793,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case QUOTE: if (c != 1) fault(S_ARITY); else answer(KID(x, 0)); break;
     case ARG: {
       long long j = argn(x);
-      if (j < 0) fault(S_ARITY); else if (j >= act[W->env].n) fault(S_ARG); else answer(argp[act[W->env].off + j]);
+      if (j < 0) fault(S_ARITY); else if (j >= act[W->env].n) fault(S_ARG); else { const Argument *g = &ARGS(act[W->env].off)[j]; if (!g->v && g->why) W->reason = g->why; answer(g->v); }   /* a nothing a let bound, with its reason */
       break; }
     case SELF: if (!act[W->env].recipe) fault(S_NO_RECIPE); else answer(act[W->env].recipe); break;
     case LET:                             /* (let $k v body): body runs on the same arguments, with argument k being v */
       if (c != 3 || argn(KID(x, 0)) < 0) { fault(S_ARITY); break; }
       if (stands(KID(x, 1), DEEP) && valued(KID(x, 1), &v)) {      /* a value that stands: the let's activation is made now, as its return makes it */
-        uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); argp[act[W->env].off + j] = v; W->x = KID(x, 2); break; }
+        uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
     case SEQ:
@@ -1900,7 +1902,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->env = f.env; W->cut = f.cut; W->x = f.node; W->one = f.i; W->reason = f.vals; W->mode = M_EVAL; break; }
     case F_LET: {                         /* a new activation: the one the let stands in, with one argument set */
       uint32_t j = (uint32_t)argn(KID(f.node, 0));
-      W->env = again(f.env, j + 1); argp[act[W->env].off + j] = W->v;
+      W->env = again(f.env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ W->v, W->v ? 0 : W->reason };   /* a nothing keeps its reason */
       W->cut = f.cut; W->x = KID(f.node, 2); W->mode = M_EVAL; break; }
     case F_OUTCOME:
       if (ncp <= f.aux) die("an outcome's choice was closed under it");

@@ -60,6 +60,7 @@ typedef struct { H bp; H by; H of; uint32_t size; uint64_t peak; uint64_t off; u
 typedef struct { H bp; H by; uint32_t ida; uint8_t comp; uint8_t settled; uint8_t trusted; uint8_t pad[1]; uint64_t n; uint64_t off; } Node;
 typedef struct { H bp; H by; uint32_t t; H node; uint32_t i; uint32_t env; uint32_t cut; uint32_t vals; uint32_t k; uint32_t aux; uint32_t mact; uint32_t mlink; } Frame;
 typedef struct { H bp; H by; H v; uint32_t next; } Link;
+typedef struct { H v; H why; } Argument;
 typedef struct { H bp; H by; H recipe; uint32_t off; uint32_t n; uint32_t lim; uint32_t up; uint32_t cut; uint32_t charged; uint32_t since; } Activation;
 typedef struct { H bp; H by; uint32_t all; H node; uint32_t i; uint32_t env; uint32_t k; uint32_t mfr; uint32_t mlink; uint32_t mact; uint32_t marg; uint32_t coll; uint32_t mbind; uint32_t mtrail; uint32_t mafter; uint32_t mroom; uint32_t mnode; uint32_t mcoll; uint64_t mkids; uint64_t mbytes; uint64_t mtake; uint64_t mids; } ChoicePoint;
 typedef struct { H bp; H by; uint32_t id; H v; } Gathered;
@@ -75,7 +76,7 @@ typedef struct { H bp; H by; uint64_t who; uint64_t start; uint32_t n; uint32_t 
 typedef struct { uint8_t magic[8]; H bp; H by; uint32_t version; uint32_t areas; uint32_t pid; uint32_t floor; uint64_t bytes; Machine m; Area a[A_COUNT]; Doors d; Member me; } Head;
 #define FB_MAGIC "CKFB1\n\0"
 #define FB_SUBSTRATE_MAGIC "CKSUB1\n\0"
-#define FB_VERSION 37u
+#define FB_VERSION 38u
 #define FB_CATALOGUE UINT64_C(63731160999100191)
 #define FB_PAGE 16384u
 #define FB_HUE 128u

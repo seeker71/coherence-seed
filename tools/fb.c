@@ -228,7 +228,7 @@ static void detail(void) {
   if (m->env && m->env < hd->a[A_ACTIVATIONS].n) {
     const Activation *e = &act[m->env];
     printf("activation %u  recipe %s\n  arguments", m->env, str(e->recipe, 120));
-    for (uint32_t i = 0; i < e->n && i < 8; i++) printf("  %s", str(argp[e->off + i], 60));
+    for (uint32_t i = 0; i < e->n && i < 8; i++) printf("  %s", str(((const Argument *)(argp + e->off))[i].v, 60));
     printf("\n");
   }
   printf("continuation, newest first\n");

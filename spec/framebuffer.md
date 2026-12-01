@@ -211,7 +211,7 @@ table, by the layout's rows, and the member part after them.
 | by-content, by-id | words | the working index: the two indexes over the nodes not yet settled; they can be rebuilt from the nodes |
 | frames | frame | the walker's continuations |
 | links | link | values gathered for an operation that takes several |
-| activations, arguments | activation, words | each running recipe and its arguments; for an implementation, the limit it runs under, which counts the program's own bindings and those made from outside, and the activation and cut scope of whoever used it; and how often a clean activation had run what our writers do not vouch for when it began (`since`), so a writer's pack in it is trusted only while that count stands |
+| activations, arguments | activation, words | each running recipe and its arguments, each two words (`argument`): its value and, for a nothing a `let` bound, the reason it came with, so `(let x (nothing "r") (outcome x))` answers `r`; for an implementation, the limit it runs under, which counts the program's own bindings and those made from outside, and the activation and cut scope of whoever used it; and how often a clean activation had run what our writers do not vouch for when it began (`since`), so a writer's pack in it is trusted only while that count stands |
 | choice-points | choice-point | each open choice and the marks it returns to, among them how many calls were held back |
 | gathered | gathered | answers collected by `all` |
 | born-code | code | which code leaves have a runnable copy, and where |
