@@ -602,7 +602,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and `code-or-walker` answered as before (22.4 G against 22.7 G). It costs every process: a cold start of `ground/add.ck`
     10.82 G against 10.43 G, 20.5 MB against 15.8 MB and an image of 6,324 KB against 4,980 KB, and `check-ice`'s directory of
     images capped at 700,000 bytes no longer holds the one just saved. A leaf only the writer's readers use belongs beside the
-    seed, read by them, not in what every start reads. Seen by probes in the scratchpad that run one row, or one expression, through `base.floor` natively against the walker,
+    seed, read by them, not in what every start reads, and it is there now: `form/stage.aarch64.ck` is a start that reads the writer
+    and on AArch64 writes `base.floor` with itself, notes the leaf as `base.stage` and attaches it as `base.floor`'s faster form;
+    `form/base.aarch64.ck` attaches it again when it is read after. The image of that start is kept in the shared folder by the
+    content of what it read, so the leaf is written once per machine for each writer and entered after; on x86-64 the start
+    writes nothing and `base.floor` walks. `make header` builds the seed through it, and `check-header` builds it so and asks
+    the held leaf to write `base.floor` again (`STAGE_FIXED`): the same leaf. By `/usr/bin/time -l`, the seed build 7.05 G
+    walked, 3.97 G through the stage entered (20.3 MB against 14.8 MB at most), 120 G the once it writes the stage, whose image
+    is 12.8 MB; the same 86,638 bytes each way. The fixed point through the stage entered 44 G. The census that asks
+    `base.floor` of each of the 480 definitions of the baseline, the writer and the form compiler makes 370 either way, the
+    same answer, in 2,876 G walked and 1,180 G through the stage (157 MB at most against 57 MB), and the held leaf declines none
+    of the 480; a trace of its asks shows each `child`, `count`, `blueprint`, `join` and `held` it does as an ask of the bootstrap. A cold start of `ground/add.ck`
+    does not read it: 10.478 G, 15.8 MB and 4,980 KB, as before. Seen by probes in the scratchpad that run one row, or one expression, through `base.floor` natively against the walker,
     with `emit.rooms` and `emit.under` noted around both runs as `base.floor` notes them. What declined, and why:
     - An `op.spread` whose recipe is written in place was called as a row when `op.spread` itself had been gathered as one, and
       that row is the stub that declines: `base.node` writes it in place first; `emit.assumed`, `emit.check`,
