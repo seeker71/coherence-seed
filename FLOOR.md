@@ -1613,8 +1613,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   followed one answer at a time. Whether a part can cut is a look at its nodes (a `cut`, `step`, `up` or `base`, or an entry bound to a lazy
   when it is met); a cut that reaches a place the look said none could faults with `eval.unrun` and `cut` rather than answer wrongly. It
   reads the operation rows (`form/operations.ck`) to tell an operation from data, and faults with `eval.unrun` and the entry for one it does
-  not run. `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each against the package run
-  by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
+  not run. A fault and a nothing carry the walker's reason, the text it names (`arity`, `kind`, `zero`, `range` and the rest).
+  `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against
+  the package run by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
   Writing it found two runtimes wrong: `pack` of a text or an int made a leaf in TypeScript and Go, where the engine and Rust make the text or
   the int; and the writer did not know how often a call of a read answers (`child`, `byte`, `pack`, `div` and the bits), which it now does.
   Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing), which every language
@@ -1628,8 +1629,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
   `outside`, `recover`, `outcome`, `note`, `hold`, `held`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
   bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
-  and the programs of its reference are written in core forms. Reasons are not compared: of a fault only that it is one, and nothing is left
-  out of every answer as `all` leaves it out. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
+  and the programs of its reference are written in core forms. The reason of a nothing is not yet compared: nothing is left out of every
+  answer as `all` leaves it out, and the package does not run `outcome`, which would show it. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
   not yet calls of it in the runtimes.
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
