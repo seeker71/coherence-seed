@@ -507,12 +507,14 @@ check-header: ck
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
 	  printf '(count (held form.passes))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
+	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \
 	  walked=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run form/walk.ck form/digest.ck); \
 	  n=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-passes.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck); \
-	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); rm -f .ck-leaves.run .ck-passes.run; \
-	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
-	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked" || \
-	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones"; exit 1; }
+	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); \
+	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run; \
+	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 04]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
+	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked; the bootstrap's start through them is saved and entered, its four files" || \
+	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones, or the start through them was not saved and entered ($$entered of four files)"; exit 1; }
 
 
 # A process is a member of the substrate CK_SHARE names when it runs after the prelude $(MEMBER), which loads the host's and

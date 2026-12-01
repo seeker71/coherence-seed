@@ -486,7 +486,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The bootstrap starts through the stage, 2026-12-01.* The executable offers `form/stage.aarch64.ck` and
     `form/passes.aarch64.ck` before `walk, digest` (10 lines of C more), and `region/rest.ck` chooses: the image of the whole start,
     else the image of the stage and its passes, which the start enters and goes on from; else it answers to go without them, and
-    the start is `walk, digest` as before. `check-header` makes the stage's image as the bootstrap names it, and `check-ice` holds
+    the start is `walk, digest` as before. `check-header` makes the stage's image as the bootstrap names it and holds that the real start
+    through the stage and its passes is saved and entered, all four of its files (`fb.entered-at`), and `check-ice` holds
     the choice with stand-in files: without, then through, saved and entered. Measured by `/usr/bin/time -l`, medians of seven,
     `./ck run ground/add.ck`: in a folder with no image of the stage, cold 10.46 G and warm 50.6 M (it tries two names more);
     with it, cold 5.30 G and warm 50.4 M; in this machine's folder 48.8 M; on `707745d` 56.2 M. The images grow by the stage's
