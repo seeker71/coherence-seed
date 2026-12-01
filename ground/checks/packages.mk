@@ -11,7 +11,8 @@
 # (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise. A declaration of a
 # package written here with no doc row there is refused: the writer gives it a line made up from its name, and that line
-# is found, so a names table older than its packages is refused; a function with no row is planted.
+# is found, so a names table older than its packages is refused; a function with no row is planted. A parameter or local
+# the names rows give no name is refused e.unnamed, never called p0; a function with one more parameter than its row is planted.
 # Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
 # the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
 # remain are counted, and a kind the nodes do not say is written any, which is counted too; neither may
@@ -246,7 +247,10 @@ define verify_packages
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && madeup "$$work"/*.typescript; then echo "a declaration of a package was written with a line made up from its name: nums/names.ck has no doc row for it"; exit 1; fi; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
   printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted"; \
-  madeup "$$work/undocumented.planted" > /dev/null || { echo "a function with no doc row in nums/names.ck was written and not found"; exit 1; }; fi; \
+  madeup "$$work/undocumented.planted" > /dev/null || { echo "a function with no doc row in nums/names.ck was written and not found"; exit 1; }; \
+  printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any b.any b.any b.any) (list) (r.block (r.return (r.parameter 3))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/nameless.ck"; \
+  if printf '%s\nnums/lang-typescript.ck\n' "$$work/nameless.ck" | ./ck text nums/write-text.ck > "$$work/nameless.planted" 2>&1; then echo "a parameter nums/names.ck gives no name was written"; exit 1; fi; \
+  test "$$(sed 's/^fault //' "$$work/nameless.planted" | ./ck text lens/show-canonical.ck lens/all.ck)" = '(list e.unnamed trial.alone no 3)' || { echo "a parameter nums/names.ck gives no name was written, not refused unnamed"; exit 1; }; fi; \
   grep -q '(observer as Node)\[0\]' "$$work/probe-b.any.typescript" || { echo "the base of a subscript that the nodes call any was not read as a node (the part-kind row of r.subscript)"; exit 1; }; \
   ! grep -q ' as Node' "$$work/probe-node.typescript" || { echo "a base that is already a node was cast again"; exit 1; }; \
   ! grep -q ' as Node' "$$work/probe-b.any.python" || { echo "a language with no cast row cast a base"; exit 1; }; \

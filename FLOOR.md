@@ -1404,7 +1404,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   package and class and public; every record, interface, function and method has a sentence that says what
   it answers or builds, kept beside the node as a row of `nums/names.ck` and printed as a comment by the
   Java, Python, C# and TypeScript rows (BML's functional style prints how often a recipe answers instead);
-  every parameter and local has a name there. A package that links another imports its class. Each C#
+  every parameter and local has a name there, and the writer refuses one it is given no name for (`e.unnamed`, with the
+  owner, the method and the place) where it once wrote `p0` or `v1`; an interface's method has its own row. Outside these packages a declaration may have no such sentence, and the
+  writer then makes one up from its name: `make ask Q='saved("undocumented") | tally(.0) | rsort(.1)'` says which, by file. A package that links another imports its class. Each C#
   file names its own namespace and class from the same row (`Form.Write.Writer`, in C# casing; no two the
   same) and links a sibling by `using static`; an entry is compared with `Same(a, b)`, not a pattern (C# takes a constant there);
   a row of a language that the package facts fill (`write.package-name`, `write.siblings`) prints as nothing where no
