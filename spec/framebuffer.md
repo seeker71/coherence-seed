@@ -590,7 +590,9 @@ process that has mapped the region read-only.
   same rows a member uses and prints its head and each lane that was ever claimed: its state, its
   process and whether that stands, its nodes, how far they are settled, how many a commit
   forwarded and what it charged. It fails when no substrate of that name stands.
-- `fb record NAME FILE MS` takes a frame every MS milliseconds until the writer is done. The file
+- `fb record NAME FILE MS` takes a frame every MS milliseconds until the writer's process has ended:
+  a start the run enters ends its walk with the machine done before the program's own walk begins,
+  so done alone is not the end of the run. The file
   keeps, for each frame, only the 16 KiB pages that differ from the frame before.
 - `fb play FILE` prints one line per frame; `fb play FILE N` prints frame N in full; with a handle
   added it prints that node and the program node that wrote it.

@@ -798,11 +798,13 @@ check-native: ck
 	    echo "host: a file written and read back, a host callback, float and varying values answer the same by name, by address, through the berth and through a door cell, also under the hardened runtime"; fi; \
 	else echo "native: hardened signing applies to native Darwin targets"; fi
 
-# The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix.
+# The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix. The run has an image
+# folder of its own, so its start saves an image and ends its walk done before the program's walk begins: the recording
+# goes on to the end of the process, not to the first walk that is done.
 check-replay: ck fb
 	$(verify_instrument)
 	$(verify_forecast)
-	@name=/ck.check.$$$$; (CK_FB=$$name ./ck run $(LONG) > /dev/null &) ; $(up); ./fb record $$name .ck-check.rec 5 > /dev/null; \
+	@name=/ck.check.$$$$; images=$(IMAGES); trap 'rm -rf "$$images"' EXIT; (CK_IMAGES=$$images CK_FB=$$name ./ck run $(LONG) > /dev/null &) ; $(up); ./fb record $$name .ck-check.rec 5 > /dev/null; \
 	  frames=$$(./fb play .ck-check.rec | grep -c moving); last=$$(./fb play .ck-check.rec -1 | grep '^outcome'); \
 	  printf '\000\000\000\000' | dd of=.ck-check.rec bs=1 seek=60 conv=notrunc 2>/dev/null || exit 1; \
 	  refused=$$(./fb play .ck-check.rec 2>&1); status=$$?; ./fb drop $$name; rm -f .ck-check.rec; \

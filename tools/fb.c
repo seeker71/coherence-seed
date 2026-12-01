@@ -1,7 +1,7 @@
 /* fb.c - the observer: a second process that reads a framebuffer (bootstrap/fb.h).
  *
  *   fb show NAME [H]          one frame of a running or kept region; with H, that node and its writer
- *   fb record NAME FILE [MS]  copy a frame every MS milliseconds (default 5) until the writer is done
+ *   fb record NAME FILE [MS]  copy a frame every MS milliseconds (default 5) until the writer's process has ended
  *   fb play FILE              one line per recorded frame
  *   fb play FILE N [H]        frame N in detail (-1 is the last); with H, that node and its writer
  *   fb drop NAME              remove a kept region, or a named substrate
@@ -263,7 +263,7 @@ static int record(const char *name, const char *path, double every) {
   double t0 = now_ms(); uint32_t frames = 0; uint64_t all = 0;
   for (int last = 0; !last; frames++) {
     const Head *live = (const Head *)src;
-    last = live->m.mode == M_DONE || (kill((pid_t)live->pid, 0) && errno != EPERM);
+    last = kill((pid_t)live->pid, 0) && errno != EPERM;   /* a run's starts end their walks too, so done is the process's end */
     uint64_t *pg, after; uint32_t n = grab(src, &pg, &after); double ms = now_ms() - t0;
     fwrite(&ms, 8, 1, f); fwrite(&after, 8, 1, f); fwrite(&n, 4, 1, f);
     for (uint32_t i = 0; i < n; i++) { fwrite(&pg[i], 8, 1, f); fwrite(img + pg[i], 1, FB_PAGE, f); }
