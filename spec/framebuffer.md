@@ -39,10 +39,10 @@ The substrate header also identifies its version and extent within the region.
   maps the substrate at byte 2^43 of the region's addresses, as every member has it, by asking the
   host for that place and taking no other; nothing between is reserved. `CK_SHARE_BYTES` is that
   substrate's allowance, set by whoever makes it. With `CK_SHARE` set the bootstrap itself only
-  gives the three tables keyed by handle room for every handle.
+  gives the four tables keyed by handle room for every handle.
 - The runtime gives all tables one allowance for touched memory. It charges their page-rounded
   high-water marks, the two heads, the thread's entire stack and the executable copy of code.
-  Cells, bound-by-node and print-numbers are keyed by handle, so they are charged by the pages
+  Cells, bound-by-node, print-numbers and foreign-cells are keyed by handle, so they are charged by the pages
   they use instead: a page is charged when it is first used, one bit for it in `touched`, and a
   page not yet used is never read, since reading it would take it.
   Backtracking can reuse charged pages. Each table retains space to grow into the common pool.
@@ -51,7 +51,7 @@ The substrate header also identifies its version and extent within the region.
   allowance, so the layout is a fact of the nodes alone, the same on every host and at every
   allowance: 1 GiB for most of the walker's
   tables, 4 GiB for the store's and the rooms, 256 MiB for the small ones, one word for each
-  handle a lane has for the three tables keyed by handle, and the stack last, as large as the
+  handle a lane has for the four tables keyed by handle, and the stack last, as large as the
   host's, under a page nothing may touch. A process alone reserves about 49 GB of addresses. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
@@ -182,7 +182,7 @@ function of what was read, and is saved once; every later start with the same na
 
 ## What is in it
 
-The first page is the **head**: a magic word, the layout version (35), the writer's process id, the
+The first page is the **head**: a magic word, the layout version (36), the writer's process id, the
 walker's registers (the **machine**), one **area** entry per table, the doors, and the **member** part: where
 the substrate lies (`share`), how many pages the tables keyed by handle have charged, the
 process's lane, the node a member runs last (`leave`), and the name of the substrate it is a member of, empty for a process alone. An area entry says what its records are, how large one is, the most it has held,
@@ -231,7 +231,8 @@ table, by the layout's rows, and the member part after them.
 | ids | bytes | each content id once asked for: the node's handle, then the id's 32 bytes; when a fail gives nodes back, the ids of those that stay move down with them; in the lane |
 | values | words | the values in hand: those of a node's children while its operation runs, and what a call is given; all given back at the walker's next step |
 | seen | words | for each lane, how far it was settled when the oldest open choice was made: what a search sees of it |
-| touched | bytes | a bit for each page of cells, bound-by-node and print-numbers, set when the page is first used |
+| touched | bytes | a bit for each page of cells, bound-by-node, print-numbers and foreign-cells, set when the page is first used |
+| foreign-cells | words | for each node used as a cell, 1 when what wrote it last was not a writer's or not clean: a clean step that reads it is not clean after |
 
 ## The substrate
 

@@ -475,8 +475,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
     saved, two counts. By `/usr/bin/time -l`, a folder of its own, medians of seven, before and after, the start of
     `ground/add.ck` through the stage cold 5.58 G and 5.43 G, warm 50.19 M and 50.48 M (the seed's seven rows more), without
     the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. The walker pays for the look at each node it
-    evaluates: the warm `lens/to-nodes.ck` over `(add 1 2)`, 8.77 G of walking, takes 8.88 G with it, 1.3%, not yet cut. Not tried: a start can `hold` a cell a writer reads
-    (`form.rowc`, `emit.under`), and what the writer reads there is data it did not make.
+    evaluates: the warm `lens/to-nodes.ck` over `(add 1 2)`, 8.77 G of walking, takes 8.88 G with it, 1.3%, not yet cut.
+  - *The trust follows what the writer read, 2026-12-01.* A writer reads cells as well as rows: `form.row-of` takes the row it
+    keeps in `(form.rowc fns k)` before it compiles one. Planted: a start that reads the compiler, asks `form.row` for the row of
+    `{a | (a + 5)}`, puts `mrs x19, cntvct_el0` where the add was, holds that row in the cell and calls `compile`, was saved, and
+    its two runs answered one count of the clock. Now `foreign-cells` (`region/layout.ck`) marks a cell whose last write was not
+    clean or not a writer's: a node no writer's file holds, or code no writer wrote, or either after `foreign` moved. A clean
+    step that reads a marked cell moves `foreign`, as when it runs what no writer vouches for, and code a writer wrote is clean
+    while `foreign` stands where it was when the code began, so its pack is trusted only then. A step of a writer's file in a
+    start's activation makes that activation clean from there, so the cells the compiler writes as it is read (`form.k-*`) are
+    not marked in a start that is not itself a writer's. A clean write while a choice is open keeps the mark it found, since a
+    fail puts back the value the mark was for. `check-ice` holds the planted start: not saved, two counts. By `/usr/bin/time -l`,
+    a folder of its own, medians of seven, main and this: the stage's image 284.63 G and 284.84 G, the start of `ground/add.ck`
+    through it cold 5.255 G and 5.263 G, warm 51.08 M and 51.03 M, region cold 7.22 G and 7.24 G, four images saved each. Open,
+    not tried: a writer's row that holds a value it is given (`form.env-put`) can be called by a start with a value it chose,
+    and that cell is clean; trust follows what the writer read, not why its row was called.
   - *A spread of an argument, 2026-12-01.* `{x | (op.spread f x)}` declined because `emit.wants` went into the recipe a spread
     takes and read its arguments as the function's own: `{a b c | (a + c)}` made arguments 0 and 2 wanted as integers, so `x` was
     not among the nodes at entry. It stops at a recipe as at a quote now, and `emit.lets-clean?` takes a recipe inside a body it
@@ -1602,8 +1615,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   were each reported. A fault planted to move the watermark ended the run at the commit, which
   found content already settled, rather than going on. A `full` planted where the
   commit and a fail grow an index by id left every node found by content and by id. Cells,
-  bound-by-node and print-numbers are charged by the pages they use. A fail that has no memory for
-  the pages of cells its kept nodes move onto keeps its nodes instead of giving them back, as one
+  bound-by-node, print-numbers and foreign-cells are charged by the pages they use. A fail that has no memory for
+  the pages of cells (and their marks) its kept nodes move onto keeps its nodes instead of giving them back, as one
   without text for its forwarding table already did. Measured against the bootstrap without the
   substrate in three alternating rounds under `/usr/bin/time -l`, medians of cycles: the long
   recursion 3.85 G against 4.21 G (−8.6%), `ground/gives-back.ck` as it stood before 5.23 G
