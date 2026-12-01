@@ -172,7 +172,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the blueprints and `nums/reflect.ck`), and takes each function's result, arity and parameter kinds
     from `reflect.result`, `reflect.arity` and `reflect.parameters` when it registers the function;
     its answer stayed the same, byte for byte. `make ask Q='saved("bare-reads-by-file")'` says what is
-    left.
+    left. An expression's parts are read through its shape where a ladder of cases has named it,
+    and the left and right of the binary shapes by their part names (`kinds.named-part`, through
+    `reflect.place`); the answer stayed the same, byte for byte.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
