@@ -74,7 +74,11 @@
 # The Go of every run builds in one cache of the user's ($(GO_CACHE)), which go keys by the content of what it builds;
 # a build that fails is not kept, so each error is counted again. Go takes away only what was not used for five days, and
 # one day of runs left 729 MB, so the check holds it to $(GO_CACHE_BYTES) bytes by last use (go marks an entry used at most
-# once an hour), three runs from nothing (153 MB each). The Rust drivers, the right one and each wrong one, are
+# once an hour), three runs from nothing (153 MB each). Every go build of every checkout and the trim hold one lock beside
+# the cache ($(GO) and gotrim), so a trim never takes an entry a build is between reading and opening: an age could not
+# say so, since an output entry is marked only when it is opened, an hour apart at most, after the entry naming it was
+# read. A planted reader holding the lock still sees every entry while a trim to nothing waits, and the same trim
+# without the lock is seen taking them. Where the host has no lockf, the cache is the checkout's own. The Rust drivers, the right one and each wrong one, are
 # built with $(RUST_DRIVER): not optimized, with debug assertions, and so overflow checks, off as at opt-level 1, so
 # each answers as optimized code would.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
@@ -87,6 +91,9 @@ BASE_COUNTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/base-counts,$(C
 BASE_COUNTS_BYTES := 1048576
 GO_CACHE = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/go-build,$(CURDIR)/.ck-go-build)
 GO_CACHE_BYTES := 536870912
+GO = $(if $(TURN),lockf -k $(GO_CACHE).lock )env GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go
+# The trim of a Go cache folder ($$1) to a number of bytes ($$2), the entries used longest ago first.
+GO_TRIM = sh -c 'b=0; { find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} + 2> /dev/null || find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; } | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
 define verify_packages
 @set -eu; \
@@ -298,14 +305,14 @@ define verify_packages
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
       cp "$$work/$$(basename "$$p" .ck).go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    go_errors() { if out=$$(cd "$$gd" && $(GO) build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
     gerr=0; for d in $$(modules go | sed 's/.*://'); do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the fourteen, which is expected to build with none"; exit 1; }; \
     echo "packages: the Go of the fourteen builds with no error"; \
     ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
     grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
-    (cd "$$gd" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
+    (cd "$$gd" && $(GO) build -o "$$work/drive" ./drive); \
     "$$work/drive" "$$work/ts.reference" > "$$work/independent.go.out" || { cat "$$work/independent.go.out"; echo "the packages as written in Go answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.go.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Go and run with four functions of bml-methods, against ours/'; \
     goran() { "$$work/drive" "$$1" 2>&1 | head -1; }; \
@@ -336,7 +343,7 @@ define verify_packages
     goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
     gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifiermodel" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
       if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
-      (cd "$$d" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
+      (cd "$$d" && $(GO) build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
       if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
     gomutate range 's/at < to; at++/at <= to; at++/'; \
     gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
@@ -361,11 +368,17 @@ define verify_packages
     gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
     gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
     echo "packages: twenty-two wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
-    gotrim() { b=0; { find "$$1" -type f -name '*-[ad]' -exec stat -f '%m %z %N' {} + 2> /dev/null || find "$$1" -type f -name '*-[ad]' -exec stat -c '%Y %s %n' {} +; } | \
-      sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done; }; \
+    gorun() { dir=$$1; shift; if test -n "$(TURN)"; then lockf -k "$$dir.lock" "$$@"; else "$$@"; fi; }; \
+    gounlocked() { $(GO_TRIM) "$$1" "$$2"; }; gotrim() { gorun "$$1" $(GO_TRIM) "$$1" "$$2"; }; \
     mkdir -p "$$work/goplant/0a"; for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; touch -t 20260101000$$k "$$work/goplant/0a/$$k-d"; done; printf x > "$$work/goplant/trim.txt"; \
     touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
-    gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
+    if test -n "$(TURN)"; then for trim in gotrim gounlocked; do \
+      for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; done; rm -f "$$work/goplant/reading" "$$work/goplant/trimming"; \
+      gorun "$$work/goplant" sh -c 'touch "$$0/reading"; n=0; until test -e "$$0/trimming" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; sleep 0.3; ls "$$0/0a" | wc -l | tr -d " " > "$$0/seen"' "$$work/goplant" & reader=$$!; \
+      n=0; until test -e "$$work/goplant/reading" || test $$n -gt 500; do n=$$((n+1)); sleep 0.01; done; touch "$$work/goplant/trimming"; $$trim "$$work/goplant" 0; wait $$reader; \
+      test -z "$$(ls "$$work/goplant/0a")" || { echo "a trim of the Go cache to nothing left an entry"; exit 1; }; \
+      case "$$trim/$$(cat "$$work/goplant/seen")" in gotrim/3|gounlocked/0) :;; *) echo "a trim of the Go cache during a build ($$trim) was not seen as it is: $$(cat "$$work/goplant/seen") entries left under the build"; exit 1;; esac; done; fi; \
+    gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, under the lock every go build holds (a trim during a planted build waited for it; without the lock it took the entries under it), $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
   else echo "packages: the Go was not built and not run: no go found"; fi; ) > "$$work/go.out" 2>&1 & go=$$!; \
   ( if command -v rustc > /dev/null 2>&1; then \
     rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
