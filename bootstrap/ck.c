@@ -1907,8 +1907,8 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
 /* ---- the region at rest: saved once, entered by every later start ------------------------------
  * A start is the files run before the program, or the image seed-run opens with its first part. When it has run and
  * the region is at rest, nothing open, held back, asked, bound from outside or taken from the host or the process, the
- * region is a function of what was read. Its pages are then saved under a name made of the start and the place it ran
- * in, and a later start of that name maps them copy-on-write instead of running it. What was read, and whether it still
+ * region is a function of what was read. Its pages are then saved under a name made of the start and the bytes it read,
+ * the same in every checkout of that content, and a later start of that name maps them copy-on-write instead of running it. What was read, and whether it still
  * is, is region/rest.ck's: the builder hands it the files the start read, it answers the node the image carries, and a
  * later start runs that node in a fresh region, before anything is mapped, to learn whether the image may be entered.
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */

@@ -210,12 +210,32 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the one read. The 2,445 calls whose inputs the two logs share answered the same bytes and exit codes.
     By `/usr/bin/time -l make flow-translation-delivery` with an empty image folder, the same hour:
     549 s of the processor before (571 s by the clock), 135 s after (153 s); its largest process 22 MB and
-    30 MB resident; the images of its starts 16 MB and 37 MB of disk. Not yet held: in the shared image
-    folder, which every checkout uses when `CK_IMAGES` is not set and which keeps 64 MB, the two codec
-    starts (11 MB each) and every other checkout's starts do not fit together. Run there while other
-    sessions ran, the flow took 337 s of the processor (389 s by the clock), and afterwards neither codec
-    image was left in the folder: they are made again and push out other checkouts' images. The full
-    and deep runs give each target a folder of its own and are not touched by this.
+    30 MB resident; the images of its starts 16 MB and 37 MB of disk.
+  - *An image is named by what its start read.* An image was named by the directory its start ran in and
+    checked by the `stat` of each file, so in the user's shared folder (`./ck` with `CK_IMAGES` unset,
+    64 MB) every checkout kept its own copy of each start and a dozen of them pushed each other's codec
+    starts (11 MB each) out. The pages a
+    start saves hold nothing of the checkout: built cold in two checkouts at one commit, the add start's
+    and the discovery codec's pages and extents are the same bytes; only the rows of the check named the
+    checkout's paths. An image is now named by the start's paths as given (those under the executable's
+    folder named from it), the executable's `LC_UUID`, the layout and the port, then by the id of every
+    file the start read, with its bytes kept in the image after the pages. A checkout enters it when each
+    file's `stat` is the maker's, or the bytes are the same; it then keeps a witness beside the image (a
+    few KB, its own signatures), so its later entries check by `stat` alone. A checkout's own image goes
+    when its files no longer hold. `check-ice` and `check-image` hold this with two checkouts.
+    By `/usr/bin/time -l`, this machine, the same hour, before and after: the discovery codec start
+    cold 14.0 G and 15.7 G instructions (the saver now hashes what each part read, three parts), 29.4 MB
+    and 30.8 MB at most; entered by its maker 99.9 M and 76.5 M (the check is read with `peek`), 4.4 MB
+    and 4.3 MB; entered from another checkout 85.6 M after a first entry of 412 M, where that checkout
+    used to start cold; its image 10.9 MB and 12.6 MB. The add start entered 59.7 M and 62.3 M, since
+    `region/rest.ck` is 132 KB where it was 74 KB; cold 10.3 G and 11.3 G. Two checkouts running the add
+    start, the codec start and the start of `region/all.ck` keep 27 MB in the folder, one copy of each.
+    `make flow-translation-delivery` after the change: 150 s by the clock, 132 s of the processor, 32 MB
+    resident. Open: what `make` runs keeps its images in the tree (`CK_IMAGES ?= .ck-images`, 61 MB in
+    this one), so checkouts share only what `./ck` run directly saves in the user's folder; one folder
+    for all would share every start, but 64 MB does not hold the starts of checkouts at different
+    content. Two checkouts whose start files agree but whose other files differ keep an image each under
+    one start name, and eviction by age, not a replacement, removes the one no checkout enters.
   - *The local model.* `flow-translation-delivery` starts no model: its parts replay retained receipts
     (the route receipts ask `ground-route-receipt` and `translate-route-replay` for each of their
     cases). The model is started by the reading, discovery, assistance

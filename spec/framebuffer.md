@@ -88,9 +88,11 @@ function of what was read, and is saved once; every later start with the same na
   and not the program, caught or not: `full` of any area, which follows the allowance, the stack
   and the host's free memory, and `crash`, which follows how deep the native stack goes. A fault
   the program alone decides, as `irreversible`, `arity` or its own, leaves the start at rest.
-- **The name** is `region/rest.ck`'s, made from nothing read from a file: the id of a list of
-  whether the port is numeric, the device and inode of the directory the start's paths are read
-  from, and the paths as given. The file is `<name>.image` in a folder of the saver's own: `coherence-seed-images` in
+- **The name** is `region/rest.ck`'s, in two halves of 32 hex digits. The first is known before the
+  start runs: the id of a list of whether the port is numeric, the executable's `LC_UUID`, the layout
+  version and the start's paths as given, a path under the executable's folder named from that folder,
+  so every checkout of one content gives the same. The second is the id of every file the start read,
+  each path named the same way with its bytes. The file is `<name>.image` in a folder of the saver's own: `coherence-seed-images` in
   the folder `CK_IMAGES` names, or else `~/Library/Caches/coherence-seed/images` on macOS and
   `$XDG_CACHE_HOME` or `~/.cache`, then `coherence-seed/images`, elsewhere. `CK_IMAGES` set empty,
   or no `HOME` where it is not set, keeps no image, and so does a folder that is not this user's
@@ -99,7 +101,7 @@ function of what was read, and is saved once; every later start with the same na
   it yet, since the executable's identity is its `LC_UUID`, the one fact the bootstrap gives.
 - **The directory is held small.** After it saves an image, `region/rest.ck` lists its folder
   and removes the images read longest ago, never the one just saved, and only what it wrote: a
-  name of 32 hex digits and `.image`, a regular file by `lstat`, this user's, beginning
+  name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
   `CKREST1\n`; a builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
   no more than 64 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
@@ -107,14 +109,17 @@ function of what was read, and is saved once; every later start with the same na
   The host keeps when an image was last read: APFS moves the time when a start reads an image's
   head, and a Linux mount with `relatime` moves it at most once a day.
 - **The image** is a head, its extents, the region's pages that hold anything, each at its place,
-  and the rows of the files the start read, as stored records. The head repeats the whole key, the layout version and the
+  the bytes of every file the start read, and the check as stored records: the executable's folder it was
+  made in and a row for each file, its path, whether that is named from the executable's folder, its
+  device, inode, size and both times, and where its bytes lie. The head repeats the second half's whole id, the layout version and the
   executable's `LC_UUID`. The words of `fb.own` are saved as 0; the born-code table, the working
   indexes and the text past the guard's stack are saved empty, so code is born again at its first
   call.
 - **The builder** takes the snapshot (The saver, below) and hands `region/rest.ck`, found beside
-  the executable, every file the start read with the bytes it gave. `region/rest.ck` asks the
-  host for each file's device, inode, size and both times, refuses one that is not a regular file
-  or does not read the same bytes again, and makes a node that checks those signatures again.
+  the executable, every file the start read with the bytes it gave. `region/rest.ck` reads each
+  file again, refuses one that is not a regular file or does not give the same bytes, and keeps those
+  bytes and the file's signature; after an entered part, its files are read again and compared with
+  the bytes that part's image keeps.
   That node is the image's last part; the file is made by `mkstemp`, so it is this process's own and new,
   written, synced to the disk and then renamed over the name, all by `region/rest.ck`. The builder then puts the snapshot's pages back
   over its own region, so that it goes on exactly as a later start. The text area is saved as it
@@ -128,7 +133,11 @@ function of what was read, and is saved once; every later start with the same na
   executable, every extent inside the region below the stack and apart from the text, in order
   and inside the file, every area laid out as this process lays it out (compared by the host,
   record by record), no code saved, and room in the allowance for what it charges; then it reads
-  the rows the image keeps and asks one `stat` for each file. It answers the open file and the
+  the rows the image keeps and asks one `stat` for each file, which must be the maker's signature; else
+  the signature a witness of this executable's folder holds (`<name>.<id of the folder>.seen`), else the
+  file's bytes must be those the image keeps, and then the witness is written. An image made in this
+  folder whose files no longer hold is removed. Of the images under the first half of the name, the
+  first that holds is entered. It answers the open file and the
   extents, and only then does the bootstrap make the region zero again and map the pages
   copy-on-write (`CK_FB`: read into the shared object instead), and the words of `fb.own` are
   this process's again. Any other answer makes the region what `fb_open` made, and the start
@@ -154,10 +163,11 @@ function of what was read, and is saved once; every later start with the same na
   rest, also after the part of it an image stood for, whose checks then go into the longer image, under the name of the files so far, and drops the image of the
   part before; so a start whose last file takes from the host keeps the image of the files before
   it. A later start tries the image of all its files, then of fewer, and runs the files after the
-  part it entered. A start file is checked by the node its first line reads to, a file read with
-  `file` and the image `seed-run` opens by their bytes.
-- **Two builds of one start are the same bytes**, so two builders at once each write a file of
-  their own and the second rename leaves what the first did.
+  part it entered. A start file is checked by the bytes its node was read from, as a file read with
+  `file` and the image `seed-run` opens are.
+- **Two builds of one start are the same bytes** in one executable's folder, so two builders at once
+  each write a file of their own and the second rename leaves what the first did. Built in two
+  folders, the pages are the same bytes and the check differs only in the folder and signatures.
 
 ## What is in it
 
