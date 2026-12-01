@@ -895,7 +895,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     (`emit.end`) gives k 5 and the status when no bit of the four is set, and the bootstrap answers nothing with the reason that
     bit names (`NOTHING_WHY`); any other status still declines. The end now tests the status once and returns: the four
     instructions of a clean return where there were twelve, the rest past the return. A `(handle x)` is not the last place: the
-    walker answers `nothing-in` there. Code of `base.floor` fails as the walker does (k 6) when a fail is all its status at the end;
+    walker answers `nothing-in` there. Code of `base.floor` declines with k 7 and its status in place of k 3, at no instruction more, and the bootstrap fails
+    the call as the walker does when the fail bit is all that status;
     where it made a fail of a nothing (`base.need`, `base.step`) it writes the machine's `loose`, since an inline step's nothing
     left no reason there, and the bootstrap declines a fail of code marked loose; the mark of a call is its callers' too. Open in
     this class: a nothing an operation in the last place reads (`nothing-in`), a nothing a `seq` goes past or an `all` leaves out

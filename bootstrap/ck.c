@@ -1223,7 +1223,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 }
 /* Code answers nothing (k 5) with its status in v, when its answer is the nothing a last step gave and no bit of the four of
  * decline, nothing, fail and cut is set: 0x10, a sum out of range; 0x40, an operation it asked, whose reason is in the machine.
- * Code of base.floor fails (k 6) when the fail is all its status. The walker's reason after a fail is the last nothing's: where
+ * Code of base.floor declines with k 7 and its status, and fails when the fail is all of it. The walker's reason after a fail is the last nothing's: where
  * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
  * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : S_DECLINED)   /* any other declines */
@@ -1237,8 +1237,8 @@ static int landed(void *fn, int64_t *arg, H leaf) {
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0;
   left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
-  int failed = r.k == 6 && !W->loose; W->loose |= loose;
-  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 6 && !failed)) {   /* are put back as they were, by the trail code always keeps, */
+  int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose;
+  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {   /* are put back as they were, by the trail code always keeps, */
     while (nrtrail > mark) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
     N(A_ROOMS) = rooms_n; nnoted = 0; codex = had; return 0; }                  /* and the notes of code that declined are dropped: the walker */
   if (!ncp) nrtrail = 0;
