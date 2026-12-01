@@ -596,7 +596,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - **The baseline compiles itself, and its leaf writes fib's leaf.** `(base.floor base.floor)` is a code leaf of 689,028 bytes
     (115 G to write, by the walker). Run natively on fib, it writes the same 464 bytes the walker's `base.floor` writes. On a
     search (`(let s (a + b) (all (range 0 (band s 7))))`) and on `base.floor` itself it still declines, so it is not in the seed
-    yet. Seen by probes in the scratchpad that run one row, or one expression, through `base.floor` natively against the walker,
+    yet. Tried in a session: held in the seed for AArch64 only (in the cell of a key made of the ids of the seven files the
+    writer is built from, so a changed writer finds no leaf, and computing those ids gives the process the ids of the
+    constants the leaf names by id; without them it faulted `no-node` on the entry `operation`) and attached as `base.floor`'s
+    faster form when the writer is read, the seed built again on itself the same 776,031 bytes, 136 G to build against 7.2 G,
+    and `code-or-walker` answered as before (22.4 G against 22.7 G). It costs every process: a cold start of `ground/add.ck`
+    10.82 G against 10.43 G, 20.5 MB against 15.8 MB and an image of 6,324 KB against 4,980 KB, and `check-ice`'s directory of
+    images capped at 700,000 bytes no longer holds the one just saved. A leaf only the writer's readers use belongs beside the
+    seed, read by them, not in what every start reads. Seen by probes in the scratchpad that run one row, or one expression, through `base.floor` natively against the walker,
     with `emit.rooms` and `emit.under` noted around both runs as `base.floor` notes them. What declined, and why:
     - An `op.spread` whose recipe is written in place was called as a row when `op.spread` itself had been gathered as one, and
       that row is the stub that declines: `base.node` writes it in place first; `emit.assumed`, `emit.check`,
