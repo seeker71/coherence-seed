@@ -262,7 +262,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *Joining an empty list answers the other list* in `form.cat`: no change (14.154 G against 14.159 G).
   - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
     return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
-    computed only rows whose callees changed would compute about 92. Not built; it is at most 1.3 M steps.
+    computed only rows whose callees changed would compute about 92: built since (the rooms, below), and worth 0.64 M steps.
 - **The kinds of the form's operations are rows.** `form.kinds` in `form/compile.aarch64.ck` holds a row for each of the 22 kinds: whether
   an op of that kind defines a value, is pure, is an access, and which part is its first and its second source. Each row is noted under
   its kind when the file is read, `form.facts` reads it with one `held` and faults on a kind with no row, and `form.defs?`, `form.pure?`,
@@ -274,10 +274,69 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`./ck text form/seed.ck`, compared). Before and after, this machine: the cold start 15.23 G instructions and 17.50 M steps, now
   13.62 G and 15.52 M; `ground/compiles-its-own.ck` 657.3 G, now 646.5 G; the seed build 7.00 G both (the baseline does not use the form);
   `make bench` 3,516 a round and 4,735 a call of `fib`, both as before. `ck.c` is 2,209 lines, unchanged.
-  Open, and not understood: with the readers of the other records (`form.out`, `form.live`, `form.plan`, `emit.row`) named the same way,
-  through the lens's names, and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
+  Open, and not understood: with the readers of the other records (`form.out`, `form.live`, `emit.row`) named through the lens's names,
+  and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
   `ground/compiles-its-own.ck` faulted `kind`: once `form.part0` is compiled, the next compile faults. Whether the move or the naming
-  does it was not found; that change is not in the tree.
+  does it was not found. Read with their shape, as the next part does, they hold.
+- **What the form's passes keep is words in two rooms, and no pass rewrites an op.** The ops stay the nodes lowering made. For each
+  function `form.placed` takes a room of ten words for each value (`form.values`: the value it is the same as, its last use, where
+  it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path and the way back)
+  and one of sixteen for each place in the list of ops (`form.places`: how often the areas' bounds moved before it, its two sources,
+  what it defines, whether it is a `bin`, the registers that die there, where its value is placed, its sources' registers, what a call
+  saves, its last use, how many live values end there, the next live value; three are spare). Each of the two entries is bound to
+  the maker of one row as a record, so the names of the words are the names of its parts, in order, and lie beside the nodes: written
+  as a list of texts they stood in the compiler's own nodes, and `ground/nums-resolved.ck` answered that the image holding the
+  compiler was no longer free of text. The passes read the words by their offsets, eight bytes each, which is prelude until a
+  room's words can be read by name at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
+  `form.pc`, `form.lp`), the dedupe made every op again with its sources replaced, the scan made the list of live values again at
+  every op, and the allocator answered a plan node for each. Now `form.dedupe` writes which value a pure op is the same as and
+  leaves that op out of the list, and `form.fill-rows` reads each op's sources through that word, once, into its place; the passes
+  after it (`form.fill-loops`, `form.scan`, `form.alloc`) read words only. The live values are a chain through the places, in the
+  order they were defined, with a count of those that end at each place, so a value past its last use costs nothing until a spill
+  walks the chain. The spans still make their own ops (one `span` and the accesses under it), and the equal constants and the
+  groups of accesses are still found by a held key. `form.finish` runs `form.placed` under an `all`, so the rooms, the lists and
+  the keys of one function are given back when its words are answered: a start's image is 2.61 MB where it was 3.97 MB, and
+  51,292 nodes stand after a cold start where 99,269 did. In the same change: the readers of one part of a record
+  (`form.kind`, `form.ops-of`, `form.lv`, `form.r-fn` and nineteen more) are gone and the part is read with its shape where it is
+  wanted, 252 places, a call less each; five places that reached a part by spreading the record over a recipe of seven names read it
+  with its shape; and what a body reads (`emit.reads-of`, in the baseline) is found once for a body and noted under it, where
+  every layout round and every call site found it again. And a layout round (`emit.round`, in the baseline) computes a row again
+  only when that row, or a row its body may call, changed in the round before (`emit.steady?`; `emit.reach` lists for each row
+  the rows named by any node of its body outside a quote, once for a settle): `emit.kind`, `emit.wants` and `emit.many?` read
+  the rows only at the row itself and at a row a node of the body names, so a row whose own row and callees stand as they stood
+  is the row it was. The first round of a settle computes every row, and the rounds end as they did.
+  How it is known, this machine, `ground/add.ck` with an empty image folder (`/usr/bin/time -l`; steps and cost rows from the same
+  run published by `CK_FB`): the three leaves a cold start compiles are the same bytes at each step (`(held frame)`,
+  `(held choice-point)`, `(held id)` printed and compared), the seed the same bytes, and `ground/rooms.ck`, `code-or-walker`,
+  `compiles-its-own`, `encoding-in-form` and eight more that run compiled code answer as expected. The spill paths run in those
+  three leaves (1,716 walks of the chain, 215 values taken out of it, 298 slots picked).
+  One expectation moved with it and was mended: `ground/rooms.ck` compared a walked read of the process's own by-content index
+  (area 3) with code's read of the same words, and that index is a table every node made changes, the walker's answer among them.
+  With fewer nodes standing after a compile a member's working index is smaller and fuller, and a node landed in the words
+  between the two reads in three runs of five of `ground-isolated` (`0x4400042c00000000` walked, `0x4400042c44000fc4` by code:
+  the second slot filled in between), in none of four on the tree before. The shape reads `bound-by-node` (area 13) in its place,
+  a table nothing writes between the two reads, and the comparison is exact as it was: six runs of six.
+
+  | | Before | Rooms | Rooms given back | Readers inlined | Spread parts | Reads held | Steady rows kept |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | cold start, G instructions | 13.68 | 11.31 | 11.31 | 11.07 | 10.91 | 10.47 | 10.13 |
+  | steps, M | 15.56 | 11.99 | 11.99 | 11.62 | | 10.94 | 10.30 |
+
+  Calls of bound recipes 1.78 M before, 0.99 M now. The seed build 7.27 G before and 6.60 G now (`ck text form/seed.ck` entered
+  from its images, the third run); `ground/compiles-its-own.ck` through `ground/check-one.ck`, entered from the images of its start, 717.0 G before
+  and 638.8 G now; `make bench` 3,524 a round and 4,736 a call of `fib`, as before; `ck.c` 2,209 lines, unchanged.
+  Where the steps of the cold start were before the rounds kept steady rows, under each (10.21 M under `emit.floor`): the form's
+  rows 6.08 M, of which the finish 3.08 M (`form.build` 1.11 with `form.words` 0.50, `form.alloc` 0.63, `form.spans` 0.46,
+  `form.fill-rows` 0.25, `form.scan` 0.20, `form.fill-loops` 0.18, `form.dedupe` 0.17) and lowering 2.63 M; the layout rounds 2.70 M
+  (`emit.wants` 1.28 M, `emit.many?` 0.91 M), which the steady rows bring to about 2.06 M; `emit.gather` 0.57 M. `emit.each` is called 113 thousand times and `emit.in?` 36 thousand, 1.0 M and 0.87 M steps under them.
+  What it teaches: one thing a walked recipe does (an add, a load of a word, a read of a part) costs 1,500 to 2,000
+  instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
+  two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
+  running as code. An estimate, not a run: the passes over words are some 600 operations of the form, the start now walks 2,080
+  steps for each operation it compiles, so compiling them in the start costs about the 1.3 M steps they take; the compiled passes
+  would have to come with the start and not be made in it. Not done: the words of an op by a row for its kind
+  instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
+  spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
@@ -1459,7 +1518,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and, for a row of thousands of words, more than twice what the same emitter took before. Not built: the form
     between nodes and words that the passes need (values in registers, a check per run, widths); this pass works on the words.
   - The form: floor rows of lets, arithmetic, head places and area loads and stores (`walk.push` is one) are lowered to
-    ops with one value each (`form.low`), their last uses are facts the allocator reads (`form.last`, `form.alloc`, x19 to
+    ops with one value each (`form.low`), their last uses are words the allocator reads (`form.fill-rows`, `form.alloc`, x19 to
     x25), the accesses of one area off one index are one checked `span` (sign, alignment of the widest access, bound once,
     the base read once, then an immediate offset), and every failed check jumps to one stub after the epilogue. A round of the
     counting loop takes 6,761 instructions where it took 7,073 (the leaf's code 3,148 where it was 3,451; `walk.push`
@@ -1735,7 +1794,7 @@ running compiled code against frames all the way down).
 - **Local GGUF translation uses the 27B by default.** NUMS can follow a prior review into a separate delivery when the source, target, paragraph layout and complete focal turn match. On four fresh conversations both cells accepted all four direct 27B drafts. Three 3B drafts changed meaning. The route corrected two and released one venue error. With both cells’ findings it referred that draft and delivered the usable 27B wording. [Receipts and independent grades](spec/assisted-translation.md#following-a-review-across-separate-deliveries) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
-- **Separate local readings can check a translated situation.** The 27B can describe each passage in isolation and question every grounded observation in both directions. A controlled refusal reversal was detected. A genuine 3B venue error still passed this bilingual check. [Method and limits](spec/assisted-translation.md#checking-the-practical-meaning-of-each-turn)
+- **Separate local readings can check a translated situation.** The 27B can describe each passage in isolation and question every grounded observation in both directions. A controlled refusal reversal was detected. A genuine 3B venue error still passed this bilingual check. [Method and limits](spec/assisted-translation.md#checking-the-practical-meaning-of-each-turn) The optional [cross-turn reader](spec/assisted-translation.md#following-a-person-or-object-across-turns) grounded a changed recipient in two turns and withheld the unresolved 27B fallback.
 - **A local model can follow permitted graph links through NUMS.** On four fresh questions, the 27B answered two of three available facts by choosing links and three when supplied the full two-link neighborhood. Each answer cited a record. Both cells agreed that the fourth fact was unavailable. [Runnable path reader and model study](spec/semantic-discovery.md#local-27b-reading-through-the-nums-path-port)
 - **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
 - **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
