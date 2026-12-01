@@ -67,7 +67,8 @@
 # a module of Go or Rust is named by its class there, in lower case.
 # What a compiler still says of the written packages is a count, and no number is kept for it anywhere. no_more NAME COUNT WHAT
 # says the count; the same check is run, in the same run, on the tree this one came from (origin/main, or BASE=a commit), its
-# own nodes asked by this check and this engine, and this tree may not leave more of any count. A tree that is the base's
+# own nodes asked by this check and this engine (the executable with its seed and port, and the layout, places and printer
+# it was made for, so a base of another layout is asked as well), and this tree may not leave more of any count. A tree that is the base's
 # own is not asked twice. Where git names no such commit the counts are said and held against nothing. The base is asked
 # for its counts only: the words and the lexicon of this check are this tree's and are not held of the base, and its
 # plants, its Go and the runs and mutations of its Rust and TypeScript are not repeated there. The base's counts are
@@ -111,12 +112,12 @@ define verify_packages
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      counted=$$({ echo "$$base"; shasum -a 256 ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+      counted=$$({ echo "$$base"; shasum -a 256 ck ice/seed.ck ice/port.ck region/layout.ck region/places.ck form/print.ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
         for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
-        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; \
+        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
         cd "$$bt" && PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
