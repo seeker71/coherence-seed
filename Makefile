@@ -718,10 +718,10 @@ flow-walker: ck seed-run
 	  if [ "$$(uname -sm)" = "Darwin arm64" ]; then \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
 	    got=$$(printf 'ground/%s.ck' "$$p" | ./ck text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
-	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$d/baseline.txt"; \
-	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/baseline.txt" >"$$d/planted.txt"; \
-	  if cmp -s "$$d/baseline.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
-	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
+	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
+	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/base.txt" >"$$d/planted.txt"; \
+	  if cmp -s "$$d/base.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
+	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/base.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
 	  rc=0; printf 'ground/recursion.ck\n%s' "$$d/seed.planted" | ./ck text region/leaves.ck >"$$d/planted.out" 2>&1 || rc=$$?; \
 	  { [ "$$rc" != 0 ] && grep -q 6c65617665732d646966666572 "$$d/planted.out"; } || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start: $$(head -c 300 "$$d/planted.out")"; exit 1; }; \
 	  echo "walker: the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of seven programs; a seed written by a changed writer is told at a return"; \
