@@ -491,7 +491,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     an entry compares the base's head and table with those bytes and the bootstrap maps the base's extents, then the image's (a
     few lines of C). Eviction keeps a base while a kept image needs it. The saver's own parts went to `region/save.ck`, read only
     when a start is saved, with what it shares of `region/rest.ck` handed to it by name: `region/rest.ck` is 109 KB where it was
-    156 KB, and its reading pays for the base's check. A change to `region/save.ck` alone does not set the images it wrote apart.
+    156 KB, and its reading pays for the base's check. The saver hands `region/save.ck` among what the start read, so a change
+    to it alone sets apart the images it wrote (`check-ice` plants one): an entry 50.75 M where it was 50.52 M, a cold add start
+    5.48 G where it was 5.43 G, by `/usr/bin/time -l`, medians of seven. A start that reads a file that is not there is not saved: a
+    home of links without `host/` and `share/` read `share/load.ck` in `region/all.ck`, so that start was cold every time.
     `check-ice` holds a start saved over the stage's image, entered through it, its base kept at a cap of one byte, and started
     again when the base is gone. By `/usr/bin/time -l`, a folder of its own each, medians of seven, before and after: the add start
     warm 50.64 M and 49.99 M, at most 3.97 MB and 3.88 MB; the start of `region/all.ck` 53.80 M and 53.46 M, 4.59 MB and 4.51
