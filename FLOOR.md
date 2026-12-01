@@ -177,7 +177,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `reflect.place`); the answer stayed the same, byte for byte. The solver's scope holds the packages
     its reflect runs on (`nums/part.ck`, `nums/reflect.ck`), so it loads them with refusals noted as
     surprises (`nums.go-on`), not faults: the change of `part.arity`'s result that the packages check
-    plants is then refused as a conflict, where it first stopped the solver at its load.
+    plants is then refused as a conflict, where it first stopped the solver at its load. What an
+    operation gives is read from its row of `form/operations.ck` (an int, a yes or no, or nothing),
+    where `kinds.operation` kept lists of its own; no row of the answer moved. Asked where the newly
+    read operations are called: `make ask Q="lines {., count(open ** :r.call [.target = 'nothing])} [.1 > 0]"`
+    finds them in `nums/conditional.ck` (2) and outside the scope, `bind` in `nums/part.ck` as a
+    statement, so no field the answer holds took their kind.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
