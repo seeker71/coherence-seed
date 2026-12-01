@@ -85,7 +85,8 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
-# make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the next number above those the lexicon holds below 2^20,
+# make mint NAMES="a.b c.d" gives each name lens/words.ck lacks a number derived from the name itself, between 2^19 and 2^20 (the
+# first bytes of its id, and the next free one above where that is taken), so two branches that mint the same word agree,
 # and takes away the second row of a word written twice (lens/mint.ck); with no names it only takes those away.
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
@@ -114,13 +115,25 @@ save: ck
 # make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file through their views and stores the
 # result in OURS. The lens shows and reads; the joining of three texts by lines is git's, which Form has no program for yet.
 # Where the two changes meet, OURS.view is left with both for a person to settle. In a git merge the three are
-# `git show :1:F`, `:2:F` and `:3:F`; a word both sides added to lens/words.ck is then taken away by `make mint`.
+# `git show :1:F`, `:2:F` and `:3:F`. Where two lexicons meet, their rows stand and each word we added is minted on theirs:
+# its number is derived from the word, so it is the one our files already hold, and a word that took another is named.
 merge-nodes: ck
 	@set -e; : "$${BASE:?the file both began from}" "$${OURS:?our file, which takes the result}" "$${THEIRS:?their file}"; \
 	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \
 	  ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
 	  if git merge-file -L ours -L base -L theirs "$$d/ours" "$$d/base" "$$d/theirs"; then \
 	    ./ck text lens/to-nodes.ck lens/all.ck < "$$d/ours" > "$$d/merged" || { cat "$$d/merged"; echo "merge-nodes: the joined view is not read back"; exit 1; }; mv "$$d/merged" "$$OURS"; echo "merge-nodes: merged into $$OURS"; \
+	  elif ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" | head -1 | grep -q '^(bind lens.words$$'; then \
+	    sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' "$$d/base" | sort > "$$d/had"; sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' "$$d/theirs" | sort > "$$d/theirs-names"; \
+	    ./ck text lens/to-words.ck lens/all.ck < "$$OURS" | sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' | sort | comm -23 - "$$d/had" | comm -23 - "$$d/theirs-names" > "$$d/added"; \
+	    { printf '%s\n' "$$THEIRS"; tr '\n' ' ' < "$$d/added"; printf '\n'; } | ./ck text lens/mint.ck > "$$d/merged" || { cat "$$d/merged"; exit 1; }; \
+	    { printf '(let names (quote (list'; sed 's/.*/ "&"/' "$$d/added" | tr -d '\n'; printf '))'; \
+	      printf ' ours (seq (step (read (file "%s"))) (lens.words)) merged (seq (step (read (file "%s"))) (lens.words))' "$$OURS" "$$d/merged"; \
+	      printf ' row {rows w | (first (choice (let r (child rows (range 0 (count rows))) (when ((child r 0 list) = w) r)) no))}'; \
+	      printf ' (all (let w (child names (range 0 (count names))) (when (not ((child (call row ours w) 1 list) = (child (call row merged w) 1 list))) w))))\n'; } \
+	      | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/same.ck"; moved=$$(./ck run "$$d/same.ck"); \
+	    [ "$$moved" = 'node (#16)' ] || { echo "merge-nodes: a word we added took another number on theirs ($$moved); store our files again through their words"; exit 1; }; \
+	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; their rows stand and the $$(wc -l < "$$d/added" | tr -d ' ') words we added were minted on theirs with the numbers they had here"; \
 	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
 
 # Wait until the region named $name stands, for at most ten seconds.

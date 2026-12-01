@@ -64,7 +64,8 @@
 # What a compiler still says of the written packages is a count, and no number is kept for it anywhere. no_more NAME COUNT WHAT
 # says the count; the same check is run, in the same run, on the tree this one came from (origin/main, or BASE=a commit), its
 # own nodes asked by this check and this engine, and this tree may not leave more of any count. A tree that is the base's
-# own is not asked twice. Where git names no such commit the counts are said and held against nothing.
+# own is not asked twice. Where git names no such commit the counts are said and held against nothing. The base is asked
+# for its counts only: the words and the lexicon of this check are this tree's and are not held of the base.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
 KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 define verify_packages
@@ -84,7 +85,7 @@ define verify_packages
         cd "$$bt" && PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
-  ( test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
+  ( if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then exit 0; fi; test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
   printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
   test "$$(printf '%s\n' 'saved("words-twice")' "$$work/twice.ck" | ./ck text nums/ask.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
   unnamed=$$(printf '%s\n' 'saved("words-lacking")' $$packages nums/write.ck nums/lang-*.ck | ./ck text nums/ask.ck); \
@@ -93,7 +94,8 @@ define verify_packages
   test "$$(printf '%s\n' 'saved("words-lacking")' "$$work/unnamed.ck" | ./ck text nums/ask.ck | tr '\t' ' ')" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
   printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
-  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" bytes) (list "d" text) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the first free numbers"; exit 1; }; \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" #602396) (list "d" #645482) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
+  test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #602396 "d" #645482 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \

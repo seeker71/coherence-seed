@@ -157,6 +157,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     them from the declarations. Seen: every lowering the search holds is the same node, byte for byte;
     `make ask Q='file("nums/blueprints.ck") .declarations [.shape methods .name = 'blueprint.lowers] .name'`
     names the shapes.
+  - *Which number a new word takes.* `make mint` (`lens/mint.ck`) derives it from the word: the first bytes
+    of the id of its text, between 2^19 and 2^20, and the next free one above where that is taken. Two
+    branches that mint the same word agree, and two that mint different words meet only where their ids
+    do. Where two lexicons meet in a merge, `make merge-nodes` keeps their rows and mints each word we
+    added on theirs, which takes the number our files already hold, and refuses, naming it, a word that
+    took another. Seen on a clone: one branch minted `zz.left`, the other `zz.right`; the merge joined
+    the lexicons by itself, and a word planted with a number not derived from it was refused. Words
+    minted before keep their numbers.
   - *The kind solver's reads of signatures and declarations by place.* `nums/kind-infer.ck` reads a
     function's signature, locals and body, a signature's result and a declaration's name and body
     through their shapes (`r.function`, `b.function`, `r.type`), and asks again what it stores: the
