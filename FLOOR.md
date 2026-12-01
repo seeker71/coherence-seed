@@ -474,7 +474,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     file's row alone (`check-header`). The stepper's pack now lies in a recipe of its own. `check-ice` holds the planted start: not
     saved, two counts. By `/usr/bin/time -l`, a folder of its own, medians of seven, before and after, the start of
     `ground/add.ck` through the stage cold 5.58 G and 5.43 G, warm 50.19 M and 50.48 M (the seed's seven rows more), without
-    the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. Not tried: a start can `hold` a cell a writer reads
+    the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. The walker pays for the look at each node it
+    evaluates: the warm `lens/to-nodes.ck` over `(add 1 2)`, 8.77 G of walking, takes 8.88 G with it, 1.3%, not yet cut. Not tried: a start can `hold` a cell a writer reads
     (`form.rowc`, `emit.under`), and what the writer reads there is data it did not make.
   - *A spread of an argument, 2026-12-01.* `{x | (op.spread f x)}` declined because `emit.wants` went into the recipe a spread
     takes and read its arguments as the function's own: `{a b c | (a + c)}` made arguments 0 and 2 wanted as integers, so `x` was
