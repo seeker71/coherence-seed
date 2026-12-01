@@ -1963,12 +1963,13 @@ static void image_load(int fd, const Extent *e, uint32_t n) {
 /* What region/rest.ck is told of a start: the port, the start's paths, the layout's facts, which the seed carries as its
  * second part, and the executable's folder, where the files it reads lie. It finds the executable's identity itself. */
 static H seed_facts, seed_node(void);
+static int optional;                                       /* how many of the start's first files it may begin without */
 static H told(int n, char **paths) {
-  Status why; H g[4]; if (!n || !rest_path || !seed_facts) return 0;
+  Status why; H g[5]; if (!n || !rest_path || !seed_facts) return 0;
   H *v = in_hand((uint64_t)n);
   for (int i = 0; i < n; i++) v[i] = txt(paths[i]);
-  g[0] = mki(numeric_io + 2 * NUMERIC_PORT_FLAG); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home);
-  return mk(1, E(LIST), g, 4, &why);
+  g[0] = mki(numeric_io + 2 * NUMERIC_PORT_FLAG); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home); g[4] = mki(optional);
+  return mk(1, E(LIST), g, 5, &why);
 }
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;
@@ -1987,11 +1988,14 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
- * the start's files the image stands for, 0 when none does, -1 when no image is kept. */
-static int image_enter(int n, char **paths, char *entered) {
-  Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[3];
+ * the start's files the image stands for, 0 when none does, -1 when no image is kept; and in skip how many of the
+ * optional first files the start goes without: all of them unless region/rest.ck says. */
+static int image_enter(int n, char **paths, char *entered, int *skip) {
+  Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[3], s = optional;
+  if (!r || !nd[r].comp || !nd[r].n || !geti(KID(r, nd[r].n - 1), &s) || s < 0 || s > optional) s = optional;
+  *skip = (int)s;
   if (!g) return -1;
-  if (r && nd[r].comp && nd[r].n == 4 && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX) {
+  if (r && nd[r].comp && nd[r].n == 5 && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX) {
     H es = KID(r, 3); uint64_t m = nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
     for (uint64_t i = 0; i < m; i++) { for (int j = 0; j < 3; j++) if (!geti(KID(KID(es, i), j), &v[j])) die("an image's extents are not numbers"); e[i] = (Extent){ (uint64_t)v[0], (uint64_t)v[1], (uint64_t)v[2] }; }
     memcpy(entered, bytes + nd[KID(r, 2)].off, nd[KID(r, 2)].n); entered[nd[KID(r, 2)].n] = 0;
@@ -2158,13 +2162,17 @@ static int command(int argc, char **argv) {
    * so that what a run walks with is the optimizing compiler's, and the region at rest after them is saved once and entered by every later run.
    * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
    * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
-  static char walk_path[PATH_MAX], digest_path[PATH_MAX]; char *av[argc + 3];
+  /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
+  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
+    snprintf(stage_path, sizeof stage_path, "%sform/stage.aarch64.ck", home); snprintf(passes_path, sizeof passes_path, "%sform/passes.aarch64.ck", home);
     if (!access(walk_path, R_OK) && !access(digest_path, R_OK)) {
-      av[0] = argv[0]; av[1] = argv[1]; av[2] = argv[2]; av[3] = walk_path; av[4] = digest_path;
-      for (int i = 3; i < argc; i++) av[i + 2] = argv[i];
-      argv = av; argc += 2; }
+      int k = 3; av[0] = argv[0]; av[1] = argv[1]; av[2] = argv[2];
+      if (!access(stage_path, R_OK) && !access(passes_path, R_OK)) { av[k++] = stage_path; av[k++] = passes_path; optional = 2; }
+      av[k++] = walk_path; av[k++] = digest_path;
+      for (int i = 3; i < argc; i++) av[k++] = argv[i];
+      argv = av; argc = k; }
   }
 #endif
   text_base = ntext; store_init(); sow(0);
@@ -2174,7 +2182,9 @@ static int command(int argc, char **argv) {
 #else
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
 #endif
-  int keyed = image_enter(starts, argv + start, entered), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
+  int skip = 0, keyed = image_enter(starts, argv + start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
+  if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
+  optional = 0;
   for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->uses = b->made = b->seen = 0; }   /* a run's costs are its own, not its start's */
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));

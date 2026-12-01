@@ -443,6 +443,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     148 KB of records is 4.7 M, its `let` 3.6 M (1,851 steps), the gate about 20 M (12,500 steps, some 1,600 instructions a
     step). Through `stage, passes, walk, digest` (`CK_NO_BOOT`, a folder of these two images) warm 50.6 M against 48.0 M for
     `walk, digest`: two more files of the start and eight more rows.
+  - *The bootstrap starts through the stage, 2026-12-01.* The executable offers `form/stage.aarch64.ck` and
+    `form/passes.aarch64.ck` before `walk, digest` (10 lines of C more), and `region/rest.ck` chooses: the image of the whole start,
+    else the image of the stage and its passes, which the start enters and goes on from; else it answers to go without them, and
+    the start is `walk, digest` as before. `check-header` makes the stage's image as the bootstrap names it, and `check-ice` holds
+    the choice with stand-in files: without, then through, saved and entered. Measured by `/usr/bin/time -l`, medians of seven,
+    `./ck run ground/add.ck`: in a folder with no image of the stage, cold 10.46 G and warm 50.6 M (it tries two names more);
+    with it, cold 5.30 G and warm 50.4 M; in this machine's folder 48.8 M; on `707745d` 56.2 M. The images grow by the stage's
+    pages: the stage alone 12.3 MB, once per content at 284 G; the add start 17.5 MB where it was 5.1 MB, the start of
+    `lens/all.ck` 22.9 MB, that of `region/all.ck` 21.7 MB. One content's add, lens and region starts with the stage are 74 MB, so
+    the 256 MB folder keeps three contents where it kept about ten; a content whose stage image was evicted starts as before.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
