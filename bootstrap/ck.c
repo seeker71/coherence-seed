@@ -1209,13 +1209,23 @@ static uint32_t left;
 static Ret called(void *fn, const int64_t *arg) { int was = coding; coding = was + 1; Ret r = host.call(fn, arg); coding = was; return r; }   /* coding: how deep in calls of code */
 static int making;                        /* the code running was written by a writer, so what it packs is too */
 static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
+static uint8_t entries[8][32]; static int nentries;   /* the ids of the writers' recipes the seed lists as entry points (rows of call) */
+static int owned = 1;                     /* the code running was called as its writer's own: from a clean step, or at an entry point */
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
 static void stray(uint32_t env) { if (foreign != UINT32_MAX && act[env].since == foreign) foreign++; }   /* those that began before it are not clean now */
 static uint32_t codex;                    /* what foreign was when the code running began: code a writer wrote is clean while it is still that */
 static int writers_own(uint32_t env) {       /* an activation of a writer's recipe, or of a writer's file stepped: its places hold what that bound */
   H r = act[env].recipe; return nd[recipe_of(r)].trusted || (r && nd[r].trusted && !recipe_of(r));
 }
-static int clean(uint32_t env) { return foreign != UINT32_MAX && (coding ? making && codex == foreign : act[env].since == foreign && writers_own(env)); }
+static int clean(uint32_t env) { return foreign != UINT32_MAX && (coding ? making && owned && codex == foreign : act[env].since == foreign && writers_own(env)); }
+/* A writer's recipe is its writer's own when a clean step calls it, or when it is an entry point the seed lists: what it is
+ * given then is what its writer gave, or what an entry takes from anyone. Called from a step no writer took, any other recipe of
+ * a writer holds what that step chose, so its activation is never clean and what it writes is marked. */
+static int entry_point(H r) { const uint8_t *id = idof(r); for (int i = 0; i < nentries; i++) if (!memcmp(id, entries[i], 32)) return 1; return 0; }
+static uint32_t since_for(H recipe, uint32_t from) {
+  H r = recipe_of(recipe);
+  return foreign == UINT32_MAX || !r || !nd[r].trusted || clean(from) || entry_point(r) ? foreign : UINT32_MAX;
+}
 /* A cell is marked in foreign-cells when what wrote it is not clean or not a writer's: a node no writer's file holds, or code
  * no writer wrote, or a step outside an activation of a writer's recipe or file, whose places hold what the start bound. A clean
  * step that reads a marked cell is not clean after it, as when it runs what no writer vouches for. A
@@ -1238,7 +1248,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
  * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : S_DECLINED)   /* any other declines */
-static int landed(void *fn, int64_t *arg, H leaf) {
+static int landed(void *fn, int64_t *arg, H leaf, int own) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
   if (!made) stray(W->env);
@@ -1246,19 +1256,19 @@ static int landed(void *fn, int64_t *arg, H leaf) {
                                           /* in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
-  uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0;
+  uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
   left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
-  int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose;
+  int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {   /* are put back as they were, by the trail code always keeps, */
     while (nrtrail > mark) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
     N(A_ROOMS) = rooms_n; nnoted = 0; codex = had; return 0; }                  /* and the notes of code that declined are dropped: the walker */
   if (!ncp) nrtrail = 0;
-  coding++; int was_making = making; making = made;
+  coding++; int was_making = making; making = made; int noting_owned = owned; owned = own;
   for (uint32_t j = 0; j < nnoted; j += 2) {                       /* writes them itself. Code that answered has them written now */
     touch(A_CELLS, noted[j]); wrote(noted[j], W->env, made);
     held[noted[j]] = noted[j+1]; kept(E(NOTE), noted[j], noted[j+1]);
   }
-  coding--; making = was_making; nnoted = 0; codex = had;
+  coding--; making = was_making; owned = noting_owned; nnoted = 0; codex = had;
   if (r.k == 0) W->v = mki(r.v); else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
   else if (r.k == 4 && known(r.v)) W->v = (H)r.v;
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
@@ -1275,7 +1285,7 @@ static int given(const H *a, uint32_t c, int64_t *arg) {
   return 1;
 }
 /* Every invocation, direct or attached to a recipe, uses the ABI carried by the leaf. */
-static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from) {
+static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own) {
   uint64_t abi = code_target(leaf);
   int64_t args[8] = {0};
   if (!abi) return S_KIND;
@@ -1283,7 +1293,7 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   else if (!given(values, count, args)) return S_KIND;
   void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
   if (!fn) return S_NO_NATIVE;
-  int got = landed(fn, args, leaf); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
+  int got = landed(fn, args, leaf, own); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
 }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
@@ -1305,7 +1315,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses++;
   if (nd[impl].comp && !node && B(b)->fast && !cool && !watched()) {       /* the recipe has a faster form: tried first, */
-    Status result = execute_code(B(b)->fast, a, c, 0, from);
+    Status result = execute_code(B(b)->fast, a, c, 0, from, since_for(impl, from) != UINT32_MAX);
     if (result == S_OK || result == S_NO_PATH) { W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL;
   }
@@ -1316,10 +1326,10 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
                             : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
     sees |= cool;
     if (!nd[impl].trusted) stray(from);              /* a recipe no writer's file holds */
-    W->env = enter(impl, a, c, sees, up, cut, b); if (!node || !is_lazy(impl)) W->cut = ncp;
+    W->env = enter(impl, a, c, sees, up, cut, b); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
-  Status got = execute_code(impl, a, c, node, from);
+  Status got = execute_code(impl, a, c, node, from, 1);
   if (got != S_OK && got != S_NO_PATH) return 0;
   W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
@@ -1900,7 +1910,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       const H *full; H node = f.node; uint32_t n; H to = callee(W->v, &node, 1, &full, &n);
       if (!to) { fault(S_NOT_A_RECIPE); break; }
       if (!nd[to].trusted) stray(f.env);              /* a handler no writer's file holds */
-      W->env = enter(W->v, full, n, act[f.env].lim, act[f.env].up, act[f.env].cut, act[f.env].charged); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break; }
+      W->env = enter(W->v, full, n, act[f.env].lim, act[f.env].up, act[f.env].cut, act[f.env].charged); act[W->env].since = since_for(W->v, f.env); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break; }
     case F_ARGS: {                        /* the leaf linked the last value */
       uint32_t c = nd[f.node].n, vals = nlink - 1; if (lk[vals].next != f.vals) die("the cell of frame linked no value");
       i = f.i > c ? f.i - c : c;          /* how many values are linked: all, or those up to the last child walked */
@@ -1943,7 +1953,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
         uint32_t up = act[f.env].up, cut = act[f.env].cut; last(up);
-        W->env = enter(a[0], full, n, on, up, cut, d); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
+        W->env = enter(a[0], full, n, on, up, cut, d); act[W->env].since = since_for(a[0], f.env); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
       }
       if (op == NATIVE_OP) {              /* code for a target this processor does not run is run by what its blueprint */
         b = c && code_target(a[0]) && !local_code(a[0]) ? bound(nd[a[0]].bp, 0, f.aux) : 0;       /* is bound to, given the leaf */
@@ -1951,7 +1961,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
           H two[2] = { a[0], mk(1, E(LIST), a + 1, c - 1, &why) };
           if (!two[1]) fault(why); else apply(b, f.aux, two, 2, f.env, 0);
           break; }
-        Status result = execute_code(a[0], a + 1, c - 1, 0, f.env);
+        Status result = execute_code(a[0], a + 1, c - 1, 0, f.env, 1);
         if (result == S_KIND || result == S_ARITY) fault(result);
         else if (result == S_NO_PATH) W->mode = M_FAILED;
         else if (result != S_OK) { W->v = 0; W->reason = notice(result); }
@@ -2318,6 +2328,10 @@ static void sow(int seen) {
     if (c == E(PACK)) {           /* a row of a writer: the id of its (pack code ..) node */
       H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nwriters == 4) die("a writer row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy(writers[nwriters++], bytes + nd[d].off, 32);
+      continue; }
+    if (c == E(CALL)) {          /* a row of an entry point: the id of a writer's recipe that stays its own whoever calls it */
+      H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nentries == 8) die("an entry row of the seed, ice/seed.ck, is not the id of a node");
+      if (!seen) memcpy(entries[nentries++], bytes + nd[d].off, 32);
       continue; }
     if (c == E(FILE_OP)) {        /* a row of a file a writer's rows are read from: the id of its bytes and their count */
       H d = KID(r, 1), e = nd[d].comp && nd[d].n == 2 ? KID(d, 0) : 0; int64_t size = -1;
