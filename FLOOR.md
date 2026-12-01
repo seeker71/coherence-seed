@@ -342,6 +342,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   would have to come with the start and not be made in it. Not done: the words of an op by a row for its kind
   instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
   spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
+- **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/baseline.aarch64.ck`: an integer, a leaf,
+  a quote, an argument, a `let`, an `if`, a `seq`, a `handle` of one part, a load or a store of a place of the head or of an area,
+  a call of itself, a call of a row (an entry bound to a plain recipe, which `emit.gather` makes a row of the leaf), arithmetic and
+  `lt` and `eq` of two inline (not `div` or `mod`; `eq` when both sides are of one kind), and any other operation whose count fits
+  what it takes, with up to 26 values in hand, through `serve`. It answers -1, and the whole leaf is not made, for an operation
+  that controls (`op.controls`: `call`, `choice`, `all`, `cut` and their like) and for `native`; and a leaf with a row that answers
+  more than once is not made. `serve` itself takes only the operations that make a value from values and faults `kind` on any
+  other (`ask`, `bootstrap/ck.c`). So the baseline does not cover every shape: a `call` whose first part is a quoted recipe, or a
+  recipe written in place, is a control it declines. Seen: `(emit.native (quote {x | (call (quote {a | (a + 1)}) x)}))` answers
+  nothing where `{x | (x + 1)}` answers code that gives 42 for 41. Not mended: the two ways are a row for a recipe with no name
+  (every place that finds a callee by a node's blueprint, in `emit.calls`, `emit.kind`, `emit.wants`, `emit.hands?`, `base.node`
+  and eleven places of the optimizer, would find it by the recipe, and skip the first part as a call of itself does), or the call
+  written as lets before the leaf is made (the places of the recipe moved past the caller's, which wants the walker's rule for a
+  let's place read first, and a refusal for a body that names `self` or cuts). Neither is small enough to put in the writer that
+  holds the seed without its own run against the walker.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
