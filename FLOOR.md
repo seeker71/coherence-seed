@@ -424,7 +424,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     recipes with `base.floor`, each a leaf with its callees (the finish passes, lowering, the layout rounds, gathering), notes them
     as `form.passes` and attaches them; `form/compile.aarch64.ck` attaches them again when it is read after, as `base.aarch64.ck`
     does `base.stage`. `form.row` and `emit.floor` stay walked, since `form.finish` and `emit.floor` are among the 3. Its image, by
-    the content of what it read, is 12.3 MB and costs 284 G once per machine. `check-header` holds that a start through it writes the
+    the content of what it read, is 6.2 MB and costs 287 G once per machine: the stage and the passes each note what they wrote
+    and fail back past their work, so the nodes the compile made and no note holds are given back, and a start through them
+    holds less. Under `held-back-packages`' 128 MB with its 64 MB stack, the Rust render of `nums/write.ck` through them ran
+    out of nodes and passed without them; it passes through them now. It is not yet the same: `lens/mint.ck` there still runs
+    out of nodes through them, since the bootstrap's start through them keeps the rows of `base`, `baseline`, `nodes` and
+    `layout` and the leaves of `base.floor` and the passes, which a start without them never holds: counted after the start
+    and `region/all.ck`, 169,916 nodes, 665,769 children and 3.3 MB of leaf bytes through them against 120,088, 393,167 and
+    1.3 MB. Open: a start through the stage that holds what the start without it holds, its leaves being the same bytes. By `/usr/bin/time -l`, a folder of its own, before and after: the stage and passes 12.4 MB and 6.2 MB of image,
+    67.9 MB and 57.6 MB at most; the add start through them cold 5.268 G and 5.199 G, warm 51.07 M and 50.72 M; region cold
+    7.219 G and 7.126 G. `check-header` holds that a start through it writes the
     walker's return and restore and the digest the same bytes as the walked start. By `/usr/bin/time -l`, an image folder holding
     only that image, the start of `ground/add.ck` given as `stage, passes, walk, digest` (`CK_NO_BOOT`): cold 5.33 G and saved,
     17.4 MB; against `walk, digest` cold 10.48 G and saved, 5.1 MB; the digest's compile in it 2.22 G against 4.72 G, 3.70 M steps
