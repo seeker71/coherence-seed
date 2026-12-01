@@ -441,10 +441,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   it made a leaf of 170 of their 497 definitions; with search, of 291 of 532, taking 996 G instructions; with a wider frame for a
   row that needs it and a row written in place no deeper than three nor into itself, of 344 of 536, taking 322 G (18 MB at most).
   A subset of every eighth definition took 38 G; with no cap on a gather each definition gathers its whole reach, and the subset
-  takes 434 G (17 s) and makes 53 of its 70 (49 before an empty `choice` was written as a fail). Asked of `base.floor` alone, its whole reach gathered as one leaf (295 rows, 66 of which answer more
-  than once; 76 G, 21 MB; `b2/stage.txt` in the builder's scratchpad), 2 rows are not made, from 10 before the arguments past the
-  sixth and 7 before a row that calls itself may answer its own before its calls: `emit.fill` steps a node it builds, and
-  `base.made-of` searches the writer's own rows (`base.fn`, `base.as`, `base.node`), which answer more than once and call each
+  takes 434 G (17 s) and makes 53 of its 70 (49 before an empty `choice` was written as a fail). Asked of `base.floor` alone, its whole reach gathered as one leaf (296 rows, 66 of which answer more
+  than once; 77 G, 21 MB; `cb1/stage0.txt` in the builder's scratchpad), 1 row is not made, from 10 before the arguments past the
+  sixth, 7 before a row that calls itself may answer its own before its calls and 2 before `emit.fill` encoded by arithmetic
+  over rows instead of stepping a node it builds: `base.made-of` searches the writer's own rows (`base.fn`, `base.as`, `base.node`), which answer more than once and call each
   other, so they can be written neither in place nor as a loop over their own calls. Of the 192 not made, 44 answer more than once themselves (`emit.word`,
   `emit.each`, `emit.saves` and the byte writers): those are no leaf by what a leaf is, and are written in place where a search
   calls them. Of the rest, the direct declines by weight then: a search in a row that answers more than once and calls
@@ -456,8 +456,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`base.room`, 43 slots, from the frame's size) is written again with a frame of 1,024 bytes (`base.wide`), entered by `sub sp`
   and a store of the pair, since the pre-indexed store reaches 504 bytes at most; the seed's leaves keep 496 and their bytes. The seed holds three leaves (`walk.restore`, `walk.ret`, `digest.main`); the baseline that makes them is walked.
   Not done: the words of an op by a row for its kind
-  instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
-  spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
+  instead of the ladder in `form.words`; four rows in the baseline that reach a part of a `load` or a `store` by
+  spreading it over a recipe of seven names. `emit.width` reads the width of a `load`, `store` or `cas` as a field of its
+  blueprint, `(child x 2 load)`, and faults on any other node.
+- **An instruction is a row of numbers, and encoding is arithmetic.** Each row of `emit.does` (`form/baseline.aarch64.ck`) is an
+  operation and its `a64.word`s: the instruction's word with every constant operand already in it (a `cset`'s condition, a
+  `cmp`'s immediate, the fixed registers 16, 17 and 26), and for each register field its shift, its width and which operand
+  fills it (`a64.to`). `emit.fill` adds the operands in, shifted, and faults on one wider than its field; the baseline writer
+  and the form compiler both encode through it, and nothing steps a built node any more. By `/usr/bin/time -l`, a cold start of
+  `ground/add.ck` with an empty image folder, origin/main then this, the same hour: 11.305 G instructions and 11.155 G, 15.5 MB
+  and 15.4 MB at most, an image of 5,000 KB and 4,968 KB; the seed's bytes are the same. Held: `code-or-walker` runs every
+  operation of the rows on the walker and on the code; planted, a `bxor` whose word is an `orr`'s is told, and `check-header`
+  plants the two operand fields of `smulh` swapped.
 - **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/base.aarch64.ck`: an integer, a leaf,
   a quote, a list, recipe or lazy written as data (by its id, and a node by its kind), an argument, a `let`, an `if`, a `seq`, a
   `handle` of one part, a load or a store of a place of the head or of an area, a call of itself, a call of a row (an entry bound to a
