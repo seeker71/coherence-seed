@@ -123,6 +123,14 @@ replace: ck
 	@cat > .ck-request; path=$$(head -1 .ck-request); ./ck text lens/replace.ck lens/all.ck < .ck-request > .ck-replaced || { cat .ck-replaced; rm -f .ck-request .ck-replaced; exit 1; }; \
 	  mv .ck-replaced "$$path"; rm -f .ck-request
 
+# make unicode-rows UCD=folder writes the rows of a character's class from the Unicode character database in that folder
+# (translation/unicode-rows.ck): the general category of every code point from UnicodeData.txt, the gaps Cn, and White_Space
+# from PropList.txt. They move with the Unicode version jq's \p{..} reads, by a change someone makes and reviews, never by a check.
+unicode-rows: ck
+	@: "$${UCD:?the folder of UnicodeData.txt and PropList.txt}"; \
+	  printf General_Category > .ck-property; ./ck text translation/unicode-rows.ck 3<.ck-property <"$$UCD/UnicodeData.txt" > .ck-rows; mv .ck-rows translation/unicode-categories.ck; \
+	  printf White_Space > .ck-property; ./ck text translation/unicode-rows.ck 3<.ck-property <"$$UCD/PropList.txt" > .ck-rows; mv .ck-rows translation/unicode-space.ck; rm -f .ck-property
+
 # make ask Q='lines open ** :child | count' asks the nodes (spec/query.md). The query is the first line nums/ask.ck reads,
 # in the text form of nums/query.ck; the lines after it are what `lines` answers: every stored node file under the tree,
 # or the lines of IN when it is given (IN=/dev/stdin takes them from a pipe). A region is asked by its name:
@@ -967,7 +975,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace merge-nodes ask save
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask save
 
 .PHONY: translate-local
 translate-local: ck

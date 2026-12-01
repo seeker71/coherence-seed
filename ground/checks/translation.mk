@@ -23,12 +23,30 @@ define verify_translation_delivery
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/published"; g bytes published received; cmp "$$work/wording" "$$work/received"; \
   amend decline correction correction none declined; refused share.ungranted draft declined declined; change authorize none granted stopped; receive new-ticket share.ungranted; \
   echo "translation: stale queued reading refused, original grant withdrawn, exact corrected wording reached only the newly invited recipient"
+$(verify_unicode_rows)
 $(verify_meaning_receipt)
 $(verify_discovery_receipt)
 $(verify_assist_receipt)
 $(verify_route_receipt)
 $(verify_scene_reading)
 $(verify_turn_bindings)
+endef
+
+# The rows of translation/unicode-categories.ck and translation/unicode-space.ck, held against jq, whose \p{..} and \s the
+# shell's names check reads: jq answers the runs of each general category over every code point a JSON text can hold, its
+# runs of \s, and the letter, punctuation and space classes at every first and last code point of a run;
+# ground/unicode-held.ck answers whether the rows say the same, with counts of what was asked. Two plants, a run of
+# another category and a class jq does not give, must be named.
+define verify_unicode_rows
+@$(MEANING_WORK); \
+  jq -nr 'def at: if . >= 55296 then .+2048 else . end; ([range(0;1114112)|select(.<55296 or .>57343)]|implode) as $$s | ("Lu","Ll","Lt","Lm","Lo","Mn","Mc","Me","Nd","Nl","No","Pc","Pd","Ps","Pe","Pi","Pf","Po","Sm","Sc","Sk","So","Zs","Zl","Zp","Cc","Cf","Co","Cn") as $$c | $$s | match("\\p{"+$$c+"}+";"g") | "\(.offset|at) \(.offset+.length-1|at) \($$c)"' | sort -n >"$$work/runs"; \
+  jq -nr 'def at: if . >= 55296 then .+2048 else . end; [range(0;1114112)|select(.<55296 or .>57343)]|implode|match("\\s+";"g")|"\(.offset|at) \(.offset+.length-1|at)"' >"$$work/spaces"; \
+  awk '{print $$1; print $$2}' "$$work/runs" | sort -un | jq -r '. as $$c|[$$c]|implode|"\($$c) \(if test("[\\p{L}\\p{M}\\p{N}]") then 1 else 0 end) \(if test("\\p{P}") then 1 else 0 end) \(if test("\\s") then 1 else 0 end)"' >"$$work/classes"; \
+  held() { ./ck text ground/unicode-held.ck 3<"$$work/$$1" 4<"$$work/spaces" 5<"$$work/$$2"; }; \
+  answer=$$(held runs classes); case "$$answer" in "held: "*) :;; *) echo "unicode: $$answer" >&2; exit 1;; esac; \
+  sed '100s/ Ll$$/ Lu/' "$$work/runs" >"$$work/planted"; test "$$(held planted classes)" = 'general category differs at 295: Ll to 295 here, Lu from 295 to 295 in jq'; \
+  awk '!d && $$2==1 {$$2=0; d=1} {print}' "$$work/classes" >"$$work/planted"; test "$$(held runs planted)" = "the classes of 48 differ from jq's"; \
+  echo "unicode: $$answer"
 endef
 
 # Reparse a retained provider reply with the ordinary offline verifier. The

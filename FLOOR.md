@@ -296,9 +296,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
     now. The passage cannot reach that test unreadable: the inbox refuses it first (`utf8`), and the
     flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names
     the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB:
-    the missing operation is a digest of a file read in pieces. Next, policy 6: its names check reads a
-    turn by the Unicode class of each character (letter, mark, number, punctuation), which Form has no
-    operation for yet; then policies 7 to 12, and policy 1, which only the shell replays.
+    the missing operation is a digest of a file read in pieces. Next, policy 6, whose names check reads
+    a turn by the class of each character, then policies 7 to 12, and policy 1, which only the shell replays.
+  - *A character's class is rows, of Unicode 16.0.0.* The general category of every code point, 0 to
+    10FFFF, is a row `(unicode.range first last category)` of `translation/unicode-categories.ck`, one a
+    run of one category, the gaps of UnicodeData.txt written `Cn`; White_Space, which jq's `\s` reads, is
+    the rows of `translation/unicode-space.ck`. `unicode.category-of` answers a code point's category by
+    a search of the rows, and `unicode.in?` whether it is of some classes, `"L"` for every letter
+    (`translation/unicode-classes.ck`); there is no C operation for it. 16.0.0 is the version jq's
+    Oniguruma (6.9.10) reads. `make unicode-rows UCD=folder` writes the rows again from that folder's
+    UnicodeData.txt and PropList.txt (`translation/unicode-rows.ck`); when jq moves to another version,
+    someone runs it and reviews the change, and no check writes them. The files of 16.0.0 are not on this
+    machine and were not fetched: these rows were written by that program from lines in the file's form
+    printed from the database Python 3.14 compiles (16.0.0), and White_Space from its eleven lines of
+    PropList; the same program reads the UnicodeData.txt of 14.0.0 that is on the machine to the rows
+    Python 3.11 compiles from it. The delivery flow holds the rows against jq: the general category of
+    the 1,112,064 code points a JSON text can hold, White_Space, and the letter, punctuation and space
+    classes at the first and last code point of every run (`ground/unicode-held.ck`, 4.7 s with jq's
+    answers); the 2,048 surrogates are not asked, and a run of another category and a class jq does not
+    give are planted and named.
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
     `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
     sends until it ends, read as a file is (`h_exchange` in `bootstrap/ck.c`, one host function). No word
