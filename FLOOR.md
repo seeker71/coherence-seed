@@ -219,10 +219,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     The jq calls are spread over about a hundred sites of `translation/*.mk`; none holds a tenth of
     them, so moving one site into a codec trades a jq start for a `./ck` start and saves nothing: the cut
     is a whole case in one process. Its first part is `translation/json.ck`, a reader and the two prints
-    of jq (`.` and `-c`) in form, and `translation/json-codec.ck` around it. The flow holds it against
-    jq on a receipt it writes, every byte below 128, escapes, surrogate pairs and empty containers, and
+    of jq (`.` and `-c`) in form, and `translation/json-codec.ck` around it. `ground/vectors.ck`, in
+    the full run, holds it against what jq printed of `ground/json-vectors.ck` (every byte below 128,
+    escapes, surrogate pairs, empty containers, a request, a reply and a decision of the route) and
     holds that it refuses what jq would read another way (a key twice, an exponent, a lone surrogate,
-    `01`, bytes that are not UTF-8). It reads in two passes and keeps no record of two parts: the first
+    `01`, bytes that are not UTF-8); the delivery flow holds it against jq on a receipt it has just
+    written. The same vectors hold `(id x bytes)`, the SHA-256 of a leaf's own bytes by the compiled
+    leaf in the cell of id (0.4 K instructions a byte, where the walked `sha.of` takes about 260 K),
+    against what openssl gave at the block boundaries. It is a second part of `id` and not an entry of
+    its own: entries 0 to 127 are all taken, and a record names an entry below 128 by its number and an
+    earlier record by 128 more than its place, so a 129th would read every stored file another way. It reads in two passes and keeps no record of two parts: the first
     finds where each value ends and notes it under the text and the place, the second builds the
     value from those places. By `/usr/bin/time -l`, it reads and prints a 50 KB receipt in 0.08 s (2.07 G
     instructions) and a 143 KB one in 0.23 s (5.63 G), about 1.6 µs of a core a byte; one pass that

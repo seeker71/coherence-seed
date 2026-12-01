@@ -1250,7 +1250,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3)) { fault(S_ARITY); return; }
+  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !(op == ID && c == 2)) { fault(S_ARITY); return; }
   if (c == 3) {                           /* a field: child k of a record whose blueprint is s; a record of another */
     H s = a[2], r[3]; uint32_t n = 1;     /* shape, a leaf, k outside it or a part that is nothing fault as */
     int shaped = x && s && nd[x].bp == s; /* nums/access.ck says, the parts that are nothing left out */
@@ -1263,6 +1263,9 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   }
   if (!x || (c == 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
   if (op == PRINT) { fault(S_UNBOUND); return; }        /* the canonical print is form/print.ck's */
+  if (op == ID && c == 2) {               /* (id x bytes): the digest of a leaf's own bytes, by the leaf in the cell of id */
+    if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
+    uint8_t d[32]; sha256(bytes + nd[x].off, (size_t)nd[x].n, d); W->v = mk(0, E(BYTES), d, 32, &why); return; }
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file */
     if (nd[x].comp) { fault(S_KIND); return; }

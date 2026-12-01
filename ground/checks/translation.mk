@@ -224,17 +224,11 @@ define verify_scene_reading
   $(verify_json_codec)
 endef
 
-# The JSON the route writes, read and printed in form against jq, its reference: a receipt, every byte below 128,
-# the escapes, surrogate pairs and empty containers. What jq would print another way is refused, not guessed.
+# A receipt the route has just written, read and printed in form against jq, its reference; the edge cases and the
+# refusals are ground/vectors.ck's, run in the full run.
 define verify_json_codec
-jq -n '[range(0;128)]|implode' >"$$work/json-bytes"; \
-  jq -n '{"":"",k:[[],{},[[]],-1,0,0.25,10,true,false,null,"é中🌱 "]}' >"$$work/json-kinds"; \
-  printf ' [ 1 , "a\\/b\\u0041\\ud83c\\udf31\\u00e9" ,{ "x" : "y" } ] ' >"$$work/json-spaced"; \
-  for mode in pretty compact; do printf %s "$$mode" >"$$work/json-mode"; flag=; test "$$mode" = pretty || flag=-c; \
-    for doc in correct json-bytes json-kinds json-spaced; do jq $$flag . "$$work/$$doc" >"$$work/by-jq"; \
-      ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/$$doc" >"$$work/by-form"; cmp "$$work/by-jq" "$$work/by-form"; done; done; \
-  for doc in '{"a":1,"a":2}' 1e5 '"\ud800"' '"\udc00"' '[1,]' '"\x"' '01' "$$(printf '"\377"')"; do printf %s "$$doc" >"$$work/json-planted"; \
-    if ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/json-planted" >"$$work/by-form" 2>&1; then echo "json: $$doc was taken" >&2; exit 1; fi; done
+for mode in pretty compact; do printf %s "$$mode" >"$$work/json-mode"; flag=; test "$$mode" = pretty || flag=-c; jq $$flag . "$$work/correct" >"$$work/by-jq"; \
+  ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/correct" >"$$work/by-form"; cmp "$$work/by-jq" "$$work/by-form"; done
 endef
 
 define verify_route_receipt

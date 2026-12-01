@@ -371,7 +371,7 @@ like any other.
 | --- | --- | --- | --- |
 | 76 | read | t | the node leaf t stores as records (`spec/node-encoding.md`, section 8); refused bytes answer nothing with the refusal's word, `syntax` for bytes that are not records |
 | 77 | print | x | a text leaf holding x's canonical print: `form/print.ck`'s; unbound, the fault `unbound` |
-| 78 | id | x | a bytes leaf holding x's content id |
+| 78 | id | x, optionally `bytes` | a bytes leaf holding x's content id; given `bytes`, the SHA-256 of the leaf x's own bytes, hashed by the compiled leaf in the cell of id |
 | 79 | file | p | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read |
 | 80 | clock | | nanoseconds on a clock that only moves forward |
 
