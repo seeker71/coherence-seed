@@ -197,7 +197,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
     to 460 s, the six counts the same. What `CK_MEMORY_BYTES` reserves is address space, not memory: the
     isolated ground run passes with 768 MB as with 2 GB, at the same 350 MB resident, and the read-back of
     the writer's BML, given 2 GB, needs 256 MB (128 MB fills its nodes) and is given that. Bytes written
-    were not seen by `time`, which counts no writes of the children. What an
+    were not seen by `time`, which counts no writes of the children.
+  - *The local model.* `flow-translation-delivery` (493 s of the processor) starts no model: its parts
+    replay retained receipts, and its time is theirs (the route receipts ask `ground-route-receipt` 12
+    times and `translate-route-replay` 13). The model is started by the reading, discovery, assistance
+    and route targets through `LOCAL_MODEL_START` (`translation/semantic-model.mk`). Each started its own
+    server and hashed the 16.8 GB weights twice (7 s each); one server is now shared by every case and
+    checkout, through a socket named by the digests of the weights and the server, started apart from the
+    run's process group and stopped by a watcher after `LOCAL_MODEL_IDLE` seconds unasked (seen to stop
+    65 s after a 40 s idle). A file's digest is kept beside its size, time, inode and change time, and an
+    answer by the digest of weights, server and request, each asked at temperature 0 with a seed. Seen with
+    the 2 GB `form-llama-vital-ground` model: a reading took 6.5 s with a cold server, 2.1 s asked again of
+    the shared one and 1.6 s answered from the kept answer, the readings the same; the replies differ only
+    in their bytes of time and id, so their digests differ as they did between two cold servers. The 27B
+    was not loaded for this, since another session's server held 28 GB of it (`-np 3 -c 24576`, started by
+    hand, not by these targets); the shared server keeps the targets' one slot of 8192, where a reading
+    uses some 280 tokens. What an
     operation gives is read from its row of `form/operations.ck` (an int, a yes or no, or nothing),
     where `kinds.operation` kept lists of its own; no row of the answer moved. Asked where the newly
     read operations are called: `make ask Q="lines {., count(open ** :r.call [.target = 'nothing])} [.1 > 0]"`
