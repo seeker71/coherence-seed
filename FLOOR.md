@@ -236,6 +236,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     for all would share every start, but 64 MB does not hold the starts of checkouts at different
     content. Two checkouts whose start files agree but whose other files differ keep an image each under
     one start name, and eviction by age, not a replacement, removes the one no checkout enters.
+  - *A file is hashed once a start.* A start of several parts saves after each, and the region is put back
+    after each save, so the id of every file was made again at every part. The builder now keeps, beside
+    each file the start read and beside `region/rest.ck`, a cell outside the region (33 bytes: the id and
+    whether it is known), the saver fills it the first time and later parts read it. By `/usr/bin/time -l`,
+    this machine, the same hour, an empty image folder, before and after on one base: the add start cold
+    11.14 G and 10.89 G instructions, the discovery codec start cold 15.64 G and 15.11 G, the same answer.
+    Open: the aim of 10.3 G is not reached. Measured by scratch variants of the saver on the base before
+    this: without any save 10.17 G, saving but hashing nothing 10.39 G, saving only the start's last part
+    10.60 G. What stays is the digest itself (`form/digest-recipes.ck` run by its compiled leaf, 0.49 K
+    instructions a byte once `form/digest.ck` is compiled, about twice that in the walker start's first
+    part, which runs the seed's) over the 616 KB the add start reads, and the first part's save, whose
+    image the second part's save removes in the same process.
   - *The local model.* `flow-translation-delivery` starts no model: its parts replay retained receipts
     (the route receipts ask `ground-route-receipt` and `translate-route-replay` for each of their
     cases). The model is started by the reading, discovery, assistance

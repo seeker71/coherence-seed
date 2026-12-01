@@ -1914,7 +1914,8 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */
 typedef struct { uint64_t off, n, at; } Extent;          /* n bytes of the region at off, in the file at at */
 #define READS 64
-static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
+static struct { const char *path; uint64_t at, n; H name, content; uint8_t id[33]; } reads[READS]; static uint32_t nreads;   /* id: the saver's */
+static uint8_t rest_id[33];   /* the id of what each file gave and whether it is known, which the saver keeps here, outside the region, for the start's later parts */
 static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
   if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
@@ -1967,11 +1968,11 @@ static H told(int n, char **paths) {
   g[0] = mki(numeric_io + 2 * NUMERIC_PORT_FLAG); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home);
   return mk(1, E(LIST), g, 4, &why);
 }
-/* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
+/* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check, with where the saver keeps their id. */
 static H rest_read;
 static H rest_load(void) {
-  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
-  rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
+  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[3] = { txt(rest_path), mk(0, E(BYTES), b, len, &why), mki((int64_t)(uintptr_t)rest_id) };
+  rest_read = mk(1, E(LIST), p, 3, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 2 ? W->v : 0;
 }
 static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, called with a: its answer, or nothing */
@@ -2012,10 +2013,10 @@ static int image_rest(int k, int n, char **paths, const char *prior, char *saved
   if (!got && snap != MAP_FAILED) { munmap(snap, (size_t)top); snap = MAP_FAILED; }
 #endif
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */
-  H list[READS + 1], pair[2], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
+  H list[READS + 1], pair[2], seen[3], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
   for (uint32_t i = 0; got && i < nreads; i++) {           /* what the start read, each path with the bytes it gave */
-    pair[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; pair[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
-    list[c++] = mk(1, E(LIST), pair, 2, &why); }
+    seen[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; seen[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
+    seen[2] = mki((int64_t)(uintptr_t)reads[i].id); list[c++] = mk(1, E(LIST), seen, 3, &why); }
   for (int i = 0; got && i < m; i++) { pair[0] = mki((int64_t)from[i]); pair[1] = mki((int64_t)to[i]); span[i] = mk(1, E(LIST), pair, 2, &why); }
   q[0] = mki((int64_t)(uintptr_t)snap); q[1] = mk(1, E(LIST), span, (uint64_t)m, &why); q[2] = mki(k); if (prior) seed_node(); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
   signal(SIGXFSZ, SIG_IGN);                                 /* a file too large is refused, not a signal */
