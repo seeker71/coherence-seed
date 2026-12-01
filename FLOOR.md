@@ -847,12 +847,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     product, a row that marks left to the walker, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
     an `if` with a search in an arm or its test, a row that fails inside a `first`, a row that answers more than once written in place,
     and `op.spread`; a decline of code where the walker answers is a disagreement, said with its count: per shape that is code, the pairs it declines
-    and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the
-    pairs it answers otherwise; and a single recipe that declines keeps the walker's answer beside "declined". For a row of the walker
-    only the pairs answered otherwise are pinned: those rows read the frames and choice points at the places given, and `load` reads
-    up to an area's peak, so how many of their pairs are a `range` follows how far the run before filled those areas. In
-    `ground-together` `walk.mark` declined 231 of its 289 pairs where alone it declined 232, a pair with 4096 in it, and code and walker
-    answered alike on every pair in both. The expectation pins that list, the work still open: 14 single recipes, about 650 pairs of
+    and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the pairs it declines and
+    pairs it answers otherwise; and a single recipe that declines keeps the walker's answer beside "declined". A `load` of an area of the process's own stops at its count, in the walker and in code (a span of reads is checked
+    at the count, a span of writes at the room), so what an earlier run gave back is never read: `walk.f` and `walk.mark`
+    decline 246 of their 289 pairs and `walk.kept?` 187, alone and in `ground-together` alike, and those counts are pinned. The walker's return reads the frame it pops before giving it back. By `/usr/bin/time -l`, a folder of its own, before and after: the stage and passes 286.6 G and 318.2 G (the seed's return, which `base.floor` writes without spans, reads six places more); the add start through them cold 5.183 G and 4.808 G; the lens warm 36.78 G and 36.77 G. The expectation pins that list, the work still open: 14 single recipes, 679 pairs of
     three walker rows (`walk.kept?` 187 where the walker answers `yes`, the rest a nothing with its reason, which code cannot hand
     back: a top that is nothing or a fail declines), and 326 pairs of 20 shapes (by cause: a
     nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; an

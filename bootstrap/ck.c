@@ -353,7 +353,7 @@ static void touch(int a, uint64_t k) { if (moved(a, k)) area_full(a); }
 #define OWN 0x80000000u
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n);
 #define READS 64                             /* the files a start read: what no fail undoes, as a note, since what it kept was made of them */
-static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
+static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads; static H read_top;   /* the newest node they name */
 static void leaving(void); static void ending(int sig);
 static const uint64_t SPAN = (uint64_t)1 << 32;   /* a named substrate: the handles its lanes share */
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave);
@@ -940,7 +940,7 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
   for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) root(trail[i].key); }
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
-  for (uint32_t i = 0; i < nreads; i++) { root(reads[i].name); root(reads[i].content); }
+  for (uint32_t i = 0; read_top >= fm && i < nreads; i++) { root(reads[i].name); root(reads[i].content); }
   for (H h = ftop; h-- > fm; ) {          /* what is kept holds its blueprint, its parts, the room it names */
     if (!fw[h - fm]) continue;            /* and, for code, the nodes its bytes name by id */
     root(nd[h].bp);
@@ -1008,7 +1008,8 @@ static void reclaim(ChoicePoint *q) {
   }
   for (uint32_t i = 0; i < nout; i++) {
     out[i].entry = fwd(out[i].entry); out[i].impl = fwd(out[i].impl); out[i].fast = fwd(out[i].fast); out[i].by = byfwd(out[i].by); }
-  for (uint32_t i = 0; i < nreads; i++) { reads[i].name = fwd(reads[i].name); reads[i].content = fwd(reads[i].content); }
+  if (read_top >= fm) for (uint32_t i = read_top = 0; i < nreads; i++) { reads[i].name = fwd(reads[i].name); reads[i].content = fwd(reads[i].content);
+    if (reads[i].name > read_top) read_top = reads[i].name; if (reads[i].content > read_top) read_top = reads[i].content; }
   for (uint64_t at = q->mtake; at < rtop; at += roomlen(at)) {          /* rooms made since: the kept and those under them */
     Room *r = (Room *)(rooms + at); r->bp = fwd(r->bp); r->by = byfwd(r->by); }
   N(A_ROOMS) = rtop; ntext = mark;
@@ -1318,11 +1319,11 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
 /* w bytes at o in area a of the region, or past the areas its head (A_COUNT + S_COUNT) and the substrate's head, within
  * what the area holds at its peak or its count; far: a substrate's bytes, which another member reads and writes, so they are read
  * whole after what made them (acquire), written after what they make reachable (release) and swapped in one step. */
-static uint8_t *spot(int64_t a, int64_t o, int64_t w, int *far) {
+static uint8_t *spot(int64_t a, int64_t o, int64_t w, int *far, int live) {   /* live: a read, which stops at the count of an area of the process's own: past it was given back */
   uint64_t base, top; int s = a >= A_COUNT;
   if ((w != 1 && w != 2 && w != 4 && w != 8) || a < 0 || a > A_COUNT + S_COUNT + 1 || a == A_STACK || o < 0) return NULL;
   if (a >= A_COUNT + S_COUNT) { s = a > A_COUNT + S_COUNT; base = s ? fb->me.share : 0; top = s ? sizeof(Substrate) : sizeof(Head); }
-  else { const Area *r = AR(a); base = r->off + (s ? fb->me.share : 0); top = (r->peak > r->n && (s || !LANED[a]) ? r->peak : r->n) * r->size; }   /* a substrate made in form may count its records in n alone; past a lane's count is code's */
+  else { const Area *r = AR(a); base = r->off + (s ? fb->me.share : 0); top = (r->peak > r->n && (s || (!LANED[a] && !live)) ? r->peak : r->n) * r->size; }   /* a substrate made in form may count its records in n alone; past a lane's count is code's */
   if ((uint64_t)o + (uint64_t)w > top || (uint64_t)o % (uint64_t)w) return NULL;
   *far = s; return (uint8_t *)fb + base + (uint64_t)o;
 }
@@ -1373,7 +1374,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     }
     uint64_t mask = w == 8 ? ~0ull : (1ull << (8 * w)) - 1;
     if (!nd[a[0]].comp && nd[a[0]].bp != E(ROOM) && geti(a[0], &ar)) {   /* an area of the region by its number, past them the head and the substrate's */
-      if (!(p = spot(ar, o, w, &far)) || (op != LOAD && ar >= A_COUNT + S_COUNT)) { W->v = 0; W->reason = notice(S_RANGE); return; }   /* the heads, which place the areas, are only read; */
+      if (!(p = spot(ar, o, w, &far, op == LOAD)) || (op != LOAD && ar >= A_COUNT + S_COUNT)) { W->v = 0; W->reason = notice(S_RANGE); return; }   /* the heads, which place the areas, are only read; */
       if (reading && (op != LOAD || !as_saved((uint64_t)(p - (uint8_t *)fb), (uint64_t)w))) fb->me.taken++;   /* an area's bytes are written as they are, given back by their counts, not the trail */
       if (op == LOAD) { W->v = mki((int64_t)word_load(p, w, far)); return; }
       if (op == STORE) { word_store(p, w, far, (uint64_t)v); W->v = a[3]; return; }
@@ -1982,6 +1983,7 @@ static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H conte
   if (nreads == READS || (!path && !content)) { fb->me.taken++; return; }   /* a file not there is not a file the image can check; */
                                                                        /* one read under a choice stays read when the choice is given back */
   reads[nreads].path = path; reads[nreads].at = at; reads[nreads].n = n; reads[nreads].name = name; reads[nreads++].content = content;
+  if (name > read_top) read_top = name; if (content > read_top) read_top = content;
 }
 #define OWN_SIZE(w) + sizeof(w)
 #define OWN_KEEP(w) memcpy(k, &(w), sizeof(w)); k += sizeof(w);
