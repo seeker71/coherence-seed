@@ -344,14 +344,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
   what it takes, with up to 26 values in hand, through `serve`. It answers -1, and the whole leaf is not made, for an operation
   that controls (`op.controls`: `call`, `choice`, `all`, `cut` and their like) and for `native`; and a leaf with a row that answers
   more than once is not made. `serve` itself takes only the operations that make a value from values and faults `kind` on any
-  other (`ask`, `bootstrap/ck.c`). So the baseline does not cover every shape: a `call` whose first part is a quoted recipe, or a
-  recipe written in place, is a control it declines. Seen: `(emit.native (quote {x | (call (quote {a | (a + 1)}) x)}))` answers
-  nothing where `{x | (x + 1)}` answers code that gives 42 for 41. Not mended: the two ways are a row for a recipe with no name
-  (every place that finds a callee by a node's blueprint, in `emit.calls`, `emit.kind`, `emit.wants`, `emit.hands?`, `base.node`
-  and eleven places of the optimizer, would find it by the recipe, and skip the first part as a call of itself does), or the call
-  written as lets before the leaf is made (the places of the recipe moved past the caller's, which wants the walker's rule for a
-  let's place read first, and a refusal for a body that names `self` or cuts). Neither is small enough to put in the writer that
-  holds the seed without its own run against the walker.
+  other (`ask`, `bootstrap/ck.c`). A `call` whose first part is a recipe written in place, or a quoted one, is taken as lets: when a
+  leaf is not made, `base.made` makes it once more with each such call written as a `let` for each value, at places past every
+  place its row names, and the recipe's body moved to those places (`emit.plainer`, `emit.as-lets`; the walker's rule for a `let`
+  is that argument k is set in an activation of at least k + 1, so the places need not follow one another). A call stays a call,
+  and the leaf is left to the walker, when the recipe reads an argument it was not given, names `self` or the caller's scope
+  (`up`, `base`, `step`, `outside`, `layer`), holds a recipe of its own, or holds a `cut` outside an `if` or a `first`: each of
+  those means something else once the body stands in the caller's activation. A leaf made at the first try is made as before,
+  so the seed and the three leaves of a start are the same bytes. `ground/code-or-walker.ck` runs 21 such shapes over 49 pairs
+  of values through `base.floor` against the walker: 8 shapes are code and agree on all 392 pairs (a division by zero in the
+  body declines where the walker answers nothing), 13 are left to the walker, the control operations among them (`choice`,
+  `all`, `need`, `range`, `outcome`, `recover`, `step`, `tuple`); with the body moved by nothing, or a value bound one place off,
+  it differs. The two refusals for an argument not given and for a bare `cut` are not told by it, since the baseline takes
+  neither shape yet in any case. The other controls are still not code: a leaf that holds one is walked.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
