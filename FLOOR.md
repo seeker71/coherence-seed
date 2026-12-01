@@ -602,9 +602,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     place first; `emit.assumed`, `emit.check`, `emit.outside-check` and `emit.ungive` read their rows' parts as fields instead of
     spreading a recipe the writer cannot take in place, a nested one or one past its frame). Open: `emit.wants` takes a place a
     `let` binds as an integer, so in `(let n a (if (n = b) 1 2))` it wants `b` as an integer, and the leaf declines at its
-    entry when the walker hands it a node. `code-or-walker` counts a decline of the code as agreeing with the walker; of its
-    3,185 pairs of shapes that are code, 375 decline when run (415 before `op.spread` was written in place), among them every
-    pair of a division by zero inside a `first` and of `(all (#1042 ...))`.
+    entry when the walker hands it a node. A decline of the code where the walker answers is a
+    disagreement, and `code-or-walker` says each with its count (below).
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
@@ -626,7 +625,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     before its own answers) and two rows that call each other, now each a list row, one of those under a `first` and inside a
     product, a row that marks left to the walker, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
     an `if` with a search in an arm or its test, a row that fails inside a `first`, a row that answers more than once written in place,
-    and `op.spread`; they agree on all 3,185 pairs of the 65 (a nothing or fail at the top declines where the walker answers nothing). The store
+    and `op.spread`; a decline of code where the walker answers is a disagreement, said with its count: per shape that is code, the pairs it declines
+    and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the
+    same; and a single recipe that declines keeps the walker's answer beside "declined". The expectation pins that list, the work still
+    open: 14 single recipes, 648 pairs of three walker rows (`walk.kept?` 187 where the walker answers `yes`, the rest a nothing with
+    its reason, which code cannot hand back: a top that is nothing or a fail declines), and 375 pairs of 21 shapes (by cause: a
+    nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; `#1042`
+    through a list row, 49; an `op.spread` given too few parts, where the walker faults `arg`, 49). Planted, a decline after every
+    `band` is told on 22 more shapes and two recipes. The store
     inside an `all` is left to the walker, as are the shapes of the calls above that the baseline does not take. Planted, each is told: with
     the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
     trying its next option, the answers differ; with a list row's parts read from 1, or from the slot past the list, or a pushed
