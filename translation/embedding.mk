@@ -6,7 +6,7 @@ export RELAY_GGUF RELAY_EMBED_CONTEXT RELAY_TOKENS
 define GGUF_EMBED_WORKER
 set -eu; umask 077; export LC_ALL=C; \
   model=$${RELAY_GGUF:?set RELAY_GGUF to the local model}; test -f "$$model"; \
-  server=$$(command -v llama-server); work=$$(mktemp -d /tmp/seed-embed.XXXXXXXX); \
+  server=$$(command -v llama-server); work=$$(mktemp -d); \
   pid=; trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; sock="$$work/worker.sock"; ctx=$$RELAY_EMBED_CONTEXT; \
   case "$$ctx" in ''|*[!0-9]*) echo "Expected a positive context size." >&2; exit 1;; esac; test "$$ctx" -gt 0; \

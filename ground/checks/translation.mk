@@ -57,9 +57,16 @@ define verify_meaning_receipt
   echo "translation: the exact provider receipt reproduced the reading and refused a substituted relation or system prompt"
 endef
 
-# Rebuild a whole candidate search from its two independently scoped HTTP exchanges.
+# Rebuild a whole candidate search from its two independently scoped HTTP exchanges. Before it, the kept digests and
+# answers of the local model are planted in a folder of the check's: a file written again with its size and time put back
+# is hashed again, and of three answers and a use the bound keeps the two used last.
 define verify_discovery_receipt
-@$(LOCAL_MODEL_WORK); mkdir "$$work/pool"; MATCH_CANDIDATES="$$work/pool"; export MATCH_CANDIDATES; \
+@$(LOCAL_MODEL_WORK); shared="$$work/shared"; mkdir -p "$$shared/answers" "$$shared/digests"; \
+  printf aaaa >"$$work/w"; digest "$$work/w" >"$$work/d1"; touch -r "$$work/w" "$$work/when"; printf bbbb >"$$work/w"; touch -r "$$work/when" "$$work/w"; \
+  digest "$$work/w" >"$$work/d2"; hash "$$work/w" | cmp -s - "$$work/d2" || { echo 'discovery: a file written again with its size and time put back kept its old digest' >&2; exit 1; }; \
+  for k in 1 2 3; do printf 1234 >"$$shared/answers/$$k"; touch -t 20260101000$$k "$$shared/answers/$$k"; done; touch "$$shared/answers/1"; bound "$$shared/answers" 8; \
+  test "$$(ls "$$shared/answers" | tr '\n' ' ')" = '1 3 ' || { echo 'discovery: the bound of the answers did not keep the two used last' >&2; exit 1; }; \
+  mkdir "$$work/pool"; MATCH_CANDIDATES="$$work/pool"; export MATCH_CANDIDATES; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   word '(lingua.utterance "test" "A" "en" "und" "It is quiet." no)' >"$$work/source-input"; \
   word '(lingua.utterance "test" "B" "fr" "und" "Tout est calme." no)' >"$$work/pool/a.nums"; \
@@ -79,7 +86,7 @@ define verify_discovery_receipt
   chmod 400 "$$work/studies/"*.json; \
   $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
   ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
-  echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts'
+  echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts; a file written again with its size and time put back was hashed again, and the bound kept the answers used last'
 endef
 
 # Exercise both branches with retained provider exchanges and no model installation.

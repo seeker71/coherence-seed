@@ -24,22 +24,28 @@ export MEANING_MODEL_INSTRUCTION MEANING_RESPONSE_SCHEMA MEANING_VALID_RESPONSE
 
 
 define LOCAL_MODEL_WORK
-set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d /tmp/seed-meaning.XXXXXXXX); pid=; \
+set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { openssl dgst -sha256 -binary "$$1"; }; \
-  shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers"; \
-  digest() { at="$$shared/digest.$$(printf '%s %s' "$$1" "$$(stat -f '%z %m %i %c' "$$1")" | openssl dgst -sha256 -r | cut -c1-32)"; \
-    test -s "$$at" || { hash "$$1" >"$$at.$$$$" && mv "$$at.$$$$" "$$at"; }; cat "$$at"; }; \
+  shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers" "$$shared/digests"; \
+  bound() { b=0; ls -t "$$1" | while IFS= read -r f; do b=$$((b + $$(wc -c <"$$1/$$f"))); test "$$b" -le "$$2" || rm -f "$$1/$$f"; done; }; \
+  digest() { at="$$shared/digests/$$(printf '%s %s' "$$1" "$$(stat -f '%d %i %z %Fm %Fc' "$$1")" | openssl dgst -sha256 -r | cut -c1-32)"; \
+    if test -s "$$at"; then touch "$$at"; else hash "$$1" >"$$at.$$$$" && mv "$$at.$$$$" "$$at"; bound "$$shared/digests" $(MEANING_DIGESTS_BYTES); fi; cat "$$at"; }; \
   canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
 endef
 
 # One model server is shared by every case and every checkout, through a socket named by the digests of the weights
 # and of the server: a start finds it answering and uses it, or starts it, apart from this recipe and from the run's
 # process group, with a watcher that stops it after LOCAL_MODEL_IDLE seconds unasked. The weights are mapped by the
-# server, not read into it. A digest of a file is kept beside its size, time and inode and taken again when one moves.
-# An answer is kept by the digest of the weights, the server and the request (each asks at temperature 0 with a seed),
-# so a request asked before is not asked again.
+# server, not read into it. A digest of a file is kept under its path, device, inode, size and its times of change to the
+# nanosecond, and taken again when one moves: a file written again in the same second, its size and time put back, is
+# hashed again. An answer is kept by the digest of the weights, the server and the request (each asks at temperature 0 with
+# a seed), so a request asked before is not asked again. Each is a file of its own beside the others, marked when used, and
+# the answers are held to MEANING_ANSWERS_BYTES and the digests to MEANING_DIGESTS_BYTES by taking away those used longest
+# ago. The work of a call is a folder of the user's own temporary place, taken away when the call ends.
+MEANING_ANSWERS_BYTES ?= 67108864
+MEANING_DIGESTS_BYTES ?= 1048576
 LOCAL_MODEL_IDLE ?= 600
 define LOCAL_MODEL_START
 test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \
@@ -61,10 +67,10 @@ endef
 LOCAL_MODEL_TIMEOUT ?= 180
 define LOCAL_MODEL_CALL
 asked="$$shared/answers/$$(cat "$$work/weights" "$$work/runtime" "$$work/request" | openssl dgst -sha256 -r | cut -c1-64)"; \
-	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; else \
+	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; touch "$$asked"; else \
 	    curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
 	      -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \
-	    cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; fi; touch "$$sock.used"
+	    cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); fi; touch "$$sock.used"
 endef
 
 define LOCAL_MODEL_CHECK
