@@ -136,7 +136,7 @@ endef
 # Exercise the live route with deterministic provider exchanges, then replay
 # through the same public verifier. The ground source used here is "She declined."
 # A policy ground/route-receipt.ck writes (translation/route.ck with the provider of ground/route-sample.ck) is written
-# by one Form process; another policy runs the shell writer below. The reference of policies 2 to 4 is the receipts the shell wrote
+# by one Form process; another policy runs the shell writer below. The reference of policies 2 to 5 is the receipts the shell wrote
 # before its path was deleted, kept in ground/route-receipts.ck and read by ground/route-reference.ck: they are
 # changed only by a reviewed change, never by a check.
 .PHONY: ground-route-receipt
@@ -251,7 +251,7 @@ define verify_route_receipt
   for state in clean name-change reason-conflict legacy legacy-extra repair-role wrong-repair asymmetric corrected-extraction two-findings illegal-state item-interrupted extra-interrupted separate-additions false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet unresolved-audit truncated; do \
     occurrence=u; if test "$$state" = name-change; then printf "Mina: She declined." | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=name MEANING_LANGUAGE=en >"$$work/named"; occurrence=named; fi; if test "$$state" = separate-additions; then occurrence=two-claims; fi; \
     export ROUTE_RECEIPT="$$work/$$state"; export ROUTE_GROUND_VERSION=3; fixture=$$state; case "$$state" in addition|corrected-extraction|role-swap|false-witness|unresolved-audit) ROUTE_GROUND_VERSION=5;; clean|name-change|reason-conflict) ROUTE_GROUND_VERSION=6;; repair-role|wrong-repair|asymmetric|separate-additions) ROUTE_GROUND_VERSION=4;; esac; case "$$state" in legacy) ROUTE_GROUND_VERSION=2; fixture=corrected-extraction;; legacy-extra) ROUTE_GROUND_VERSION=2; fixture=two-findings;; esac; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/output"; \
-    if test "$$ROUTE_GROUND_VERSION" -le 4; then printf %s "$$state" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/$$state.shell"; \
+    if test "$$ROUTE_GROUND_VERSION" -le 5; then printf %s "$$state" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/$$state.shell"; \
       cmp "$$work/$$state.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$state.shell" 4<"$$ROUTE_RECEIPT")" = same; fi; \
     $(MAKE) --no-print-directory -s translate-route-replay <"$$work/$$occurrence" >"$$work/replayed"; cmp "$$work/replayed" "$$work/output"; \
     case "$$state" in clean|legacy|repair-role|corrected-extraction|two-findings) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
@@ -264,7 +264,7 @@ define verify_route_receipt
     if test -n "$$detail"; then jq -e --arg why "$$detail" '.decision.turns.status==$$why' "$$ROUTE_RECEIPT" >/dev/null; fi; \
     jq -e --arg p "$$selected" '.decision.provider==$$p and (if $$p=="student" then all(.events[];.stage!="fallback") else .events[-1].stage=="fallback" end)' "$$ROUTE_RECEIPT" >/dev/null; \
   done; \
-  for plant in 'two-findings illegal-state event 3 turn-item' 'wrong-repair repair-role event 5 repair' 'legacy-extra two-findings event 2 turn-draft' 'unresolved-you invented event 2 turn-draft' 'missing-facet ungrounded event 3 obligations' 'unknown ungrounded event 4 compare' 'changed unknown event 0 student'; do \
+  for plant in 'two-findings illegal-state event 3 turn-item' 'wrong-repair repair-role event 5 repair' 'role-swap corrected-extraction event 4 role-draft' 'legacy-extra two-findings event 2 turn-draft' 'unresolved-you invented event 2 turn-draft' 'missing-facet ungrounded event 3 obligations' 'unknown ungrounded event 4 compare' 'changed unknown event 0 student'; do \
     set -- $$plant; reference=$$1; written=$$2; shift 2; test "$$(./ck text ground/route-same.ck 3<"$$work/$$reference.shell" 4<"$$work/$$written")" = "differs at $$*"; done; \
   live="$$work/l"; mkdir -p "$$live/answers"; printf %s "$$live" >"$$live/folder"; printf 3 >"$$live/version"; printf '%s\n900' "$$live/model.sock" >"$$live/model"; printf '%s\n180' "$$live/student.sock" >"$$live/student"; \
   printf %s "$$live/answers" >"$$live/answers-path"; printf 'ordinary whole conversation' >"$$live/modes"; printf fr >"$$live/target"; \
@@ -293,6 +293,8 @@ define verify_route_receipt
   if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-2 receipt replayed as policy 3.' >&2; exit 1; fi; grep -q 7475726e2d6472616674 "$$work/error"; \
   sed 's/^  "version": 4,$$/  "version": 3,/' "$$work/repair-role" >"$$ROUTE_RECEIPT"; ! cmp -s "$$work/repair-role" "$$ROUTE_RECEIPT"; \
   if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-4 receipt replayed as policy 3.' >&2; exit 1; fi; grep -q 66616c6c6261636b "$$work/error"; \
+  sed 's/^  "version": 5,$$/  "version": 4,/' "$$work/corrected-extraction" >"$$ROUTE_RECEIPT"; ! cmp -s "$$work/corrected-extraction" "$$ROUTE_RECEIPT"; \
+  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; grep -q 7475726e2d6974656d "$$work/error"; \
   export ROUTE_RECEIPT="$$work/failure"; if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; grep -Fq 'fallback did not return a complete translation' "$$work/error"; \
   export ROUTE_GROUND_VERSION=7 ROUTE_RECEIPT="$$work/final-correction"; \
