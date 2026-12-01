@@ -1257,6 +1257,17 @@ static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers'
 static uint8_t entries[8][32]; static int nentries;   /* the ids of the writers' recipes the seed lists as entry points (rows of call) */
 static int owned = 1;                     /* the code running was called as its writer's own: from a clean step, or at an entry point */
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
+static char vname[16][64]; static uint8_t strange[16][32]; static uint16_t odd, said;   /* the path the seed names each by, bytes read by that name it does not vouch for, and which were said */
+static void stranger(const char *path, H leaf) {   /* a file read by the name of one the seed vouches for, whose bytes are not those it vouches for */
+  size_t pn = strlen(path);
+  for (int i = 0; i < nvouched; i++) { size_t vn = strlen(vname[i]);
+    if (pn < vn || strcmp(path + pn - vn, vname[i]) || (pn > vn && path[pn - vn - 1] != '/')) continue;
+    if (nd[leaf].n != vsize[i] || memcmp(idof(leaf), vouched[i], 32)) { memcpy(strange[i], idof(leaf), 32); odd |= (uint16_t)(1u << i); } }
+}
+static void untrusted(H x) {             /* nodes read from those bytes run as no writer's, and slower: said once a file */
+  for (int i = 0; i < nvouched; i++) if ((odd & ~said & 1u << i) && !memcmp(idof(x), strange[i], 32)) { said |= (uint16_t)(1u << i);
+    put(2, "ck: "); put(2, vname[i]); put(2, " is not the file the seed vouches for: its rows run untrusted and slower until make header writes the seed for it\n"); }
+}
 static void stray(uint32_t env) { if (foreign != UINT32_MAX && act[env].since == foreign) foreign++; }   /* those that began before it are not clean now */
 static uint32_t codex;                    /* what foreign was when the code running began: code a writer wrote is clean while it is still that */
 static int writers_own(uint32_t env) {       /* an activation of a writer's recipe, or of a writer's file stepped: its places hold what that bound */
@@ -1418,10 +1429,10 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
-      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); vouching = 0; }
+      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); if (!vouching) untrusted(x); vouching = 0; }
     else { int64_t got = c >= 2 ? read_text(s, bytes + nd[l].off, nd[l].n, within) : read_text(s, 0, 0, 0);
       if (got == -2) area_full(A_TEXT);
-      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); } }
+      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); if (c < 2) stranger(s, W->v); } }
     ntext = m; return;
   }
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */
@@ -2385,9 +2396,10 @@ static void sow(int seen) {
       if (!seen) memcpy(entries[nentries++], bytes + nd[d].off, 32);
       continue; }
     if (c == E(FILE_OP)) {        /* a row of a file a writer's rows are read from: the id of its bytes and their count */
-      H d = KID(r, 1), e = nd[d].comp && nd[d].n == 2 ? KID(d, 0) : 0; int64_t size = -1;
-      if (!e || nd[e].comp || nd[e].n != 32 || !geti(KID(d, 1), &size) || size < 0 || nvouched == 16) die("a file row of the seed, ice/seed.ck, is not the id and size of a file");
-      if (!seen) { memcpy(vouched[nvouched], bytes + nd[e].off, 32); vsize[nvouched++] = (uint64_t)size; }
+      H d = KID(r, 1), e = nd[d].comp && nd[d].n == 3 ? KID(d, 0) : 0, p = e ? KID(d, 2) : 0; int64_t size = -1;
+      if (!e || nd[e].comp || nd[e].n != 32 || !geti(KID(d, 1), &size) || size < 0 || nd[p].comp || !nd[p].n || nd[p].n >= sizeof vname[0] || nvouched == 16)
+        die("a file row of the seed, ice/seed.ck, is not the id, size and path of a file");
+      if (!seen) { memcpy(vouched[nvouched], bytes + nd[e].off, 32); memcpy(vname[nvouched], bytes + nd[p].off, nd[p].n); vsize[nvouched++] = (uint64_t)size; }
       continue; }
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
