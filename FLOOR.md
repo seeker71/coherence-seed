@@ -551,6 +551,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   compiled leaves 28%, making and finding nodes 10%, looking up bindings 10%, valuing in place 17%, the rest of the walker's loop 19%.
   Nothing stands out, which is the finding: the cost is 3,300 general steps for each of 5,254 operations, at about 870 instructions a step.
   What was tried and measured, and is not in the tree:
+  - *The guarded bodies streamed without a gather, 2026-12-02.* Each `base.guarded` level gathers its body to count it, so a
+    word is gathered once for each guard around it. A copy of `form/base.aarch64.ck` whose eight `(base.guarded (all X))` were
+    `(seq 0 (choice X))` (wrong code: no gather, no guard) ran the stage alone in 88.98 G against 90.05 G for the same file
+    otherwise, both unvouched, own image folders, `/usr/bin/time -l`: 1.2%. Sizes travelling with the words would not pay.
+    The stage's walked steps by binding (`fb cost`, named through `lens/show-canonical.ck`) are spread: `emit.each` 10.0 M of
+    53.7 M, the searches `emit.in?` 5.5 M and `emit.slot-at` 4.9 M, the rest under 2.6 M each.
   - *The form compiler written by the stage, 2026-12-01.* After the stage, `base.floor emit.floor` runs 99 G (4.2 s, 149 MB at
     most) and answers `no`: of the 530 functions of the form compiler, 3 decline at both sizes and are not stubbed, since none is
     called only where its answers are gathered (`emit.floor`, `emit.made`, `form.finish`), so `base.made-of` finds its sizes declined. Nothing is attached, and a compile after it is
