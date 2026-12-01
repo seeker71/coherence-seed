@@ -342,8 +342,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
   - *The kinds table as a stored file*, `nums/kinds.ck`, and `make kinds` as a step after every change of a package.
-    It is the solver's answer, made in 6 s by the targets that read it when a node file is newer than it, and git
-    does not hold it. Its scope was a list of 81 packages kept inside it; it is now asked: every component package
+    It is the solver's answer, made in 4 s by the targets that read it when a node file is newer than it, and git
+    does not hold it: the user's cache keeps it under the digest of `ck` and every node file, side by side, so a
+    branch switched to and back, or a second checkout at the same content, copies it in 0.1 s. Its scope was a list of 81 packages kept inside it; it is now asked: every component package
     among the node files under the tree, but those under a prefix that a row of `nums/scope.ck` sets apart (one row,
     `ground/`, with its reason). The tree holds 85: `nums/measure.ck`, `nums/query.ck`, `nums/reflect.ck` and
     `translation/turn-ledger.ck` had never been added to the list. Asked over the 85, every one of the 303 rows the
@@ -915,6 +916,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     2026-12-01 a run with every full verdict kept took 3 s, as did one from a second checkout. What a verdict does not see: a file a program opens
     through the host's own rows by name, which the flows do on folders their check makes; and
     time.
+  - *Every cache keeps versions side by side.* Each entry is a file of its own named by all it stands on,
+    none is written over, a hit is marked used, and each folder of `~/Library/Caches/coherence-seed` is held
+    by taking away what was used longest ago: the verdicts (16 MB), the images (256 MB), the kinds answers
+    (32 MB), the base's counts (1 MB), the Go build cache (512 MB, which Go itself trims only after five days
+    unused), and the local model's answers (64 MB) and file digests (1 MB, keyed to the nanosecond). The
+    image folder of each lane is still its own, begun with the start's images: entering a shared image checks
+    its files through the host's rows, which the verdict does not see, and on four targets a warm shared
+    folder saved nothing measurable against the lane's own.
   - *What does not fit is left to the deep run.* Five rows are marked deep, in seconds of the
     processor in `make check-deep` on 2026-12-01 at a load of 4 to 8: the packages check (303 s),
     the ground programs a second way, in three processes (159 s), the three ground programs that
