@@ -1610,6 +1610,15 @@ static int stands(H y, int deep) {
   for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
   return 1;
 }
+/* What the walker would step through of x that no writer's file holds: x, or a part of a call x that is walked and not a
+ * writer's. A writer's node has only its own parts, a call is judged by its recipe, and a part that stands is a value made from
+ * values where it stands, so the look stops there. */
+static int foreign_node(H x) {
+  if (!nd[x].comp || nd[x].trusted) return 0;
+  if (nd[x].bp != E(CALL)) return 1;
+  for (uint64_t i = 0; i < nd[x].n; i++) if (!stands(KID(x, i), DEEP) && foreign_node(KID(x, i))) return 1;
+  return 0;
+}
 static int valued(H y, H *v) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
   if (!quick(op)) return (*v = own(y)) != 0;
@@ -1817,8 +1826,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); break; }
         W->one = op == BASE ? act[f.env].lim + 1 : 0;    /* stands, in that user's cut scope. base: the node's own */
         if (op != STEP) { W->cut = act[f.env].cut; W->env = act[f.env].up; }       /* entry means what it meant beneath */
-        if (!nd[a[0]].trusted) stray(W->env);           /* a node no writer's file holds */
-        else if (op == STEP && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
+        if (foreign_node(a[0])) stray(W->env);          /* a node no writer's file holds */
+        else if (nd[a[0]].trusted && op == STEP && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
           W->env = again(f.env, 0); act[W->env].recipe = a[0]; act[W->env].since = foreign; }  /* clean while nothing else runs, and only while it runs */
         W->x = a[0]; W->mode = M_EVAL; break;
       }
