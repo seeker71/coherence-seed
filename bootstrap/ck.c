@@ -1914,8 +1914,7 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */
 typedef struct { uint64_t off, n, at; } Extent;          /* n bytes of the region at off, in the file at at */
 #define READS 64
-static struct { const char *path; uint64_t at, n; H name, content; uint8_t id[33]; } reads[READS]; static uint32_t nreads;   /* id: the saver's */
-static uint8_t rest_id[33];   /* the id of what each file gave and whether it is known, which the saver keeps here, outside the region, for the start's later parts */
+static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
 static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
   if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
@@ -1968,11 +1967,11 @@ static H told(int n, char **paths) {
   g[0] = mki(numeric_io + 2 * NUMERIC_PORT_FLAG); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home);
   return mk(1, E(LIST), g, 4, &why);
 }
-/* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check, with where the saver keeps their id. */
+/* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;
 static H rest_load(void) {
-  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[3] = { txt(rest_path), mk(0, E(BYTES), b, len, &why), mki((int64_t)(uintptr_t)rest_id) };
-  rest_read = mk(1, E(LIST), p, 3, &why); if (r) run(r);
+  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
+  rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 2 ? W->v : 0;
 }
 static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, called with a: its answer, or nothing */
@@ -1996,41 +1995,60 @@ static int image_enter(int n, char **paths, char *entered) {
     image_load((int)fd, e, (uint32_t)m); close((int)fd); return (int)k; }
   fresh(t); return r ? 0 : -1;                              /* as if no image had been looked at */
 }
-static int image_rest(int k, int n, char **paths, const char *prior, char *saved) {
-  if (nn > sw) commit();
-  ntrail = nrtrail = 0;                                     /* no choice is open: nothing on the trails can be undone */
-  if (fb->me.taken || nafter || nout || nnoted || N(A_ASKED) || N(A_ANSWERED) || shared || !rest_path) return 0;
-  nborn = 0; W->ncode = 0; tcap = icap = 0; W->ids = 0;   /* no code born, no working index: a later start makes them */
-  uint64_t from[A_COUNT + S_COUNT + 2], to[A_COUNT + S_COUNT + 2], top = off[A_STACK] - FB_PAGE; int m = 2, got = 0; uint8_t *snap = MAP_FAILED;
+/* The pages the region uses, copied on write: at rest, with the process's own words as 0 and the text as it was before the start. */
+typedef struct { uint8_t *snap; uint64_t top, from[A_COUNT + S_COUNT + 2], to[A_COUNT + S_COUNT + 2]; int m, k, later; uint32_t c; } Rest;
+static Rest rested = { .snap = MAP_FAILED }, now_rest = { .snap = MAP_FAILED };   /* the longest part at rest; the region at its save */
+static int snapshot(Rest *s, int at_rest) {
+  uint64_t *from = s->from, *to = s->to; int m = 2, got = 0; s->top = off[A_STACK] - FB_PAGE; s->snap = MAP_FAILED;
   from[0] = 0; to[0] = FB_PAGE; from[1] = share; to[1] = share + FB_PAGE;   /* where the region holds anything: the heads and what each area uses */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) { const Area *a = AR(i); uint64_t b = (i < A_COUNT ? 0 : share) + a->off;
     if (i != A_STACK && i != A_TEXT && a->n) { from[m] = b / FB_PAGE * FB_PAGE; to[m++] = pages_for(b + a->n * a->size); } }
   for (int i = 1; i < m; i++) for (int j = i; j > 0 && from[j] < from[j-1]; j--) { uint64_t f = from[j], t = to[j]; from[j] = from[j-1]; to[j] = to[j-1]; from[j-1] = f; to[j-1] = t; }
-  Area t = fb->a[A_TEXT]; keep_own(); FB_OWN(OWN_ZERO) ntext = fb->a[A_TEXT].peak = text_base;   /* the region at rest, the process's own words */
+  s->m = m; Area t = fb->a[A_TEXT]; keep_own(); if (at_rest) { FB_OWN(OWN_ZERO) ntext = fb->a[A_TEXT].peak = text_base; }
 #ifdef __APPLE__
-  snap = mmap(NULL, (size_t)top, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);   /* copied on write: what the saver writes */
-  got = snap != MAP_FAILED && vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb, (vm_size_t)top, (vm_address_t)(uintptr_t)snap) == KERN_SUCCESS;
-  if (!got && snap != MAP_FAILED) { munmap(snap, (size_t)top); snap = MAP_FAILED; }
+  s->snap = mmap(NULL, (size_t)s->top, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
+  got = s->snap != MAP_FAILED && vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb, (vm_size_t)s->top, (vm_address_t)(uintptr_t)s->snap) == KERN_SUCCESS;
+  if (!got && s->snap != MAP_FAILED) { munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
 #endif
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */
-  H list[READS + 1], pair[2], seen[3], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
-  for (uint32_t i = 0; got && i < nreads; i++) {           /* what the start read, each path with the bytes it gave */
-    seen[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; seen[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
-    seen[2] = mki((int64_t)(uintptr_t)reads[i].id); list[c++] = mk(1, E(LIST), seen, 3, &why); }
-  for (int i = 0; got && i < m; i++) { pair[0] = mki((int64_t)from[i]); pair[1] = mki((int64_t)to[i]); span[i] = mk(1, E(LIST), pair, 2, &why); }
-  q[0] = mki((int64_t)(uintptr_t)snap); q[1] = mk(1, E(LIST), span, (uint64_t)m, &why); q[2] = mki(k); if (prior) seed_node(); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
+  return got;
+}
+static void put_back(Rest *s) {                             /* the region as the copy has it; the copy let go */
+  keep_own(); wipe(); for (int i = 0; i < s->m; i++) memcpy((uint8_t *)fb + s->from[i], s->snap + s->from[i], (size_t)(s->to[i] - s->from[i])); put_own();
+}
+static void let_go(Rest *s) { if (s->snap != MAP_FAILED) munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
+/* A part of the start is over: when it is at rest its pages are copied, in place of an earlier part's, and nothing is written yet. */
+static void image_rest(int k) {
+  if (nn > sw) commit();
+  ntrail = nrtrail = 0;                                     /* no choice is open: nothing on the trails can be undone */
+  rested.later = 1;                                         /* the region has gone on past the copy kept */
+  if (fb->me.taken || nafter || nout || nnoted || N(A_ASKED) || N(A_ANSWERED) || shared || !rest_path) return;
+  nborn = 0; W->ncode = 0; tcap = icap = 0; W->ids = 0;   /* no code born, no working index: a later start makes them */
+  let_go(&rested);
+  if (snapshot(&rested, 1)) { rested.k = k; rested.c = nreads; rested.later = 0; }
+}
+/* The start is over: the longest part that came to rest is saved, once, by region/rest.ck, which writes it from the copy and
+ * hashes what that part read. The region then goes on as it was before the save: as a later start has it when that part
+ * was the last, else as it is now. */
+static int image_save(int n, char **paths, const char *prior, char *saved) {
+  if (rested.snap == MAP_FAILED) return 0;
+  Rest *back = rested.later ? &now_rest : &rested; int got = !rested.later || snapshot(&now_rest, 0);
+  H list[READS + 1], pair[2], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
+  for (uint32_t i = 0; got && i < rested.c; i++) {          /* what that part read, each path with the bytes it gave */
+    pair[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; pair[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
+    list[c++] = mk(1, E(LIST), pair, 2, &why); }
+  for (int i = 0; got && i < rested.m; i++) { pair[0] = mki((int64_t)rested.from[i]); pair[1] = mki((int64_t)rested.to[i]); span[i] = mk(1, E(LIST), pair, 2, &why); }
+  q[0] = mki((int64_t)(uintptr_t)rested.snap); q[1] = mk(1, E(LIST), span, (uint64_t)rested.m, &why); q[2] = mki(rested.k); if (prior) seed_node(); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
   signal(SIGXFSZ, SIG_IGN);                                 /* a file too large is refused, not a signal */
   int was = reading; reading = 0;                           /* what the saver reads is not the start's: its nodes go with the pages below */
   H v = got && q[3] ? rest_load() : 0;                      /* region/rest.ck writes it */
   if (v) {
     list[c++] = rest_read; q[4] = mk(1, E(LIST), list, c, &why); H r = rest_call(v, 1, q, 6);
-    if ((got = r && !nd[r].comp && nd[r].bp == E(TEXT) && nd[r].n < PATH_MAX)) {
-      if (*saved) unlink(saved);
-      memcpy(saved, bytes + nd[r].off, nd[r].n); saved[nd[r].n] = 0; } }
+    if ((got = r && !nd[r].comp && nd[r].bp == E(TEXT) && nd[r].n < PATH_MAX)) { memcpy(saved, bytes + nd[r].off, nd[r].n); saved[nd[r].n] = 0; } }
   else got = 0;
   reading = was;
-  if (snap != MAP_FAILED) {                                 /* the region goes on as a later start has it: the pages saved, as they were */
-    keep_own(); wipe(); for (int i = 0; i < m; i++) memcpy((uint8_t *)fb + from[i], snap + from[i], (size_t)(to[i] - from[i])); put_own(); munmap(snap, (size_t)top); }
+  if (back->snap != MAP_FAILED) put_back(back);
+  let_go(&now_rest); let_go(&rested);
   return got;
 }
 /* What a start leaves in the cell under the entry after runs once it is over, in this process, whether the start ran or
@@ -2088,7 +2106,7 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
     if (!image) return port(2, notice(why));
     run(KID(image, 0)); reading = 0;
     if (W->outcome != 'n') return port(W->outcome == 'f' ? 2 : 0, W->reason);
-    if (keyed) image_rest(1, 1, starts, 0, saved);
+    if (keyed) { image_rest(1); image_save(1, starts, 0, saved); }
   }
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   return port(0, 0);
@@ -2167,8 +2185,8 @@ static int command(int argc, char **argv) {
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
     for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); return 1; } after_join();
       if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
-      if (keyed) image_rest(i - 2, starts, argv + 3, warm ? entered : 0, saved); }
-    reading = 0;
+      if (keyed) image_rest(i - 2); }
+    reading = 0; if (keyed) image_save(starts, argv + 3, warm ? entered : 0, saved);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     run(file_node(argv[2]));
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */

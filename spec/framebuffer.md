@@ -156,15 +156,17 @@ function of what was read, and is saved once; every later start with the same na
   start is over (when two of its files leave one each, the first, then the second), in every process, whether the start ran or was entered: a package's opening, the
   door, the device, the join, follows its loading and is not saved with it. `share/all.ck` and
   `host/metal-all.ck` leave theirs there, and so does the first part of a Metal image.
-- **The saver.** When a start is judged at rest the bootstrap takes a copy-on-write snapshot of
+- **The saver.** When a part of a start is judged at rest the bootstrap takes a copy-on-write snapshot of
   the region below the stack (`vm_copy`), with the words of `fb.own` as 0 and the text as before
-  the start, and hands it to `region/rest.ck` with the page ranges the areas use. Form scans
+  the start, in place of an earlier part's. When the start is over, before its program runs, it hands
+  the last snapshot to `region/rest.ck` with the page ranges the areas used. Form scans
   those pages for the ones that hold anything, writes them, the head and the check through the
   host's `creat`, `pwrite`, `fsync` and `rename`, and the bootstrap puts the snapshot's pages back
-  over the region, so the builder goes on as a later start has it.
-- **The part at rest.** A start saves itself after each of its files that leaves the region at
-  rest, also after the part of it an image stood for, whose checks then go into the longer image, under the name of the files so far, and drops the image of the
-  part before; so a start whose last file takes from the host keeps the image of the files before
+  over the region, so the builder goes on as a later start has it; when a later part did not rest,
+  it copies the region as it is before the save and puts that back instead.
+- **The part at rest.** A start saves the longest part of it that leaves the region at
+  rest, also when an image stood for its first files, whose checks then go into the longer image, under
+  the name of the files so far; so a start whose last file takes from the host keeps the image of the files before
   it. A later start tries the image of all its files, then of fewer, and runs the files after the
   part it entered. A start file is checked by the bytes its node was read from, as a file read with
   `file` and the image `seed-run` opens are.

@@ -252,6 +252,39 @@ Each line here is held by a program in `make check-full`, or names how it was se
     whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
     image used longest ago going over the cap, and the replacement. Open: a checkout that entered
     another's image by its witness loses it when the maker moves on, and starts cold once.
+  - *A start is saved once.* A start of several parts saved after each part that came to rest, and the
+    next part's save removed that image in the same process, so the first part was written and hashed for
+    nothing and every file was hashed again at every part. The builder now copies the region's pages at
+    each part at rest, copy on write, in place of the earlier part's copy, and when the start is over,
+    before its program runs, `region/rest.ck` writes and hashes the longest part that rested, once. When a
+    later part did not rest (it read the clock), the region as it is then is copied too and put back
+    after the save, and the image is the one that part alone saves: `check-ice` compares their bytes. By
+    `/usr/bin/time -l`, this machine, the same hour, an empty image folder, before and after on one base:
+    the add start cold 10.93 G and 10.45 G instructions, 15.8 MB at most both; the discovery codec start
+    cold 15.16 G and 14.50 G, 30.9 MB and 31.0 MB, the same answer; entered 59.6 M and 56.3 M, 72.2 M and
+    68.9 M. Measured by scratch variants of the saver earlier: without any save 10.17 G, saving each part
+    but hashing nothing 10.39 G. What stays above that is the digest over the 616 KB the add start reads,
+    `form/digest-recipes.ck` run by its compiled leaf at 0.49 K instructions a byte.
+  - *One folder for every checkout.* What `make` runs saves its images in the user's folder, as `./ck`
+    run directly does; a check that must start cold makes its own. An image's last use is its modified
+    time, set by its save and by every entry (and on the witness the entry read), and eviction removes
+    the one used longest ago; the access time the host kept also moved when a start only looked at an
+    image it did not enter. After a save, each other image under the same start name whose maker no
+    longer holds it is removed: its check now keeps the directory the start ran in, so the rows the maker
+    named from there are read where the maker read them. A checkout's own stale image already went when
+    it next tried to enter it. The cap is 256 MB, from 64 MB. How it is known: three scratch checkouts at
+    the same executable and three contents of the compiler's files, each running in turn the add start,
+    the discovery and assistance codec starts and the starts of `lens/all.ck` and of `region/all.ck`, one
+    folder, `/usr/bin/time -l`. One content's five images are 49 MB. At 64 MB the second round ran every
+    start cold again (the add start 10.9 G, the codecs 4.6 G and 6.8 G); at 160 MB and at 256 MB the
+    folder held 148 MB, 15 images, and every start of the second and third rounds was entered, 86 to 170
+    M instructions (an entry tries the other contents' images under its start name first, 20 to 60 M
+    each, in the folder's order). With one checkout removed and another moved to a fourth content, that
+    one's next round saved its five and the folder went from 15 images to 10, 99 MB: its own five were
+    replaced by their maker and the removed checkout's five by the new saves; the third checkout's five,
+    whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
+    image used longest ago going over the cap, and the replacement. Open: a checkout that entered
+    another's image by its witness loses it when the maker moves on, and starts cold once.
   - *A file is hashed once a start.* A start of several parts saves after each, and the region is put back
     after each save, so the id of every file was made again at every part. The builder now keeps, beside
     each file the start read and beside `region/rest.ck`, a cell outside the region (33 bytes: the id and
