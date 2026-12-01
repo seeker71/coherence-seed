@@ -102,13 +102,17 @@ Where a thing is declared and who uses it are queries over the files (`spec/quer
 What an expression gives is declared on its shape in `nums/blueprints.ck`: `r.plus` keeps the method
 `blueprint.gives`, declared by its signature alone as in an interface, which says `int`, `r.eq` says `b.bool`, `r.fail` says `b.void`, so
 `'r.plus methods [.name = 'blueprint.gives] result` answers `int`. A shape that gives one of its
-parts (`r.and`, `r.if`) declares none. The result tests of the search (`nums.gives` in `nums/search.ck`)
+parts (`r.and`, `r.if`) declares none. The scalar kinds are declared the same way, each an interface whose
+method `blueprint.test` says how a value is known to be of it: `int` tests that the blueprint is `int`,
+`node` that the value is no leaf and no list, `b.bool` that it is `yes` or `no`; `b.any` and `b.anything`
+declare no test. The search inlines a kind's test, lowered once, at the place it checks
+(`nums.kind-test`), where a table `nums.entry-tests` stood. `make ask Q="'int methods {.name, result}"`
+answers `blueprint.test b.bool`. The result tests of the search (`nums.gives` in `nums/search.ck`)
 read these declarations and the rows of the operations, where a table of their own stood.
 
 ## What is not there
 
-- The lens, the kind solver, the writers and the observer still read blueprints in their own ways, and
-  the entry tests of the search (`nums.entry-tests`) are still rows of their own.
+- The lens, the kind solver, the writers and the observer still read blueprints in their own ways.
 - A recipe says its parameters, result and arity. Its names, what it may leave behind, the operations
   it steps and how often it answers are not methods yet: the names lie in `nums/names.ck`, the steps
   are a query (`until(:quote) ^ | distinct` over its body), and how often it answers is the writer's.

@@ -137,6 +137,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
     list of one (`leaf`): `lt`, `eq`, `ult`, `has-target`, `bind`, `unbind` and `fast` are now written
     `boolean`. Of them the Java of the packages calls only `Runtime.bind`, as a statement; no JDK ran here,
     so the javac count of this change was not seen.
+  - *How a value is known to be of a scalar kind*, the rows `nums.entry-tests` of `nums/search.ck`. Each
+    kind (`int`, `text`, `bytes`, `nat`, `list`, `root`, `code`, `recipe`, `node`, `b.bool`, `b.leaf`) is
+    an interface in `nums/blueprints.ck` whose method `blueprint.test` is its test; the test of `b.any` and
+    `b.anything` answers yes, and a test that answers yes is no check. The search lowers a test once and inlines its body where it checks
+    (`nums.kind-test`), and declares the shapes of `nums/blueprints.ck` before any package loads, since a
+    load that came first saw no declaration. Seen, by the same probe over the packages written for the
+    compilers: as many functions, result guards and entry checks as with the rows. A test first made as a
+    call of the lowered recipe stopped every run at its start: the baseline compiler takes no call of a
+    quoted recipe, so the body is inlined instead. The kind solver first read the newly declared kinds as interfaces and
+    lost a third of its proofs (`kind-check` said so at once); it reads an interface that declares
+    `blueprint.test` as a kind with a test now (`kinds.tested?`), and answers as before. The
+    packages check then refused 33 more kinds written `any` in the TypeScript: the solver's catalogue,
+    which the writers ask how to name a kind, read `node` and `list` as declared interfaces and named
+    them `any`. It leaves a kind with a test out of the catalogue now, and the TypeScript of every
+    package is the same, byte for byte, as before.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
