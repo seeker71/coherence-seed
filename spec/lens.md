@@ -124,6 +124,22 @@ shapes, and binds each surface word to lower itself where the walker meets it: a
 never lowered still runs, more slowly, and lowering ahead of time is a saving and not a need.
 Without the lens loaded such a node faults `unbound`, naming its word, as any entry with no binding does.
 
+A `tuple` gathers what its parts answer, and a part that answers nothing, or fails, gives none: right
+for a search, wrong for a record. So where `(join k (tuple a..))` builds a record, the lens refuses a part
+that can answer nothing (`record`), at the part; and where a `seq` throws away the answer of a part that
+is not its last, it refuses a part whose operation `form/operations.ck` marks `op.reads` and that can
+answer nothing (`discarded`), at the part: it changes nothing, so its answer, perhaps a nothing, is all it
+has. What can answer nothing is said by `lens.answers` in `lens/rows.ck`: a row is a word and the places
+its answer comes from (`(list if 1 2)`, `(list seq -1)` for the last), and a word with no places may give
+none: the tests (`need`, `when`), and the reads that answer nothing at the edge of what they read
+(`child`, `byte`, `held`, `file`, `read` and the rest). A `choice` is judged by its last alternative, and
+by a read before it, since a nothing stops a choice where it is. Any other operation can answer nothing
+when one of its parts can: the edges of a number (a sum past 2^63, a divisor of zero) are the number's
+and are not judged here, and neither is a call, whose answer is its recipe's. A part read by its name
+(`x.end`), by its place with the record's blueprint (`(child x 1 lens.pair)`, which faults rather than
+answers nothing), or over the range of its own count (`(child x (range 1 (count x)))`) is a value, and so
+is a name: what a name holds is decided where it is bound, and a part that can fail is bound in a `let` first.
+
 ## Refusals
 
 Text the lens cannot read is a fault, and its reason says what and where: a word and the place as
@@ -131,7 +147,8 @@ a count of bytes from the start. `(add 1 (mull 2 3))` faults with
 `(list "unknown-word" (list 8 "mull"))`. The words are `unknown-word`, `unclosed`, `empty`,
 `odd-hex`, `too-large`, `number`, `char`, `unexpected`, `trailing`, `name` for a name that is a
 word, is written twice or cannot be one, `named` for the number of a place that has a name, `shadow` for a recipe's own name that hides an
-outer one the recipe uses, at that name, `let`
+outer one the recipe uses, at that name, `record` for a part of a record that can answer nothing,
+`discarded` for a read whose answer a `seq` throws away, `let`
 for a let with nothing to bind, `if` for an if of several conditions with nothing left at its end, `infix` for a sign between more than two, `row` for a row whose two shapes do not hold the same holes, and
 `refused` when the encoding refuses the node that was written.
 

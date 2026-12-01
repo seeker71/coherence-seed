@@ -657,10 +657,12 @@ ground-files ground-files-form: ck
 	  refused '{a b | {b | (a + b)}}' '(#16 [#2 736861646f77] (#16 [#4 08] [#2 62]))'; \
 	  refused '{a b | {c | (a + {a | (a + c)})}}' '(#16 [#2 736861646f77] (#16 [#4 12] [#2 61]))'; \
 	  refused '{a b | {x | (x + (mull a))}}' '(#16 [#2 756e6b6e6f776e2d776f7264] (#16 [#4 12] [#2 6d756c6c]))'; \
+	  refused '{x | (join lens.pair (tuple x (if x (byte x 0) 0)))}' '(#16 [#2 7265636f7264] [#4 1e])'; \
+	  refused '{x | (seq (child x 1) x)}' '(#16 [#2 646973636172646564] [#4 0a])'; \
 	  faults() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/called.ck"; got=$$(./ck run "$$work/called.ck" 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 did not fault with $$2 but $$got"; exit 1; }; }; \
 	  faults '(bmf.each 1)' '(#16 [#2 756e626f756e64] #1297599646931091460)'; \
 	  faults '(seq (bind #1100 {f | (call f 1)}) (bind #1101 {x | x}) (#1100 {x | (#1101 x)}))' '(#16 [#2 756e626f756e64] #1101)'; \
-	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word"
+	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, a part of a record that can answer nothing at the part, a read whose answer a seq throws away at the read, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
@@ -798,7 +800,7 @@ check-ice: ck fb
 	  [ -e "$$stage" ] || { echo "  eviction removed the image another image is saved over"; fail=1; }; is "$$(kept | wc -l | tr -d ' ')" 2 'over a cap of one byte, the image saved and the image it is saved over'; staged=$$(kept); \
 	  is "$$(booted)" 'node [#4 09]' 'the start entered through the image it is saved over'; is "$$(kept)" "$$staged" 'the image saved over the stage, entered'; \
 	  rm -f "$$stage"; is "$$(booted)" 'node [#4 09]' 'the start whose image is saved over one now gone'; \
-	  m="$$d/many"; mkdir -p "$$m/files" "$$m/images"; w='(seq'; for i in $$(seq 1 80); do echo $$i > "$$m/files/$$i"; w="$$w (file \"$$m/files/$$i\")"; done; \
+	  m="$$d/many"; mkdir -p "$$m/files" "$$m/images"; w='(seq'; for i in $$(seq 1 80); do echo $$i > "$$m/files/$$i"; w="$$w (need (file \"$$m/files/$$i\"))"; done; \
 	  printf '%s (bind #4096 {| 7}))' "$$w" | ./ck text lens/to-nodes.ck lens/all.ck > "$$m/start.ck"; \
 	  many() { CK_IMAGES="$$m/images" ./ck run "$$d/program.ck" "$$m/start.ck" 2>&1; }; \
 	  is "$$(many)" 'node [#4 07]' 'a start that read 80 files'; is "$$(ls "$$m/images"/*/*.image 2>/dev/null | wc -l | tr -d ' ')" 1 'images saved of a start that read 80 files'; \
