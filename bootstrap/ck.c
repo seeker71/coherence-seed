@@ -1133,11 +1133,18 @@ static void crashed(int sig) {
 }
 static uint32_t left;
 static Ret called(void *fn, const int64_t *arg) { int was = coding; coding = was + 1; Ret r = host.call(fn, arg); coding = was; return r; }   /* coding: how deep in calls of code */
-static int making;                        /* the code running was written by pack, so what it packs is too */
+static int making;                        /* the code running was written by a writer, so what it packs is too */
+static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
+static int written(H w) {                 /* a start can pack bytes of its own or read a leaf, but its pack is not one of these */
+  if (w == E(PACK)) return 1;
+  if (!w || !nd[w].comp || nd[w].bp != E(PACK)) return 0;
+  for (int i = 0; i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) return 1;
+  return 0;
+}
 static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
-  H w = nd[leaf].by; int made = w == E(PACK) || (w && nd[w].comp && nd[w].bp == E(PACK)), was = making;   /* code given as bytes */
-  fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code pack wrote from nodes, here or */
+  int made = written(nd[leaf].by), was = making;   /* code given as bytes */
+  fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here or */
                                           /* in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
@@ -2148,6 +2155,10 @@ static void sow(int seen) {
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
     H c = KID(r, 0); int64_t k = -1; char name[64]; void *fn;
+    if (c == E(PACK)) {           /* a row of a writer: the id of its (pack code ..) node */
+      H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nwriters == 4) die("a writer row of the seed, ice/seed.ck, is not the id of a node");
+      if (!seen) memcpy(writers[nwriters++], bytes + nd[d].off, 32);
+      continue; }
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
       memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);

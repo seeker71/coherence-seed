@@ -430,7 +430,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     walker's return and restore and the digest the same bytes as the walked start. By `/usr/bin/time -l`, an image folder holding
     only that image, the start of `ground/add.ck` given as `stage, passes, walk, digest` (`CK_NO_BOOT`): cold 5.33 G and saved,
     17.4 MB; against `walk, digest` cold 10.48 G and saved, 5.1 MB; the digest's compile in it 2.22 G against 4.72 G, 3.70 M steps
-    against 5.66 M. A start that runs these leaves is saved: their writer is `pack`, asked by the stage's leaf, which `pack` wrote.
+    against 5.66 M. A start that runs these leaves is saved: they were packed by the stage's leaf, which one of our writers wrote.
   - *The warm check walked each name of the folder, 2026-12-01.* An entry cost about 2 M instructions for every file in the
     images' folder, not for every file of its start: `region/rest.ck` read each name there (its bytes walked one at a time, then
     its hex digits) to find those of the start's name. The gate now asks `glob` for `PREFIX` and 32 characters and `.image`, one
@@ -453,6 +453,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     pages: the stage alone 12.3 MB, once per content at 284 G; the add start 17.5 MB where it was 5.1 MB, the start of
     `lens/all.ck` 22.9 MB, that of `region/all.ck` 21.7 MB. One content's add, lens and region starts with the stage are 74 MB, so
     the 256 MB folder keeps three contents where it kept about ten; a content whose stage image was evicted starts as before.
+  - *Only our writers' code keeps a start saved, 2026-12-01.* A start that ran code was saved when the leaf's maker was any
+    `(pack ..)` node, so a start that packed bytes it held, or read a code leaf through the Form reader (`(pack bp raw)` in
+    `form/nodes.ck` and `form/read.ck`), was saved with what that code read: run twice, both runs answered one count of the clock.
+    `form/seed.ck` now finds the one `(pack code ..)` node of each writer (`base.made-of`, `emit.made`, the stepper) in the files as
+    read, and the seed carries their content ids; the bootstrap trusts a leaf made by one of those nodes, or packed by code that
+    one of them wrote, and no other (12 lines of C). A cell would not do, since a start can `hold` any cell. `check-ice` holds both
+    cases and a start that runs the stepper, saved and entered. By `/usr/bin/time -l`, medians of five, `./ck run ground/add.ck`
+    in a folder of its own: warm 50.57 M against 50.87 M, cold 10.45 G against 10.46 G, saved both. Open, not tried: the writer's
+    node calls names (`emit.each`, `base.fn`) that a start can bind before it runs that node, and code so written is trusted.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
