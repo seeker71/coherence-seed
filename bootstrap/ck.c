@@ -1147,9 +1147,13 @@ static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers'
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
 static void stray(uint32_t env) { if (foreign != UINT32_MAX && act[env].since == foreign) foreign++; }   /* those that began before it are not clean now */
 static uint32_t codex;                    /* what foreign was when the code running began: code a writer wrote is clean while it is still that */
-static int clean(uint32_t env) { return foreign != UINT32_MAX && (coding ? making && codex == foreign : act[env].since == foreign); }
+static int writers_own(uint32_t env) {       /* an activation of a writer's recipe, or of a writer's file stepped: its places hold what that bound */
+  H r = act[env].recipe; return nd[recipe_of(r)].trusted || (r && nd[r].trusted && !recipe_of(r));
+}
+static int clean(uint32_t env) { return foreign != UINT32_MAX && (coding ? making && codex == foreign : act[env].since == foreign && writers_own(env)); }
 /* A cell is marked in foreign-cells when what wrote it is not clean or not a writer's: a node no writer's file holds, or code
- * no writer wrote. A clean step that reads a marked cell is not clean after it, as when it runs what no writer vouches for. A
+ * no writer wrote, or a step outside an activation of a writer's recipe or file, whose places hold what the start bound. A clean
+ * step that reads a marked cell is not clean after it, as when it runs what no writer vouches for. A
  * clean write while a choice is open keeps the mark it found, since a fail puts back the value the mark was for. */
 static void wrote(H key, uint32_t env, int by) {
   if (!(by && clean(env))) { touch(A_FOREIGN_CELLS, key); fcell[key] = 1; }
@@ -1811,7 +1815,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); break; }
         W->one = op == BASE ? act[f.env].lim + 1 : 0;    /* stands, in that user's cut scope. base: the node's own */
         if (op != STEP) { W->cut = act[f.env].cut; W->env = act[f.env].up; }       /* entry means what it meant beneath */
-        else if (nd[a[0]].trusted && foreign != UINT32_MAX && !nd[recipe_of(act[f.env].recipe)].trusted) act[f.env].since = foreign;   /* a writer's file stepped is clean */
+        else if (nd[a[0]].trusted && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
+          W->env = again(f.env, 0); act[W->env].recipe = a[0]; act[W->env].since = foreign; }  /* clean while nothing else runs, and only while it runs */
         W->x = a[0]; W->mode = M_EVAL; break;
       }
       if (op == AFTER) {                  /* a call held back until every choice now open is closed; a fail that */
