@@ -254,8 +254,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each of the 11 cases against the shell's writer (`ROUTE_REFERENCE=shell`): the same receipt and output
-    bytes. `ground/route-same.ck` names the first step two receipts differ at, and five plants, a provider
+    each of the 11 cases against the receipts the shell's writer wrote before its policy 3 path was
+    deleted, kept as nodes in `ground/route-receipts.ck` and read by `ground/route-reference.ck`: the
+    Form writer and its replay must give them byte for byte. They change only by a reviewed change,
+    never by a check. Policy 3 is Form end to end: the shell refuses its receipts (`ROUTE_REPLAY_SHELL`)
+    and never writes one. `ground/route-same.ck` names the first step two receipts differ at, and five plants, a provider
     answering another fixture, are told apart at the student, turn-draft, turn-item, obligations and
     compare steps. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
     the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
@@ -280,8 +283,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     now. The passage cannot reach that test unreadable: the inbox refuses it first (`utf8`), and the
     flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names
     the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB:
-    the missing operation is a digest of a file read in pieces. The shell's version 3 path stays as the
-    ground's reference until it is deleted; then the other policies in rising order.
+    the missing operation is a digest of a file read in pieces. Next, the other policies in rising order.
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
     `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
     sends until it ends, read as a file is (`h_exchange` in `bootstrap/ck.c`, one host function). No word

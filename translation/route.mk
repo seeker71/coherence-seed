@@ -241,19 +241,18 @@ if test -n "$${ROUTE_RECEIPT:-}"; then \
        --arg reading "$$reading_requested" --arg repair_mode "$$repair_mode" --arg qualifier_mode "$$qualifier_mode" --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}+(if $$reading!="ordinary" then {reading:$$reading} else {} end)+(if $$repair_mode!="whole" then {repair_mode:$$repair_mode} else {} end)+(if $$qualifier_mode=="turn" then {qualifier_mode:"turn"} else {} end)' >"$$stage"; if test "$$version" -ge 8; then jq --argjson edition "$$bank_version" --slurpfile bank "$$work/witness-bank" --slurpfile used "$$work/used-witnesses" '$(REVIEWED_CONTENT) .+{review_witnesses:$$used[0]}+(if $$edition>=2 then {review_bank_version:$$edition,context_reading:"shared-heading"} else {} end)+(if $$edition==3 then {review_candidates:consulted} else {} end)' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
 endef
 # A receipt of a policy that translation/route.ck replays is replayed by one Form process, which reads the receipt, the utterance
-# and the target and starts no other; it answers nothing for a receipt of another policy, which the shell below replays,
-# as it does every receipt under ROUTE_REFERENCE=shell, the reference the ground holds the Form replay against.
+# and the target and starts no other; it answers nothing for a receipt of another policy, which the shell below replays.
 translate-route-replay translate-route-verify: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
 	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; : >"$$work/answer"; \
-	  if test -n "$${ROUTE_REVIEW_BANK:-}" || test "$${ROUTE_REFERENCE:-}" = shell; then printf 'nothing ' >"$$work/answer"; \
+	  if test -n "$${ROUTE_REVIEW_BANK:-}"; then printf 'nothing ' >"$$work/answer"; \
 	  elif ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" <"$$work/utterance"; then \
 	    cat "$$work/answer"; exit 0; fi; \
 	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) :;; *) cat "$$work/answer" >&2; exit 1;; esac; \
 	  ( $(ROUTE_REPLAY_SHELL) ) <"$$work/utterance"
 define ROUTE_REPLAY_SHELL
 $(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
-	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;$(ASSIST_DIGEST)) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
+	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,4,5,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;$(ASSIST_DIGEST)) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
 	  reading_mode=$$(jq -er 'if has("reading") then select(.version>=7 and (.reading|IN("scene","linked")))|.reading else "ordinary" end' "$$work/receipt"); \
 	  repair_mode=$$(jq -er 'if has("repair_mode") then select(.version>=8 and (.repair_mode=="anchored" or (.repair_mode=="grounded" and (.reading|IN("scene","linked")))))|.repair_mode else "whole" end' "$$work/receipt"); qualifier_mode=$$(jq -er 'if has("qualifier_mode") then select(.version>=7 and .qualifier_mode=="turn")|.qualifier_mode else "conversation" end' "$$work/receipt"); \
   version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \

@@ -136,22 +136,23 @@ endef
 # Exercise the live route with deterministic provider exchanges, then replay
 # through the same public verifier. The ground source used here is "She declined."
 # A policy ground/route-receipt.ck writes (translation/route.ck with the provider of ground/route-sample.ck) is written
-# by one Form process; another policy, or ROUTE_REFERENCE=shell, runs the shell writer below.
+# by one Form process; another policy runs the shell writer below. Policy 3's reference is the receipts the shell wrote
+# before its path was deleted, kept in ground/route-receipts.ck and read by ground/route-reference.ck: they are
+# changed only by a reviewed change, never by a check.
 .PHONY: ground-route-receipt
 ground-route-receipt: ASSIST_PROVIDER_CALL = sample "$$stage" >"$$work/reply"
 ground-route-receipt: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
 	  printf %s "$(or $(ROUTE_GROUND_VERSION),3)" >"$$work/version"; printf %s "$(ROUTE_GROUND)" >"$$work/fixture"; printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; \
 	  printf '%s %s %s' "$${ROUTE_READING:-ordinary}" "$${ROUTE_REPAIR_MODE:-whole}" "$${ROUTE_QUALIFIER_MODE:-conversation}" >"$$work/modes"; : >"$$work/answer"; \
-	  if test "$${ROUTE_REFERENCE:-}" = shell; then printf 'nothing ' >"$$work/answer"; \
-	  elif ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" <"$$work/utterance"; then \
+	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" <"$$work/utterance"; then \
 	    IFS= read -r size <"$$work/answer"; tail -c +$$(( $${#size} + 2 )) "$$work/answer" >"$$work/written"; \
 	    if test -n "$${ROUTE_RECEIPT:-}"; then stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); head -c "$$size" "$$work/written" >"$$stage"; mv "$$stage" "$$ROUTE_RECEIPT"; fi; \
 	    tail -c +$$(( size + 1 )) "$$work/written"; exit 0; fi; \
 	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) :;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac; \
 	  ( $(ROUTE_GROUND_SHELL) ) <"$$work/utterance"
 define ROUTE_GROUND_SHELL
-$(ASSIST_SETUP); replay=no; reading_mode=$${ROUTE_READING:-ordinary}; repair_mode=$${ROUTE_REPAIR_MODE:-whole}; qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; version=$(or $(ROUTE_GROUND_VERSION),3); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
+$(ASSIST_SETUP); replay=no; reading_mode=$${ROUTE_READING:-ordinary}; repair_mode=$${ROUTE_REPAIR_MODE:-whole}; qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; version=$(ROUTE_GROUND_VERSION); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
 	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
 	  sample() { finish=stop; case "$$1" in \
 	    student) answer='Elle a refusé.'; case "$(ROUTE_GROUND)" in ref-student) answer='Il a refusé.';; force-student) answer='Elle a peut-être refusé.';; bank-context*) answer=$$(printf 'Nina a la clé.\nJe vais lui parler.\nIci.');; bank-carry) answer=$$(printf 'Elle a accepté.\nIci.');; name-change) answer='Nina: Elle a refusé.';; separate-additions) answer='Elle a refusé. La boîte est verte. Vous pouvez la copier.';; changed|failed-fallback) answer='Elle a accepté.';; link-correct|link-outside|scene-carry|scene-correct|truncated|ref-correction|contrast-position|contrast-language|contrast-refused|qualifier-retry|qualifier-refused|force-change|final-correction|same-revision|name-punctuation|name-inside|split-compound) finish=length;; esac;; \
@@ -252,8 +253,8 @@ define verify_route_receipt
   for state in clean name-change reason-conflict legacy repair-role wrong-repair asymmetric corrected-extraction two-findings illegal-state item-interrupted extra-interrupted separate-additions false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet unresolved-audit truncated; do \
     occurrence=u; if test "$$state" = name-change; then printf "Mina: She declined." | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=name MEANING_LANGUAGE=en >"$$work/named"; occurrence=named; fi; if test "$$state" = separate-additions; then occurrence=two-claims; fi; \
     export ROUTE_RECEIPT="$$work/$$state"; export ROUTE_GROUND_VERSION=3; fixture=$$state; case "$$state" in addition|corrected-extraction|role-swap|false-witness|unresolved-audit) ROUTE_GROUND_VERSION=5;; clean|name-change|reason-conflict) ROUTE_GROUND_VERSION=6;; repair-role|wrong-repair|asymmetric|separate-additions) ROUTE_GROUND_VERSION=4;; esac; if test "$$state" = legacy; then ROUTE_GROUND_VERSION=2; fixture=corrected-extraction; fi; $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/output"; \
-    if test "$$ROUTE_GROUND_VERSION" = 3; then ROUTE_REFERENCE=shell ROUTE_RECEIPT="$$work/$$state.shell" $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/shell-output"; \
-      cmp "$$work/shell-output" "$$work/output"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$state.shell" 4<"$$ROUTE_RECEIPT")" = same; fi; \
+    if test "$$ROUTE_GROUND_VERSION" = 3; then printf %s "$$state" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/$$state.shell"; \
+      cmp "$$work/$$state.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$state.shell" 4<"$$ROUTE_RECEIPT")" = same; fi; \
     $(MAKE) --no-print-directory -s translate-route-replay <"$$work/$$occurrence" >"$$work/replayed"; cmp "$$work/replayed" "$$work/output"; \
     case "$$state" in clean|legacy|repair-role|corrected-extraction|two-findings) expected='Elle a refusé.'; selected=student;; *) expected='Elle a dit non.'; selected=teacher;; esac; \
     printf %s "$$expected" >"$$work/expected"; cmp "$$work/output" "$$work/expected"; \
