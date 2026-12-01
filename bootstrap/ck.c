@@ -32,6 +32,8 @@
 #include <sys/statvfs.h>
 #endif
 #include <sys/stat.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #ifdef __APPLE__
 #include <mach-o/loader.h>
 #include <mach-o/dyld.h>
@@ -91,6 +93,7 @@ typedef struct {
   void *(*code_map)(size_t);                       /* reserve the one executable region */
   int (*code_publish)(void *, const void *, size_t); /* copy and expose one completed function */
   int64_t (*file_read)(const char *, uint8_t *to, uint64_t cap, uint64_t *written);
+  int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written);   /* a local socket: send n, read to its end */
   Ret (*call)(void *fn, const int64_t *a);
   int64_t (*clock)(void);                          /* nanoseconds that only move forward */
   void *(*symbol)(const char *name);               /* where the host keeps what it calls by that name */
@@ -201,8 +204,9 @@ static void read_noted(int fd, const char *path) {
   int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real), out;
   if (n > 1 && (fd < 0 || real[0] == '/') && (out = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(out, line, (size_t)n) < 0) {} close(out); }
 }
+static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written);
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) {
-  int fd = open(path, O_RDONLY); uint64_t n = 0, admitted = 0; uint8_t extra;
+  int fd = open(path, O_RDONLY);
   read_noted(fd, path);
   if (fd < 0) return -1;
   struct stat st;
@@ -210,6 +214,34 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
     off_t offset = lseek(fd, 0, SEEK_CUR);
     if (offset >= 0 && offset < st.st_size && (uint64_t)(st.st_size - offset) > cap) { close(fd); return -2; }
   }
+  return read_to_end(fd, to, cap, written);
+}
+/* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
+ * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. */
+static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written) {
+  struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
+  if (strlen(path) >= sizeof at.sun_path) return -1;
+  memcpy(at.sun_path, path, strlen(path) + 1);
+  int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
+#ifdef SO_NOSIGPIPE
+  int one = 1; setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
+#endif
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
+  int r; while ((r = connect(fd, (struct sockaddr *)&at, sizeof at)) < 0 && errno == EINTR) {}
+  if (r < 0) { close(fd); return -1; }
+  for (uint64_t sent = 0; sent < n;) {
+    ssize_t k = send(fd, out + sent, (size_t)(n - sent), MSG_NOSIGNAL);
+    if (k < 0 && errno == EINTR) continue;
+    if (k <= 0) { close(fd); return -1; }
+    sent += (uint64_t)k;
+  }
+  shutdown(fd, SHUT_WR);
+  return read_to_end(fd, to, cap, written);
+}
+static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written) {
+  uint64_t n = 0, admitted = 0; uint8_t extra;
   int64_t result;
   for (;;) {
     if (n == admitted && n < cap) {
@@ -224,7 +256,7 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
   }
   *written = n; close(fd); return result;
 }
-static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_call, h_clock, h_symbol, h_guard, h_memory };
+static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_call, h_clock, h_symbol, h_guard, h_memory };
 
 /* ---- the framebuffer: the one region, and where each table lies in it (fb.h) --------
  * These pointers are set once and never move. Every count is a field of the region. */
@@ -437,16 +469,17 @@ static uint64_t text_limit(void) {
   uint64_t skip = text_area->off % FB_PAGE, limit = extent > skip ? extent - skip : 0;
   return limit < fb->a[A_TEXT].cap ? limit : fb->a[A_TEXT].cap;
 }
-static int64_t read_text(const char *path) {
+static int64_t read_text(const char *path, const uint8_t *send, uint64_t sendn) {   /* a file, or with send the answer of a local peer */
   room(A_TEXT, ntext + 16);
   uint64_t written = 0;
-  int64_t result = host.file_read(path, text + ntext, text_limit() - ntext - 16, &written);
+  int64_t result = send ? host.exchange(path, send, sendn, text + ntext, text_limit() - ntext - 16, &written)
+                        : host.file_read(path, text + ntext, text_limit() - ntext - 16, &written);
   if (ntext + written > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + written;
   return result;
 }
 static uint8_t *load(const char *path, size_t *len) {      /* a file read straight into the region, a zero after it */
   uint8_t *b = text + ntext;
-  int64_t n = read_text(path);
+  int64_t n = read_text(path, 0, 0);
   if (n == -2) area_full(A_TEXT);
   if (n < 0) { put(2, "ck: "); put(2, path); put(2, ": cannot read\n"); exit(2); }
   b[n] = 0; room(A_TEXT, ntext + (uint64_t)n + 1); ntext += (uint64_t)(n + 8) & ~7ull; *len = (size_t)n; return b;
@@ -1261,7 +1294,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !(op == ID && c == 2)) { fault(S_ARITY); return; }
+  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2)) { fault(S_ARITY); return; }
   if (c == 3) {                           /* a field: child k of a record whose blueprint is s; a record of another */
     H s = a[2], r[3]; uint32_t n = 1;     /* shape, a leaf, k outside it or a part that is nothing fault as */
     int shaped = x && s && nd[x].bp == s; /* nums/access.ck says, the parts that are nothing left out */
@@ -1278,14 +1311,14 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
     uint8_t d[32]; sha256(bytes + nd[x].off, (size_t)nd[x].n, d); W->v = mk(0, E(BYTES), d, 32, &why); return; }
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
-  if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file */
-    if (nd[x].comp) { fault(S_KIND); return; }
+  if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
+    if (nd[x].comp || (c == 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
       if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); vouching = 0; }
-    else { int64_t got = read_text(s);
+    else { int64_t got = c == 2 ? read_text(s, bytes + nd[l].off, nd[l].n) : read_text(s, 0, 0);
       if (got == -2) area_full(A_TEXT);
-      if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, x, W->v); } }
+      if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c == 2 ? 0 : x, c == 2 ? 0 : W->v); } }
     ntext = m; return;
   }
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */

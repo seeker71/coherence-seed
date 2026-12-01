@@ -313,6 +313,7 @@ check-image: seed-run
 	    echo "Metal: $$((2 * $(METAL_ROUNDS))) maps in one run leave in the region what $(METAL_ROUNDS) leave, and numbers only; has-target runs its value once, and a fault or a fail midway lets every object go"; \
 	  fi
 
+# The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
 # Bound each counter sample at the offered limit. Listing processes or costs may take
 # time; a delayed observer must never allocate a new counter value for every addition.
 # The asker's start is saved before the run to ask begins, so each ask enters it and the run is still going when it asks.
@@ -330,7 +331,14 @@ check-live: ck fb
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
 	  if [ $$ok = 1 ] && [ "$$on" = 'list "node" yes' ] && [ "$$off" = "$$on" ] && [ "$${n1:-0}" -gt 0 ] && [ "$${n2:-0}" -gt "$$n1" ] && [ "$$three" = "$$two" ] && [ "$$three" = "$$four" ] && [ "$$seen" = 1 ] && [ "$$cost" = 1 ] && [ "$$edges" = 'node (#16 #33 #33 #33 [#4] (#16 [#2 6e6f7468696e67] [#2 72616e6765]) ^2 ^2)' ] && case "$$none" in 'fault (#16 [#2 6e6f2d726567696f6e] '*) true;; *) false;; esac; \
 	  then echo "live: a room beyond the shared allowance recovered; a second process installed an addition counter, read $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
-	  else echo "live: on '$$on', counts '$$one' '$$two', off '$$off', after '$$three' '$$four', listed '$$seen', cost '$$cost', final '$$last', edges '$$edges', none '$$none'"; exit 1; fi
+	  else echo "live: on '$$on', counts '$$one' '$$two', off '$$off', after '$$three' '$$four', listed '$$seen', cost '$$cost', final '$$last', edges '$$edges', none '$$none'"; exit 1; fi; \
+	  printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >"$$work/request"; printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok' >"$$work/reply"; \
+	  (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/reply" >"$$work/sent" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+	  printf '(file "%s" (file "%s"))' "$$work/door" "$$work/request" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/door.ck"; ./ck text "$$work/door.ck" >"$$work/answer"; \
+	  printf '(file "%s" "x")' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/none.ck"; ./ck text "$$work/none.ck" >"$$work/absent" || :; \
+	  if cmp -s "$$work/answer" "$$work/reply" && cmp -s "$$work/sent" "$$work/request" && grep -q '^nothing' "$$work/absent"; \
+	  then echo "door: (file path request) wrote a request whole to a peer on a unix socket and answered the peer's reply to its end, byte for byte; a path with no peer answered nothing"; \
+	  else echo "door: answered '$$(cat "$$work/answer")', the peer was sent '$$(cat "$$work/sent")', with no peer '$$(cat "$$work/absent")'"; exit 1; fi
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2

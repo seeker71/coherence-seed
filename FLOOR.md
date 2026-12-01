@@ -260,9 +260,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
     compare steps. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
     the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
     `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. Open: the live route at
-    policy 3 (`translate-route-local`) still writes through the shell, because its provider is a process
-    started for each exchange (curl to the model's port), and Form starts no process. Until it does, or a recipe line asks the model for each request Form names,
-    the shell's version 3 path stays, as the reference; then the other policies in rising order.
+    policy 3 (`translate-route-local`) still writes through the shell, with curl as its provider. The
+    door it needs is there now (below); HTTP over it as a wire codec beside `translation/json.ck`, and
+    `route.write`'s live provider through it, are not. Until they are, the shell's version 3 path stays, as
+    the reference; then the other policies in rising order. The student of the live route is asked over
+    TCP at `ROUTE_STUDENT_PORT`, which the door does not open: it takes a unix socket only.
+  - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
+    `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
+    sends until it ends, read as a file is (`h_exchange` in `bootstrap/ck.c`, one host function). No word
+    was added, since the word table is full. A fail that goes back over it does not unsend the request,
+    as with `host`, but it is not refused under an open choice: so refused, an exchange inside a plain
+    `let` faulted `irreversible`, and a provider called inside the route could never ask. A start that asks a peer is not saved. `check-live` holds it against a peer `nc` stands on
+    a unix socket: the request reaches the peer byte for byte, the reply comes back byte for byte, and a
+    path with no peer answers nothing.
   - *A start names every file it read, 2026-12-02.* Counted with the files the boot reads before it
     (`form/walk.ck`, `form/digest.ck` and theirs), `assistance-local.ck` reads 69 files and the turn
     codec's start 71, and an image named at most 64 (`READS` in `bootstrap/ck.c`): such a start was never
