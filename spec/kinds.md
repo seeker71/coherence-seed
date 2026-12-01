@@ -20,6 +20,7 @@ A kind is a node of the same shape as a declared type. Nothing new is minted.
 | `bytes`, `nat` | a leaf of that blueprint |
 | `b.leaf` | a leaf of whatever blueprint |
 | `b.anything` | any Form value, declared: the code takes anything, and its author says so |
+| a union, or a list of one | one of the kinds the union names, declared: where the solver has no proof of it, a result or a local of it is said, as one of `b.anything` is, since the solver joins two kinds to `b.any` and has no join into a union |
 | `b.any` | nothing is said: the nodes do not prove more |
 | `b.void` | no answer is known yet; only inside the solver, never stored |
 

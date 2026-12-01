@@ -20,6 +20,9 @@
 # word, answer and tree are each found. ground/independent-methods.ck adds the answers of unquote, integer, charAt and digitValue of nums/bml-methods.ck
 # for this run alone (the package does not build in Go or Rust), each checked against the recipe it replaced, with eight more planted wrong answers and twelve more
 # wrong programs (an offer that does not drop a nothing, a first, a need, the equal of instances, a wrapping sum, an unsigned compare and division, an escape, a radix).
+# ground/independent-evaluate.ck adds the evaluator of Form nodes (nums/evaluate.ck): the operation rows it reads, then what the walker answers for
+# programs of core Form (ordered choice, cut, all, need, let, calls, bindings and the reads), each checked first against the package run by our engine; every
+# language runs the same lines, with one planted wrong answer and one wrong program (a cut that does not close its choice) each.
 # Where go is found the Go of the identifier alphabet and of its model, of the resolver and of the template substitution (nums/lang-go.ck) is built
 # with no error against the runtime nums/runtime-go.ck writes from the nodes (a Node with its blueprint and its parts, the part names of every lens shape,
 # interned entries, exact two's complement on an int64, and a function for each engine operation of form/operations.ck that the TypeScript runtime also
@@ -32,11 +35,11 @@
 # write.part-read and write.part-cast read a part of a node by name where the lens does not read it as a member, and the name of a method's receiver kind is
 # cast when the nodes call it any.
 # The Go and the Rust run the same reference as the TypeScript, which holds the answers of charAt, digitValue, integer and unquote of nums/bml-methods.ck as well, with four planted wrong
-# references and four wrong programs each (the TypeScript ones). All fourteen packages build in Go and in Rust with no error, which the check expects.
+# references and four wrong programs each (the TypeScript ones). Every package written for Go and Rust builds with no error, which the check expects.
 # Eighteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
 # a field's edge in the encoder, a template slot, an offer that does not recover, a first, a need, an unsigned compare and an unsigned division) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer, tree and template planted in the reference.
-# Where rustc is found the Rust of the fourteen (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
+# Where rustc is found the Rust of the packages (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
 # from the nodes (one Val for everything a package holds, a part read by its name, a fault a panic, nothing answered as Val::Nothing, exact i64 with wrapping
 # arithmetic, and a function for each engine operation that the Go runtime runs; the others fault with their name, and none answers nothing). The
 # encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and so must the other nine, whose errors are counted as well;
@@ -296,7 +299,9 @@ define verify_packages
   printf '\n' >> "$$work/encoder.reference"; cat "$$work/encoder.reference" "$$work/resolver.reference" > "$$work/independent.reference"; \
   ./ck text ground/independent-methods.ck > "$$work/methods.reference"; \
   test "$$(grep -c '^\["unquote"' "$$work/methods.reference")" -gt 20 && test "$$(grep -c '^\["integer"' "$$work/methods.reference")" -gt 20 || { echo "the reference answers of unquote and integer are too few"; exit 1; }; \
-  (cat "$$work/independent.reference"; printf '\n'; cat "$$work/methods.reference") > "$$work/ts.reference"; \
+  if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then : > "$$work/evaluate.reference"; else ./ck text ground/independent-evaluate.ck > "$$work/evaluate.reference"; \
+  head -1 "$$work/evaluate.reference" | grep -q '^\["operations",\["N","list",\["N","operation",\["E","quote"\]' && grep -qxF '["evaluate",["N","seq",["N","choice",1,2],["N","cut"],["N","range",0,2]],["N","list",0,1]]' "$$work/evaluate.reference" || { echo "the evaluator's reference does not begin with the operation rows, or a cut after a choice does not close it"; exit 1; }; fi; \
+  (cat "$$work/independent.reference"; printf '\n'; cat "$$work/methods.reference"; printf '\n'; cat "$$work/evaluate.reference") > "$$work/ts.reference"; \
   ( if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && command -v go > /dev/null 2>&1; then \
     gd="$$work/go"; mkdir "$$gd" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
@@ -308,8 +313,8 @@ define verify_packages
     go_errors() { if out=$$(cd "$$gd" && $(GO) build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
-    gerr=0; for d in $$(modules go | sed 's/.*://'); do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the fourteen, which is expected to build with none"; exit 1; }; \
-    echo "packages: the Go of the fourteen builds with no error"; \
+    gerr=0; for d in $$(modules go | sed 's/.*://'); do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the packages, which is expected to build with none"; exit 1; }; \
+    echo "packages: the Go of the packages builds with no error"; \
     ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
     grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
     (cd "$$gd" && $(GO) build -o "$$work/drive" ./drive); \
@@ -339,9 +344,11 @@ define verify_packages
     godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of unquote was not found by the Go run"; exit 1; }; \
     sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
     godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of integer was not found by the Go run"; exit 1; }; \
+    sed 's/^\["evaluate",\["N","seq",\["N","choice",1,2\],\["N","cut"\],\["N","range",0,2\]\],\["N","list",0,1\]\]$$/["evaluate",["N","seq",["N","choice",1,2],["N","cut"],["N","range",0,2]],["N","list",0,1,0,1]]/' "$$work/ts.reference" > "$$work/planted.go.reference"; \
+    godiffers "$$work/planted.go.reference" || { echo "a planted wrong answer of the evaluator was not found by the Go run"; exit 1; }; \
     cp "$$work/ts.reference" "$$work/planted.go.reference"; \
     goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
-    gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifiermodel" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
+    gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifiermodel" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/evaluator" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
       if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
       (cd "$$d" && $(GO) build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
       if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
@@ -367,9 +374,10 @@ define verify_packages
     gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
     gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
     gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
-    echo "packages: twenty-two wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
     gorun() { dir=$$1; shift; if test -n "$(TURN)"; then lockf -k "$$dir.lock" "$$@"; else "$$@"; fi; }; \
     gounlocked() { $(GO_TRIM) "$$1" "$$2"; }; gotrim() { gorun "$$1" $(GO_TRIM) "$$1" "$$2"; }; \
+    gomutate cut 's/return form.IndexAs\[Answer\](answers, place).Cut || /return /' evaluator/a.go; \
+    echo "packages: twenty-three wrong Go programs (a cut that does not close its choice, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and twelve wrong references (the four and an evaluation, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
     mkdir -p "$$work/goplant/0a"; for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; touch -t 20260101000$$k "$$work/goplant/0a/$$k-d"; done; printf x > "$$work/goplant/trim.txt"; \
     touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
     if test -n "$(TURN)"; then for trim in gotrim gounlocked; do \
@@ -395,15 +403,15 @@ define verify_packages
     printf 'pub fn f() -> i64 {\n    "text"\n}\n' > "$$rd/broken/lib.rs"; \
     test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
     test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
-    rerr=$$(rust_errors "$$rd/all/lib.rs"); no_more rustc-errors "$$rerr" "rustc errors in the Rust of the fourteen"; \
+    rerr=$$(rust_errors "$$rd/all/lib.rs"); no_more rustc-errors "$$rerr" "rustc errors in the Rust of the packages"; \
     clones=0; for m in alphabet identifiermodel arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
     no_more rust-clones "$$clones" "clones in the Rust of the five that build"; \
     [ -z "$${PACKAGES_COUNTS_TO:-}" ] || exit 0; \
-    test "$$rerr" = 0 || { printf '%s\n' "$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep ': error' | head -20)"; echo "packages: the Rust of the fourteen stops at $$rerr rustc errors, where all fourteen build with none"; exit 1; }; \
+    test "$$rerr" = 0 || { printf '%s\n' "$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep ': error' | head -20)"; echo "packages: the Rust of the packages stops at $$rerr rustc errors, where all of them build with none"; exit 1; }; \
     echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do the other nine, the compiler among them"; \
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
     grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
-    for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/methods.rs" "$$rd/drive/methods.rs"; \
+    for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/methods.rs" "$$rd/drive/methods.rs"; cp "$$rd/all/evaluator.rs" "$$rd/drive/evaluator.rs"; \
     $(RUST_DRIVER) -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
     "$$work/drive.rust" "$$work/ts.reference" > "$$work/independent.rust.out" || { cat "$$work/independent.rust.out"; echo "the packages as written in Rust answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.rust.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Rust and run with four functions of bml-methods, against ours/'; \
@@ -431,6 +439,8 @@ define verify_packages
     rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of unquote was not found by the Rust run"; exit 1; }; \
     sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
     rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of integer was not found by the Rust run"; exit 1; }; \
+    sed 's/^\["evaluate",\["N","seq",\["N","choice",1,2\],\["N","cut"\],\["N","range",0,2\]\],\["N","list",0,1\]\]$$/["evaluate",["N","seq",["N","choice",1,2],["N","cut"],["N","range",0,2]],["N","list",0,1,0,1]]/' "$$work/ts.reference" > "$$work/planted.rust.reference"; \
+    rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong answer of the evaluator was not found by the Rust run"; exit 1; }; \
     cp "$$work/ts.reference" "$$work/planted.rust.reference"; \
     rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
     rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
@@ -459,7 +469,8 @@ define verify_packages
     rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
     rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
     rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
-    echo "packages: twenty-two wrong Rust programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
+    rustmutate cut 's/form::holds(form::as_::<Answer>(form::index(answers.clone(), place.clone())).cut) || //' evaluator.rs; \
+    echo "packages: twenty-three wrong Rust programs (a cut that does not close its choice, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and twelve wrong references (the four and an evaluation, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
   else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
@@ -511,6 +522,8 @@ define verify_packages
     differs || { echo "a planted wrong answer of unquote was not found by the independent run"; exit 1; }; \
     sed 's/^\["integer","30783166",1,\[31\]\]/["integer","30783166",1,[32]]/' "$$work/ts.reference" > "$$work/planted.reference"; \
     differs || { echo "a planted wrong answer of integer was not found by the independent run"; exit 1; }; \
+    sed 's/^\["evaluate",\["N","seq",\["N","choice",1,2\],\["N","cut"\],\["N","range",0,2\]\],\["N","list",0,1\]\]$$/["evaluate",["N","seq",["N","choice",1,2],["N","cut"],["N","range",0,2]],["N","list",0,1,0,1]]/' "$$work/ts.reference" > "$$work/planted.reference"; \
+    differs || { echo "a planted wrong answer of the evaluator was not found by the independent run"; exit 1; }; \
     cp "$$work/ts.reference" "$$work/planted.reference"; \
     agrees || { echo "an unchanged reference was not accepted by the independent run"; exit 1; }; \
     mutate() { d="$$work/mutant-$$1"; mkdir "$$d"; cp "$$ts"/*.ts "$$d/"; file=$${3:-form.ts}; sed "$$2" "$$ts/$$file" > "$$d/$$file"; \
@@ -540,7 +553,8 @@ define verify_packages
     mutate escape 's/escaped === 110/escaped === 111/' nums-bml-methods.ts; \
     mutate radix 's/prefix === 120 ? 16 : 10/prefix === 120 ? 8 : 10/' nums-bml-methods.ts; \
     mutate lowest 's/if (place < count(chars) - 1) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
-    echo "packages: twenty-four wrong TypeScript programs (a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string) and twelve wrong references were each found by the independent run"; \
+    mutate cut 's/return answers\[place\]\.cut || /return /' nums-evaluate.ts; \
+    echo "packages: twenty-five wrong TypeScript programs (a cut that does not close its choice, a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string) and thirteen wrong references, an evaluation among them, were each found by the independent run"; \
     fi; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \
   wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \

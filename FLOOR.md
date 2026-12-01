@@ -1560,7 +1560,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   floored division, an empty node iterator, an `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a
   list made a node, a text counted in characters, a `pack` that drops a byte, a part of another shape that answers nothing, a
   shift that keeps the sign, a field's edge in the encoder, an off-by-one in the template slots) and eleven wrong references (the four, an offer, a `first`, the equal of two instances, a `charAt`, a `digitValue`, an `unquote`, an `integer`) are each
-  found. **All fourteen build with no error**, which the check expects. A list is `[]any` whatever element kind the nodes say, and a loop
+  found. **All of them build with no error**, which the check expects. A list is `[]any` whatever element kind the nodes say, and a loop
   variable, a subscript and a choice the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`; `form.As`, `form.IndexAs`,
   `form.Select[T]`); a loop variable that may stay unused is `_ =` (`write.for-used`); a held recipe or an operation of the engine that answers more than once is ranged over as
   `form.Each(...)` (`write.each-call`), and a held recipe is called as `form.Recipe(x)(...)`; the operations of the runtime take any number kind and answer a list as `[]any`,
@@ -1592,7 +1592,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   answer as the reference writes it (about 280 lines) is text. Run on the same reference the TypeScript and Go runs read, it
   judges 11,996 cases, 11,996 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 638 over the ten
   packages, the template substitution's 30, the runtime's 9,261 operation cases (the same as Go's) and the four functions of `bml-methods` (`rustc` of one crate, no dependency). Twenty-two wrong Rust
-  programs (the Go ones) and eleven wrong references (the Go ones) are each found. **All fourteen build with no error**, which the check expects: the five that
+  programs (the Go ones) and eleven wrong references (the Go ones) are each found. **All of them build with no error**, which the check expects: the five that
   ran before hold 630 `.clone()` between them (counted at each run, and no more than the run before counted). In the writer: a value is read where an interface is wanted as `form::as_::<Family>(..)` and an interface value made a `Val` where one is wanted; a member of an interface kind is held as a `Val` (`write.interface-held`, since a struct derives `Debug` and `Default` and a trait object has neither) and given and read as any (`write.held-as-value`); and a fresh name is read as a clone where a later part of its node loops and reads it again (`write.fresh-read`), so a binder is not moved in the first pass of an inner loop or closure, which leaves the five the same bytes; a local bound inside an expression is written by its name, not read.
   What stands: the methods of a class are one `impl` (`write.methods-open` and `write.methods-close`,
   where each had its own and conflicted); a class instance, and a call that answers more than once, is made a `Val` where one is wanted (`write.convert`, `Val::from`); a loop variable, a subscript and a choice
@@ -1600,12 +1600,37 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+- **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
+  means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
+  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
+  `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part
+  past the end). Each answer carries the bindings after it, so a fail gives them back, and an implementation sees only the bindings beneath its
+  own. A cut is an answer marked as reached through one: a choice or a call stops the mark, and a part whose later parts can cut is gathered
+  before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is followed one answer at a time. It
+  reads the operation rows (`form/operations.ck`) to tell an operation from data, and faults with `eval.unrun` and the entry for one it does
+  not run. `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each against the package run
+  by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
+  Writing it found two runtimes wrong: `pack` of a text or an int made a leaf in TypeScript and Go, where the engine and Rust make the text or
+  the int; and the writer did not know how often a call of a read answers (`child`, `byte`, `pack`, `div` and the bits), which it now does.
+  Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing), which every language
+  writes as its own union; the kind solver has no join into a union, so a result or a local declared a union, or a list of one, that it
+  cannot prove is said, as one declared `b.anything` is (`spec/kinds.md`). In TypeScript a part read by `child` is any, as a part of a Node
+  read by its index already was, so a value taken apart is given to a typed place without a cast the language refuses.
+- **Between the evaluator and the walker.** What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
+  of the C walker: the compiler compiles integer procedures, not a search (`choice`, `all`, `commit`) nor records and lists; the package
+  recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
+  it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; and it does not run
+  `step`, `up`, `base`, `layer`, `outside`, `recover`, `outcome`, a `lazy` binding, `note`, `hold`, `held`, `after`, `native`, `host`, rooms,
+  files and the encoding. So the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) do not run in it, and
+  the programs of its reference are written in core forms. Reasons are not compared: of a fault only that it is one, and nothing is left out
+  of every answer as `all` leaves it out. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are not yet
+  calls of it in the runtimes.
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
   `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
   `nothing`, `close`, `bind`, `unbind`, `fast`, `take`, `load`, `store`, `cas`, `after`, `native`, `host`, `hostTarget`, `hasTarget`, `clock`) fault; Go and Rust keep the
   same. A call that answers nothing, nested inside another call's arguments (`need(div(a, 0))`), is not an offer: it panics `Failed` in Go and is not compared.
-  Not all fourteen packages run in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
+  Not every package runs in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
   three, `bml-methods` runs four functions, and the other eight (`instructions`, `write`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns`)
   build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
   Rust: a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
