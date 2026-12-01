@@ -247,7 +247,9 @@ define verify_packages
   probe b.any typescript; probe node typescript; probe b.any python; \
   madeup() { awk 'made { n = $$0; sub(/^export /, "", n); sub(/^(async )?(function\*?|class|interface|type|const|let|abstract class) /, "", n); sub(/[^A-Za-z0-9_].*$$/, "", n); if (tolower(n) == made) { print FILENAME ": " line; bad = 1 } } { made = ""; if (match($$0, /^ *\/\*\* [A-Z][a-z0-9 ]* in [a-z0-9-]+\./)) { s = $$0; sub(/^ *\/\*\* /, "", s); sub(/ in [a-z0-9-]+\..*$$/, "", s); gsub(/ /, "", s); made = tolower(s); line = $$0 } } END { exit !bad }' "$$@"; }; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && madeup "$$work"/*.typescript; then echo "a declaration of a package was written with a line made up from its name: nums/names.ck has no doc row for it"; exit 1; fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then undocumented=$$( { printf '%s\n' 'saved("undocumented")'; $(NODE_FILES); } | ./ck text nums/ask.ck | awk -F'\t' '$$2 !~ /[ ()]/ { print $$2; exit }'); \
+  test -n "$$undocumented" || { echo "no declaration is without a doc row, so the plant of one has no name: land the writer's refusal to make one up"; exit 1; }; \
+  printf '((b.instance b.package r.search) (r.type %s (r.function (b.function b.any) (list) (r.block (r.return (r.call count ""))))))' "$$undocumented" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
   printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted"; \
   madeup "$$work/undocumented.planted" > /dev/null || { echo "a function with no doc row in nums/names.ck was written and not found"; exit 1; }; \
   printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any b.any b.any b.any) (list) (r.block (r.return (r.parameter 3))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/nameless.ck"; \
