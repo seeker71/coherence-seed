@@ -334,11 +334,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     to FFFF and E0000 to E007F, alone and between a space and a tab, the two gave the same answer. 16.0.0 is the version jq's
     Oniguruma (6.9.10) reads. `make unicode-rows UCD=folder` writes the rows again from that folder's
     UnicodeData.txt and PropList.txt (`translation/unicode-rows.ck`); when jq moves to another version,
-    someone runs it and reviews the change, and no check writes them. The files of 16.0.0 are not on this
-    machine and were not fetched: these rows were written by that program from lines in the file's form
-    printed from the database Python 3.14 compiles (16.0.0), and White_Space from its eleven lines of
-    PropList; the same program reads the UnicodeData.txt of 14.0.0 that is on the machine to the rows
-    Python 3.11 compiles from it. The delivery flow holds the rows against jq: the general category of
+    someone runs it and reviews the change, and no check writes them. Run over unicode.org's own files of
+    16.0.0 (UnicodeData.txt sha256 ff58e582…edb48f, PropList.txt 53d61450…548583), it writes both
+    files byte for byte as they are kept. The delivery flow holds the rows against jq: the general category of
     the 1,112,064 code points a JSON text can hold, White_Space, and the letter, punctuation and space
     classes at the first and last code point of every run (`ground/unicode-held.ck`, 4.7 s with jq's
     answers); the 2,048 surrogates are not asked, and a run of another category and a class jq does not
