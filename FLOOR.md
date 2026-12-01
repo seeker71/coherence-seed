@@ -157,6 +157,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     them from the declarations. Seen: every lowering the search holds is the same node, byte for byte;
     `make ask Q='file("nums/blueprints.ck") .declarations [.shape methods .name = 'blueprint.lowers] .name'`
     names the shapes.
+  - *The kind solver's reads of signatures and declarations by place.* `nums/kind-infer.ck` reads a
+    function's signature, locals and body, a signature's result and a declaration's name and body
+    through their shapes (`r.function`, `b.function`, `r.type`), and asks again what it stores: the
+    same answer, byte for byte. `make ask Q='saved("bare-reads-by-file")'` says what is left; the
+    reads of an expression's parts remain, since one read there serves several shapes. The solver does
+    not ask `reflect.parameters` yet: reflect is a package of the search, which the solver does not load.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
