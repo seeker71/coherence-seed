@@ -174,7 +174,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     its answer stayed the same, byte for byte. `make ask Q='saved("bare-reads-by-file")'` says what is
     left. An expression's parts are read through its shape where a ladder of cases has named it,
     and the left and right of the binary shapes by their part names (`kinds.named-part`, through
-    `reflect.place`); the answer stayed the same, byte for byte.
+    `reflect.place`); the answer stayed the same, byte for byte. The solver's scope holds the packages
+    its reflect runs on (`nums/part.ck`, `nums/reflect.ck`), so it loads them with refusals noted as
+    surprises (`nums.go-on`), not faults: the change of `part.arity`'s result that the packages check
+    plants is then refused as a conflict, where it first stopped the solver at its load.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
