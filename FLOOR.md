@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,295 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,300 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -190,7 +190,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *What each full and deep target costs the machine*, measured one at a time with `/usr/bin/time -l
     make TARGET` on 2026-12-01 (processor seconds of the run itself are rows of its region, `saved("run")`).
     The heaviest by the processor: `held-back-packages` 993 s and 301 MB resident, `flow-translation-delivery`
-    493 s, `ground-together` 90 s, `ground-isolated-slow` 70 s and 530 MB, `ground-files` 46 s; every full
+    493 s (135 s since its codecs run after their starts, below), `ground-together` 90 s, `ground-isolated-slow` 70 s and 530 MB, `ground-files` 46 s; every full
     target but `ground-isolated` (513 MB) and `flow-projection` (183 MB) stays under 140 MB. The packages
     check now asks the base for its counts only, and the base skips its plants, its Go, the runs and
     mutations of its Rust and TypeScript and the read-back of the writer's BML: 993 s of the processor fell
@@ -198,9 +198,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
     isolated ground run passes with 768 MB as with 2 GB, at the same 350 MB resident, and the read-back of
     the writer's BML, given 2 GB, needs 256 MB (128 MB fills its nodes) and is given that. Bytes written
     were not seen by `time`, which counts no writes of the children.
-  - *The local model.* `flow-translation-delivery` (493 s of the processor) starts no model: its parts
-    replay retained receipts, and its time is theirs (the route receipts ask `ground-route-receipt` 12
-    times and `translate-route-replay` 13). The model is started by the reading, discovery, assistance
+  - *A codec runs after its start.* Each call of `translation/turn-codec.ck`, `assistance-codec.ck` and
+    `discovery-codec.ck` loaded its packages again (`assistance-local.ck` or `discovery-local.ck`, some
+    5.5 G instructions and 0.3 s of the processor), and the route receipts and turn bindings of
+    `flow-translation-delivery` call them about 2,900 times: logged one by one, the codecs were 247 of
+    the 251 s of `./ck` in the first 1,901 calls of the route receipts. The packages are now the codec's
+    start (`CODEC_STARTS` in `translation/assistance.mk`, `$(call CODEC,...)`), so the region at rest
+    after them is saved once in the image folder and entered by every later call: 0.13 G instructions
+    a call. A start that loaded a package twice read its files again and passed the 64 reads an image
+    can name (`assistance-local.ck` reads 59 files 148 times); a file read again for the same bytes is now
+    the one read. The 2,445 calls whose inputs the two logs share answered the same bytes and exit codes.
+    By `/usr/bin/time -l make flow-translation-delivery` with an empty image folder, the same hour:
+    549 s of the processor before (571 s by the clock), 135 s after (153 s); its largest process 22 MB and
+    30 MB resident; the images of its starts 16 MB and 37 MB of disk.
+  - *The local model.* `flow-translation-delivery` starts no model: its parts replay retained receipts
+    (the route receipts ask `ground-route-receipt` and `translate-route-replay` for each of their
+    cases). The model is started by the reading, discovery, assistance
     and route targets through `LOCAL_MODEL_START` (`translation/semantic-model.mk`). Each started its own
     server and hashed the 16.8 GB weights twice (7 s each); one server is now shared by every case and
     checkout, through a socket named by the digests of the weights and the server, started apart from the

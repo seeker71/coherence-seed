@@ -1917,7 +1917,8 @@ typedef struct { uint64_t off, n, at; } Extent;          /* n bytes of the regio
 static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
 static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
-  if (!reading) return;
+  if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
+  for (uint32_t i = 0; i < nreads; i++) if (reads[i].name == name && reads[i].content == content && reads[i].at == at && reads[i].n == n && (path ? reads[i].path && !strcmp(reads[i].path, path) : !reads[i].path)) return;
   if (nreads == READS || ncp || (!path && !content)) { fb->me.taken++; return; }   /* under a choice, what was read may be given back; */
                                                                                   /* a file not there is not a file the image can check */
   reads[nreads].path = path; reads[nreads].at = at; reads[nreads].n = n; reads[nreads].name = name; reads[nreads++].content = content;

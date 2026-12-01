@@ -19,7 +19,7 @@ endef
 define MATCH_INPUTS
 roots=$${MATCH_CANDIDATES:?set MATCH_CANDIDATES to a directory of canonical utterance .nums files}; \
   test -d "$$roots"; mkdir "$$work/candidates" "$$work/assessments"; cat >"$$work/query"; \
-  run() { printf %s "$$1" >"$$work/mode"; ./ck text translation/discovery-codec.ck 3<"$$work/mode" >"$$work/result" || { cat "$$work/result" >&2; return 1; }; cat "$$work/result"; }; \
+  run() { printf %s "$$1" >"$$work/mode"; ./ck text $(call CODEC,translation/discovery-codec.ck) 3<"$$work/mode" >"$$work/result" || { cat "$$work/result" >&2; return 1; }; cat "$$work/result"; }; \
   project() { run source <"$$1" >"$$work/text"; run language <"$$1" >"$$work/lang"; \
     bytes=$$(wc -c <"$$work/text"); test "$$bytes" -gt 0 && test "$$bytes" -le 4096 || { echo 'Use a nonempty passage of at most 4096 UTF-8 bytes for local inference.' >&2; return 1; }; \
     $(call REQUIRE_TRANSLATION_TEXT,$$work/text); canonical <"$$1" >"$$work/print"; \

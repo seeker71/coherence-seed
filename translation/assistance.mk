@@ -18,12 +18,19 @@ export ASSIST_DIRECT ASSIST_CAPTURE ASSIST_REVIEW ASSIST_REPAIR
 
 ASSIST_PROVIDER_CALL = $(LOCAL_MODEL_CALL)
 
+# A codec runs after its start, the packages it reads. The start's region at rest is saved once and entered by every later
+# call, so a call costs its own work and not the loading of its packages. Each row is a codec and its start.
+CODEC_STARTS := translation/turn-codec.ck:translation/assistance-local.ck translation/assistance-codec.ck:translation/assistance-local.ck \
+  translation/discovery-codec.ck:translation/discovery-local.ck
+# $(call CODEC,program): the program and its start, as ./ck text takes them.
+CODEC = $(1) $(patsubst $(1):%,%,$(filter $(1):%,$(CODEC_STARTS)))
+
 define ASSIST_SETUP
 $(LOCAL_MODEL_WORK); \
   test -n "$$ASSIST_TARGET"; case "$$ASSIST_TARGET" in *[!A-Za-z0-9-]*|-*|*-) echo 'Expected a target language tag.' >&2; exit 1;; esac; \
   printf %s "$$ASSIST_TARGET" >"$$work/target"; cat >"$$work/utterance"; canonical <"$$work/utterance" >"$$work/identity"; \
   source_id=$$(hash "$$work/identity" | xxd -p -c 32); \
-  codec() { printf %s "$$2" >"$$work/mode"; ./ck text "$$1" 3<"$$work/mode" >"$$work/result" || { cat "$$work/result" >&2; return 1; }; cat "$$work/result"; }; \
+  codec() { printf %s "$$2" >"$$work/mode"; start=; for row in $(CODEC_STARTS); do case "$$row" in "$$1":*) start=$${row#*:};; esac; done; ./ck text "$$1" $$start 3<"$$work/mode" >"$$work/result" || { cat "$$work/result" >&2; return 1; }; cat "$$work/result"; }; \
   native() { codec translation/assistance-codec.ck "$$1"; }; \
   codec translation/discovery-codec.ck source <"$$work/utterance" >"$$work/source"; \
   codec translation/discovery-codec.ck language <"$$work/utterance" >"$$work/language"; \
