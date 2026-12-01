@@ -338,7 +338,10 @@ BUDGET := 213
 LIMIT ?= 600
 RENDERS ?= 6
 SHARDS := 8
-VERDICTS := $(CURDIR)/.ck-verdicts
+# A verdict is judged by content: the key of the executables, tools and start, and the bytes of each file a target read, named
+# from the root of its checkout. So every checkout on this machine keeps them in one place and takes what another judged at the same
+# content, as it shares the turn.
+VERDICTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/verdicts,$(CURDIR)/.ck-verdicts)
 ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
@@ -348,7 +351,7 @@ define lanes_run
 @t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
-  key() { { grep -v '^?' "$$t/start.reads" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
+  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
@@ -357,11 +360,11 @@ define lanes_run
   echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
   kept() { v="$(VERDICTS)/$$1"; [ -f "$$v" ] && [ "$$(sed -n 1p "$$v")" = "key $$global" ] && [ -z "$$(sed -n 's/^absent //p' "$$v" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '1d;/^absent /d' "$$v" | shasum -a 256 -c --status - 2> /dev/null; }; \
   keep() { { echo "key $$global"; sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
-        case "$$p" in "$$root"/*) r="$${p#$$root/}";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
-        case "$$r" in "") continue;; .ck-verdicts/*) ;; .ck-*|*/.ck-*) continue;; esac; \
+        case "$$p" in "$$root"/*) r="$${p#$$root/}";; "$(VERDICTS)"/*) r="$$p";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
+        case "$$r" in "") continue;; "$(VERDICTS)"/*) ;; .ck-*|*/.ck-*) continue;; esac; \
         if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | while IFS= read -r line; do \
         case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && mv "$$t/$$1.verdict" "$(VERDICTS)/$$1"; }; \
-  plant="$(VERDICTS)/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$root/.ck-verdicts/plant.$$$$.input" "$$root/.ck-verdicts/plant.$$$$.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; said=; \
+  plant="$(VERDICTS)/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; said=; \
   kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the file put back did not"; \
   : > "$$plant.absent"; ! kept plant.$$$$ || said="$$said; a file that appeared kept its verdict"; rm -f "$$plant.absent"; was=$$global; global=$$(key planted); ! kept plant.$$$$ || said="$$said; a changed key kept its verdict"; global=$$was; \
   rm -f "$$plant" "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
