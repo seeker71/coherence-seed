@@ -673,9 +673,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the
     same; and a single recipe that declines keeps the walker's answer beside "declined". The expectation pins that list, the work still
     open: 14 single recipes, 648 pairs of three walker rows (`walk.kept?` 187 where the walker answers `yes`, the rest a nothing with
-    its reason, which code cannot hand back: a top that is nothing or a fail declines), and 375 pairs of 21 shapes (by cause: a
-    nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; `#1042`
-    through a list row, 49; an `op.spread` given too few parts, where the walker faults `arg`, 49). Planted, a decline after every
+    its reason, which code cannot hand back: a top that is nothing or a fail declines), and 326 pairs of 20 shapes (by cause: a
+    nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; an
+    `op.spread` given too few parts, where the walker faults `arg`, 49). `#1042`, which compares its argument with 5 when it is a
+    leaf and calls itself on its parts otherwise, was written to take that argument as an integer, so a list given it declined:
+    in an arm of an `if` whose test is `(leaf (arg p))`, a want of `p` now says nothing of the parameter (`emit.int-tested`), as
+    in one whose test is that its blueprint is `int`. The cold start and the seed build are as before (10.478 G, 7.05 G). Planted, a decline after every
     `band` is told on 22 more shapes and two recipes. The store
     inside an `all` is left to the walker, as are the shapes of the calls above that the baseline does not take. Planted, each is told: with
     the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
