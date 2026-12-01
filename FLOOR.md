@@ -605,7 +605,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     seed, read by them, not in what every start reads, and it is there now: `form/stage.aarch64.ck` is a start that reads the writer
     and on AArch64 writes `base.floor` with itself, notes the leaf as `base.stage` and attaches it as `base.floor`'s faster form;
     `form/base.aarch64.ck` attaches it again when it is read after. The image of that start is kept in the shared folder by the
-    content of what it read, so the leaf is written once per machine for each writer and entered after; on x86-64 the start
+    content of what it read, whatever folder `CK_IMAGES` names for the caller (`STAGED`), so the leaf is written once per machine
+    for each writer and entered after, by a target of the full run too, whose folder is its own and began with the start
+    images alone: there it wrote the leaf again on every run, 120 G and 4.8 s of a core, and `check-header` alone took 18.6 s
+    against 14.0 s entering it; on x86-64 the start
     writes nothing and `base.floor` walks. `make header` builds the seed through it, and `check-header` builds it so and asks
     the held leaf to write `base.floor` again (`STAGE_FIXED`): the same leaf. By `/usr/bin/time -l`, the seed build 7.05 G
     walked, 3.97 G through the stage entered (20.3 MB against 14.8 MB at most), 120 G the once it writes the stage, whose image
@@ -758,6 +761,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     catalogue as it was, sixteen targets, each timed alone, took 2,205 s of the processor, and
     `make check-deep` over all 30 targets 2,172 s in 264 s by the clock, lifted. Seconds taken under load
     are inflated, the efficiency cores doing part of the work; no run has had the machine alone.
+  - *2026-12-01, the same machine, no verdict kept, 25 targets.* Before the stage (`ad306d9`) 89 s by the clock and 462 s of the
+    processor; with it, the leaf written in each run by `check-header`, 83 s and 411 s on a quiet machine and 218 s and 792 s at a
+    load of 13 to 15 from another builder, every target slower alike, `check-ice` too, which reads none of it; with the stage
+    entered from the shared folder, 80 s and 377 s, `check-header` 15 s of the processor.
   Each target runs in a process group of its own: one still running after `LIMIT` seconds (600)
   is stopped whole and counts as failed, and so does one that leaves a process behind, which is
   listed and stopped. A run whose targets waited more than twice their processor seconds says

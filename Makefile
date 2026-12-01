@@ -68,15 +68,18 @@ PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read 
 # and attaches it as base.floor's faster form; form/base.aarch64.ck attaches it again when it is read after. Its image is kept
 # by the content of what it read, so the leaf is written once per machine for each writer (120 G) and entered after; elsewhere it
 # writes nothing and base.floor walks. The seed is built through it; a writer changed on purpose, as the checks plant, is built
-# without it. STAGE_FIXED answers whether that leaf writes itself.
+# without it. STAGE_FIXED answers whether that leaf writes itself. A start through the stage keeps its image in the shared folder
+# whatever CK_IMAGES names, as make header does, so a target of the full run, whose folder is its own, enters the leaf the
+# machine wrote for that writer and does not write it again (5 s of a core).
 STAGE = form/stage.aarch64.ck
-STAGE_FIXED = printf '(let held-leaf (held base.stage) (if held-leaf (if ((outcome (native held-leaf base.floor)) = (tuple "node" held-leaf)) "fixed point" "moved") "walked"))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && ./ck text .ck-fixed.run $(STAGE)
+STAGED = env -u CK_IMAGES ./ck text
+STAGE_FIXED = printf '(let held-leaf (held base.stage) (if held-leaf (if ((outcome (native held-leaf base.floor)) = (tuple "node" held-leaf)) "fixed point" "moved") "walked"))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
 header: ck
 	./ck text form/template-bindings.ck > .ck-templates && mv .ck-templates nums/templates.ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
 	$(PRINTER) > .ck-print && mv .ck-print form/print.ck && rm -f .ck-printer.run
-	./ck text form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
+	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
 
 # nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
@@ -471,7 +474,7 @@ check-header: ck
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" != "$$was" ] || { echo "header: the walker's leaf is the one an image of the compiler before its change holds"; exit 1; }; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
-	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && ./ck text form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && \
+	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && \
 	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
 
