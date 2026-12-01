@@ -350,6 +350,12 @@ check-live: ck fb
 	  if cmp -s "$$work/answer" "$$work/reply" && cmp -s "$$work/sent" "$$work/request" && grep -q '^nothing' "$$work/absent"; \
 	  then echo "door: (file path request) wrote a request whole to a peer on a unix socket and answered the peer's reply to its end, byte for byte; a path with no peer answered nothing"; \
 	  else echo "door: answered '$$(cat "$$work/answer")', the peer was sent '$$(cat "$$work/sent")', with no peer '$$(cat "$$work/absent")'"; exit 1; fi; \
+	  for n in 0 55 56 63 64 65 1048575 1048576 1048577 1048640; do if [ $$n -gt 0 ]; then head -c $$n /dev/urandom; fi >"$$work/piece"; \
+	    printf '(tuple (id "%s" file) (id (file "%s") bytes))' "$$work/piece" "$$work/piece" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; \
+	    got=$$(./ck run "$$work/piece.ck" 2>&1); want=$$(shasum -a 256 "$$work/piece" | cut -c1-64); \
+	    [ "$$got" = "node (#16 [#1 $$want] ^1)" ] || { echo "digest: a file of $$n bytes read in pieces answered '$$got', shasum $$want"; exit 1; }; done; \
+	  printf '(id "%s" file)' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; ./ck run "$$work/piece.ck" | grep -q '^nothing' || { echo "digest: a path with no file did not answer nothing"; exit 1; }; \
+	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
 	  (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/answered" >"$$work/posted" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \

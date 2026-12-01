@@ -101,6 +101,8 @@ typedef struct {
   void *(*symbol)(const char *name);               /* where the host keeps what it calls by that name */
   void (*guard)(void (*on)(int), void *stack, size_t n);   /* a fault of the processor is handed to on, on its own stack */
   uint64_t (*memory)(void);                        /* available bytes on this host now */
+  int64_t (*file_piece)(const char *, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]);   /* n bytes of a file from at, and what
+                                                   stat says of it: device, inode, size, and its times of change and of status to the nanosecond */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 static void *h_region(const char *name, uint64_t n) {
@@ -281,7 +283,23 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
   }
   *written = n; close(fd); return result;
 }
-static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory };
+/* A file read in pieces stays open from its first piece to its last: one open for a file of any size. */
+static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]) {
+  static int fd = -1; struct stat st; uint64_t got = 0;
+  if (!at) { if (fd >= 0) close(fd); fd = open(path, O_RDONLY); read_noted(fd, path); }
+  if (fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode)) return -1;
+#ifdef __APPLE__
+  struct timespec m = st.st_mtimespec, c = st.st_ctimespec;
+#else
+  struct timespec m = st.st_mtim, c = st.st_ctim;
+#endif
+  says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
+  says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
+  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  if (at + got >= says[2]) { close(fd); fd = -1; }
+  return (int64_t)got;
+}
+static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory, h_file_piece };
 
 /* ---- the framebuffer: the one region, and where each table lies in it (fb.h) --------
  * These pointers are set once and never move. Every count is a field of the region. */
@@ -522,9 +540,34 @@ static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
   if (!in && (at < fb->a[A_TEXT].cap || len > text_limit())) die("a message to hash lies in the text beyond what it uses, or is larger than the text");
   uint64_t mark = ntext; uint8_t *w = talloc(480 + (in ? 0 : len));
   if (!in) { memcpy(w + 480, msg, len); msg = w + 480; }
-  int64_t arg[8] = { msg - text, (int64_t)len, w - text, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
+  int64_t arg[8] = { msg - text, (int64_t)len, w - text, 0, 1, 0, (int64_t)(intptr_t)fb, 5 };   /* nothing before it, and the last piece */
   if (host.call(fn, arg).k) die("the leaf of id did not run");
   memcpy(out, w, 32); ntext = mark;
+}
+/* The digest of a file read in pieces of PIECE bytes, a whole number of blocks, through the same leaf: the state stays in its
+ * scratch from piece to piece, and the last piece pads with the length of the whole. A file whose device, inode, size or
+ * either time moved while it was read answers nothing. The answer is kept by those five, so a file is read once a process
+ * while it stands as it was. */
+#define PIECE (1u << 20)
+static uint64_t kept_says[16][5]; static uint8_t kept_digest[16][32]; static unsigned nkept;
+static int sha256_file(const char *path, uint8_t out[32]) {
+  H door = USED(A_CELLS, E(ID)) ? held[E(ID)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL;
+  if (!fn) die("the cell of id holds no digest for this processor");
+  uint64_t says[5], first[5], at = 0, mark = ntext; uint8_t *w = talloc(480 + PIECE), *m = w + 480; int64_t got;
+  do {
+    if ((got = host.file_piece(path, at, m, PIECE, says)) < 0) { ntext = mark; return 0; }
+    if (!at) { memcpy(first, says, sizeof first);
+      for (unsigned k = 0; k < nkept && k < 16; k++) if (!memcmp(kept_says[k], says, sizeof says)) {
+        memcpy(out, kept_digest[k], 32); if (says[2] > (uint64_t)got) host.file_piece(path, says[2], m, 0, says); ntext = mark; return 1; } }
+    if (memcmp(first, says, sizeof says)) { ntext = mark; return 0; }
+    int last = at + (uint64_t)got >= says[2] || (uint64_t)got < PIECE;
+    int64_t arg[8] = { m - text, got, w - text, (int64_t)at, last, 0, (int64_t)(intptr_t)fb, 5 };
+    if (host.call(fn, arg).k) die("the leaf of id did not run");
+    at += (uint64_t)got; if (last) break;
+  } while (1);
+  if (at != says[2]) { ntext = mark; return 0; }
+  memcpy(out, w, 32); memcpy(kept_says[nkept % 16], says, sizeof says); memcpy(kept_digest[nkept % 16], out, 32); nkept++;
+  ntext = mark; return 1;
 }
 
 /* ---- the store ---------------------------------------------------------------------
@@ -1361,6 +1404,12 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   }
   if (!x || (c >= 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
   if (op == PRINT) { fault(S_UNBOUND); return; }        /* the canonical print is form/print.ck's */
+  if (op == ID && c == 2 && l == E(FILE_OP)) {   /* (id p file): the digest of the file at path p, read in pieces; it can read anything, */
+    if (nd[x].comp) { fault(S_KIND); return; }    /* so a start that asks it is not saved */
+    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); uint8_t d[32]; fb->me.taken++;
+    int ok = sha256_file(s, d); ntext = m;
+    if (ok) W->v = mk(0, E(BYTES), d, 32, &why); else { W->v = 0; W->reason = notice(S_NO_FILE); }
+    return; }
   if (op == ID && c == 2) {               /* (id x bytes): the digest of a leaf's own bytes, by the leaf in the cell of id */
     if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
     uint8_t d[32]; sha256(bytes + nd[x].off, (size_t)nd[x].n, d); W->v = mk(0, E(BYTES), d, 32, &why); return; }

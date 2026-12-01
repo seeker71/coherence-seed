@@ -303,8 +303,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     text, and `route.every`, took a `nothing` as a pass (`seq` passes it on); they test it with `when`
     now. The passage cannot reach that test unreadable: the inbox refuses it first (`utf8`), and the
     flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names
-    the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB:
-    the missing operation is a digest of a file read in pieces. Next, policy 7, the final review and
+    the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB;
+    `(id path file)` now hashes a file in pieces of 1 MiB (entry 78), about 62 MB a second, against
+    openssl's 7 s for the weights: the route does not use it yet. Next, policy 7, the final review and
     revision of the delivery, then policies 8 to 12, and policy 1, which only the shell replays.
   - *A character's class is rows, of Unicode 16.0.0.* The general category of every code point, 0 to
     10FFFF, is a row `(unicode.range first last category)` of `translation/unicode-categories.ck`, one a
