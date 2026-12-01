@@ -410,10 +410,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Nothing stands out, which is the finding: the cost is 3,300 general steps for each of 5,254 operations, at about 870 instructions a step.
   What was tried and measured, and is not in the tree:
   - *The form compiler written by the stage, 2026-12-01.* After the stage, `base.floor emit.floor` runs 99 G (4.2 s, 149 MB at
-    most) and answers `no`: of the 529 functions of the form compiler, 14 decline at both sizes and are not stubbed, since none is
+    most) and answers `no`: of the 529 functions of the form compiler, 7 decline at both sizes and are not stubbed, since none is
     called only where its answers are gathered (`emit.floor`, `emit.made`, `emit.bad?`, `form.finish`, `emit.inlines?`,
-    `emit.inlined`, `emit.inlined-after`, `emit.run-write`, `emit.run-check`, `emit.run-swap`, `emit.swap-check`, `emit.loop?`,
-    `emit.bare?`, `emit.counted?`), so `base.made-of` finds its sizes declined. Nothing is attached, and a compile after it is
+    `emit.inlined`, `emit.inlined-after`), so `base.made-of` finds its sizes declined. Nothing is attached, and a compile after it is
     walked. The cold start's 10.0 G (with `CK_NO_BOOT`, its files given) is 0.33 G reading the files, 4.93 G for the walker's two
     leaves and 4.73 G for the digest. The same compile in a region that compiled the digest before costs 1.84 G, and 2.07 G in the
     stage's region, which holds such a compile: `form.row-of` keeps each function's form row in a cell (`form.rowc`), and a
@@ -425,7 +424,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The passes written one at a time, 2026-12-01.* `form/passes.aarch64.ck`, a start after the stage, writes 25 of the compiler's
     recipes with `base.floor`, each a leaf with its callees (the finish passes, lowering, the layout rounds, gathering), notes them
     as `form.passes` and attaches them; `form/compile.aarch64.ck` attaches them again when it is read after, as `base.aarch64.ck`
-    does `base.stage`. `form.row` and `emit.floor` stay walked, since `form.finish` and `emit.floor` are among the 14. Its image, by
+    does `base.stage`. `form.row` and `emit.floor` stay walked, since `form.finish` and `emit.floor` are among the 7. Its image, by
     the content of what it read, is 12.3 MB and costs 284 G once per machine. `check-header` holds that a start through it writes the
     walker's return and restore and the digest the same bytes as the walked start. By `/usr/bin/time -l`, an image folder holding
     only that image, the start of `ground/add.ck` given as `stage, passes, walk, digest` (`CK_NO_BOOT`): cold 5.33 G and saved,
@@ -490,6 +489,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     through it cold 5.255 G and 5.263 G, warm 51.08 M and 51.03 M, region cold 7.22 G and 7.24 G, four images saved each. Open,
     not tried: a writer's row that holds a value it is given (`form.env-put`) can be called by a start with a value it chose,
     and that cell is clean; trust follows what the writer read, not why its row was called.
+  - *A spread that answers more than once, 2026-12-01.* `emit.run-write`, `emit.run-check`, `emit.run-swap` and
+    `emit.swap-check` spread their argument into a recipe whose body is a `choice` of the words they write. `emit.many?` looked
+    no further than the recipe, so such a row was taken to answer once and `base.special` declined its `choice`. A spread now
+    answers many when the body of the recipe it opens does, and `base.gen` opens the spread as `base.spread` does, its lets and
+    then each answer of the body (`base.spread` takes the continuation, `no` for one answer). The four are code now, as callees
+    gathered by their callers; a row that answers more than once is never a leaf of its own. `code-or-walker` holds a spread whose
+    body is a `choice`, one inside an `if` arm with a `when` among its answers, and the same row given a leaf: code, and the
+    walker's answers. By `/usr/bin/time -l`, a folder of its own, before and after: the stage's image 284.84 G and 286.60 G (its
+    walked `base.floor` compiles these too), the start of `ground/add.ck` through it cold 5.263 G and 5.271 G, warm 51.03 M and
+    51.05 M. The census of `base.floor emit.floor` after the stage: 11 decline, then 7.
   - *A spread of an argument, 2026-12-01.* `{x | (op.spread f x)}` declined because `emit.wants` went into the recipe a spread
     takes and read its arguments as the function's own: `{a b c | (a + c)}` made arguments 0 and 2 wanted as integers, so `x` was
     not among the nodes at entry. It stops at a recipe as at a quote now, and `emit.lets-clean?` takes a recipe inside a body it
@@ -779,7 +788,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`up`, `base`, `step`, `outside`, `layer`), holds a recipe of its own, or holds a `cut` outside an `if` or a `first`: each of
   those means something else once the body stands in the caller's activation. An `op.spread` of a recipe written in place is the
   same, with a check that the node has as many parts as the recipe reads (fewer declines: the walker faults `arg`).
-  - Held: `ground/code-or-walker.ck` runs 76 shapes over 49 pairs of values through `base.floor` against the walker and pins which
+  - Held: `ground/code-or-walker.ck` runs 79 shapes over 49 pairs of values through `base.floor` against the walker and pins which
     are code: 65 are, two rows that search and call themselves, the two that a loop refuses (a search around the call, a call
     before its own answers) and two rows that call each other, now each a list row, one of those under a `first` and inside a
     product, a row that marks left to the walker, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
@@ -788,7 +797,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the
     same; and a single recipe that declines keeps the walker's answer beside "declined". The expectation pins that list, the work still
     open: 14 single recipes, 648 pairs of three walker rows (`walk.kept?` 187 where the walker answers `yes`, the rest a nothing with
-    its reason, which code cannot hand back: a top that is nothing or a fail declines), and 326 pairs of 20 shapes (by cause: a
+    its reason, which code cannot hand back: a top that is nothing or a fail declines; how many of `walk.mark`'s are a `range` follows
+    how far the run before it filled the choice points, since `load` reads up to an area's peak: in a program of its own over the
+    same 289 pairs, walked from a cold start it declines 246, after the stage 231, the 15 between them
+    each a pair with 4096 in it, and code and
+    walker answer alike on every pair in both), and 326 pairs of 20 shapes (by cause: a
     nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; an
     `op.spread` given too few parts, where the walker faults `arg`, 49). `#1042`, which compares its argument with 5 when it is a
     leaf and calls itself on its parts otherwise, was written to take that argument as an integer, so a list given it declined:
