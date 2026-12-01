@@ -1602,11 +1602,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
-  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
+  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`; a `lazy` binding, given the node itself with the frame it
+  stands in as its user, `step` in the frame where it stands, `up` and `base` in the user's (`base` with the node's own entry looked up
+  beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
   `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part
   past the end). Each answer carries the bindings after it, so a fail gives them back, and an implementation sees only the bindings beneath its
-  own. A cut is an answer marked as reached through one: a choice or a call stops the mark, and a part whose later parts can cut is gathered
-  before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is followed one answer at a time. It
+  own; a lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
+  through one: a choice or a call stops the mark, a lazy does not (its cut reaches its user's choice, as `up` and `base` do), and a part whose
+  later parts can cut is gathered before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is
+  followed one answer at a time. Whether a part can cut is a look at its nodes (a `cut`, `step`, `up` or `base`, or an entry bound to a lazy
+  when it is met); a cut that reaches a place the look said none could faults with `eval.unrun` and `cut` rather than answer wrongly. It
   reads the operation rows (`form/operations.ck`) to tell an operation from data, and faults with `eval.unrun` and the entry for one it does
   not run. `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each against the package run
   by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
@@ -1619,12 +1624,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **Between the evaluator and the walker.** What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
   of the C walker: the compiler compiles integer procedures, not a search (`choice`, `all`, `commit`) nor records and lists; the package
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
-  it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; and it does not run
-  `step`, `up`, `base`, `layer`, `outside`, `recover`, `outcome`, a `lazy` binding, `note`, `hold`, `held`, `after`, `native`, `host`, rooms,
-  files and the encoding. So the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) do not run in it, and
-  the programs of its reference are written in core forms. Reasons are not compared: of a fault only that it is one, and nothing is left out
-  of every answer as `all` leaves it out. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are not yet
-  calls of it in the runtimes.
+  it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
+  runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
+  `outside`, `recover`, `outcome`, `note`, `hold`, `held`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
+  bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
+  and the programs of its reference are written in core forms. Reasons are not compared: of a fault only that it is one, and nothing is left
+  out of every answer as `all` leaves it out. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
+  not yet calls of it in the runtimes.
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
   `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
