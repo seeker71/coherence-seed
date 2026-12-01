@@ -896,15 +896,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the node `ground/units.ck`: each row its lane, whether the full run runs it or leaves it to the
   deep run, its seconds of the processor as last measured, its name and what it covers. Each flow
   of the four held-back groups is a target of its own. The Makefile reads the rows.
-  - *A verdict is kept.* A target that ended as expected leaves in `.ck-verdicts` every file it
+  - *A verdict is kept.* A target that ended as expected leaves an entry in the shared cache
+    (`~/Library/Caches/coherence-seed/verdicts`, or `.ck-verdicts` where the host has no `lockf`) of every file it
     read with its digest, and every file it asked for that was not there; the bootstrap notes
     them when `CK_READS` names a file, by the path the host has for what was opened, so a file
     given as the input, and a file of a copy of the tree, is named as itself. Beside them is one
     digest of what every target stands on: the executables, the Makefiles, the files the start of
     every run reads, eight files the recipes read by other hands, and the versions of the tools on
     the host. While all of that is as it was, `make check-full` does not run the target again
-    and says it reused the verdict. Each run plants a changed file, a file that appears and a
-    changed key, and each must end a verdict. What a verdict does not see: a file a program opens
+    and says it reused the verdict. An entry is named by the target, that digest and the digest of its
+    own lines, so versions stand side by side and none is written over: main and a branch, or two
+    checkouts, alternating, each keep what they judged. A verdict that holds is marked used, and the
+    folder is held to 16 MB by taking away the entries used longest ago. Each run plants a changed
+    file, a file that appears, a changed key and a second content kept beside the first, and each
+    must end, or keep, the verdict it should, and it plants three entries and a use, of which the
+    bound must keep the two used last. Two keys and two contents alternating six times ran a
+    target six times when one file stood for each target, and three times side by side; on
+    2026-12-01 a run with every full verdict kept took 3 s, as did one from a second checkout. What a verdict does not see: a file a program opens
     through the host's own rows by name, which the flows do on folders their check makes; and
     time.
   - *What does not fit is left to the deep run.* Five rows are marked deep, in seconds of the

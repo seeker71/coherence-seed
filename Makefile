@@ -330,22 +330,27 @@ METAL_ROUNDS ?= 2
 # counts as failed too, so the run leaves no process behind. A target that fails fails the run.
 #
 # The full run, `make check-full`, has $(BUDGET) seconds. It keeps them in two ways.
-# A verdict is kept. A target that ended as expected leaves in $(VERDICTS) the files it read, each with its digest, and the
+# A verdict is kept. A target that ended as expected leaves in $(VERDICTS) an entry of the files it read, each with its digest, and the
 # files it asked for that were not there. The bootstrap notes them (CK_READS): every file a process read, by the path the host
 # has for it, so a file given as the input is named as itself, and a file of a copy of the tree is the file it was copied
 # from. Beside them stands one digest of what every target stands on: the executables, the Makefiles, the files the start of
 # every run reads, the files the recipes read by other hands than the bootstrap's ($(ALSO_READ)), and the versions of the tools
 # found on this host. While all of that is as it was the target is not run again: its verdict is still true, and the run says
-# so. A target that runs gets an image folder of its own, begun with the start's two images only, so every other start is made
+# so. An entry is named by the target, that digest and the digest of its own lines (v.TARGET.KEY.LINES), so each version stands
+# beside the others and none is written over: main and a branch, or two checkouts, keep their verdicts side by side, and one that
+# holds is marked used. A target that runs again at a content whose verdict holds, as the deep run does, ends that one first.
+# The folder is held to $(VERDICTS_BYTES) bytes by taking away the entries used longest ago. A target that runs gets an image
+# folder of its own, begun with the start's two images only, so every other start is made
 # once in it and its files are noted. What a verdict does not see: a file a program opens through the host's own rows by name
 # (the flows that do so read and write folders their check makes), and the time; each run plants a changed file, a file that
-# appears and a changed key, and each must end the verdict.
+# appears, a changed key and a second content kept beside the first, and each must end, or keep, the verdict it should; and it
+# plants three entries and a use, of which the bound must keep the two used last.
 # What does not fit is left to the deep run. The targets are rows of the node ground/units.ck, which answers a line for each:
 # its lane, whether the full run runs it (full) or leaves it (deep), its name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
 # not the run says the target is left to `make check-deep`. The deep run has no budget and reuses nothing: it runs every
 # target, and each leaves its verdict. It is run on demand and before a release. No row holds a time: a target that ends
-# as expected leaves the seconds of the processor it took beside its verdict ($(VERDICTS)/TARGET.seconds), and each run
-# says what the rows marked full and deep took when they last ran on this machine. Which rows are marked deep is chosen
+# as expected leaves the seconds of the processor it took beside its verdict entry (s.TARGET.KEY.LINES), and each run
+# says what the rows marked full and deep took when they last ran on this machine, at whatever content. Which rows are marked deep is chosen
 # by a person from that line, so that what is marked full fits the budget when nothing is kept.
 # At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
 # processor, what it reused and what it left. A time is printed and judged by whoever reads it, since a time moves without a
@@ -357,7 +362,8 @@ RENDERS ?= 6
 SHARDS := 8
 # A verdict is judged by content: the key of the executables, tools and start, and the bytes of each file a target read, named
 # from the root of its checkout. So every checkout on this machine keeps them in one place and takes what another judged at the same
-# content, as it shares the turn.
+# content, as it shares the turn. An entry is a few kilobytes; 16 MB hold the verdicts of more than fifteen contents of every target.
+VERDICTS_BYTES := 16777216
 VERDICTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/verdicts,$(CURDIR)/.ck-verdicts)
 ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
@@ -372,19 +378,27 @@ define lanes_run
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
-  took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do [ ! -s "$(VERDICTS)/$$u.seconds" ] || c=$$((c + $$(cat "$(VERDICTS)/$$u.seconds"))); done; echo $$c; }; \
-  unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -s "$(VERDICTS)/$$u.seconds" ] || printf '%s ' $$u; done); \
+  V="$(VERDICTS)"; latest() { ls -t "$$V"/s.$$1.* 2> /dev/null | head -1; }; \
+  took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do s=$$(latest $$u); [ -z "$$s" ] || c=$$((c + $$(cat "$$s"))); done; echo $$c; }; \
+  unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -n "$$(latest $$u)" ] || printf '%s ' $$u; done); \
   echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
-  kept() { v="$(VERDICTS)/$$1"; [ -f "$$v" ] && [ "$$(sed -n 1p "$$v")" = "key $$global" ] && [ -z "$$(sed -n 's/^absent //p' "$$v" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '1d;/^absent /d' "$$v" | shasum -a 256 -c --status - 2> /dev/null; }; \
-  keep() { { echo "key $$global"; sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
-        case "$$p" in "$$root"/*) r="$${p#$$root/}";; "$(VERDICTS)"/*) r="$$p";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
-        case "$$r" in "") continue;; "$(VERDICTS)"/*) ;; .ck-*|*/.ck-*) continue;; esac; \
+  holds() { [ -z "$$(sed -n 's/^absent //p' "$$1" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '/^absent /d' "$$1" | shasum -a 256 -c --status - 2> /dev/null; }; \
+  kept() { for v in $$(ls -t "$$V"/v.$$1.$$global.* 2> /dev/null); do if holds "$$v"; then touch "$$v"; return 0; fi; done; return 1; }; \
+  keep() { { sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
+        case "$$p" in "$$root"/*) r="$${p#$$root/}";; "$$V"/*) r="$$p";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
+        case "$$r" in "") continue;; "$$V"/*) ;; .ck-*|*/.ck-*) continue;; esac; \
         if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | while IFS= read -r line; do \
-        case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && mv "$$t/$$1.verdict" "$(VERDICTS)/$$1"; }; \
-  plant="$(VERDICTS)/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; said=; \
-  kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the file put back did not"; \
+        case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && d=$$(shasum -a 256 < "$$t/$$1.verdict" | cut -c1-64) && \
+        entry=$$1.$$global.$$d && mv "$$t/$$1.verdict" "$$V/v.$$entry"; }; \
+  evict() { b=0; ls -t "$$1" | grep '^v\.' | while IFS= read -r v; do b=$$((b + $$(wc -c < "$$1/$$v"))); [ $$b -le $$2 ] || rm -f "$$1/$$v" "$$1/s.$${v#v.}"; done; }; \
+  plant="$$V/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; first=$$entry; said=; \
+  kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; \
+  keep plant.$$$$; kept plant.$$$$ || said="$$said; the verdict kept at a second content does not hold"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the verdict of the first content did not stand beside the second"; \
+  [ "$$(ls -t "$$V"/v.plant.$$$$.* | head -1)" = "$$V/v.$$first" ] || said="$$said; a verdict that held was not marked used"; \
+  mkdir "$$t/aged"; for k in 1 2 3; do echo $$k > "$$t/aged/v.a.k.$$k"; echo 9 > "$$t/aged/s.a.k.$$k"; touch -t 20260101000$$k "$$t/aged/v.a.k.$$k"; done; touch "$$t/aged/v.a.k.1"; evict "$$t/aged" 4; \
+  [ "$$(ls "$$t/aged" | tr '\n' ' ')" = "s.a.k.1 s.a.k.3 v.a.k.1 v.a.k.3 " ] || said="$$said; what the bound kept is not the two entries used last"; \
   : > "$$plant.absent"; ! kept plant.$$$$ || said="$$said; a file that appeared kept its verdict"; rm -f "$$plant.absent"; was=$$global; global=$$(key planted); ! kept plant.$$$$ || said="$$said; a changed key kept its verdict"; global=$$was; \
-  rm -f "$$plant" "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
+  rm -f "$$V"/v.plant.$$$$.* "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until case "$$(ask '(held "run")')" in '(list "node"'*) true;; *) false;; esac || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
@@ -396,7 +410,8 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; rm -f "$(VERDICTS)/$$target"; \
+      mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; \
+      for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
       CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
       wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
@@ -405,9 +420,9 @@ define lanes_run
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$(VERDICTS)/$$target.seconds"; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; rm -rf "$$t/$$target.images"; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
-  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; \
+  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; evict "$$V" $(VERDICTS_BYTES); \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
   ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
   total=$$(( $$(date +%s) - start )); name=$$([ -n "$$deep" ] && echo "deep run" || echo "full run"); \
