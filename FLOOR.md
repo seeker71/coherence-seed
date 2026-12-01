@@ -244,14 +244,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
     place; the decision is a node held against the receipt's by `json.same`, jq's `==`. The prompts are
     the Makefiles' own defines, read from `translation/*.mk`, so the shell and the replay send one text.
-    The delivery flow holds it against the shell's writer: `ground-route-receipt` writes the 11 cases of
-    policy 3 and the replay must give the same bytes, and the altered receipt and six plants (an event
-    dropped, a reading added, a reply, a request, a role and the decision changed) are refused, each at
-    the step it touches. By `/usr/bin/time -l`, one case at a time, the same hour: 2.6 to 5.7 s by the
-    clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25 openssl and 10 to 19 `./ck`
-    before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after. Nearly all of what is left is
-    loading the start, below. Open: the policy 3 writer (`ground-route-receipt`, its sample provider as
-    rows), then the other policies in rising order; the shell's version 3 branches go when both are Form.
+    The replay of each of the 11 cases of policy 3 must give the writer's output, and the altered receipt
+    and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
+    changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
+    hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
+    openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
+    Nearly all of what is left is loading the start, below.
+  - *Policy 3's ground writer is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+    `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
+    is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
+    events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
+    each of the 11 cases against the shell's writer (`ROUTE_REFERENCE=shell`): the same receipt and output
+    bytes. `ground/route-same.ck` names the first step two receipts differ at, and five plants, a provider
+    answering another fixture, are told apart at the student, turn-draft, turn-item, obligations and
+    compare steps. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
+    the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
+    `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. Open: the live route at
+    policy 3 (`translate-route-local`) still writes through the shell, because its provider is a process
+    started for each exchange (curl to the model's port), and Form starts no process. Until it does, or a recipe line asks the model for each request Form names,
+    the shell's version 3 path stays, as the reference; then the other policies in rising order.
   - *A start names every file it read, 2026-12-02.* Counted with the files the boot reads before it
     (`form/walk.ck`, `form/digest.ck` and theirs), `assistance-local.ck` reads 69 files and the turn
     codec's start 71, and an image named at most 64 (`READS` in `bootstrap/ck.c`): such a start was never
