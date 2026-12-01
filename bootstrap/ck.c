@@ -1172,6 +1172,9 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
   for (int i = 0; i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) return 1;
   return 0;
 }
+/* Code answers nothing (k 5) with its status in v, when its answer is the nothing a last step gave and no bit of the four of
+ * decline, nothing, fail and cut is set: 0x10, a sum out of range; 0x40, an operation it asked, whose reason is in the machine. */
+#define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : S_DECLINED)   /* any other declines */
 static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
@@ -1182,7 +1185,7 @@ static int landed(void *fn, int64_t *arg, H leaf) {
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign;
   left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
-  if (r.k == 3 || (r.k == 4 && !r.v)) {                            /* are put back as they were, by the trail code always keeps, */
+  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED)) {   /* are put back as they were, by the trail code always keeps, */
     while (nrtrail > mark) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
     N(A_ROOMS) = rooms_n; nnoted = 0; codex = had; return 0; }                  /* and the notes of code that declined are dropped: the walker */
   if (!ncp) nrtrail = 0;
@@ -1193,7 +1196,9 @@ static int landed(void *fn, int64_t *arg, H leaf) {
   }
   coding--; making = was_making; nnoted = 0; codex = had;
   if (r.k == 0) W->v = mki(r.v); else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
-  else if (r.k == 4 && known(r.v)) W->v = (H)r.v; else { W->v = 0; W->reason = notice(S_RANGE); }
+  else if (r.k == 4 && known(r.v)) W->v = (H)r.v;
+  else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
+  else { W->v = 0; W->reason = notice(S_RANGE); }
   return 1;
 }
 /* The values code is given: an integer as the number it is, any other as its node's handle. The
@@ -1569,7 +1574,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (x && op == CHILD && c == 2 && !(cm >> 9 & 1) && nd[x].comp && (uint64_t)v[1] < nd[x].n) W->v = KID(x, v[1]);
   else {
     for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);
-    if ((op == STORE || op == CAS) && c && geti(a[0], &m)) return (Ret){ 0, num ? 2 : 4 };   /* an area is written by code only inline, as its last act: */
+    if ((op == STORE || op == CAS) && c && geti(a[0], &m)) return (Ret){ 0, num ? 3 : 4 };   /* an area is written by code only inline, as its last act: */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
     else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
@@ -1578,9 +1583,12 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (!num) return (Ret){ W->v, 4 };
   return !W->v ? (Ret){ 0, 2 } : geti(W->v, &m) ? (Ret){ m, 0 } : (Ret){ 0, 3 };
 }
-/* The machine'"'"'s value and reason are the walker'"'"'s: the leaf of the cell of frame reads them between two asks, so an ask leaves them as it found them. */
+/* The machine's value is the walker's: the leaf of the cell of frame reads it between two asks, so an ask leaves it as it found it. An
+ * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
-  H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v; W->reason = why; return r;
+  H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
+  if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
+  return r;
 }
 
 /* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no

@@ -853,6 +853,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
     walker goes on past a nothing in a `seq` or a `let` where the code skips. A node that is nothing travels as handle 0 with no bit set,
     and is told by the same tests. An `if` whose test is not strict declines on a nothing in it rather than taking the other arm.
+    A nothing that is the row's answer is handed back with its reason (2026-12-02): a sum, difference, product or shift in the
+    row's last place (`base.math`, `last`) sets bit 4 of the status for range where elsewhere it sets bit 1; an operation asked
+    in the last place whose answer is a number sets bit 6 when it answers nothing, and an ask that answers nothing leaves its
+    reason in the machine, as the operation walked would; a call in the last place passes on a callee's such status. The end
+    (`emit.end`) gives k 5 and the status when no bit of the four is set, and the bootstrap answers nothing with the reason that
+    bit names (`NOTHING_WHY`); any other status still declines. The end now tests the status once and returns: the four
+    instructions of a clean return where there were twelve, the rest past the return. A `(handle x)` is not the last place: the
+    walker answers `nothing-in` there. Open in this class: a nothing an operation in the last place reads (`nothing-in`), a
+    nothing a `seq` goes past or an `all` leaves out, a fail at the top (its reason is the last nothing's, which code does not keep
+    where a `need` makes a fail of a nothing a sum gave), a fault the walker names (`arg`, `not-a-recipe`), and `walk.kept?`,
+    whose `if` takes the other arm on a nothing a `let` bound.
   - **What a fail would have to undo is not written in a search.** Inside a `first` or an `all`, an operation that marks
     (`op.marks`: a store, `hold`, `bind`, a host call) and a call of a row whose body, or a body it calls, marks are declined, since a
     fail in the walker gives them back and the code would not. A test of an `if` is not counted as a search: a mark in it stays, as before.
@@ -872,12 +883,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and `op.spread`; a decline of code where the walker answers is a disagreement, said with its count: per shape that is code, the pairs it declines
     and those it answers otherwise; per row of the walker it runs (`walk.f`, `walk.most`, `walk.mark`, `walk.kept?`, 289 pairs each) the pairs it declines and
     pairs it answers otherwise; and a single recipe that declines keeps the walker's answer beside "declined". A `load` of an area of the process's own stops at its count, in the walker and in code (a span of reads is checked
-    at the count, a span of writes at the room), so what an earlier run gave back is never read: `walk.f` and `walk.mark`
-    decline 246 of their 289 pairs and `walk.kept?` 187, alone and in `ground-together` alike, and those counts are pinned. The walker's return reads the frame it pops before giving it back. By `/usr/bin/time -l`, a folder of its own, before and after: the stage and passes 286.6 G and 318.2 G (the seed's return, which `base.floor` writes without spans, reads six places more); the add start through them cold 5.183 G and 4.808 G; the lens warm 36.78 G and 36.77 G. The expectation pins that list, the work still open: 14 single recipes, 679 pairs of
-    three walker rows (`walk.kept?` 187 where the walker answers `yes`, the rest a nothing with its reason, which code cannot hand
-    back: a top that is nothing or a fail declines), and 326 pairs of 20 shapes (by cause: a
-    nothing with its reason at the top, about 210; a nothing the walker goes past in a `seq` or drops in an `all`, 62; an
-    `op.spread` given too few parts, where the walker faults `arg`, 49). `#1042`, which compares its argument with 5 when it is a
+    at the count, a span of writes at the room), so what an earlier run gave back is never read; those counts are pinned, alone and in `ground-together` alike. The walker's return reads the frame it pops before giving it back. By `/usr/bin/time -l`, a folder of its own, before and after: the stage and passes 286.6 G and 318.2 G (the seed's return, which `base.floor` writes without spans, reads six places more); the add start through them cold 5.183 G and 4.808 G; the lens warm 36.78 G and 36.77 G. The expectation pins that list, the work still open, by the causes named above (a nothing with its reason). `#1042`, which compares its argument with 5 when it is a
     leaf and calls itself on its parts otherwise, was written to take that argument as an integer, so a list given it declined:
     in an arm of an `if` whose test is `(leaf (arg p))`, a want of `p` now says nothing of the parameter (`emit.int-tested`), as
     in one whose test is that its blueprint is `int`. The cold start and the seed build are as before (10.478 G, 7.05 G). Planted, a decline after every
