@@ -259,15 +259,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     answering another fixture, are told apart at the student, turn-draft, turn-item, obligations and
     compare steps. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
     the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
-    `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. Open: the live route at
-    policy 3 (`translate-route-local`) still writes through the shell, with curl as its provider. The
-    door it needs is there now (below), and so is HTTP/1.1 over it, `translation/http.ck` beside
-    `translation/json.ck`: `http.request` frames a request with its length and `Connection: close`,
-    `http.status` and `http.body` read a reply, a header of any case, a body of `Content-Length` or to
-    the end, and a chunked body is refused (`http.refused`). `check-live` holds it against an `nc` peer.
-    `route.write`'s live provider through them is not written yet. Until they are, the shell's version 3 path stays, as
-    the reference; then the other policies in rising order. The student of the live route is asked over
-    TCP at `ROUTE_STUDENT_PORT`, which the door does not open: it takes a unix socket only.
+    `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. The live route at policy 3
+    (`translate-route-local`) is the same Form process, `translation/route-live.ck`: `route.write` takes
+    the digests of the weights and the server as parameters (the ground passes those of the words
+    "weights" and "runtime"), and the provider of `translation/live.ck` posts each request through
+    `translation/http.ck` (HTTP/1.1 over the door: a body of `Content-Length` or to the end, a chunked
+    one refused) to the student's unix socket (`ROUTE_STUDENT_SOCKET`) or, unless the answers hold it,
+    to the shared model server's, and keeps a new answer by the digest of the weights, the server and
+    the request with `(file p r store)`. A student that cannot be asked is recorded as curl's failure
+    is, `{"transport_exit":7,"partial_base64":""}` for no peer, 22 for a status of 400 or more and 63
+    for a body over 1 MiB; a model server that cannot be asked answers the empty reply the shell kept;
+    a reply that is not UTF-8 is kept as `non_utf8_reply_base64`. The delivery flow holds it: from
+    answers kept from the `two-findings` receipt and a student `nc` stands on a unix socket it writes
+    that receipt byte for byte, and with no student it records the failure and falls back. Not there:
+    a time limit on an exchange (curl's 180 s and 900 s); the digests come from the recipe, which names
+    the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB:
+    the missing operation is a digest of a file read in pieces. The shell's version 3 path stays as the
+    ground's reference until it is deleted; then the other policies in rising order.
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
     `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
     sends until it ends, read as a file is (`h_exchange` in `bootstrap/ck.c`, one host function). No word
@@ -275,7 +283,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     as with `host`, but it is not refused under an open choice: so refused, an exchange inside a plain
     `let` faulted `irreversible`, and a provider called inside the route could never ask. A start that asks a peer is not saved. `check-live` holds it against a peer `nc` stands on
     a unix socket: the request reaches the peer byte for byte, the reply comes back byte for byte, and a
-    path with no peer answers nothing.
+    path with no peer answers nothing. Its third shape, `(file path bytes store)`, writes a file whole to
+    a name of its own in the same folder and renames it to the path (`h_file_write`), for the answers
+    the live route keeps. Form could write through `host` (creat, write, rename), but a host call under
+    an open choice faults `irreversible`, and the route asks its provider under one.
   - *A start names every file it read, 2026-12-02.* Counted with the files the boot reads before it
     (`form/walk.ck`, `form/digest.ck` and theirs), `assistance-local.ck` reads 69 files and the turn
     codec's start 71, and an image named at most 64 (`READS` in `bootstrap/ck.c`): such a start was never

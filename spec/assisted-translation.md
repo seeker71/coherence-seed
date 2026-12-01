@@ -29,19 +29,19 @@ For wording immediately, `make -s translate-assist-local < original.nums` writes
 
 ## Routing a student translation
 
-The direct, assisted and reviewed translation commands use the 27B by default. For a reviewed delivery, run `make -s translate-route-local` with an attributed occurrence on stdin and `ASSIST_TARGET` set. With a local student port, the router first checks the 3B draft. A referral starts a fresh 27B translation of the original. The same final review applies to a teacher-first answer and a fallback.
+The direct, assisted and reviewed translation commands use the 27B by default. For a reviewed delivery, run `make -s translate-route-local` with an attributed occurrence on stdin and `ASSIST_TARGET` set. With a local student server, the router first checks the 3B draft. A referral starts a fresh 27B translation of the original. The same final review applies to a teacher-first answer and a fallback.
 
-Start an OpenAI-compatible student server on loopback. For the evaluated student, set `STUDENT` to the local MLX Llama 3.2 3B Instruct 4-bit checkpoint and `ADAPTER` to the selected second adapter directory. Then run:
+The student is asked on a unix socket, as the shared model server is: the door to a local peer opens no port. Serve it with llama-server on a socket beside the model server's, with `STUDENT` set to the GGUF of the evaluated student (Llama 3.2 3B Instruct with its selected adapter merged):
 
 ```sh
-HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 mlx_lm.server \
-  --host 127.0.0.1 --port 8093 --model "$STUDENT" --adapter-path "$ADAPTER"
+llama-server --offline --no-webui -np 1 -c 8192 -m "$STUDENT" \
+  --host "$HOME/Library/Caches/coherence-seed/meaning/student.sock"
 ```
 
 In another terminal, use the attributed `original.nums` from the example above. Give each new receipt its own private filename:
 
 ```sh
-export ROUTE_STUDENT_PORT=8093 ASSIST_TARGET=fr
+export ROUTE_STUDENT_SOCKET="$HOME/Library/Caches/coherence-seed/meaning/student.sock" ASSIST_TARGET=fr
 export ROUTE_RECEIPT="$PWD/route.json"
 make -s translate-route-local < original.nums > selected.txt
 jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"

@@ -12,7 +12,21 @@ endef
 export ROUTE_CAPTURE ROUTE_COMPARE
 
 define ROUTE_STUDENT_CALL
-curl -qfsS --noproxy '*' --max-time 180 --max-filesize 1048576 -H 'Content-Type: application/json' --data-binary @"$$work/request" "http://127.0.0.1:$$ROUTE_STUDENT_PORT/v1/chat/completions" >"$$work/reply"
+curl -qfsS --noproxy '*' --max-time 180 --max-filesize 1048576 --unix-socket "$$ROUTE_STUDENT_SOCKET" -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"
+endef
+# Policy 3 is written by one Form process, translation/route-live.ck: route.write with the provider of translation/live.ck, which
+# posts each request through translation/http.ck to the student's socket or, unless the answers hold it, to the shared model
+# server's, and keeps a new answer by the digest of the weights, the server and the request. The digests are those the
+# server's socket is named by. It answers the receipt's length, the receipt and the output, as ground/route-receipt.ck does.
+define ROUTE_LIVE_FORM
+printf 3 >"$$work/version"; printf %s "$$sock" >"$$work/model"; printf %s "$$ROUTE_STUDENT_SOCKET" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
+	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; \
+	    if ! ./ck text translation/route-live.ck 3<"$$work/version" 4<"$$work/model" 5<"$$work/target" 6<"$$work/modes" 7<"$$work/student" 8<"$$work/answers" 9<"$$work/digests" <"$$work/utterance" >"$$work/answer"; then \
+	      sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1; fi; \
+	    bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); $(LOCAL_MODEL_CHECK); \
+	    IFS= read -r size <"$$work/answer"; tail -c +$$(( $${#size} + 2 )) "$$work/answer" >"$$work/written"; \
+	    if test -n "$${ROUTE_RECEIPT:-}"; then stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); head -c "$$size" "$$work/written" >"$$stage"; mv "$$stage" "$$ROUTE_RECEIPT"; fi; \
+	    tail -c +$$(( size + 1 )) "$$work/written"; exit 0
 endef
 ROUTE_PROVIDERS = if test "$$stage" = student; then $(ROUTE_STUDENT_CALL); else $(LOCAL_MODEL_CALL); fi
 define ROUTE_SETUP
@@ -214,10 +228,11 @@ translate-route-local: ck
 	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-9}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-9}; case "$$version" in 8|9|10|11|12) :;; *) echo 'A review bank requires policy eight or later.' >&2; exit 2;; esac; fi; case "$$version" in 3|4|6|7|8|9|10|11|12) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7, 8, 9, 10, 11 or 12.' >&2; exit 2;; esac; \
 	  reading_mode=$${ROUTE_READING:-ordinary}; case "$$reading_mode" in ordinary) :;; scene|linked) test "$$version" -ge 7 || { echo 'Scene readings require reviewed delivery.' >&2; exit 2; };; *) echo 'ROUTE_READING must be ordinary, scene or linked.' >&2; exit 2;; esac; \
 	  repair_mode=$${ROUTE_REPAIR_MODE:-whole}; case "$$repair_mode" in whole) :;; anchored) test "$$version" -ge 8 || exit 2;; grounded) test "$$version" -ge 8 && test "$$reading_mode" != ordinary || { echo 'Grounded repairs require scene or linked review under policy eight or later.' >&2; exit 2; };; *) echo 'ROUTE_REPAIR_MODE must be whole, anchored or grounded.' >&2; exit 2;; esac; qualifier_mode=$${ROUTE_QUALIFIER_MODE:-conversation}; case "$$qualifier_mode" in conversation) :;; turn) test "$$version" -ge 7 || exit 2;; *) echo 'ROUTE_QUALIFIER_MODE must be conversation or turn.' >&2; exit 2;; esac; \
-  entry=student; case "$${ROUTE_STUDENT_PORT:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires a local student server port.' >&2; exit 2; }; entry=teacher;; \
-	    *[!0-9]*) echo 'Expected a numeric local student server port.' >&2; exit 2;; *) test "$$ROUTE_STUDENT_PORT" -ge 1 && test "$$ROUTE_STUDENT_PORT" -le 65535 || exit 2;; esac; \
+  entry=student; case "$${ROUTE_STUDENT_SOCKET:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires the unix socket of a local student server in ROUTE_STUDENT_SOCKET.' >&2; exit 2; }; entry=teacher;; \
+	    *) test -S "$$ROUTE_STUDENT_SOCKET" || { echo 'ROUTE_STUDENT_SOCKET names no unix socket.' >&2; exit 2; };; esac; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
 	  test "$$(xxd -p -c32 "$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
+	  if test "$$version" = 3; then $(ROUTE_LIVE_FORM); fi; \
 	  $(ROUTE_PIPELINE); $(LOCAL_MODEL_CHECK); if test "$$choice" = none && test -z "$${ROUTE_RECEIPT:-}"; then dest=$$(mktemp -d "$${TMPDIR:-/tmp}/translation-review.XXXXXXXX"); ROUTE_RECEIPT="$$dest/receipt.json"; fi; $(ROUTE_SAVE); $(ROUTE_OUTPUT)
 define ROUTE_SAVE
 if test -n "$${ROUTE_RECEIPT:-}"; then \

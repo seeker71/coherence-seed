@@ -94,6 +94,7 @@ typedef struct {
   int (*code_publish)(void *, const void *, size_t); /* copy and expose one completed function */
   int64_t (*file_read)(const char *, uint8_t *to, uint64_t cap, uint64_t *written);
   int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written);   /* a local socket: send n, read to its end */
+  int64_t (*file_write)(const char *, const uint8_t *, uint64_t n);   /* a file written whole under a name of its folder, then renamed */
   Ret (*call)(void *fn, const int64_t *a);
   int64_t (*clock)(void);                          /* nanoseconds that only move forward */
   void *(*symbol)(const char *name);               /* where the host keeps what it calls by that name */
@@ -240,6 +241,20 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
   shutdown(fd, SHUT_WR);
   return read_to_end(fd, to, cap, written);
 }
+/* A file written whole: the bytes go to a name of their own in the same folder, which is then renamed to the path, so a
+ * reader sees the file before or after, never half of it. */
+static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
+  char part[PATH_MAX]; if (snprintf(part, sizeof part, "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
+  int fd = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) return -1;
+  for (uint64_t put = 0; put < n;) {
+    ssize_t k = write(fd, b + put, (size_t)(n - put));
+    if (k < 0 && errno == EINTR) continue;
+    if (k <= 0) { close(fd); unlink(part); return -1; }
+    put += (uint64_t)k;
+  }
+  if (close(fd) || rename(part, path)) { unlink(part); return -1; }
+  return (int64_t)n;
+}
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written) {
   uint64_t n = 0, admitted = 0; uint8_t extra;
   int64_t result;
@@ -256,7 +271,7 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written)
   }
   *written = n; close(fd); return result;
 }
-static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_call, h_clock, h_symbol, h_guard, h_memory };
+static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory };
 
 /* ---- the framebuffer: the one region, and where each table lies in it (fb.h) --------
  * These pointers are set once and never move. Every count is a field of the region. */
@@ -1301,7 +1316,14 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2)) { fault(S_ARITY); return; }
+  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2) && !(op == FILE_OP && c == 3)) { fault(S_ARITY); return; }
+  if (op == FILE_OP && c == 3) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
+    if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
+    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
+    int64_t put = host.file_write(s, bytes + nd[l].off, nd[l].n); ntext = m; read_seen(0, 0, 0, 0, 0);
+    if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
+    return;
+  }
   if (c == 3) {                           /* a field: child k of a record whose blueprint is s; a record of another */
     H s = a[2], r[3]; uint32_t n = 1;     /* shape, a leaf, k outside it or a part that is nothing fault as */
     int shaped = x && s && nd[x].bp == s; /* nums/access.ck says, the parts that are nothing left out */

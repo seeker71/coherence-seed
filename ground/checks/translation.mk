@@ -267,6 +267,16 @@ define verify_route_receipt
   done; \
   for plant in 'two-findings illegal-state event 3 turn-item' 'unresolved-you invented event 2 turn-draft' 'missing-facet ungrounded event 3 obligations' 'unknown ungrounded event 4 compare' 'changed unknown event 0 student'; do \
     set -- $$plant; reference=$$1; written=$$2; shift 2; test "$$(./ck text ground/route-same.ck 3<"$$work/$$reference.shell" 4<"$$work/$$written")" = "differs at $$*"; done; \
+  live="$$work/l"; mkdir -p "$$live/answers"; printf %s "$$live" >"$$live/folder"; printf 3 >"$$live/version"; printf %s "$$live/model.sock" >"$$live/model"; printf %s "$$live/student.sock" >"$$live/student"; \
+  printf %s "$$live/answers" >"$$live/answers-path"; printf 'ordinary whole conversation' >"$$live/modes"; printf fr >"$$live/target"; \
+  ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" <"$$work/u" >"$$live/answer"; \
+    IFS= read -r size <"$$live/answer"; tail -c +$$(( $${#size} + 2 )) "$$live/answer" >"$$live/written"; head -c "$$size" "$$live/written" >"$$live/receipt"; tail -c +$$(( size + 1 )) "$$live/written"; }; \
+  ./ck text ground/route-live-seed.ck 3<"$$work/two-findings" 4<"$$live/folder" >/dev/null; \
+  (perl -e 'alarm 30; exec @ARGV' nc -U -l "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+  ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/two-findings"; printf 'Elle a refusé.' | cmp - "$$live/out"; test -e "$$live/model.sock.used"; grep -q '^POST /v1/chat/completions HTTP/1.1' "$$live/posted"; \
+  rm -f "$$live/answers"/* "$$live/student.sock"; ./ck text ground/route-live-seed.ck 3<"$$work/changed" 4<"$$live/folder" >/dev/null; ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; \
+  grep -Fq '"reply": "{\"transport_exit\":7,\"partial_base64\":\"\"}\n"' "$$live/receipt"; grep -Fq '"reason": "incomplete-student"' "$$live/receipt"; \
+  echo 'translation: the live route at policy 3 wrote the ground receipt byte for byte from kept answers and a student on a unix socket; with no student there it recorded the transport failure as curl does'; \
   export ROUTE_RECEIPT="$$work/altered"; jq '.decision.provider="student"' "$$work/changed" >"$$ROUTE_RECEIPT"; \
   if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo 'A substituted route verified.' >&2; exit 1; fi; \
   for plant in '.events|=.[0:-1]' '.reading="scene"' '.events[0].reply|=sub("refusé";"accepté")' '.events[3].request+=" "' '.events[2].reply|=sub("-1";"2")' '.decision.turns.resolution[0].reason="x"'; do jq "$$plant" "$$work/two-findings" >"$$ROUTE_RECEIPT"; \
