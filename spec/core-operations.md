@@ -1,8 +1,10 @@
 # Core operations, floor version
 
 What the bootstrap's walker runs. Each operation is a catalogue entry (`spec/node-encoding.md`,
-section 4); a **composite** whose blueprint is one of these entries is executed, and every other
-node answers itself. `bootstrap/ck.c` is the walker and `ground/` holds the programs that witness
+section 4); a **composite** whose blueprint is one of these entries is executed. A node of a data
+entry, of an entry of the blueprints' package (`spec/nums.md`, Coordinates) or whose blueprint is a
+composite with no binding answers itself; one whose blueprint is any other entry runs that entry's
+binding, and with none it faults `(list "unbound" e)`, naming the entry. `bootstrap/ck.c` is the walker and `ground/` holds the programs that witness
 it.
 
 This page names 83 entries. 32 to 52 are operations and data, and 53 to 63 with 72 the kinds of

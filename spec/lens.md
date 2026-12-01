@@ -64,7 +64,8 @@ kept beside the node (graph node 5.2.4).
   (`spec/core-operations.md`, entries 105 and 106): they come first among its arguments and x
   after them. It is closed only when it uses an outer name; `{x | (x * 2)}` in the same place
   is a plain recipe. A name of its own that repeats an outer one hides it, and so does writing
-  an argument by its number: then the recipe is read by itself.
+  an argument by its number: then the recipe is read by itself, and an outer name it then uses is
+  refused at the name that hid it (`shadow`), or at the number (`named`).
 - `(let sum (add a b) twice (mul sum 2) (tuple sum twice))` gives two parts a name, each seen by
   what comes after it. It is two nodes of entry 100, one inside the other
   (`spec/core-operations.md`): a new name takes the next argument number, so sum is `$2` and
@@ -121,7 +122,7 @@ the lens to read it and to show it.
 The surface words are catalogue entries. When the lens loads it checks that each row is two
 shapes, and binds each surface word to lower itself where the walker meets it: a node that was
 never lowered still runs, more slowly, and lowering ahead of time is a saving and not a need.
-Without the lens loaded the walker answers such a node as data.
+Without the lens loaded such a node faults `unbound`, naming its word, as any entry with no binding does.
 
 ## Refusals
 
@@ -129,7 +130,8 @@ Text the lens cannot read is a fault, and its reason says what and where: a word
 a count of bytes from the start. `(add 1 (mull 2 3))` faults with
 `(list "unknown-word" (list 8 "mull"))`. The words are `unknown-word`, `unclosed`, `empty`,
 `odd-hex`, `too-large`, `number`, `char`, `unexpected`, `trailing`, `name` for a name that is a
-word, is written twice or cannot be one, `named` for the number of a place that has a name, `let`
+word, is written twice or cannot be one, `named` for the number of a place that has a name, `shadow` for a recipe's own name that hides an
+outer one the recipe uses, at that name, `let`
 for a let with nothing to bind, `if` for an if of several conditions with nothing left at its end, `infix` for a sign between more than two, `row` for a row whose two shapes do not hold the same holes, and
 `refused` when the encoding refuses the node that was written.
 

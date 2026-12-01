@@ -952,6 +952,7 @@ static H due(void) {
 static int is_recipe(H f) { return f && nd[f].comp && nd[f].bp == E(RECIPE) && nd[f].n == 1; }
 static int is_lazy(H f) { return f && nd[f].comp && nd[f].bp == E(LAZY) && nd[f].n == 1; }
 /* Entry e names data: a node under it answers itself and e cannot be bound. A leaf, e below 0, is data too. */
+enum { BLUEPRINTS = 1 };              /* the package of the kinds */
 static int is_data(long long e) { return e < QUOTE || e == RECIPE || (e > NATIVE_OP && e < BLUEPRINT) || e == BINDING || e == LAZY || e == TRAIL || e == CLOSED || e == ROOM || e == ROOM_TRAIL || e == SUBSTRATE || e == LANE; }
 /* What is called is a recipe, or a recipe closed over values: those come first among its arguments.
  * Answers the recipe or nothing, and in full the n values of a made ready for it, in hand. */
@@ -1773,7 +1774,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       lim = under(b, lim); b = 0;
     }
     if (given) break;
-    if (!b && (is_data(op) || op > LAST)) { answer(x); break; }/* data, or past these an entry with no meaning yet */
+    if (!b && (is_data(op) || op > LAST)) {     /* data answers itself, and so does a kind: an entry of the blueprints' package */
+      if (op <= LAST || op >> 56 == BLUEPRINTS) { answer(x); break; }        /* (spec/nums.md, Coordinates: bits 56 to 63) */
+      W->reason = seen_as(S_UNBOUND, nd[x].bp); W->mode = M_FAULT; break; }   /* any other entry with no binding faults and names itself */
     switch (b ? -1 : op) {
     case QUOTE: if (c != 1) fault(S_ARITY); else answer(KID(x, 0)); break;
     case ARG: {

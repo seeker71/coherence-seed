@@ -653,7 +653,14 @@ ground-files ground-files-form: ck
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
 	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
-	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered"
+	  refused() { got=$$(printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 was not refused with $$2 but $$got"; exit 1; }; }; \
+	  refused '{a b | {b | (a + b)}}' '(#16 [#2 736861646f77] (#16 [#4 08] [#2 62]))'; \
+	  refused '{a b | {c | (a + {a | (a + c)})}}' '(#16 [#2 736861646f77] (#16 [#4 12] [#2 61]))'; \
+	  refused '{a b | {x | (x + (mull a))}}' '(#16 [#2 756e6b6e6f776e2d776f7264] (#16 [#4 12] [#2 6d756c6c]))'; \
+	  faults() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/called.ck"; got=$$(./ck run "$$work/called.ck" 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 did not fault with $$2 but $$got"; exit 1; }; }; \
+	  faults '(bmf.each 1)' '(#16 [#2 756e626f756e64] #1297599646931091460)'; \
+	  faults '(seq (bind #1100 {f | (call f 1)}) (bind #1101 {x | x}) (#1100 {x | (#1101 x)}))' '(#16 [#2 756e626f756e64] #1101)'; \
+	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
