@@ -63,7 +63,11 @@ kept beside the node (graph node 5.2.4).
   outside the braces, is the inner recipe closed over the outer arguments
   (`spec/core-operations.md`, entries 105 and 106): they come first among its arguments and x
   after them. It is closed only when it uses an outer name; `{x | (x * 2)}` in the same place
-  is a plain recipe. A name of its own that repeats an outer one hides it, and so does writing
+  is a plain recipe. A closed recipe is a value that `call` runs, not a recipe: `bind` takes a
+  recipe, a lazy or a leaf, and binding a closed one faults `kind`, since the walker and every faster
+  form run an entry's binding as a recipe entered on the arguments of the call alone. A recipe that
+  holds a value loaded once is made from that value where it is loaded,
+  `(bind e (join recipe (tuple (join quote (tuple v)))))`: each call answers v, and nothing reads it again. A name of its own that repeats an outer one hides it, and so does writing
   an argument by its number: then the recipe is read by itself, and an outer name it then uses is
   refused at the name that hid it (`shadow`), or at the number (`named`).
 - `(let sum (add a b) twice (mul sum 2) (tuple sum twice))` gives two parts a name, each seen by
@@ -79,8 +83,11 @@ The names of a recipe's arguments and the name a let gives are rows keyed by tha
 whose first item is the node's content id. A file of nodes holds them after the node's records,
 as records of their own (a file stored as a print holds them on its second line). Reading a file learns its rows; storing writes the rows of the names met, in
 the order the node holds them. A node is its own records alone: giving a name, or another name,
-changes no id. Where a name cannot be read back as it stands, because it has become a word or
-would land on another number, the number is shown.
+changes no id. Where a stored name cannot be read back as it stands, because it has become a word or
+would land on another number, showing refuses (`unshown`, with the names of that node) rather than
+show the number: a `$k` in a view is a place, and a local added above it in an edit would move it to
+another one with no sign. The name is changed where it is stored, or the word that hides it is minted
+under another word.
 
 ## Shapes
 
@@ -169,7 +176,7 @@ word, is written twice or cannot be one, or whose shape gives it a part that rea
 outer one the recipe uses, at that name, `record` for a part of a record that can answer nothing or more than once,
 `discarded` for a read whose answer a `seq` throws away, `let`
 for a let with nothing to bind, `if` for an if of several conditions with nothing left at its end, `infix` for a sign between more than two, `row` for a row whose two shapes do not hold the same holes, and
-`refused` when the encoding refuses the node that was written.
+`refused` when the encoding refuses the node that was written. Showing refuses only `unshown`, above.
 
 ## Using it
 
