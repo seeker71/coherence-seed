@@ -49,6 +49,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
 | `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
 | `saved("name")` `node("text")` | the kept query, asked; the node a text is |
+| `by-id("hex")` | the node whose content id the 64 hex digits are, when the region holds it and its id has been made; nothing otherwise. A step that is given a node's id starts from that node without reading or printing it again |
 | `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
 | `record("activations")` | the record of that area at the place the subject, a number, says |

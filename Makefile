@@ -226,6 +226,8 @@ test-inventory: ck
 	  printf '(add 1 2)' > "$$work/text.ck"; \
 	  printf '%s\n' tools/helper.sh Makefile "$$work/text.ck" ground/add.ck tools/helper.c notes.md > "$$work/asked"; planted=$$(both | tr '\n' ';'); \
 	  [ "$$planted" = "tools/helper.sh has no row;tools/helper.c has no row;$$work/text.ck is not stored records;" ] || { echo "repository: a script, a C tool and a node file kept as text were not the three named: $$planted"; exit 1; }; \
+	  root=$$(printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce9")' | ./ck text nums/ask.ck); [ "$$root" = root ] || { echo "query: by-id of the root's id answered '$$root'"; exit 1; }; \
+	  if printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce8")' | ./ck text nums/ask.ck > /dev/null 2>&1; then echo "query: an id no node has was answered"; exit 1; fi; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
