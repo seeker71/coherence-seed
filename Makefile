@@ -22,8 +22,8 @@ export CK_IMAGES ?= $(CURDIR)/.ck-images
 ifeq ($(shell uname -s),Darwin)
 export CK_APPLICATION ?= 1
 endif
-# A run with no image of its start compiles the walker's leaves again before it walks, 2.5 s of a core, and the run after it saves the rest
-# of the start. The full run makes those two images once, in $(START_IMAGES), where they stay until the compiler or the seed changes, and
+# A run with no image of its start compiles the walker's leaves and the digest again before it walks, about a second of a core, and saves
+# the start at rest. The full run makes that image once, in $(START_IMAGES), where it stays until the compiler or the seed changes, and
 # names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
 # that, and nothing when no folder is named, so a target run by itself starts cold as before.
 START_IMAGES := $(CURDIR)/.ck-start-images
@@ -346,7 +346,7 @@ UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-f
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
 @t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
-  deep=$(1); root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; for k in 1 2; do CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; done; export CK_START_IMAGES="$(START_IMAGES)"; \
+  deep=$(1); root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   key() { { grep -v '^?' "$$t/start.reads" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \

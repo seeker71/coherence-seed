@@ -1977,7 +1977,9 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   Status why; H q[8]; if (!v || n > 7) return 0;
   q[0] = KID(v, w); for (uint32_t i = 0; i < n; i++) q[i + 1] = a[i];
   for (uint32_t i = 0; i <= n; i++) q[i] = mk(1, E(QUOTE), &q[i], 1, &why);
-  run(mk(1, E(CALL), q, n + 1, &why)); return W->outcome == 'n' ? W->v : 0;
+  run(mk(1, E(CALL), q, n + 1, &why));
+  if (W->outcome == 'f') { H r = W->reason; put(2, "region/rest.ck faulted: "); if (r && !nd[r].comp) send_fd(2, bytes + nd[r].off, nd[r].n); put(2, "\n"); }   /* a mistake of the saver is seen, not taken for no image */
+  return W->outcome == 'n' ? W->v : 0;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
@@ -2016,6 +2018,7 @@ static int image_rest(int k, int n, char **paths, const char *prior, char *saved
   for (int i = 0; got && i < m; i++) { pair[0] = mki((int64_t)from[i]); pair[1] = mki((int64_t)to[i]); span[i] = mk(1, E(LIST), pair, 2, &why); }
   q[0] = mki((int64_t)(uintptr_t)snap); q[1] = mk(1, E(LIST), span, (uint64_t)m, &why); q[2] = mki(k); if (prior) seed_node(); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
   signal(SIGXFSZ, SIG_IGN);                                 /* a file too large is refused, not a signal */
+  int was = reading; reading = 0;                           /* what the saver reads is not the start's: its nodes go with the pages below */
   H v = got && q[3] ? rest_load() : 0;                      /* region/rest.ck writes it */
   if (v) {
     list[c++] = rest_read; q[4] = mk(1, E(LIST), list, c, &why); H r = rest_call(v, 1, q, 6);
@@ -2023,6 +2026,7 @@ static int image_rest(int k, int n, char **paths, const char *prior, char *saved
       if (*saved) unlink(saved);
       memcpy(saved, bytes + nd[r].off, nd[r].n); saved[nd[r].n] = 0; } }
   else got = 0;
+  reading = was;
   if (snap != MAP_FAILED) {                                 /* the region goes on as a later start has it: the pages saved, as they were */
     keep_own(); wipe(); for (int i = 0; i < m; i++) memcpy((uint8_t *)fb + from[i], snap + from[i], (size_t)(to[i] - from[i])); put_own(); munmap(snap, (size_t)top); }
   return got;
