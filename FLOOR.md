@@ -332,9 +332,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   What it teaches: one thing a walked recipe does (an add, a load of a word, a read of a part) costs 1,500 to 2,000
   instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
   two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
-  running as code. An estimate, not a run: the passes over words are some 600 operations of the form, the start now walks 2,080
-  steps for each operation it compiles, so compiling them in the start costs about the 1.3 M steps they take; the compiled passes
-  would have to come with the start and not be made in it. Not done: the words of an op by a row for its kind
+  running as code. Asked of the baseline, not estimated: `base.floor` over each of the 420 definitions of the two compiler files
+  (a program in the session's scratchpad, the walker running the baseline) makes a leaf of 93 and took 202.5 G instructions to
+  say so, fifteen cold starts. Made, among them: the passes that read words only (`form.scan`, `form.far`, `form.drop`,
+  `form.append`, `form.unlink`, `form.fill-loops`, `form.loop-ext`, `form.ext1`, `form.sub`, `form.top`, `form.lp-get`) and the
+  small readers. Not made: every definition that searches or gathers. In the text of the 327 not made stand `choice` in 130,
+  `when` in 77, `tuple` in 75, `all` in 72, `range` in 60, a quoted list in 48, `op.spread` in 48, `join` in 36, `held` in 35,
+  `first` in 35. So the compiler cannot be compiled in a start by a walked baseline, and the baseline cannot yet make leaves
+  of itself: what it must take first is a choice with its options, gathered or cut, as code. The seed holds three leaves
+  (`walk.restore`, `walk.ret`, `digest.main`); the baseline that makes them is walked.
+  Not done: the words of an op by a row for its kind
   instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
   spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
 - **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/baseline.aarch64.ck`: an integer, a leaf,

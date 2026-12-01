@@ -464,7 +464,7 @@ joined = n=0; until $(call shown,$(1)) > /dev/null 2>&1; do n=$$((n+1)); [ $$n -
 G = .ck-ground
 
 # Every ground program in its own process, all of them members of one substrate: sharing changes no outcome. One
-# more member, the long recursion, is killed in mid-run beside them. The member that held the substrate open then
+# more member, a call of itself with no base, is killed once it is seen running beside them. The member that held the substrate open then
 # makes every settled node again from its parts and must be answered its handle. A second substrate loses every
 # member to kill -9, after ground/substrate-recycled.ck wrote its burying and a lane in the name of a process that
 # runs but was started at another instant, as a process id the host gave again would leave them; the next to open it
@@ -491,10 +491,10 @@ ground-isolated-slow: ck
 	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate; over what they left: $$held"
 
 ground-isolated: ck fb
-	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few; exit $$rc' EXIT; \
+	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; kill -9 $$(cat $(G).victim $(G).victim1 $(G).victim2 2>/dev/null) 2>/dev/null; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
-	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
+	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim); \
 	    (n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed) & \
 	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).held || { cat $(G).held $(G).differences >&2; exit 1; }; \
@@ -504,7 +504,8 @@ ground-isolated: ck fb
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
 	  export CK_SHARE=$$dead CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=67108864; \
-	  for k in 1 2; do (./ck run $(LONG) $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim$$k); done; $(call joined,$$dead); sleep 0.3; \
+	  for k in 1 2; do (./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim$$k); done; $(call joined,$$dead); \
+	  n=0; until { $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim1) " && $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim2) "; } || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  again=$$(printf %s $$dead | ./ck run ground/substrate-recycled.ck 2>&1); [ "$$again" = 'node (#16)' ] || { echo "ground: a process id with another start: $$again"; exit 1; }; \
 	  kill -9 $$(cat $(G).victim1 $(G).victim2); sleep 0.1; old=$$($(call shown,$$dead) | head -1); \
 	  got=$$({ n=0; until [ "$$($(call shown,$$dead) 2> /dev/null | head -1)" != "$$old" ]; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
@@ -547,6 +548,9 @@ ground-together: ck
 # bootstrap's, and ground-files-form runs each after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
 # answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
 # the parts hold every path once.
+# The member a check kills cannot end by itself: a call of itself with no base, which runs in the room of one round and makes
+# no node. So the kill finds it running on a quiet machine and on a loaded one, and the check's own end stops it if no kill did.
+ENDLESS = printf '(call {n | (call (self) n)} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
 ground-files ground-files-form: ck
