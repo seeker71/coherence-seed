@@ -2056,13 +2056,17 @@ static int image_enter(int n, char **paths, char *entered, int *skip) {
   if (!r || !nd[r].comp || !nd[r].n || !geti(KID(r, nd[r].n - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
-  if (r && nd[r].comp && (nd[r].n == 5 || nd[r].n == 7) && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX) {
-    H es = KID(r, 3), bs = nd[r].n == 7 ? KID(r, 5) : 0; uint64_t nb = bs ? nd[bs].n : 0, m = nb + nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
+  if (r && nd[r].comp && (nd[r].n == 6 || nd[r].n == 8) && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX
+      && nd[KID(r, nd[r].n - 2)].comp) {
+    H es = KID(r, 3), bs = nd[r].n == 8 ? KID(r, 5) : 0, stood = KID(r, nd[r].n - 2); uint64_t nb = bs ? nd[bs].n : 0, m = nb + nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
     if (bs && !geti(KID(r, 4), &v[3])) die("an image's base is not a file");   /* an image over a base: the base's extents first */
     for (uint64_t i = 0; i < m; i++) { H x = i < nb ? KID(bs, i) : KID(es, i - nb); if (i == nb) v[3] = fd;
       for (int j = 0; j < 3; j++) if (!geti(KID(x, j), &v[j])) die("an image's extents are not numbers");
       e[i] = (Extent){ (uint64_t)v[0], (uint64_t)v[1], (uint64_t)v[2], v[3] }; }
     memcpy(entered, bytes + nd[KID(r, 2)].off, nd[KID(r, 2)].n); entered[nd[KID(r, 2)].n] = 0;
+    for (uint64_t i = 0; i < nd[stood].n; i++) { H f = KID(stood, i); char at[PATH_MAX]; int o;   /* the files it stands on, as a read names them, */
+      if (nd[f].comp || nd[f].n >= sizeof at) continue;                                              /* before its pages are over these nodes */
+      memcpy(at, bytes + nd[f].off, nd[f].n); at[nd[f].n] = 0; o = open(at, O_RDONLY); read_noted(o, at); if (o >= 0) close(o); }
     image_load(e, (uint32_t)m); return (int)k; }
   fresh(t); return r ? 0 : -1;                              /* as if no image had been looked at */
 }
@@ -2251,6 +2255,7 @@ static int command(int argc, char **argv) {
     if (!access(walk_path, R_OK) && !access(digest_path, R_OK)) {
       int k = 3; av[0] = argv[0]; av[1] = argv[1]; av[2] = argv[2];
       if (!access(stage_path, R_OK) && !access(passes_path, R_OK)) { av[k++] = stage_path; av[k++] = passes_path; optional = 2; }
+      else for (int j = 0; j < 2; j++) if (access(j ? passes_path : stage_path, R_OK)) read_noted(-1, j ? passes_path : stage_path);   /* a start without them stands on their absence */
       av[k++] = walk_path; av[k++] = digest_path;
       for (int i = 3; i < argc; i++) av[k++] = argv[i];
       argv = av; argc = k; }

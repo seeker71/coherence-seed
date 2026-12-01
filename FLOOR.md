@@ -930,9 +930,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     by taking away what was used longest ago: the verdicts (16 MB), the images (256 MB), the kinds answers
     (32 MB), the base's counts (1 MB), the Go build cache (512 MB, which Go itself trims only after five days
     unused), and the local model's answers (64 MB) and file digests (1 MB, keyed to the nanosecond). The
-    image folder of each lane is still its own, begun with the start's images: entering a shared image checks
-    its files through the host's rows, which the verdict does not see, and on four targets a warm shared
-    folder saved nothing measurable against the lane's own.
+    image folder of each lane is still its own, begun with the start's images. A start that enters an image
+    names the files the image stands on as a start that read them does, and the optional files of the start it
+    found absent, so a verdict would see them through a shared folder too (`check-ice` holds it); but on four
+    targets a warm shared folder saved nothing measurable against the lane's own, so sharing it earns nothing.
   - *What does not fit is left to the deep run.* Five rows are marked deep, in seconds of the
     processor in `make check-deep` on 2026-12-01 at a load of 4 to 8: the packages check (303 s),
     the ground programs a second way, in three processes (159 s), the three ground programs that
