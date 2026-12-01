@@ -1922,7 +1922,7 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
  * is, is region/rest.ck's: the builder hands it the files the start read, it answers the node the image carries, and a
  * later start runs that node in a fresh region, before anything is mapped, to learn whether the image may be entered.
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */
-typedef struct { uint64_t off, n, at; } Extent;          /* n bytes of the region at off, in the file at at */
+typedef struct { uint64_t off, n, at; int64_t fd; } Extent;   /* n bytes of the region at off, in the file fd at at */
 #define READS 64
 static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
 static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
@@ -1960,11 +1960,13 @@ static void wipe(void) {
 /* A start that will not use an image begins as fb_open left the region; what a look at an image did is gone. */
 static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_TEXT] = t; store_init(); }
 /* The image's pages over a region made zero. After its checks nothing stops it half way. */
-static void image_load(int fd, const Extent *e, uint32_t n) {
+static void image_load(const Extent *e, uint32_t n) {   /* in their order: an image's base, then the pages that differ from it */
   keep_own(); wipe();
-  for (uint32_t i = 0; i < n; i++)
+  for (uint32_t i = 0; i < n; i++) {
+    int fd = (int)e[i].fd;
     if (seen_name ? pread(fd, (uint8_t *)fb + e[i].off, (size_t)e[i].n, (off_t)e[i].at) != (ssize_t)e[i].n     /* a region others see is filled */
         : mmap((uint8_t *)fb + e[i].off, (size_t)e[i].n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_FIXED, fd, (off_t)e[i].at) == MAP_FAILED) die("an image could not be mapped");
+    if (i + 1 == n || e[i + 1].fd != e[i].fd) close(fd); }
   put_own();
 }
 /* What region/rest.ck is told of a start: the port, the start's paths, the layout's facts, which the seed carries as its
@@ -1998,15 +2000,18 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
  * the start's files the image stands for, 0 when none does, -1 when no image is kept; and in skip how many of the
  * optional first files the start goes without: all of them unless region/rest.ck says. */
 static int image_enter(int n, char **paths, char *entered, int *skip) {
-  Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[3], s = optional;
+  Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[4], s = optional;
   if (!r || !nd[r].comp || !nd[r].n || !geti(KID(r, nd[r].n - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
-  if (r && nd[r].comp && nd[r].n == 5 && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX) {
-    H es = KID(r, 3); uint64_t m = nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
-    for (uint64_t i = 0; i < m; i++) { for (int j = 0; j < 3; j++) if (!geti(KID(KID(es, i), j), &v[j])) die("an image's extents are not numbers"); e[i] = (Extent){ (uint64_t)v[0], (uint64_t)v[1], (uint64_t)v[2] }; }
+  if (r && nd[r].comp && (nd[r].n == 5 || nd[r].n == 7) && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX) {
+    H es = KID(r, 3), bs = nd[r].n == 7 ? KID(r, 5) : 0; uint64_t nb = bs ? nd[bs].n : 0, m = nb + nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
+    if (bs && !geti(KID(r, 4), &v[3])) die("an image's base is not a file");   /* an image over a base: the base's extents first */
+    for (uint64_t i = 0; i < m; i++) { H x = i < nb ? KID(bs, i) : KID(es, i - nb); if (i == nb) v[3] = fd;
+      for (int j = 0; j < 3; j++) if (!geti(KID(x, j), &v[j])) die("an image's extents are not numbers");
+      e[i] = (Extent){ (uint64_t)v[0], (uint64_t)v[1], (uint64_t)v[2], v[3] }; }
     memcpy(entered, bytes + nd[KID(r, 2)].off, nd[KID(r, 2)].n); entered[nd[KID(r, 2)].n] = 0;
-    image_load((int)fd, e, (uint32_t)m); close((int)fd); return (int)k; }
+    image_load(e, (uint32_t)m); return (int)k; }
   fresh(t); return r ? 0 : -1;                              /* as if no image had been looked at */
 }
 /* The pages the region uses, copied on write: at rest, with the process's own words as 0 and the text as it was before the start. */

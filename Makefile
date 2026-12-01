@@ -15,7 +15,7 @@ IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
 FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
 # checkout and with ./ck run directly; a check that must start cold makes a folder of its own ($(IMAGES)). The folder is held to
-# 256 MB (region/rest.ck's `most`, or CK_IMAGES_BYTES) and a sixteenth of the free disk, removing the image used longest ago: one
+# 256 MB (region/save.ck's `most`, or CK_IMAGES_BYTES) and a sixteenth of the free disk, removing the image used longest ago: one
 # content's add start, codec starts and lens starts are 49 MB, so at 64 MB a second checkout at another content pushed every image of
 # the first out and each start in turn ran cold (10.9 G instructions for the add start), while three contents in turn, 148 MB, stayed
 # warm (86 to 170 M); 256 MB holds five, and a checkout's own stale images, and those whose maker no longer holds them, are replaced.
@@ -251,7 +251,7 @@ check-image: seed-run
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/replies"; saved=$$(ls -i "$$images"); test -n "$$saved"; \
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/warm"; \
 	  cmp -s "$$work/cold" "$$work/replies" && cmp -s "$$work/cold" "$$work/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: the replies of a start entered from its image differ from a cold start's, or it was not entered"; exit 1; }; \
-	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
+	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck region/save.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
 	  (cd "$$work/two/run" && "$$work/two/seed-run" image) < "$$work/requests" > "$$work/two/warm"; \
 	  cmp -s "$$work/cold" "$$work/two/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: a second checkout of the same content did not enter the first one's image, or replied other bytes"; exit 1; }; \
 	  got=$$(./ck run ground/nums-replies.ck < "$$work/replies"); \
@@ -646,7 +646,7 @@ check-ice: ck fb
 	    od -A n -t u8 -j 88 -N $$((n * 24)) "$$1"; dd if="$$1" bs=16384 skip=$$((low / 16384)) count=$$(((spot - low + 16383) / 16384)) 2>/dev/null | head -c $$((spot - low)); }; \
 	  pages "$$one" > "$$d/pages"; rm -f "$$one"; CK_MEMORY_BYTES=67108864 ./ck run "$$d/program.ck" "$$d/start.ck" > /dev/null; \
 	  pages "$$one" | cmp -s - "$$d/pages" || { echo "  a start saved at another allowance saved other pages"; fail=1; }; \
-	  if [ "$$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null && mkdir -p "$$d/x86/region" "$$d/x86/form" && cp region/rest.ck "$$d/x86/region/" && cp form/nodes.ck form/print.ck "$$d/x86/form/" && $(CC) -arch x86_64 $(CFLAGS) -o "$$d/x86/ck" bootstrap/ck.c 2>/dev/null; then \
+	  if [ "$$(uname -m)" = arm64 ] && arch -x86_64 /usr/bin/true 2>/dev/null && mkdir -p "$$d/x86/region" "$$d/x86/form" && cp region/rest.ck region/save.ck "$$d/x86/region/" && cp form/nodes.ck form/print.ck "$$d/x86/form/" && $(CC) -arch x86_64 $(CFLAGS) -o "$$d/x86/ck" bootstrap/ck.c 2>/dev/null; then \
 	    mkdir -p "$$d/x86/ice" && cp ice/seed.ck "$$d/x86/ice/"; is "$$(CK_IMAGES= arch -x86_64 "$$d/x86/ck" run "$$d/program.ck" "$$d/start.ck")" 'node [#4 01]' 'cold x86-64 start'; \
 	    is "$$(CK_IMAGES= arch -x86_64 "$$d/x86/ck" run ground/vectors.ck)" 'node (#16)' 'x86-64 content identities'; fi; \
 	  rm -f "$$one"; ask > /dev/null; cmp -s "$$one" "$$d/first" || { echo "  a build after the others differs from the first"; fail=1; }; \
@@ -702,7 +702,7 @@ check-ice: ck fb
 	  shared=$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l); is "$$(env -u CK_IMAGES HOME= ./ck run "$$d/program.ck" "$$d/start.ck")" "$$(CK_IMAGES= ask)" 'a start with no HOME'; is "$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l)" "$$shared" 'images kept without a HOME'; \
 	  printf '(#89 #103 (#34 (#89 [#2 61] [#4 01])))' | $(NODES) > "$$d/a.ck"; printf '(#89 #103 (#34 (#89 [#2 62] [#4 02])))' | $(NODES) > "$$d/b.ck"; printf '(#70 #16 (#43 (#40 (#90 [#2 61]) (#90 [#2 62]))))' | $(NODES) > "$$d/ab.ck"; \
 	  is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'two files each leaving what runs after'; is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'the same start entered'; \
-	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
+	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
 	    cp "$$d/program.ck" "$$d/$$c/"; printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
 	  is "$$(inside one)" 'node [#4 01]' 'a start in one checkout'; first=$$(inodes); \
@@ -717,14 +717,19 @@ check-ice: ck fb
 	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/two/start.ck"; printf '(#71 #4096 (#36 [#4 04]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
 	  is "$$(inodes | grep -cxF "$$second")" 0 'the image whose maker no longer holds it, replaced by a new one under its start name'; is "$$(inodes | wc -l | tr -d ' ')" 1 'the images after a replacement'; \
 	  is "$$(inside two)" 'node [#4 05]' 'the second checkout at its new content'; \
-	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
+	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
 	    v=6; for f in stage.aarch64 passes.aarch64 walk digest; do printf '(#71 #4096 (#36 [#4 0%s]))' $$v | $(NODES) > "$$b/form/$$f.ck"; v=$$((v + 1)); done; \
 	  booted() { CK_IMAGES="$$B" env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" 2>&1; }; kept() { ls -i "$$B/coherence-seed-images" | awk '/\.image$$/ {print $$1, $$2}'; }; \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap offered the stage with no image of it'; is "$$(kept | wc -l | tr -d ' ')" 1 'the start without the stage, saved alone'; \
-	  is "$$(CK_IMAGES="$$B" "$$b/ck" run "$$d/program.ck" "$$b/form/stage.aarch64.ck" "$$b/form/passes.aarch64.ck")" 'node [#4 07]' 'the stage and its passes alone'; \
-	  is "$$(booted)" 'node [#4 09]' 'the bootstrap with an image of the stage'; is "$$(kept | wc -l | tr -d ' ')" 3 'the start through the stage, saved'; staged=$$(kept); \
+	  is "$$(CK_IMAGES="$$B" "$$b/ck" run "$$d/program.ck" "$$b/form/stage.aarch64.ck" "$$b/form/passes.aarch64.ck")" 'node [#4 07]' 'the stage and its passes alone'; stage=$$(ls -t "$$B/coherence-seed-images"/*.image | head -1); \
+	  is "$$(booted)" 'node [#4 09]' 'the bootstrap with an image of the stage'; is "$$(kept | wc -l | tr -d ' ')" 3 'the start through the stage, saved'; staged=$$(kept); whole=$$(ls -t "$$B/coherence-seed-images"/*.image | head -1); \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap through the stage again'; is "$$(kept)" "$$staged" 'the start through the stage, entered'; \
-	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader or packed from bytes it holds, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved and entered"; \
+	  is "$$(LC_ALL=C grep -ac "$$(basename "$$stage")" "$$whole")" 1 'the start through the stage, saved over the image of the stage'; \
+	  rm -f "$$whole"; is "$$(CK_IMAGES_BYTES=1 booted)" 'node [#4 09]' 'the start through the stage, saved over a cap of one byte'; \
+	  [ -e "$$stage" ] || { echo "  eviction removed the image another image is saved over"; fail=1; }; is "$$(kept | wc -l | tr -d ' ')" 2 'over a cap of one byte, the image saved and the image it is saved over'; staged=$$(kept); \
+	  is "$$(booted)" 'node [#4 09]' 'the start entered through the image it is saved over'; is "$$(kept)" "$$staged" 'the image saved over the stage, entered'; \
+	  rm -f "$$stage"; is "$$(booted)" 'node [#4 09]' 'the start whose image is saved over one now gone'; \
+	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader or packed from bytes it holds, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved as the pages that differ from the stage's image and entered through it, which eviction kept while that image needed it, and started again when it was gone"; \
 	  [ $$fail = 0 ]
 
 check-native: ck

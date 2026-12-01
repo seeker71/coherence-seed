@@ -462,6 +462,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
     cases and a start that runs the stepper, saved and entered. By `/usr/bin/time -l`, medians of five, `./ck run ground/add.ck`
     in a folder of its own: warm 50.57 M against 50.87 M, cold 10.45 G against 10.46 G, saved both. Open, not tried: the writer's
     node calls names (`emit.each`, `base.fn`) that a start can bind before it runs that node, and code so written is trusted.
+  - *Images share the stage, 2026-12-01.* A start that entered an image saves the pages that differ from it, its base (or that
+    one's base, so an image has one at most), and its check names the base and keeps the base's head, extent table and extents;
+    an entry compares the base's head and table with those bytes and the bootstrap maps the base's extents, then the image's (a
+    few lines of C). Eviction keeps a base while a kept image needs it. The saver's own parts went to `region/save.ck`, read only
+    when a start is saved, with what it shares of `region/rest.ck` handed to it by name: `region/rest.ck` is 109 KB where it was
+    156 KB, and its reading pays for the base's check. A change to `region/save.ck` alone does not set the images it wrote apart.
+    `check-ice` holds a start saved over the stage's image, entered through it, its base kept at a cap of one byte, and started
+    again when the base is gone. By `/usr/bin/time -l`, a folder of its own each, medians of seven, before and after: the add start
+    warm 50.64 M and 49.99 M, at most 3.97 MB and 3.88 MB; the start of `region/all.ck` 53.80 M and 53.46 M, 4.59 MB and 4.51
+    MB; the start of `lens/all.ck` the same, 7.78 MB and 7.70 MB. The images: the add start 17.5 MB and 6.7 MB, `lens/all.ck`
+    22.9 MB and 12.6 MB, `region/all.ck` 21.7 MB and 10.9 MB, the stage 12.3 MB both; one content's four, 72.6 MB and 41.5 MB,
+    so the 256 MB folder keeps six contents where it kept three. Four contents in one folder (each with its own stage file), their
+    add, lens and region starts: 210 MB and 125 MB. Cold starts pay for the comparison: the add start 5.30 G and 5.57 G, `lens/all.ck`
+    14.52 G and 14.86 G, `region/all.ck` 7.23 G and 7.59 G. Open: the saver finds a page's place in the base by walking the base's
+    extents for every page; walking both in order would take that back.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand

@@ -103,7 +103,8 @@ function of what was read, and is saved once; every later start with the same na
   image under the same start name whose maker no longer holds it: the files its rows name, read
   from the folder it was made in and the directory it ran in (both kept in its check), are not
   there or not the bytes it keeps. It then lists its folder
-  and removes the images used longest ago, never the one just saved, and only what it wrote: a
+  and removes the images used longest ago, never the one just saved nor one another kept image is
+  saved over, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
   `CKREST1\n`; a builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
@@ -117,9 +118,13 @@ function of what was read, and is saved once; every later start with the same na
   device, inode, size and both times, and where its bytes lie. The head repeats the second half's whole id, the layout version and the
   executable's `LC_UUID`. The words of `fb.own` are saved as 0; the born-code table, the working
   indexes and the text past the guard's stack are saved empty, so code is born again at its first
-  call.
+  call. An image of a start that entered another image is saved over that one, its base (or over the
+  base of that one, so an image has at most one): its pages are those that differ from the base's,
+  a base's page that no area holds now among them as zero, and its check names the base's file and
+  keeps the base's head and extent table as bytes and its extents.
 - **The builder** takes the snapshot (The saver, below) and hands `region/rest.ck`, found beside
-  the executable, every file the start read with the bytes it gave. `region/rest.ck` reads each
+  the executable, every file the start read with the bytes it gave; `region/rest.ck` hands them to
+  `region/save.ck`, which a save alone reads, with the parts of its own that the saver shares. It reads each
   file again, refuses one that is not a regular file or does not give the same bytes, and keeps those
   bytes and the file's signature; after an entered part, its files are read again and compared with
   the bytes that part's image keeps.
@@ -140,8 +145,9 @@ function of what was read, and is saved once; every later start with the same na
   the signature a witness of this executable's folder holds (`<name>.<id of the folder>.seen`), else the
   file's bytes must be those the image keeps, and then the witness is written. An image made in this
   folder whose files no longer hold is removed. Of the images under the first half of the name, the
-  first that holds is entered. It answers the open file and the
-  extents, and only then does the bootstrap make the region zero again and map the pages
+  first that holds is entered. An image saved over a base is entered only when the base's head and
+  extent table are the bytes its check keeps. It answers the open file and the
+  extents, and the base's file and extents before them, and only then does the bootstrap make the region zero again and map the pages
   copy-on-write (`CK_FB`: read into the shared object instead), and the words of `fb.own` are
   this process's again. Any other answer makes the region what `fb_open` made, and the start
   runs cold and saves a new image. The member record's `entered` says which happened: how many
@@ -160,7 +166,7 @@ function of what was read, and is saved once; every later start with the same na
   the region below the stack (`vm_copy`), with the words of `fb.own` as 0 and the text as before
   the start, in place of an earlier part's. When the start is over, before its program runs, it hands
   the last snapshot to `region/rest.ck` with the page ranges the areas used. Form scans
-  those pages for the ones that hold anything, writes them, the head and the check through the
+  those pages for the ones that differ from the base's, or from zero, writes them, the head and the check through the
   host's `creat`, `pwrite`, `fsync` and `rename`, and the bootstrap puts the snapshot's pages back
   over the region, so the builder goes on as a later start has it; when a later part did not rest,
   it copies the region as it is before the save and puts that back instead.
