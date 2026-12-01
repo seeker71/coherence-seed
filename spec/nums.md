@@ -1800,7 +1800,7 @@ recipe. The portable comparison separately rejects an unknown method, a wrong ar
 count, a wrong type inside a later alternative, and an implemented method presented as
 an abstract contract. The target fixtures provide the small part of each runtime used by
 this package. They run in `make check-held-back` when their toolchain is
-available. `JAVA_HOME` can select a JDK.
+available. `JAVA_HOME` selects a JDK; without it the host's own or Homebrew's openjdk is found, and with none the Java is said not judged.
 Different declarations of the same name fault. A native search target can declare an operation's
 answer count in its language rows. The BML row for `recover` lets the writer show the signature
 provider's cleanup path. An external operation whose answer contract is unknown still faults

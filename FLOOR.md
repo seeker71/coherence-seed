@@ -1412,8 +1412,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The Java-emitted program that loads 37, adds 5 and returns ran by ID on an AArch64 Mac
   and answered 42 on JDK 17, 21 and 27. Across fourteen packages javac reports 69 errors on each
   of those JDKs, including seven in the compiler.
-  Run the package check with the intended JDK on `PATH` or
-  selected by `JAVA_HOME`. Ordered choice is written `when(condition, () -> answers)` and
+  The package check takes the JDK `JAVA_HOME` names, else the one `/usr/libexec/java_home` names, else
+  Homebrew's openjdk; where none stands it says `NOT JUDGED` for the Java, as an outcome of its own. Ordered choice is written `when(condition, () -> answers)` and
   `chain(...)` takes streams of any answer, so no answer is cast to `Object`; the answer type of an arm is left to javac, so an error upstream can leave a
   neighbouring arm `Object` and show one more. A part's kind is a row beside the nodes, `(write.row (write.part-kind OWNER INDEX) KIND)` in `nums/names.ck`;
   `write.kinded` reads it, so where the nodes call the base of a subscript any it is cast to a node, in the languages that

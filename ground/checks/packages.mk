@@ -9,7 +9,9 @@
 # the errors that remain are the Java's own, and they are counted, not held to a number someone keeps (see no_more below). Ordered
 # choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
 # (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
-# subscript that the nodes call any is cast to a node where a language casts, and not otherwise.
+# subscript that the nodes call any is cast to a node where a language casts, and not otherwise. A declaration of a
+# package written here with no doc row there is refused: the writer gives it a line made up from its name, and that line
+# is found, so a names table older than its packages is refused; a function with no row is planted.
 # Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
 # the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
 # remain are counted, and a kind the nodes do not say is written any, which is counted too; neither may
@@ -97,6 +99,13 @@ BASE_COUNTS_BYTES := 1048576
 GO_CACHE = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/go-build,$(CURDIR)/.ck-go-build)
 GO_CACHE_BYTES := 536870912
 GO = $(if $(TURN),lockf -k $(GO_CACHE).lock )env GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go
+# The JDK the Java is judged with: JAVA_HOME where it is set, else the one the host names (macOS's java_home), else
+# Homebrew's openjdk; the first whose bin/javac stands. It is exported, so the base tree's count is asked with the same
+# one. Where there is none, the packages check says that the Java was not judged, as an outcome of its own.
+JDK := $(firstword $(foreach h,$(JAVA_HOME) $(shell /usr/libexec/java_home 2> /dev/null) /opt/homebrew/opt/openjdk /usr/local/opt/openjdk,$(if $(wildcard $(h)/bin/javac),$(h))))
+ifneq ($(JDK),)
+export JAVA_HOME := $(JDK)
+endif
 # The trim of a Go cache folder ($$1) to a number of bytes ($$2), the entries used longest ago first.
 GO_TRIM = sh -c 'b=0; { find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} + 2> /dev/null || find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; } | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
@@ -135,9 +144,10 @@ define verify_packages
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
-  printf '%s\n' lens/participation.ck nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
+  cp nums/bml-tree.ck "$$work/unlisted.ck"; \
+  printf '%s\n' "$$work/unlisted.ck" nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
-  printf '%s\n' lens/participation.ck nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | grep -q '^fault ' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
+  test "$$(printf '%s\n' "$$work/unlisted.ck" nums/lang-java.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck 2>&1 | head -1 | sed -n 's/^fault //p' | ./ck text form/from-print.ck | ./ck text lens/to-words.ck lens/all.ck | head -1 | cut -c1-15)" = '(list e.no-path' || { echo "a package with no row in nums/packages.ck was written with a header of nothing"; exit 1; }; ) > "$$work/words.out" 2>&1 & words=$$!; \
   ( $(KIND_FILES) > "$$work/files.ck"; \
   kinds_all() { printf 'check\n%s\n' "$$work/files.ck" | CK_MEMORY_BYTES=1073741824 ./ck text nums/kind-check.ck; }; \
   ./ck run ground/kind-projections.ck > "$$work/kinds.projections" && grep -qx 'node #33' "$$work/kinds.projections" || { cat "$$work/kinds.projections"; exit 1; }; \
@@ -232,6 +242,11 @@ define verify_packages
   if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
   probe() { printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function b.any %s) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/probe-$$1.ck"; printf '%s\nnums/lang-%s.ck\n' "$$work/probe-$$1.ck" "$$2" | ./ck text nums/write-text.ck > "$$work/probe-$$1.$$2"; }; \
   probe b.any typescript; probe node typescript; probe b.any python; \
+  madeup() { awk 'made { n = $$0; sub(/^export /, "", n); sub(/^(async )?(function\*?|class|interface|type|const|let|abstract class) /, "", n); sub(/[^A-Za-z0-9_].*$$/, "", n); if (tolower(n) == made) { print FILENAME ": " line; bad = 1 } } { made = ""; if (match($$0, /^ *\/\*\* [A-Z][a-z0-9 ]* in [a-z0-9-]+\./)) { s = $$0; sub(/^ *\/\*\* /, "", s); sub(/ in [a-z0-9-]+\..*$$/, "", s); gsub(/ /, "", s); made = tolower(s); line = $$0 } } END { exit !bad }' "$$@"; }; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && madeup "$$work"/*.typescript; then echo "a declaration of a package was written with a line made up from its name: nums/names.ck has no doc row for it"; exit 1; fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
+  printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted"; \
+  madeup "$$work/undocumented.planted" > /dev/null || { echo "a function with no doc row in nums/names.ck was written and not found"; exit 1; }; fi; \
   grep -q '(observer as Node)\[0\]' "$$work/probe-b.any.typescript" || { echo "the base of a subscript that the nodes call any was not read as a node (the part-kind row of r.subscript)"; exit 1; }; \
   ! grep -q ' as Node' "$$work/probe-node.typescript" || { echo "a base that is already a node was cast again"; exit 1; }; \
   ! grep -q ' as Node' "$$work/probe-b.any.python" || { echo "a language with no cast row cast a base"; exit 1; }; \
@@ -280,7 +295,7 @@ define verify_packages
     test "$$(errors_of "$$tree"/form/*.java "$$work/Broken.java")" -ge 1 || { echo "javac took a type error for Java"; exit 1; }; \
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
     no_more javac-errors "$$errors" "javac errors across the generated packages"; \
-      else echo "packages: the Java was not parsed: no JDK found (set JAVA_HOME)"; fi; \
+      else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
     for f in "$$work"/*.python; do parses_python "$$f" || { echo "the Python of $$(basename "$$f") does not parse"; exit 1; }; done; \
