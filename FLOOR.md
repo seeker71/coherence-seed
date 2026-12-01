@@ -1623,12 +1623,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   times put back, another executable, another layout version, an allowance smaller than the image
   charges, `CK_SHARE`, an image cut short, a builder's file left mid-save, and a start that read
   the clock, which saves nothing, and so do a start that reads the stack, one that runs code
-  that reads the processor's counter, one that catches `full` at an allowance of 40 MiB, whose
+  given as bytes that reads the processor's counter, one that catches `full` at an allowance of 40 MiB, whose
   image a start at 60 MiB would have entered and answered as at 40, and one that catches code
   falling off the stack; a start whose last file reads the clock saves and later
   enters the image of the files before it, the same bytes as that part alone saves, and once that
   file is pure the whole start is saved from the part it entered, and is not entered after its
-  first file changes. Measured on this M4 Max under `/usr/bin/time -l` (medians of
+  first file changes. Code a start runs keeps it at rest when `pack` wrote the leaf from nodes, in
+  this process or in a start whose image it entered: the leaf's writer, which every node carries, is
+  a `pack`, and its bytes are a function of nodes, since our writers decline marks (host calls, the
+  clock) inside a leaf. Code given as bytes, a leaf read from a file, does not, and `check-ice`
+  holds both: a start that packs a leaf answering 7 and runs it is saved and entered, one that runs
+  a given leaf reading the counter is not. Open: `pack` is the line, so a start that packs bytes
+  written by hand is taken as made. Measured on this M4 Max under `/usr/bin/time -l` (medians of
   five) and from outside (median wall of thirty), cold against warm: the lens flow 117.7 M
   instructions and 6.8 ms against 28.2 M and 2.29 ms, where main took 269.4 M and 12.8 ms cold:
   the reader of the print marks each node it meets, so a node met twice is one look where it was

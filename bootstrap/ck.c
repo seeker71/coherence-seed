@@ -1133,9 +1133,10 @@ static void crashed(int sig) {
 }
 static uint32_t left;
 static Ret called(void *fn, const int64_t *arg) { int was = coding; coding = was + 1; Ret r = host.call(fn, arg); coding = was; return r; }   /* coding: how deep in calls of code */
-static int landed(void *fn, int64_t *arg) {
+static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
-  fb->me.taken += reading;                /* code can read anything: a start that runs it is not saved */
+  H w = nd[leaf].by;                      /* code given as bytes can read anything: a start that runs it is not saved. Code pack wrote */
+  fb->me.taken += reading && !(w && nd[w].comp && nd[w].bp == E(PACK));   /* from nodes, here or in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   left = ntk; Ret r = called(fn, arg); ntk = left;                 /* what code gathered and left is given back */
@@ -1168,7 +1169,7 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   if (node) { args[0] = node; args[1] = from; args[7] = count; }
   else if (!given(values, count, args)) return S_KIND;
   void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
-  return !fn ? S_NO_NATIVE : landed(fn, args) ? S_OK : S_DECLINED;
+  return !fn ? S_NO_NATIVE : landed(fn, args, leaf) ? S_OK : S_DECLINED;
 }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
