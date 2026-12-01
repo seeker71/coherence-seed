@@ -238,7 +238,7 @@ translate-route-local: ck
 	    *) test -S "$$ROUTE_STUDENT_SOCKET" || { echo 'ROUTE_STUDENT_SOCKET names no unix socket.' >&2; exit 2; };; esac; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
 	  test "$$(xxd -p -c32 "$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
-	  case "$$version" in 3|4) $(ROUTE_LIVE_FORM);; esac; \
+	  case "$$version" in 3|4|6) $(ROUTE_LIVE_FORM);; esac; \
 	  $(ROUTE_PIPELINE); $(LOCAL_MODEL_CHECK); if test "$$choice" = none && test -z "$${ROUTE_RECEIPT:-}"; then dest=$$(mktemp -d "$${TMPDIR:-/tmp}/translation-review.XXXXXXXX"); ROUTE_RECEIPT="$$dest/receipt.json"; fi; $(ROUTE_SAVE); $(ROUTE_OUTPUT)
 define ROUTE_SAVE
 if test -n "$${ROUTE_RECEIPT:-}"; then \
@@ -258,7 +258,7 @@ translate-route-replay translate-route-verify: ck
 	  ( $(ROUTE_REPLAY_SHELL) ) <"$$work/utterance"
 define ROUTE_REPLAY_SHELL
 $(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
-	  jq -es 'length==1 and (.[0]|(.version|IN(1,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;$(ASSIST_DIGEST)) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
+	  jq -es 'length==1 and (.[0]|(.version|IN(1,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;$(ASSIST_DIGEST)) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
 	  reading_mode=$$(jq -er 'if has("reading") then select(.version>=7 and (.reading|IN("scene","linked")))|.reading else "ordinary" end' "$$work/receipt"); \
 	  repair_mode=$$(jq -er 'if has("repair_mode") then select(.version>=8 and (.repair_mode=="anchored" or (.repair_mode=="grounded" and (.reading|IN("scene","linked")))))|.repair_mode else "whole" end' "$$work/receipt"); qualifier_mode=$$(jq -er 'if has("qualifier_mode") then select(.version>=7 and .qualifier_mode=="turn")|.qualifier_mode else "conversation" end' "$$work/receipt"); \
   version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
