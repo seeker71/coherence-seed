@@ -88,14 +88,23 @@ header: ck
 # is newer than it, by the targets that read it (those that write a package in a language or check the kinds); `make kinds`
 # asks for it by name. Its scope is asked too: every component package among the node files under the tree, but those
 # under a prefix that a row of nums/scope.ck sets apart, each with its reason. The solver reads every stored node file of
-# the tree as the callers (KIND_FILES, ground/checks/packages.mk).
+# the tree as the callers (KIND_FILES, ground/checks/packages.mk), and nothing else: ck and the node files are all it reads.
+# So the answer is kept in the user's cache under the digest of ck and of every node file but itself (KINDS_KEY, beside
+# KIND_FILES), one file a version beside the others, shared by every checkout: a branch switched to and back, or a second checkout at the same
+# content, copies it (0.1 s) where the solver takes 4 s of a core. A kept answer is marked when used, and the folder is held to
+# $(KINDS_KEPT_BYTES) bytes by taking away those used longest ago; the packages check asks the solver again and holds that
+# nums/kinds.ck is its answer, and that the key moves with a node file and with ck.
 KINDS := nums/kinds.ck
 kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
+	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
+	  if [ -s "$$kept" ]; then touch "$$kept"; cp "$$kept" "$$work/answer"; else \
 	  $(KIND_FILES) >"$$work/files"; \
 	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
+	  b=0; ls -t "$(KINDS_KEPT)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(KINDS_KEPT)/$$f"))); [ $$b -le $(KINDS_KEPT_BYTES) ] || rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
 	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.

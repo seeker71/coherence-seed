@@ -69,15 +69,24 @@
 # plants, its Go and the runs and mutations of its Rust and TypeScript are not repeated there. The base's counts are
 # kept by content in $(BASE_COUNTS), named by the digest of what they stand on: the base commit, this engine, this
 # check's own files it copies there, and the versions of the compilers that count; a run at the same content takes them
-# and says so, and a run at another content asks the base again.
+# and says so, and a run at another content asks the base again. Each is a file beside the others, marked when used, and
+# the folder is held to $(BASE_COUNTS_BYTES) bytes, some thousands of bases, by taking away those used longest ago.
 # The Go of every run builds in one cache of the user's ($(GO_CACHE)), which go keys by the content of what it builds;
-# a build that fails is not kept, so each error is counted again. The Rust drivers, the right one and each wrong one, are
+# a build that fails is not kept, so each error is counted again. Go takes away only what was not used for five days, and
+# one day of runs left 729 MB, so the check holds it to $(GO_CACHE_BYTES) bytes by last use (go marks an entry used at most
+# once an hour), three runs from nothing (153 MB each). The Rust drivers, the right one and each wrong one, are
 # built with $(RUST_DRIVER): not optimized, with debug assertions, and so overflow checks, off as at opt-level 1, so
 # each answers as optimized code would.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
 KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
+# The kinds answer is kept under the digest of ck and every node file but nums/kinds.ck (the Makefile says why).
+KINDS_KEPT = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/kinds,$(CURDIR)/.ck-kinds-kept)
+KINDS_KEPT_BYTES := 33554432
+KINDS_KEY = { shasum -a 256 ck; $(FIND_NODES) ! -path './nums/kinds.ck' -print | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; } | shasum -a 256 | cut -c1-64
 BASE_COUNTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/base-counts,$(CURDIR)/.ck-base-counts)
+BASE_COUNTS_BYTES := 1048576
 GO_CACHE = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/go-build,$(CURDIR)/.ck-go-build)
+GO_CACHE_BYTES := 536870912
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
 define verify_packages
 @set -eu; \
@@ -93,7 +102,7 @@ define verify_packages
     else short=$$(printf %s "$$base" | cut -c1-7); \
       counted=$$({ echo "$$base"; shasum -a 256 ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
         for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
-      if [ -s "$(BASE_COUNTS)/$$counted" ]; then cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
+      if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; \
@@ -125,6 +134,7 @@ define verify_packages
   no_more kind-conflicts "$$(sed -n '1s/^ok [0-9]* kind rows, \([0-9]*\) conflicts.*/\1/p' "$$work/kinds.all")" "conflicts between a declared kind and what the nodes say"; \
   no_more kinds-unproved "$$(sed -n '1s/.* unproved \([0-9]*\),.*/\1/p' "$$work/kinds.all")" "fields the solver has no proof for"; \
   [ -z "$${PACKAGES_COUNTS_TO:-}" ] || exit 0; \
+  cmp -s nums/kinds.ck "$(KINDS_KEPT)/$$($(KINDS_KEY))" || { echo "kinds: the answer kept under the digest of ck and the node files is not nums/kinds.ck"; exit 1; }; \
   shapes_all() { ./ck text nums/blueprint-check.ck < /dev/null; }; \
   shapes_all > "$$work/shapes.all"; \
   test "$$(cut -c1-3 "$$work/shapes.all" | head -1)" = 'ok ' || { echo "blueprints: a composite of the packages does not conform to its blueprint (nums/blueprints.ck)"; head -20 "$$work/shapes.all"; exit 1; }; \
@@ -132,6 +142,9 @@ define verify_packages
   printf '(list "nums/part.ck" "bmf/items.ck" "nums/bml-alphabet.ck" "nums/blueprints.ck" "nums/write-text.ck" "nums/bml.ck" "lens/words.ck" "nums/names.ck")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$kinds_tree/callers.ck"; \
   (cd "$$kinds_tree" && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
   cp "$$kinds_tree/nums/kinds.ck" "$$work/kinds.small"; \
+  kk() { (cd "$$kinds_tree" && $(KINDS_KEY)); }; k1=$$(kk); cp "$$kinds_tree/nums/scope.ck" "$$work/scope.saved"; printf ' ' >> "$$kinds_tree/nums/scope.ck"; k2=$$(kk); \
+  cp "$$work/scope.saved" "$$kinds_tree/nums/scope.ck"; cp "$$kinds_tree/ck" "$$work/ck.saved"; printf x >> "$$kinds_tree/ck"; k3=$$(kk); cp "$$work/ck.saved" "$$kinds_tree/ck"; \
+  [ "$$k1" != "$$k2" ] && [ "$$k1" != "$$k3" ] && [ "$$k1" = "$$(kk)" ] || { echo "kinds: the key of a kept answer did not move with a node file or with ck, or did not come back"; exit 1; }; \
   kinds_first() { (cd "$$kinds_tree" && printf 'check\ncallers.ck\n' | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree with a scope of four does not check: $$(kinds_first)"; exit 1; }; \
   ./ck text lens/to-words.ck lens/all.ck < "$$work/kinds.small" > "$$work/kinds.txt"; \
@@ -175,7 +188,7 @@ define verify_packages
   head -1 "$$work/shapes.all" | sed 's/^ok /blueprints: /'; \
   echo "blueprints: every composite of a declared blueprint in the scope has the parts its blueprint says (nums/blueprints.ck, the meta blueprint among them); a part of another kind, a part too many, a node of no declared shape, a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints themselves (a part kind, the key of the meta blueprint, its parts) are each refused"; \
   head -1 "$$work/kinds.all" | sed 's/^ok /kinds: /'; \
-  echo "kinds: nums/kinds.ck is what the solver answers for the nodes, and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
+  echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
   { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
   export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
@@ -348,6 +361,11 @@ define verify_packages
     gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
     gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
     echo "packages: twenty-two wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and eleven wrong references (the four and an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
+    gotrim() { b=0; { find "$$1" -type f -name '*-[ad]' -exec stat -f '%m %z %N' {} + 2> /dev/null || find "$$1" -type f -name '*-[ad]' -exec stat -c '%Y %s %n' {} +; } | \
+      sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done; }; \
+    mkdir -p "$$work/goplant/0a"; for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; touch -t 20260101000$$k "$$work/goplant/0a/$$k-d"; done; printf x > "$$work/goplant/trim.txt"; \
+    touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
+    gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
   else echo "packages: the Go was not built and not run: no go found"; fi; ) > "$$work/go.out" 2>&1 & go=$$!; \
   ( if command -v rustc > /dev/null 2>&1; then \
     rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
@@ -516,7 +534,8 @@ define verify_packages
   wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { tail -20 "$$work/base.out"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
-    mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; fi; \
+    mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
+    b=0; ls -t "$(BASE_COUNTS)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(BASE_COUNTS)/$$f"))); [ $$b -le $(BASE_COUNTS_BYTES) ] || rm -f "$(BASE_COUNTS)/$$f"; done; fi; \
   while read -r name n what; do \
     if [ -z "$$base" ]; then echo "packages: $$n $$what; $$held"; continue; fi; \
     m=$$(sed -n "s/^$$name \([0-9]*\) .*/\1/p" "$$work/base.counts"); [ -n "$$m" ] || { echo "packages: $(BASE) ($$short) did not count the $$what"; exit 1; }; \
