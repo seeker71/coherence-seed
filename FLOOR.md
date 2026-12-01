@@ -1598,7 +1598,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `shl`, `shr` and `div` take either and answer a number where it is exact), so `shr(-1, 8)` answers
   72057594037927935 and not a refusal. `nums/lang-typescript.ck` has a row, `write.module-import`, that a package
   which links another imports it by (`import { at, each } from "./bmf-items.ts"`), the names being those the importing
-  text uses, spelled as the sibling spells them; the module file of a package is its path without `.ck` and with `-` for
+  text uses, spelled as the sibling spells them (still found by reading the written text, as Go, Rust and Python still
+  find their runtime names). The runtime names a module imports are chosen from the nodes: the callees its functions do not
+  declare, and each name whose rows a `(write.brings NAME)` row lists, when one of those rows was said while the package
+  was written (`write.form` notes each key it gives, `write.said`); the text is not scanned, so a doc line that names
+  `held` no longer imports it. The module file of a package is its path without `.ck` and with `-` for
   `/` (`nums-bml-link.ts`), which `nums/write-text.ck` derives and the check and the driver follow. `part.ts` is 182
   lines, where it was 992 with `Items` copied into it. `deno check` (strict) takes the 14 modules (the twelve, the
   instruction emitter and the template substitution) against the runtime with 28 errors of their own,
