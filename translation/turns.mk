@@ -189,7 +189,7 @@ $(call TURN_COVERAGE_FRAMES,$(1)); \
       printf %s "$$result" >"$$work/verdict-$$premise"; \
       jq --arg premise "$$premise" --arg status "$$result" --slurpfile reading "$$work/coverage-reading" '.+{($$premise):{status:$$status,reading:$$reading[0]}}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; done; \
     if { test "$$version" -ge 12 || test "$$reading_mode" = scene; } && { test "$$(cat "$$work/verdict-source")" = target-language-disputed || test "$$(cat "$$work/verdict-draft")" = target-language-disputed; }; then $(call CONTRAST_CHECK_LANGUAGE,$(3)); fi; \
-    if test "$$reading_mode" = scene; then jq -c 'to_entries[]|.key as $$p|.value.reading.turns[]?|select(.state=="unsupported")|{turn,reason,source_quote:(if $$p=="source" then .premise_quote else .claim_quote end),draft_quote:(if $$p=="source" then .claim_quote else .premise_quote end)}' "$$work/coverage-directions" >"$$work/scene-objections"; $(SCENE_RETAIN); fi; \
+    if test "$$reading_mode" = scene; then jq -c 'to_entries[]|.key as $$p|.value.reading.turns[]?|select(.state=="unsupported")|{turn,reason,origin:{stage:("$(3)coverage-"+$$p),direction:$$p},source_quote:(if $$p=="source" then .premise_quote else .claim_quote end),draft_quote:(if $$p=="source" then .claim_quote else .premise_quote end)}' "$$work/coverage-directions" >"$$work/scene-objections"; $(SCENE_RETAIN); fi; \
     a=$$(cat "$$work/verdict-source"); b=$$(cat "$$work/verdict-draft"); \
     case "$$a/$$b" in covered/covered) coverage=covered;; *grounded-drift*) coverage=bilateral-drift;; *target-language-disputed*) coverage=target-language-disputed;; *) coverage=bilateral-unresolved;; esac;
 endef

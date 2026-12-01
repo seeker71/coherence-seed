@@ -17,7 +17,7 @@ for index in $$(jq -r 'keys[]' "$$work/scene-arguments"); do \
   if ! jq -e '.complete' "$$work/scene-answer" >/dev/null; then scene_complete=no; fi; \
   jq -c --argjson i "$$index" --slurpfile answer "$$work/scene-answer" '.[$$i]|{side,turn}+($$answer[0]|if .complete then del(.complete) else . end)' "$$work/scene-arguments" >>"$$work/scene-results"; done; \
 jq -s '.' "$$work/scene-results" >"$$work/reconstructed"; \
-jq -c --slurpfile plans "$$work/scene-arguments" '.[] as $$row|($$plans[0][]|select(.side==$$row.side and .turn==$$row.turn).question) as $$q|$$row.checks[]|select(.state=="unsupported")|.id as $$id|{turn:$$row.turn,source_quote:(if $$row.side=="source" then .premise_quote else .claim_quote end),draft_quote:(if $$row.side=="source" then .claim_quote else .premise_quote end),reason:("The "+$$q.premise.language+" premise did not support this reading of the "+$$q.claim.language+" claim: "+$$q.claim.observations[$$id-1].meaning)}' "$$work/reconstructed" >"$$work/scene-objections"; \
+jq -c --slurpfile plans "$$work/scene-arguments" '.[] as $$row|($$plans[0][]|select(.side==$$row.side and .turn==$$row.turn).question) as $$q|$$row.checks[]|select(.state=="unsupported")|.id as $$id|{origin:{stage:"$(1)scene-ground",direction:$$row.side,id:$$id},turn:$$row.turn,source_quote:(if $$row.side=="source" then .premise_quote else .claim_quote end),draft_quote:(if $$row.side=="source" then .claim_quote else .premise_quote end),reason:("The "+$$q.premise.language+" premise did not support this reading of the "+$$q.claim.language+" claim: "+$$q.claim.observations[$$id-1].meaning)}' "$$work/reconstructed" >"$$work/scene-objections"; \
 $(SCENE_RETAIN); \
 if test "$$scene_complete" = yes; then \
   for premise in source draft; do claim=source; test "$$premise" = draft || claim=draft; \
@@ -30,15 +30,16 @@ endef
 define SCENE_RETAIN
 while IFS= read -r record; do \
   printf '[%s]' "$$record" >"$$work/one-objection"; $(call ROUTE_GROUND_WITNESSES,one-objection,drift); \
-  if test "$$verdict" = grounded-drift; then jq -c --slurpfile frames "$$work/draft-lines" '.[0]|{record:.,context:$$frames[0]}' "$$work/one-objection" >>"$$work/scene-history"; fi; \
+  if test "$$verdict" = grounded-drift; then jq -c --slurpfile frames "$$work/draft-lines" --slurpfile scope "$$work/coverage-scope" --arg mode "$$repair_mode" '.[0]|{record:(if $$mode=="grounded" then . else del(.origin) end),context:$$frames[0],scope:$$scope[0]}' "$$work/one-objection" >>"$$work/scene-history"; fi; \
 done <"$$work/scene-objections"
 endef
 
 define SCENE_REVISIT
 $(call ROUTE_CONTEXT_READER,shared-heading); scene_status=covered; \
-jq -sc --slurpfile now "$$work/draft-lines" 'unique[]|. as $$old|select(($$now[0][.record.turn-1].text // "")|indices($$old.record.draft_quote)|length==1)' "$$work/scene-history" >"$$work/recurring-scenes"; \
+jq -sc --slurpfile now "$$work/draft-lines" --arg mode "$$repair_mode" --arg source "$$source_id" --rawfile target "$$work/target" --slurpfile edit "$$work/edit-record" \
+  'map(. as $$old|del(.scope) + (if $$mode=="grounded" and $$edit[0].status=="applied" and $$old.scope==[$$source,$$target,$$edit[0].original_sha256] then {edited_evidence:true} else {} end))|unique[]|. as $$old|select(.edited_evidence==true or (($$now[0][.record.turn-1].text // "")|indices($$old.record.draft_quote)|length==1))' "$$work/scene-history" >"$$work/recurring-scenes"; \
 while IFS= read -r earlier; do \
-  printf %s "$$earlier" >"$$work/scene-earlier"; jq '[.record]' "$$work/scene-earlier" >"$$work/one-objection"; $(call ROUTE_GROUND_WITNESSES,one-objection,drift); test "$$verdict" = grounded-drift || continue; context_verdict=open; printf null >"$$work/first-context"; printf null >"$$work/confirm-context"; \
+  printf %s "$$earlier" >"$$work/scene-earlier"; if ! jq -e '.edited_evidence==true' "$$work/scene-earlier" >/dev/null; then jq '[.record]' "$$work/scene-earlier" >"$$work/one-objection"; $(call ROUTE_GROUND_WITNESSES,one-objection,drift); test "$$verdict" = grounded-drift || continue; fi; context_verdict=open; printf null >"$$work/first-context"; printf null >"$$work/confirm-context"; \
   if jq -e --slurpfile d "$$work/draft-lines" '.context==$$d[0]' "$$work/scene-earlier" >/dev/null; then context_verdict=persists; \
   elif jq -e --slurpfile d "$$work/draft-lines" '(.context|length)==($$d[0]|length)' "$$work/scene-earlier" >/dev/null; then \
     jq -n --slurpfile o "$$work/scene-earlier" --slurpfile s "$$work/source-lines" --slurpfile d "$$work/draft-lines" '$$o[0] as $$old|($$old|.context|=map(select(.turn as $$n|$$n==$$old.record.turn or .!=$$d[0][$$n-1] or (($$old.record.context_turns//[])|index($$n))!=null))) as $$e|{earlier:$$e,requested_turns:[$$e.context[].turn],source:$$s[0],candidate:$$d[0],focal_changed:($$old.context[$$old.record.turn-1]!= $$d[0][$$old.record.turn-1])}' >"$$work/context-question"; \
