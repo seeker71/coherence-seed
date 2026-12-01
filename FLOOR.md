@@ -371,38 +371,67 @@ Each line here is held by a program in `make check-full`, or names how it was se
   What it teaches: one thing a walked recipe does (an add, a load of a word, a read of a part) costs 1,500 to 2,000
   instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
   two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
-  running as code. Asked of the baseline, not estimated: `base.floor` over each of the 420 definitions of the two compiler files
-  (a program in the session's scratchpad, the walker running the baseline) makes a leaf of 93 and took 202.5 G instructions to
-  say so, fifteen cold starts. Made, among them: the passes that read words only (`form.scan`, `form.far`, `form.drop`,
-  `form.append`, `form.unlink`, `form.fill-loops`, `form.loop-ext`, `form.ext1`, `form.sub`, `form.top`, `form.lp-get`) and the
-  small readers. Not made: every definition that searches or gathers. In the text of the 327 not made stand `choice` in 130,
-  `when` in 77, `tuple` in 75, `all` in 72, `range` in 60, a quoted list in 48, `op.spread` in 48, `join` in 36, `held` in 35,
-  `first` in 35. So the compiler cannot be compiled in a start by a walked baseline, and the baseline cannot yet make leaves
-  of itself: what it must take first is a choice with its options, gathered or cut, as code. The seed holds three leaves
-  (`walk.restore`, `walk.ret`, `digest.main`); the baseline that makes them is walked.
+  running as code. Asked of the baseline, not estimated, by a program in the session's scratchpad that reads every `bind` of
+  `form/baseline.aarch64.ck` and `form/compile.aarch64.ck`, once each, and asks `base.floor` of it: before the baseline took search,
+  it made a leaf of 170 of their 497 definitions; with search, of 291 of 532 (the 35 more are the baseline's own new
+  definitions). It took 996 G instructions on a loaded machine, so run it rarely. Of the 241 not made, 44 answer more than
+  once themselves (`emit.word`, `emit.each`, `emit.saves` and the byte writers): those are no leaf by what a leaf is, and are written
+  in place where a search calls them. The others fall, in this order of weight, to a row that answers more than once and calls itself
+  (`emit.reads`, 132 searches), a gather of more than 49 rows or of a callee that is not plain (the `base.*` and `emit.*` drivers), `step` other than in an
+  `op.spread` of a recipe written in place, a nesting of searches past the frame's temporaries (`base.room`), and an argument past
+  the sixth that no `let` binds. The seed holds three leaves (`walk.restore`, `walk.ret`, `digest.main`); the baseline that makes them is walked.
   Not done: the words of an op by a row for its kind
   instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
   spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
 - **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/baseline.aarch64.ck`: an integer, a leaf,
-  a quote, an argument, a `let`, an `if`, a `seq`, a `handle` of one part, a load or a store of a place of the head or of an area,
-  a call of itself, a call of a row (an entry bound to a plain recipe, which `emit.gather` makes a row of the leaf), arithmetic and
-  `lt` and `eq` of two inline (not `div` or `mod`; `eq` when both sides are of one kind), and any other operation whose count fits
-  what it takes, with up to 26 values in hand, through `serve`. It answers -1, and the whole leaf is not made, for an operation
-  that controls (`op.controls`: `call`, `choice`, `all`, `cut` and their like) and for `native`; and a leaf with a row that answers
-  more than once is not made. `serve` itself takes only the operations that make a value from values and faults `kind` on any
-  other (`ask`, `bootstrap/ck.c`). A `call` whose first part is a recipe written in place, or a quoted one, is taken as lets: when a
+  a quote, a list, recipe or lazy written as data (by its id, and a node by its kind), an argument, a `let`, an `if`, a `seq`, a
+  `handle` of one part, a load or a store of a place of the head or of an area, a call of itself, a call of a row (an entry bound to a
+  plain recipe, which `emit.gather` makes a row of the leaf), arithmetic and `lt` and `eq` of two inline (not `div` or `mod`; `eq`
+  when both sides are of one kind), `need`, `fail`, `first`, `all` (so `tuple`), a `choice` of one option, an `op.spread` of a recipe
+  written in place, and any other operation whose count fits what it takes, with up to 26 values in hand, through `serve`. It answers
+  -1, and the whole leaf is not made, for any other operation that controls and for `native`. `serve` itself takes only the
+  operations that make a value from values and faults `kind` on any other (`ask`, `bootstrap/ck.c`).
+  - **Search is written in place, with no choice point.** The status register x26 holds a bit for each way a value can end: 1 the
+    code declines, 2 the value is nothing, 4 it failed, 8 a `first` has its answer (a cut). Every op skips while any bit is set, so a
+    fail or a cut needs no jump. `base.gen` writes the code for each answer of a node that answers more than once, followed by its
+    continuation, a list of steps that `base.go` writes: `gathered` hands the answer to `all` (the bootstrap's gathering), `(cut
+    slot want)` keeps it for `first` and sets the cut bit, and `(hole x i)` keeps it in a slot and goes on with x, its part i now
+    that slot. A `range` is a loop over two slots; a `choice` writes its options one after another, each with the continuation; an
+    `if` tests once and writes the continuation in each arm; a `let` whose value searches, and an operation, `seq` or `need` with a
+    part that does, value the parts before it in their order and then search that part with a hole. After each answer, a status of 0
+    or 4 goes on to the next and anything else leaves the loop; `all` closes the gathering when the search ends with 0 or 4, `first`
+    takes its slot when the status is 8 and fails when the search ends with no answer. A call of a row that answers more than once,
+    like `emit.each`, is written in place: its arguments become `let`s at free places and its body, moved there, is searched (`base.gen-inline`);
+    the row itself is a stub that declines, and only a leaf whose own top answers more than once is not made.
+  - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
+    and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
+    that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
+    walker goes on past a nothing in a `seq` or a `let` where the code skips. A node that is nothing travels as handle 0 with no bit set,
+    and is told by the same tests. An `if` whose test is not strict declines on a nothing in it rather than taking the other arm.
+  - **What a fail would have to undo is not written in a search.** Inside a `first` or an `all`, an operation that marks
+    (`op.marks`: a store, `hold`, `bind`, a host call) and a call of a row whose body, or a body it calls, marks are declined, since a
+    fail in the walker gives them back and the code would not. A test of an `if` is not counted as a search: a mark in it stays, as before.
+  - A `call` whose first part is a recipe written in place, or a quoted one, is taken as lets: when a
   leaf is not made, `base.made` makes it once more with each such call written as a `let` for each value, at places past every
   place its row names, and the recipe's body moved to those places (`emit.plainer`, `emit.as-lets`; the walker's rule for a `let`
   is that argument k is set in an activation of at least k + 1, so the places need not follow one another). A call stays a call,
   and the leaf is left to the walker, when the recipe reads an argument it was not given, names `self` or the caller's scope
   (`up`, `base`, `step`, `outside`, `layer`), holds a recipe of its own, or holds a `cut` outside an `if` or a `first`: each of
-  those means something else once the body stands in the caller's activation. A leaf made at the first try is made as before,
-  so the seed and the three leaves of a start are the same bytes. `ground/code-or-walker.ck` runs 21 such shapes over 49 pairs
-  of values through `base.floor` against the walker: 8 shapes are code and agree on all 392 pairs (a division by zero in the
-  body declines where the walker answers nothing), 13 are left to the walker, the control operations among them (`choice`,
-  `all`, `need`, `range`, `outcome`, `recover`, `step`, `tuple`); with the body moved by nothing, or a value bound one place off,
-  it differs. The two refusals for an argument not given and for a bare `cut` are not told by it, since the baseline takes
-  neither shape yet in any case. The other controls are still not code: a leaf that holds one is walked.
+  those means something else once the body stands in the caller's activation. An `op.spread` of a recipe written in place is the
+  same, with a check that the node has as many parts as the recipe reads (fewer declines: the walker faults `arg`).
+  - Held: `ground/code-or-walker.ck` runs 49 shapes over 49 pairs of values through `base.floor` against the walker and pins which
+    are code: 36 are, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
+    an `if` with a search in an arm or its test, a row that fails inside a `first`, a row that answers more than once written in place,
+    and `op.spread`; they agree on all 1,764 pairs (a nothing or fail at the top declines where the walker answers nothing). The store
+    inside an `all` is left to the walker, as are the shapes of the calls above that the baseline does not take. Planted, each is told: with
+    the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
+    trying its next option, the answers differ. Not taken yet: a search inside a row that calls itself (`emit.reads`),
+    a choice point kept across a call (`choice-point` and `frame` cells), the gather of more than 49 rows.
+  - The cost of carrying it, by `/usr/bin/time -l` on this machine against origin/main the same hour: a cold start of `ground/add.ck`
+    with an empty image folder 10.39 G instructions against 10.35 G, 15.3 MB at most against 15.1 MB, an image of 4,532 KB against
+    4,436 KB; the seed build 17.24 G against 17.06 G, the seed's bytes the same. The cause is the 35 definitions of search in the file
+    the form compiler reads, which every start reads and keeps; the remedy is to keep `base.*` in a file of its own that only the seed's
+    build and the checks read. `ground/code-or-walker.ck` takes 19.3 G.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
