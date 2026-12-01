@@ -246,7 +246,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     start cold again (the add start 10.9 G, the codecs 4.6 G and 6.8 G); at 160 MB and at 256 MB the
     folder held 148 MB, 15 images, and every start of the second and third rounds was entered, 86 to 170
     M instructions (an entry tries the other contents' images under its start name first, 20 to 60 M
-    each, in the folder's order). With one checkout removed and another moved to a fourth content, that
+    each, in the order of their names). With one checkout removed and another moved to a fourth content, that
     one's next round saved its five and the folder went from 15 images to 10, 99 MB: its own five were
     replaced by their maker and the removed checkout's five by the new saves; the third checkout's five,
     whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
@@ -279,7 +279,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     start cold again (the add start 10.9 G, the codecs 4.6 G and 6.8 G); at 160 MB and at 256 MB the
     folder held 148 MB, 15 images, and every start of the second and third rounds was entered, 86 to 170
     M instructions (an entry tries the other contents' images under its start name first, 20 to 60 M
-    each, in the folder's order). With one checkout removed and another moved to a fourth content, that
+    each, in the order of their names). With one checkout removed and another moved to a fourth content, that
     one's next round saved its five and the folder went from 15 images to 10, 99 MB: its own five were
     replaced by their maker and the removed checkout's five by the new saves; the third checkout's five,
     whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
@@ -430,10 +430,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
     walker's return and restore and the digest the same bytes as the walked start. By `/usr/bin/time -l`, an image folder holding
     only that image, the start of `ground/add.ck` given as `stage, passes, walk, digest` (`CK_NO_BOOT`): cold 5.33 G and saved,
     17.4 MB; against `walk, digest` cold 10.48 G and saved, 5.1 MB; the digest's compile in it 2.22 G against 4.72 G, 3.70 M steps
-    against 5.66 M. Not taken into the bootstrap's start: entered, that start costs 84.2 M against 78.4 M, and the cause is its
-    five more files, each checked by `region/rest.ck` walked at about 2 M instructions (three files of one line added to
-    `walk, digest` cost 84.4 M). A start that runs these leaves is saved: their writer is `pack`, asked by the stage's leaf, which
-    `pack` wrote.
+    against 5.66 M. A start that runs these leaves is saved: their writer is `pack`, asked by the stage's leaf, which `pack` wrote.
+  - *The warm check walked each name of the folder, 2026-12-01.* An entry cost about 2 M instructions for every file in the
+    images' folder, not for every file of its start: `region/rest.ck` read each name there (its bytes walked one at a time, then
+    its hex digits) to find those of the start's name. The gate now asks `glob` for `PREFIX` and 32 characters and `.image`, one
+    call, and the eviction lists the folder by three patterns; a row of the home is stat'ed from the home's folder with `fstatat`,
+    its path not joined; an eight-byte word is read in one expression where it was a recursion; the head's words are loaded from
+    the head; the image's head is compared by `memcmp` where 64 bytes were masked one at a time; the areas' check is one loop for
+    each part of the region. Measured by `/usr/bin/time -l`, medians of seven, the warm start of `ground/add.ck` as the bootstrap
+    starts it: 49.4 M instructions against 56.2 M in a folder of its own image, and 60.1 M against 149.7 M in this machine's
+    folder of 43 to 49 files. Counted inside a scratch executable around the entry: of a warm entry, reading `region/rest.ck`'s
+    148 KB of records is 4.7 M, its `let` 3.6 M (1,851 steps), the gate about 20 M (12,500 steps, some 1,600 instructions a
+    step). Through `stage, passes, walk, digest` (`CK_NO_BOOT`, a folder of these two images) warm 50.6 M against 48.0 M for
+    `walk, digest`: two more files of the start and eight more rows.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
@@ -2314,8 +2323,10 @@ The same delivery and evidence boundaries now support these observed runs.
   ms and read every page in. The node an image runs before it is entered may use only the
   operations of the bootstrap, the values it carries and the files beside the executable, since
   nothing is bound where it runs, so
-  `region/rest.ck` is a `let` of recipes and not a component package; its 244 reads by a bare
-  number are among those `make check-bare` counts.
+  `region/rest.ck` is a `let` of recipes and not a component package; its 139 reads by a bare
+  number are among those `make check-bare` counts. With images of other checkouts under the same start name, an entry
+  gates them first in the order of their names: in this machine's folder a warm add start costs 60.1 M where its own image
+  alone costs 49.4 M.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
