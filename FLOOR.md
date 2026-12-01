@@ -600,9 +600,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `emit.ungive` agree; `emit.settling` declines. Found so far: an `op.spread` whose recipe is written in place was called as a
     row when `op.spread` itself had been gathered as one, and that row is the stub that declines (now `base.node` writes it in
     place first; `emit.assumed`, `emit.check`, `emit.outside-check` and `emit.ungive` read their rows' parts as fields instead of
-    spreading a recipe the writer cannot take in place, a nested one or one past its frame). Open: `emit.wants` takes a place a
-    `let` binds as an integer, so in `(let n a (if (n = b) 1 2))` it wants `b` as an integer, and the leaf declines at its
-    entry when the walker hands it a node. A decline of the code where the walker answers is a
+    spreading a recipe the writer cannot take in place, a nested one or one past its frame). `emit.wants` carries the places a `let` binds to
+    a node (from the kind of what is bound there), so in `(let n a (if (n = b) 1 2))` it no longer wants `b` as an integer: five
+    such rows that declined at their entry when handed a node answer as the walker does. By `/usr/bin/time -l`, a cold start of
+    `ground/add.ck` with an empty image folder, before and after, alternated: 10.470 G and 10.530 G instructions (the kind of each
+    `let` value is asked), 15.8 MB and an image of 4,980 KB both; the seed the same 87,342 bytes, its build 7.12 G and 7.27 G.
+    Open: compiled by `base.floor`, `emit.wants` itself now declines when run natively on a row where the walker answers, and a
+    small row of the same shape does not; that, not the kinds, is where `(base.floor base.floor)` declines next (689,244 bytes). A decline of the code where the walker answers is a
     disagreement, and `code-or-walker` says each with its count (below).
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
