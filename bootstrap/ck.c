@@ -33,6 +33,7 @@
 #endif
 #include <sys/stat.h>
 #include <sys/socket.h>
+#include <poll.h>
 #include <sys/un.h>
 #ifdef __APPLE__
 #include <mach-o/loader.h>
@@ -93,7 +94,7 @@ typedef struct {
   void *(*code_map)(size_t);                       /* reserve the one executable region */
   int (*code_publish)(void *, const void *, size_t); /* copy and expose one completed function */
   int64_t (*file_read)(const char *, uint8_t *to, uint64_t cap, uint64_t *written);
-  int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written);   /* a local socket: send n, read to its end */
+  int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds);   /* a local socket: send n, read to its end; -3 past seconds (0: no limit) */
   int64_t (*file_write)(const char *, const uint8_t *, uint64_t n);   /* a file written whole under a name of its folder, then renamed */
   Ret (*call)(void *fn, const int64_t *a);
   int64_t (*clock)(void);                          /* nanoseconds that only move forward */
@@ -205,7 +206,7 @@ static void read_noted(int fd, const char *path) {
   int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real), out;
   if (n > 1 && (fd < 0 || real[0] == '/') && (out = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(out, line, (size_t)n) < 0) {} close(out); }
 }
-static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written);
+static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until);
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) {
   int fd = open(path, O_RDONLY);
   read_noted(fd, path);
@@ -215,12 +216,14 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
     off_t offset = lseek(fd, 0, SEEK_CUR);
     if (offset >= 0 && offset < st.st_size && (uint64_t)(st.st_size - offset) > cap) { close(fd); return -2; }
   }
-  return read_to_end(fd, to, cap, written);
+  return read_to_end(fd, to, cap, written, 0);
 }
 /* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
- * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. */
-static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written) {
+ * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. Given seconds, a peer that
+ * has not taken the request and ended its answer by then has not answered: -3. */
+static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
+  int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
   if (strlen(path) >= sizeof at.sun_path) return -1;
   memcpy(at.sun_path, path, strlen(path) + 1);
   int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
@@ -230,16 +233,17 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0
 #endif
+  if (seconds > 0) { struct timeval tv = { (time_t)seconds, 0 }; setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv); }
   int r; while ((r = connect(fd, (struct sockaddr *)&at, sizeof at)) < 0 && errno == EINTR) {}
   if (r < 0) { close(fd); return -1; }
   for (uint64_t sent = 0; sent < n;) {
     ssize_t k = send(fd, out + sent, (size_t)(n - sent), MSG_NOSIGNAL);
     if (k < 0 && errno == EINTR) continue;
-    if (k <= 0) { close(fd); return -1; }
+    if (k <= 0) { close(fd); return k < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) ? -3 : -1; }
     sent += (uint64_t)k;
   }
   shutdown(fd, SHUT_WR);
-  return read_to_end(fd, to, cap, written);
+  return read_to_end(fd, to, cap, written, until);
 }
 /* A file written whole: the bytes go to a name of their own in the same folder, which is then renamed to the path, so a
  * reader sees the file before or after, never half of it. */
@@ -255,7 +259,7 @@ static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
   if (close(fd) || rename(part, path)) { unlink(part); return -1; }
   return (int64_t)n;
 }
-static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written) {
+static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until) {   /* until: a time of h_clock, or 0 */
   uint64_t n = 0, admitted = 0; uint8_t extra;
   int64_t result;
   for (;;) {
@@ -264,6 +268,12 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written)
       if (!n || more <= h_memory()) admitted += more;
     }
     uint64_t chunk = admitted - n;
+    if (until) {                          /* wait for the peer only until then; past it the peer has not answered */
+      int64_t left = until - h_clock(); struct pollfd p = { fd, POLLIN, 0 };
+      int ready = left > 0 ? poll(&p, 1, (int)((left + 999999) / 1000000)) : 0;
+      if (ready < 0 && errno == EINTR) continue;
+      if (ready <= 0) { result = -3; break; }
+    }
     ssize_t r = read(fd, chunk ? to + n : &extra, chunk ? (size_t)chunk : 1);
     if (r < 0 && errno == EINTR) continue;
     if (r <= 0 || !chunk) { result = r < 0 ? -1 : r == 0 ? (int64_t)n : -2; break; }
@@ -484,17 +494,17 @@ static uint64_t text_limit(void) {
   uint64_t skip = text_area->off % FB_PAGE, limit = extent > skip ? extent - skip : 0;
   return limit < fb->a[A_TEXT].cap ? limit : fb->a[A_TEXT].cap;
 }
-static int64_t read_text(const char *path, const uint8_t *send, uint64_t sendn) {   /* a file, or with send the answer of a local peer */
+static int64_t read_text(const char *path, const uint8_t *send, uint64_t sendn, int64_t seconds) {   /* a file, or with send the answer of a local peer */
   room(A_TEXT, ntext + 16);
   uint64_t written = 0;
-  int64_t result = send ? host.exchange(path, send, sendn, text + ntext, text_limit() - ntext - 16, &written)
+  int64_t result = send ? host.exchange(path, send, sendn, text + ntext, text_limit() - ntext - 16, &written, seconds)
                         : host.file_read(path, text + ntext, text_limit() - ntext - 16, &written);
   if (ntext + written > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + written;
   return result;
 }
 static uint8_t *load(const char *path, size_t *len) {      /* a file read straight into the region, a zero after it */
   uint8_t *b = text + ntext;
-  int64_t n = read_text(path, 0, 0);
+  int64_t n = read_text(path, 0, 0, 0);
   if (n == -2) area_full(A_TEXT);
   if (n < 0) { put(2, "ck: "); put(2, path); put(2, ": cannot read\n"); exit(2); }
   b[n] = 0; room(A_TEXT, ntext + (uint64_t)n + 1); ntext += (uint64_t)(n + 8) & ~7ull; *len = (size_t)n; return b;
@@ -1317,14 +1327,16 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
   if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2) && !(op == FILE_OP && c == 3)) { fault(S_ARITY); return; }
-  if (op == FILE_OP && c == 3) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
+  int64_t within = 0;                    /* (file path request seconds): the peer answers within seconds, or has not answered */
+  if (op == FILE_OP && c == 3 && a[2] != E(STORE) && (!a[2] || !geti(a[2], &within) || within <= 0)) { fault(S_KIND); return; }
+  if (op == FILE_OP && c == 3 && !within) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
     if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
     int64_t put = host.file_write(s, bytes + nd[l].off, nd[l].n); ntext = m; read_seen(0, 0, 0, 0, 0);
     if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
     return;
   }
-  if (c == 3) {                           /* a field: child k of a record whose blueprint is s; a record of another */
+  if (c == 3 && op == CHILD) {             /* a field: child k of a record whose blueprint is s; a record of another */
     H s = a[2], r[3]; uint32_t n = 1;     /* shape, a leaf, k outside it or a part that is nothing fault as */
     int shaped = x && s && nd[x].bp == s; /* nums/access.ck says, the parts that are nothing left out */
     if (shaped && nd[x].comp && l && geti(l, &k) && k >= 0 && (uint64_t)k < nd[x].n) { W->v = KID(x, k); return; }
@@ -1334,20 +1346,20 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (shaped ? l : x && nd[x].bp) r[n++] = shaped ? l : nd[x].bp;
     W->reason = mk(1, E(LIST), r, n, &why); W->mode = M_FAULT; return;
   }
-  if (!x || (c == 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+  if (!x || (c >= 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
   if (op == PRINT) { fault(S_UNBOUND); return; }        /* the canonical print is form/print.ck's */
   if (op == ID && c == 2) {               /* (id x bytes): the digest of a leaf's own bytes, by the leaf in the cell of id */
     if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
     uint8_t d[32]; sha256(bytes + nd[x].off, (size_t)nd[x].n, d); W->v = mk(0, E(BYTES), d, 32, &why); return; }
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
-    if (nd[x].comp || (c == 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
+    if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
       if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); vouching = 0; }
-    else { int64_t got = c == 2 ? read_text(s, bytes + nd[l].off, nd[l].n) : read_text(s, 0, 0);
+    else { int64_t got = c >= 2 ? read_text(s, bytes + nd[l].off, nd[l].n, within) : read_text(s, 0, 0, 0);
       if (got == -2) area_full(A_TEXT);
-      if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c == 2 ? 0 : x, c == 2 ? 0 : W->v); } }
+      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); } }
     ntext = m; return;
   }
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */

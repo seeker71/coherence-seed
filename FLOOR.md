@@ -267,12 +267,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     one refused) to the student's unix socket (`ROUTE_STUDENT_SOCKET`) or, unless the answers hold it,
     to the shared model server's, and keeps a new answer by the digest of the weights, the server and
     the request with `(file p r store)`. A student that cannot be asked is recorded as curl's failure
-    is, `{"transport_exit":7,"partial_base64":""}` for no peer, 22 for a status of 400 or more and 63
-    for a body over 1 MiB; a model server that cannot be asked answers the empty reply the shell kept;
-    a reply that is not UTF-8 is kept as `non_utf8_reply_base64`. The delivery flow holds it: from
-    answers kept from the `two-findings` receipt and a student `nc` stands on a unix socket it writes
-    that receipt byte for byte, and with no student it records the failure and falls back. Not there:
-    a time limit on an exchange (curl's 180 s and 900 s); the digests come from the recipe, which names
+    is, `{"transport_exit":7,"partial_base64":""}` for no peer, 28 for one that has not answered within
+    its seconds, 22 for a status of 400 or more and 63 for a body over 1 MiB; a model server that cannot
+    be asked answers the empty reply the shell kept; a reply that is not UTF-8 is kept as
+    `non_utf8_reply_base64`. Each exchange has curl's deadline, 180 s for the student and
+    `LOCAL_MODEL_TIMEOUT` for the model server, given with its socket: `(file p r seconds)` waits for
+    the peer with `poll` until then. The delivery flow holds it: from answers kept from the
+    `two-findings` receipt and a student `nc` stands on a unix socket it writes that receipt byte for
+    byte; with no student it records 7 and falls back; with a student that takes the request and never
+    answers, given one second, it records 28 and falls back. `route.run`'s test that the passage is
+    text, and `route.every`, took a `nothing` as a pass (`seq` passes it on); they test it with `when`
+    now. The passage cannot reach that test unreadable: the inbox refuses it first (`utf8`), and the
+    flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names
     the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB:
     the missing operation is a digest of a file read in pieces. The shell's version 3 path stays as the
     ground's reference until it is deleted; then the other policies in rising order.

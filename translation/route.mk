@@ -19,7 +19,7 @@ endef
 # server's, and keeps a new answer by the digest of the weights, the server and the request. The digests are those the
 # server's socket is named by. It answers the receipt's length, the receipt and the output, as ground/route-receipt.ck does.
 define ROUTE_LIVE_FORM
-printf 3 >"$$work/version"; printf %s "$$sock" >"$$work/model"; printf %s "$$ROUTE_STUDENT_SOCKET" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
+printf 3 >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; printf '%s\n180' "$$ROUTE_STUDENT_SOCKET" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
 	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; \
 	    if ! ./ck text translation/route-live.ck 3<"$$work/version" 4<"$$work/model" 5<"$$work/target" 6<"$$work/modes" 7<"$$work/student" 8<"$$work/answers" 9<"$$work/digests" <"$$work/utterance" >"$$work/answer"; then \
 	      sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1; fi; \
