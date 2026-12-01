@@ -236,9 +236,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
-  - *Policies 2 to 6 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
+  - *Policies 2 to 7 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
-    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. For policies 2 to 6 it runs
+    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. Which policies, readings, repairs and
+    qualifier modes Form takes is one row, `translation/route-forms.ck`, read by `route.run` and by the
+    ground, replay and live programs; the recipes ask Form first and run the shell only on that nothing.
+    For policies 2 to 7 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
@@ -261,20 +264,33 @@ Each line here is held by a program in `make check-full`, or names how it was se
     both by the class of each character (`unicode.in?`, the rows below); `turn.judge "name-coverage"`
     then holds that both sides bind the same names, or the teacher translates. `names` and `grounds` are
     in the decision. The live route at policy 6 is the same process.
-    The replay of each case of policies 2 to 6 must give the writer's output, and the altered receipt
+    Policy 7 adds to 6 the final review of the teacher's wording (`final-*` steps): the fallback, then at
+    most one revision of it (`final-revision`, the original with the reviewed attempt), each read for its
+    qualifiers on both sides (`final-qualifiers-source`, `-draft`: the whole conversation, or each turn alone
+    with `qualifier_mode` turn, where a quotation not found once in its turn is located again,
+    `final-qualifier-location-*`), then covered in both directions with those readings and the final
+    focus, its reasons read again and its names held as for the student; a wording the student already
+    offered, a revision that changes no line, or a layout that differs is not reviewed again.
+    `turn.judge "final-action"` delivers, revises or withholds; a withheld route answers provider none,
+    no output and `output_sha256` null, and the recipe says so and exits 3 as the shell did. Each program
+    answers its provider on its first line. The live route with no student begins at the fallback
+    (`requested-teacher`).
+    The replay of each case of policies 2 to 7 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
     hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
     openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
     Nearly all of what is left is loading the start, below.
-  - *The ground writer of policies 2 to 6 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+  - *The ground writer of policies 2 to 7 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each case of policies 2 to 6 against the receipts the shell's writer wrote before its path for
-    that policy was deleted, kept as nodes in `ground/route-receipts.ck` and read by
-    `ground/route-reference.ck`: the Form writer and its replay must give them byte for byte. They change
-    only by a reviewed change, never by a check. Policies 2 to 6 are Form end to end: the shell refuses
+    each case of policies 2 to 7 against the receipts the shell's writer wrote before its path for
+    that policy was deleted, kept as nodes in `ground/route-receipts.ck`, each event once by the digest of
+    its compact JSON and a receipt as the list of those ids (759 KB for the 25 receipts of policies 2 to 6
+    before, 219 KB after; 294 KB with the eight of policy 7), and printed again by
+    `ground/route-reference.ck`; `ground/route-keep.ck` keeps a receipt, and keeping a kept one changes nothing: the Form writer and its replay must give them byte for byte. They change
+    only by a reviewed change, never by a check. Policies 2 to 7 are Form end to end: the shell refuses
     their receipts (`ROUTE_REPLAY_SHELL`) and never writes one; `translate-route-local` never took
     policies 2 and 5 and still refuses them. `ground/route-same.ck` names the first step two receipts differ at, and
     eight plants, a provider answering another fixture, are told apart at the student, turn-draft,
@@ -305,14 +321,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names
     the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB;
     `(id path file)` now hashes a file in pieces of 1 MiB (entry 78), about 62 MB a second, against
-    openssl's 7 s for the weights: the route does not use it yet. Next, policy 7, the final review and
-    revision of the delivery, then policies 8 to 12, and policy 1, which only the shell replays.
+    openssl's 7 s for the weights: the route does not use it yet. Next, policies 8 to 12, and policy 1,
+    which only the shell replays.
   - *A character's class is rows, of Unicode 16.0.0.* The general category of every code point, 0 to
     10FFFF, is a row `(unicode.range first last category)` of `translation/unicode-categories.ck`, one a
     run of one category, the gaps of UnicodeData.txt written `Cn`; White_Space, which jq's `\s` reads, is
     the rows of `translation/unicode-space.ck`. `unicode.category-of` answers a code point's category by
     a search of the rows, and `unicode.in?` whether it is of some classes, `"L"` for every letter
-    (`translation/unicode-classes.ck`); there is no C operation for it. 16.0.0 is the version jq's
+    (`translation/unicode-classes.ck`); there is no C operation for it. Whether a text holds a character that
+    is not White_Space, jq's `test("\\S")`, is `unicode.word?`, a search of those rows; it replaced a
+    hand-written ladder of the same bytes in `translation/json.ck`, and over every code point to 30FF, FF00
+    to FFFF and E0000 to E007F, alone and between a space and a tab, the two gave the same answer. 16.0.0 is the version jq's
     Oniguruma (6.9.10) reads. `make unicode-rows UCD=folder` writes the rows again from that folder's
     UnicodeData.txt and PropList.txt (`translation/unicode-rows.ck`); when jq moves to another version,
     someone runs it and reviews the change, and no check writes them. The files of 16.0.0 are not on this
