@@ -853,10 +853,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     changed key, and each must end a verdict. What a verdict does not see: a file a program opens
     through the host's own rows by name, which the flows do on folders their check makes; and
     time.
-  - *What does not fit is left to the deep run.* Five rows are marked deep: the packages check
-    (596 s), the ground programs a second way, in three processes (229 s), the three ground
-    programs that make the most nodes, as members (338 s), every file of the lens read by the
-    reader in form (82 s), and the flow of a translation delivered (111 to 168 s, one process after
+  - *What does not fit is left to the deep run.* Five rows are marked deep, in seconds of the
+    processor in `make check-deep` on 2026-12-01 at a load of 4 to 8: the packages check (303 s),
+    the ground programs a second way, in three processes (159 s), the three ground programs that
+    make the most nodes, as members (152 s), every file of the lens read by the reader in form
+    (59 s), and the flow of a translation delivered (150 s, 182 s by the clock, one process after
     another, the longest lane). `make check-full` uses their verdicts while they hold and names them as
     left when they do not. `make check-deep` has no budget and reuses nothing: it runs all 30 and
     each leaves its verdict. It is run when one of the five is touched and before a release. All
@@ -877,6 +878,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     processor; with it, the leaf written in each run by `check-header`, 83 s and 411 s on a quiet machine and 218 s and 792 s at a
     load of 13 to 15 from another builder, every target slower alike, `check-ice` too, which reads none of it; with the stage
     entered from the shared folder, 80 s and 377 s, `check-header` 15 s of the processor.
+  - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
+    and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
+    where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
+    97, the writer's BML read back twice 60), rustc 68 (a driver and 22 wrong ones built at
+    opt-level 1, 2.9 s each), go 28 (each run building into an empty cache), deno 11. Now the base's
+    counts are kept by content (`BASE_COUNTS`), the Go builds into the user's cache, and the Rust
+    drivers are built unoptimized with debug assertions off, as optimized code answers (0.5 s
+    each, every wrong one still refused): 247 s and 53 s by the clock with the base's counts kept,
+    380 s when they are asked. Seen by a scratch `ck` and compilers that log their seconds.
   Each target runs in a process group of its own: one still running after `LIMIT` seconds (600)
   is stopped whole and counts as failed, and so does one that leaves a process behind, which is
   listed and stopped. A run whose targets waited more than twice their processor seconds says
@@ -956,7 +966,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The lens refuses a nothing: `lens.raise` and `lens.lower` walked one without end, which is how
   a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
   answers such a path, and `ground-files` plants one.
-  What is open: the BML reader takes about 50 s over the writer's BML (1.9 billion steps), twice;
+  What is open: the BML reader takes 29 s over the writer's BML (166 KB, all of it in `bml.parse`), twice;
   a member makes a node through the substrate's index, and the three programs that make the most
   take 338 s of the processor as members, more than twice what the other 74 take together; the verdicts are kept for
   a target, not yet for one ground program or one render; a target stopped at its limit leaves

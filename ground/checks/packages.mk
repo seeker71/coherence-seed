@@ -66,24 +66,38 @@
 # own nodes asked by this check and this engine, and this tree may not leave more of any count. A tree that is the base's
 # own is not asked twice. Where git names no such commit the counts are said and held against nothing. The base is asked
 # for its counts only: the words and the lexicon of this check are this tree's and are not held of the base, and its
-# plants, its Go and the runs and mutations of its Rust and TypeScript are not repeated there.
+# plants, its Go and the runs and mutations of its Rust and TypeScript are not repeated there. The base's counts are
+# kept by content in $(BASE_COUNTS), named by the digest of what they stand on: the base commit, this engine, this
+# check's own files it copies there, and the versions of the compilers that count; a run at the same content takes them
+# and says so, and a run at another content asks the base again.
+# The Go of every run builds in one cache of the user's ($(GO_CACHE)), which go keys by the content of what it builds;
+# a build that fails is not kept, so each error is counted again. The Rust drivers, the right one and each wrong one, are
+# built with $(RUST_DRIVER): not optimized, with debug assertions, and so overflow checks, off as at opt-level 1, so
+# each answers as optimized code would.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
 KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
+BASE_COUNTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/base-counts,$(CURDIR)/.ck-base-counts)
+GO_CACHE = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/go-build,$(CURDIR)/.ck-go-build)
+RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
-  base=; short=; held=; \
+  base=; short=; held=; based=; counted=; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then held="the counts of the tree another came from"; \
   else base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
+      counted=$$({ echo "$$base"; shasum -a 256 ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+        for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
+      if [ -s "$(BASE_COUNTS)/$$counted" ]; then cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
+        echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
+      else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; \
-        cd "$$bt" && PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; \
+        cd "$$bt" && PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
   ( if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then exit 0; fi; test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
@@ -271,14 +285,14 @@ define verify_packages
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
       cp "$$work/$$(basename "$$p" .ck).go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    go_errors() { if out=$$(cd "$$gd" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
     gerr=0; for d in $$(modules go | sed 's/.*://'); do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the fourteen, which is expected to build with none"; exit 1; }; \
     echo "packages: the Go of the fourteen builds with no error"; \
     ./ck text ground/independent-go.ck > "$$gd/drive/main.go"; \
     grep -q '"encode": func' "$$gd/drive/main.go" && grep -q '"letter": func' "$$gd/drive/main.go" || { echo "the Go driver does not hold the case table"; exit 1; }; \
-    (cd "$$gd" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
+    (cd "$$gd" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$work/drive" ./drive); \
     "$$work/drive" "$$work/ts.reference" > "$$work/independent.go.out" || { cat "$$work/independent.go.out"; echo "the packages as written in Go answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.go.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Go and run with four functions of bml-methods, against ours/'; \
     goran() { "$$work/drive" "$$1" 2>&1 | head -1; }; \
@@ -309,7 +323,7 @@ define verify_packages
     goran "$$work/planted.go.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Go run"; exit 1; }; \
     gomutate() { d="$$work/gomutant-$$1"; mkdir "$$d"; cp -R "$$gd/form.go" "$$gd/go.mod" "$$gd/alphabet" "$$gd/identifiermodel" "$$gd/arm" "$$gd/resolve" "$$gd/substitution" "$$gd/methods" "$$gd/drive" "$$d/"; file=$${3:-form.go}; sed "$$2" "$$gd/$$file" > "$$d/$$file"; \
       if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
-      (cd "$$d" && GOCACHE="$$work/gocache" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
+      (cd "$$d" && GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
       if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
     gomutate range 's/at < to; at++/at <= to; at++/'; \
     gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
@@ -359,7 +373,7 @@ define verify_packages
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
     grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
     for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/methods.rs" "$$rd/drive/methods.rs"; \
-    rustc --edition 2021 -C opt-level=1 -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
+    $(RUST_DRIVER) -o "$$work/drive.rust" "$$rd/drive/main.rs" > "$$work/rust.build" 2>&1 || { cat "$$work/rust.build"; echo "the Rust driver does not build"; exit 1; }; \
     "$$work/drive.rust" "$$work/ts.reference" > "$$work/independent.rust.out" || { cat "$$work/independent.rust.out"; echo "the packages as written in Rust answer differently from ours"; exit 1; }; \
     head -1 "$$work/independent.rust.out" | sed 's/^independent/packages: the encoder, the alphabet, the resolver and the template substitution written in Rust and run with four functions of bml-methods, against ours/'; \
     rustran() { "$$work/drive.rust" "$$1" 2>&1 | head -1; }; \
@@ -390,7 +404,7 @@ define verify_packages
     rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
     rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
       if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
-      rustc --edition 2021 -C opt-level=1 -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
+      $(RUST_DRIVER) -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
       if "$$d/drive.bin" "$$work/ts.reference" > /dev/null 2>&1; then echo "a wrong Rust ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
     rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
     rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
@@ -501,7 +515,8 @@ define verify_packages
   wait $$go || { cat "$$work/go.out"; echo "packages: the Go did not hold"; exit 1; }; cat "$$work/go.out"; \
   wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
-  if [ -n "$$base" ]; then wait $$based || { tail -20 "$$work/base.out"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; fi; \
+  if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { tail -20 "$$work/base.out"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
+    mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; fi; \
   while read -r name n what; do \
     if [ -z "$$base" ]; then echo "packages: $$n $$what; $$held"; continue; fi; \
     m=$$(sed -n "s/^$$name \([0-9]*\) .*/\1/p" "$$work/base.counts"); [ -n "$$m" ] || { echo "packages: $(BASE) ($$short) did not count the $$what"; exit 1; }; \
