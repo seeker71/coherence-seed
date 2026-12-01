@@ -593,21 +593,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
     declines, and a list row whose body still declines in the wide frame is written as that stub and noted under its name
     (`(join base.fn (tuple named))`). The walk that found the marks before followed every path through the rows and took 2.8 T
     instructions for `base.floor`'s reach; the fixed point takes 44 G for the same rows.
-  - **The baseline compiles itself, and its leaf does not run yet.** `(base.floor base.floor)` is a code leaf of 702,404 bytes
-    (117 G to write, by the walker). Run natively on a recipe, it declines where the walker answers, and so it is not yet in the
-    seed: a seed that held it would hold a leaf nobody can use. Taken apart row by row against the walker (`cb1/self2.txt`),
-    the plainer, the gather, the reach, the marks, `emit.row-again`, `emit.wants`, `emit.kind`, `emit.many?`, `emit.round` and
-    `emit.ungive` agree; `emit.settling` declines. Found so far: an `op.spread` whose recipe is written in place was called as a
-    row when `op.spread` itself had been gathered as one, and that row is the stub that declines (now `base.node` writes it in
-    place first; `emit.assumed`, `emit.check`, `emit.outside-check` and `emit.ungive` read their rows' parts as fields instead of
-    spreading a recipe the writer cannot take in place, a nested one or one past its frame). `emit.wants` carries the places a `let` binds to
-    a node (from the kind of what is bound there), so in `(let n a (if (n = b) 1 2))` it no longer wants `b` as an integer: five
-    such rows that declined at their entry when handed a node answer as the walker does. By `/usr/bin/time -l`, a cold start of
-    `ground/add.ck` with an empty image folder, before and after, alternated: 10.470 G and 10.530 G instructions (the kind of each
-    `let` value is asked), 15.8 MB and an image of 4,980 KB both; the seed the same 87,342 bytes, its build 7.12 G and 7.27 G.
-    Open: compiled by `base.floor`, `emit.wants` itself now declines when run natively on a row where the walker answers, and a
-    small row of the same shape does not; that, not the kinds, is where `(base.floor base.floor)` declines next (689,244 bytes). A decline of the code where the walker answers is a
-    disagreement, and `code-or-walker` says each with its count (below).
+  - **The baseline compiles itself, and its leaf writes fib's leaf.** `(base.floor base.floor)` is a code leaf of 689,028 bytes
+    (115 G to write, by the walker). Run natively on fib, it writes the same 464 bytes the walker's `base.floor` writes. On a
+    search (`(let s (a + b) (all (range 0 (band s 7))))`) and on `base.floor` itself it still declines, so it is not in the seed
+    yet. Seen by probes in the scratchpad that run one row, or one expression, through `base.floor` natively against the walker,
+    with `emit.rooms` and `emit.under` noted around both runs as `base.floor` notes them. What declined, and why:
+    - An `op.spread` whose recipe is written in place was called as a row when `op.spread` itself had been gathered as one, and
+      that row is the stub that declines: `base.node` writes it in place first; `emit.assumed`, `emit.check`,
+      `emit.outside-check` and `emit.ungive` read their rows' parts as fields.
+    - `emit.wants` carries the places a `let` binds to a node, so in `(let n a (if (n = b) 1 2))` it does not want `b` as an integer.
+    - A call of a row put its arguments in the registers above the one it answers in, and declined when they passed x25: a
+      call of six arguments inside the test of an `if` (whose test answers one register up) did, so `emit.wants`, which calls
+      `emit.env` there, was written as the stub in both frames. A call now loads x0 to x5 from the slots its arguments are
+      kept in, and the last from the register it answers in, as a call of more than six already did; it needs no register
+      above its own.
+    - `base.node` and `base.as` wanted their `x` as an integer, from `(emit.number x ..)` in the arm of
+      `((blueprint x) = int)`, so a caller turned a node there into a number and declined. In the arm of an `if` whose test is
+      that `(blueprint (arg p))` is `int`, a want of `p` as an integer now says nothing of the parameter (`emit.int-tested`):
+      `p` stays a handle and is turned into a number where it is used.
+    By `/usr/bin/time -l`, a cold start of `ground/add.ck` with an empty image folder, before and after these two, alternated:
+    10.528 G and 10.533 G instructions against 10.433 G and 10.433 G, 15.8 MB and an image of 4,980 KB in all four; the seed
+    87,342 bytes and 86,638, its build 7.29 G and 7.23 G. A decline of the code where the walker answers is a
+    disagreement, and `code-or-walker` says each with its count (below); these moved none of it.
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
@@ -1789,7 +1796,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     layout version reports the startup error.
   - The seed is built by the system and by the baseline writer alone: `form/seed.ck` writes the walker's return and restore
     and the digest with `base.floor` for AArch64 (the emitter is not stepped) and with `x64.floor` for amd64, and writes their rows with
-    `bin.write`. `make header` writes it (87,342 bytes), and `check-header` builds it again on the seed itself, walking
+    `bin.write`. `make header` writes it (86,638 bytes), and `check-header` builds it again on the seed itself, walking
     with its own return, and compares the bytes: the same bytes; with a change planted in the emitter (`form/compile.aarch64.ck`) they are
     the same, with one planted in the baseline (`form/baseline.aarch64.ck`) they are not; and with the baseline changed a run
     holds another leaf in the cell of `frame` than the image of the compiler before the change held, and the same as before when it is put back.
@@ -1875,7 +1882,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   walker's own `walk.f`, `walk.most`, `walk.mark` and `walk.kept?` over boundary values, on the walker and on the
   baseline's code; `check-held-back` runs seven programs of returns, cuts, recovers and choices under the baseline's
   leaves. Wrapping and checked arithmetic (`add sub mul wadd wsub wmul band bor bxor shl shr div mod`), `lt` and `eq` of two values of one kind,
-  and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed is 87,342 bytes
+  and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed was 87,342 bytes
   against 86,230 for the emitted one, an image of 2.3 MB is read in 1.4 s against 0.47 s (42 s before the stencils), and the bytes are the same.
   `all`, `choice` and the like are the optimizing compiler's.
 - **Not built: what the next builder takes up.** The seed is the baseline's and every run compiles the walker's leaves again at its start
