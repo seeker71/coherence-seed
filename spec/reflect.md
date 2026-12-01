@@ -107,7 +107,9 @@ method `blueprint.test` says how a value is known to be of it: `int` tests that 
 `node` that the value is no leaf and no list, `b.bool` that it is `yes` or `no`; `b.any` and `b.anything`
 declare no test. The search inlines a kind's test, lowered once, at the place it checks
 (`nums.kind-test`), where a table `nums.entry-tests` stood. `make ask Q="'int methods {.name, result}"`
-answers `blueprint.test b.bool`. The result tests of the search (`nums.gives` in `nums/search.ck`)
+answers `blueprint.test b.bool`. What an expression shape lowers to in the search is declared on it too: its
+method `blueprint.lowers` returns the operation (`r.plus` gives `add`) or the template (`r.if-else`) it
+becomes, and `nums.lowerings` holds them, where a table `nums.search-ops` stood. The result tests of the search (`nums.gives` in `nums/search.ck`)
 read these declarations and the rows of the operations, where a table of their own stood.
 
 ## What is not there

@@ -152,6 +152,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     which the writers ask how to name a kind, read `node` and `list` as declared interfaces and named
     them `any`. It leaves a kind with a test out of the catalogue now, and the TypeScript of every
     package is the same, byte for byte, as before.
+  - *What an expression shape lowers to*, the table `nums.search-ops` of `nums/search.ck`. Each shape that
+    lowers declares it as the literal its method `blueprint.lowers` returns, and `nums.lowerings` holds
+    them from the declarations. Seen: every lowering the search holds is the same node, byte for byte;
+    `make ask Q='file("nums/blueprints.ck") .declarations [.shape methods .name = 'blueprint.lowers] .name'`
+    names the shapes.
   - *The seconds in the rows of `ground/units.ck`*. A row holds its lane, whether it is full or deep, its name and
     what it covers. A target that ends as expected leaves the seconds of the processor it took beside its verdict,
     and each full run prints what the rows marked full and deep took when they last ran on the machine.
