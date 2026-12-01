@@ -422,6 +422,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     id was asked 43 times, 1,463 bytes, 3.9 M instructions in all, the same in both. A cold region that did not compile the digest
     first is no cheaper: after the walker's start and the stage, 4.72 G. So the digest of a cold start costs what its passes cost,
     and no part of the region is missing from it.
+  - *The passes written one at a time, 2026-12-01.* `form/passes.aarch64.ck`, a start after the stage, writes 25 of the compiler's
+    recipes with `base.floor`, each a leaf with its callees (the finish passes, lowering, the layout rounds, gathering), notes them
+    as `form.passes` and attaches them; `form/compile.aarch64.ck` attaches them again when it is read after, as `base.aarch64.ck`
+    does `base.stage`. `form.row` and `emit.floor` stay walked, since `form.finish` and `emit.floor` are among the 14. Its image, by
+    the content of what it read, is 12.3 MB and costs 284 G once per machine. `check-header` holds that a start through it writes the
+    walker's return and restore and the digest the same bytes as the walked start. By `/usr/bin/time -l`, an image folder holding
+    only that image, the start of `ground/add.ck` given as `stage, passes, walk, digest` (`CK_NO_BOOT`): cold 5.33 G and saved,
+    17.4 MB; against `walk, digest` cold 10.48 G and saved, 5.1 MB; the digest's compile in it 2.22 G against 4.72 G, 3.70 M steps
+    against 5.66 M. Not taken into the bootstrap's start: entered, that start costs 84.2 M against 78.4 M, and the cause is its
+    five more files, each checked by `region/rest.ck` walked at about 2 M instructions (three files of one line added to
+    `walk, digest` cost 84.4 M). A start that runs these leaves is saved: their writer is `pack`, asked by the stage's leaf, which
+    `pack` wrote.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
@@ -1632,7 +1644,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   file is pure the whole start is saved from the part it entered, and is not entered after its
   first file changes. Code a start runs keeps it at rest when `pack` wrote the leaf from nodes, in
   this process or in a start whose image it entered: the leaf's writer, which every node carries, is
-  a `pack`, and its bytes are a function of nodes, since our writers decline marks (host calls, the
+  a `pack`, or `pack` itself when code `pack` wrote asked for it, and its bytes are a function of nodes, since our writers decline marks (host calls, the
   clock) inside a leaf. Code given as bytes, a leaf read from a file, does not, and `check-ice`
   holds both: a start that packs a leaf answering 7 and runs it is saved and entered, one that runs
   a given leaf reading the counter is not. Open: `pack` is the line, so a start that packs bytes

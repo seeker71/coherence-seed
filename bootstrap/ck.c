@@ -1133,13 +1133,15 @@ static void crashed(int sig) {
 }
 static uint32_t left;
 static Ret called(void *fn, const int64_t *arg) { int was = coding; coding = was + 1; Ret r = host.call(fn, arg); coding = was; return r; }   /* coding: how deep in calls of code */
+static int making;                        /* the code running was written by pack, so what it packs is too */
 static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
-  H w = nd[leaf].by;                      /* code given as bytes can read anything: a start that runs it is not saved. Code pack wrote */
-  fb->me.taken += reading && !(w && nd[w].comp && nd[w].bp == E(PACK));   /* from nodes, here or in an image kept by content, may: our writers decline marks */
+  H w = nd[leaf].by; int made = w == E(PACK) || (w && nd[w].comp && nd[w].bp == E(PACK)), was = making;   /* code given as bytes */
+  fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code pack wrote from nodes, here or */
+                                          /* in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
-  left = ntk; Ret r = called(fn, arg); ntk = left;                 /* what code gathered and left is given back */
+  left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
   if (r.k == 3 || (r.k == 4 && !r.v)) {                            /* are put back as they were, by the trail code always keeps, */
     while (nrtrail > mark) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
     N(A_ROOMS) = rooms_n; nnoted = 0; return 0; }                  /* and the notes of code that declined are dropped: the walker */
@@ -1524,7 +1526,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if ((op == STORE || op == CAS) && c && geti(a[0], &m)) return (Ret){ 0, num ? 2 : 4 };   /* an area is written by code only inline, as its last act: */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
-    else if (!basic(op)) fault(S_KIND); else base(op, a, c, W->env, 0);
+    else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
     if (W->mode == M_FAULT) siglongjmp(in_code, 3);
   }
   if (!num) return (Ret){ W->v, 4 };
@@ -1597,11 +1599,11 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   ret_door = 0; ret_fn = NULL; W->serve = (uint64_t)(uintptr_t)serve; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
   nfr = nlink = nact = 1; nargp = ncp = ncoll = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
-  case 1: coding = 0; ntk = left; nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
+  case 1: coding = making = 0; ntk = left; nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 2: if (answering == 2) answering = 0; while (ntk) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
     for (uint32_t j = 0; j < nopen; j++) if (opened[j] < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
-    coding = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
-  case 3: coding = 0; ntk = left; nnoted = 0; break;                              /* an operation code asked for faulted: the fault is the program's */
+    coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
+  case 3: coding = making = 0; ntk = left; nnoted = 0; break;                              /* an operation code asked for faulted: the fault is the program's */
   }
   for (nhand = 0;; W->step++, nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb ? B(cb) : &nobody; charged->steps++; if (!(W->step & (UNDER - 1))) under_all();
   switch (W->mode) {
