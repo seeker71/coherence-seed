@@ -104,6 +104,8 @@ For each pair the reader proposes two quotations and a relationship. NUMS checks
 
 The receipt carries the inventories, the two readings and the native comparison under `.decision.student_links` or `.decision.final.attempts[].reference_links`. A later incomplete batch cannot erase an already grounded disagreement. Its objection retains both addressed turns. If the original disputed phrases recur, clearing it requires evidence for the second role too. A changed second turn requires its current wording and a separate confirmation. Role assignment and the interpretation of an exact quotation still depend on the readers.
 
+On four development conversations, two cells independently graded three direct 27B drafts usable. In the fourth, the recipient named in one turn changed identity in a later turn. Ordinary and scene review both released that wording. With linked review, teacher-first and student-to-teacher delivery each identified the discrepancy and withheld the retry. Both receipts replayed with an explicit unresolved result. In a separate trial with the cells’ two findings attached, both entry points delivered the same correction and both cells graded it usable. The recipient example informed the linked reader’s design.
+
 #### Following a review across separate deliveries
 
 A version-three bank also contains a `candidates` object. Each key is the lowercase SHA-256 of an earlier reviewed translation’s exact UTF-8 bytes. Its value is that complete wording. The records have the fields of edition two, including `context_turns`. The caller selects the private bank through the existing `ROUTE_REVIEW_BANK` setting. The 27B remains the default provider.
