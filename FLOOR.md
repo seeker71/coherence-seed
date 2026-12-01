@@ -177,7 +177,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `reflect.place`); the answer stayed the same, byte for byte. The solver's scope holds the packages
     its reflect runs on (`nums/part.ck`, `nums/reflect.ck`), so it loads them with refusals noted as
     surprises (`nums.go-on`), not faults: the change of `part.arity`'s result that the packages check
-    plants is then refused as a conflict, where it first stopped the solver at its load. What an
+    plants is then refused as a conflict, where it first stopped the solver at its load.
+  - *What `ground/rooms.ck` costs, and where.* Run alone in a named region and asked
+    `make ask Q='region("/ck.NAME") saved("heaviest") | take(12)'`, its walk is the compiler's:
+    `emit.floor` is entered 519 times and `emit.native` 314, and under them stand most of its walker
+    steps. `op.spread`, the reading of an emitter row by spreading it into a recipe, is a fifth of the
+    steps; spreading by a direct call for rows of up to eight parts answered the same and saved 1.6% of
+    the instructions (`/usr/bin/time -l`), too little for a ladder of cases, and was not kept. Each shape
+    of its `spans` is compiled three times, by the new emitter, by the old and again in `taken` to read
+    what the passes noted; sharing those compiles is where its cost can fall, and is not done. What an
     operation gives is read from its row of `form/operations.ck` (an int, a yes or no, or nothing),
     where `kinds.operation` kept lists of its own; no row of the answer moved. Asked where the newly
     read operations are called: `make ask Q="lines {., count(open ** :r.call [.target = 'nothing])} [.1 > 0]"`
