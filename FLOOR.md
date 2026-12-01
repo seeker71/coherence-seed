@@ -985,9 +985,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   The lens refuses a nothing: `lens.raise` and `lens.lower` walked one without end, which is how
   a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
   answers such a path, and `ground-files` plants one.
-  What is open: the BML reader takes 29 s over the writer's BML (166 KB, all of it in `bml.parse`), twice;
+  What is open: the BML reader takes 20 s over the writer's BML (166 KB, all of it in `bml.parse`), twice, where it took 29 s before its lexer kept each token it read by pattern and place (`note`): the rest is the BMF rules trying again at a place, which a memo of `bmf.rule-at` would end once it holds with `bmf.active`, the guard that makes a rule's answers depend on the rules active at that place;
   a member makes a node through the substrate's index, and the three programs that make the most
-  take 338 s of the processor as members, more than twice what the other 74 take together; the verdicts are kept for
+  take 152 s of the processor as members and 118 s together, each in a process alone (`ground/compiles-its-own.ck` 82 s of it), so the walked compiler, not the index, is most of it; the verdicts are kept for
   a target, not yet for one ground program or one render; a target stopped at its limit leaves
   its scratch folders and shared memory, since its group is ended at once; and what one recipe costs is not kept in the
   region (`region/swap.ck` counts its uses and read 0 for two recipes a render uses,
