@@ -409,6 +409,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   compiled leaves 28%, making and finding nodes 10%, looking up bindings 10%, valuing in place 17%, the rest of the walker's loop 19%.
   Nothing stands out, which is the finding: the cost is 3,300 general steps for each of 5,254 operations, at about 870 instructions a step.
   What was tried and measured, and is not in the tree:
+  - *The form compiler written by the stage, 2026-12-01.* After the stage, `base.floor emit.floor` writes one leaf of the form
+    compiler (99 G, 4.2 s, 124 MB at most), attached as `emit.floor`'s faster form, and it writes `walk.ret` the same bytes. In that
+    region the three compiles take natively 0.92, 0.36 and 1.78 G (`walk.ret`, `walk.restore`, `digest.main`) and walked 1.09, 0.47
+    and 2.07 G: the leaf is ask-bound, 1.2 times the walker that already has its compiled return. The cold start's 10.0 G (with
+    `CK_NO_BOOT`, its files given) is 0.33 G reading the files, 4.93 G for the walker's two leaves and 4.73 G for the digest, which
+    in a cold process costs 7.34 G under the seed's leaves alone, 4.73 G after the return is compiled, and 2.07 G in a region warmed by
+    the stage, which holds the compiled digest among much else: the pass walked costs a cold start more than twice what it costs
+    there, and which part of the region makes that is not yet seen. Compiling the digest first costs
+    more (12.92 G), the same leaves. And a start that runs a faster form is not saved (`landed`: code can read anything), so a
+    cold start that entered compiled passes would make no image of its own and every later run would compile again: that rule
+    has to say which code a start may run and stay at rest before compiled passes can serve the cold start.
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
