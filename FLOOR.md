@@ -1699,7 +1699,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
   `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part
   past the end). Each answer carries the state after it, one record of the bindings made and the cells held (`eval.state`), so a fail gives
-  both back, as the end of an `all` does, and an implementation sees only the bindings beneath its own; a lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
+  both back, as the end of an `all` does, and an implementation sees only the bindings beneath its own. A `note` is kept outside the
+  state, in a cell of the host (the runtime's own cells, the walker's in our engine), which no fail gives back; each cell is marked with
+  its order among the notes (a hold with how many were made before it, a note with its number), and `held` answers the newer of the
+  hold on the path and the note of its key, as the walker's one cell per key does. A lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
   through one: a choice or a call stops the mark, a lazy does not (its cut reaches its user's choice, as `up` and `base` do), and a part whose
   later parts can cut is gathered before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is
   followed one answer at a time. Whether a part can cut is a look at its nodes (a `cut`, `step`, `up` or `base`, or an entry bound to a lazy
@@ -1723,7 +1726,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
   it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
   runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
-  `outside`, `recover`, `outcome`, `note`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
+  `outside`, `recover`, `outcome`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
   bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
   and the programs of its reference are written in core forms. The reason of a nothing is not yet compared: nothing is left out of every
   answer as `all` leaves it out, and the package does not run `outcome`, which would show it. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
