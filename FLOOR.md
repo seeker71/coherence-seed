@@ -476,6 +476,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `ground/add.ck` through the stage cold 5.58 G and 5.43 G, warm 50.19 M and 50.48 M (the seed's seven rows more), without
     the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. Not tried: a start can `hold` a cell a writer reads
     (`form.rowc`, `emit.under`), and what the writer reads there is data it did not make.
+  - *A spread of an argument, 2026-12-01.* `{x | (op.spread f x)}` declined because `emit.wants` went into the recipe a spread
+    takes and read its arguments as the function's own: `{a b c | (a + c)}` made arguments 0 and 2 wanted as integers, so `x` was
+    not among the nodes at entry. It stops at a recipe as at a quote now, and `emit.lets-clean?` takes a recipe inside a body it
+    inlines as it takes a quote (`emit.moved` and `emit.high` already left one alone). `code-or-walker` holds four shapes: a list
+    spread, an integer and a short list given (the code declines and the walker faults), and a spread inside a spread. Of the 14
+    functions of the form compiler that declined at both sizes, 3 compile now (`emit.counted?`, `emit.loop?`, `emit.bare?`); 11
+    still do. A spread in an arm of an `if` declines, and so does `{i | (if (i < 0) no yes)}` given to `base.floor` quoted, on main
+    as here; `emit.bad?` declines there. As passes the three cost the stage 0.9 G and the cold add start nothing (5.430 G and 5.433
+    G), so they are not among the passes. The census by `/usr/bin/time -l`: 139 G on main, 197 G here, as more is written.
+    Not looked into: `code-or-walker`'s second shape declines 232 times walked and 231 through the stage's leaf, on main too.
   - *Images share the stage, 2026-12-01.* A start that entered an image saves the pages that differ from it, its base (or that
     one's base, so an image has one at most), and its check names the base and keeps the base's head, extent table and extents;
     an entry compares the base's head and table with those bytes and the bootstrap maps the base's extents, then the image's (a
