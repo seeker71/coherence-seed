@@ -1715,8 +1715,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   cannot prove is said, as one declared `b.anything` is (`spec/kinds.md`). In TypeScript a part read by `child` is any, as a part of a Node
   read by its index already was, so a value taken apart is given to a typed place without a cast the language refuses.
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
-  planted wrong reason; but an entry of package 1 (a `b.*` kind), which the walker answers as data by its coordinate, faults there too: the
-  independent runtimes keep an entry by its word alone, with no coordinate to read (`count` of an entry faults in TypeScript). What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
+  planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
+  reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
+  with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
+  words (`eval.data-entry`), not rows. What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
   of the C walker: the compiler compiles integer procedures, not a search (`choice`, `all`, `commit`) nor records and lists; the package
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
   it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
