@@ -182,7 +182,7 @@ function of what was read, and is saved once; every later start with the same na
 
 ## What is in it
 
-The first page is the **head**: a magic word, the layout version (30), the writer's process id, the
+The first page is the **head**: a magic word, the layout version (35), the writer's process id, the
 walker's registers (the **machine**), one **area** entry per table, the doors, and the **member** part: where
 the substrate lies (`share`), how many pages the tables keyed by handle have charged, the
 process's lane, the node a member runs last (`leave`), and the name of the substrate it is a member of, empty for a process alone. An area entry says what its records are, how large one is, the most it has held,
@@ -206,12 +206,12 @@ table, by the layout's rows, and the member part after them.
 
 | Area | Records | Holds |
 | --- | --- | --- |
-| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
+| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, or code they wrote running only those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
 | leaf-bytes, children | bytes, words | the payloads of leaves and composites, in the lane |
 | by-content, by-id | words | the working index: the two indexes over the nodes not yet settled; they can be rebuilt from the nodes |
 | frames | frame | the walker's continuations |
 | links | link | values gathered for an operation that takes several |
-| activations, arguments | activation, words | each running recipe and its arguments; for an implementation, the limit it runs under, which counts the program's own bindings and those made from outside, and the activation and cut scope of whoever used it |
+| activations, arguments | activation, words | each running recipe and its arguments; for an implementation, the limit it runs under, which counts the program's own bindings and those made from outside, and the activation and cut scope of whoever used it; and how often a clean activation had run what our writers do not vouch for when it began (`since`), so a writer's pack in it is trusted only while that count stands |
 | choice-points | choice-point | each open choice and the marks it returns to, among them how many calls were held back |
 | gathered | gathered | answers collected by `all` |
 | born-code | code | which code leaves have a runnable copy, and where |

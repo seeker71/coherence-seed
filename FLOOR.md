@@ -460,8 +460,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
     read, and the seed carries their content ids; the bootstrap trusts a leaf made by one of those nodes, or packed by code that
     one of them wrote, and no other (12 lines of C). A cell would not do, since a start can `hold` any cell. `check-ice` holds both
     cases and a start that runs the stepper, saved and entered. By `/usr/bin/time -l`, medians of five, `./ck run ground/add.ck`
-    in a folder of its own: warm 50.57 M against 50.87 M, cold 10.45 G against 10.46 G, saved both. Open, not tried: the writer's
-    node calls names (`emit.each`, `base.fn`) that a start can bind before it runs that node, and code so written is trusted.
+    in a folder of its own: warm 50.57 M against 50.87 M, cold 10.45 G against 10.46 G, saved both.
+  - *The trust follows what the writer ran, 2026-12-01.* The writer's node calls names that a start can bind before it runs that
+    node. Planted: a start that reads the compiler, binds `emit.word` to a recipe answering the bytes of `mrs x0, cntvct_el0; ret`
+    and steps the stepper's `let`, ran that code, was saved, and its two runs answered one count of the clock. Now a leaf is
+    trusted by a bit of its node (`trusted`, `region/layout.ck`) set where it is packed: by code that is itself trusted, or by a
+    writer's `(pack code ..)` node in an activation of a recipe read from our writers' files with nothing else run since it began.
+    The seed carries the id and size of each of those files (`form/baseline.aarch64.ck`, `base`, `compile`, `step.leaf`,
+    `form/doors.ck`, `form/operations.ck`, `region/places.ck`); a node read from bytes of one of them is trusted. An activation keeps
+    `since`, what `foreign` was when it began, and `foreign` moves when a clean activation evaluates a node no such file holds (a
+    `call` made at run time is judged by its recipe), applies a row bound by such a node, calls such a recipe or runs code that is
+    not trusted. So the content of what the writer ran is what is trusted, and the seed moves with a change of the emitter in that
+    file's row alone (`check-header`). The stepper's pack now lies in a recipe of its own. `check-ice` holds the planted start: not
+    saved, two counts. By `/usr/bin/time -l`, a folder of its own, medians of seven, before and after, the start of
+    `ground/add.ck` through the stage cold 5.58 G and 5.43 G, warm 50.19 M and 50.48 M (the seed's seven rows more), without
+    the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. Not tried: a start can `hold` a cell a writer reads
+    (`form.rowc`, `emit.under`), and what the writer reads there is data it did not make.
   - *Images share the stage, 2026-12-01.* A start that entered an image saves the pages that differ from it, its base (or that
     one's base, so an image has one at most), and its check names the base and keeps the base's head, extent table and extents;
     an entry compares the base's head and table with those bytes and the bootstrap maps the base's extents, then the image's (a
@@ -1685,13 +1699,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   falling off the stack; a start whose last file reads the clock saves and later
   enters the image of the files before it, the same bytes as that part alone saves, and once that
   file is pure the whole start is saved from the part it entered, and is not entered after its
-  first file changes. Code a start runs keeps it at rest when `pack` wrote the leaf from nodes, in
-  this process or in a start whose image it entered: the leaf's writer, which every node carries, is
-  a `pack`, or `pack` itself when code `pack` wrote asked for it, and its bytes are a function of nodes, since our writers decline marks (host calls, the
-  clock) inside a leaf. Code given as bytes, a leaf read from a file, does not, and `check-ice`
-  holds both: a start that packs a leaf answering 7 and runs it is saved and entered, one that runs
-  a given leaf reading the counter is not. Open: `pack` is the line, so a start that packs bytes
-  written by hand is taken as made. Measured on this M4 Max under `/usr/bin/time -l` (medians of
+  first file changes. Code a start runs keeps it at rest when one of our writers wrote the leaf from
+  nodes running only their own rows, in this process or in a start whose image it entered (below, *The
+  trust follows what the writer ran*): its bytes are a function of nodes, since our writers decline marks
+  (host calls, the clock) inside a leaf. Code given as bytes, a leaf read from a file or packed from
+  bytes a start holds, does not, and `check-ice` holds both. Measured on this M4 Max under `/usr/bin/time -l` (medians of
   five) and from outside (median wall of thirty), cold against warm: the lens flow 117.7 M
   instructions and 6.8 ms against 28.2 M and 2.29 ms, where main took 269.4 M and 12.8 ms cold:
   the reader of the print marks each node it meets, so a node met twice is one look where it was

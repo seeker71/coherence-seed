@@ -750,6 +750,7 @@ static H mki(int64_t v) {
  * and what follows the records lies beside it. The canonical print is read and written in form/read.ck and form/print.ck. */
 static const uint8_t NODES_MAGIC[8] = { 'C', 'K', 'N', 'O', 'D', 'E', 'S', '\n' };
 #define LE4(p) ((uint32_t)(p)[0] | (uint32_t)(p)[1] << 8 | (uint32_t)(p)[2] << 16 | (uint32_t)(p)[3] << 24)
+static int vouching;                      /* the bytes read are those of a file our writers' rows are read from */
 static H read_nodes(const uint8_t *b, uint64_t len, Status *why) {
   uint64_t count = len >= 20 ? LE4(b + 12) : 0, size = len >= 20 ? LE4(b + 16) : 0, at = 20; H x = 0; nopen = 0;
   if (len < 8 || memcmp(b, NODES_MAGIC, 8)) { *why = S_SYNTAX; return 0; }
@@ -768,7 +769,7 @@ static H read_nodes(const uint8_t *b, uint64_t len, Status *why) {
       touch(A_PRINT_NUMBERS, x); if (x <= SEEDED || pnum[x]) { *why = S_NOT_CANONICAL; x = 0; } else { pnum[x] = 1; opened[nopen++] = x; } }
     ntk = base; at += (uint64_t)n * (comp ? 4 : 1);
   }
-  for (uint32_t j = 0; j < nopen; j++) pnum[opened[j]] = 0;
+  for (uint32_t j = 0; j < nopen; j++) { pnum[opened[j]] = 0; nd[opened[j]].trusted |= vouching; }
   if (!*why && at != size + 20) *why = S_TRAILING;
   return *why ? 0 : x;
 }
@@ -802,6 +803,8 @@ static void *birth(H leaf) {              /* the leaf's instructions, runnable; 
   return fn;
 }
 
+static uint32_t foreign;                  /* how often a step of a clean activation ran what no writer vouches for: an activation
+                                          * is clean while this is what it was when it began (since) */
 /* ---- the walker ------------------------------------------------------------------------
  * A machine with no C recursion whose registers are the region's Machine record.
  * Continuation frames are never changed once made, so a choice point can keep one and
@@ -828,7 +831,7 @@ static uint32_t again(uint32_t env, uint32_t n) {       /* a new activation like
 }
 static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t up, uint32_t cut, uint32_t charged) {   /* charged: the binding its steps count for */
   room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + n);
-  memcpy(argp + nargp, a, sizeof(H) * n); act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged }; nargp += n;
+  memcpy(argp + nargp, a, sizeof(H) * n); act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged, foreign }; nargp += n;
   return nact++;
 }
 /* What runs entry e. A program's own bindings are counted from 1 and a limit says how many of them
@@ -1135,15 +1138,17 @@ static uint32_t left;
 static Ret called(void *fn, const int64_t *arg) { int was = coding; coding = was + 1; Ret r = host.call(fn, arg); coding = was; return r; }   /* coding: how deep in calls of code */
 static int making;                        /* the code running was written by a writer, so what it packs is too */
 static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
-static int written(H w) {                 /* a start can pack bytes of its own or read a leaf, but its pack is not one of these */
-  if (w == E(PACK)) return 1;
-  if (!w || !nd[w].comp || nd[w].bp != E(PACK)) return 0;
+static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
+static void stray(uint32_t env) { if (foreign != UINT32_MAX && act[env].since == foreign) foreign++; }   /* those that began before it are not clean now */
+static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in a row read from its files, with nothing else run since that row began */
+  if (!w || !nd[w].comp || nd[w].bp != E(PACK) || foreign == UINT32_MAX || act[env].since != foreign || !nd[recipe_of(act[env].recipe)].trusted) return 0;
   for (int i = 0; i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) return 1;
   return 0;
 }
 static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
-  int made = written(nd[leaf].by), was = making;   /* code given as bytes */
+  int made = nd[leaf].trusted, was = making;       /* code given as bytes */
+  if (!made) stray(W->env);
   fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here or */
                                           /* in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
@@ -1192,7 +1197,7 @@ static int watched(void) {
  * itself, unevaluated: a lazy keeps the cut scope, code gets the node's handle and the
  * activation it stands in. Answers 0 when code declined. */
 static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from, H node) {
-  H impl = B(b)->impl;
+  H impl = B(b)->impl; if (!nd[B(b)->by].trusted) stray(from);   /* a row bound by a node no writer's file holds */
   if (!nd[impl].comp && !code_target(impl)) {       /* another kind of implementation: what its blueprint */
     uint32_t r = bound(nd[impl].bp, 0, lim = under(b, lim));       /* is bound to runs it, given the leaf and the values */
     if (!r || !nd[B(r)->impl].comp) { fault(S_KIND); return 1; }
@@ -1237,7 +1242,8 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file */
     if (nd[x].comp) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
-    if (op == READ) { if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); }
+    if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
+      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); vouching = 0; }
     else { int64_t got = read_text(s);
       if (got == -2) area_full(A_TEXT);
       if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, x, W->v); } }
@@ -1360,7 +1366,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     word_store(p, w, 0, (uint64_t)v);
     h->by = W->at; h->writes++; W->v = op == CAS ? mki((int64_t)found) : a[3]; return;
   }
-  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, act[env].lim >> 31); return; }
+  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, act[env].lim >> 31); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || vouches(node, env); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
     if (c != 1) { fault(S_ARITY); return; }
     if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
@@ -1604,7 +1610,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
   ret_door = 0; ret_fn = NULL; W->serve = (uint64_t)(uintptr_t)serve; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
-  nfr = nlink = nact = 1; nargp = ncp = ncoll = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0 }; W->one = 0;
+  nfr = nlink = nact = 1; nargp = ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: coding = making = 0; ntk = left; nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 2: if (answering == 2) answering = 0; while (ntk) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
@@ -1631,7 +1637,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
       W->x = q; W->env = W->one = 0; W->cut = ncp;
     }
-    H x = W->x; W->at = x;
+    H x = W->x; W->at = x; if (nd[x].comp && !nd[x].trusted && nd[x].bp != E(CALL)) stray(W->env);   /* a call made here runs its recipe: that is asked */
     long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
     uint32_t lim = W->one ? W->one - 1 : act[W->env].lim; W->one = 0;
     /* The newest binding that says what runs x: its blueprint's, which may be a composite such as
@@ -1801,6 +1807,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         const H *full; uint32_t n, on = act[f.env].lim, d = act[f.env].charged;    /* a recipe whose code declined is charged its own walk */
         H to = callee(a[0], a + 1, c - 1, &full, &n);    /* a call its own code declined runs wholly on what lies beneath that code */
         if (!to) { fault(S_NOT_A_RECIPE); break; }
+        if (!nd[to].trusted) stray(f.env);              /* a recipe no writer's file holds */
         for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
         uint32_t up = act[f.env].up, cut = act[f.env].cut; last(up);
@@ -2163,6 +2170,11 @@ static void sow(int seen) {
     if (c == E(PACK)) {           /* a row of a writer: the id of its (pack code ..) node */
       H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nwriters == 4) die("a writer row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy(writers[nwriters++], bytes + nd[d].off, 32);
+      continue; }
+    if (c == E(FILE_OP)) {        /* a row of a file a writer's rows are read from: the id of its bytes and their count */
+      H d = KID(r, 1), e = nd[d].comp && nd[d].n == 2 ? KID(d, 0) : 0; int64_t size = -1;
+      if (!e || nd[e].comp || nd[e].n != 32 || !geti(KID(d, 1), &size) || size < 0 || nvouched == 16) die("a file row of the seed, ice/seed.ck, is not the id and size of a file");
+      if (!seen) { memcpy(vouched[nvouched], bytes + nd[e].off, 32); vsize[nvouched++] = (uint64_t)size; }
       continue; }
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
