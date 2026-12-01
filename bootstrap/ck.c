@@ -352,8 +352,9 @@ static void touch(int a, uint64_t k) { if (moved(a, k)) area_full(a); }
 #define OMOST 127u
 #define OWN 0x80000000u
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n);
-#define READS 64                             /* the files a start read: what no fail undoes, as a note, since what it kept was made of them */
-static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads; static H read_top;   /* the newest node they name */
+/* The files a start read: what no fail undoes, as a note, since what it kept was made of them. As many as it reads. */
+typedef struct { const char *path; uint64_t at, n; H name, content; } Read;
+static Read *reads; static uint32_t nreads, nreads_cap; static H read_top;   /* the newest node they name */
 static void leaving(void); static void ending(int sig);
 static const uint64_t SPAN = (uint64_t)1 << 32;   /* a named substrate: the handles its lanes share */
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave);
@@ -1988,7 +1989,10 @@ static uint64_t text_base; static const char *rest_path; static char home[PATH_M
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
   if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
   for (uint32_t i = 0; i < nreads; i++) if (reads[i].name == name && reads[i].content == content && reads[i].at == at && reads[i].n == n && (path ? reads[i].path && !strcmp(reads[i].path, path) : !reads[i].path)) return;
-  if (nreads == READS || (!path && !content)) { fb->me.taken++; return; }   /* a file not there is not a file the image can check; */
+  if (!path && !content) { fb->me.taken++; return; }                 /* a file not there is not a file the image can check; */
+  if (nreads == nreads_cap) { uint32_t cap = nreads_cap ? 2 * nreads_cap : 64; Read *more = realloc(reads, cap * sizeof *reads);
+    if (!more) { if (!fb->me.taken++) fputs("ck: this start is not saved: no memory to name the files it read\n", stderr); return; }
+    reads = more; nreads_cap = cap; }
                                                                        /* one read under a choice stays read when the choice is given back */
   reads[nreads].path = path; reads[nreads].at = at; reads[nreads].n = n; reads[nreads].name = name; reads[nreads++].content = content;
   if (name > read_top) read_top = name; if (content > read_top) read_top = content;
@@ -2124,7 +2128,8 @@ static void image_rest(int k) {
 static int image_save(int n, char **paths, const char *prior, char *saved) {
   if (rested.snap == MAP_FAILED) return 0;
   Rest *back = rested.later ? &now_rest : &rested; int got = !rested.later || snapshot(&now_rest, 0);
-  H list[READS + 1], pair[2], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
+  H *list = malloc(((size_t)rested.c + 1) * sizeof *list), pair[2], span[A_COUNT + S_COUNT + 2], q[6]; Status why; uint32_t c = 0;
+  if (!list) got = 0;
   for (uint32_t i = 0; got && i < rested.c; i++) {          /* what that part read, each path with the bytes it gave */
     pair[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; pair[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
     list[c++] = mk(1, E(LIST), pair, 2, &why); }
@@ -2139,7 +2144,7 @@ static int image_save(int n, char **paths, const char *prior, char *saved) {
   else got = 0;
   reading = was;
   if (back->snap != MAP_FAILED) put_back(back);
-  let_go(&now_rest); let_go(&rested);
+  let_go(&now_rest); let_go(&rested); free(list);
   return got;
 }
 /* What a start leaves in the cell under the entry after runs once it is over, in this process, whether the start ran or

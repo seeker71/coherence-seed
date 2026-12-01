@@ -252,14 +252,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after. Nearly all of what is left is
     loading the start, below. Open: the policy 3 writer (`ground-route-receipt`, its sample provider as
     rows), then the other policies in rising order; the shell's version 3 branches go when both are Form.
-  - *A start of more than 64 reads is not saved.* Counted with the files the boot reads before it
+  - *A start names every file it read, 2026-12-02.* Counted with the files the boot reads before it
     (`form/walk.ck`, `form/digest.ck` and theirs), `assistance-local.ck` reads 69 files and the turn
-    codec's start 71, and an image names at most 64 (`READS` in `bootstrap/ck.c`). Run from a shell, their
-    region is never saved at rest and every call of the assistance and turn codecs loads its packages
-    again, 0.47 s of a core; with `CK_NO_BOOT=1` the same start is saved and entered in 0.00 s. So
-    `make flow-translation-delivery` alone took 812 s by the clock and 692 s of the processor
-    (`/usr/bin/time -l`, 2026-12-02), where its row of the deep run, the same tree, was 192 s and 150 s.
-    Open: an image that names every file its start read.
+    codec's start 71, and an image named at most 64 (`READS` in `bootstrap/ck.c`): such a start was never
+    saved, and every call of the assistance and turn codecs loaded its packages again, 0.47 s of a core.
+    The list of what a start read now grows with it, and the saver takes as many rows as it holds; a start
+    that cannot be named (no memory for the list) says so on stderr once. `check-ice` holds a start that
+    reads 80 files: saved, and entered as it was. `make flow-translation-delivery` alone, `/usr/bin/time -l`,
+    the same tree and hour: 772.3 s by the clock and 682.7 s of the processor before, 145.8 s and 87.8 s after.
   - *An image is named by what its start read.* An image was named by the directory its start ran in and
     checked by the `stat` of each file, so in the user's shared folder (`./ck` with `CK_IMAGES` unset,
     64 MB) every checkout kept its own copy of each start and a dozen of them pushed each other's codec
