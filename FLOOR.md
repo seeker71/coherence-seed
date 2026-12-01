@@ -502,8 +502,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     22.9 MB and 12.6 MB, `region/all.ck` 21.7 MB and 10.9 MB, the stage 12.3 MB both; one content's four, 72.6 MB and 41.5 MB,
     so the 256 MB folder keeps six contents where it kept three. Four contents in one folder (each with its own stage file), their
     add, lens and region starts: 210 MB and 125 MB. Cold starts pay for the comparison: the add start 5.30 G and 5.57 G, `lens/all.ck`
-    14.52 G and 14.86 G, `region/all.ck` 7.23 G and 7.59 G. Open: the saver finds a page's place in the base by walking the base's
-    extents for every page; walking both in order would take that back.
+    14.52 G and 14.86 G, `region/all.ck` 7.23 G and 7.59 G. The saver found a page's place in the base by walking
+    the base's extents for every page; it now walks the pages and the extents together, in order: cold, medians of one, the add
+    start 5.25 G where it was 5.48 G, `region/all.ck` 7.22 G where it was 7.52 G, `lens/all.ck` 14.64 G. The zero pages written
+    where the base has a page no area holds occur: none for the add start, some for the `lens/all.ck` and `region/all.ck` starts
+    (a planted fault on any, seen).
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
