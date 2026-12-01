@@ -352,6 +352,8 @@ static void touch(int a, uint64_t k) { if (moved(a, k)) area_full(a); }
 #define OMOST 127u
 #define OWN 0x80000000u
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n);
+#define READS 64                             /* the files a start read: what no fail undoes, as a note, since what it kept was made of them */
+static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
 static void leaving(void); static void ending(int sig);
 static const uint64_t SPAN = (uint64_t)1 << 32;   /* a named substrate: the handles its lanes share */
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave);
@@ -938,6 +940,7 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
   for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) root(trail[i].key); }
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
+  for (uint32_t i = 0; i < nreads; i++) { root(reads[i].name); root(reads[i].content); }
   for (H h = ftop; h-- > fm; ) {          /* what is kept holds its blueprint, its parts, the room it names */
     if (!fw[h - fm]) continue;            /* and, for code, the nodes its bytes name by id */
     root(nd[h].bp);
@@ -1005,6 +1008,7 @@ static void reclaim(ChoicePoint *q) {
   }
   for (uint32_t i = 0; i < nout; i++) {
     out[i].entry = fwd(out[i].entry); out[i].impl = fwd(out[i].impl); out[i].fast = fwd(out[i].fast); out[i].by = byfwd(out[i].by); }
+  for (uint32_t i = 0; i < nreads; i++) { reads[i].name = fwd(reads[i].name); reads[i].content = fwd(reads[i].content); }
   for (uint64_t at = q->mtake; at < rtop; at += roomlen(at)) {          /* rooms made since: the kept and those under them */
     Room *r = (Room *)(rooms + at); r->bp = fwd(r->bp); r->by = byfwd(r->by); }
   N(A_ROOMS) = rtop; ntext = mark;
@@ -1971,14 +1975,12 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
  * later start runs that node in a fresh region, before anything is mapped, to learn whether the image may be entered.
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */
 typedef struct { uint64_t off, n, at; int64_t fd; } Extent;   /* n bytes of the region at off, in the file fd at at */
-#define READS 64
-static struct { const char *path; uint64_t at, n; H name, content; } reads[READS]; static uint32_t nreads;
 static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
   if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
   for (uint32_t i = 0; i < nreads; i++) if (reads[i].name == name && reads[i].content == content && reads[i].at == at && reads[i].n == n && (path ? reads[i].path && !strcmp(reads[i].path, path) : !reads[i].path)) return;
-  if (nreads == READS || ncp || (!path && !content)) { fb->me.taken++; return; }   /* under a choice, what was read may be given back; */
-                                                                                  /* a file not there is not a file the image can check */
+  if (nreads == READS || (!path && !content)) { fb->me.taken++; return; }   /* a file not there is not a file the image can check; */
+                                                                       /* one read under a choice stays read when the choice is given back */
   reads[nreads].path = path; reads[nreads].at = at; reads[nreads].n = n; reads[nreads].name = name; reads[nreads++].content = content;
 }
 #define OWN_SIZE(w) + sizeof(w)
@@ -2084,6 +2086,14 @@ static void put_back(Rest *s) {                             /* the region as the
   keep_own(); wipe(); for (int i = 0; i < s->m; i++) memcpy((uint8_t *)fb + s->from[i], s->snap + s->from[i], (size_t)(s->to[i] - s->from[i])); put_own();
 }
 static void let_go(Rest *s) { if (s->snap != MAP_FAILED) munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
+/* A part of the start is over and nothing is open: what was given back above each area's count is given back to the host
+ * too, as zeros and no longer charged, so a start run here holds what one entered from its image holds. */
+static void settle(void) {
+  if (shared) return;                                       /* a member's areas are the substrate's, charged there */
+  for (int i = 0; i < A_COUNT + S_COUNT; i++) {
+    Area *a = AR(i); if (i == A_STACK || i == A_TEXT || i == A_TOUCHED || (i < A_COUNT && L[i].reserve == FB_HANDLES) || a->peak <= a->n) continue;
+    memset((uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off + a->n * a->size, 0, (size_t)((a->peak - a->n) * a->size)); a->peak = a->n; }
+}
 /* A part of the start is over: when it is at rest its pages are copied, in place of an earlier part's, and nothing is written yet. */
 static void image_rest(int k) {
   if (nn > sw) commit();
@@ -2173,7 +2183,7 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
     if (!image) return port(2, notice(why));
     run(KID(image, 0)); reading = 0;
     if (W->outcome != 'n') return port(W->outcome == 'f' ? 2 : 0, W->reason);
-    if (keyed) { image_rest(1); image_save(1, starts, 0, saved); }
+    settle(); if (keyed) { image_rest(1); image_save(1, starts, 0, saved); }
   }
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   return port(0, 0);
@@ -2267,7 +2277,7 @@ static int command(int argc, char **argv) {
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
     for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); return 1; } after_join();
       if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
-      if (keyed) image_rest(i - 2); }
+      settle(); if (keyed) image_rest(i - 2); }
     reading = 0; if (keyed) image_save(starts, argv + 3, warm ? entered : 0, saved);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     run(file_node(argv[2]));
