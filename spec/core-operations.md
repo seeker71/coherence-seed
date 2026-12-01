@@ -385,8 +385,9 @@ executable and run after the program in its region on the bootstrap's code alone
 program bound changes it; a copy of `ck` takes that file with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
-`ck run` does, written in form. `ground/keeps-the-faster.ck` times one workload on `add` in form
-and on `add` as machine code, and binds the one that took less.
+`ck run` does, written in form. `ground/keeps-the-faster.ck` runs one workload on `add` in form
+and on `add` as machine code, and binds the one whose binding row in the region counts fewer walker steps
+for each use: a measure the clock and the machine's load do not move.
 
 ## Entry 81: the step
 

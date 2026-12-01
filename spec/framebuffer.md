@@ -592,7 +592,9 @@ process that has mapped the region read-only.
   forwarded and what it charged. It fails when no substrate of that name stands.
 - `fb record NAME FILE MS` takes a frame every MS milliseconds until the writer's process has ended:
   a start the run enters ends its walk with the machine done before the program's own walk begins,
-  so done alone is not the end of the run. The file
+  so done alone is not the end of the run. While the writer holds its region at rest to save a start,
+  its own words are 0 and the head says no extent: a frame is taken again until the head says this
+  region's, however long the save takes, and the recorder stops if the writer ends at rest. The file
   keeps, for each frame, only the 16 KiB pages that differ from the frame before.
 - `fb play FILE` prints one line per frame; `fb play FILE N` prints frame N in full; with a handle
   added it prints that node and the program node that wrote it.

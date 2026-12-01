@@ -41,11 +41,13 @@ static Head *hd; static Node *nd; static uint8_t *bytes; static H *kids, *argp;
 static const uint8_t *far; static const Substrate *sub; static const Lane *lanes;   /* a named substrate, mapped beside the frame; the substrate; its lanes */
 static Frame *fr; static Activation *act; static ChoicePoint *cp; static Binding *bd;
 static void stop(const char *m, const char *n) { fprintf(stderr, "fb: %s%s\n", m, n); exit(2); }
+static int extent(const Head *h) {         /* the head says the extent of this region: a head at rest, its own words 0, says none */
+  return h->bytes == size && h->me.share >= FB_PAGE && !(h->me.share % FB_PAGE) && (h->me.name[0] || h->me.share <= size - FB_PAGE);
+}                                         /* a member's substrate lies beyond its region, in an object of its own */
 static void require_layout(const Head *h) {
   if (size < FB_PAGE || memcmp(h->magic, FB_MAGIC, 8) || h->version != FB_VERSION || h->areas != A_COUNT)
     stop("incompatible framebuffer layout", "");
-  if (h->bytes != size || h->me.share < FB_PAGE || h->me.share % FB_PAGE || (!h->me.name[0] && h->me.share > size - FB_PAGE))
-    stop("invalid framebuffer extent", "");       /* a member's substrate lies beyond its region, in an object of its own */
+  if (!extent(h)) stop("invalid framebuffer extent", "");
 }
 static void require_substrate(const Head *h, const Substrate *s) {
   if (memcmp(s->magic, FB_SUBSTRATE_MAGIC, 8) || s->version != FB_VERSION || s->areas != S_COUNT ||
@@ -76,6 +78,7 @@ static const uint8_t *substrate(const char *name, uint64_t *bytes_mapped) {     
 static double now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1e3 + t.tv_nsec / 1e6; }
 
 /* ---- reading a region ---------------------------------------------------------------- */
+static pid_t author;                      /* the process whose region was attached */
 static const uint8_t *attach(const char *name, double wait_ms) {   /* waits for a region whose writer lives; takes a finished one last */
   const uint8_t *src = MAP_FAILED; double t0 = now_ms();
   for (;;) {
@@ -87,7 +90,7 @@ static const uint8_t *attach(const char *name, double wait_ms) {   /* waits for 
     if (src != MAP_FAILED) {
       const Head *h = (const Head *)src; int live = h->pid && (!kill((pid_t)h->pid, 0) || errno == EPERM);
       if (!memcmp(h->magic, FB_MAGIC, 8) && (live || now_ms() - t0 >= wait_ms)) {
-        uint64_t n; char name[33] = {0}; require_layout(h); memcpy(name, h->me.name, 32);
+        uint64_t n; char name[33] = {0}; require_layout(h); memcpy(name, h->me.name, 32); author = (pid_t)h->pid;
         if (name[0] && !(far = substrate(name, &n))) stop("its substrate is gone: ", name);
         if (far) require_substrate(h, (const Substrate *)far);
         return src;
@@ -102,11 +105,12 @@ static const uint8_t *attach(const char *name, double wait_ms) {   /* waits for 
 static uint32_t grab(const uint8_t *src, uint64_t **pg, uint64_t *step_after) {
   static uint8_t head[FB_PAGE], shead[FB_PAGE]; static uint64_t *list; static uint32_t cap; uint32_t n = 0;
   const Head *h = (const Head *)head; const Substrate *s = (const Substrate *)shead;
-  for (double t0 = now_ms();;) {                          /* a process that saves its start holds its region at rest for a moment: */
-    memcpy(head, src, FB_PAGE);                           /* its own words are 0 there, as an image has them. The frame waits for it */
-    int rests = !h->pid || h->me.share < FB_PAGE || h->me.share > size - FB_PAGE;   /* the counts are read once, first */
-    if (!far && !rests) { memcpy(shead, src + h->me.share, FB_PAGE); rests = !s->bytes; }   /* and the substrate's, which lies at share */
-    if (!rests || now_ms() - t0 >= 5000) break;
+  for (;;) {                                              /* a process that saves its start holds its region at rest for as long as */
+    memcpy(head, src, FB_PAGE);                           /* that takes: its own words are 0 there, as an image has them. The frame */
+    int rests = !h->pid || !extent(h);                    /* is taken again until the head says this region's extent. The counts are */
+    if (!far && !rests) { memcpy(shead, src + h->me.share, FB_PAGE); rests = !s->bytes; }   /* read once, first, the substrate's at share */
+    if (!rests) break;
+    if (kill(author, 0) && errno != EPERM) stop("its writer ended with the region at rest", "");
     usleep(200);
   }
   if (!far) require_substrate(h, s);
@@ -262,8 +266,7 @@ static int record(const char *name, const char *path, double every) {
   fwrite(RMAGIC, 1, 8, f); fwrite(&size, 8, 1, f);
   double t0 = now_ms(); uint32_t frames = 0; uint64_t all = 0;
   for (int last = 0; !last; frames++) {
-    const Head *live = (const Head *)src;
-    last = kill((pid_t)live->pid, 0) && errno != EPERM;   /* a run's starts end their walks too, so done is the process's end */
+    last = kill(author, 0) && errno != EPERM;   /* a run's starts end their walks too, so done is the process's end */
     uint64_t *pg, after; uint32_t n = grab(src, &pg, &after); double ms = now_ms() - t0;
     fwrite(&ms, 8, 1, f); fwrite(&after, 8, 1, f); fwrite(&n, 4, 1, f);
     for (uint32_t i = 0; i < n; i++) { fwrite(&pg[i], 8, 1, f); fwrite(img + pg[i], 1, FB_PAGE, f); }
