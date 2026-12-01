@@ -372,7 +372,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   instructions, a call of a bound recipe 1,300 more, a cell under a joined key 8,800, a word of a room 3,600. So a pass over words is
   two to three times cheaper walked than the same pass over cells, and no cheaper than that: a cold start near 3 G is the compiler
   running as code. Asked of the baseline, not estimated, by a program in the session's scratchpad that reads every `bind` of
-  `form/baseline.aarch64.ck` and `form/compile.aarch64.ck`, once each, and asks `base.floor` of it: before the baseline took search,
+  the baseline (`form/baseline.aarch64.ck`, `form/base.aarch64.ck`) and `form/compile.aarch64.ck`, once each, and asks `base.floor` of it: before the baseline took search,
   it made a leaf of 170 of their 497 definitions; with search, of 291 of 532 (the 35 more are the baseline's own new
   definitions). It took 996 G instructions on a loaded machine, so run it rarely. Of the 241 not made, 44 answer more than
   once themselves (`emit.word`, `emit.each`, `emit.saves` and the byte writers): those are no leaf by what a leaf is, and are written
@@ -383,7 +383,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Not done: the words of an op by a row for its kind
   instead of the ladder in `form.words`; `emit.width` and four more in the baseline that reach a part of a `load` or a `store` by
   spreading it over a recipe of seven names (about 70 steps each time, 1,630 times in a cold start for `emit.width`).
-- **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/baseline.aarch64.ck`: an integer, a leaf,
+- **What the baseline writer takes, and what it does not.** Read from `base.node` in `form/base.aarch64.ck`: an integer, a leaf,
   a quote, a list, recipe or lazy written as data (by its id, and a node by its kind), an argument, a `let`, an `if`, a `seq`, a
   `handle` of one part, a load or a store of a place of the head or of an area, a call of itself, a call of a row (an entry bound to a
   plain recipe, which `emit.gather` makes a row of the leaf), arithmetic and `lt` and `eq` of two inline (not `div` or `mod`; `eq`
@@ -427,11 +427,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
     trying its next option, the answers differ. Not taken yet: a search inside a row that calls itself (`emit.reads`),
     a choice point kept across a call (`choice-point` and `frame` cells), the gather of more than 49 rows.
-  - The cost of carrying it, by `/usr/bin/time -l` on this machine against origin/main the same hour: a cold start of `ground/add.ck`
-    with an empty image folder 10.39 G instructions against 10.35 G, 15.3 MB at most against 15.1 MB, an image of 4,532 KB against
-    4,436 KB; the seed build 17.24 G against 17.06 G, the seed's bytes the same. The cause is the 35 definitions of search in the file
-    the form compiler reads, which every start reads and keeps; the remedy is to keep `base.*` in a file of its own that only the seed's
-    build and the checks read. `ground/code-or-walker.ck` takes 19.3 G.
+  - **The writer is a file of its own.** `form/base.aarch64.ck` holds `base.*`, the writer; `form/baseline.aarch64.ck` keeps the
+    encoders and the `emit.*` rows that the form compiler shares, so a start, which reads the form compiler, no longer reads or keeps
+    the writer. The seed build (`form/seed.ck`), `form/plain.ck`, `ground/code-or-walker.ck` and `flow-walker`'s planted writer read it.
+    By `/usr/bin/time -l`, a cold start of `ground/add.ck` with an empty image folder before and after the move, the same hour:
+    10.386 G instructions and 10.375 G, 15.3 MB and 15.0 MB at most, an image of 4,532 KB and 4,420 KB (origin/main before search:
+    10.35 G, 15.1 MB, 4,436 KB). The seed build 17.24 G against 17.06 G before search, the seed's bytes the same.
+    `ground/code-or-walker.ck` takes 19.3 G.
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
@@ -1642,7 +1644,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   builds the current. With none that runs, the last commit whose C walker returns and restores a
   fail alone, with no seed (`4d7b155`), builds a seed from the nodes, and that seed builds the next.
 - **A second writer makes a leaf from one template a node and no pass.** `form/baseline.aarch64.ck` holds the a64
-  encoders, the layout of a leaf's code and `base.floor`: every value lies in a frame slot of its own; constants,
+  encoders and the layout of a leaf's code, `form/base.aarch64.ck` `base.floor`: every value lies in a frame slot of its own; constants,
   arguments, `let`, `if` with the status protocol, `seq`, calls of rows, the self tail call as a jump, and reads and
   writes of the head and of areas are written inline; any other operation on values is asked of the bootstrap
   through `serve`. A node it has no template for (`choice`, `all`, `first`, a row that searches, `native`) or a case past
