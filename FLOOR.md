@@ -1679,12 +1679,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
-  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`; a `lazy` binding, given the node itself with the frame it
+  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold` and `held`; a `lazy` binding, given the node itself with the frame it
   stands in as its user, `step` in the frame where it stands, `up` and `base` in the user's (`base` with the node's own entry looked up
   beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
   `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part
-  past the end). Each answer carries the bindings after it, so a fail gives them back, and an implementation sees only the bindings beneath its
-  own; a lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
+  past the end). Each answer carries the state after it, one record of the bindings made and the cells held (`eval.state`), so a fail gives
+  both back, as the end of an `all` does, and an implementation sees only the bindings beneath its own; a lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
   through one: a choice or a call stops the mark, a lazy does not (its cut reaches its user's choice, as `up` and `base` do), and a part whose
   later parts can cut is gathered before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is
   followed one answer at a time. Whether a part can cut is a look at its nodes (a `cut`, `step`, `up` or `base`, or an entry bound to a lazy
@@ -1704,7 +1704,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
   it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
   runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
-  `outside`, `recover`, `outcome`, `note`, `hold`, `held`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
+  `outside`, `recover`, `outcome`, `note`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
   bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
   and the programs of its reference are written in core forms. The reason of a nothing is not yet compared: nothing is left out of every
   answer as `all` leaves it out, and the package does not run `outcome`, which would show it. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
