@@ -1583,9 +1583,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   answer as the reference writes it (about 280 lines) is text. Run on the same reference the TypeScript and Go runs read, it
   judges 11,996 cases, 11,996 the same, 0 differ, none refused: the encoder's 1,045, the alphabet's 612, the resolver's 638 over the ten
   packages, the template substitution's 30, the runtime's 9,261 operation cases (the same as Go's) and the four functions of `bml-methods` (`rustc` of one crate, no dependency). Twenty-two wrong Rust
-  programs (the Go ones) and eleven wrong references (the Go ones) are each found. **Thirteen of the fourteen build with no error**: the five that
-  ran before hold 630 `.clone()` between them, and `compile` stops at 41 `rustc` errors (both counted at each run, neither may be more than the run before counted): an interface a class takes is
-  read from a `Val` where a part of it is passed, and a value is moved into a closure that the loop asks again. What stands: the methods of a class are one `impl` (`write.methods-open` and `write.methods-close`,
+  programs (the Go ones) and eleven wrong references (the Go ones) are each found. **All fourteen build with no error**, which the check expects: the five that
+  ran before hold 630 `.clone()` between them (counted at each run, and no more than the run before counted). In the writer: a value is read where an interface is wanted as `form::as_::<Family>(..)` and an interface value made a `Val` where one is wanted; a member of an interface kind is held as a `Val` (`write.interface-held`, since a struct derives `Debug` and `Default` and a trait object has neither) and given and read as any (`write.held-as-value`); and a fresh name is read as a clone where a later part of its node loops and reads it again (`write.fresh-read`), so a binder is not moved in the first pass of an inner loop or closure, which leaves the five the same bytes; a local bound inside an expression is written by its name, not read.
+  What stands: the methods of a class are one `impl` (`write.methods-open` and `write.methods-close`,
   where each had its own and conflicted); a class instance, and a call that answers more than once, is made a `Val` where one is wanted (`write.convert`, `Val::from`); a loop variable, a subscript and a choice
   the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`, `form::as_`); an operation or a recipe of the numeric port that this runtime does not run is a function of the
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
@@ -1599,7 +1599,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Not all fourteen packages run in the three languages: the encoder, the alphabet, its model, the resolver and the template substitution run in all
   three, `bml-methods` runs four functions, and the other eight (`instructions`, `write`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns`)
   build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
-  Rust: `compile` stops at 41 errors, a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
+  Rust: a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
   Go made from the nodes or the Rust, nor the TypeScript after its imports; the table in `grade/` holds the earlier grades.
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
@@ -1854,7 +1854,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   programs as records (`bin.write`) and `ck text` writes them out, so no print is read back to
   make them: measured with a region of 64 MiB, 330 M instructions for the places against 638 M
   (112 M to run and print, 526 M to read the print), and 6.8 G for the printer against 9.4 G;
-  `check-header` holds the same bytes.
+  `check-header` holds the same bytes. `bin.write` packs the file in one pass over its records, the size of the body held as each
+  record is made (`bin.size`): an `all` costs about 135 bytes of the region for each byte it lists, so a body made apart and
+  copied in took twice that, and minting into the 400 KB lexicon needs 98 MB where it needed 132 MB, under the 128 MB of the
+  packages check.
   The answer line of `ck run` is printed by the recipe `form/print.ck` answers, read from beside
   the executable (a link followed) and run on the bootstrap's code alone, so what the program bound
   does not change it; a copy of `ck` takes `form/print.ck` with it, and `region/rest.ck`'s saver

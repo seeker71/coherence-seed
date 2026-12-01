@@ -1,6 +1,6 @@
 # Grades of the component packages in each language
 
-A fresh grader that did not write the lens renders the twelve packages (`nums/write.ck`, `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`, `bml-alphabet`, `lens/identifier-model`), type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the budgets of the counts that follow (Java 69, TypeScript 123 errors and 1,376 `any`, the Go encoder 0, the Rust 196 errors of nine packages and 630 clones in five), the Go and the Rust of the encoder, the alphabet, its model, the resolver and the template substitution at no error, and the run against ours.
+A fresh grader that did not write the lens renders the twelve packages (`nums/write.ck`, `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`, `bml-alphabet`, `lens/identifier-model`), type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the budgets of the counts that follow (Java 69, TypeScript 123 errors and 1,376 `any`, the Go encoder 0, the Rust no error of the fourteen and 630 clones in five), the Go and the Rust of the encoder, the alphabet, its model, the resolver and the template substitution at no error, and the run against ours.
 
 | Part | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
@@ -18,9 +18,9 @@ The Go grade is of what the grader tried before the Go runtime was made from the
 
 | | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 54 | 28 | 0 for all fourteen | 0 for thirteen; 41 for `compile` |
+| Errors of the twelve against the runtime made from the nodes | 54 | 28 | 0 for all fourteen | 0 for all fourteen |
 | A kind the nodes do not say, written `Object` or `any` | | 1,000 | not counted again | every part a `Val`; 630 clones in the five that ran before |
-| Packages that compile clean | 1 | 4 | 14 of 14 | 13 of 14 |
+| Packages that compile clean | 1 | 4 | 14 of 14 | 14 of 14 |
 | Packages that load and run | | 14 of 14 load (the twelve, the instruction emitter, the template substitution), 4 run against ours | 4 run against ours (the encoder, the alphabet, the resolver, the template substitution), and the runtime's operations | the same four, and the runtime's operations |
 | What ours answers and the language's run answers, case by case | | 6,881 judged, 6,881 the same, none refused, 0 differ (ints past 2^53 as bigints) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as int64) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as i64) |
 

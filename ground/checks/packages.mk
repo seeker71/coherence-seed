@@ -32,14 +32,14 @@
 # write.part-read and write.part-cast read a part of a node by name where the lens does not read it as a member, and the name of a method's receiver kind is
 # cast when the nodes call it any.
 # The Go and the Rust run the same reference as the TypeScript, which holds the answers of charAt, digitValue, integer and unquote of nums/bml-methods.ck as well, with four planted wrong
-# references and four wrong programs each (the TypeScript ones). All fourteen packages build in Go with no error; the Rust of thirteen builds with none, and the errors the compiler stops at are counted.
+# references and four wrong programs each (the TypeScript ones). All fourteen packages build in Go and in Rust with no error, which the check expects.
 # Eighteen wrong Go programs (a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift,
 # a field's edge in the encoder, a template slot, an offer that does not recover, a first, a need, an unsigned compare and an unsigned division) are written from the real ones by a sed each, and the independent run must refuse every one; so must a wrong
 # word, answer, tree and template planted in the reference.
 # Where rustc is found the Rust of the fourteen (nums/lang-rust.ck) is checked as a crate of modules against the runtime nums/runtime-rust.ck writes
 # from the nodes (one Val for everything a package holds, a part read by its name, a fault a panic, nothing answered as Val::Nothing, exact i64 with wrapping
 # arithmetic, and a function for each engine operation that the Go runtime runs; the others fault with their name, and none answers nothing). The
-# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and the errors of the other nine are counted;
+# encoder, the alphabet and its model, the resolver and the template substitution must build with no error, and so must the other nine, whose errors are counted as well;
 # the clones where a package reads a name it holds (write.read) are counted in the five. Neither may be more than it was. The driver
 # is written by ground/independent-rust.ck from rows, and runs the same reference lines as the TypeScript and the Go, byte for byte, with the same eighteen
 # wrong programs (written from the Rust runtime and packages by a sed each) and the same seven wrong references, each of which must be found. Rows a lens may
@@ -383,11 +383,11 @@ define verify_packages
     test "$$(rust_errors "$$rd/broken/lib.rs")" -ge 1 || { echo "rustc took a type error for Rust"; exit 1; }; \
     test "$$(rust_errors "$$rd/five/lib.rs")" = 0 || { echo "the Rust of the encoder, the alphabet and its model, the resolver or the template substitution does not build"; exit 1; }; \
     rerr=$$(rust_errors "$$rd/all/lib.rs"); no_more rustc-errors "$$rerr" "rustc errors in the Rust of the fourteen"; \
-    elsewhere=$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep '\.rs:[0-9][0-9]*:[0-9][0-9]*: error' | grep -vc 'compile\.rs' || true); test "$$elsewhere" = 0 || { echo "packages: $$elsewhere rustc errors in the Rust of a package other than the compiler, which builds with none"; exit 1; }; \
     clones=0; for m in alphabet identifiermodel arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
     no_more rust-clones "$$clones" "clones in the Rust of the five that build"; \
     [ -z "$${PACKAGES_COUNTS_TO:-}" ] || exit 0; \
-    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do eight of the other nine; the compiler stops at $$rerr rustc errors"; \
+    test "$$rerr" = 0 || { printf '%s\n' "$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep ': error' | head -20)"; echo "packages: the Rust of the fourteen stops at $$rerr rustc errors, where all fourteen build with none"; exit 1; }; \
+    echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do the other nine, the compiler among them"; \
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
     grep -q '"encode" => Some' "$$rd/drive/main.rs" && grep -q '"letter" => Some' "$$rd/drive/main.rs" || { echo "the Rust driver does not hold the case table"; exit 1; }; \
     for m in form alphabet arm resolve substitution; do cp "$$rd/five/$$m.rs" "$$rd/drive/$$m.rs"; done; cp "$$rd/all/methods.rs" "$$rd/drive/methods.rs"; \
