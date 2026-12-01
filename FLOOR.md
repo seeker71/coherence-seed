@@ -713,7 +713,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
     where the base has a page no area holds occur: none for the add start, some for the `lens/all.ck` and `region/all.ck` starts
     (a planted fault on any, seen).
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
-    call costs more than a fail into a `range`. Judge by instructions.
+    call costs more than a fail into a `range`. Judge by instructions. Measured again 2026-12-02 (`/usr/bin/time -l`, own
+    folders, old against new): the loop (`emit.in-at`, a recursion over the place) runs the stage alone in 86.16 G against 90.06 G
+    and stage and passes in 109.1 G against 112.4 G, but the add start cold in 9.54 G against 9.44 G (9.49 G without the test of
+    a leaf) and over the stage image 4.150 G against 4.138 G: what the stage saves once per writer every cold start pays.
+  - *`emit.slot` as rows.* Its memo is one note per program and entry asked, the scan a recursion over the rows. An index of
+    every row's name, noted per program, ran the stage in 86.6 G against 90.1 G and held 115 thousand cells against 20 thousand,
+    37.9 MB at most against 27.5 MB; the names noted once as a list shared between programs ran in 86.3 G at 27.7 MB, but a
+    held list is a node of one member's lane: `ground/rooms.ck` among the members of one substrate faulted `kind` reading
+    another member's list. A note shared by members holds numbers.
+  - *The digest's leaf at run time is the form compiler's.* After a start the cell of id holds what `emit.floor` made of
+    `digest.main` (28,388 bytes, the same as compiling it alone), not the seed's leaf of `base.floor`, which runs only before
+    `form/digest.ck` (and under `CK_NO_BOOT`): 64 MB in 33.6 G and 1.0 s against 76.5 G and 3.5 s. In it all 114 loads and
+    stores of the text compute their area's base again: the base is kept only through a `seq` or a `let` whose parts are
+    clean, and the digest's accesses sit inside operands, loops and inlined ladders.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
     such `all`s took it, the leaves were the same bytes, the cold start 14.65 G (3.8% less) and the seed build 6.89 G (1.6% less). Not taken:
     it is C added where C is to come out.
