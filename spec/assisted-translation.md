@@ -57,6 +57,14 @@ A grounded difference can trigger one complete revision. Both directional checks
 
 A successful command writes only the selected wording to stdout. For an unresolved delivery, generation and replay return a nonzero status, print a diagnostic to stderr and write zero translation bytes. The receipt has `.decision.provider == "none"`, a null output digest and an explanation for each attempted wording under `.decision.final.attempts`. Setting `ROUTE_RECEIPT` chooses its location. An unresolved live run without that setting reports the path of a private temporary receipt. An unsigned receipt can be checked against a digest retained separately.
 
+For a program that needs to distinguish a verified hold from a failed replay, supply the same source, target, receipt and optional review bank to this command.
+
+```sh
+ASSIST_TARGET=fr ROUTE_RECEIPT="$PWD/delivery.json" make -s translate-route-verify < original.nums
+```
+
+After replay checks the events, consulted evidence and decision, the command emits one JSON object with the SHA-256 of the exact receipt bytes, the selected provider and the SHA-256 of the selected wording. A verified hold returns success with `provider` equal to `none` and `output_sha256` equal to `null`. A failed verification exits unsuccessfully with no result on stdout. The digest identifies the retained receipt. Replay establishes which decision its evidence reproduces. Establishing who produced that evidence requires a trusted record of origin. Semantic fidelity still needs an independent reading.
+
 Version nine binds the model’s reported names back to their literal positions in each original turn. When a reader drops punctuation in surrounding text, the bridge uses the order of all remaining characters, including spaces and combining marks, to locate the reported name. It checks the exact original spelling and restores the original gaps. Punctuation between lexical characters stays significant. A split across a potential compound-name connector leaves the reading open. This lets a Spanish opening question mark remain in the delivered sentence while keeping Anne-Marie distinct from Anne and Marie.
 
 Set `ROUTE_QUALIFIER_MODE=turn` on `translate-route-local` to extract qualifiers from one numbered turn at a time. A reference can stay open at this stage. The subsequent bilingual review receives all turns and their grounded observations. An observation must cite a unique phrase from the current turn. A reader that cites discontinuous or altered words gets one attempt to locate the same observation in the actual turn. Each turn must complete before its observations enter the ordinary meaning review. The default conversation reading remains available under `ROUTE_QUALIFIER_MODE=conversation`. Replay reconstructs the reading mode from the receipt.

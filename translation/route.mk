@@ -94,7 +94,7 @@ printf '[]' >"$$work/used-witnesses"; printf '[]' >"$$work/disputed-frames"; \
 if test -n "$${ROUTE_REVIEW_BANK:-}"; then cp "$$ROUTE_REVIEW_BANK" "$$work/witness-bank"; \
 elif test "$$replay" = yes; then jq '{version:(.review_bank_version // 1),records:.review_witnesses} + (if .review_bank_version==3 then {candidates:.review_candidates} else {} end)' "$$work/receipt" >"$$work/witness-bank"; \
 else printf '{"version":1,"records":[]}' >"$$work/witness-bank"; fi; \
-jq -ces --arg source "$$source_id" --rawfile target "$$work/target" 'def word:type=="string" and test("\\S"); def digest:type=="string" and length==64 and test("^[0-9a-f]{64}$$"); \
+jq -ces --arg source "$$source_id" --rawfile target "$$work/target" 'def word:type=="string" and test("\\S"); def digest:$(ASSIST_DIGEST); \
   def ordinal:type=="number" and floor==. and .>=1 and .<=32; \
   select(length==1)|.[0]|select((.version|IN(1,2,3)) and (if .version==3 then keys==["candidates","records","version"] and (.candidates|type=="object" and all(to_entries[];(.key|digest) and (.value|word))) else keys==["records","version"] end))|.version as $$edition|.records| \
   select(type=="array" and all(.[];keys==(["candidate_sha256","cell","draft_quote","reason","source","source_quote","target","turn"] + (if $$edition>=2 then ["context_turns"] else [] end)|sort) and all(.source,.candidate_sha256;digest) and all(.cell,.source_quote,.draft_quote,.reason,.target;word) and (.turn|ordinal) and \
@@ -206,9 +206,9 @@ reading_requested=$${reading_mode:-ordinary}; reading_mode=$$reading_requested; 
   if test "$$version" -ge 7; then jq --slurpfile final "$$work/final-json" '.+{final:$$final[0]}|if .provider=="none" then .output_sha256=null else . end' "$$work/decision" >"$$work/delivery"; mv "$$work/delivery" "$$work/decision"; fi
 endef
 
-.PHONY: translate-route-local translate-route-replay
+.PHONY: translate-route-local translate-route-replay translate-route-verify
 translate-route-local: LOCAL_MODEL_TIMEOUT = 900
-translate-route-local translate-route-replay: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
+translate-route-local translate-route-replay translate-route-verify: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
 translate-route-local: ck
 	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-9}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-9}; case "$$version" in 8|9|10|11|12) :;; *) echo 'A review bank requires policy eight or later.' >&2; exit 2;; esac; fi; case "$$version" in 3|4|6|7|8|9|10|11|12) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7, 8, 9, 10, 11 or 12.' >&2; exit 2;; esac; \
 	  reading_mode=$${ROUTE_READING:-ordinary}; case "$$reading_mode" in ordinary) :;; scene|linked) test "$$version" -ge 7 || { echo 'Scene readings require reviewed delivery.' >&2; exit 2; };; *) echo 'ROUTE_READING must be ordinary, scene or linked.' >&2; exit 2;; esac; \
@@ -224,12 +224,16 @@ if test -n "$${ROUTE_RECEIPT:-}"; then \
      jq -n --slurpfile events "$$work/events" --slurpfile decision "$$work/decision" --arg weights "$$(xxd -p -c32 "$$work/weights")" --arg runtime "$$(xxd -p -c32 "$$work/runtime")" \
        --arg reading "$$reading_requested" --arg repair_mode "$$repair_mode" --arg qualifier_mode "$$qualifier_mode" --argjson version "$$version" '{version:$$version,kind:"meaning-route",reviewer_weights:$$weights,reviewer_runtime:$$runtime,events:$$events,decision:$$decision[0]}+(if $$reading!="ordinary" then {reading:$$reading} else {} end)+(if $$repair_mode=="anchored" then {repair_mode:"anchored"} else {} end)+(if $$qualifier_mode=="turn" then {qualifier_mode:"turn"} else {} end)' >"$$stage"; if test "$$version" -ge 8; then jq --argjson edition "$$bank_version" --slurpfile bank "$$work/witness-bank" --slurpfile used "$$work/used-witnesses" '$(REVIEWED_CONTENT) .+{review_witnesses:$$used[0]}+(if $$edition>=2 then {review_bank_version:$$edition,context_reading:"shared-heading"} else {} end)+(if $$edition==3 then {review_candidates:consulted} else {} end)' "$$stage" >"$$work/with-witnesses"; cat "$$work/with-witnesses" >"$$stage"; fi; link "$$stage" "$$ROUTE_RECEIPT"); fi
 endef
-translate-route-replay: ck
+translate-route-replay translate-route-verify: ck
 	@$(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \
-	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;type=="string" and test("^[0-9a-f]{64}$$")) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
+	  jq -es 'length==1 and (.[0]|(.version|IN(1,2,3,4,5,6,7,8,9,10,11,12)) and .kind=="meaning-route" and all(.reviewer_weights,.reviewer_runtime;$(ASSIST_DIGEST)) and (.events|type=="array"))' "$$work/receipt" >/dev/null; \
 	  reading_mode=$$(jq -er 'if has("reading") then select(.version>=7 and (.reading|IN("scene","linked")))|.reading else "ordinary" end' "$$work/receipt"); \
 	  repair_mode=$$(jq -er 'if has("repair_mode") then select(.version>=8 and .repair_mode=="anchored")|.repair_mode else "whole" end' "$$work/receipt"); qualifier_mode=$$(jq -er 'if has("qualifier_mode") then select(.version>=7 and .qualifier_mode=="turn")|.qualifier_mode else "conversation" end' "$$work/receipt"); \
   version=$$(jq -r .version "$$work/receipt"); entry=student; if test "$$version" -ge 7 && jq -e '.events[0].stage=="fallback"' "$$work/receipt" >/dev/null; then entry=teacher; fi; for field in weights runtime; do jq -jr --arg key "reviewer_$$field" '.[$$key]' "$$work/receipt"|xxd -r -p >"$$work/$$field"; done; \
 	  $(ROUTE_PIPELINE); test "$$turn" = "$$(jq '.events|length' "$$work/receipt")"; \
 	  if test "$$version" -ge 8; then jq -e --argjson edition "$$bank_version" --slurpfile bank "$$work/witness-bank" --slurpfile used "$$work/used-witnesses" '$(REVIEWED_CONTENT) .review_witnesses==$$used[0] and (if $$edition==3 then has("context_reading") and .review_candidates==consulted else (has("review_candidates")|not) end)' "$$work/receipt" >/dev/null; elif test -n "$${ROUTE_REVIEW_BANK:-}"; then echo 'This archived policy did not consult a review bank.' >&2; exit 1; fi; \
-  jq -e --slurpfile computed "$$work/decision" '.decision==$$computed[0]' "$$work/receipt" >/dev/null; $(ROUTE_OUTPUT)
+  jq -e --slurpfile computed "$$work/decision" '.decision==$$computed[0]' "$$work/receipt" >/dev/null; \
+	  if test "$@" = translate-route-verify; then \
+	    hash "$$work/receipt" >"$$work/verified-id"; receipt_id=$$(xxd -p -c32 "$$work/verified-id"); \
+	    jq -ce --arg id "$$receipt_id" 'select($$id|$(ASSIST_DIGEST))|{receipt_sha256:$$id,provider,output_sha256}' "$$work/decision"; \
+	  else $(ROUTE_OUTPUT); fi
