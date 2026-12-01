@@ -19,6 +19,8 @@ make save NAME=holes Q='lines open ** :hole | count'        # keeps it; saved("h
 A query is a node. Each step is an instance of a class of the package (`q.then`, `q.is`, `q.count`), and
 running a step on a subject is a search: it answers nothing, one node or many, one at a time, as the
 walker's own choice and fail give them. So a query is lazy: `take(3)` stops its source after three.
+The interface `q.step` says so: `q.run` takes a subject of any value and answers any value
+(`b.anything`, [`spec/kinds.md`](kinds.md)), a leaf, a number or a node, and every step declares the same.
 Nodes are read in place by `child`, `blueprint` and `count`; nothing is copied or printed on the way.
 The text below is a shorter way to write the same node: `make ask Q='node("** :child | count")'` shows
 `(q.count (q.then (q.deep) (q.is child)))`, and a kept query is shown through the lens like any node

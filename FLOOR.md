@@ -392,8 +392,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
   files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
   0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
-- **Open.** The query package is in the scope of the kinds now, with most of its fields unproved, since a step
-  takes any node. A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
+- **Open.** The query package is in the scope of the kinds. Its step interface declares what a step takes and
+  gives as `b.anything`, and every step the same, so a step's subject and result are declared, not unproved and
+  not rows of `nums/reasons.ck`; what is left unproved is the locals and helpers (`saved("reasons-by-package")`).
+  A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
   observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
   program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
   arithmetic. One region to a query; a far region's nodes are built on this side by `region/region.ck`, its
