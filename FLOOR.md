@@ -261,8 +261,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
     `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. Open: the live route at
     policy 3 (`translate-route-local`) still writes through the shell, with curl as its provider. The
-    door it needs is there now (below); HTTP over it as a wire codec beside `translation/json.ck`, and
-    `route.write`'s live provider through it, are not. Until they are, the shell's version 3 path stays, as
+    door it needs is there now (below), and so is HTTP/1.1 over it, `translation/http.ck` beside
+    `translation/json.ck`: `http.request` frames a request with its length and `Connection: close`,
+    `http.status` and `http.body` read a reply, a header of any case, a body of `Content-Length` or to
+    the end, and a chunked body is refused (`http.refused`). `check-live` holds it against an `nc` peer.
+    `route.write`'s live provider through them is not written yet. Until they are, the shell's version 3 path stays, as
     the reference; then the other policies in rising order. The student of the live route is asked over
     TCP at `ROUTE_STUDENT_PORT`, which the door does not open: it takes a unix socket only.
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
