@@ -210,7 +210,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the one read. The 2,445 calls whose inputs the two logs share answered the same bytes and exit codes.
     By `/usr/bin/time -l make flow-translation-delivery` with an empty image folder, the same hour:
     549 s of the processor before (571 s by the clock), 135 s after (153 s); its largest process 22 MB and
-    30 MB resident; the images of its starts 16 MB and 37 MB of disk.
+    30 MB resident; the images of its starts 16 MB and 37 MB of disk. Not yet held: in the shared image
+    folder, which every checkout uses when `CK_IMAGES` is not set and which keeps 64 MB, the two codec
+    starts (11 MB each) and every other checkout's starts do not fit together. Run there while other
+    sessions ran, the flow took 337 s of the processor (389 s by the clock), and afterwards neither codec
+    image was left in the folder: they are made again and push out other checkouts' images. The full
+    and deep runs give each target a folder of its own and are not touched by this.
   - *The local model.* `flow-translation-delivery` starts no model: its parts replay retained receipts
     (the route receipts ask `ground-route-receipt` and `translate-route-replay` for each of their
     cases). The model is started by the reading, discovery, assistance
