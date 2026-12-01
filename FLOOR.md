@@ -234,10 +234,32 @@ Each line here is held by a program in `make check-full`, or names how it was se
     instructions) and a 143 KB one in 0.23 s (5.63 G), about 1.6 µs of a core a byte; one pass that
     answered a record of the value and the place took 0.17 s, and two passes without the notes 0.41 s.
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
-    A case of the route reads and prints a few hundred KB, so one process for it would cost under half
-    a second where its 200 to 300 processes now cost about 0.9 s. Open:
-    the route itself in form, the receipts' replay first (`translate-route-replay`, half of the 117
-    sub-makes).
+    A case of the route reads and prints a few hundred KB, so one process for it costs under half a
+    second where its 100 to 300 processes cost seconds.
+  - *Policy 3's replay is one Form process.* `translate-route-replay` and `translate-route-verify` run
+    `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
+    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. For policy 3 it runs
+    `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
+    receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
+    the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
+    place; the decision is a node held against the receipt's by `json.same`, jq's `==`. The prompts are
+    the Makefiles' own defines, read from `translation/*.mk`, so the shell and the replay send one text.
+    The delivery flow holds it against the shell's writer: `ground-route-receipt` writes the 11 cases of
+    policy 3 and the replay must give the same bytes, and the altered receipt and six plants (an event
+    dropped, a reading added, a reply, a request, a role and the decision changed) are refused, each at
+    the step it touches. By `/usr/bin/time -l`, one case at a time, the same hour: 2.6 to 5.7 s by the
+    clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25 openssl and 10 to 19 `./ck`
+    before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after. Nearly all of what is left is
+    loading the start, below. Open: the policy 3 writer (`ground-route-receipt`, its sample provider as
+    rows), then the other policies in rising order; the shell's version 3 branches go when both are Form.
+  - *A start of more than 64 reads is not saved.* Counted with the files the boot reads before it
+    (`form/walk.ck`, `form/digest.ck` and theirs), `assistance-local.ck` reads 69 files and the turn
+    codec's start 71, and an image names at most 64 (`READS` in `bootstrap/ck.c`). Run from a shell, their
+    region is never saved at rest and every call of the assistance and turn codecs loads its packages
+    again, 0.47 s of a core; with `CK_NO_BOOT=1` the same start is saved and entered in 0.00 s. So
+    `make flow-translation-delivery` alone took 812 s by the clock and 692 s of the processor
+    (`/usr/bin/time -l`, 2026-12-02), where its row of the deep run, the same tree, was 192 s and 150 s.
+    Open: an image that names every file its start read.
   - *An image is named by what its start read.* An image was named by the directory its start ran in and
     checked by the `stat` of each file, so in the user's shared folder (`./ck` with `CK_IMAGES` unset,
     64 MB) every checkout kept its own copy of each start and a dozen of them pushed each other's codec

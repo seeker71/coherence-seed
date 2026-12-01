@@ -251,6 +251,8 @@ define verify_route_receipt
   done; \
   export ROUTE_RECEIPT="$$work/altered"; jq '.decision.provider="student"' "$$work/changed" >"$$ROUTE_RECEIPT"; \
   if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo 'A substituted route verified.' >&2; exit 1; fi; \
+  for plant in '.events|=.[0:-1]' '.reading="scene"' '.events[0].reply|=sub("refusé";"accepté")' '.events[3].request+=" "' '.events[2].reply|=sub("-1";"2")' '.decision.turns.resolution[0].reason="x"'; do jq "$$plant" "$$work/two-findings" >"$$ROUTE_RECEIPT"; \
+    if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo "A planted route verified: $$plant" >&2; exit 1; fi; done; \
   export ROUTE_RECEIPT="$$work/failure"; if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; grep -Fq 'fallback did not return a complete translation' "$$work/error"; \
   export ROUTE_GROUND_VERSION=7 ROUTE_RECEIPT="$$work/final-correction"; \

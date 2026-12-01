@@ -20,7 +20,7 @@ ASSIST_PROVIDER_CALL = $(LOCAL_MODEL_CALL)
 
 # A codec runs after its start, the packages it reads. The start's region at rest is saved once and entered by every later
 # call, so a call costs its own work and not the loading of its packages. Each row is a codec and its start.
-CODEC_STARTS := translation/turn-codec.ck:translation/assistance-local.ck translation/assistance-codec.ck:translation/assistance-local.ck \
+CODEC_STARTS := translation/turn-codec.ck:translation/turn-local.ck translation/assistance-codec.ck:translation/assistance-local.ck \
   translation/discovery-codec.ck:translation/discovery-local.ck
 # $(call CODEC,program): the program and its start, as ./ck text takes them.
 CODEC = $(1) $(patsubst $(1):%,%,$(filter $(1):%,$(CODEC_STARTS)))

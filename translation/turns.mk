@@ -12,7 +12,14 @@ endef
 define TURN_ENTAIL
 Also re-read both passages against the supplied role ledgers. Check whether the cited words, in their own turn and reported speech context, actually entail each role and event. Exact quotations alone are insufficient. Use the dispute findings to account for corrected extraction errors. Report any unsupported actor, recipient, shifted speaker, extra act or strength of claim in the translation in unaccounted, even if both ledger projections match.
 endef
-export TURN_SOURCE TURN_DRAFT TURN_ENTAIL
+# Version three itemizes the draft reader's additions and asks for one finding per dispute.
+define TURN_DRAFT_ITEMIZED
+In extra, enter each distinct possible addition separately, with its turn, exact unique draft quotation and one specific claim. Use [] when there are none. Include the wording that actually asserts the addition. If more than 24 are needed, mark the ledger incomplete.
+endef
+define TURN_ITEM_FOCUS
+Return one finding for the supplied dispute. An extra must be evaluated against its exact supplied draft quotation. Return the source wording that entails the entire addition, or choose drift or uncertain. For a disputed event, quote its complete supplied excerpt in each language, extending it with nearby wording if necessary to show the roles. For a role claim compare the two specified turns. An answer in a later turn cannot substitute for the earlier question. Keep the reason to one sentence.
+endef
+export TURN_SOURCE TURN_DRAFT TURN_ENTAIL TURN_DRAFT_ITEMIZED TURN_ITEM_FOCUS
 
 define TURN_LINES
 turn_lines() { jq -Rsc 'split("\n")|map(select(test("\\S")))|to_entries|map({turn:(.key+1),text:.value})' <"$$1"; }; \
@@ -23,7 +30,7 @@ define TURN_SETUP
 $(TURN_LINES); \
   for side in source draft; do jq -n --arg side "$$side" 'def obj(p):{type:"object",properties:p,required:(p|keys),additionalProperties:false}; def arr(t;n):{type:"array",items:t,maxItems:n}; def txt:{type:"string"}; def num:{type:"integer"}; def fact:obj(({turn:num,quote:txt,voice:num,hearer:num,actor:num,recipient:num,force:{type:"string",enum:["assertion","question","denial","report","possibility","intention","request","permission","condition","other"]}})+(if $$side=="source" then {predicate:txt} else {id:num} end)); obj(({complete:{type:"boolean"},turns:arr(obj({speaker:num,addressee:num});32),facts:arr(fact;24)})+(if $$side=="source" then {people:arr(txt;32)} else {extra:txt} end))' >"$$work/turn-$$side-schema"; done; \
   draft_instruction=$$TURN_DRAFT; if test "$$version" -ge 3; then \
-    draft_instruction="$$TURN_DRAFT In extra, enter each distinct possible addition separately, with its turn, exact unique draft quotation and one specific claim. Use [] when there are none. Include the wording that actually asserts the addition. If more than 24 are needed, mark the ledger incomplete."; \
+    draft_instruction="$$TURN_DRAFT $$TURN_DRAFT_ITEMIZED"; \
     jq '.properties.extra={type:"array",maxItems:24,items:{type:"object",properties:{turn:{type:"integer",minimum:1,maximum:32},quote:{type:"string",minLength:1},claim:{type:"string",minLength:1}},required:["turn","quote","claim"],additionalProperties:false}}' "$$work/turn-draft-schema" >"$$work/itemized-schema"; mv "$$work/itemized-schema" "$$work/turn-draft-schema"; fi; \
   turn_read() { route_request "$$1" "turn-$$2" "$$3"; observe "turn-$$2"; content >"$$work/turn-body" && jq -ces 'select(length==1)|.[0]|select(type=="object" and .complete==true)' "$$work/turn-body" >"$$work/$$2-ledger"; }; \
   jq -n --slurpfile lines "$$work/source-lines" '{lines:$$lines[0]}' >"$$work/turn-input"
@@ -136,7 +143,7 @@ cp "$$work/turn-input" "$$work/review-context"; : >"$$work/item-findings"; \
       ({state:{type:"string",enum:$$states},source_quote:word,reason:word} + \
       (if $$d.kind=="extra" then {source_turn:location(($$ctx.source|length))} else {draft_quote:word} end)) as $$fields | \
       {type:"object",properties:$$fields,required:($$fields|keys),additionalProperties:false}' >"$$work/turn-item-schema"; \
-    route_request "$$TURN_RESOLUTION Return one finding for the supplied dispute. An extra must be evaluated against its exact supplied draft quotation. Return the source wording that entails the entire addition, or choose drift or uncertain. For a disputed event, quote its complete supplied excerpt in each language, extending it with nearby wording if necessary to show the roles. For a role claim compare the two specified turns. An answer in a later turn cannot substitute for the earlier question. Keep the reason to one sentence." turn-item "$$work/turn-input"; observe turn-item; \
+    route_request "$$TURN_RESOLUTION $$TURN_ITEM_FOCUS" turn-item "$$work/turn-input"; observe turn-item; \
     if ! content >"$$work/item" || ! jq -ces --slurpfile input "$$work/turn-input" --slurpfile schema "$$work/turn-item-schema" 'select(length==1)|.[0] | select(type=="object" and keys==$$schema[0].required and (.state as $$s|$$schema[0].properties.state.enum|index($$s)!=null)) | $$input[0].dispute as $$d | .+{id:$$d.id} + (if $$d.kind=="extra" then {draft_quote:$$d.draft_quote,draft_turn:$$d.draft_turn} else {source_turn:$$d.source_turn,draft_turn:$$d.draft_turn} end)' "$$work/item" >>"$$work/item-findings"; then break; fi; \
     index=$$((index+1)); done; jq -s '{findings:.}' "$$work/item-findings" >"$$work/resolution-body"
 endef
