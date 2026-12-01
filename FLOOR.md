@@ -593,10 +593,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     declines, and a list row whose body still declines in the wide frame is written as that stub and noted under its name
     (`(join base.fn (tuple named))`). The walk that found the marks before followed every path through the rows and took 2.8 T
     instructions for `base.floor`'s reach; the fixed point takes 44 G for the same rows.
-  - **The baseline compiles itself, and its leaf writes fib's leaf.** `(base.floor base.floor)` is a code leaf of 689,028 bytes
-    (115 G to write, by the walker). Run natively on fib, it writes the same 464 bytes the walker's `base.floor` writes. On a
-    search (`(let s (a + b) (all (range 0 (band s 7))))`) and on `base.floor` itself it still declines, so it is not in the seed
-    yet. Tried in a session: held in the seed for AArch64 only (in the cell of a key made of the ids of the seven files the
+  - **The baseline compiles itself, and its leaf writes itself.** `(base.floor base.floor)` is a code leaf of 693,260 bytes
+    (126 G to write, by the walker). Run natively, it writes the same bytes the walker's `base.floor` writes for fib (464), for a
+    search (`(let s (a + b) (all (range 0 (band s 7))))`, 500) and for `base.floor` itself: the fixed point. Tried in a session: held in the seed for AArch64 only (in the cell of a key made of the ids of the seven files the
     writer is built from, so a changed writer finds no leaf, and computing those ids gives the process the ids of the
     constants the leaf names by id; without them it faulted `no-node` on the entry `operation`) and attached as `base.floor`'s
     faster form when the writer is read, the seed built again on itself the same 776,031 bytes, 136 G to build against 7.2 G,
@@ -618,6 +617,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
       `((blueprint x) = int)`, so a caller turned a node there into a number and declined. In the arm of an `if` whose test is
       that `(blueprint (arg p))` is `int`, a want of `p` as an integer now says nothing of the parameter (`emit.int-tested`):
       `p` stays a handle and is turned into a number where it is used.
+    - `emit.reads` counted the arguments a recipe written inside a row reads as the row's own, so a row holding
+      `(op.spread {p q | q} v)` was written to take two arguments and declined on its entry when called with one. It stops at a
+      quote, a recipe and a lazy, as `emit.moved`, `emit.high` and `emit.spots` already did.
+    - A recipe that names an outer name is written by the lens as closed over the outer places (`(close {..} a b ..)`), and
+      `base.spread` took only a plain recipe, so `emit.bind`'s spread was a call of `op.spread`'s row, the stub. A closed recipe
+      is now written in place too, the values it holds bound first (`emit.opened`); `emit.calls` and `base.run-in` look inside
+      a recipe spread in place, so the rows it calls are gathered and its marks seen.
+    - A row's integer arguments could hold themselves: in the first round of `emit.settle` every row gives an integer, so in
+      `base.calls?` `((emit.calls-in x) = named)` wanted `named` as one; `base.rec-class` passed `named` on to it and to itself,
+      and once wanted it stayed, through its own call and through `found` read back. Its leaf then declined turning a name into a
+      number in the wide frame. `emit.row-again` now reads what a row wants with every argument it reads a node, and a call of
+      the row itself adds no want: a row's integers come from what is read, not from what it wanted before.
+    By `/usr/bin/time -l` with an empty image folder, a cold start of `ground/add.ck` before and after these three: 10.431 G against
+    10.478 G, 15.8 MB both, an image of 4,980 KB both; the seed 86,638 bytes, the same, its build 7.04 G against 7.05 G;
+    `code-or-walker` 22.6 G, and it holds three more shapes, each declined before: a recipe spread in place that reads its second
+    part, a closed recipe spread in place, and an argument a row passes to itself that another row wanted as an integer.
     By `/usr/bin/time -l`, a cold start of `ground/add.ck` with an empty image folder, before and after these two, alternated:
     10.528 G and 10.533 G instructions against 10.433 G and 10.433 G, 15.8 MB and an image of 4,980 KB in all four; the seed
     87,342 bytes and 86,638, its build 7.29 G and 7.23 G. A decline of the code where the walker answers is a
