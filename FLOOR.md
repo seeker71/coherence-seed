@@ -236,9 +236,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
-  - *Policies 2 and 3 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
+  - *Policies 2 to 4 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
-    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. For policies 2 and 3 it runs
+    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. For policies 2 to 4 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
@@ -246,27 +246,32 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the Makefiles' own defines, read from `translation/*.mk`, so the shell and the replay send one text.
     Policy 2 differs from 3 in its draft instruction, in the draft's `extra` being one string, and in one
     `turn-resolution` call where 3 asks a `turn-item` call for each dispute; `route.run` takes the policy.
-    The replay of each case of policies 2 and 3 must give the writer's output, and the altered receipt
+    Policy 4 adds to 3 the two directional coverage reviews (`coverage-source`, `coverage-draft`, each
+    scored by `turn.judge "turn-coverage"`), a repair of the draft's open events when coverage holds and
+    the draft's evidence is open (`turn.judge` `open-events`, `partial`, `preserves`, then the turns
+    reconciled again), the turn evidence and reviews in the audit, and `coverage` and `repair` in the decision.
+    The replay of each case of policies 2 to 4 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
     hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
     openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
     Nearly all of what is left is loading the start, below.
-  - *The ground writer of policies 2 and 3 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+  - *The ground writer of policies 2 to 4 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each case of policies 2 and 3 against the receipts the shell's writer wrote before its path for
+    each case of policies 2 to 4 against the receipts the shell's writer wrote before its path for
     that policy was deleted, kept as nodes in `ground/route-receipts.ck` and read by
     `ground/route-reference.ck`: the Form writer and its replay must give them byte for byte. They change
-    only by a reviewed change, never by a check. Policies 2 and 3 are Form end to end: the shell refuses
+    only by a reviewed change, never by a check. Policies 2 to 4 are Form end to end: the shell refuses
     their receipts (`ROUTE_REPLAY_SHELL`) and never writes one; `translate-route-local` never took
     policy 2 and still refuses it. `ground/route-same.ck` names the first step two receipts differ at, and
-    six plants, a provider answering another fixture, are told apart at the student, turn-draft,
-    turn-item, obligations and compare steps, one of them policy 2's receipt against policy 3's at the
-    draft's request; a policy-2 receipt that claims policy 3 is refused at that step. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
+    seven plants, a provider answering another fixture, are told apart at the student, turn-draft,
+    turn-item, repair, obligations and compare steps, one of them policy 2's receipt against policy 3's
+    at the draft's request; a receipt of policy 2 or 4 that claims policy 3 is refused at the first step
+    the policies part. By `/usr/bin/time -l make ground-route-receipt`, the same hour: `two-findings` 5.0 s by
     the clock, 4.5 s of a core and 58 MB resident through the shell, 0.40 s, 0.36 s and 23 MB in Form;
-    `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. The live route at policy 3
+    `truncated`, which the shell ends after two exchanges, 0.21 s and 0.32 s. The live route at policies 3 and 4
     (`translate-route-local`) is the same Form process, `translation/route-live.ck`: `route.write` takes
     the digests of the weights and the server as parameters (the ground passes those of the words
     "weights" and "runtime"), and the provider of `translation/live.ck` posts each request through
@@ -282,7 +287,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the peer with `poll` until then. The delivery flow holds it: from answers kept from the
     `two-findings` receipt and a student `nc` stands on a unix socket it writes that receipt byte for
     byte; with no student it records 7 and falls back; with a student that takes the request and never
-    answers, given one second, it records 28 and falls back. `route.run`'s test that the passage is
+    answers, given one second, it records 28 and falls back; at policy 4, from the answers of the
+    `repair-role` receipt, it writes that receipt byte for byte. `route.run`'s test that the passage is
     text, and `route.every`, took a `nothing` as a pass (`seq` passes it on); they test it with `when`
     now. The passage cannot reach that test unreadable: the inbox refuses it first (`utf8`), and the
     flow plants that. Not run: the route against the real 27B and a real student. The digests come from the recipe, which names

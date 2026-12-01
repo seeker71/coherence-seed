@@ -100,7 +100,7 @@ codec translation/turn-codec.ck differences <"$$work/source-graph" 4<"$$work/dra
       jq -r '$(TURN_LITERAL) def cite(n;q):"(turn.witness "+(n|tostring)+" "+(q|literal)+")"; \
         "(list "+(map("(turn.review "+cite(.source_turn;.source_quote)+" "+cite(.draft_turn;.draft_quote)+" "+(.state|literal)+")")|join(" "))+")"' "$$work/resolution" >"$$work/review-words"; \
       $(CANONICAL_WORDS) <"$$work/review-words" >"$$work/reviews-nodes"; \
-      mode=event-resolution; if test "$$version" -ge 4; then mode=event-resolution-v4; fi; \
+      mode=event-resolution-v4; \
         jq -r '"(list "+(map(if .kind=="facts" then (.item|tostring) else "0" end)|join(" "))+")"' "$$work/disputes" | $(CANONICAL_WORDS) >"$$work/event-ids"; \
       turn_state=$$(codec translation/turn-codec.ck "$$mode" <"$$work/source-nodes" 4<"$$work/draft-nodes" 5<"$$work/reviews-nodes" 6<"$$work/event-ids"); fi; fi
 endef
