@@ -211,6 +211,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
     By `/usr/bin/time -l make flow-translation-delivery` with an empty image folder, the same hour:
     549 s of the processor before (571 s by the clock), 135 s after (153 s); its largest process 22 MB and
     30 MB resident; the images of its starts 16 MB and 37 MB of disk.
+  - *The route's JSON, read in form.* What is left of `flow-translation-delivery` is processes: a run
+    logged through scratch wrappers on `PATH` and over `./ck` started 21,862 jq, 4,647 openssl, 990 cmp,
+    776 xxd, 534 od and 4,271 `./ck` (44 s of its 152 s by the clock: 1,526 `lens/to-canonical.ck`, 1,083
+    turn codec, 804 `check-text.ck`), and spent 85 s user and 48 s system. One start costs 2.5 ms of a
+    core for jq, 3.7 ms for openssl, 1.4 ms for xxd and 5 ms for the smallest `./ck`, whatever it reads.
+    The jq calls are spread over about a hundred sites of `translation/*.mk`; none holds a tenth of
+    them, so moving one site into a codec trades a jq start for a `./ck` start and saves nothing: the cut
+    is a whole case in one process. Its first part is `translation/json.ck`, a reader and the two prints
+    of jq (`.` and `-c`) in form, and `translation/json-codec.ck` around it. The flow holds it against
+    jq on a receipt it writes, every byte below 128, escapes, surrogate pairs and empty containers, and
+    holds that it refuses what jq would read another way (a key twice, an exponent, a lone surrogate,
+    `01`, bytes that are not UTF-8). It reads in two passes and keeps no record of two parts: the first
+    finds where each value ends and notes it under the text and the place, the second builds the
+    value from those places. By `/usr/bin/time -l`, it reads and prints a 50 KB receipt in 0.08 s (2.07 G
+    instructions) and a 143 KB one in 0.23 s (5.63 G), about 1.6 µs of a core a byte; one pass that
+    answered a record of the value and the place took 0.17 s, and two passes without the notes 0.41 s.
+    jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
+    A case of the route reads and prints a few hundred KB, so one process for it would cost under half
+    a second where its 200 to 300 processes now cost about 0.9 s. Open:
+    the route itself in form, the receipts' replay first (`translate-route-replay`, half of the 117
+    sub-makes).
   - *An image is named by what its start read.* An image was named by the directory its start ran in and
     checked by the `stat` of each file, so in the user's shared folder (`./ck` with `CK_IMAGES` unset,
     64 MB) every checkout kept its own copy of each start and a dozen of them pushed each other's codec
