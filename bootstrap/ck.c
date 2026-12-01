@@ -1207,7 +1207,10 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
   return 0;
 }
 /* Code answers nothing (k 5) with its status in v, when its answer is the nothing a last step gave and no bit of the four of
- * decline, nothing, fail and cut is set: 0x10, a sum out of range; 0x40, an operation it asked, whose reason is in the machine. */
+ * decline, nothing, fail and cut is set: 0x10, a sum out of range; 0x40, an operation it asked, whose reason is in the machine.
+ * Code of base.floor fails (k 6) when the fail is all its status. The walker's reason after a fail is the last nothing's: where
+ * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
+ * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : S_DECLINED)   /* any other declines */
 static int landed(void *fn, int64_t *arg, H leaf) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
@@ -1217,9 +1220,10 @@ static int landed(void *fn, int64_t *arg, H leaf) {
                                           /* in an image kept by content, may: our writers decline marks */
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
-  uint32_t had = codex; codex = foreign;
+  uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0;
   left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
-  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED)) {   /* are put back as they were, by the trail code always keeps, */
+  int failed = r.k == 6 && !W->loose; W->loose |= loose;
+  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 6 && !failed)) {   /* are put back as they were, by the trail code always keeps, */
     while (nrtrail > mark) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
     N(A_ROOMS) = rooms_n; nnoted = 0; codex = had; return 0; }                  /* and the notes of code that declined are dropped: the walker */
   if (!ncp) nrtrail = 0;
@@ -1232,6 +1236,7 @@ static int landed(void *fn, int64_t *arg, H leaf) {
   if (r.k == 0) W->v = mki(r.v); else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
   else if (r.k == 4 && known(r.v)) W->v = (H)r.v;
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
+  else if (failed) { W->v = 0; return 2; }                        /* it failed: the reason is the walker's, in the machine */
   else { W->v = 0; W->reason = notice(S_RANGE); }
   return 1;
 }
@@ -1251,7 +1256,8 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   if (node) { args[0] = node; args[1] = from; args[7] = count; }
   else if (!given(values, count, args)) return S_KIND;
   void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
-  return !fn ? S_NO_NATIVE : landed(fn, args, leaf) ? S_OK : S_DECLINED;
+  if (!fn) return S_NO_NATIVE;
+  int got = landed(fn, args, leaf); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
 }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
@@ -1274,7 +1280,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses++;
   if (nd[impl].comp && !node && B(b)->fast && !cool && !watched()) {       /* the recipe has a faster form: tried first, */
     Status result = execute_code(B(b)->fast, a, c, 0, from);
-    if (result == S_OK) { W->mode = M_RET; return 1; }
+    if (result == S_OK || result == S_NO_PATH) { W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL;
   }
   if (nd[impl].comp) {
@@ -1287,8 +1293,9 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     W->env = enter(impl, a, c, sees, up, cut, b); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
-  if (execute_code(impl, a, c, node, from) != S_OK) return 0;
-  W->mode = M_RET; return 1;
+  Status got = execute_code(impl, a, c, node, from);
+  if (got != S_OK && got != S_NO_PATH) return 0;
+  W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
@@ -1909,6 +1916,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
           break; }
         Status result = execute_code(a[0], a + 1, c - 1, 0, f.env);
         if (result == S_KIND || result == S_ARITY) fault(result);
+        else if (result == S_NO_PATH) W->mode = M_FAILED;
         else if (result != S_OK) { W->v = 0; W->reason = notice(result); }
         break;
       }
