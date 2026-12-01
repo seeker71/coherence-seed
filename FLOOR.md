@@ -395,6 +395,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **Open.** The query package is in the scope of the kinds. Its step interface declares what a step takes and
   gives as `b.anything`, and every step the same, so a step's subject and result are declared, not unproved and
   not rows of `nums/reasons.ck`; what is left unproved is the locals and helpers (`saved("reasons-by-package")`).
+  `b.anything` there is a declared escape, not each step's truth: `q.size`, `q.count` and `q.arity` answer a number
+  and `q.word` a text, and the solver proves those results when the step says them. A step cannot say them yet:
+  `nums.conforms-method` (`nums/classes.ck`) takes a class's method only when its type is the interface's exactly, the
+  receiver put in, and refuses a narrower result (`e.interface-method-type`, seen when the four were declared so), and
+  an interface has no holes for a class to fill as a template has. What is missing is one of the two: a method that
+  conforms by fit (its result a kind below the interface's, its parameters above), with each language writer told how
+  to write it (Go's interfaces match exactly), or an interface with holes, `(q.step S R)`, that each class instances.
   A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
   observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
   program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
