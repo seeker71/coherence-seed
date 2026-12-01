@@ -720,7 +720,7 @@ check-ice: ck fb
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that ran code'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/code.ck")" ] || { echo "  two starts read one count of the clock in code: one was entered"; fail=1; }; \
 	    printf '(#89 [#2 74] (#51 (#69 #52 (#16 [#4 40] [#4 e000] [#4 3b] [#4 d500] [#4 01] [#4] [#4 8000] [#4 d200] [#4 c000] [#4 03] [#4 5f] [#4 d600]))))' | $(NODES) > "$$d/packed.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/packed.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that packed bytes it holds'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/packed.ck")" ] || { echo "  two starts read one count of the clock in code they packed: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #323 (#36 (#40 [#4 40] [#4 e000] [#4 3b] [#4 d500] [#4 01] [#4] [#4 8000] [#4 d200] [#4 c000] [#4 03] [#4 5f] [#4 d600]))) (#89 [#2 74] (#51 (#37 (#66 (#66 (#66 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b])) ^12) ^12) ^13)) ^12)))' | $(NODES) > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
+	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #323 (#36 (#40 [#4 40e03bd500] [#4 010080d200] [#4 c0035fd600]))) (#89 [#2 74] (#51 (#37 (#66 (#66 (#66 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b])) [#4 01]) ^21) [#4])) ^21)))' | $(NODES) > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that bound a name a writer calls'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/rebound.ck")" ] || { echo "  two starts read one count of the clock in code the stepper's row packed after the start bound emit.word: one was entered"; fail=1; }; \
 	    printf '[#52 40e03bd5010080d2c0035fd6]' | $(NODES) > "$$d/leaf.ck"; \
 	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f6e6f6465732e636b]))) (#89 [#2 74] (#51 (#623 (#79 [#2 %s])))))' "$$(printf %s "$$d/leaf.ck" | xxd -p | tr -d '\n')" | $(NODES) > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
@@ -854,7 +854,7 @@ flow-walker: ck seed-run
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
 	    got=$$(printf 'ground/%s.ck' "$$p" | ./ck text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
 	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
-	  sed 's/(a64.cbz r (((count arm-then) \/ 4) + 2))/(a64.cbz r (((count arm-then) \/ 4) + 3))/' "$$d/base.txt" >"$$d/planted.txt"; \
+	  sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$d/base.txt" >"$$d/planted.txt"; \
 	  if cmp -s "$$d/base.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/base.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
 	  rc=0; printf 'ground/recursion.ck\n%s' "$$d/seed.planted" | ./ck text region/leaves.ck >"$$d/planted.out" 2>&1 || rc=$$?; \
