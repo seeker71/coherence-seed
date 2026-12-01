@@ -13,8 +13,12 @@ STORE = ground/region-describes-itself.ck
 IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
 # A running check can remove its private tree while another caller enumerates source.
 FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
-# A start saves its images in the user's cache unless CK_IMAGES says where; what make runs keeps them in the tree.
-export CK_IMAGES ?= $(CURDIR)/.ck-images
+# A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
+# checkout and with ./ck run directly; a check that must start cold makes a folder of its own ($(IMAGES)). The folder is held to
+# 256 MB (region/rest.ck's `most`, or CK_IMAGES_BYTES) and a sixteenth of the free disk, removing the image used longest ago: one
+# content's add start, codec starts and lens starts are 49 MB, so at 64 MB a second checkout at another content pushed every image of
+# the first out and each start in turn ran cold (10.9 G instructions for the add start), while three contents in turn, 148 MB, stayed
+# warm (86 to 170 M); 256 MB holds five, and a checkout's own stale images, and those whose maker no longer holds them, are replaced.
 # A process started from an agent's shell is scheduled below an application's, and what make starts stays there: with the cores
 # held, a loop of 3.7 s of the processor took 14 s by the clock so, and 3.7 s as an application's. When CK_APPLICATION is set, the
 # start every run has (form/walk.ck) asks the host, after it, for the role of an application and the class of work a user began:
@@ -657,6 +661,10 @@ check-ice: ck fb
 	  rm -f "$$I"/*.image; for k in 1 2 3; do printf '(#71 #4096 (#36 [#4 0%s]))' $$k | $(NODES) > "$$d/e$$k.ck"; CK_IMAGES_BYTES=700000 ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; done; \
 	  last=$$(ls -t "$$I"/*.image | head -1); kept=$$(ls -i "$$last"); is "$$(cat "$$I"/*.image | wc -c | awk '{print ($$1 <= 700000)}')" 1 'a directory of images over its cap after a save'; \
 	  is "$$(CK_IMAGES_BYTES=700000 ./ck run "$$d/program.ck" "$$d/e3.ck")" 'node [#4 03]' 'the start whose image was saved last'; is "$$(ls -i "$$last")" "$$kept" 'the image saved last, kept and entered'; \
+	  printf '(#71 #4096 (#36 [#4 06]))' | $(NODES) > "$$d/e6.ck"; for k in 1 2; do ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; eval "i$$k=\"\$$(ls -t \"\$$I\"/*.image | head -1)\""; done; touch -t 202001010000 "$$I"/*.image; touch -t 202001010001 "$$d/used"; \
+	  is "$$(./ck run "$$d/program.ck" "$$d/e1.ck")" 'node [#4 01]' 'the start saved first, entered after both were saved'; is "$$(find "$$i1" -newer "$$d/used")" "$$i1" 'its image, its last use moved by the entry'; \
+	  cat "$$i2" > /dev/null; CK_IMAGES_BYTES=$$(($$(cat "$$i1" "$$i2" | wc -c) + 16384)) ./ck run "$$d/program.ck" "$$d/e6.ck" > /dev/null; \
+	  is "$$([ -e "$$i1" ] && echo kept)$$([ -e "$$i2" ] || echo ' gone')" 'kept gone' 'over its cap, the image entered last kept and the one used longest ago gone'; \
 	  s="$$d/shared"; mkdir -p "$$s/sub.image"; dd if=/dev/zero of="$$s/Pharo.image" bs=16384 count=128 2>/dev/null; printf 'tiny!' > "$$s/tiny.image"; printf 'notes' > "$$s/notes.txt"; ln -s "$$s/notes.txt" "$$s/link.image"; \
 	  mkdir -p "$$s/coherence-seed-images"; printf 'not an image' > "$$s/coherence-seed-images/0123456789abcdef0123456789abcdef.image"; ln -s "$$s/notes.txt" "$$s/coherence-seed-images/fedcba9876543210fedcba9876543210.image"; \
 	  for k in 4 5; do printf '(#71 #4096 (#36 [#4 0%s]))' $$k | $(NODES) > "$$d/e$$k.ck"; CK_IMAGES="$$s" CK_IMAGES_BYTES=1 ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; done; \
@@ -671,13 +679,18 @@ check-ice: ck fb
 	    cp "$$d/program.ck" "$$d/$$c/"; printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
 	  is "$$(inside one)" 'node [#4 01]' 'a start in one checkout'; first=$$(inodes); \
-	  is "$$(inside two)" 'node [#4 01]' 'the same start in a second checkout'; is "$$(inodes)" "$$first" 'the image of the first checkout, entered by the second and not made again'; seen=$$(witnesses); is "$$(printf '%s\n' "$$seen" | grep -c '\.seen$$')" 1 'the witness the second checkout keeps of its files'; is "$$(inside two)" 'node [#4 01]' 'the second checkout, entered by its witness'; is "$$(witnesses)" "$$seen" 'the witness, kept as it was'; \
+	  is "$$(inside two)" 'node [#4 01]' 'the same start in a second checkout'; is "$$(inodes)" "$$first" 'the image of the first checkout, entered by the second and not made again'; seen=$$(witnesses); is "$$(printf '%s\n' "$$seen" | grep -c '\.seen$$')" 1 'the witness the second checkout keeps of its files'; touch -t 202001010000 "$$I"/*; touch -t 202001010001 "$$d/then"; \
+	  is "$$(inside two)" 'node [#4 01]' 'the second checkout, entered by its witness'; is "$$(witnesses)" "$$seen" 'the witness, kept as it was'; \
+	  is "$$(find "$$I" -newer "$$d/then" \( -name '*.seen' -o -name "$${first#* }" \) | wc -l | tr -d ' ')" 2 'the image and the witness an entry used, their last use moved'; \
 	  printf '(#71 #4096 (#36 [#4 02]))' | $(NODES) > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 02]' 'a start file of the second checkout changed, at its size'; \
 	  is "$$(inodes | wc -l | tr -d ' ')" 2 'the images of two checkouts that differ'; is "$$(inodes | grep -cxF "$$first")" 1 'the image of the first checkout, kept'; second=$$(inodes | grep -vxF "$$first"); \
 	  is "$$(inside one)" 'node [#4 01]' 'the first checkout after the second changed'; is "$$(inside two)" 'node [#4 02]' 'the second checkout entered again'; is "$$(inodes | sort)" "$$(printf '%s\n%s' "$$first" "$$second" | sort)" 'the two images, each entered'; \
 	  printf '(#71 #4096 (#36 [#4 03]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 03]' 'a start file of the first checkout changed'; \
 	  is "$$(inodes | grep -cxF "$$first")" 0 'the image a checkout made, once its own file no longer holds'; is "$$(inodes | grep -cxF "$$second")" 1 'the image of the other checkout, kept'; is "$$(inodes | wc -l | tr -d ' ')" 2 'the images after the first checkout changed'; \
-	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held"; \
+	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/two/start.ck"; printf '(#71 #4096 (#36 [#4 04]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
+	  is "$$(inodes | grep -cxF "$$second")" 0 'the image whose maker no longer holds it, replaced by a new one under its start name'; is "$$(inodes | wc -l | tr -d ' ')" 1 'the images after a replacement'; \
+	  is "$$(inside two)" 'node [#4 05]' 'the second checkout at its new content'; \
+	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it"; \
 	  [ $$fail = 0 ]
 
 check-native: ck

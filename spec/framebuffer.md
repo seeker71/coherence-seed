@@ -99,18 +99,21 @@ function of what was read, and is saved once; every later start with the same na
   alone, or that lies in one another may write (made with mode 0700; the folder above it is
   checked too, before anything is made in it). Only macOS has
   it yet, since the executable's identity is its `LC_UUID`, the one fact the bootstrap gives.
-- **The directory is held small.** After it saves an image, `region/rest.ck` lists its folder
-  and removes the images read longest ago, never the one just saved, and only what it wrote: a
+- **The directory is held small.** After it saves an image, `region/rest.ck` first removes each other
+  image under the same start name whose maker no longer holds it: the files its rows name, read
+  from the folder it was made in and the directory it ran in (both kept in its check), are not
+  there or not the bytes it keeps. It then lists its folder
+  and removes the images used longest ago, never the one just saved, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
   `CKREST1\n`; a builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
-  no more than 64 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
+  no more than 256 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
   read) and a sixteenth of the disk's free space.
-  The host keeps when an image was last read: APFS moves the time when a start reads an image's
-  head, and a Linux mount with `relatime` moves it at most once a day.
+  An image's last use is its modified time: a save sets it, and an entry sets it again on the
+  image and on the witness the entry read, so a look at an image that did not enter it is no use.
 - **The image** is a head, its extents, the region's pages that hold anything, each at its place,
   the bytes of every file the start read, and the check as stored records: the executable's folder it was
-  made in and a row for each file, its path, whether that is named from the executable's folder, its
+  made in, a row for each file and the directory the start ran in; a row is its path, whether that is named from the executable's folder, its
   device, inode, size and both times, and where its bytes lie. The head repeats the second half's whole id, the layout version and the
   executable's `LC_UUID`. The words of `fb.own` are saved as 0; the born-code table, the working
   indexes and the text past the guard's stack are saved empty, so code is born again at its first

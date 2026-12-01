@@ -231,11 +231,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `region/rest.ck` is 132 KB where it was 74 KB; cold 10.3 G and 11.3 G. Two checkouts running the add
     start, the codec start and the start of `region/all.ck` keep 27 MB in the folder, one copy of each.
     `make flow-translation-delivery` after the change: 150 s by the clock, 132 s of the processor, 32 MB
-    resident. Open: what `make` runs keeps its images in the tree (`CK_IMAGES ?= .ck-images`, 61 MB in
-    this one), so checkouts share only what `./ck` run directly saves in the user's folder; one folder
-    for all would share every start, but 64 MB does not hold the starts of checkouts at different
-    content. Two checkouts whose start files agree but whose other files differ keep an image each under
-    one start name, and eviction by age, not a replacement, removes the one no checkout enters.
+    resident.
+  - *One folder for every checkout.* What `make` runs saves its images in the user's folder, as `./ck`
+    run directly does; a check that must start cold makes its own. An image's last use is its modified
+    time, set by its save and by every entry (and on the witness the entry read), and eviction removes
+    the one used longest ago; the access time the host kept also moved when a start only looked at an
+    image it did not enter. After a save, each other image under the same start name whose maker no
+    longer holds it is removed: its check now keeps the directory the start ran in, so the rows the maker
+    named from there are read where the maker read them. A checkout's own stale image already went when
+    it next tried to enter it. The cap is 256 MB, from 64 MB. How it is known: three scratch checkouts at
+    the same executable and three contents of the compiler's files, each running in turn the add start,
+    the discovery and assistance codec starts and the starts of `lens/all.ck` and of `region/all.ck`, one
+    folder, `/usr/bin/time -l`. One content's five images are 49 MB. At 64 MB the second round ran every
+    start cold again (the add start 10.9 G, the codecs 4.6 G and 6.8 G); at 160 MB and at 256 MB the
+    folder held 148 MB, 15 images, and every start of the second and third rounds was entered, 86 to 170
+    M instructions (an entry tries the other contents' images under its start name first, 20 to 60 M
+    each, in the folder's order). With one checkout removed and another moved to a fourth content, that
+    one's next round saved its five and the folder went from 15 images to 10, 99 MB: its own five were
+    replaced by their maker and the removed checkout's five by the new saves; the third checkout's five,
+    whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
+    image used longest ago going over the cap, and the replacement. Open: a checkout that entered
+    another's image by its witness loses it when the maker moves on, and starts cold once.
   - *A file is hashed once a start.* A start of several parts saves after each, and the region is put back
     after each save, so the id of every file was made again at every part. The builder now keeps, beside
     each file the start read and beside `region/rest.ck`, a cell outside the region (33 bytes: the id and
@@ -2151,7 +2167,7 @@ The same delivery and evidence boundaries now support these observed runs.
   recipes of `region/rest.ck`, which every start with files before its program reads, and the saver
   reads the writer of records, `form/nodes.ck`, from beside the executable: a warm lens
   flow takes 29.2 M instructions and 2.26 ms where the gate in C took 18 M and 1.53 ms. Images are kept by default in the user's cache, held
-  to 64 MB or a sixteenth of the free disk by removing those read longest ago. A page of
+  to 256 MB or a sixteenth of the free disk by removing those used longest ago. A page of
   an image is trusted as written: one byte changed in it is answered from, where a cold start
   answers otherwise; hashing every page of the lens image would cost 0.26 to 0.6 ms of its 1.67
   ms and read every page in. The node an image runs before it is entered may use only the
