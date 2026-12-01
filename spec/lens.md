@@ -93,7 +93,10 @@ A name may say what shape it names: `{mine:emit.row | ..}` or `(let mine:emit.ro
 k) ..)`. Then `mine.ints` is `(child mine 2)`: the part is found when the text is read, so
 reading a part by its name costs nothing when the program runs, and the stored node holds no
 names. Showing gives `mine.ints` back wherever a part of a name with a shape is read by a
-number that the shape has a name for. The lexicon can name the parts of an entry as well: its
+number that the shape has a name for. A name with a shape is refused (`name`) where one of its parts
+written that way, `mine.ints`, is a word of the lexicon too: the text would say two things, and reading
+takes neither. Its parts are the ones the shape has when the name is read, so a shape learned later in
+the same text gives it none. The lexicon can name the parts of an entry as well: its
 row for `let` is the word, the entry, and `place`, `value`, `body`, so `{x:let | x.value}`
 reads the value of a let node. An entry that only names parts, with no meaning of its own, is
 an interface: `emit.two` names `left` and `right` for any operation of two. The shape is written into the name as it is stored
@@ -162,7 +165,7 @@ Text the lens cannot read is a fault, and its reason says what and where: a word
 a count of bytes from the start. `(add 1 (mull 2 3))` faults with
 `(list "unknown-word" (list 8 "mull"))`. The words are `unknown-word`, `unclosed`, `empty`,
 `odd-hex`, `too-large`, `number`, `char`, `unexpected`, `trailing`, `name` for a name that is a
-word, is written twice or cannot be one, `named` for the number of a place that has a name, `shadow` for a recipe's own name that hides an
+word, is written twice or cannot be one, or whose shape gives it a part that reads as a word, `named` for the number of a place that has a name, `shadow` for a recipe's own name that hides an
 outer one the recipe uses, at that name, `record` for a part of a record that can answer nothing or more than once,
 `discarded` for a read whose answer a `seq` throws away, `let`
 for a let with nothing to bind, `if` for an if of several conditions with nothing left at its end, `infix` for a sign between more than two, `row` for a row whose two shapes do not hold the same holes, and
