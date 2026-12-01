@@ -186,7 +186,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the instructions (`/usr/bin/time -l`), too little for a ladder of cases, and was not kept. Each shape
     of its `spans` is compiled once by each emitter, and `taken` reads the notes the passes left in
     that same compile (`built`), where it compiled every shape again: 60 compiles fewer, walker steps
-    from 71.1 M to 66.3 M and instructions from 73.7 G to 70.1 G, the answer the same. What an
+    from 71.1 M to 66.3 M and instructions from 73.7 G to 70.1 G, the answer the same.
+  - *What each full and deep target costs the machine*, measured one at a time with `/usr/bin/time -l
+    make TARGET` on 2026-12-01 (processor seconds of the run itself are rows of its region, `saved("run")`).
+    The heaviest by the processor: `held-back-packages` 993 s and 301 MB resident, `flow-translation-delivery`
+    493 s, `ground-together` 90 s, `ground-isolated-slow` 70 s and 530 MB, `ground-files` 46 s; every full
+    target but `ground-isolated` (513 MB) and `flow-projection` (183 MB) stays under 140 MB. The packages
+    check now asks the base for its counts only, and the base skips its plants, its Go, the runs and
+    mutations of its Rust and TypeScript and the read-back of the writer's BML: 993 s of the processor fell
+    to 460 s, the six counts the same. What `CK_MEMORY_BYTES` reserves is address space, not memory: the
+    isolated ground run passes with 768 MB as with 2 GB, at the same 350 MB resident, and the read-back of
+    the writer's BML, given 2 GB, needs 256 MB (128 MB fills its nodes) and is given that. Bytes written
+    were not seen by `time`, which counts no writes of the children. What an
     operation gives is read from its row of `form/operations.ck` (an int, a yes or no, or nothing),
     where `kinds.operation` kept lists of its own; no row of the answer moved. Asked where the newly
     read operations are called: `make ask Q="lines {., count(open ** :r.call [.target = 'nothing])} [.1 > 0]"`
