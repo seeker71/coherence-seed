@@ -404,8 +404,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   row that needs it and a row written in place no deeper than three nor into itself, of 344 of 536, taking 322 G (18 MB at most).
   A subset of every eighth definition takes 38 G. Of the 192 not made, 44 answer more than once themselves (`emit.word`,
   `emit.each`, `emit.saves` and the byte writers): those are no leaf by what a leaf is, and are written in place where a search
-  calls them. Of the rest, the direct declines by weight: a search in a row that answers more than once and calls itself
-  (`emit.reads`, 132), an argument past the sixth that no `let` binds (108), a `choice` where a value is wanted (36), and then a
+  calls them. Of the rest, the direct declines by weight then: a search in a row that answers more than once and calls
+  itself (`emit.reads`, 132; now written, below), an argument past the sixth that no `let` binds (108), a `choice` where a value is wanted (36), and then a
   gather of more than 49 rows or of a callee that is not plain (the `base.*` and `emit.*` drivers). Most of the 996 G before was the
   writer writing a row into itself until the frame's slots ran out: with the slots no longer the bound it wrote without end
   (24.7 T instructions, then the gathering area full), so `base.gen-inline` keeps the rows it stands inside of (the `within` part
@@ -435,6 +435,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     takes its slot when the status is 8 and fails when the search ends with no answer. A call of a row that answers more than once,
     like `emit.each`, is written in place: its arguments become `let`s at free places and its body, moved there, is searched (`base.gen-inline`);
     the row itself is a stub that declines, and only a leaf whose own top answers more than once is not made.
+  - **A row that searches and calls itself is a loop over a list of its calls, with no choice point** (`base.gen-recur`). Its
+    calls wait as a list of their arguments in a slot; the loop takes the first, binds its arguments, and searches the body once:
+    an answer of the body's own goes to the continuation, a call of the row itself puts its arguments on a second list and fails
+    to the next answer (`base.gen-push`), and when the body is done the second list goes onto the first in its order. That keeps
+    the walker's order only when, in one activation, the answers are all the body's own or all its calls' (`base.rec-class`: an
+    `if` may choose one or the other, a `choice` may not mix them); otherwise, as for `(choice x (self (x - 1)))`, the leaf is not
+    made. `emit.reads` is such a row. The census: 357 of 546 made, 321 G instructions; searches of `emit.reads` declined 132 times
+    before and 14 now (the rest are inside a row too deep to write in place). Planted, it is told: with the calls put on the first
+    list at once, in the order they come, `code-or-walker`'s answers differ.
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
@@ -451,13 +460,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`up`, `base`, `step`, `outside`, `layer`), holds a recipe of its own, or holds a `cut` outside an `if` or a `first`: each of
   those means something else once the body stands in the caller's activation. An `op.spread` of a recipe written in place is the
   same, with a check that the node has as many parts as the recipe reads (fewer declines: the walker faults `arg`).
-  - Held: `ground/code-or-walker.ck` runs 51 shapes over 49 pairs of values through `base.floor` against the walker and pins which
-    are code: 37 are, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
+  - Held: `ground/code-or-walker.ck` runs 54 shapes over 49 pairs of values through `base.floor` against the walker and pins which
+    are code: 40 are, two rows that search and call themselves, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
     an `if` with a search in an arm or its test, a row that fails inside a `first`, a row that answers more than once written in place,
-    and `op.spread`; they agree on all 1,813 pairs (a nothing or fail at the top declines where the walker answers nothing). The store
+    and `op.spread`; they agree on all 1,960 pairs (a nothing or fail at the top declines where the walker answers nothing). The store
     inside an `all` is left to the walker, as are the shapes of the calls above that the baseline does not take. Planted, each is told: with
     the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
-    trying its next option, the answers differ. Not taken yet: a search inside a row that calls itself (`emit.reads`),
+    trying its next option, the answers differ. Not taken yet: a row that calls itself and mixes its answers,
     a choice point kept across a call (`choice-point` and `frame` cells), the gather of more than 49 rows.
   - **The writer is a file of its own.** `form/base.aarch64.ck` holds `base.*`, the writer; `form/baseline.aarch64.ck` keeps the
     encoders and the `emit.*` rows that the form compiler shares, so a start, which reads the form compiler, no longer reads or keeps
