@@ -102,6 +102,8 @@ define verify_assist_receipt
   run() { $(MAKE) --no-print-directory -s "$$1" ASSIST_RECEIPT="$$work/$$2" ASSIST_TRACE="$$work/trace" <"$$work/u"; }; \
   run ground-assist-receipt proof >"$$work/trace"; run translate-assist-verify proof; \
   printf %s 'Elle a refusé.' >"$$work/correct"; run translate-assist-replay proof >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
+  jq '.runtime+="\n"' "$$work/proof" >"$$work/altered"; \
+  if run translate-assist-replay altered >"$$work/refusal" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/refusal"; \
   jq '.events[-1].reply += " "' "$$work/proof" >"$$work/altered"; \
   if run translate-assist-verify altered >"$$work/refusal" 2>&1; then echo 'Changed review bytes verified against the earlier trace.' >&2; exit 1; fi; \
   jq '.events[1].request=.events[0].request' "$$work/proof" >"$$work/altered"; \
@@ -195,9 +197,17 @@ define verify_scene_reading
   export ROUTE_RECEIPT="$$work/link-repair"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=linked <"$$work/linked-source" >"$$work/out"; \
   jq -e '.reading=="linked" and .decision.final.status=="revision" and (.decision.final.attempts|map(.reference_links.comparison))==[["differs"],["agrees"]] and all(.events[]|select(.stage|contains("links-read"));(.request|fromjson|.messages[1].content|fromjson|keys)==["passage","roles"])' "$$ROUTE_RECEIPT" >/dev/null; \
   $(MAKE) -s translate-route-replay <"$$work/linked-source" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+  for item in carry correct; do \
+    ROUTE_RECEIPT="$$work/$$item" $(MAKE) -s translate-route-verify <"$$work/u" >"$$work/verdict"; \
+    receipt_id=$$(openssl dgst -sha256 -binary "$$work/$$item"|xxd -p -c32); \
+    jq -e --arg id "$$receipt_id" --slurpfile r "$$work/$$item" '.=={receipt_sha256:$$id,provider:$$r[0].decision.provider,output_sha256:$$r[0].decision.output_sha256}' "$$work/verdict" >/dev/null; \
+  done; \
   export ROUTE_RECEIPT="$$work/correct"; \
+  jq '.reviewer_weights+="\n"' "$$ROUTE_RECEIPT" >"$$work/bad-id"; \
+  if $(MAKE) -s translate-route-verify ROUTE_RECEIPT="$$work/bad-id" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; \
   jq 'del(.reading)' "$$ROUTE_RECEIPT" >"$$work/altered"; \
-  if $(MAKE) -s translate-route-replay ROUTE_RECEIPT="$$work/altered" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"
+  for operation in translate-route-replay translate-route-verify; do \
+    if $(MAKE) -s "$$operation" ROUTE_RECEIPT="$$work/altered" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; done
 endef
 
 define verify_route_receipt

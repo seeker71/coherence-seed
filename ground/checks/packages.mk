@@ -66,7 +66,7 @@
 # own nodes asked by this check and this engine, and this tree may not leave more of any count. A tree that is the base's
 # own is not asked twice. Where git names no such commit the counts are said and held against nothing.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
-KIND_FILES = { printf '(list'; find . -name '*.ck' -not -path './.*' -not -path './nums/kinds.ck' | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
+KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \

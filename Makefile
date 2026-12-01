@@ -11,6 +11,8 @@ LONG = ground/long-recursion.ck
 STORE = ground/region-describes-itself.ck
 # Images of starts at rest that a check makes lie in a folder of its own in the tree, ignored by git, which it removes.
 IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
+# A running check can remove its private tree while another caller enumerates source.
+FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where; what make runs keeps them in the tree.
 export CK_IMAGES ?= $(CURDIR)/.ck-images
 # A process started from an agent's shell is scheduled below an application's, and what make starts stays there: with the cores
@@ -75,7 +77,7 @@ header: ck
 # the tree as the callers (KIND_FILES, ground/checks/packages.mk).
 KINDS := nums/kinds.ck
 kinds: $(KINDS)
-$(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell find . -name '*.ck' -not -path './.*'))
+$(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
 	  $(KIND_FILES) >"$$work/files"; \
@@ -99,7 +101,7 @@ replace: ck
 # in the text form of nums/query.ck; the lines after it are what `lines` answers: every stored node file under the tree,
 # or the lines of IN when it is given (IN=/dev/stdin takes them from a pipe). A region is asked by its name:
 # make ask Q='region("/ck.name") area("bindings") | count'.
-NODE_FILES = find . -name '*.ck' -not -path './.*' | sed 's|^\./||' | LC_ALL=C sort
+NODE_FILES = $(FIND_NODES) -print | sed 's|^\./||' | LC_ALL=C sort
 ask: ck
 	@{ printf '%s\n' "$$Q"; if [ -n "$${IN:-}" ]; then cat "$$IN"; else $(NODE_FILES); fi; } | ./ck text nums/ask.ck > .ck-asked || \
 	  { printf 'not asked: '; sed 's/^fault //' .ck-asked | ./ck text lens/show-canonical.ck lens/all.ck; echo; rm -f .ck-asked; exit 1; }; cat .ck-asked; rm -f .ck-asked
