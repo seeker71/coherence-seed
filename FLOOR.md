@@ -473,8 +473,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     file's row alone (`check-header`). The stepper's pack now lies in a recipe of its own. `check-ice` holds the planted start: not
     saved, two counts. By `/usr/bin/time -l`, a folder of its own, medians of seven, before and after, the start of
     `ground/add.ck` through the stage cold 5.58 G and 5.43 G, warm 50.19 M and 50.48 M (the seed's seven rows more), without
-    the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. The walker pays for the look at each node it
-    evaluates: the warm `lens/to-nodes.ck` over `(add 1 2)`, 8.77 G of walking, takes 8.88 G with it, 1.3%, not yet cut.
+    the stage cold 10.45 G and 10.67 G; the stage's image 284 G both. The walker looked at each node it
+    evaluates; now it looks where a node is taken in hand, since only an activation of a writer's recipe or file can be clean
+    for what follows (below) and the nodes it evaluates are its recipe's own: a node `step`, `up` or `base` evaluate, the call a
+    `host` builds, and a recipe entered by a binding or as a handler, as a `call` was. The warm `lens/to-nodes.ck` over `(add 1 2)`,
+    a folder of its own, medians of seven: 8.942 G with the look at each node, 8.851 G with it where nodes are taken in hand.
   - *The trust follows what the writer read, 2026-12-01.* A writer reads cells as well as rows: `form.row-of` takes the row it
     keeps in `(form.rowc fns k)` before it compiles one. Planted: a start that reads the compiler, asks `form.row` for the row of
     `{a | (a + 5)}`, puts `mrs x19, cntvct_el0` where the add was, holds that row in the cell and calls `compile`, was saved, and

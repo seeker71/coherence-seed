@@ -1239,6 +1239,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     uint32_t sees = b > OUT ? (lim & PM) | out[b-OUT-1].sees << 24                         /* bound from outside, it acts from there */
                             : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
     sees |= cool;
+    if (!nd[impl].trusted) stray(from);              /* a recipe no writer's file holds */
     W->env = enter(impl, a, c, sees, up, cut, b); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
@@ -1410,7 +1411,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
         if (!a[j]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
         quoted[j-1] = mk(1, E(QUOTE), a + j, 1, &why);
       }
-      W->x = mk(1, target, quoted, c - 1, &why); W->mode = M_EVAL; return;
+      W->x = mk(1, target, quoted, c - 1, &why); W->mode = M_EVAL; stray(env); return;
     }
     for (uint32_t j = 0; j < c && W->mode != M_FAULT; j++) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
@@ -1661,7 +1662,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
       W->x = q; W->env = W->one = 0; W->cut = ncp;
     }
-    H x = W->x; W->at = x; if (nd[x].comp && !nd[x].trusted && nd[x].bp != E(CALL)) stray(W->env);   /* a call made here runs its recipe: that is asked */
+    H x = W->x; W->at = x;   /* a node a writer's activation evaluates is its recipe's own, or was asked where it was taken in hand */
     long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
     uint32_t lim = W->one ? W->one - 1 : act[W->env].lim; W->one = 0;
     /* The newest binding that says what runs x: its blueprint's, which may be a composite such as
@@ -1795,6 +1796,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     case F_HANDLER: {
       const H *full; H node = f.node; uint32_t n; H to = callee(W->v, &node, 1, &full, &n);
       if (!to) { fault(S_NOT_A_RECIPE); break; }
+      if (!nd[to].trusted) stray(f.env);              /* a handler no writer's file holds */
       W->env = enter(W->v, full, n, act[f.env].lim, act[f.env].up, act[f.env].cut, act[f.env].charged); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break; }
     case F_ARGS: {                        /* the leaf linked the last value */
       uint32_t c = nd[f.node].n, vals = nlink - 1; if (lk[vals].next != f.vals) die("the cell of frame linked no value");
@@ -1815,7 +1817,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); break; }
         W->one = op == BASE ? act[f.env].lim + 1 : 0;    /* stands, in that user's cut scope. base: the node's own */
         if (op != STEP) { W->cut = act[f.env].cut; W->env = act[f.env].up; }       /* entry means what it meant beneath */
-        else if (nd[a[0]].trusted && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
+        if (!nd[a[0]].trusted) stray(W->env);           /* a node no writer's file holds */
+        else if (op == STEP && foreign != UINT32_MAX && !writers_own(f.env)) {   /* a writer's file is stepped in an activation of its own, */
           W->env = again(f.env, 0); act[W->env].recipe = a[0]; act[W->env].since = foreign; }  /* clean while nothing else runs, and only while it runs */
         W->x = a[0]; W->mode = M_EVAL; break;
       }
