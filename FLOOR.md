@@ -1709,7 +1709,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   writes as its own union; the kind solver has no join into a union, so a result or a local declared a union, or a list of one, that it
   cannot prove is said, as one declared `b.anything` is (`spec/kinds.md`). In TypeScript a part read by `child` is any, as a part of a Node
   read by its index already was, so a value taken apart is given to a typed place without a cast the language refuses.
-- **Between the evaluator and the walker.** What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
+- **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
+  planted wrong reason; but an entry of package 1 (a `b.*` kind), which the walker answers as data by its coordinate, faults there too: the
+  independent runtimes keep an entry by its word alone, with no coordinate to read (`count` of an entry faults in TypeScript). What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
   of the C walker: the compiler compiles integer procedures, not a search (`choice`, `all`, `commit`) nor records and lists; the package
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
   it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
