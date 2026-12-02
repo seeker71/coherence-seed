@@ -249,6 +249,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     kept as rows (`ground/route-reply-cases.ck`, `route-frame-cases.ck`, `unicode-reference.ck`, `route-order-cases.ck`, `wire-cases.ck`); a new
     Unicode version, or a reading of jq's that a new case needs, is a reviewed change to those rows, not a check. Rows cost what Form costs: the 59
     plants are 2.6 s of the processor in one start where their jq starts were 0.2 s; the 1,400 jq starts of the table of replies were 4 s and are 0.3 s.
+    The flow's processes, counted through scratch wrappers on `PATH` and over `./ck`, scratch clones of 110fd61 and of the head, fresh keys, the same hour,
+    load 7 to 10: `./ck` 1,249 and 1,048, `jq` 2,173 and 0, `openssl` 303 and 62, `xxd` 84 and 2 (3,809 starts and 1,112); 142 s of a core (user and system) and 88 s. `check-full`
+    with every verdict ended, fresh keys: 107 to 118 s of the 213 and 343 to 356 s of the processor, the flow 88 to 100 s (82 and 90 s of the processor), where 153 s, 456 s and 132 s
+    (124 s) at 0e49656 in the same hour. What starts `openssl` and `xxd` that is left: the digests of `LOCAL_MODEL_*` (`hash`, `digest`, the socket's name) and the check
+    that names a digest of a file.
   - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the recipe refuses it. Which policies, readings, repairs and
