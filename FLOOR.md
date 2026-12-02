@@ -225,7 +225,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     holds that it refuses what jq would read another way (a key twice, an exponent, a lone surrogate,
     `01`, bytes that are not UTF-8); the delivery flow holds it against jq on a receipt it has just
     written. The same vectors hold `(id x bytes)`, the SHA-256 of a leaf's own bytes by the compiled
-    leaf in the cell of id (0.4 K instructions a byte, where the walked `sha.of` takes about 260 K),
+    leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, 1.8 instructions a byte, where the walked
+    `sha.of` takes about 260 K),
     against what openssl gave at the block boundaries. It is a second part of `id` and not an entry of
     its own: entries 0 to 127 are all taken, and a record names an entry below 128 by its number and an
     earlier record by 128 more than its place, so a 129th would read every stored file another way. It reads in two passes and keeps no record of two parts: the first
@@ -758,11 +759,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     37.9 MB at most against 27.5 MB; the names noted once as a list shared between programs ran in 86.3 G at 27.7 MB, but a
     held list is a node of one member's lane: `ground/rooms.ck` among the members of one substrate faulted `kind` reading
     another member's list. A note shared by members holds numbers.
-  - *The digest's leaf at run time is the form compiler's.* After a start the cell of id holds what `emit.floor` made of
-    `digest.main` (28,388 bytes, the same as compiling it alone), not the seed's leaf of `base.floor`, which runs only before
-    `form/digest.ck` (and under `CK_NO_BOOT`): 64 MB in 33.6 G and 1.0 s against 76.5 G and 3.5 s. In it all 114 loads and
-    stores of the text compute their area's base again: the base is kept only through a `seq` or a `let` whose parts are
-    clean, and the digest's accesses sit inside operands, loops and inlined ladders.
+  - *The form compiler's leaf of the digest at run time.* What `emit.floor` makes of `digest.main` (28,388 bytes) hashes 64 MB
+    in 33.6 G and 1.0 s, the seed's leaf of `base.floor` in 76.5 G and 3.5 s. In it all 114 loads and stores of the text
+    compute their area's base again: the base is kept only through a `seq` or a `let` whose parts are clean, and the digest's
+    accesses sit inside operands, loops and inlined ladders. On AArch64 the leaf of the SHA-256 instructions takes its place
+    at run time; this one is the reference it is held against, and the leaf of a processor without them.
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
     such `all`s took it, the leaves were the same bytes, the cold start 14.65 G (3.8% less) and the seed build 6.89 G (1.6% less). Not taken:
     it is C added where C is to come out.
@@ -2301,11 +2302,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
     with its own return, and compares the bytes: the same bytes; with a change planted in the emitter (`form/compile.aarch64.ck`) they are
     the same, with one planted in the baseline (`form/baseline.aarch64.ck`) they are not; and with the baseline changed a run
     holds another leaf in the cell of `frame` than the image of the compiler before the change held, and the same as before when it is put back.
-    Every `ck run` and `ck text` first runs `form/walk.ck` and `form/digest.ck`, which compile the return, the restore and the digest with the
-    optimizing emitter and hold them over the seed's (not as a member of a substrate, which joins before anything is compiled, nor with
+    Every `ck run` and `ck text` first runs `form/walk.ck` and `form/digest.ck`, which compile the return and the restore with the
+    optimizing emitter, and the digest with it too where the processor has no SHA-256 instructions, and hold them over the seed's (not as a member of a substrate, which joins before anything is compiled, nor with
     `CK_NO_BOOT` set). That start is saved as an image once, under the names of the files it read and of the executable, and entered by
     every later run: about 2.4 s the first time, 10 ms after. `check-held-back` holds that leaves the
     run compiles again and holds mid-run return and restore as the seed's do.
+  - *The digest near the hardware: the first vector instructions.* On AArch64 (`aapcs64`, every processor of which has the
+    SHA-256 instructions) `form/digest.ck` holds in the cell of id the leaf `digest.vector` of `form/digest.aarch64.ck`:
+    machine code written in form with `SHA256H`, `SHA256H2`, `SHA256SU0`, `SHA256SU1` and the vector loads, stores, adds and
+    moves they need, each an encoding row of `vec.does` (an `a64.word` with its fields, as `emit.does`'s rows are, a third
+    operand allowed), its jumps naming their labels, its constants `sha.k` and `sha.h` of `form/sha256.ck`. The vector registers
+    are a class of that leaf alone: v0 and v1 the state, v2 to v7 the message and its sums, v16 to v31 the 64 constants, v8 to
+    v15 left alone. It checks the message and the scratch against the text's bound once, not at each access. Its bytes are
+    what clang assembles from the same instructions. `check-live` holds it against the form compiler's leaf of `digest.main`
+    at 14 sizes from 0 to 4159 bytes (a wrong sum planted in it differed at all 14), against shasum at 0 to 65 bytes and
+    across a piece, and for 16 MiB. Measured by `/usr/bin/time -l` on 256 MB of random bytes, a fresh digest folder, against
+    the form compiler's leaf: 1.8 instructions a byte and 0.10 s (2.7 GB/s) against 499 and 4.11 s (65 MB/s); kept, in a later
+    process, 6 M instructions over the start for either. The start no longer compiles `digest.main`: the add start from no
+    image 5.05 G against 9.40 G, its image 3.6 MB against 4.8 MB, entered 59 M against 58 M.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
     8 MB stack, `cmp` of 154 answers but one. The one is `ground/code-on-nodes.ck`'s
@@ -2697,6 +2711,11 @@ The same delivery and evidence boundaries now support these observed runs.
 | Can two independent cells disagree, keep private accounts and stop delivery? | Birch and Reed kept separate accounts. An invitation remained unanswered, and a signed pause preserved the existing letter and stopped further reads. In a separate Satsang exchange, Elm proposed an exclusive “we”, Ash corrected it to inclusive, and Elm chose explicit silence. An independent replay verified all three signatures. [Participant study](spec/participant-circle.md#what-two-independent-cells-observed) · [Signed turns](spec/participant-circle.md#signed-satsang-turns) |
 
 ## Not there
+
+- **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
+  (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
+  uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
+  in yet. The encoding rows of `vec.does` and `a64.word` are what such a class would emit.
 
 - **The rest of the NUMS engine.** The catalogue, constructed cells, conversion between scalar
   layouts, typed method dispatch and specialization, a genetic population and two expression
