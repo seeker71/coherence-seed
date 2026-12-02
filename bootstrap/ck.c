@@ -2513,6 +2513,7 @@ static int command(int argc, char **argv) {
       settle(); if (keyed) image_rest(i - 2); }
     reading = 0; if (keyed) image_save(starts, argv + 3, warm ? entered : 0, saved);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
+    fb->me.started = 1;                                   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(file_node(argv[2]));
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;

@@ -604,12 +604,26 @@ Each line here is held by a program in `make check-full`, or names how it was se
   to function k, which finds its own base (`fast` and `native` take it; another word faults `kind`). The 98 as one list
   through the stage: 3.34 G for the whole program that reads them, a 127 KB leaf, 97 entries. By `/usr/bin/time -l`, a
   folder of its own holding the stage's image, `./ck text lens/to-words.ck lens/all.ck` over `lens/rows.ck` with a scratch
-  start file after `lens/all.ck` that compiles the list and attaches the entries: cold 12.44 G where it was 13.50 G, warm 4.71 G
-  where it was 8.87 G, the same bytes; 4.51 M steps walked where 10.45 M were, 360 thousand uses by code, none declined, 48
-  of 236 ms in code. Not in the tree: a program that reads `lens/all.ck` while it runs (`nums/ask.ck`, many ground
-  programs) would compile the list each time, 4.03 G where `saved("compiled")` takes 1.09 G, and a start cannot ask whether
-  it is a start without being set apart from its image; a later step of `lens/all.ck` binds its recipes again, over the
-  bindings that hold code (the same `nums/ask.ck` with the start file: 0.85 G, no use by code).
+  start that does it (below): cold 10.31 G where it was 10.77, warm 4.56 G where it was 8.25 (this tree, the same three files
+  read both ways print the same bytes), 4.52 M steps walked where 10.01 M were, 361 thousand uses by code, none declined.
+  `lens/all.ck` ends by giving `form/keep.ck` the row `lens.hot` (the 157 lens recipes that compile; the other 21, which answer
+  more than once or close over their caller's names, `lens.site` and `lens.leaf` among them, are not in it). `form/keep.ck` does
+  nothing unless the member's `started` is 0 (the bootstrap sets it once the start is over, before the program runs; the layout's
+  padding word, kept as saved, so a start reads it and is still saved), the host is AArch64 and the stage's leaf is held:
+  then it compiles the row once with `base.floor` under a choice it fails back past, notes the answer, and attaches each entry
+  with `fast` to the entry's binding. The code is in the image of the start, so a later start enters it. A program that steps
+  `lens/all.ck` while it runs (`nums/ask.ck`) finds `started` set and does nothing, and its step binds the recipes again, over
+  rows that hold code, with none: it walks as before (`saved("compiled")` 0.86 G both ways). A bind that left an identical
+  binding as it is was tried and is wrong: a step again of a file moves its recipes above what was bound since, which is how a
+  name bound later in the file or by another file is seen by them (an `unbound fb.reserve` in `make ask` over `region(..)`), and
+  a leaf's guard of a callee takes any newer binding of it as changed (`emit.check`: the callee's newest binding must be
+  within the count of bindings the leaf was made under), so code cannot outlive a step again whatever binds it.
+  `base.floor` of a list answers `no` for a root that is no recipe or has a name its compile cannot take, and a leaf for the
+  rest, where one such root had made the whole list `no`; a list in which a recipe the code cannot write (the 21) stands still
+  makes the whole list `no`, so `lens.hot` is the measured row, held by `check-header`: a start through the stage keeps code
+  (`saved("walked-share")` of that run has uses by code) and prints what the walker prints. `nums/ask.ck`'s walked steps are
+  its own `nums.*` recipes (`nums.fill-with`, `nums.search-expression`), read while it runs, so they need their own row and a
+  start that reads their files.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

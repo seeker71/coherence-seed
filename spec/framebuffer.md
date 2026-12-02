@@ -153,6 +153,9 @@ function of what was read, and is saved once; every later start with the same na
   runs cold and saves a new image. The member record's `entered` says which happened: how many
   of the start's files the image this run entered stood for, and 0 for a start that ran cold.
   It is one of the process's own words, so no image keeps it.
+  Its neighbour `started` is 0 in every start and 1 from the moment the start is over, in the program: a file of a start
+  can ask whether it runs as a start (`form/keep.ck` compiles only then). It is not one of the process's own words, so a start
+  may read it and still be saved: the bootstrap sets it after the save.
 - **What a run read.** When `CK_READS` names a file, the bootstrap adds a line to it for every
   file a process reads: the path the host has for what was opened, so a file given as the input
   is named as itself, or a question mark and the path asked for when none opened. A start that

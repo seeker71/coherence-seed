@@ -556,10 +556,18 @@ check-header: ck
 	  walked=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run form/walk.ck form/digest.ck); \
 	  n=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-passes.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck); \
 	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); \
-	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run; \
+	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.started-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-started.run; \
+	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); started=$$(env -u CK_IMAGES ./ck run .ck-started.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run .ck-started.run; \
+	  [ "$$started" = 'node [#4 01]' ] || { echo "header: a program does not see member.started set ($$started)"; exit 1; }; \
 	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 04]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
 	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked; the bootstrap's start through them is saved and entered, its four files" || \
 	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones, or the start through them was not saved and entered ($$entered of four files)"; exit 1; }
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; \
+	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
+	  got=$$(env -u CK_IMAGES CK_FB=/ck.keep.$$$$ ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
+	  ran=$$($(MAKE) -s ask Q="region(\"/ck.keep.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$3}'); ./fb drop /ck.keep.$$$$ > /dev/null 2>&1 || true; \
+	  [ "$$want" = "$$got" ] && [ "$${ran:-0}" -gt 0 ] && echo "header: a start of lens/all.ck through the stage keeps the code of the lens's hot recipes, $$ran uses of it by code, and prints what the walker prints" || \
+	  { echo "header: the lens started through the stage ran no recipe as code ($${ran:-none} uses), or printed what the walker does not"; exit 1; }
 
 
 # A process is a member of the substrate CK_SHARE names when it runs after the prelude $(MEMBER), which loads the host's and

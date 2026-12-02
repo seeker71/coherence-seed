@@ -27,7 +27,7 @@ at: 2026-11-25
 n: 7.5
 name: stage-4-self-compile
 kind: plan
-is: The one-pass emitter written in the grammar compiles the compiler. Closes when the system regenerates its own seed byte for byte, cold and compiled runs print the same values over the whole core, and the walker is off the running path after the cold start. The seed regenerates byte for byte (check-header). The walker is still the running path: one leaf for a list of recipes would halve a warm lens run, but no start keeps it (saved("walked-share"); FLOOR, "How much of a run is walked").
+is: The one-pass emitter written in the grammar compiles the compiler. Closes when the system regenerates its own seed byte for byte, cold and compiled runs print the same values over the whole core, and the walker is off the running path after the cold start. The seed regenerates byte for byte (check-header). The walker is still the running path: a start of lens/all.ck keeps the code of 157 recipes (form/keep.ck), a warm lens run walks 4.52 M steps where 10.01 M; nums/ask.ck has no start that keeps code (FLOOR, "How much of a run is walked").
 status: inferred
 from: 5.10.4 5.10.1 5.10.8 5.9.5 5.10.5 5.18
 at: 2026-12-02
