@@ -223,8 +223,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the full run, holds it against what jq printed of `ground/json-vectors.ck` (every byte below 128,
     escapes, surrogate pairs, empty containers, a request, a reply and a decision of the route) and
     holds that it refuses what jq would read another way (a key twice, an exponent, a lone surrogate,
-    `01`, bytes that are not UTF-8); the delivery flow holds it against jq on a receipt it has just
-    written. The same vectors hold `(id x bytes)`, the SHA-256 of a leaf's own bytes by the compiled
+    `01`, bytes that are not UTF-8, a key twice below the top); the delivery flow holds it by a round trip of a receipt it has just
+    written, in both prints. The same vectors hold `(id x bytes)`, the SHA-256 of a leaf's own bytes by the compiled
     leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, 1.8 instructions a byte, where the walked
     `sha.of` takes about 260 K),
     against what openssl gave at the block boundaries. It is a second part of `id` and not an entry of
@@ -234,9 +234,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
     value from those places. By `/usr/bin/time -l`, it reads and prints a 50 KB receipt in 0.08 s (2.07 G
     instructions) and a 143 KB one in 0.23 s (5.63 G), about 1.6 µs of a core a byte; one pass that
     answered a record of the value and the place took 0.17 s, and two passes without the notes 0.41 s.
-    jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
+    jq did the 143 KB in 0.10 G instructions and a few ms, most of it its start: the Form reader is about ten times the
+    work of a C program per byte, which is why a case is one process.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
+  - *No jq.* Nothing the delivery flow runs starts jq; it is not among the tools the checks look for. Where a check asked a
+    receipt a question, the question is a row of `ground/receipt-rows.ck`, a path over the receipt's nodes
+    (`translation/receipt-rx.ck`: each, stage-in, stage-has, parse, keys, all, array, alt, slice) asked by `ground/receipt-holds.ck`
+    of the nodes of `ground/route-receipts.ck`, 156 facts in one process; where it edited a receipt to plant a wrong one, the edit is a row too
+    (set, del, sub, append, slice, filter-out, map-where, map-values, reparse, push-copy, put-keyed) and `ground/receipt-plants.ck` writes the 59 receipts
+    and banks of the route and the 2 of the scene in one process, byte for byte what jq and openssl wrote. A user asks a receipt
+    with `translation/receipt-at.ck` and edits one with `translation/receipt-edit.ck`, the same rows on a receipt's file. What is not jq's any more
+    but still has no second reader: the answers of the replies, the frames, the Unicode rows and the order of `route.unique` are what jq gave,
+    kept as rows (`ground/route-reply-cases.ck`, `route-frame-cases.ck`, `unicode-reference.ck`, `route-order-cases.ck`, `wire-cases.ck`); a new
+    Unicode version, or a reading of jq's that a new case needs, is a reviewed change to those rows, not a check. Rows cost what Form costs: the 59
+    plants are 2.6 s of the processor in one start where their jq starts were 0.2 s; the 1,400 jq starts of the table of replies were 4 s and are 0.3 s.
   - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the recipe refuses it. Which policies, readings, repairs and

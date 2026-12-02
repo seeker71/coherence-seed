@@ -39,7 +39,7 @@ make -s relay-render RELAY_TARGET=fr < conversation.manifest > conversation.fr.t
 ```
 
 This provider uses the installed `mlx_lm.cache_prompt` and `mlx_lm.generate` commands,
-a supported single-file Llama MLX checkpoint and its tokenizer, jq and OpenSSL. Each
+a supported single-file Llama MLX checkpoint and its tokenizer and OpenSSL. Each
 decoder receives verified key/value tensors, the requested target and a line template.
 The model, tokenizer, configuration, provider, state layout and state bytes are checked
 before reuse. A single text span uses the complete response from the local decoder.

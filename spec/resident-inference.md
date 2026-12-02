@@ -49,11 +49,12 @@ An independent greedy llama.cpp decoder agreed at both positions. A separate con
 To repeat the reference locally, launch `llama-server --offline -m "$RESIDENT_GGUF" --host "$socket" --no-webui -np 1 -c 512` on a private path ending in `.sock`. Wait for its local `/health` response. Posting these three token histories to the completion endpoint returns the first token and each continuation.
 
 ```sh
+printf '%s' '["tokens"]' >path.json
 for prompt_ids in 128000 128000,20 128000,22; do
   printf '{"prompt":[%s],"n_predict":1,"temperature":0,"return_tokens":true}' "$prompt_ids" |
     curl --fail --silent --show-error --unix-socket "$socket" \
       -H 'Content-Type: application/json' --data-binary @- http://localhost/completion |
-    jq -ec '.tokens | select(length == 1)'
+    ./ck text translation/receipt-at.ck 3<path.json
 done
 ```
 

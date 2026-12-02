@@ -72,7 +72,7 @@ make -s meaning-verify-local MEANING_EVIDENCE_DIR=receipt \
   MEANING_DOCUMENT=model-reading.nums < turn.nums
 ```
 
-The local llama.cpp adapter requires `llama-server`, `curl`, `jq` and OpenSSL. It accepts up to 4,096 source bytes per inference and up to six suggested readings with eight roles each. Its current prompt and example use English. The model may choose labels. Each suggestion must uniquely locate the exact excerpt and quote each role’s wording from it. An ASCII word fragment such as “he” inside “the” cannot supply an argument. For scripts without ASCII word boundaries the reader checks exact spans, leaving word segmentation to review. Rejected suggestions keep their reason and the untouched reply.
+The local llama.cpp adapter requires `llama-server`, `curl` and OpenSSL. It accepts up to 4,096 source bytes per inference and up to six suggested readings with eight roles each. Its current prompt and example use English. The model may choose labels. Each suggestion must uniquely locate the exact excerpt and quote each role’s wording from it. An ASCII word fragment such as “he” inside “the” cannot supply an argument. For scripts without ASCII word boundaries the reader checks exact spans, leaving word segmentation to review. Rejected suggestions keep their reason and the untouched reply.
 
 In a local 3B run “Nora greeted Ivo.” produced a greeting proposal. Repeating the identical sentence made its location ambiguous. For a Sanskrit gesture the model changed the final danda to a period. A separate reading quoted “the bowl” where the speaker said “a blue bowl.” All three failed anchoring. Even a perfectly copied span can receive an inaccurate interpretation. Model keys are provisional within a particular study and passage.
 

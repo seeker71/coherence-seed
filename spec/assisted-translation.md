@@ -4,7 +4,7 @@ A direct translation is the first candidate. The model sees the complete origina
 
 ## Translate and inspect
 
-The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses jq and OpenSSL. Replay uses the recorded identity.
+The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses OpenSSL. Replay uses the recorded identity.
 
 The local text boundary uses the NUMS `text` blueprint to validate UTF-8. In a live 27B review an apostrophe (U+2019) began at byte offset 1,023 of a 2,533-byte JSON response. The platform converter classified the valid response as malformed. Form accepts those exact bytes. A maintained provider fixture places the same scalar across that boundary and follows the resulting correction through receipt and replay. The validator checks 4 KiB windows with cuts at UTF-8 sequence boundaries. An invalid response byte remains in the receipt’s base64 evidence envelope. A failure to read or validate the input stops the run with a diagnostic of its own.
 
@@ -44,7 +44,8 @@ In another terminal, use the attributed `original.nums` from the example above. 
 export ROUTE_STUDENT_SOCKET="$HOME/Library/Caches/coherence-seed/meaning/student.sock" ASSIST_TARGET=fr
 export ROUTE_RECEIPT="$PWD/route.json"
 make -s translate-route-local < original.nums > selected.txt
-jq '.decision | {provider,reason,output_sha256}' "$ROUTE_RECEIPT"
+printf '%s' '["decision",{"array":[["provider"],["reason"],["output_sha256"]]}]' >path.json
+./ck text translation/receipt-at.ck 3<path.json <"$ROUTE_RECEIPT"
 make -s translate-route-replay < original.nums > replayed.txt
 cmp selected.txt replayed.txt
 ```
@@ -121,11 +122,12 @@ A version-three bank also contains a `candidates` object. Each key is the lowerc
 For a version-two bank whose findings all refer to a single prior wording, this creates the linked bank from the retained bytes. Use the same private file that was reviewed, including its original line endings.
 
 ```sh
-id=$(openssl dgst -sha256 -binary earlier.txt | xxd -p -c32)
-jq -e --arg id "$id" --rawfile earlier earlier.txt '
-  select(.version==2 and (.records|length)>0 and all(.records[];.candidate_sha256==$id))
-  | .version=3 | .candidates={($id):$earlier}
-' reviewed.json > linked-bank.json
+cat > link.json <<'EOF'
+[{"op":"set","path":["version"],"to":3},
+ {"op":"set","path":["candidates"],"to":{}},
+ {"op":"put-keyed","path":["candidates"],"of":{"text-of-file":"earlier.txt"}}]
+EOF
+./ck text translation/receipt-edit.ck 3<link.json <reviewed.json > linked-bank.json
 ASSIST_TARGET=fr ROUTE_REVIEW_BANK="$PWD/linked-bank.json" ROUTE_RECEIPT="$PWD/delivery.json" \
   make -s translate-route-local < original.nums
 ```
@@ -239,8 +241,10 @@ The wire format accepts up to 32 nonblank lines, 32 people and 24 events per pas
 To inspect the speaker and event IDs for a decision with turn ledgers, read its projections through the lens. The `turn-source` exchange holds the corresponding participant and event descriptions.
 
 ```sh
-jq '.decision.turns.status' "$ROUTE_RECEIPT"
-jq -jr '.decision.turns.source_projection | select(length>0)' "$ROUTE_RECEIPT" |
+printf '%s' '["decision","turns","status"]' >path.json
+./ck text translation/receipt-at.ck 3<path.json <"$ROUTE_RECEIPT"
+printf '%s' '["decision","turns","source_projection"]' >path.json
+./ck text translation/receipt-at.ck 3<path.json <"$ROUTE_RECEIPT" |
   ./ck text lens/show-canonical.ck lens/all.ck
 ```
 
