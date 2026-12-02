@@ -487,12 +487,21 @@ profile of any run is in its region with nothing added:
   machine's `step` less the sum.
 - `made`: the nodes those steps made, counted when made, whether or not a fail gave them back.
 - `uses`: the times the binding was applied, its code or its recipe.
+- `ran` and `fell`: of those, the times its faster form answered as code, and the times that code
+  declined and the walker ran the recipe instead. A use that is neither was walked: the binding has
+  no faster form, it was given its node, or it ran beneath a faster form that declined.
 - `under`: every 4,096th step each binding with an activation on the continuation is given 4,096
   steps, once however often it stands there (`seen` holds the look that last counted it). It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.
 
+The member record holds the run's time by the clock: `timed`, the nanoseconds in runs of the walker,
+and `coded`, those spent inside code the walker called, counted at the outermost call. So
+`make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
+code answered and declined, and the two times; `saved("walked")` the same for each binding by its
+walked steps.
+
 A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
-enters the image of its start begins with every cost at 0, so what it shows is its own; the cost of
+enters the image of its start begins with every cost and both times at 0, so what it shows is its own; the cost of
 a start is seen in the run that made the image. `fb show NAME` lists the 24
 bindings of most steps, `fb cost NAME` all of them, and `region/costs.ck` the same with the lens's
 words, a line each to sort:

@@ -55,7 +55,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
 | `record("activations")` | the record of that area at the place the subject, a number, says |
-| `machine` `cell(key)` | the walker's registers as a row; what the cell of that leaf holds |
+| `machine` `member` `cell(key)` | the walker's registers as a row; the process's member record as a row; what the cell of that leaf holds |
 
 After a `\|` a stage takes everything before it; a path may follow it directly. `count(q)` is `q \| count`.
 
