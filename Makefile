@@ -585,8 +585,8 @@ check-header: ck
 	  { echo "header: the lens started through the stage ran no recipe as code ($${ran:-none} uses), or printed what the walker does not"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.kept.$$$$ > /dev/null 2>&1 || true' EXIT; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
-	  for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
-	  run() { env -u CK_IMAGES CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
+	  mkdir -m 700 "$$d/images"; printf 0 | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.ck"; CK_NO_BOOT=1 CK_IMAGES="$$d/images" ./ck run "$$d/zero.ck" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
+	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.kept.$$$$ > /dev/null 2>&1 || true; }; \
 	  r1=$$(run 1); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d/digests-code" | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
 	  cp "$$f" "$$d/kept"; touch -t 202001010000 "$$f"; touch -t 202001010001 "$$d/then"; \
@@ -598,6 +598,12 @@ check-header: ck
 	  [ "$${s2#* }" -gt 0 ] && [ "$${s3#* }" -gt 0 ] && [ "$${s4#* }" -gt 0 ] && [ "$$(( $${s2b% *} * 5 ))" -lt "$${s2% *}" ] && \
 	  echo "header: the lens's code is kept in a file named by what it was made from: a second start list entered it ($${s2#* } uses of it by code) and left the file as it was, a changed byte and a cut file were refused and written again as they were, and a start that read it was saved and entered ($${s2% *} steps walked, then $${s2b% *})" || \
 	  { echo "header: the kept code of the lens was not read by a second start list, or a damaged file was not refused and written again, or the start that read it was not saved and entered ($$s1; $$s2; $$s2b; $$s3; $$s4; hit $$hit again $$again cut $$cut)"; exit 1; }
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
+	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
+	  mkdir -m 700 "$$d/images"; export CK_IMAGES="$$d/images"; CK_NO_BOOT=1 ./ck run "$$d/zero.run" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
+	  [ "$$got" = 'node [#4 04]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows" || \
+	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files of four)"; exit 1; }
 
 
 # A process is a member of the substrate CK_SHARE names when it runs after the prelude $(MEMBER), which loads the host's and
