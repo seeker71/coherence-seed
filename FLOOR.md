@@ -757,18 +757,41 @@ Each line here is held by a program in `make check-full`, or names how it was se
   flow-signed-controls` in a folder of its own: 5.6 s plain, 9.5 s with the stage. A first lens run in a folder that holds the
   stage is 8.0 G where 5.9 G: the start's `form/keep.ck` writes the code of the lens's 157 recipes (a single `base.floor` of 3.2 M
   list elements, the largest list 198 thousand) again for every start list that steps `lens/all.ck`; a second run enters the image
-  at 0.2 G. The extra seconds of the 26 targets are of that size (0.8 s for each start list) but the start lists were not
-  counted. So the stage in the lanes pays where one lens job is long and costs about a second of the processor at each new start
-  list that holds the lens: it stays out of the lanes until the code is written once for a writer and a lens and entered by every
-  start, as the stage's own leaf is.
+  at 0.2 G. Counted over a full run (a logging `ck`: 4,206 starts, 60 distinct start lists, 3 of them with `lens/all.ck` among the
+  libraries, one in each of 20 target folders), the cost is the compile of the lens (`base.floor` of 179 roots, 2.4 G by the stage's
+  leaf; walked it is gather 1.8 G, two settles 4.6 G, the functions 3.1 G) at every start that is not entered from an image, which
+  is every first start of a list in a folder and every start that cannot be saved. `flow-signed-controls` is 99 G plain and 178 G
+  with the stage: 49 G of the 79 G more is 14 starts of `text circle/receive.ck ground/broker-clock.ck`, each 3.1 G plain and 6.5 G
+  with the stage. `ground/broker-clock.ck` reads its samples from `/dev/fd/4` when it is stepped, so a start that holds it is not
+  saved, and being a given file it comes before the program's leading `circle/local.ck`, which reaches `lens/all.ck`: all 14 read
+  `circle/local.ck` again (2.5 G where entering the image is 0.1) and with the stage write the lens's code again (3.4 G). Of a full
+  run's 4,206 starts 22 hold the clock. The leaf is the same bytes in any start: the id of the 198,324 bytes of the lens's
+  leaf is equal in two starts whose node numbers differ. So the stage in the lanes pays where one lens job is long and costs
+  3 G of the processor at each start of the lens that is not entered: it stays out of the lanes until the code is written once for a
+  writer and a lens and entered by every start (a leaf kept by the content of the files it was made from, read back by a writer's
+  own `(pack code ..)` node so that it is trusted, which `form/seed.ck` would list), and until the clock's stepping comes after the
+  libraries it must not unsave.
+  A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
+  wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
+  nothing; the 174 s seen with it was a loaded machine and caches not yet written.
   `bin.write` as bound recipes (`bin.word4`, `bin.entry`, `bin.ref`, `bin.write`; each writes alone, 1.0, 0.9, 8.0 and 11.8 KB, and
-  the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.9 G where
-  73.4 G and 63.8 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked: in the 190 roots of the start, and in the
-  first four of them (`bin.word4`, `bin.entry`, `bin.ref` and the hand row `lens.hot`), `bin.entry` and `bin.ref` get no code,
-  though each is written alone and in a list of the four `bin.*` rows; why is not found. `ask` cannot send a writer that binds names: the asked process evaluates the writer beneath every
-  binding (`F_ASIDE` of aux 3 enters with no binding visible), so `(layer (seq (bind ..)))` answers nothing and `make check-live`
-  says "unanswered". A closed writer beside the bound one (the old body, as a bound `ask.writer`) passes `make check-live`, and is
-  a second source of the same bytes. Neither is in the tree.
+  the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.4 G warm where
+  73.6 G and 63.2 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked. Not the list: `base.floor` of the 190
+  roots answers a leaf for each `bin.*` root, and the leaf is attached. `ground/lens-round-trip.ck` (and
+  `ground/writer-reads-back.ck`) begin with `(step (read (file "lens/all.ck")))` and `(step (read (file "form/nodes.ck")))`, and
+  `lens/all.ck` steps `form/nodes.ck` already: both lines are leading steps, so the second is part of the start and binds the
+  `bin.*` rows again after `form/keep.ck` attached code to the first ones, which takes their code away. Without that second line:
+  54.2 G warm, 43.4 M steps walked, 2.38 s where 2.83 s, and no `bin.*` among the walked rows (same tree, same part). A
+  list of the writer made whole `no` is a different matter: `emit.add` answers `no` for a callee that a row already holds with
+  another recipe (a word bound twice in what the roots see), and `base.floor` then answers `no` for every root.
+  `ask` cannot send a writer that binds names: the asked process evaluates the writer beneath every binding (`F_ASIDE` of aux 3
+  enters with no binding visible), so `(layer (seq (bind ..)))` answers nothing and `make check-live` says "unanswered". The
+  closed writer built from the bound rows (`ask.open`: each call of an entry whose row is a recipe is written as a `call` of the
+  recipe, a call of the row itself as `(call (self) ..)`; 3.6 KB where the old body is 3.8) answers the same bytes as the bound
+  one in the asking process, twice in a row, but `make check-live` fails with it: the held program ends in the fault
+  `(fault (tuple e.nothing bin.n))` of `bin.write` (the cell `bin.n` it set is not read back) on the second request, after the
+  addition counter is installed, and the old local-recipe body of `form/nodes.ck` passes the same check with the same
+  `ask.open`. Not found why; none of this is in the tree.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
