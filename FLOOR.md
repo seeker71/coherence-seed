@@ -1519,7 +1519,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `spec/framebuffer.md`).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
-  holds. A call held back with `after` is made when every choice open at the time is
+  holds, and so are the rooms its cell names, and no other room is kept for an answer that names it:
+  `(tuple (take list 8) (take list 8))` is an `all` over a choice and answers two leaves of one
+  room, so two rooms that live together are taken in one path (the arguments of a `call`). The
+  TypeScript, Go and Rust runtimes go on with each answer of a choice in the state that answer left
+  (`ground/independent-evaluate.ck`, list `undoing`, holds it against the walker); the Go and Rust
+  loop over answers, `all` and `layer` of generated code are written for it. A call held back with `after` is made when every choice open at the time is
   closed, and never if a fail returns past it.
 - **A return and a fail give back the walker's own.** A fail carries no answer, so what the
   failed path last answered is not kept: a room taken and failed over is given back, where it
