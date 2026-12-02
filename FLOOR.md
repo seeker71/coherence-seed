@@ -724,7 +724,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `lens.emit-leaf`, `lens.hexval`: 36 M), whose callers decline. `bin.write` is closed over its own let-bound recipes for a second
   reason: `ask` (`region/asking.ck`) sends `(child (bound bin.write) 1)` as the writer the asked process answers with, and a process
   that read no `form/nodes.ck` has no `bin.ref` to call; made of bound recipes, `make check-live` answers "unanswered". The writer
-  takes no let-bound recipe at all: `(let h {n | (n + 1)} (call h x))` declines.
+  takes no let-bound recipe at all: `(let h {n | (n + 1)} (call h x))` declines. The lanes again, with the stage's image made
+  before the start's (`CK_NO_BOOT=1 ./ck run ground/add.ck $root/form/stage.aarch64.ck $root/form/passes.aarch64.ck` into
+  `.ck-start-images`), `make check-full` on fresh keys the same hour, the processor seconds by target: `ground-files` 79 to 50,
+  every other target 1 to 5 more (`check-ice` 18 to 22, `flow-signed-controls` 7 to 11, 26 targets in all), so 344 to 343 in all
+  and 134 to 143 s by the clock. Seeding a lens start into the same folder changed nothing. One flow alone shows it, `make
+  flow-signed-controls` in a folder of its own: 5.6 s plain, 9.5 s with the stage. A first lens run in a folder that holds the
+  stage is 8.0 G where 5.9 G: the start's `form/keep.ck` writes the code of the lens's 157 recipes (a single `base.floor` of 3.2 M
+  list elements, the largest list 198 thousand) again for every start list that steps `lens/all.ck`; a second run enters the image
+  at 0.2 G. The extra seconds of the 26 targets are of that size (0.8 s for each start list) but the start lists were not
+  counted. So the stage in the lanes pays where one lens job is long and costs about a second of the processor at each new start
+  list that holds the lens: it stays out of the lanes until the code is written once for a writer and a lens and entered by every
+  start, as the stage's own leaf is.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
