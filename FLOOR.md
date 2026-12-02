@@ -704,6 +704,22 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`translation/route-replay.ck`, `translation/route-live.ck`) step `translation/route-local.ck` after a check, which a start
   cannot take (2.5 G in each of its 158 starts); stepped at the head the flow measured 168 s and 194 s by the clock where
   198 s and 316 s (load 7 to 15).
+  **Why code does not pay on the real flows yet, 2026-12-02.** One part of `ground-files` (`ground/lens-round-trip.ck` over every
+  eighth stored file), by `/usr/bin/time -l` in a folder begun from `.ck-start-images`: 135 G instructions, 5.4 s, 166 M steps
+  walked, none by code. The same folder holding an image of the stage and its passes enters the stage and keeps the lens's code:
+  150 G, 7.6 s, 77 M steps walked, 3.2 M uses by code of recipes of a few steps (`lens.hexdigit`, `lens.hole?`, `lens.ch`,
+  `lens.clean?`) that took 3.8 s inside code. The image is found when its start names the stage and passes by absolute path, as
+  the bootstrap offers them (the key holds the names as given), so a folder made with relative paths is never entered. What still
+  walks is `bin.write` (31 M of the 77 M steps) and the generators (`lens.emit`, `lens.match`, `lens.bytes-of`, `lens.try`,
+  `lens.esc`, `lens.emit-leaf`, `lens.hexval`: 35 M), and every caller of the generators declines, so the code is entered from the
+  walker a few steps at a time, and each entry costs more than the steps it saves (about 0.7 us a use). Where the callers are code
+  too the gain stands: the lens over `lens/rows.ck` is 8.25 G walked and 4.56 G with code. `bin.write` is closed over its own
+  let-bound recipes for a second reason: `ask` (`region/asking.ck`) sends `(child (bound bin.write) 1)` as the writer the asked
+  process answers with, and a process that read no `form/nodes.ck` has no `bin.ref` to call; made of bound recipes, `make
+  check-live` answers "unanswered". The writer takes no let-bound recipe at all: `(let h {n | (n + 1)} (call h x))` declines. The
+  order that follows: a let-bound recipe called by `call` written as a lifted function (`emit.made`), then `bin.write` as bound
+  recipes with a closed writer built from them for `ask`, then the generators gathered into compiled callers, and only then code
+  in the lanes' images.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
