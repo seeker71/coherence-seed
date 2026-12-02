@@ -1294,7 +1294,7 @@ static Ret called(void *fn, const int64_t *arg) {        /* coding: how deep in 
   if (!was) fb->me.coded += (uint64_t)(host.clock() - t);
   coding = was; return r; }
 static int making;                        /* the code running was written by a writer, so what it packs is too */
-static uint8_t writers[4][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
+static uint8_t writers[8][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
 static uint8_t entries[8][32]; static int nentries;   /* the ids of the writers' recipes the seed lists as entry points (rows of call) */
 static int owned = 1;                     /* the code running was called as its writer's own: from a clean step, or at an entry point */
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
@@ -1442,6 +1442,39 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (got != S_OK && got != S_NO_PATH) return 0;
   W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
+/* The kept code: a file named "ck:kept/NAME" is read or written (file path content store) in a folder of its own beside the
+ * digests. What a program keeps there is code written once for what it was made from, entered by every start that makes the
+ * same: the program names it by a key of what the code depends on, so a change of any of that reads another file and the old
+ * one is never found. It is no read of the start (the image of a start that read it stands on what named it), it is held to
+ * kept_code_most bytes by taking away those used longest ago, and it answers nothing when the folder is not the user's own. */
+static char kept_code[PATH_MAX]; static const uint64_t kept_code_most = 32u << 20; static int kept_code_ok;
+static int kept_open(void) {      /* the folder, made beside the digests when they are, and the user's own: or none */
+  struct stat st;
+  if (kept_code_ok || !*kept_at) return kept_code_ok > 0;
+  kept_code_ok = -1;
+  if (snprintf(kept_code, sizeof kept_code, "%s-code", kept_at) >= (int)sizeof kept_code) return 0;
+  if (mkdir(kept_code, 0700) && errno != EEXIST) return 0;
+  if (lstat(kept_code, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() || (st.st_mode & 022)) return 0;
+  kept_code_ok = 1; return 1;
+}
+static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
+  if (strncmp(in, "ck:kept/", 8)) return 0;
+  const char *n = in + 8; size_t m = strlen(n);
+  if (!m || m > 96 || n[0] == '.') return -1;
+  for (size_t i = 0; i < m; i++) if (!((n[i] >= '0' && n[i] <= '9') || (n[i] >= 'a' && n[i] <= 'z') || (n[i] >= 'A' && n[i] <= 'Z') || n[i] == '-' || n[i] == '_' || n[i] == '.')) return -1;
+  if (!kept_open()) return -1;
+  return snprintf(out, PATH_MAX, "%s/%s", kept_code, n) < PATH_MAX ? 1 : -1;
+}
+static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds; its size, or -1 */
+  int fd = open(path, O_RDONLY); struct stat st; uint64_t got = 0;
+  if (fd < 0) return -1;
+  if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size + 16 > text_limit() - ntext) { close(fd); return -1; }
+  uint64_t size = (uint64_t)st.st_size; room(A_TEXT, ntext + size + 16);
+  while (got < size) { ssize_t k = read(fd, text + ntext + got, (size_t)(size - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  close(fd); if (got != size) return -1;
+  if (ntext + got > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + got;
+  utimensat(AT_FDCWD, path, NULL, 0); return (int64_t)got;
+}
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
@@ -1452,6 +1485,10 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == FILE_OP && c == 3 && !within) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
     if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
+    char kp[PATH_MAX]; int kept = kept_file(s, kp);
+    if (kept) { int64_t put = kept > 0 ? host.file_write(kp, bytes + nd[l].off, nd[l].n) : -1; ntext = m;   /* the kept code: no read of the start */
+      if (put >= 0) { host.folder_bound(kept_code, kept_code_most); W->v = E(YES); } else { W->v = 0; W->reason = notice(S_NO_FILE); }
+      return; }
     int64_t put = host.file_write(s, bytes + nd[l].off, nd[l].n); ntext = m; read_seen(0, 0, 0, 0, 0);
     if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
     return;
@@ -1480,9 +1517,12 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
-    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
+    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1), kp_[PATH_MAX]; memcpy(s, bytes + nd[x].off, nd[x].n);
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
       if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); if (!vouching) untrusted(x); vouching = 0; }
+    else if (c == 1 && kept_file(s, kp_) != 0) {      /* the kept code: the file its name gives, or nothing; no read of the start */
+      int64_t got = kept_file(s, kp_) > 0 ? kept_slurp(kp_) : -1;
+      if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
     else { int64_t got = c >= 2 ? read_text(s, bytes + nd[l].off, nd[l].n, within) : read_text(s, 0, 0, 0);
       if (got == -2) area_full(A_TEXT);
       if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); if (c < 2) stranger(s, W->v); } }
@@ -2308,7 +2348,7 @@ static int image_enter(int n, char **paths, char *entered, int *skip) {
   Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[4], s = optional;
   uint32_t parts = r && nd[r].comp ? (uint32_t)nd[r].n : 0; H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
   if (kept && nd[kept].comp && nd[kept].n == 2 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
-    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0; }
+    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0; kept_code_ok = 0; kept_open(); }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
@@ -2482,7 +2522,7 @@ static void sow(int seen) {
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
     H c = KID(r, 0); int64_t k = -1; char name[64]; void *fn;
     if (c == E(PACK)) {           /* a row of a writer: the id of its (pack code ..) node */
-      H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nwriters == 4) die("a writer row of the seed, ice/seed.ck, is not the id of a node");
+      H d = KID(r, 1); if (nd[d].comp || nd[d].n != 32 || nwriters == 8) die("a writer row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy(writers[nwriters++], bytes + nd[d].off, 32);
       continue; }
     if (c == E(CALL)) {          /* a row of an entry point: the id of a writer's recipe that stays its own whoever calls it */
