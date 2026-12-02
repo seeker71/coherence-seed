@@ -242,11 +242,21 @@ define verify_scene_reading
   perl -pe 's/(relationship[\\"]+:[\\"]+)distinct/$${1}shared/g' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant linked-reading 'route.refused "events"' "$$work/linked-source"; \
   perl -pe 's/"differs"/"agrees"/' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant linked-comparison 'route.refused "decision"' "$$work/linked-source"; \
   perl -pe 's/^  "reading": "linked",\n//' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant ordinary-linked 'route.refused "final-qualifiers-source"' "$$work/linked-source"; \
-  export ROUTE_RECEIPT="$$work/grounded"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=linked ROUTE_REPAIR_MODE=grounded <"$$work/linked-source" >"$$work/out"; \
-  jq -e '.repair_mode=="grounded" and .review_witnesses==[] and (.decision.final.attempts[1]|.repair_edits.status=="applied" and any(.scene_reviews[];.verdict=="cleared" and .confirmation.state=="cleared") and .reference_links.status=="covered") and any(.events[]; .stage=="final-wording-edits" and (.request|fromjson|.messages[1].content|fromjson|.editable_turns==[1,2] and .whole_turns==[] and .editable_spans==[{turn:1,quote:"Mara"},{turn:2,quote:"Nina"}] and .findings[0].origin.comparison=="reference-links"))' "$$ROUTE_RECEIPT" >/dev/null; \
-  $(MAKE) -s translate-route-replay <"$$work/linked-source" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
-  export ROUTE_RECEIPT="$$work/outside"; if $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-outside ROUTE_GROUND_VERSION=9 ROUTE_READING=linked ROUTE_REPAIR_MODE=grounded <"$$work/linked-source" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; \
-  jq -e '.decision.provider=="none" and (.decision.final.attempts[1].repair_edits|.status=="unresolved" and any(.scope[];.witness=="Je vais demander à Nina." and .quote=="Nina"))' "$$ROUTE_RECEIPT" >/dev/null; \
+  for fixture in link-correct link-outside; do \
+    case "$$fixture" in link-correct) kept=link-grounded;; *) kept=link-outside;; esac; \
+    export ROUTE_RECEIPT="$$work/$$kept"; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      if $(MAKE) --no-print-directory -s "$$reader" ROUTE_GROUND="$$fixture" ROUTE_GROUND_VERSION=9 ROUTE_READING=linked ROUTE_REPAIR_MODE=grounded <"$$work/linked-source" >"$$work/out" 2>"$$work/error"; then \
+        test "$$fixture" = link-correct; printf 'Mara a la cl\303\251.\nJe vais demander \303\240 Mara.' >"$$work/wanted"; cmp "$$work/wanted" "$$work/out"; \
+      elif test "$$fixture" = link-outside; then test ! -s "$$work/out"; said 'Translation unresolved'; \
+      else cat "$$work/error"; exit 1; fi; done; \
+    printf %s "$$kept" >"$$work/kept-name"; ./ck text ground/route-reference.ck 3<"$$work/kept-name" >"$$work/$$kept.shell"; cmp "$$work/$$kept.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$kept.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+    ./ck text ground/route-keep.ck 3<"$$work/kept-name" 4<"$$work/$$kept.shell" | cmp - ground/route-receipts.ck; done; \
+  perl -pe 's/"use": "edit"/"use": "open"/' "$$work/link-grounded" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-grounded"; plant grounded-scope 'route.refused "decision"' "$$work/linked-source"; \
+  perl -pe 's/"status": "applied"/"status": "no-change"/' "$$work/link-grounded" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-grounded"; plant grounded-edit-status 'route.refused "decision"' "$$work/linked-source"; \
+  perl -pe 's/"repair_mode": "grounded"/"repair_mode": "anchored"/' "$$work/link-grounded" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-grounded"; plant grounded-mode 'route.refused "final-revision"' "$$work/linked-source"; \
+  perl -pe 's/"status": "unresolved"/"status": "no-change"/' "$$work/link-outside" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-outside"; plant outside-status 'route.refused "decision"' "$$work/linked-source"; \
+  perl -pe 's/"quote": "Nina"/"quote": "Je"/' "$$work/link-outside" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-outside"; plant outside-scope 'route.refused "decision"' "$$work/linked-source"; \
   for item in carry correct; do \
     ROUTE_RECEIPT="$$work/$$item" $(MAKE) -s translate-route-verify <"$$work/u" >"$$work/verdict"; \
     receipt_id=$$(openssl dgst -sha256 -binary "$$work/$$item"|xxd -p -c32); \
