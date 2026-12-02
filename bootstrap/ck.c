@@ -1381,19 +1381,8 @@ static int given(const H *a, uint32_t c, int64_t *arg) {
   arg[7] = c; for (uint32_t j = 0; j < c; j++) if (!geti(a[j], &arg[j])) { arg[j] = a[j]; arg[7] |= 256 << j; }
   return 1;
 }
-/* A leaf entered at function k of its table, (LEAF k): a node whose blueprint is the leaf, as base.floor writes one leaf for a
- * list of recipes. The leaf, and in at the offset of that word of its table, which must be a branch; else nothing. */
-static H entered(H x, uint64_t *at) {
-  int64_t k; *at = 0;
-  if (!x || !nd[x].comp) return x;
-  H leaf = nd[x].bp;
-  if (nd[x].n != 1 || !leaf || nd[leaf].comp || !code_target(leaf) || !geti(KID(x, 0), &k) || k < 0 || (uint64_t)k + 2 > nd[leaf].n / 4) return 0;
-  if (bytes[nd[leaf].off + 4 * ((uint64_t)k + 1) + 3] >> 2 != 5) return 0;
-  *at = 4 * ((uint64_t)k + 1); return leaf;
-}
 /* Every invocation, direct or attached to a recipe, uses the ABI carried by the leaf. */
 static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own) {
-  uint64_t at; leaf = entered(leaf, &at);
   uint64_t abi = code_target(leaf);
   int64_t args[8] = {0};
   if (!abi) return S_KIND;
@@ -1401,7 +1390,7 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   else if (!given(values, count, args)) return S_KIND;
   void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
   if (!fn) return S_NO_NATIVE;
-  int got = landed((uint8_t *)fn + at, args, leaf, own); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
+  int got = landed(fn, args, leaf, own); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
 }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
@@ -1660,10 +1649,10 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     W->v = 0; W->reason = a[0] ? a[0] : notice(S_NOTHING_IN); return;
   }
   if (op == FAST) {                   /* code as a faster form of the newest binding of an entry or a recipe: tried first */
-    uint64_t at; if (c != 2) { fault(S_ARITY); return; }   /* wherever that binding runs. A form of what is there, it is not undone */
+    if (c != 2) { fault(S_ARITY); return; }      /* wherever that binding runs. A form of what is there, it is not undone */
     uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;
     if (!r || !a[1]) { W->v = 0; W->reason = notice(r ? S_NOTHING_IN : S_UNBOUND); return; }
-    if (!is_recipe(B(r)->impl) || !code_target(entered(a[1], &at))) { fault(S_KIND); return; }
+    if (!is_recipe(B(r)->impl) || !code_target(a[1])) { fault(S_KIND); return; }
     B(r)->fast = a[1]; kept(E(FAST), r, a[1]); W->v = E(YES); return;
   }
   if (op == BOUND) {                  /* what runs an entry or a recipe: its newest binding as a node, the entry, the */
