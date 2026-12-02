@@ -352,8 +352,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     output, and six plants are refused at the step they touch. The grounded repair (`link-correct` and `link-outside` with
     `ROUTE_REPAIR_MODE=grounded`) is Form too: two more receipts of the shell's route are kept (`link-grounded`, `link-outside`), Form writes
     each byte for byte, replay gives the output and five plants are refused at the step they touch. No recipe of the shell route is left in
-    `translation/*.mk` (only the prompts Form reads, and `route.complete`, a bind that `ground/route-complete.ck` asks alone). A history of
-    objections that `jq` sorts is sorted by `route.unique`, which follows jq's order; no ground case holds more than one. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
+    `translation/*.mk`; the prompts are the rows of `translation/prompts.ck` (`route.prompt`, and `translation/text-of.ck` for the shell that still sends one), and `route.complete` is a bind that `ground/route-complete.ck` asks alone. A history of
+    objections is sorted by `route.unique`, which follows the order of jq's sort (null, booleans, numbers, strings, arrays, objects); `ground/route-order.ck` holds that order on a table of values, no ground case holds more than one objection. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
     asks the compare without the turn entailment and the ledgers, and leaves `turns` out of the record; its two shell receipts
     (`policy1-two-findings`, `policy1-changed`) are kept and Form writes each byte for byte. The shell's `changed` fixture did not hang
     in a pristine tree (both ran in a second or two at version 1), so the earlier hang was not in the reference.

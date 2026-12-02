@@ -43,7 +43,7 @@ endef
 # be named.
 define verify_unicode_rows
 @$(MEANING_WORK); \
-  printf ground/unicode-reference.ck >"$$work/path"; kept() { printf %s "$$1" >"$$work/key"; ./ck text ground/kept-text.ck 3<"$$work/path" 4<"$$work/key" >"$$work/$$1"; }; \
+  printf ground/unicode-reference.ck >"$$work/path"; kept() { printf %s "$$1" >"$$work/key"; ./ck text translation/text-of.ck 3<"$$work/path" 4<"$$work/key" >"$$work/$$1"; }; \
   kept runs; kept spaces; kept classes; \
   held() { ./ck text ground/unicode-held.ck 3<"$$work/$$1" 4<"$$work/spaces" 5<"$$work/$$2"; }; \
   answer=$$(held runs classes); case "$$answer" in "held: "*) :;; *) echo "unicode: $$answer" >&2; exit 1;; esac; \
@@ -256,7 +256,8 @@ define verify_route_replies
 @$(MEANING_WORK); \
   answer=$$(./ck text ground/route-replies.ck 3</dev/null); case "$$answer" in "held: "*) :;; *) echo "translation replies: $$answer" >&2; exit 1;; esac; \
   printf 3 >"$$work/planted"; test "$$(./ck text ground/route-replies.ck 3<"$$work/planted")" = 'differs at reply 3: the reference answered no, the readers answered {"anchors":["Ann","Bea"],"items":[]}'; \
-  echo "translation replies: the checks of the references, the commitments and the contrasts $$answer"
+  order=$$(./ck text ground/route-order.ck); case "$$order" in "held: "*) :;; *) echo "translation order: $$order" >&2; exit 1;; esac; \
+  echo "translation replies: the checks of the references, the commitments and the contrasts $$answer; route.unique, which sorts a history of objections: $$order"
 endef
 
 define verify_route_receipt
