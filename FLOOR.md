@@ -646,8 +646,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   folder of its own holding the stage's image, `./ck text lens/to-words.ck lens/all.ck` over `lens/rows.ck` with a scratch
   start that does it (below): cold 10.31 G where it was 10.77, warm 4.56 G where it was 8.25 (this tree, the same three files
   read both ways print the same bytes), 4.52 M steps walked where 10.01 M were, 361 thousand uses by code, none declined.
-  `lens/all.ck` ends by giving `form/keep.ck` the row `lens.hot` (the 157 lens recipes that compile; the other 21, which answer
-  more than once or close over their caller's names, `lens.site` and `lens.leaf` among them, are not in it). `form/keep.ck` does
+  `lens/all.ck` ends by giving `form/keep.ck` a recipe that answers the roots, every recipe bound to a word of the lens's own
+  (`lens.*`), which `form/keep.ck` calls only when it acts (a program that steps `lens/all.ck` pays nothing). `form/keep.ck` does
   nothing unless the member's `started` is 0 (the bootstrap sets it once the start is over, before the program runs; the layout's
   padding word, kept as saved, so a start reads it and is still saved), the host is AArch64 and the stage's leaf is held:
   then it compiles the row once with `base.floor` under a choice it fails back past, notes the answer, and attaches each entry
@@ -659,9 +659,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a leaf's guard of a callee takes any newer binding of it as changed (`emit.check`: the callee's newest binding must be
   within the count of bindings the leaf was made under), so code cannot outlive a step again whatever binds it.
   `base.floor` of a list answers `no` for a root that is no recipe or has a name its compile cannot take, and a leaf for the
-  rest, where one such root had made the whole list `no`; a list in which a recipe the code cannot write (the 21) stands still
-  makes the whole list `no`, so `lens.hot` is the measured row, held by `check-header`: a start through the stage keeps code
-  (`saved("walked-share")` of that run has uses by code) and prints what the walker prints. `nums/ask.ck`'s walked steps are
+  rest. A function the writer declines even at the wide frame (`lens.site`, `lens.show`, five of the lens's) is written as the
+  stub, and the roots that reach it (`base.tainted`, over `emit.reach`) answer `no` too; a single root that reaches one answers
+  `no` as before. So a lens edit that makes a recipe unwritable leaves it and its callers walking and the rest compile
+  (`ground/code-or-walker.ck` holds a list of a writable, an unwritable, its caller and a caller of the writable). Derived, the
+  lens's 178 recipes start cold in 11.9 G where the typed row of 157 took 10.3 (the 21 are compiled to be found out); warm is the
+  same, 4.56 G, same bytes. A start through the stage keeps code (`check-header`: `saved("walked-share")` of that run has uses by code) and prints what the walker prints. `nums/ask.ck`'s walked steps are
   its own `nums.*` recipes (`nums.fill-with`, `nums.search-expression`), read while it runs, so they need their own row and a
   start that reads their files. A full run whose lanes begin from the image of the stage and its passes as well (the folder
   `.ck-start-images` made with them before the add start) was measured against one whose lanes do not, fresh verdict folders,
