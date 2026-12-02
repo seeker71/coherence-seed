@@ -2155,6 +2155,43 @@ static H file_node(const char *path) {      /* a node file: its records */
   if (!x) { say("refused ", status_words[why]); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
+/* A program that begins with `(step (read (file "p")))` begins by reading its libraries, and a run that reads them again each time
+ * pays for them each time. They are taken as the program's start, after the files the run is given: the region at rest after them is
+ * saved and entered by the next run of any program that begins with the same files, and the program runs from the node after them.
+ * Only the program's own first nodes are read here, as records and not as nodes: a file given as a stream (`/dev/..`) is not one. */
+#define PROGRAM_STEPS 16
+static int program_skip;                                   /* how many of the program's first nodes its start has stepped */
+static int leading_steps(const char *path, char names[][PATH_MAX]) {
+  struct stat st; size_t len; uint64_t mark = ntext; int found = 0;
+  if (stat(path, &st) || !S_ISREG(st.st_mode)) return 0;
+  uint8_t *b = load(path, &len);
+  uint64_t count = len >= 20 ? LE4(b + 12) : 0, size = len >= 20 ? LE4(b + 16) : 0, at = 20, *rec;
+  if (len < 20 || memcmp(b, NODES_MAGIC, 8) || LE4(b + 8) != 1 || size > len - 20 || !count || count > size / 9) { ntext = mark; return 0; }
+  rec = talloc(count * sizeof *rec);
+  for (uint64_t i = 0; i < count; i++) {                   /* where each record lies; a record that does not fit ends the look */
+    if (size + 20 - at < 9) { ntext = mark; return 0; }
+    uint32_t n = LE4(b + at + 5); rec[i] = at; at += 9; uint64_t w = (uint64_t)n * (b[rec[i]] ? 4 : 1);
+    if (size + 20 - at < w) { ntext = mark; return 0; }
+    at += w; }
+#define RECORD(ref) ((ref) >= SEEDED && (ref) - SEEDED < count ? b + rec[(ref) - SEEDED] : NULL)
+#define SHAPE(p, bp) ((p) && (p)[0] && LE4((p) + 1) == (uint32_t)(bp) && LE4((p) + 5) == 1)
+  uint8_t *root = b + rec[count - 1];
+  if (root[0] && LE4(root + 1) == SEQ) {
+    uint32_t kids = LE4(root + 5);
+    for (uint32_t k = 0; k + 1 < kids && found < PROGRAM_STEPS; k++) {   /* the last node is the program's own */
+      uint8_t *x = RECORD(LE4(root + 9 + 4 * k)), *y = SHAPE(x, STEP) ? RECORD(LE4(x + 9)) : NULL, *z = SHAPE(y, READ) ? RECORD(LE4(y + 9)) : NULL,
+              *t = SHAPE(z, FILE_OP) ? RECORD(LE4(z + 9)) : NULL; uint32_t n = t && !t[0] && LE4(t + 1) == TEXT ? LE4(t + 5) : 0;
+      if (!n || n >= PATH_MAX || !memcmp(t + 9, "/dev/", n < 5 ? n : 5)) break;
+      memcpy(names[found], t + 9, n); names[found++][n] = 0; } }
+  ntext = mark; return found;
+}
+static H program_node(const char *path) {                  /* the program, less the first nodes its start has stepped */
+  H x = file_node(path); if (!program_skip) return x;
+  uint64_t n = nd[x].n - (uint64_t)program_skip; H *rest = talloc(n * sizeof *rest); Status why;
+  for (uint64_t i = 0; i < n; i++) rest[i] = KID(x, (uint64_t)program_skip + i);
+  if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", status_words[why]); exit(1); }
+  return x;
+}
 #endif
 /* The numeric port accepts resolved content ids. A frozen graph already contains its links. */
 static const uint8_t ice_header[8] = { 67, 75, 73, 67, 69, 49, 10, 0 };
@@ -2473,7 +2510,7 @@ static int command(int argc, char **argv) {
    * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
    * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
   /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
-  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5];
+  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5 + PROGRAM_STEPS]; static char steps[PROGRAM_STEPS][PATH_MAX];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
     snprintf(stage_path, sizeof stage_path, "%sform/stage.aarch64.ck", home); snprintf(passes_path, sizeof passes_path, "%sform/passes.aarch64.ck", home);
@@ -2483,6 +2520,7 @@ static int command(int argc, char **argv) {
       else for (int j = 0; j < 2; j++) if (access(j ? passes_path : stage_path, R_OK)) read_noted(-1, j ? passes_path : stage_path);   /* a start without them stands on their absence */
       av[k++] = walk_path; av[k++] = digest_path;
       for (int i = 3; i < argc; i++) av[k++] = argv[i];
+      program_skip = leading_steps(argv[2], steps); for (int i = 0; i < program_skip; i++) av[k++] = steps[i];
       argv = av; argc = k; }
   }
 #endif
@@ -2514,7 +2552,7 @@ static int command(int argc, char **argv) {
     reading = 0; if (keyed) image_save(starts, argv + 3, warm ? entered : 0, saved);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.started = 1;                                   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
-    run(file_node(argv[2]));
+    run(program_node(argv[2]));
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
     }

@@ -559,9 +559,9 @@ check-header: ck
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.started-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-started.run; \
 	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); started=$$(env -u CK_IMAGES ./ck run .ck-started.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run .ck-started.run; \
 	  [ "$$started" = 'node [#4 01]' ] || { echo "header: a program does not see member.started set ($$started)"; exit 1; }; \
-	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 04]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
-	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked; the bootstrap's start through them is saved and entered, its four files" || \
-	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones, or the start through them was not saved and entered ($$entered of four files)"; exit 1; }
+	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 05]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
+	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked; the bootstrap's start through them is saved and entered, its four files and region/places.ck, the library the program begins with and its start holds" || \
+	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones, or the start through them was not saved and entered ($$entered of its four files and the program's library)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
 	  got=$$(env -u CK_IMAGES CK_FB=/ck.keep.$$$$ ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
