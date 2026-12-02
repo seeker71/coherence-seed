@@ -1116,7 +1116,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *Every cache keeps versions side by side.* Each entry is a file of its own named by all it stands on,
     none is written over, a hit is marked used, and each folder of `~/Library/Caches/coherence-seed` is held
     by taking away what was used longest ago: the verdicts (16 MB), the images (256 MB), the kinds answers
-    (32 MB), the base's counts (1 MB), the Go build cache (512 MB, which Go itself trims only after five days
+    (32 MB), the base's counts (1 MB), the digests `(id path file)` keeps by device, inode, size and both times to the nanosecond (1 MB, in the folder `region/rest.ck` hands the bootstrap), the Go build cache (512 MB, which Go itself trims only after five days
     unused), and the local model's answers (64 MB) and file digests (1 MB, keyed to the nanosecond). The
     image folder of each lane is still its own, begun with the start's images. A start that enters an image
     names the files the image stands on as a start that read them does, and the optional files of the start it

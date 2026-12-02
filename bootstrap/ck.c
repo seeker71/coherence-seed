@@ -32,6 +32,7 @@
 #include <sys/statvfs.h>
 #endif
 #include <sys/stat.h>
+#include <dirent.h>
 #include <sys/socket.h>
 #include <poll.h>
 #include <sys/un.h>
@@ -103,6 +104,8 @@ typedef struct {
   uint64_t (*memory)(void);                        /* available bytes on this host now */
   int64_t (*file_piece)(const char *, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]);   /* n bytes of a file from at, and what
                                                    stat says of it: device, inode, size, and its times of change and of status to the nanosecond */
+  int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
+  int64_t (*folder_bound)(const char *, uint64_t most);   /* a folder's files held to most bytes, those used longest ago taken away */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 static void *h_region(const char *name, uint64_t n) {
@@ -299,7 +302,33 @@ static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t
   if (at + got >= says[2]) { close(fd); fd = -1; }
   return (int64_t)got;
 }
-static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory, h_file_piece };
+static int h_file_kept(const char *path, uint8_t *to, uint64_t n) {
+  int fd = open(path, O_RDONLY); struct stat st; uint64_t got = 0;
+  if (fd < 0) return 0;
+  if (!fstat(fd, &st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size == n)
+    while (got < n) { ssize_t k = read(fd, to + got, (size_t)(n - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  int ok = got == n && !futimens(fd, NULL); close(fd); return ok;
+}
+typedef struct { int64_t used; uint64_t n; char name[256]; } Kept;
+static int kept_order(const void *a, const void *b) { int64_t x = ((const Kept *)a)->used, y = ((const Kept *)b)->used; return (x > y) - (x < y); }
+static int64_t h_folder_bound(const char *dir, uint64_t most) {   /* answers the bytes it took away, -1 if it could not look */
+  DIR *d = opendir(dir); struct dirent *e; struct stat st; Kept *k = NULL; size_t n = 0, cap = 0; uint64_t total = 0; int64_t gone = 0; char at[PATH_MAX];
+  if (!d) return -1;
+  while ((e = readdir(d))) {
+    if (e->d_name[0] == '.' || strlen(e->d_name) >= sizeof k->name || snprintf(at, sizeof at, "%s/%s", dir, e->d_name) >= (int)sizeof at || lstat(at, &st) || !S_ISREG(st.st_mode)) continue;
+    if (n == cap) { Kept *m = realloc(k, (cap = cap ? 2 * cap : 64) * sizeof *k); if (!m) break; k = m; }
+#ifdef __APPLE__
+    k[n].used = (int64_t)st.st_mtimespec.tv_sec * 1000000000 + st.st_mtimespec.tv_nsec;
+#else
+    k[n].used = (int64_t)st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec;
+#endif
+    k[n].n = (uint64_t)st.st_size; strcpy(k[n].name, e->d_name); total += k[n++].n; }
+  closedir(d);
+  if (total > most) qsort(k, n, sizeof *k, kept_order);
+  for (size_t i = 0; total > most && i < n; i++) { snprintf(at, sizeof at, "%s/%s", dir, k[i].name); if (!unlink(at)) { total -= k[i].n; gone += (int64_t)k[i].n; } }
+  free(k); return gone;
+}
+static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory, h_file_piece, h_file_kept, h_folder_bound };
 
 /* ---- the framebuffer: the one region, and where each table lies in it (fb.h) --------
  * These pointers are set once and never move. Every count is a field of the region. */
@@ -546,19 +575,26 @@ static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
 }
 /* The digest of a file read in pieces of PIECE bytes, a whole number of blocks, through the same leaf: the state stays in its
  * scratch from piece to piece, and the last piece pads with the length of the whole. A file whose device, inode, size or
- * either time moved while it was read answers nothing. The answer is kept by those five, so a file is read once a process
- * while it stands as it was. */
+ * either time moved while it was read answers nothing. The answer is kept by those five: in the process, and as a file of
+ * its own named by them in the folder region/rest.ck chose (kept_at), marked when used and held to kept_most bytes by taking
+ * away those used longest ago, so a file is read once a machine while it stands as it was. */
 #define PIECE (1u << 20)
 static uint64_t kept_says[16][5]; static uint8_t kept_digest[16][32]; static unsigned nkept;
+static char kept_at[PATH_MAX]; static uint64_t kept_most;
+static int kept_name(char *to, const uint64_t says[5]) {
+  return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at, (unsigned long long)says[0], (unsigned long long)says[1],
+    (unsigned long long)says[2], (unsigned long long)says[3], (unsigned long long)says[4]) < PATH_MAX; }
+static void kept_note(const uint64_t says[5], const uint8_t d[32]) { memcpy(kept_says[nkept % 16], says, 5 * 8); memcpy(kept_digest[nkept % 16], d, 32); nkept++; }
 static int sha256_file(const char *path, uint8_t out[32]) {
   H door = USED(A_CELLS, E(ID)) ? held[E(ID)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL;
   if (!fn) die("the cell of id holds no digest for this processor");
-  uint64_t says[5], first[5], at = 0, mark = ntext; uint8_t *w = talloc(480 + PIECE), *m = w + 480; int64_t got;
+  uint64_t says[5], first[5], at = 0, mark = ntext; uint8_t *w = talloc(480 + PIECE), *m = w + 480; int64_t got; char name[PATH_MAX];
   do {
     if ((got = host.file_piece(path, at, m, PIECE, says)) < 0) { ntext = mark; return 0; }
-    if (!at) { memcpy(first, says, sizeof first);
-      for (unsigned k = 0; k < nkept && k < 16; k++) if (!memcmp(kept_says[k], says, sizeof says)) {
-        memcpy(out, kept_digest[k], 32); if (says[2] > (uint64_t)got) host.file_piece(path, says[2], m, 0, says); ntext = mark; return 1; } }
+    if (!at) { int kept = 0; memcpy(first, says, sizeof first);
+      for (unsigned k = 0; k < nkept && k < 16 && !kept; k++) if (!memcmp(kept_says[k], says, sizeof says)) { memcpy(out, kept_digest[k], 32); kept = 1; }
+      if (!kept && kept_name(name, says) && host.file_kept(name, out, 32)) { kept_note(says, out); kept = 1; }
+      if (kept) { if (says[2] > (uint64_t)got) host.file_piece(path, says[2], m, 0, says); ntext = mark; return 1; } }
     if (memcmp(first, says, sizeof says)) { ntext = mark; return 0; }
     int last = at + (uint64_t)got >= says[2] || (uint64_t)got < PIECE;
     int64_t arg[8] = { m - text, got, w - text, (int64_t)at, last, 0, (int64_t)(intptr_t)fb, 5 };
@@ -566,7 +602,8 @@ static int sha256_file(const char *path, uint8_t out[32]) {
     at += (uint64_t)got; if (last) break;
   } while (1);
   if (at != says[2]) { ntext = mark; return 0; }
-  memcpy(out, w, 32); memcpy(kept_says[nkept % 16], says, sizeof says); memcpy(kept_digest[nkept % 16], out, 32); nkept++;
+  memcpy(out, w, 32); kept_note(says, out);
+  if (kept_name(name, says) && host.file_write(name, out, 32) == 32) host.folder_bound(kept_at, kept_most);
   ntext = mark; return 1;
 }
 
@@ -2217,15 +2254,19 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
  * the start's files the image stands for, 0 when none does, -1 when no image is kept; and in skip how many of the
- * optional first files the start goes without: all of them unless region/rest.ck says. */
+ * optional first files the start goes without: all of them unless region/rest.ck says. Its last part is the folder the
+ * digests of files are kept in and the bytes they are held to (kept_at, kept_most). */
 static int image_enter(int n, char **paths, char *entered, int *skip) {
   Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[4], s = optional;
-  if (!r || !nd[r].comp || !nd[r].n || !geti(KID(r, nd[r].n - 1), &s) || s < 0 || s > optional) s = optional;
+  uint32_t parts = r && nd[r].comp ? (uint32_t)nd[r].n : 0; H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
+  if (kept && nd[kept].comp && nd[kept].n == 2 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
+    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0; }
+  if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
-  if (r && nd[r].comp && (nd[r].n == 6 || nd[r].n == 8) && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX
-      && nd[KID(r, nd[r].n - 2)].comp) {
-    H es = KID(r, 3), bs = nd[r].n == 8 ? KID(r, 5) : 0, stood = KID(r, nd[r].n - 2); uint64_t nb = bs ? nd[bs].n : 0, m = nb + nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
+  if ((parts == 6 || parts == 8) && geti(KID(r, 0), &k) && k > 0 && geti(KID(r, 1), &fd) && !nd[KID(r, 2)].comp && nd[KID(r, 2)].n < PATH_MAX
+      && nd[KID(r, parts - 2)].comp) {
+    H es = KID(r, 3), bs = parts == 8 ? KID(r, 5) : 0, stood = KID(r, parts - 2); uint64_t nb = bs ? nd[bs].n : 0, m = nb + nd[es].n; Extent *e = talloc((size_t)m * sizeof *e);
     if (bs && !geti(KID(r, 4), &v[3])) die("an image's base is not a file");   /* an image over a base: the base's extents first */
     for (uint64_t i = 0; i < m; i++) { H x = i < nb ? KID(bs, i) : KID(es, i - nb); if (i == nb) v[3] = fd;
       for (int j = 0; j < 3; j++) if (!geti(KID(x, j), &v[j])) die("an image's extents are not numbers");

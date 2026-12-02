@@ -350,12 +350,20 @@ check-live: ck fb
 	  if cmp -s "$$work/answer" "$$work/reply" && cmp -s "$$work/sent" "$$work/request" && grep -q '^nothing' "$$work/absent"; \
 	  then echo "door: (file path request) wrote a request whole to a peer on a unix socket and answered the peer's reply to its end, byte for byte; a path with no peer answered nothing"; \
 	  else echo "door: answered '$$(cat "$$work/answer")', the peer was sent '$$(cat "$$work/sent")', with no peer '$$(cat "$$work/absent")'"; exit 1; fi; \
+	  export CK_DIGESTS="$$work/digests"; \
 	  for n in 0 55 56 63 64 65 1048575 1048576 1048577 1048640; do if [ $$n -gt 0 ]; then head -c $$n /dev/urandom; fi >"$$work/piece"; \
 	    printf '(tuple (id "%s" file) (id (file "%s") bytes))' "$$work/piece" "$$work/piece" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; \
 	    got=$$(./ck run "$$work/piece.ck" 2>&1); want=$$(shasum -a 256 "$$work/piece" | cut -c1-64); \
 	    [ "$$got" = "node (#16 [#1 $$want] ^1)" ] || { echo "digest: a file of $$n bytes read in pieces answered '$$got', shasum $$want"; exit 1; }; done; \
-	  printf '(id "%s" file)' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; ./ck run "$$work/piece.ck" | grep -q '^nothing' || { echo "digest: a path with no file did not answer nothing"; exit 1; }; \
-	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file"; \
+	  printf '(id "%s" file)' "$$work/piece" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/kept.ck"; ask() { ./ck run "$$work/kept.ck" 2>&1; }; \
+	  head -c 32 /dev/zero >"$$work/digests/$$(ls -t "$$work/digests" | head -1)"; \
+	  [ "$$(ask)" = "node [#1 $$(printf '%064d' 0)]" ] || { echo "digest: a later process did not answer the digest a file of the folder keeps"; exit 1; }; \
+	  cp -p "$$work/piece" "$$work/before"; head -c 1048640 /dev/urandom >"$$work/piece"; touch -r "$$work/before" "$$work/piece"; \
+	  [ "$$(ask)" = "node [#1 $$(shasum -a 256 "$$work/piece" | cut -c1-64)]" ] || { echo "digest: a file changed in place with its size and time put back kept its old digest"; exit 1; }; \
+	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; ask >/dev/null; \
+	  [ -e "$$work/digests/1" ] && [ ! -e "$$work/digests/2" ] && [ -e "$$work/digests/3" ] || { echo "digest: of three kept files and a use the bound did not keep the two used last"; exit 1; }; \
+	  printf '(id "%s" file)' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/piece.ck"; ./ck run "$$work/piece.ck" | grep -q '^nothing' || { echo "digest: a path with no file did not answer nothing"; exit 1; }; unset CK_DIGESTS; \
+	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
 	  (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/answered" >"$$work/posted" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
