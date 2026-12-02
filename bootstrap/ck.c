@@ -2178,6 +2178,18 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 }
 
 static void run(H top) { int64_t t = host.clock(); walking = 1; walk(top); walking = 0; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
+/* CK_WALKED names a file that takes a line for each process that ends: how much of its run the walker did (what `saved("walked-share")`
+ * asks of a region) and the processor it took: steps walked, uses, uses answered by code and declined, then milliseconds in code, in runs
+ * and of the processor, and the program's name. A run that entered an image counts what it did itself. */
+static void walked_noted(const char *program) {
+  const char *to = getenv("CK_WALKED"); uint64_t steps = 0, uses = 0, ran = 0, fell = 0; struct rusage ru; char line[160]; int n, fd;
+  if (!to || getrusage(RUSAGE_SELF, &ru)) return;
+  for (uint32_t i = 0; i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; steps += b->steps; uses += b->uses; ran += b->ran; fell += b->fell; }
+  n = snprintf(line, sizeof line, "%llu %llu %llu %llu %llu %llu %llu %.80s\n", (unsigned long long)steps, (unsigned long long)uses, (unsigned long long)ran, (unsigned long long)fell,
+    (unsigned long long)(fb->me.coded / 1000000), (unsigned long long)(fb->me.timed / 1000000),
+    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), program);
+  if (n > 0 && (fd = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(fd, line, (size_t)n) < 0) {} close(fd); }
+}
 
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #ifndef NUMERIC_PORT
@@ -2622,7 +2634,7 @@ static void leaving(void) {
 typedef struct { int argc; char **argv; int rc; } Start;
 static void *on_region(void *p) {
   Start *s = p; walker = pthread_self(); room(A_TEXT, ntext + (1u << 17)); host.guard(crashed, text + ntext, 1u << 17); ntext += 1u << 17;   /* pages the host gives as zero */
-  s->rc = command(s->argc, s->argv); leaving(); W->mode = M_DONE; return NULL;
+  s->rc = command(s->argc, s->argv); leaving(); walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
 }
 int main(int argc, char **argv) {
   Start s = { argc, argv, 2 }; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */

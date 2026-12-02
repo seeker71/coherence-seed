@@ -34,10 +34,12 @@ endif
 # that, and nothing when no folder is named, so a target run by itself starts cold as before.
 START_IMAGES := $(CURDIR)/.ck-start-images
 STAGE_IMAGES := $(CURDIR)/.ck-stage-images
-# The targets that run the lens over every stored file begin their folder with the stage's image and the kept code of the lens
-# beside the start's, where their long jobs are written by the compiler's own leaf; the others begin with the start's alone, since
-# a start that is not entered from an image pays the stage's reading and the kept code's checks, which a short job does not earn back.
-STAGED_TARGETS := ground-files ground-files-form
+# A target begins its folder with the stage's image and the kept code beside the start's when its last run, on any content, read a
+# file that keeps code (form/keep.ck) and walked STAGE_STEPS steps or more: a start that is not entered from an image pays the
+# stage's reading and the kept code's checks, which a run that walks little does not earn back. The run leaves what it walked
+# beside its verdict (w.TARGET.KEY.LINES: the steps CK_WALKED counted, and 1 when keep.ck was read), so the first run on a
+# machine begins with the start's alone and the next with whatever its own run showed it earns.
+STAGE_STEPS := 500000000
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
@@ -461,7 +463,7 @@ define lanes_run
         if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | while IFS= read -r line; do \
         case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && d=$$(shasum -a 256 < "$$t/$$1.verdict" | cut -c1-64) && \
         entry=$$1.$$global.$$d && mv "$$t/$$1.verdict" "$$V/v.$$entry"; }; \
-  evict() { b=0; ls -t "$$1" | grep '^v\.' | while IFS= read -r v; do b=$$((b + $$(wc -c < "$$1/$$v"))); [ $$b -le $$2 ] || rm -f "$$1/$$v" "$$1/s.$${v#v.}"; done; }; \
+  evict() { b=0; ls -t "$$1" | grep '^v\.' | while IFS= read -r v; do b=$$((b + $$(wc -c < "$$1/$$v"))); [ $$b -le $$2 ] || rm -f "$$1/$$v" "$$1/s.$${v#v.}" "$$1/w.$${v#v.}"; done; }; \
   plant="$$V/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; first=$$entry; said=; \
   kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; \
   keep plant.$$$$; kept plant.$$$$ || said="$$said; the verdict kept at a second content does not hold"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the verdict of the first content did not stand beside the second"; \
@@ -481,9 +483,9 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; case " $(STAGED_TARGETS) " in *" $$target "*) [ ! -d "$(STAGE_IMAGES)" ] || src="$(STAGE_IMAGES)";; esac; cp -Rp "$$src/." "$$t/$$target.images/"; \
+      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ] && awk '$$2 == 1 && $$1 >= $(STAGE_STEPS) { found = 1 } END { exit !found }' "$$w"; then src="$(STAGE_IMAGES)"; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
+      CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
       wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
       if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
@@ -491,7 +493,7 @@ define lanes_run
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; [ $$r != ok ] || echo "$$(awk '{ s += $$1 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null) $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0)" > "$$V/w.$$entry"; rm -rf "$$t/$$target.images"; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
   for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; evict "$$V" $(VERDICTS_BYTES); \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
@@ -507,6 +509,11 @@ define lanes_run
     echo "  left to make check-deep, whose verdict is none or of other files: $${left:-none}"; \
     [ $$total -le $(BUDGET) ] || echo "$$name: OVER its $(BUDGET) s by $$((total - $(BUDGET))) s"; fi; \
   awk '$$4 != "kept" && $$4 != "left" { clock += $$1; cpu += $$2 } END { if (cpu > 20 && clock > 2 * cpu) printf "  the machine held this run back: its targets waited %d s by the clock for %d s of the processor, so the clock says nothing of the tree and a target stopped at its limit may only have waited\n", clock, cpu }' "$$t/times"; \
+  if [ -n "$$deep" ]; then echo "  how much each target's processes walked (CK_WALKED, what saved(\"walked-share\") asks of a region): steps walked, uses of a binding and those answered by code, the time in code of the time in runs, the time in runs of the processor, by target and then by program; a number to read, not a budget"; \
+    for f in "$$t"/*.walked; do [ -s "$$f" ] || continue; n=$${f##*/}; awk -v n=$${n%.walked} '{ p++; s += $$1; u += $$2; r += $$3; c += $$5; m += $$6; q += $$7 } END { printf "%s %d %d %d %d %d %d %d\n", n, p, s, u, r, c, m, q }' "$$f"; done | sort -k3 -rn | \
+      awk 'BEGIN { printf "  %-34s %6s %10s %9s %9s %6s %8s %8s\n", "target", "starts", "M steps", "k uses", "k by code", "code%", "runs%", "cpu s" } { printf "  %-34s %6d %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", $$1, $$2, $$3 / 1e6, $$4 / 1e3, $$5 / 1e3, ($$7 ? 100 * $$6 / $$7 : 0), ($$8 ? 100 * $$7 / $$8 : 0), $$8 / 1e3; p += $$2; s += $$3; u += $$4; r += $$5; c += $$6; m += $$7; q += $$8 } END { printf "  %-34s %6d %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", "all", p, s / 1e6, u / 1e3, r / 1e3, (m ? 100 * c / m : 0), (q ? 100 * m / q : 0), q / 1e3 }'; \
+    cat "$$t"/*.walked 2> /dev/null | awk '{ s[$$8] += $$1; u[$$8] += $$2; r[$$8] += $$3; p[$$8]++ } END { for (k in s) printf "%s %d %d %d %d\n", k, p[k], s[k], u[k], r[k] }' | sort -k3 -rn | head -12 | \
+      awk 'BEGIN { printf "  %-44s %6s %10s %9s %9s\n", "program", "starts", "M steps", "k uses", "k by code" } { printf "  %-44s %6d %10.1f %9.0f %9.0f\n", $$1, $$2, $$3 / 1e6, $$4 / 1e3, $$5 / 1e3 }'; fi; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
 endef

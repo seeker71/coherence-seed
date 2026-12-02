@@ -808,7 +808,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   folder and the lens's code beside it against neither: 126 s and 394 s of the processor, 131 s and 399 s, where 109 s and 333 s, 107 s
   and 331 s, 106 s and 333 s (`ground-files` 84 to 50, the 26 targets in all +65: the 14 starts of `text circle/receive.ck ground/broker-clock.ck` of
   `flow-signed-controls` each 21 G where 3.1 G, never entered; every start list of the lens in a folder 0.1 to 0.5 G more).
-  So only the two targets that run the lens over every stored file begin with it (`STAGED_TARGETS`, `.ck-stage-images`): 107 s and
+  So only the two targets that run the lens over every stored file began with it (then a typed list, now `STAGE_STEPS`, `.ck-stage-images`): 107 s and
   296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
   (`ground-files` 84 to 50). The real flows still walk what they walked:
   no process but `ground-files`'s runs code. Open, in order: the key by native code (re-attaching `form.passes` in the arm made the step of a given file
@@ -854,6 +854,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `(fault (tuple e.nothing bin.n))` of `bin.write` (the cell `bin.n` it set is not read back) on the second request, after the
   addition counter is installed, and the old local-recipe body of `form/nodes.ck` passes the same check with the same
   `ask.open`. Not found why; none of this is in the tree.
+- **What the real flows walk, measured every deep run, 2026-12-03.** `CK_WALKED` names a file that takes a line when a process ends
+  (steps walked, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
+  sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 4,727 processes: 14.6 G
+  steps walked, 741 M uses, 74 M by code (5.9% of the time in runs is in code; all of it in `ground-files`, `ground-files-form`,
+  `ground/lens-round-trip.ck`, `check-header`, `flow-walker`). What walks, by weight: `held-back-packages` 9.6 G (65%; `nums/write-text.ck`,
+  the package writer, 7.4 G in 238 starts), the translation delivery 1.63 G (1,111 starts, 80 s of the processor, the longest lane of the full
+  run: `translation/route-replay.ck` 0.47 G, `ground/route-keep.ck` 0.38 G, `ground/route-receipt.ck` 0.24 G), `ground-files` and
+  `ground-files-form` 1.0 and 0.85 G, `check-header` 0.25 G, `check-ice` 0.25 G, `ground-isolated` 0.15 G, `flow-walker` 0.11 G; the other
+  `flow-*` lanes 12 to 96 M each, and they spend their processor in starts and in host calls, so code gains them nothing. The delivery lane's
+  walked steps by binding (a sample of one process in eight): `json.string-end`, `json.escaped`, `json.string-bytes` and the rest of
+  `translation/json.ck` 38%, `bin.write` 8%, `lens.to-store` 3%, `write.joined-text` 3%, `nums.fill-with`. All 46 recipes of `translation/json.ck`
+  make code (`base.floor` of the family answers a leaf for each). So `translation/route-libs.ck` ends with `(note form.roots {| (form.family "json.")})`
+  and `form/keep.ck`, and a lane that begins in a stage folder keeps their code: the delivery lane walks 1.21 G steps where 1.63 G, 186 thousand uses by
+  code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
+  code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
+  list: the run leaves beside each verdict the steps its processes walked and whether it read `form/keep.ck` (`w.TARGET.KEY.LINES`), and a
+  target whose last run walked `STAGE_STEPS` (500 M) or more begins in the stage's folder (the first run on a machine begins plain). What is open: the
+  rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps), `nums/write-text.ck` (7.4 G in
+  the deep run; the component writers have no kept code), `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

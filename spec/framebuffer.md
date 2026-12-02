@@ -501,7 +501,9 @@ The member record holds the run's time by the clock: `timed`, the nanoseconds in
 and `coded`, those spent inside code the walker called, counted at the outermost call. So
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
 code answered and declined, and the two times; `saved("walked")` the same for each binding by its
-walked steps.
+walked steps. When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends, the
+same sums over the bindings and the two times in milliseconds, the processor the process took and the program's
+name: `make check-deep` sets it for each target and prints, by target and by program, how much the real flows walk.
 
 A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
 enters the image of its start begins with every cost and both times at 0, so what it shows is its own; the cost of

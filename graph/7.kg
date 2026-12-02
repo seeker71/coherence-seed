@@ -27,7 +27,7 @@ at: 2026-11-25
 n: 7.5
 name: stage-4-self-compile
 kind: plan
-is: The one-pass emitter written in the grammar compiles the compiler. Closes when the system regenerates its own seed byte for byte, cold and compiled runs print the same values over the whole core, and the walker is off the running path after the cold start. The seed regenerates byte for byte (check-header). The walker is still the running path, by half less (real flows 4.5 G walked steps where 9.4 G); the lens's code is kept by content, so a lens round trip with the stage is 73 G where 135 G, and only the lanes that run the lens over every file hold the stage (FLOOR).
+is: The one-pass emitter written in the grammar compiles the compiler. Closes when the system regenerates its own seed byte for byte, cold and compiled runs print the same values over the whole core, and the walker is off the running path after the cold start. The seed regenerates byte for byte (check-header). The walker is still the running path: a deep run walks 14.6 G steps in 4,727 processes, 74 M of 741 M uses by code (`CK_WALKED`; FLOOR says where). The lens's and the delivery flow's `json.*` code is kept by content, and a lane whose last run walked 500 M steps begins in the stage's folder.
 status: inferred
 from: 5.10.4 5.10.1 5.10.8 5.9.5 5.10.5 5.18
 at: 2026-12-02
