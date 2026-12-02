@@ -1280,8 +1280,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `route.ck` and its libraries: a Form case 0.47 s where 0.69 s loaded them. Measured alone, wrapped, in the same hour at a
     load of 4 to 20: before the scene and linked readings 219.9 s, 10,158 starts (`./ck` 1,862, `jq` 6,728, `openssl` 1,293,
     `xxd` 275); with them and the stepped libraries 183.5 s, 5,638 starts (`./ck` 1,416, `jq` 3,503, `openssl` 594, `xxd` 125).
-    `check-full` with it took 159 s of the 213 s (6 targets ran, the rest reused); a cold run under a heavier load may
-    come near the budget, and the cut then is the shell that remains (the grounded repair's cases) and the start of each case.
+    `check-full` with every verdict ended (a line added to the Makefile of a scratch copy, so no key is shared; 26 targets ran,
+    none reused), at a load of 4 to 11: 179 s and 180 s of the 213 s by the clock, 434 and 427 s of the processor, the flow
+    163 and 164 s (155 s of the processor) and the rest of the run in its shadow; before the stepped libraries, with the flow
+    left to the deep run, the same 25 took 50 s. It fits by 33 s, so the flow stays a full target; it is the run's critical path,
+    and the cut for any more room is the shell that remains (the grounded repair's cases) and the start of each case.
+    `lens/to-nodes.ck` and `lens/to-words.ck` began with `lens.prelude`, which is no step, so each start read and printed the
+    baseline again (186 ms); they now begin by stepping `form/baseline.aarch64.ck` (11 ms, the same bytes on the lens's own
+    files, the baseline, the route programs and a refused text). The flow's seconds did not move by it (163 s, 153 s of the processor).
     The 25 that remain, with no verdict kept, ran in 102 s by the clock and 556 s of the
     processor at a load near 15, every one ending as expected. With every verdict kept
     but two the run took 31 s. Before the processes were lifted (below) the
