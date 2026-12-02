@@ -76,8 +76,9 @@ kept beside the node (graph node 5.2.4).
   twice `$3` when the recipe has two arguments. A name that is already there is given its place
   again: `(let n (add n 1) ..)` hides the old n inside the let and nowhere else.
 - A name is any word that is not in the lexicon and does not begin like a number, `$`, `#`, `'`
-  or `-`. Where a place has a name, its number is refused, so one text does not say one thing
-  two ways.
+  or `-`. Where a place has a name, its number is refused, written `$k` or `(arg kn)`, so one text does
+  not say one thing two ways; and showing gives the name wherever the place stands, however deep, never
+  its number, which an edit that adds a place above it would move.
 
 The names of a recipe's arguments and the name a let gives are rows keyed by that node: a list
 whose first item is the node's content id. A file of nodes holds them after the node's records,
