@@ -526,10 +526,34 @@ define verify_route_receipt
   jq -e '.decision.final|.status=="revision" and [.attempts[].status]==["commitment-drift","covered"] and .attempts[0].commitments.confirmation==["differs"]' "$$ROUTE_RECEIPT" >/dev/null; \
   $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
   jq -e '[.events[]|select(.stage=="final-focus" or .stage=="final-force-source")|.stage]==["final-focus","final-force-source"]' "$$ROUTE_RECEIPT" >/dev/null; \
+  printf commitment >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/commitment.shell"; cmp "$$work/commitment.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/commitment.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+  ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/commitment.shell" | cmp - ground/route-receipts.ck; \
+  plant10() { if ROUTE_RECEIPT="$$work/plant" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo "A planted route verified: $$1" >&2; exit 1; fi; test ! -s "$$work/out"; said "$$2"; }; \
+  jq '.version=9' "$$work/commitment" >"$$work/plant"; plant10 version9 'route.refused "events"'; \
+  jq '.events|=map(select(.stage!="final-force-source"))' "$$work/commitment" >"$$work/plant"; plant10 source-force 'route.refused "final-force-source"'; \
+  jq '.decision.final.attempts[0].commitments.comparison=["agrees"]' "$$work/commitment" >"$$work/plant"; plant10 comparison 'route.refused "decision"'; \
   export ROUTE_RECEIPT="$$work/commitment-student"; \
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=force-student <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
   jq -e '.decision|.reason=="commitment-drift" and .provider=="teacher" and .student_commitments.confirmation==["differs"]' "$$ROUTE_RECEIPT" >/dev/null; \
   $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out"; cmp "$$work/expected" "$$work/out"; \
+  printf commitment-student >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/commitment-student.shell"; cmp "$$work/commitment-student.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/commitment-student.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+  ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/commitment-student.shell" | cmp - ground/route-receipts.ck; \
+  jq -e '[.events[]|select(.stage|test("focus|force|confirm"))|.stage]==["student-focus","student-force-source","student-force-draft","student-confirm-source","student-confirm-draft","final-force-draft"]' "$$ROUTE_RECEIPT" >/dev/null; \
+  jq 'del(.decision.student_commitments)' "$$work/commitment-student" >"$$work/plant"; plant10 dropped-student 'route.refused "decision"'; \
+  jq '.events|=map(if .stage=="student-focus" then .request=(.request|sub("focus";"focuz")) else . end)' "$$work/commitment-student" >"$$work/plant"; plant10 focus-request 'route.refused "student-focus"'; \
+  for fixture in force-negation force-negation-drift force-open force-held; do \
+    export ROUTE_RECEIPT="$$work/$$fixture"; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      if $(MAKE) --no-print-directory -s "$$reader" ROUTE_GROUND="$$fixture" <"$$work/u" >"$$work/out" 2>"$$work/error"; then \
+        case "$$fixture" in force-open|force-held) exit 1;; force-negation) printf 'Elle a dit non.' >"$$work/wanted";; *) printf 'Elle a répondu non.' >"$$work/wanted";; esac; cmp "$$work/wanted" "$$work/out"; \
+      else case "$$fixture" in force-open|force-held) test ! -s "$$work/out" && said 'Translation unresolved:';; *) cat "$$work/error"; exit 1;; esac; fi; done; \
+    printf %s "$$fixture" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/$$fixture.shell"; cmp "$$work/$$fixture.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$fixture.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+    ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/$$fixture.shell" | cmp - ground/route-receipts.ck; done; \
+  jq -e '[.decision.final.attempts[]|[.status,.commitments.status]]==[["commitment-drift","commitment-drift"],["covered","no-confirmed-drift"]] and .decision.final.attempts[0].commitments.negation.comparison==["differs"]' "$$work/force-negation-drift" >/dev/null; \
+  jq -e '[.decision.final.attempts[]|[.status,.commitments.status]]==[["commitment-drift","commitment-drift"],["unchanged-disputed-turn","commitment-drift"]]' "$$work/force-held" >/dev/null; \
+  jq -e '.decision.final.attempts[0]|.status=="commitment-unresolved" and .commitments.comparison==["open"] and .commitments.contrasts==[]' "$$work/force-open" >/dev/null; \
+  jq '.events|=map(if .stage=="final-negation-draft" then .reply=(.reply|sub("inside";"outside")) else . end)' "$$work/force-negation-drift" >"$$work/plant"; plant10 negation-reply 'route.refused "events"'; \
+  jq '.decision.final.attempts[1].commitments.status="commitment-drift"' "$$work/force-negation-drift" >"$$work/plant"; plant10 revision-record 'route.refused "decision"'; \
   export ROUTE_GROUND_VERSION=11; \
   for fixture in ref-correction ref-student; do \
     export ROUTE_RECEIPT="$$work/$$fixture"; \
