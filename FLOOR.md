@@ -777,18 +777,41 @@ Each line here is held by a program in `make check-full`, or names how it was se
   saved, and being a given file it comes before the program's leading `circle/local.ck`, which reaches `lens/all.ck`: all 14 read
   `circle/local.ck` again (2.5 G where entering the image is 0.1) and with the stage write the lens's code again (3.4 G). Of a full
   run's 4,206 starts 22 hold the clock. The leaf is the same bytes in any start: the id of the 198,324 bytes of the lens's
-  leaf is equal in two starts whose node numbers differ. So the stage in the lanes pays where one lens job is long and costs
-  3 G of the processor at each start of the lens that is not entered: it stays out of the lanes until the code is written once for a
-  writer and a lens and entered by every start (a leaf kept by the content of the files it was made from, read back by a writer's
-  own `(pack code ..)` node so that it is trusted, which `form/seed.ck` would list), and until the clock's stepping comes after the
-  libraries it must not unsave.
+  leaf is equal in two starts whose node numbers differ. So the code is kept by content (below), and the stage in the lanes is measured
+  again.
   Now done: a stream given to `ck` (`/dev/..`) is placed after the program's own leading libraries (`bootstrap/ck.c`), so the
   clock's starts are saved up to the libraries and entered; `flow-signed-controls` and `flow-resume` pass. A start that holds a
   stream still cannot be saved past it, which is by nature and not said on stderr (the notice would fire in every run). A file stepped
   twice in one start was tried as a notice: it fires in many programs that load a package twice on purpose, so it is not a refusal.
   A list of roots that cannot compile together (one callee word bound twice in what they see) is split in halves by `base.made`
-  until each root gets what it would get alone (`ground/code-or-walker.ck`). The leaf kept by content, the closed writer for `ask`, the
-  let-bound recipes by `call`, the generators, the area base and stage 4 are not started.
+  until each root gets what it would get alone (`ground/code-or-walker.ck`). The closed writer for `ask`, the let-bound recipes by
+  `call`, the generators, the area base and stage 4 are not started.
+  **The lens's code kept by content, 2026-12-02.** `form/keep.ck` asks `base.leaf` for the roots' code: it names it by a key, the id
+  of the stage's leaf and, for each function the compile gathers (`emit.gather`, the whole input of `base.floor`), its name and the id
+  of its recipe, so a changed recipe, callee or compiler reads another file and an old one is never found. The file is `ck:kept/NAME`,
+  a name `(file path)` and `(file path content store)` take (`bootstrap/ck.c`): a folder of its own beside the digests (`<digests>-code`,
+  made where they are, the user's own or none), no read of the start, held to 32 MB by taking away what was used longest ago. Read back,
+  its header, its slots and the code's digest are checked, and the bytes are packed by a second `(pack code ..)` node of
+  `form/base.aarch64.ck`, whose id the seed carries beside the first (`form/seed.ck` lists every such node of a writer's file now): the
+  start that read it was saved and entered, as one that compiled it is. Without a file, or one that does not hold, it compiles and
+  writes the file. `check-header` holds a second start list reading the file, a changed byte and a cut file refused and written again
+  as they were, and the start entered; `ground/code-or-walker.ck` holds the key (the same twice, apart for a changed callee and a
+  changed compiler) and the answers read back against the compile's.
+  A cold start of the lens in a folder with the stage, a list nobody ran: 8.0 G compiling, 6.5 G reading the file, and 1.06 G where
+  there is no stage. Of the 6.5 G the arm's four steps of the writer's files (`form/keep.ck` binds them again so that the compile sees
+  what was bound since) are 3.2 G, the key 2.7 G (`emit.gather` is walked there, since the arm binds the compiler again over the
+  attached passes) and the file 0.6 G (the code as a list of 198 thousand integers). So the file takes away the compile and not the
+  rest, and the stage in all the lanes still loses: `make check-full` on fresh keys, the same hour, in turn, the stage in the lanes' start
+  folder and the lens's code beside it against neither: 126 s and 394 s of the processor, 131 s and 399 s, where 109 s and 333 s, 107 s
+  and 331 s, 106 s and 333 s (`ground-files` 84 to 50, the 26 targets in all +65: the 14 starts of `text circle/receive.ck ground/broker-clock.ck` of
+  `flow-signed-controls` each 21 G where 3.1 G, never entered; every start list of the lens in a folder 0.1 to 0.5 G more).
+  So only the two targets that run the lens over every stored file begin with it (`STAGED_TARGETS`, `.ck-stage-images`): 107 s and
+  296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
+  (`ground-files` 84 to 50). The real flows still walk what they walked:
+  no process but `ground-files`'s runs code. Open: the arm's steps from nodes the stage's start held (no read of four files), the key
+  by native code or by the ids of what the file was made from (names and ids stored in it and looked at again), the code read as a
+  leaf and not a list (the file in two parts); with those a start's hit is a few hundred million where it is 5.4 G, and the stage can
+  go into every lane.
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.

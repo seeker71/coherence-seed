@@ -33,6 +33,11 @@ endif
 # names the folder in CK_START_IMAGES; a target that makes an image folder of its own begins it with them. $(call begun,FOLDER) does
 # that, and nothing when no folder is named, so a target run by itself starts cold as before.
 START_IMAGES := $(CURDIR)/.ck-start-images
+STAGE_IMAGES := $(CURDIR)/.ck-stage-images
+# The targets that run the lens over every stored file begin their folder with the stage's image and the kept code of the lens
+# beside the start's, where their long jobs are written by the compiler's own leaf; the others begin with the start's alone, since
+# a start that is not entered from an image pays the stage's reading and the kept code's checks, which a short job does not earn back.
+STAGED_TARGETS := ground-files ground-files-form
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
@@ -438,6 +443,7 @@ UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-f
 define lanes_run
 @t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
+  case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; CK_NO_BOOT=1 CK_IMAGES="$(STAGE_IMAGES)" ./ck run ground/add.ck "$$root/form/stage.aarch64.ck" "$$root/form/passes.aarch64.ck" > /dev/null; CK_IMAGES="$(STAGE_IMAGES)" ./ck run ground/add.ck > /dev/null; CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null;; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
@@ -475,7 +481,7 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; cp -Rp "$(START_IMAGES)/." "$$t/$$target.images/"; \
+      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; case " $(STAGED_TARGETS) " in *" $$target "*) [ ! -d "$(STAGE_IMAGES)" ] || src="$(STAGE_IMAGES)";; esac; cp -Rp "$$src/." "$$t/$$target.images/"; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
       CK_READS="$$t/$$target.reads" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
