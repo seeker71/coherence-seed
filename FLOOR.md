@@ -284,8 +284,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     (`review_witnesses`), and its replay takes them from the receipt or from a bank supplied. Editions 2
     and 3 of the bank are Form too: a disputed turn whose words recur under a changed context is asked
     of the 27B (`final-text-context-review`, then `-confirm` to clear), the reading held to the words by
-    `turn.judge "resolution"` and to the shared-heading rule (`route.frame`, held against jq's `capture`
-    by `ground/route-frame.ck`); edition 3 links the prior wordings the bank keeps by content address and
+    `turn.judge "resolution"` and to the shared-heading rule (`route.frame`, held on the lines of `ground/route-frame-cases.ck`
+    by `ground/route-frame.ck`, and `route.complete`, held by `ground/route-complete.ck`); edition 3 links the prior wordings the bank keeps by content address and
     layout, and the student's text is reviewed the same way. The row lists `banks` (1 2 3). Anchored
     repairs are Form too (`repairs` lists `whole`, `anchored` and `grounded`): the 27B is asked for replacements
     inside the turns a retained dissent names (`final-wording-edits`), each is located by its bytes in the
@@ -313,12 +313,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     is `commitment-drift`, and a disputed turn kept word for word in the next attempt is `unchanged-disputed-turn`).
     Six receipts of the shell's route are kept (`commitment`, `commitment-student`, `force-negation`,
     `force-negation-drift`, `force-open`, `force-held`) and Form writes each byte for byte. The checks of a model's reply that these readings make (the keys, the ids in their order, a word with a character
-    that is not a space, the enums, the counts and the turns in range) are held against jq's reading of the same bytes on a
-    table of replies (`verify_route_replies`, `ground/route-replies.ck`): well formed, a key missing, added or twice, out of
-    range, out of order, blank, of another kind, outside its enum, and content that is not one JSON value. The answers are
+    that is not a space, the enums, the counts and the turns in range) are held on a table of replies
+    (`verify_route_replies`, `ground/route-replies.ck`, the rows of `ground/route-reply-cases.ck`): well formed, a key missing, added or twice, out of
+    range, out of order, blank, of another kind, outside its enum, and content that is not one JSON value. The answers are the
+    ones jq's filters gave when the shell's route was deleted, kept as rows and changed only by a reviewed change; they are
     the same for the focus and rows of the commitments, the plan, reading and anchor of the references, and the design, reading
     and candidate language of the contrasts, except that an exponent in a number is refused by `translation/json.ck` where
-    jq reads it, and those cases are expected refused.
+    jq read it, and those cases are kept as refused.
     A frozen focus reply that failed its check is reused in the next stage as the shell's was; no case covers it.
     Policy 11 adds to 10 the reading of references (`references` in `route.run`): a plan of the references of the source
     (frozen in the holding and kept while it is valid; the draft's plan stands in when the source's has no item), a reading of
@@ -351,7 +352,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     output, and six plants are refused at the step they touch. The grounded repair (`link-correct` and `link-outside` with
     `ROUTE_REPAIR_MODE=grounded`) is Form too: two more receipts of the shell's route are kept (`link-grounded`, `link-outside`), Form writes
     each byte for byte, replay gives the output and five plants are refused at the step they touch. No recipe of the shell route is left in
-    `translation/*.mk` (only the prompts Form reads, and `CONTEXT_CLAUSES`, which a check still holds against jq). A history of
+    `translation/*.mk` (only the prompts Form reads, and `route.complete`, a bind that `ground/route-complete.ck` asks alone). A history of
     objections that `jq` sorts is sorted by `route.unique`, which follows jq's order; no ground case holds more than one. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
     asks the compare without the turn entailment and the ledgers, and leaves `turns` out of the record; its two shell receipts
     (`policy1-two-findings`, `policy1-changed`) are kept and Form writes each byte for byte. The shell's `changed` fixture did not hang
@@ -416,10 +417,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
     UnicodeData.txt and PropList.txt (`translation/unicode-rows.ck`); when jq moves to another version,
     someone runs it and reviews the change, and no check writes them. Run over unicode.org's own files of
     16.0.0 (UnicodeData.txt sha256 ff58e582…edb48f, PropList.txt 53d61450…548583), it writes both
-    files byte for byte as they are kept. The delivery flow holds the rows against jq: the general category of
+    files byte for byte as they are kept. The delivery flow holds the rows against what jq 1.8.2 answered of that version: the general category of
     the 1,112,064 code points a JSON text can hold, White_Space, and the letter, punctuation and space
-    classes at the first and last code point of every run (`ground/unicode-held.ck`, 4.7 s with jq's
-    answers); the 2,048 surrogates are not asked, and a run of another category and a class jq does not
+    classes at the first and last code point of every run (`ground/unicode-held.ck` over the rows of
+    `ground/unicode-reference.ck`, kept when nothing read jq any more); the 2,048 surrogates are not asked, and a run of another category and a class the reference does not
     give are planted and named.
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
     `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
