@@ -1937,8 +1937,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fail give back what was entered since), reaches `eval.budget`, 2^21: a million-deep ordinary recursion runs, and a runaway `up` is stopped.
   `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against the package run by
   our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages). Three more lines are
-  held there with the answer someone decided and the walker gave when they were written: a recursion a million deep, a tail recursion a million turns, and a
-  runaway `up`; our engine does not run them (a million nodes of an evaluator on the walker are minutes). TypeScript runs them in 3.5, 4.4 and 1.2 seconds and Go in 14, 13 and 4 (the first holds 0.9 GB); Rust takes minutes for each, since the writer clones the whole record for each part it reads (`m.clone().mode`, where `m.mode.clone()` would copy one), so the Rust run of the reference leaves those three lines out: it holds the first 277.
+  held in `ground/independent-deep.ck`: a recursion a million deep, a tail recursion a million turns, and a runaway `up`. Each line is a program and the answer
+  someone decided; the full run holds the packages against that answer, and the deep run (`make check-deep`, which sets `CK_DEEP`) asks the walker for each of
+  them and refuses a line it answers otherwise, so the answer is compared with the walker there and pinned only in the full run. The walker holds about 1.4 GB
+  for a million frames (128 MB, 256 MB, 512 MB, 1 GB and 1.25 GB all fail; 1.5 GiB, `DEEP_MEMORY` in `ground/checks/packages.mk`, answers), takes 2.5 s of the
+  processor and is the one run in the checks given an allowance of its own: it stays out of the full run for that reason. Our engine does not run the evaluator on them (a million
+  nodes of an evaluator on the walker are minutes). TypeScript runs them in 3.5, 4.4 and 1.2 seconds and Go in 14, 13 and 4 (the first holds 0.9 GB); Rust runs them in
+  an optimised driver of its own (the others are not optimised), a part read through a name being read in place (`m.mode.clone()`) and the runtime's `index` and
+  `first` reading a list where it stands: a hundred thousand frames took 5.0 s, then 3.0 s.
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,

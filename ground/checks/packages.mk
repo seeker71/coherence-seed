@@ -26,7 +26,7 @@
 # the number it stands for (each runtime keeps it, and an entry's count and bytes are that number's), then what the walker answers for
 # programs of core Form (ordered choice, cut, all, need, let, calls, bindings, cells held and noted, lazies, step, up, base, layer, kinds, the reads, nothing, and
 # outcome and recover, which are frames of its machine), each checked first against the
-# package run by our engine, a recursion a million deep, a tail recursion a million turns and a runaway up with the answers someone decided, a fault by its reason as the walker names it; every language runs the same lines, with a planted wrong answer, a planted
+# package run by our engine (ground/independent-deep.ck asks the walker, at check time and with an allowance of its own, for a recursion a million deep, a tail recursion a million turns and a runaway up, each as someone decided), a fault by its reason as the walker names it; every language runs the same lines, with a planted wrong answer, a planted
 # wrong reason and wrong programs (a cut that does not close its choice, a cut whose part has answered that leaves the choices of its scope open, a lazy bound in
 # flight that takes the node, a kind taken for a word with no
 # binding, an entry that does not keep its number, a held that takes the older of a hold and a note, a recover that does not close the choices its body opened, a run that faults
@@ -115,7 +115,13 @@ export JAVA_HOME := $(JDK)
 endif
 # The trim of a Go cache folder ($$1) to a number of bytes ($$2), the entries used longest ago first.
 GO_TRIM = sh -c 'b=0; { find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} + 2> /dev/null || find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; } | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
+# What the walker needs for the three deep lines of ground/independent-deep.ck when the deep run asks it (CK_DEEP): an allowance
+# of its own, since a million frames in the walker hold about 1.4 GB (the packages' own 128 MB and 1.25 GB are too little).
+# The full run does not ask the walker: it reads the answers someone decided from the same program.
+DEEP_MEMORY := 1610612736
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
+# The one driver that runs the deep lines is optimised: a million frames of the evaluator take 75 s at level 0 and 27 s at level 2.
+RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
@@ -328,8 +334,10 @@ define verify_packages
   test "$$(grep -c '^\["unquote"' "$$work/methods.reference")" -gt 20 && test "$$(grep -c '^\["integer"' "$$work/methods.reference")" -gt 20 || { echo "the reference answers of unquote and integer are too few"; exit 1; }; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then : > "$$work/evaluate.reference"; else ./ck text ground/independent-evaluate.ck > "$$work/evaluate.reference"; \
   head -1 "$$work/evaluate.reference" | grep -q '^\["operations",\["N","list",\["N","operation",\["E","quote"\]' && grep -qxF '["evaluate",["N","seq",["N","choice",1,2],["N","cut"],["N","range",0,2]],["N","list",0,1]]' "$$work/evaluate.reference" && grep -qxF '["evaluate",["N","seq",["N","bind",["E","ground.twice"],["N","lazy",["N","seq",["N","choice",1,2],["N","cut"]]]],["N","choice",["N","ground.twice",0],5]],["N","list",true]]' "$$work/evaluate.reference" || { echo "the evaluator's reference does not begin with the operation rows, or a cut after a choice does not close it, or a lazy's cut does not reach its user's choice"; exit 1; }; fi; \
-  (cat "$$work/independent.reference"; printf '\n'; cat "$$work/methods.reference"; printf '\n'; cat "$$work/evaluate.reference") > "$$work/ts.reference"; \
-  awk '{ line[NR] = $$0 } END { for (i = 1; i <= NR - 3; i++) print line[i] }' "$$work/ts.reference" > "$$work/fast.reference"; \
+  if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then : > "$$work/deep.reference"; elif [ -n "$${CK_DEEP:-}" ]; then (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) ./ck text ground/independent-deep.ck > "$$work/deep.reference"); else printf pinned | ./ck text ground/independent-deep.ck > "$$work/deep.reference"; \
+  test "$$(grep -c '^\["evaluate",' "$$work/deep.reference")" = 3 || { head -c 300 "$$work/deep.reference"; echo "the walker did not answer the three deep lines as someone decided (a recursion a million deep, a tail recursion a million turns, a runaway up)"; exit 1; }; fi; \
+  (cat "$$work/independent.reference"; printf '\n'; cat "$$work/methods.reference"; printf '\n'; cat "$$work/evaluate.reference") | awk '{ print }' > "$$work/fast.reference"; \
+  (cat "$$work/fast.reference"; cat "$$work/deep.reference") > "$$work/ts.reference"; \
   ( if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && command -v go > /dev/null 2>&1; then \
     gd="$$work/go"; mkdir "$$gd" "$$gd/drive" "$$gd/broken"; \
     ./ck text nums/runtime-go.ck > "$$gd/form.go"; printf 'module form\n\ngo 1.21\n' > "$$gd/go.mod"; \
@@ -485,6 +493,11 @@ define verify_packages
     rustdiffers "$$work/planted.rust.reference" || { echo "a planted wrong reason of a fault of the evaluator was not found by the Rust run"; exit 1; }; \
     cp "$$work/fast.reference" "$$work/planted.rust.reference"; \
     rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
+    $(RUST_DEEP_DRIVER) -o "$$work/drive.rust.deep" "$$rd/drive/main.rs" > "$$work/rust.deep.build" 2>&1 || { cat "$$work/rust.deep.build"; echo "the optimised Rust driver of the deep lines does not build"; exit 1; }; \
+    (cat "$$work/evaluate.reference"; printf '\n'; cat "$$work/deep.reference") > "$$work/rust.deep.reference"; \
+    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/rust.deep.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, 0 differ$$' || { echo "the Rust run of a recursion a million deep, a tail recursion a million turns and a runaway up does not answer as decided"; exit 1; }; \
+    sed 's/^\(\["evaluate",.*\),\["N","list",1000000\]\]$$/\1,["N","list",999999]]/' "$$work/rust.deep.reference" > "$$work/planted.rust.reference"; \
+    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/planted.rust.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, [1-9][0-9]* differ$$' || { echo "a planted wrong answer of a recursion a million deep was not found by the Rust run"; exit 1; }; \
     rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; ref=$${4:-fast.reference}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
       if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
       $(RUST_DRIVER) -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
@@ -516,10 +529,10 @@ define verify_packages
     rustmutate cells 's/if form::holds(form::equal(form::as_::<Cell>(form::index(cells.clone(), place.clone())).key, key.clone())) {/if true {/' evaluator.rs; \
     rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
     rustmutate handler 's/if form::holds(form::lt(form::as_::<Cont>(k\.clone())\.born, form::as_::<Point>(p\.clone())\.born)) {/if false {/' evaluator.rs; \
-    rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.clone()\.cut);/return popped(m.clone(), k.clone());/' evaluator.rs; \
+    rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
     rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
     rustmutate number 's/Val::Entry(name) => NUMBERS.with(|numbers| numbers.borrow().get(name).cloned()),/Val::Entry(name) => Some(Vec::new()),/'; \
-    rustmutate noted 's/form::lt(held_.clone().order, noted_.clone().order)/form::lt(noted_.clone().order, held_.clone().order)/' evaluator.rs; \
+    rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
     echo "packages: thirty-one wrong Rust programs (a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late) and thirteen wrong references (the four and an evaluation, the reason of a fault, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
   else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
   if command -v deno > /dev/null 2>&1; then \
