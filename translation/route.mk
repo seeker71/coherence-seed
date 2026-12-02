@@ -3,14 +3,11 @@
 export ROUTE_READING ROUTE_STUDENT_PORT ROUTE_RECEIPT ROUTE_REVIEW_BANK ROUTE_QUALIFIER_MODE ROUTE_REPAIR_MODE
 ROUTE_TEACHER_SHA256 ?= 14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3
 
-define ROUTE_STUDENT_CALL
-curl -qfsS --noproxy '*' --max-time 180 --max-filesize 1048576 --unix-socket "$$ROUTE_STUDENT_SOCKET" -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"
-endef
 # A policy that translation/route.ck takes is written by one Form process, translation/route-live.ck: route.write with the provider of translation/live.ck, which
 # posts each request through translation/http.ck to the student's socket or, unless the answers hold it, to the shared model
 # server's, and keeps a new answer by the digest of the weights, the server and the request. The digests are those the
 # server's socket is named by. It answers the receipt's length and the provider on a line, the receipt and the output, as ground/route-receipt.ck
-# does; for another policy it answers nothing, and the shell pipeline below writes the route.
+# does; for another policy it answers nothing, and the recipe says so and exits 2.
 define ROUTE_LIVE_FORM
 printf %s "$$version" >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; printf '%s\n180' "$${ROUTE_STUDENT_SOCKET:-}" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
 	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; printf '%s\n%s' "$$MEANING_GGUF" "$$server" >"$$work/digests"; \
@@ -22,17 +19,6 @@ printf %s "$$version" >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_
 	      tail -c +$$(( size + 1 )) "$$work/written" >"$$work/output"; $(ROUTE_OUTPUT); exit 0; fi; \
 	    said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) echo "The route takes no such request." >&2; exit 2;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac
 endef
-ROUTE_PROVIDERS = if test "$$stage" = student; then $(ROUTE_STUDENT_CALL); else $(LOCAL_MODEL_CALL); fi
-
-
-# Only evidence about the candidate actually offered for delivery can admit it.
-
-
-
-# Review rows belong to one source occurrence, target language and witnessed candidate.
-# The receipt carries the consulted rows. A separately supplied bank can verify custody.
-
-
 
 define ROUTE_OUTPUT
 if test "$$choice" = none; then echo "Translation unresolved: no wording cleared the final review. Receipt: $$ROUTE_RECEIPT" >&2; exit 3; fi; cat "$$work/output"
@@ -54,7 +40,7 @@ translate-route-local: ck
 # A receipt is put in place whole and never written over: a route asked to keep one where one stands says so and refuses.
 ROUTE_KEEP = link "$$stage" "$$ROUTE_RECEIPT" 2>/dev/null || { rm -f "$$stage"; echo "The receipt $$ROUTE_RECEIPT exists already: a route never writes over a receipt." >&2; exit 1; }; rm -f "$$stage"
 # A receipt of a policy that translation/route.ck replays is replayed by one Form process, which reads the receipt, the utterance
-# and the target and starts no other; it answers nothing for a receipt of another policy, which the shell below replays.
+# and the target and starts no other; it answers nothing for a receipt of another policy, and the recipe says so and exits 2.
 translate-route-replay translate-route-verify: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
 	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; : >"$$work/answer"; \
