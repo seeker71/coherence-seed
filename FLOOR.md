@@ -583,6 +583,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   against the walker. Declined by weight: `lens.emit` and `lens.bytes-of` answer more than once, so they are code only
   gathered into a caller, and their callers (`lens.pretty`, `lens.comp`, `lens.node`) decline for what they gather;
   `lens.match` and `lens.try` are a ladder and more; `lens.hexval` and `lens.natbytes` answer more than once.
+  A leaf's guard of a callee names the recipe the callee's binding holds (`emit.bound-recipe`), not the nested copy the compile
+  made of it: a handle of a node made under open choices moves down when a fail returns past it, so the copy's handle was two
+  different constants in two compiles of `lens.kind-at` in one run, the one word that differed (`ground/compiles-its-own.ck`).
   A compile pulls in everything its recipe calls, so the 98 compiled one at a time compile their reach 98 times. `base.floor`
   given a list gathers the roots together and writes one leaf, answering for each root `(LEAF k)`, a node whose blueprint is
   the leaf, or `no` for a root that answers more than once; the bootstrap enters it at word k+1 of the leaf's table, a branch
