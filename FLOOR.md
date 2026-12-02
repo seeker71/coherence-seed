@@ -824,7 +824,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (plain 1.04): the rest is the arm's four files stepped again, the key (`emit.gather`) and the file read, not steps in bound recipes
   (823 k there as plain). The stage in every lane, fresh keys, the same hour, in turn: 111 s and 288 s, 106 s and 288 s with the stage
   in two lanes, 119 s and 362 s, 114 s and 363 s with it in all (flow-signed-controls +13 s of the processor, flow-translation-delivery
-  +10, check-ice +9, flow-resume, flow-participant-account +7): it still loses, so it stays in two. Open: the arm's per-start cost.
+  +10, check-ice +9, flow-resume, flow-participant-account +7): it still loses, so it stays in two.   The arm's per-start cost is found and cut: the key walked `emit.gather` over the baseline the arm's steps rebind (2.7 G) and the
+  file's checks and decoding walked 200 thousand bytes (0.6 G); the stage now compiles `base.floor`, `base.key` and
+  `base.kept-decode` together (`base.staged`; the fixed point of `check-header` compiles the three), so a new list that holds the
+  lens is 1.9 G in a stage folder (key 0.55, decoding 0.2; plain 1.05) and its first start, which compiles and writes, 6.7 G where 8.9.
+  The 14 G a start of `circle/pin.ck` cost more in a stage folder was another cause: after `circle/peers.ck` a root, `lens.prelude`,
+  does not gather, so the key was nothing, nothing was kept, and each start compiled the lens in halves again; `base.settled`
+  now takes the roots that gather (the whole, else one by one), the key and the compile use it, and that start is compiled once per
+  folder (10.9 G), kept and entered after (`ground/code-or-walker.ck`: a root that cannot gather leaves the key and the other
+  root's code as they were). The stage in every lane, with that, and the kept code of all lanes in one folder (`CK_DIGESTS`),
+  fresh keys, in turn: 109 s and 311 s, 104 s and 317 s with the stage in two lanes, 113 s and 335 s, 107 s and 326 s with it in all
+  (each heavy lane 2 to 4 s of the processor more, flow-translation-delivery +3, check-ice +2): it no longer loses by 70 s but gains
+  in no lane, so it stays in two. A lane's first start of a context compiles the lens once (10.9 G) unless another lane kept it.
   `bin.write` as bound recipes (`bin.word4`, `bin.entry`, `bin.ref`, `bin.write`; each writes alone, 1.0, 0.9, 8.0 and 11.8 KB, and
   the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.4 G warm where
   73.6 G and 63.2 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked. Not the list: `base.floor` of the 190
