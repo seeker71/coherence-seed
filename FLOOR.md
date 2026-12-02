@@ -237,12 +237,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
-  - *Policies 2 to 8 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
+  - *Policies 2 to 9 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the shell replays it as before. Which policies, readings, repairs and
     qualifier modes Form takes is one row, `translation/route-forms.ck`, read by `route.run` and by the
     ground, replay and live programs; the recipes ask Form first and run the shell only on that nothing.
-    For policies 2 to 8 it runs
+    For policies 2 to 9 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
@@ -292,17 +292,26 @@ Each line here is held by a program in `make check-full`, or names how it was se
     candidate and applied by `voice.apply-edits`, and a reply that cannot be located or applied leaves
     the attempt at `edit-evidence-open`. The grounded mode and the scope request
     (`wording-edits.mk`) are still the shell's, and a recipe that refuses says why on its errors.
-    The replay of each case of policies 2 to 8 must give the writer's output, and the altered receipt
+    Policy 9 adds to 8 the whole-name rebinding of the names partition (`route.rebind`, `route.whole-names?`, `route.lexical`):
+    a reading whose text lost punctuation is bound back to the original by the order of its lexical characters (the
+    characters that are not punctuation and the punctuation between two of them, by the class of each, the
+    rows below), each reported name must stand at its place in the original, the gaps are the original's own, and
+    names split across only a dash, a connector, an apostrophe or a middle dot are refused. `ground/route-rebind.ck`
+    holds it against the shell's own `rebind` on the readings the flow keeps with the answers the shell gave. The shell's
+    class of connectors, written `\\u0027` in a jq string, did not mean an apostrophe and did mean `u`, `0`, `2` and `7`;
+    Form takes the apostrophe and the dash, connector and middle dot the shell named, and the two readings that differ
+    are two cases of that table.
+    The replay of each case of policies 2 to 9 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
     hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
     openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
     Nearly all of what is left is loading the start, below.
-  - *The ground writer of policies 2 to 8 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+  - *The ground writer of policies 2 to 9 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each case of policies 2 to 8 against the receipts the shell's writer wrote before its path for
+    each case of policies 2 to 9 against the receipts the shell's writer wrote before its path for
     that policy was deleted, kept as nodes in `ground/route-receipts.ck`, each event once by the digest of
     its compact JSON and a receipt as the list of those ids (759 KB for the 25 receipts of policies 2 to 6
     before, 219 KB after; 294 KB with the eight of policy 7, 301 KB with the three of policy 8), and printed again by

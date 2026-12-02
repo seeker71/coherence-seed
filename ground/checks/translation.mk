@@ -428,14 +428,98 @@ define verify_route_receipt
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=name-punctuation <"$$work/named" >"$$work/out"; \
   printf 'Mina: «Elle a dit non.»' >"$$work/expected"; cmp "$$work/out" "$$work/expected"; \
   $(MAKE) --no-print-directory -s translate-route-replay <"$$work/named" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+  printf name-punctuation >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/punctuation.shell"; cmp "$$work/punctuation.shell" "$$work/punctuation"; test "$$(./ck text ground/route-same.ck 3<"$$work/punctuation.shell" 4<"$$work/punctuation")" = same; \
+  for plant in '.version=8' '.events|=map(if .stage=="final-names-draft" then .reply=(.reply|sub("Mina";"Mino")) else . end)'; do jq "$$plant" "$$work/punctuation" >"$$work/plant"; \
+    if ROUTE_RECEIPT="$$work/plant" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/named" >"$$work/out" 2>"$$work/error"; then echo "A planted route verified: $$plant" >&2; exit 1; fi; test ! -s "$$work/out"; said 'route.refused "decision"'; done; \
   printf 'O’Brien: She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=name MEANING_LANGUAGE=en >"$$work/internal"; \
   export ROUTE_RECEIPT="$$work/internal-name"; \
   if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=name-inside <"$$work/internal" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; jq -e '.decision.final.attempts[0].status=="name-evidence-open"' "$$ROUTE_RECEIPT" >/dev/null; \
+  printf internal-name >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/internal-name.shell"; cmp "$$work/internal-name.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/internal-name.shell" 4<"$$ROUTE_RECEIPT")" = same; \
   printf 'Invitez Anne-Marie.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=compound MEANING_LANGUAGE=fr >"$$work/compound"; \
   export ASSIST_TARGET=en ROUTE_RECEIPT="$$work/split-compound"; \
   if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=split-compound <"$$work/compound" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; jq -e '.decision.final.attempts[0].status=="name-evidence-open"' "$$ROUTE_RECEIPT" >/dev/null; \
+  printf split-compound >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/split-compound.shell"; cmp "$$work/split-compound.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/split-compound.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+  ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/split-compound.shell" | cmp - ground/route-receipts.ck; \
+  printf '%s\n' '{"original":"Mina: «Elle a dit non.»","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":": Elle a dit non.»"}]}' \
+    '{"original":"Mina: Elle a dit non.","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":": Elle a dit non."}]}' \
+    '{"original":"Invitez Anne-Marie.","segments":[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne"},{"kind":"other","text":"-"},{"kind":"name","text":"Marie"},{"kind":"other","text":"."}]}' \
+    '{"original":"Invitez Anne-Marie.","segments":[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne-Marie"},{"kind":"other","text":"."}]}' \
+    '{"original":"Invitez Anne-Marie.","segments":[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne"},{"kind":"name","text":"Marie"},{"kind":"other","text":"."}]}' \
+    '{"original":"Invitez AnneMarie.","segments":[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne"},{"kind":"name","text":"Marie"},{"kind":"other","text":"."}]}' \
+    '{"original":"Dis à D’Arcy: oui","segments":[{"kind":"other","text":"Dis à "},{"kind":"name","text":"D"},{"kind":"other","text":"’"},{"kind":"name","text":"Arcy"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"Dis à D’Arcy: oui","segments":[{"kind":"other","text":"Dis à "},{"kind":"name","text":"D’Arcy"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"O’Brien: She declined.","segments":[{"kind":"name","text":"OBrien"},{"kind":"other","text":": She declined."}]}' \
+    '{"original":"« Mina »: oui","segments":[{"kind":"other","text":"« "},{"kind":"name","text":"Mina"},{"kind":"other","text":" »: oui"}]}' \
+    '{"original":"« Mina »: oui","segments":[{"kind":"name","text":"« Mina"},{"kind":"other","text":" »: oui"}]}' \
+    '{"original":"« Mina »: oui","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"(Mina), Mara: oui","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":"), "},{"kind":"name","text":"Mara"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"山田：「はい」","segments":[{"kind":"name","text":"山田"},{"kind":"other","text":"：はい"}]}' \
+    '{"original":"Jean-Luc: oui","segments":[{"kind":"name","text":"Jean-Luc"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"Jean-Luc: oui","segments":[{"kind":"name","text":"JeanLuc"},{"kind":"other","text":": oui"}]}' \
+    '{"original":"Anna Anna","segments":[{"kind":"name","text":"Anna"},{"kind":"other","text":" "},{"kind":"name","text":"Anna"}]}' \
+    '{"original":"Anna, Anna","segments":[{"kind":"name","text":"Anna"},{"kind":"other","text":" "},{"kind":"name","text":"Anna"}]}' \
+    '{"original":"Anna Anna","segments":[{"kind":"name","text":"Anna"},{"kind":"name","text":"Anna"},{"kind":"other","text":" "}]}' \
+    '{"original":"Mina Mara","segments":[{"kind":"name","text":"Mara"},{"kind":"other","text":" "},{"kind":"name","text":"Mina"}]}' \
+    '{"original":"Mina  Mara","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":" "},{"kind":"name","text":"Mara"}]}' \
+    '{"original":"Hello...","segments":[{"kind":"name","text":"..."},{"kind":"other","text":"Hello"}]}' \
+    '{"original":"a--b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"——"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a——b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"——"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a_b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"_"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a·b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"·"},{"kind":"name","text":"b"}]}' \
+    '{"original":"aʼb","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"ʼ"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a\u0027b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"\u0027"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a’ b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"’"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a ’b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":" ’"},{"kind":"name","text":"b"}]}' \
+    '{"original":"x.y","segments":[{"kind":"other","text":"x"},{"kind":"other","text":"y"}]}' \
+    '{"original":"x.y z!","segments":[{"kind":"other","text":"xy z"}]}' \
+    '{"original":"x, y","segments":[{"kind":"other","text":"x y"}]}' \
+    '{"original":"naïve café: oui","segments":[{"kind":"name","text":"naïve"},{"kind":"other","text":" café: oui"}]}' \
+    '{"original":"Mina: «non»","segments":[{"kind":"name","text":"Mina"},{"kind":"other","text":": non"}]}' \
+    '{"original":"E=mc2 ¿qué?","segments":[{"kind":"other","text":"E=mc2 que"}]}' \
+    '{"original":"José: hola","segments":[{"kind":"name","text":"Jose"},{"kind":"other","text":": hola"}]}' \
+    '{"original":"aub","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"u"},{"kind":"name","text":"b"}]}' \
+    '{"original":"a27b","segments":[{"kind":"name","text":"a"},{"kind":"other","text":"27"},{"kind":"name","text":"b"}]}' >"$$work/rebind-cases"; printf '%s\n' '[{"kind":"name","text":"Mina"},{"kind":"other","text":": «Elle a dit non.»"}]' \
+    '[{"kind":"name","text":"Mina"},{"kind":"other","text":": Elle a dit non."}]' \
+    'null' \
+    '[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne-Marie"},{"kind":"other","text":"."}]' \
+    'null' \
+    '[{"kind":"other","text":"Invitez "},{"kind":"name","text":"Anne"},{"kind":"name","text":"Marie"},{"kind":"other","text":"."}]' \
+    'null' \
+    '[{"kind":"other","text":"Dis à "},{"kind":"name","text":"D’Arcy"},{"kind":"other","text":": oui"}]' \
+    'null' \
+    '[{"kind":"other","text":"« "},{"kind":"name","text":"Mina"},{"kind":"other","text":" »: oui"}]' \
+    '[{"kind":"name","text":"« Mina"},{"kind":"other","text":" »: oui"}]' \
+    'null' \
+    '[{"kind":"other","text":"("},{"kind":"name","text":"Mina"},{"kind":"other","text":"), "},{"kind":"name","text":"Mara"},{"kind":"other","text":": oui"}]' \
+    'null' \
+    '[{"kind":"name","text":"Jean-Luc"},{"kind":"other","text":": oui"}]' \
+    'null' \
+    '[{"kind":"name","text":"Anna"},{"kind":"other","text":" "},{"kind":"name","text":"Anna"}]' \
+    '[{"kind":"name","text":"Anna"},{"kind":"other","text":", "},{"kind":"name","text":"Anna"}]' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    'null' \
+    '[{"kind":"name","text":"a"},{"kind":"other","text":" ’"},{"kind":"name","text":"b"}]' \
+    'null' \
+    'null' \
+    '[{"kind":"other","text":"x, y"}]' \
+    '[{"kind":"name","text":"naïve"},{"kind":"other","text":" café: oui"}]' \
+    '[{"kind":"name","text":"Mina"},{"kind":"other","text":": «non»"}]' \
+    'null' \
+    'null' \
+    '[{"kind":"name","text":"a"},{"kind":"other","text":"u"},{"kind":"name","text":"b"}]' \
+    '[{"kind":"name","text":"a"},{"kind":"other","text":"27"},{"kind":"name","text":"b"}]' >"$$work/rebind-expected"; \
+  ./ck text ground/route-rebind.ck 3<"$$work/rebind-cases" >"$$work/rebind-answers"; cmp "$$work/rebind-answers" "$$work/rebind-expected"; \
   export ASSIST_TARGET=fr ROUTE_GROUND_VERSION=10 ROUTE_RECEIPT="$$work/commitment"; \
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=force-change <"$$work/u" >"$$work/out"; \
   printf 'Elle a dit non.' >"$$work/expected"; cmp "$$work/expected" "$$work/out"; \
