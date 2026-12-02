@@ -811,13 +811,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
   So only the two targets that run the lens over every stored file begin with it (`STAGED_TARGETS`, `.ck-stage-images`): 107 s and
   296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
   (`ground-files` 84 to 50). The real flows still walk what they walked:
-  no process but `ground-files`'s runs code. Open, in order: why a cold start in a folder with the stage costs 2 G more with nothing kept
-  (the stage in every lane waits on it); the key by native code (re-attaching `form.passes` in the arm made the step of a given file
+  no process but `ground-files`'s runs code. Open, in order: the key by native code (re-attaching `form.passes` in the arm made the step of a given file
   fail: not found why) or by the ids of what the file was made from, stored in it and looked at again; the code packed from the bytes
   it lies in (a file in two parts and `pack` of a leaf, 0.6 G).
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.
+  The 2 G of the stage's presence is found: `region/rest.ck` looked for the image of the whole list only (or of the stage and its passes
+  alone) when a start has the optional first files, so a list no saved start had, a library more, compiled the walker's and the digest's
+  leaves again (2.3 G where 0.07 entered); it now tries every prefix down to the optional files (0.4 G, a plain folder 0.3 G;
+  `check-header`: a list with one more library enters four files). A new list of the lens in a stage folder is 4.5 G where it was 6.5
+  (plain 1.04): the rest is the arm's four files stepped again, the key (`emit.gather`) and the file read, not steps in bound recipes
+  (823 k there as plain). The stage in every lane, fresh keys, the same hour, in turn: 111 s and 288 s, 106 s and 288 s with the stage
+  in two lanes, 119 s and 362 s, 114 s and 363 s with it in all (flow-signed-controls +13 s of the processor, flow-translation-delivery
+  +10, check-ice +9, flow-resume, flow-participant-account +7): it still loses, so it stays in two. Open: the arm's per-start cost.
   `bin.write` as bound recipes (`bin.word4`, `bin.entry`, `bin.ref`, `bin.write`; each writes alone, 1.0, 0.9, 8.0 and 11.8 KB, and
   the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.4 G warm where
   73.6 G and 63.2 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked. Not the list: `base.floor` of the 190
