@@ -798,9 +798,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   as they were, and the start entered; `ground/code-or-walker.ck` holds the key (the same twice, apart for a changed callee and a
   changed compiler) and the answers read back against the compile's.
   A cold start of the lens in a folder with the stage, a list nobody ran: 8.0 G compiling, 6.5 G reading the file, and 1.06 G where
-  there is no stage. Of the 6.5 G the arm's four steps of the writer's files (`form/keep.ck` binds them again so that the compile sees
-  what was bound since) are 3.2 G, the key 2.7 G (`emit.gather` is walked there, since the arm binds the compiler again over the
-  attached passes) and the file 0.6 G (the code as a list of 198 thousand integers). So the file takes away the compile and not the
+  there is no stage. Of the 6.5 G, 2.26 G is the stage's presence (the same start with `form/keep.ck` doing nothing is 0.31 G in a
+  folder without it: the start reads the writer's files as a start through the stage does, and why that costs 2 G where an entered image
+  of them should cost 0.1 is not found), the key 2.7 G (`emit.gather` is walked there, since the arm binds the compiler again over the
+  attached passes; steps left out of the arm change nothing, 3.1 G with none) and the file 0.6 G (0.1 G with the code kept as a file of
+  its own and packed from the bytes it lies in, tried in a scratch tree: a leaf given to `pack` as it is, not as a list of integers).
+  So the file takes away the compile and not the
   rest, and the stage in all the lanes still loses: `make check-full` on fresh keys, the same hour, in turn, the stage in the lanes' start
   folder and the lens's code beside it against neither: 126 s and 394 s of the processor, 131 s and 399 s, where 109 s and 333 s, 107 s
   and 331 s, 106 s and 333 s (`ground-files` 84 to 50, the 26 targets in all +65: the 14 starts of `text circle/receive.ck ground/broker-clock.ck` of
@@ -808,10 +811,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   So only the two targets that run the lens over every stored file begin with it (`STAGED_TARGETS`, `.ck-stage-images`): 107 s and
   296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
   (`ground-files` 84 to 50). The real flows still walk what they walked:
-  no process but `ground-files`'s runs code. Open: the arm's steps from nodes the stage's start held (no read of four files), the key
-  by native code or by the ids of what the file was made from (names and ids stored in it and looked at again), the code read as a
-  leaf and not a list (the file in two parts); with those a start's hit is a few hundred million where it is 5.4 G, and the stage can
-  go into every lane.
+  no process but `ground-files`'s runs code. Open, in order: why a cold start in a folder with the stage costs 2 G more with nothing kept
+  (the stage in every lane waits on it); the key by native code (re-attaching `form.passes` in the arm made the step of a given file
+  fail: not found why) or by the ids of what the file was made from, stored in it and looked at again; the code packed from the bytes
+  it lies in (a file in two parts and `pack` of a leaf, 0.6 G).
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.
