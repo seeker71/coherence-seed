@@ -80,7 +80,7 @@ PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read 
 # machine wrote for that writer and does not write it again (5 s of a core).
 STAGE = form/stage.aarch64.ck
 STAGED = env -u CK_IMAGES ./ck text
-STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native held-leaf base.floor)) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
+STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
 header: ck
 	./ck text form/template-bindings.ck > .ck-templates && mv .ck-templates nums/templates.ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
