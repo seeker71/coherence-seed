@@ -545,6 +545,34 @@ Each line here is held by a program in `make check-full`, or names how it was se
   about 9,000 steps for each of the 5,254 operations of the 36 functions compiled. The steps were not alike: counted with the
   thread's own instruction counter in a scratch build, the first compile, of `walk.ret` under the seed's plain return leaf,
   took 14.7 M steps at 1,286 instructions each (70% of them inside that leaf), the rest 32.5 M steps at about 400.
+- **How much of a run is walked, 2026-12-02.** A binding's record counts the uses its faster form answered as code
+  (`ran`) and those it declined (`fell`); the member record the clock's nanoseconds in runs (`timed`) and inside code the
+  walker called (`coded`). Asked of a run published by `CK_FB`, `make ask Q='region("/ck.NAME") saved("walked-share")'`
+  answers walked steps, uses, `ran`, `fell`, `coded` and `timed`; `saved("walked")` the same for each binding. The walker is
+  on the running path: warm runs through the stage and its passes, this machine's folder, the second of two:
+
+  | Run | Instructions | Walked steps | Uses | By code | Time in code |
+  | --- | --- | --- | --- | --- | --- |
+  | the lens over `lens/rows.ck` | 8.82 G | 10.45 M | 1.03 M | 0 | 0 of 372 ms |
+  | `saved("compiled")` through `nums/ask.ck` | 1.06 G | 1.14 M | 85 k | 0 | 0 of 53 ms |
+  | `ground/code-on-nodes.ck` | 8.22 G | 8.71 M | 952 k | 432 | 20 of 397 ms |
+  | `ground/code-or-walker.ck` | 17.04 G | 3.76 M | 415 k | 532 | 330 of 907 ms |
+
+  Nothing gives a program's own recipes code: the faster forms on the running path are the stage's `base.floor`, the 25
+  passes and what a program compiles itself. `make check-full` runs each target in a folder of its own seeded with the image
+  of `ground/add.ck`'s start, which holds no stage, so there every compile is walked too (a cold start of `ground/add.ck` in a
+  folder of its own: 9.23 M walked steps, no use by code). Why the lens walks, asked by giving each of its 141 bindings with
+  steps to `base.floor` in a scratch start (46.6 G): 84 make code, carrying 5.46 M of the 10.45 M steps. Declined by weight:
+  `lens.emit` 1.29 M and `lens.bytes-of` 0.55 M answer more than once, so they are code only gathered into a caller, and
+  their callers (`lens.pretty`, `lens.comp`, `lens.node`) decline for what they gather; `lens.wordchar?` 0.66 M and
+  `lens.word` 0.25 M are flat ladders, `(choice (seq (cut (need t)) v) ... rest)`, which mean the nested `if` exactly and
+  which `emit.if?` (`form/baseline.aarch64.ck`) takes only as a choice of two; `lens.match` 0.51 M and `lens.try` 0.26 M are a
+  ladder and more. Written as nested ifs in a scratch copy (36 ladders in `lens/lens.ck`, the same bytes out), 87 make code,
+  6.38 M steps, at 197 G to compile them. With the 84 attached as faster forms by a start file of the scratchpad: 6.74 M
+  steps walked, 378 thousand uses by code and 3,254 declined, 23 of 247 ms in code, 6.51 G warm against 8.82 G, the same
+  bytes; the start that compiles them cost 214 G cold. The code of `lens.simple?` ran none of its 4,960 uses: it was called
+  beneath faster forms that declined, where none was tried again. Now only a binding that has itself declined is passed over
+  there (`ground/code-on-nodes.ck` holds it): 6.08 M steps walked, 411 thousand by code, 6.09 G.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
@@ -2736,6 +2764,14 @@ The same delivery and evidence boundaries now support these observed runs.
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
   emitter handles the seed and port, and the answer line runs through the walker.
+- **Code on the running path.** No step gives a program's own recipes code and keeps it: a recipe is compiled only when
+  a program asks (`compile`, `base.floor`, `fast`), and only the stage, its passes and the walker's two leaves and the digest
+  are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
+  of the real flows (`saved("walked-share")`, under "The walker"). Compiling a program's recipes when its start is made
+  costs, for the lens, 214 G against the 2.3 G a warm run saves, and every target of `make check-full` makes its starts in
+  a folder of its own. Not there: a profile kept by content that tells a later start which recipes to compile, compiles
+  that cost the size of a recipe and not of everything it reaches, and the declines by class (a recipe that answers more
+  than once outside a gathering caller, the flat ladder of `emit.if?`).
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
