@@ -28,10 +28,10 @@ set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { openssl dgst -sha256 -binary "$$1"; }; \
-  shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers" "$$shared/digests"; \
+  shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers"; \
   bound() { b=0; ls -t "$$1" | while IFS= read -r f; do b=$$((b + $$(wc -c <"$$1/$$f"))); test "$$b" -le "$$2" || rm -f "$$1/$$f"; done; }; \
-  digest() { at="$$shared/digests/$$(printf '%s %s' "$$1" "$$(stat -f '%d %i %z %Fm %Fc' "$$1")" | openssl dgst -sha256 -r | cut -c1-32)"; \
-    if test -s "$$at"; then touch "$$at"; else hash "$$1" >"$$at.$$$$" && mv "$$at.$$$$" "$$at"; bound "$$shared/digests" $(MEANING_DIGESTS_BYTES); fi; cat "$$at"; }; \
+  printf '%s' '(let named (file "/dev/fd/3") (id (pack text (all (byte named (range 0 (count named))))) file))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/digest.ck"; \
+  digest() { printf %s "$$1" >"$$work/digest-path"; ./ck text "$$work/digest.ck" 3<"$$work/digest-path"; }; \
   canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
 endef
 
@@ -42,10 +42,9 @@ endef
 # nanosecond, and taken again when one moves: a file written again in the same second, its size and time put back, is
 # hashed again. An answer is kept by the digest of the weights, the server and the request (each asks at temperature 0 with
 # a seed), so a request asked before is not asked again. Each is a file of its own beside the others, marked when used, and
-# the answers are held to MEANING_ANSWERS_BYTES and the digests to MEANING_DIGESTS_BYTES by taking away those used longest
+# the answers are held to MEANING_ANSWERS_BYTES by taking away those used longest
 # ago. The work of a call is a folder of the user's own temporary place, taken away when the call ends.
 MEANING_ANSWERS_BYTES ?= 67108864
-MEANING_DIGESTS_BYTES ?= 1048576
 LOCAL_MODEL_IDLE ?= 600
 define LOCAL_MODEL_START
 test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \

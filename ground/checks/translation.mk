@@ -79,7 +79,7 @@ endef
 # answers of the local model are planted in a folder of the check's: a file written again with its size and time put back
 # is hashed again, and of three answers and a use the bound keeps the two used last.
 define verify_discovery_receipt
-@$(LOCAL_MODEL_WORK); shared="$$work/shared"; mkdir -p "$$shared/answers" "$$shared/digests"; \
+@$(LOCAL_MODEL_WORK); shared="$$work/shared"; mkdir -p "$$shared/answers"; \
   printf aaaa >"$$work/w"; digest "$$work/w" >"$$work/d1"; touch -r "$$work/w" "$$work/when"; printf bbbb >"$$work/w"; touch -r "$$work/when" "$$work/w"; \
   digest "$$work/w" >"$$work/d2"; hash "$$work/w" | cmp -s - "$$work/d2" || { echo 'discovery: a file written again with its size and time put back kept its old digest' >&2; exit 1; }; \
   for k in 1 2 3; do printf 1234 >"$$shared/answers/$$k"; touch -t 20260101000$$k "$$shared/answers/$$k"; done; touch "$$shared/answers/1"; bound "$$shared/answers" 8; \

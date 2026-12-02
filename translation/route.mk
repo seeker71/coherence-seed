@@ -27,7 +27,7 @@ endef
 # does; for another policy it answers nothing, and the shell pipeline below writes the route.
 define ROUTE_LIVE_FORM
 printf %s "$$version" >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; printf '%s\n180' "$${ROUTE_STUDENT_SOCKET:-}" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
-	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; \
+	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; printf '%s\n%s' "$$MEANING_GGUF" "$$server" >"$$work/digests"; \
 	    if ./ck text translation/route-live.ck 3<"$$work/version" 4<"$$work/model" 5<"$$work/target" 6<"$$work/modes" 7<"$$work/student" 8<"$$work/answers" 9<"$$work/digests" 10<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance" >"$$work/answer"; then \
 	      bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); $(LOCAL_MODEL_CHECK); \
 	      IFS=" " read -r size choice <"$$work/answer"; IFS= read -r header <"$$work/answer"; tail -c +$$(( $${#header} + 2 )) "$$work/answer" >"$$work/written"; \
