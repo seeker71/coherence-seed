@@ -1491,7 +1491,9 @@ and cut scope. With `nums.search-function`, the loader specializes the same oper
 the whole body once. This is the default for a package loaded by `step`. Both modes share
 the operation table in `nums/search.ck`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
-value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search.
+value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
+reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
+Form's `outcome` does (a writer writes it with the try of its language, `attempt` in each runtime).
 `r.make` evaluates its fields as call arguments and constructs a value for each combination.
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.

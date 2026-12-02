@@ -1774,6 +1774,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   when it is met); a cut that reaches a place the look said none could faults with `eval.unrun` and `cut` rather than answer wrongly. It
   reads the operation rows (`form/operations.ck`) to tell an operation from data, and faults with `eval.unrun` and the entry for one it does
   not run. A fault and a nothing carry the walker's reason, the text it names (`arity`, `kind`, `zero`, `range` and the rest).
+  `nothing`, `outcome` and `recover` run in it through `r.outcome`, the try of every language (`attempt` in each runtime, Form's own `outcome`
+  in our engine and in `nums/run.ck`): it answers a list of `node` and the value, or of `fault` and the reason. A fault the evaluator throws carries
+  the state it was thrown in (`eval.raised`), so a recover's handler goes on in the cells and bindings of the body that faulted, as the
+  walker's does, and `gather` throws the reason alone; a fault that says the evaluator does not run a form goes on past both. An outcome
+  answers in the state it was given and sets the reason of a fail to `no-path`; `fail`, `need` and an operation that answers nothing note
+  theirs in a cell of the host (`eval.why`), as the walker's register keeps it, and an outcome with no answer reads it. A recover's body is
+  gathered whole before its first answer is given, which is what the walker answers when what follows takes every answer (a fault after an
+  answer gives back what was gathered since the recover began).
   `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against
   the package run by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
   Writing it found two runtimes wrong: `pack` of a text or an int made a leaf in TypeScript and Go, where the engine and Rust make the text or
@@ -1791,10 +1799,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
   it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
   runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
-  `outside`, `recover`, `outcome`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
+  `outside`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
   bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
-  and the programs of its reference are written in core forms. The reason of a nothing is not yet compared: nothing is left out of every
-  answer as `all` leaves it out, and the package does not run `outcome`, which would show it. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
+  and the programs of its reference are written in core forms. The reason of a nothing is compared through `outcome`, and a let keeps it
+  (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in place
+  (`(let x (1 / 0) (outcome x))` answers `no-answer`, not `zero`) and where a call is given one as an argument, so neither is in the reference.
+  A cut reached on a path that then fails does not close its choice in the evaluator: `(choice (seq (cut 4) (fail)) 6)` answers 6, where
+  the walker answers nothing, since an answer carries the cut and here no answer is left to carry it. A recover's body is gathered whole, so
+  where a cut or an outcome would stop the walker before a later answer of the body faults, the evaluator meets that fault and runs the
+  handler. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
   not yet calls of it in the runtimes.
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
