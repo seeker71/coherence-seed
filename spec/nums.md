@@ -1195,6 +1195,13 @@ it directly. Changing the definition gives a different key.
   Constructing that type or reaching that call materializes it on demand with the enclosing
   application’s evaluator. Reapplying the same
   definition and arguments with the installed evaluator reuses the binding.
+- **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
+  (b.function (b.hole 1) step (b.hole 0))))))`, and a class instances it, `(b.interface (b.instance step (list int text)))`.
+  `nums.interface-declaration` fills the holes by `nums.apply-template` (the wrong number of arguments is `e.template-arity`),
+  and the class's method must have the type the filled interface gives with the receiver put in (`e.interface-method-type`).
+  A value fits `(b.instance step (list A B))` where its class instances `step` with arguments each equal to the one asked for,
+  or `b.any` or `b.anything` there (`nums.instance-fits`). `ground/holes-package.ck` is written in every language that has
+  generics and run against what the engine answers; `ground/bmf-items.ck` holds the engine's faults.
 - **Value specialization.** `nums.specialize` retains the filled-value convention for an
   anonymous data template and returns an application for a callable or named declaration.
   The grammar bootstrap uses `nums.apply-template` for positional tree substitution.

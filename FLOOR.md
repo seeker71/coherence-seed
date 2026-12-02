@@ -630,16 +630,38 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **How fast.** On this machine, by `/usr/bin/time` under `make ask`: asking nothing 0.07 s; reading the 582 node
   files 0.12 s; walking their 465,375 nodes 0.27 s, and 1,326,433 with blueprints 0.54 s; the bare-read count
   0.91 s, where the program it replaced took 1.80 s over fewer files; a test of every node against a word 3.1 s.
-- **Open.** The query package is in the scope of the kinds. Its step interface declares what a step takes and
-  gives as `b.anything`, and every step the same, so a step's subject and result are declared, not unproved and
-  not rows of `nums/reasons.ck`; what is left unproved is the locals and helpers (`saved("reasons-by-package")`).
-  `b.anything` there is a declared escape, not each step's truth: `q.size`, `q.count` and `q.arity` answer a number
-  and `q.word` a text, and the solver proves those results when the step says them. A step cannot say them yet:
-  `nums.conforms-method` (`nums/classes.ck`) takes a class's method only when its type is the interface's exactly, the
-  receiver put in, and refuses a narrower result (`e.interface-method-type`, seen when the four were declared so), and
-  an interface has no holes for a class to fill as a template has. What is missing is one of the two: a method that
-  conforms by fit (its result a kind below the interface's, its parameters above), with each language writer told how
-  to write it (Go's interfaces match exactly), or an interface with holes, `(q.step S R)`, that each class instances.
+- **An interface with holes, and what it gave the query package.** `q.step` is an interface with two holes,
+  `(r.type q.step (b.template 2 (b.interface (b.method q.run (b.function (b.hole 1) q.step (b.hole 0))))))`: the first
+  hole is what a step takes, the second what it answers. A class instances it with its own kinds,
+  `(b.interface (b.instance q.step (list b.anything int)))` (`q.size`), and a kind that means any step is the instance
+  of two `b.anything` (`q.go`, the members `q.left` and `q.right`). `nums.conforms-method` is unchanged: the class's
+  interface is asked through `nums.interface-declaration`, which fills the holes by `nums.apply-template`
+  (`e.template-arity` where the arguments are not as many as the holes), and the method must have the type the filled
+  interface gives, the receiver put in (`e.interface-method-type`). A value fits an instance of an interface where its
+  class instances the same interface with arguments each equal to the one asked for or open (`b.any`, `b.anything`):
+  `nums.instance-fits`, in `value-fits`. The solver reads an instance as its interface (`kinds.erase`, erasure as
+  Java does it): the classes keep `overrides?`, and the 18 steps whose kinds the solver proves say them
+  (`q.size`, `q.count`, `q.arity`, `q.sum` a number, `q.word` a text, `q.blueprint` a root, `q.not`, `q.eq`, `q.ne`,
+  `q.lt`, `q.le`, `q.like` yes or no, `q.make`, `q.tally`, `q.group`, `q.join`, `q.cross` lists, `q.parameters` a
+  `reflect.part`). Every step takes any subject, so its first hole is `b.anything` in all 60 classes: a step on a
+  subject of another kind fails or answers nothing, which a typed subject would turn into a fault at the entry. The
+  helpers that take the subject (`q.under`, `q.over`, `q.below`, `q.wanted`, `q.given`, `q.product`) say so with
+  `b.anything`. Measured by the solver before and after: unproved 2065 -> 2056, declared 305 -> 348 (the helpers and
+  the new functions' parameters that take anything), conflicts 26 -> 26. What is still `(q.step b.anything
+  b.anything)` is a step whose answer is a part of its subject or a join of the steps it runs (`q.at`, `q.part`,
+  `q.then`, `q.self`): a result that depends on the subject needs a class with holes of its own, which is not built.
+  The writers write an interface with holes and the classes that instance it (`ground/holes-package.ck`, one
+  interface of two holes, three classes of three kinds, two functions that call through the interface; the check
+  `held-back-packages` builds and runs it): TypeScript `interface Step<Subject, Answer>`, Go `type Step[Subject any,
+  Answer any] interface`, Java `interface Step<Subject, Answer>` (a method that implements it is written with boxed
+  types, `Long run(Long subject)`, and `==` between two such arguments compares objects), C# `interface Step<Subject,
+  Answer>`, Python `class Step[Subject, Answer](Protocol)` (PEP 695, Python 3.12 or later), BML `class Step<Subject,
+  Answer>` (written, not read back), Rust `trait StepTrait<Subject, Answer>` with the alias `Step<Subject, Answer> =
+  Rc<dyn StepTrait<Subject, Answer>>` (every kind but a class is a `Val` there, so the instances of one interface
+  differ in the Rust only by name). The names of the holes are a row of `nums/names.ck`
+  (`(write.names holes.step no (list "subject" "answer") (list))`), as the names of a function's places are. Each
+  language that has generics writes it; none is left out. A class with holes of its own, a function with holes, and the
+  query package itself written in a language (it has no row in `nums/packages.ck`) are not built.
   A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
   observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
   program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
@@ -2137,6 +2159,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   nodes of an evaluator on the walker are minutes). TypeScript runs them in 3.5, 4.4 and 1.2 seconds and Go in 14, 13 and 4 (the first holds 0.9 GB); Rust runs them in
   an optimised driver of its own (the others are not optimised), a part read through a name being read in place (`m.mode.clone()`) and the runtime's `index` and
   `first` reading a list where it stands: a hundred thousand frames took 5.0 s, then 3.0 s.
+- **A surface word given a shape it has no row for faults at once.** The lens binds each surface word (`first`, `not`, `when`, `if`,
+  `tuple`) as a lazy that lowers the node it is given and runs the lowering where it stands (`lens/lens.ck`, `lens.surface`). A node
+  that no row of the word takes (`(first n 3)`, `(first)`, `(not no 3)`) lowered to itself, so the lazy ran it again under its own
+  binding, for ever: the walker took the 2^21 activations of its budget one slow lowering at a time and the program did not end in
+  minutes, where an operation given a number of children it does not take faults `arity` straight away. It faults
+  `(list "no-row" (list word places))` now, the lowering being no step; the machine reads the same rows, takes a row only where its
+  pattern takes the node's number of places (`eval.surface-fits`, a rest taking any from its place) and faults the same
+  where a word has rows and none takes the node (`eval.surface-headed`). The reference holds four such programs and TypeScript,
+  Go and Rust each get a wrong evaluator that takes a node of any number of places (`surfacearity`). The machine looks at the
+  top-level places of a pattern only: a row whose pattern fails deeper than that (a nested shape) is still taken by it where the
+  walker's `lens.match` would not take it, and no program of the reference has such a row.
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
