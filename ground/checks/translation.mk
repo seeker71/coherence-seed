@@ -594,6 +594,15 @@ define verify_route_receipt
   jq -e '.decision.final.attempts[0]|.status=="commitment-unresolved" and .commitments.comparison==["open"] and .commitments.contrasts==[]' "$$work/force-open" >/dev/null; \
   jq '.events|=map(if .stage=="final-negation-draft" then .reply=(.reply|sub("inside";"outside")) else . end)' "$$work/force-negation-drift" >"$$work/plant"; plant10 negation-reply 'route.refused "events"'; \
   jq '.decision.final.attempts[1].commitments.status="commitment-drift"' "$$work/force-negation-drift" >"$$work/plant"; plant10 revision-record 'route.refused "decision"'; \
+  export ROUTE_GROUND_VERSION=1; \
+  for fixture in two-findings changed; do \
+    export ROUTE_RECEIPT="$$work/policy1-$$fixture"; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      $(MAKE) --no-print-directory -s "$$reader" ROUTE_GROUND="$$fixture" <"$$work/u" >"$$work/out"; case "$$fixture" in two-findings) printf 'Elle a refus\303\251.' >"$$work/wanted";; *) printf 'Elle a dit non.' >"$$work/wanted";; esac; cmp "$$work/wanted" "$$work/out"; done; \
+    printf %s "policy1-$$fixture" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/policy1-$$fixture.shell"; cmp "$$work/policy1-$$fixture.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/policy1-$$fixture.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+    ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/policy1-$$fixture.shell" | cmp - ground/route-receipts.ck; done; \
+  perl -pe 's/^  "version": 1,$$/  "version": 3,/' "$$work/policy1-two-findings" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/policy1-two-findings"; plant10 policy-3 'route.refused "turn-source"'; \
+  perl -pe 's/(index\\+":4,\\+"state\\+":\\+")preserved/$${1}changed/' "$$work/policy1-two-findings" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/policy1-two-findings"; plant10 compare-reply 'route.refused "fallback"'; \
   export ROUTE_GROUND_VERSION=11; \
   for fixture in ref-correction ref-student; do \
     export ROUTE_RECEIPT="$$work/$$fixture"; \
