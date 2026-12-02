@@ -1840,8 +1840,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and the programs of its reference are written in core forms. The reason of a nothing is compared through `outcome`, and a let keeps it
   (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in place
   (`(let x (1 / 0) (outcome x))` answers `no-answer`, not `zero`) and where a call is given one as an argument, so neither is in the reference.
-  A cut reached on a path that then fails does not close its choice in the evaluator: `(choice (seq (cut 4) (fail)) 6)` answers 6, where
-  the walker answers nothing, since an answer carries the cut and here no answer is left to carry it. A recover's body is gathered whole, so
+  A cut reached on a path that then fails leaves a mark in its place (`eval.pruned`, an answer with no value that carries the cut), so the
+  choice it reaches still ends, as the walker's does: `(choice (seq (cut 4) (fail)) 6)` answers nothing in both; a choice or a call that
+  stops the cut drops the mark, and `all` and `gather` leave it out. A `cut` whose part's first answer is such a mark faults with `eval.unrun`
+  and `cut`, since whether an answer follows it is not known there. A recover's body is gathered whole, so
   where a cut or an outcome would stop the walker before a later answer of the body faults, the evaluator meets that fault and runs the
   handler. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
   not yet calls of it in the runtimes.
