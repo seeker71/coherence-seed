@@ -1,29 +1,35 @@
 # Grades of the component packages in each language
 
-A fresh grader that did not write the lens renders the twelve packages (`nums/write.ck`, `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`, `bml-alphabet`, `lens/identifier-model`), type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the budgets of the counts that follow (Java 69, TypeScript 123 errors and 1,376 `any`, the Go encoder 0, the Rust no error of the fourteen and 630 clones in five), the Go and the Rust of the encoder, the alphabet, its model, the resolver and the template substitution at no error, and the run against ours.
+A fresh grader that did not write the lens renders the packages `saved("compiled")` answers, type-checks or compiles them against the runtime written from the nodes, runs what runs, and grades eight parts A to F in the language's idiom. `ground/checks/packages.mk` holds the budgets of the counts that follow (the Java, TypeScript, Go and Rust counts are what the tree this came from leaves: a tree may not leave more), the Go and the Rust of the encoder, the alphabet, its model, the resolver and the template substitution at no error, and the run against ours.
 
 | Part | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
-| Structure | C | D+ | D+ | not graded |
-| Naming | B- | B- | C- | not graded |
-| Readability | D+ | D+ | D | not graded |
-| Documentation | B | B | C+ | not graded |
-| Correct, idiomatic code | D | D+ | D | not graded |
-| Errors and contracts | D | D+ | C- | not graded |
-| Testability, duplication | D | D+ | D+ | not graded |
-| Design | C- | C | C- | not graded |
-| **Overall** | **C-** | **C-** | **D+** | not graded |
+| Structure | C+ | C- | C- | D |
+| Naming | B- | B- | C- | C- |
+| Readability | C- | D+ | D | D- |
+| Documentation | B+ | B- | B- | B- |
+| Correct, idiomatic code | D+ | C- | D+ | D- |
+| Errors and contracts | C- | C- | C- | D |
+| Testability, duplication | C- | D+ | D+ | D |
+| Design | C | C+ | C- | D+ |
+| **Overall** | **C** | **C-** | **D+** | **D** |
 
-The Go grade is of what the grader tried before the Go runtime was made from the nodes (`nums/runtime-go.ck` writes it as the TypeScript's is written): three of the twelve in full, seven more to the compiler, `write` and `compile` not rendered. It has not been graded again; the counts below are of the runtime now.
+Each grade is of the tree at the time of the grade (a fresh grader per language, who reads at least five packages in full or in large part, `evaluate` and `write` among them, and counts the patterns in the rest). The Rust is graded for the first time; the Java target is B+.
+
+What each grader put first. Patterns the writer makes in every package are marked W, a package's nodes N.
+
+- **Java (C).** W: wildcard static imports collide (`child(x, 0L)` binds to the three-argument `Runtime.child`: most of the 71 javac errors; import by name and qualify a name two libraries export). W: `(int) (long) 0L` on every index (415) and a `(Node)` cast on nearly every part (697). N: 473 `Object` where the nodes say no kind; outcomes tagged by strings (`"fault"`, `"node"`) where a declared union would be a sealed interface. W: one class of 3,000 to 5,800 lines of public statics; `chain(...).findFirst().orElseThrow()` for ordered choice (144 in `Writer`); constants emitted that the body never names (49 of 64 in `part`); tail self-calls as recursion; fresh stems `answer_`, `answer__`; the record `Optional`, the parameter `form` and the accessor `package_()` shadow; the file is named for the package where the class has another name.
+- **TypeScript (C-).** N: 823 lines name `any` (`compile` 346, `write` 222, `items` 96) and `Node` is `[index: number]: any`, so every part read is `any`; typed interfaces from the blueprints and the unions where a part is a sum are the largest gain (`evaluate` has a real `Value` union and no `any`). W: `part` imports and exports one `bind` (TS2440) and the call reaches the local function: a package name the runtime also exports is renamed or aliased. W: `yield* (cond ? [x] : [])` in an immediately called `function*` wrapped in `chain` and `takeOne` (compile 96, write 120, bml-methods 29) where an `if` is meant; `const self = this;` in 74 methods with a header line that says a generator has no `this`; a 13-line header and a 60 to 414 line wall of `const X = new Entry(...)` before the code in every module, 49 of 64 entries of `part` never read.
+- **Go (D+).** W: no file passes `gofmt` (fields end in `;`, methods are indented off their type), 406 `; _ = x` after locals in `compile`, 375 generators written `(out []any) { yield := form.Appender(&out); _ = yield ... return }`, a 17-arm `else if form.Equal(shape, X)` ladder where a `switch` is meant, package names capitalised, doc comments that begin "Answers" and not with the name, 38 unkeyed `form.Fault{...}`. N: 1,718 `any` and 598 `form.As[...]` in `write`, parts read by string or bare place; `Parser`, `Range`, `Letter` and `InRange` defined in five packages; `write.go` of 3,625 lines.
+- **Rust (D).** W: every part is a `Val` and every read of a name clones (4,874 `.clone()` in `write`, 2,549 in `compile`); a parameter of a record kind should be `&T`. W: a condition goes through `Val` (`form::holds(form::b(form::holds(a) && form::holds(b)))`; 262 `holds` in `evaluate`) where a Rust `bool` is meant. W: a many-answer function is a `Vec<Val>` filled by a `yield_` closure, failure is always a panic where the nodes already say "at most once" (`Option<T>`), "exactly once" (`T`) or "any number" (`Vec<T>`); documentation is `//` where `///` is meant; the `unsafe impl Sync` of `Lazy`.
+
+The counts of what is run and compiled, measured by `make held-back-packages`:
 
 | | Java | TypeScript | Go | Rust |
 |---|---|---|---|---|
-| Errors of the twelve against the runtime made from the nodes | 54 | 28 | 0 for all fourteen | 0 for all fourteen |
-| A kind the nodes do not say, written `Object` or `any` | | 1,000 | not counted again | every part a `Val`; 630 clones in the five that ran before |
-| Packages that compile clean | 1 | 4 | 14 of 14 | 14 of 14 |
-| Packages that load and run | | 14 of 14 load (the twelve, the instruction emitter, the template substitution), 4 run against ours | 4 run against ours (the encoder, the alphabet, the resolver, the template substitution), and the runtime's operations | the same four, and the runtime's operations |
-| What ours answers and the language's run answers, case by case | | 6,881 judged, 6,881 the same, none refused, 0 differ (ints past 2^53 as bigints) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as int64) | 6,881 judged, 6,881 the same, none refused, 0 differ (the same reference lines, ints exact as i64) |
+| Errors of the packages against the runtime made from the nodes | 71 (javac, across the generated packages) | 19 (deno check) | 0 for all sixteen | 0 for all sixteen |
+| A kind the nodes do not say, written `Object` or `any` | 473 `Object` | 970 written `any` (823 lines name it) | 1,718 `any` in `write` alone | every part a `Val`; 630 clones in the five that ran before |
+| Packages that load and run | | the encoder, the alphabet, its model, the resolver, the template substitution, the evaluator and four functions of `bml-methods`, against ours | the same | the same |
+| What ours answers and the language's run answers, case by case | | judged, none refused, 0 differ | 0 differ (ints exact as int64) | 0 differ (ints exact as i64) |
 
-What each grader's compiler said was vague in the nodes (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds; 18 library names no package defines and the runtime only faults on) is in `FLOOR.md`, and is owned by the node, not by a lens: every language gains from fixing it there. The Rust column holds the counts of what is run and no grade: no fresh grader has read the Rust.
-
-No fresh grader has read the TypeScript after its sibling imports, the Go made from the nodes, or the Rust; the grades above are of the earlier renders and the counts beside them are measured now. The next grader renders the fourteen packages, reads each language as a colleague in it would, and writes this table again; the lowest parts name the next fixes.
+The vague kinds the compilers named (a part that is sometimes an item and sometimes a number, text, root or hole; a list read where a node is meant; `held`, `need`, `step`, `bind` kinds) are in `FLOOR.md`, and are owned by the node, not by a lens: every language gains from fixing it there. The lowest parts name the next fixes: the writer-wide, mechanical ones first (they change every package at once), then the kinds the nodes leave open.
