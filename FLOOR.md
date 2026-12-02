@@ -1601,7 +1601,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `Stream<Node>` where it wrote `Stream<Object>`). A row may not join two objects of a package to `node`: a language
   writes each as a record of its own, and 27 TypeScript errors said so before the join was mended. Not built: the reason printed by a language beside the `any`
   it writes; a record per shape in the runtimes (a row that names a shape is written `node`); the ladder of
-  `nums.search-expression` as rows keyed by blueprint. Also open, as before: a kind per place inside a function, the
+  `nums.search-expression` as rows keyed by blueprint. Also open, as before: the
   heavier BML functions as components (`bml.lower`, `bml.scope-local`, `bml.function-locals`, `bml.index-rules`,
   `bml.invocation-*`, `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and
   `nums.expect-token`, and the loaders as lookups in a registry of rendered functions. Three rows of `nums/names.ck`
@@ -1627,7 +1627,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   between two runs of one tree. The planted dropped reason is taken out of the packages check: the changed reason
   beside it shows the same comparison. What `nums/kinds.ck` stores (rows, conflicts, reasons, counts by package) is
   what the solver answers from the nodes and is meant to be asked, not stored ([`spec/kinds.md`](spec/kinds.md)).
-  Not there: a result kind that follows an argument, a kind per place after a test, a record per shape in the
+  Not there: a result kind that follows an argument, a kind per place after a test other than the blueprint test of an `r.if-else` or `r.if` (`spec/kinds.md`), a record per shape in the
   languages, the reason printed beside an `any`, the noted refusals shown by `fb show`.
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
   its last part, the functions of the packages named are rebound from outside to a recipe that notes the kind of each
@@ -1827,8 +1827,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Writing it found two runtimes wrong: `pack` of a text or an int made a leaf in TypeScript and Go, where the engine and Rust make the text or
   the int; and the writer did not know how often a call of a read answers (`child`, `byte`, `pack`, `div` and the bits), which it now does.
   Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing), which every language
-  writes as its own union; the kind solver has no join into a union, so a result or a local declared a union, or a list of one, that it
-  cannot prove is said, as one declared `b.anything` is (`spec/kinds.md`). In TypeScript a part read by `child` is any, as a part of a Node
+  writes as its own union; the kind solver joins two kinds a test can tell apart into a union, and narrows a parameter or a local in the branch of a test of its blueprint (`spec/kinds.md`), so a result or a local declared a union, or a list of one, is proved where the branches say it, and said, as one declared `b.anything` is, where it cannot be. In TypeScript a part read by `child` is any, as a part of a Node
   read by its index already was, so a value taken apart is given to a typed place without a cast the language refuses.
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the

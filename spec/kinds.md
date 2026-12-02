@@ -20,7 +20,7 @@ A kind is a node of the same shape as a declared type. Nothing new is minted.
 | `bytes`, `nat` | a leaf of that blueprint |
 | `b.leaf` | a leaf of whatever blueprint |
 | `b.anything` | any Form value, declared: the code takes anything, and its author says so |
-| a union, or a list of one | one of the kinds the union names, declared: where the solver has no proof of it, a result or a local of it is said, as one of `b.anything` is, since the solver joins two kinds to `b.any` and has no join into a union |
+| a union, or a list of one | one of the kinds the union names, declared: where the solver has no proof of it, a result or a local of it is said, as one of `b.anything` is: a join of two kinds is a union only where both are kinds a test can tell apart, and a union is not written in a language, so the proof it gives is kept in `nums/kinds.ck` and the code is written as before |
 | `b.any` | nothing is said: the nodes do not prove more |
 | `b.void` | no answer is known yet; only inside the solver, never stored |
 
@@ -28,7 +28,7 @@ A part that may answer nothing is not a kind. That is the effect kind the writer
 (`write.kind`: exactly once, may fail, may repeat), and a language that needs it reads it there.
 
 The order is `b.void` below every kind, `(list K)` below `list`, every kind below `b.any`. The join of two kinds
-is the one both fit: the same kind, `list` for two lists of different parts, `b.any` otherwise. A list is not a
+is the one both fit: the same kind, `list` for two lists of different parts, `node` for two kinds of the catalogue, the union of the two (flattened, in the order met) for two other kinds a test can tell apart (`kinds.entry-checkable?`: not `b.any`, `b.anything`, `b.void` or an interface), `b.any` otherwise; a union fits a kind when each of its members does. A list is not a
 node and a number is not a node. A declared `node` is this `node`, and it is tested where a function is entered and
 where it answers; a value of a `b.anything` slot keeps that kind in the solver, so a local bound to it is *declared* too; no language is given it as a row.
 
@@ -164,9 +164,7 @@ holds the proof against change:
   callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
 
-What is not claimed: a kind per place inside a function (after `(r.eq (r.call blueprint x) B)`, `(r.call leaf x)` or
-`(r.eq x no)` a parameter is a `B`, a composite or the rest of its union in that branch, and the solver and the writer
-carry a kind per function, not per place); a run of each package with and without the rows, compared byte for byte.
+A kind per place: in the branch of an `r.if-else` or `r.if` whose test is `(r.eq (r.call blueprint X) K)`, with `X` a parameter or a local and `K` a declared object, `int` or `text`, `X` is a `K` where its kind fits `K`, and in the else branch of an `r.if-else` it is its union without `K` (nested tests take away each). The context is the function key made into `(narrow key places)`; `kinds.walk-in` walks a body with it and the places that ask a kind of an argument (the conflicts, the sites a callee is called from, the check of what a call pays) use it. What is not claimed: a test by `(r.call leaf x)` or `(r.eq x no)`, a test inside `r.and`, a narrowing that outlives its branch (a `seq` after a failed need), the returns and the local decls of a function (they are joined without the context); a run of each package with and without the rows, compared byte for byte.
 
 ## Checked where a function is entered
 
