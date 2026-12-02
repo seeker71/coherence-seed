@@ -237,12 +237,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
-  - *Policies 2 to 9 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
+  - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the shell replays it as before. Which policies, readings, repairs and
     qualifier modes Form takes is one row, `translation/route-forms.ck`, read by `route.run` and by the
     ground, replay and live programs; the recipes ask Form first and run the shell only on that nothing.
-    For policies 2 to 10 it runs
+    For policies 2 to 12 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
@@ -309,20 +309,49 @@ Each line here is held by a program in `make check-full`, or names how it was se
     keeps the teacher, and its record is `student_commitments`) and for each final attempt after its names (a drift
     is `commitment-drift`, and a disputed turn kept word for word in the next attempt is `unchanged-disputed-turn`).
     Six receipts of the shell's route are kept (`commitment`, `commitment-student`, `force-negation`,
-    `force-negation-drift`, `force-open`, `force-held`) and Form writes each byte for byte. Not held: the checks of a reply
-    (keys, ids in order, quotes with a non-space character, the enums) against jq's on a table of replies; the cases
-    above are the shell's answers to well-formed replies only. The shell's own commitment code now serves policy 11 alone.
-    The replay of each case of policies 2 to 10 must give the writer's output, and the altered receipt
+    `force-negation-drift`, `force-open`, `force-held`) and Form writes each byte for byte. The checks of a model's reply that these readings make (the keys, the ids in their order, a word with a character
+    that is not a space, the enums, the counts and the turns in range) are held against jq's reading of the same bytes on a
+    table of replies (`verify_route_replies`, `ground/route-replies.ck`): well formed, a key missing, added or twice, out of
+    range, out of order, blank, of another kind, outside its enum, and content that is not one JSON value. The answers are
+    the same for the focus and rows of the commitments, the plan, reading and anchor of the references, and the design, reading
+    and candidate language of the contrasts, except that an exponent in a number is refused by `translation/json.ck` where
+    jq reads it, and those cases are expected refused.
+    A frozen focus reply that failed its check is reused in the next stage as the shell's was; no case covers it.
+    Policy 11 adds to 10 the reading of references (`references` in `route.run`): a plan of the references of the source
+    (frozen in the holding and kept while it is valid; the draft's plan stands in when the source's has no item), a reading of
+    each side giving the marking, situation and affiliation of each item, a second question that anchors each reading's
+    context in its turn (a context the turn does not support is emptied), and their comparison by `turn.judge
+    "reference-comparison"`. The source's reading is kept with its plan and not asked again while the plan is the same. A
+    drift keeps the draft's lines of the items that differ and the record that held them (`reference-drift`, or
+    `unchanged-disputed-turn` when the next attempt keeps one word for word), and that dissent is looked at before the
+    commitments'. Two receipts of the shell's route are kept (`ref-correction`, `ref-student`) and Form writes each byte for
+    byte; the shell's code for references and for commitments is deleted.
+    Policy 12 replaces the commitments and the references by the contrast tests (`contrasts` in `route.run`): for each turn a
+    design of up to three listener tests from the source's and the draft's current turn, a reading of each by the source's
+    and the draft's wording with the two alternatives in opposite orders, a comparison by `turn.judge "contrast-testimony"`,
+    and, for a test that differs, a second reading in the other orders of the disputed tests of each turn (a disagreement
+    that does not hold in both is open). A drift keeps each differing test with the draft's turns before it
+    (`route.contrast-remember`); a later candidate that keeps those turns word for word is `contrast-drift` (the revision:
+    `unchanged-disputed-turn`) with the retained findings as its record (`route.contrast-retained`), and the same current turn
+    after other turns asks the test again (`route.contrast-questions`); `ground/route-contrasts.ck` holds those three on
+    the scenario the shell's check held. A side whose coverage reading finds the target language disputed is checked by
+    reading the candidate alone (`candidate-language`), and a language held for each turn lets the coverage be scored again.
+    Seven more receipts of the shell's route are kept (`testimony-ref-correction`, `testimony-ref-student`, `qualifier-retry`,
+    `qualifier-refused`, `contrast-language`, `contrast-refused`, `contrast-position`) and Form writes each byte for byte, and
+    eleven plants (an event dropped, a reply, a request, a confirmation, a language and a record changed) are refused at the
+    step they touch. The shell route now reads policies 1 to 9 and refuses the others; policy 1 and the scene and linked
+    readings are what is left of it.
+    The replay of each case of policies 2 to 12 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
     hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
     openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
     Nearly all of what is left is loading the start, below.
-  - *The ground writer of policies 2 to 10 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+  - *The ground writer of policies 2 to 12 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each case of policies 2 to 10 against the receipts the shell's writer wrote before its path for
+    each case of policies 2 to 12 against the receipts the shell's writer wrote before its path for
     that policy was deleted, kept as nodes in `ground/route-receipts.ck`, each event once by the digest of
     its compact JSON and a receipt as the list of those ids (759 KB for the 25 receipts of policies 2 to 6
     before, 219 KB after; 294 KB with the eight of policy 7, 301 KB with the three of policy 8), and printed again by
