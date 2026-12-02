@@ -776,6 +776,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   writer and a lens and entered by every start (a leaf kept by the content of the files it was made from, read back by a writer's
   own `(pack code ..)` node so that it is trusted, which `form/seed.ck` would list), and until the clock's stepping comes after the
   libraries it must not unsave.
+  Now done: a stream given to `ck` (`/dev/..`) is placed after the program's own leading libraries (`bootstrap/ck.c`), so the
+  clock's starts are saved up to the libraries and entered; `flow-signed-controls` and `flow-resume` pass. A start that holds a
+  stream still cannot be saved past it, which is by nature and not said on stderr (the notice would fire in every run). A file stepped
+  twice in one start was tried as a notice: it fires in many programs that load a package twice on purpose, so it is not a refusal.
+  A list of roots that cannot compile together (one callee word bound twice in what they see) is split in halves by `base.made`
+  until each root gets what it would get alone (`ground/code-or-walker.ck`). The leaf kept by content, the closed writer for `ask`, the
+  let-bound recipes by `call`, the generators, the area base and stage 4 are not started.
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.
