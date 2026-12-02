@@ -109,36 +109,33 @@ define verify_discovery_receipt
   echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts; a file written again with its size and time put back was hashed again, and the bound kept the answers used last'
 endef
 
-# Exercise both branches with retained provider exchanges and no model installation.
-# Only the ground target substitutes the local transport.
+# Exercise both branches with retained provider exchanges and no model installation. ground/assist-receipt.ck is the whole
+# route of translation/assist-form.ck with a provider that answers from the rows of ground/assist-rows.ck: the answers of
+# each stage, and for a variant the bytes a failed curl left, a reply that is not UTF-8, or a note that ends the first 1,024
+# bytes. It answers the receipt's length on a line, the receipt and the trace.
 .PHONY: ground-assist-receipt
-ground-assist-receipt: LOCAL_MODEL_CALL = sample "$$stage" >"$$work/reply"
 ground-assist-receipt: ck
-	@$(ASSIST_SETUP); replay=no; version=$(or $(ROUTE_GROUND_VERSION),3); printf weights | openssl dgst -sha256 -binary >"$$work/weights"; \
-	  printf runtime | openssl dgst -sha256 -binary >"$$work/runtime"; \
-	  sample() { case "$$1" in direct) answer='Elle a accepté.';; capture) answer='{"cues":[{"excerpt":"declined","aspect":"refusal"}]}';; \
-	    review.0) case "$(ASSIST_GROUND_RESPONSE)" in transport) printf '\377'; return 28;; malformed) printf '\377'; return 0;; esac; \
-	      answer='{"state":"changed","excerpt":"accepté"}';; repair) answer='Elle a refusé.';; \
-	    recheck.0) answer='{"state":"preserved","excerpt":"refusé"}';; *) return 1;; esac; \
-	    jq -nc --arg answer "$$answer" --arg test "$(ASSIST_GROUND_RESPONSE)-$$1" '(if $$test=="boundary-review.0" then {note:(("a"*1014)+"’")} else {} end) + {choices:[{finish_reason:"stop",message:{role:"assistant",content:$$answer}}]}'; }; \
-	  $(ASSIST_PIPELINE); $(ASSIST_SAVE_RECEIPT); cat "$$work/trace"
+	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  printf %s "$$ASSIST_TARGET" >"$$work/target"; cat >"$$work/utterance"; printf %s "$${ASSIST_GROUND_RESPONSE:-default}" >"$$work/variant"; \
+	  ./ck text ground/assist-receipt.ck 3<"$$work/variant" 5<"$$work/target" <"$$work/utterance" >"$$work/answer" \
+	    || { sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1; }; \
+	  $(ASSIST_KEEP)
 
+# The receipts of the route's own words: a plant is the receipt edited by a row (ground/assist-rows.ck, written by one Form
+# process, ground/assist-plants.ck), and the facts of the receipts of the failures and the boundary are rows too, asked by
+# ground/assist-holds.ck.
 define verify_assist_receipt
 @$(MEANING_WORK); export ASSIST_TARGET=fr; \
   printf %s 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
   run() { $(MAKE) --no-print-directory -s "$$1" ASSIST_RECEIPT="$$work/$$2" ASSIST_TRACE="$$work/trace" <"$$work/u"; }; \
   run ground-assist-receipt proof >"$$work/trace"; run translate-assist-verify proof; \
   printf %s 'Elle a refusé.' >"$$work/correct"; run translate-assist-replay proof >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
-  jq '.runtime+="\n"' "$$work/proof" >"$$work/altered"; \
-  if run translate-assist-replay altered >"$$work/refusal" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/refusal"; \
-  jq '.events[-1].reply += " "' "$$work/proof" >"$$work/altered"; \
-  if run translate-assist-verify altered >"$$work/refusal" 2>&1; then echo 'Changed review bytes verified against the earlier trace.' >&2; exit 1; fi; \
-  jq '.events[1].request=.events[0].request' "$$work/proof" >"$$work/altered"; \
-  if run translate-assist-replay altered >"$$work/refusal" 2>&1; then echo 'Replay accepted a substituted capture request.' >&2; exit 1; fi; \
-  jq '.events[2].reply |= (fromjson | .choices[0].finish_reason="length" | tojson) | .events=.events[:3]' "$$work/proof" >"$$work/incomplete"; \
-  printf %s 'Elle a accepté.' >"$$work/direct"; run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
-  jq '.events[3].reply="{\"transport_exit\":28,\"partial_reply\":\"\"}" | .events=.events[:4]' "$$work/proof" >"$$work/incomplete"; \
-  run translate-assist-replay incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  mkdir "$$work/plants"; printf %s "$$work" >"$$work/folder"; made=$$(./ck text ground/assist-plants.ck 3<"$$work/folder"); case "$$made" in "written: "*) :;; *) echo "translation assist: $$made" >&2; exit 1;; esac; \
+  if run translate-assist-replay plants/runtime-newline >"$$work/refusal" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/refusal"; \
+  if run translate-assist-verify plants/last-reply-space >"$$work/refusal" 2>&1; then echo 'Changed review bytes verified against the earlier trace.' >&2; exit 1; fi; \
+  if run translate-assist-replay plants/substituted-request >"$$work/refusal" 2>&1; then echo 'Replay accepted a substituted capture request.' >&2; exit 1; fi; \
+  printf %s 'Elle a accepté.' >"$$work/direct"; run translate-assist-replay plants/incomplete >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
+  run translate-assist-replay plants/failed-transport >"$$work/out"; cmp "$$work/direct" "$$work/out"; \
   for response in transport malformed; do \
     $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE="$$response" ASSIST_RECEIPT="$$work/$$response" <"$$work/u" >"$$work/trace"; \
     run translate-assist-verify "$$response"; run translate-assist-replay "$$response" >"$$work/out"; cmp "$$work/direct" "$$work/out"; done; \
@@ -146,10 +143,8 @@ define verify_assist_receipt
     test "$$(printf '%*s🌱' "$$width" '' | ./ck text translation/check-text.ck)" = valid; \
     test "$$(printf '%*s\360\237\214' "$$width" '' | ./ck text translation/check-text.ck)" = invalid; done; \
   $(MAKE) --no-print-directory -s ground-assist-receipt ASSIST_GROUND_RESPONSE=boundary ASSIST_RECEIPT="$$work/boundary" <"$$work/u" >"$$work/trace"; \
-  jq -e '.events[2].reply | startswith("{\"note\":\""+("a"*1014)+"’")' "$$work/boundary" >/dev/null; \
+  held=$$(./ck text ground/assist-holds.ck 3<"$$work/folder"); case "$$held" in "held: "*) :;; *) echo "translation assist: $$held" >&2; exit 1;; esac; \
   run translate-assist-verify boundary; run translate-assist-replay boundary >"$$work/out"; cmp "$$work/correct" "$$work/out"; \
-  jq -e '.events[2].reply|fromjson|.transport_exit==28 and .partial_base64=="/w=="' "$$work/transport" >/dev/null; \
-  jq -e '.events[2].reply|fromjson|.non_utf8_reply_base64=="/w=="' "$$work/malformed" >/dev/null; \
   echo 'translation: grounded revision selected, incomplete review and failed repair kept the original, altered evidence refused'
 endef
 
@@ -161,7 +156,6 @@ endef
 # ground/route-reference.ck: they are changed only by a reviewed change, never by a check. A receipt is kept with
 # ground/route-keep.ck (name on fd 3, receipt on fd 4, the new file on its output); keeping a kept one changes nothing.
 .PHONY: ground-route-receipt
-ground-route-receipt: ASSIST_PROVIDER_CALL = sample "$$stage" >"$$work/reply"
 ground-route-receipt: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
 	  printf %s "$(or $(ROUTE_GROUND_VERSION),3)" >"$$work/version"; printf %s "$(ROUTE_GROUND)" >"$$work/fixture"; printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; \

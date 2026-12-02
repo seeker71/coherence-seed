@@ -73,7 +73,6 @@ endef
 
 .PHONY: translate-route-local translate-route-replay translate-route-verify
 translate-route-local: LOCAL_MODEL_TIMEOUT = 900
-translate-route-local translate-route-replay translate-route-verify: ASSIST_PROVIDER_CALL = $(ROUTE_PROVIDERS)
 translate-route-local: ck
 	@$(ASSIST_SETUP); replay=no; version=$${ROUTE_POLICY_VERSION:-9}; if test -n "$${ROUTE_REVIEW_BANK:-}"; then version=$${ROUTE_POLICY_VERSION:-9}; case "$$version" in 8|9|10|11|12) :;; *) echo 'A review bank requires policy eight or later.' >&2; exit 2;; esac; fi; case "$$version" in 3|4|6|7|8|9|10|11|12) :;; *) echo 'ROUTE_POLICY_VERSION must be 3, 4, 6, 7, 8, 9, 10, 11 or 12.' >&2; exit 2;; esac; \
 	  reading_mode=$${ROUTE_READING:-ordinary}; case "$$reading_mode" in ordinary) :;; scene|linked) test "$$version" -ge 7 || { echo 'Scene readings require reviewed delivery.' >&2; exit 2; };; *) echo 'ROUTE_READING must be ordinary, scene or linked.' >&2; exit 2;; esac; \
