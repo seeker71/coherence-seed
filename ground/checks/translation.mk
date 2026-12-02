@@ -227,14 +227,21 @@ define verify_scene_reading
       else cat "$$work/error"; exit 1; fi; done; \
     printf %s "$$kept" >"$$work/kept-name"; ./ck text ground/route-reference.ck 3<"$$work/kept-name" >"$$work/$$name.shell"; cmp "$$work/$$name.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$name.shell" 4<"$$ROUTE_RECEIPT")" = same; \
     ./ck text ground/route-keep.ck 3<"$$work/kept-name" 4<"$$work/$$name.shell" | cmp - ground/route-receipts.ck; done; \
-  plant() { if ROUTE_RECEIPT="$$work/plant" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo "A planted route verified: $$1" >&2; exit 1; fi; test ! -s "$$work/out"; said "$$2"; }; \
+  plant() { if ROUTE_RECEIPT="$$work/plant" $(MAKE) --no-print-directory -s translate-route-replay <"$${3:-$$work/u}" >"$$work/out" 2>"$$work/error"; then echo "A planted route verified: $$1" >&2; exit 1; fi; test ! -s "$$work/out"; said "$$2"; }; \
   perl -pe 's/^  "reading": "scene",\n//' "$$work/clean" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/clean"; plant ordinary-reading 'route.refused "coverage-source"'; \
   perl -pe 's/(state[\\"]+:[\\"]+)cleared/$${1}persists/g' "$$work/student" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/student"; plant context-reply 'route.refused "final-revision"'; \
   perl -pe 's/"verdict": "persists"/"verdict": "cleared"/' "$$work/carry" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/carry"; plant carried-verdict 'route.refused "decision"'; \
   printf 'Mara has the key.\nI will ask her.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=links MEANING_LANGUAGE=en >"$$work/linked-source"; \
-  export ROUTE_RECEIPT="$$work/link-repair"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=linked <"$$work/linked-source" >"$$work/out"; \
-  jq -e '.reading=="linked" and .decision.final.status=="revision" and (.decision.final.attempts|map(.reference_links.comparison))==[["differs"],["agrees"]] and all(.events[]|select(.stage|contains("links-read"));(.request|fromjson|.messages[1].content|fromjson|keys)==["passage","roles"])' "$$ROUTE_RECEIPT" >/dev/null; \
-  $(MAKE) -s translate-route-replay <"$$work/linked-source" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+  for fixture in clean link-correct; do \
+    case "$$fixture" in clean) kept=link-clean; utterance="$$work/u"; printf 'Elle a refus\303\251.' >"$$work/wanted";; *) kept=link-whole; utterance="$$work/linked-source"; printf 'Mara a re\303\247u la cl\303\251.\nJe vais demander \303\240 Mara.' >"$$work/wanted";; esac; \
+    export ROUTE_RECEIPT="$$work/$$kept"; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      $(MAKE) --no-print-directory -s "$$reader" ROUTE_GROUND="$$fixture" ROUTE_READING=linked <"$$utterance" >"$$work/out"; cmp "$$work/wanted" "$$work/out"; done; \
+    printf %s "$$kept" >"$$work/kept-name"; ./ck text ground/route-reference.ck 3<"$$work/kept-name" >"$$work/$$kept.shell"; cmp "$$work/$$kept.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$kept.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+    ./ck text ground/route-keep.ck 3<"$$work/kept-name" 4<"$$work/$$kept.shell" | cmp - ground/route-receipts.ck; done; \
+  perl -pe 's/(relationship[\\"]+:[\\"]+)distinct/$${1}shared/g' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant linked-reading 'route.refused "events"' "$$work/linked-source"; \
+  perl -pe 's/"differs"/"agrees"/' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant linked-comparison 'route.refused "decision"' "$$work/linked-source"; \
+  perl -pe 's/^  "reading": "linked",\n//' "$$work/link-whole" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/link-whole"; plant ordinary-linked 'route.refused "final-qualifiers-source"' "$$work/linked-source"; \
   export ROUTE_RECEIPT="$$work/grounded"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=linked ROUTE_REPAIR_MODE=grounded <"$$work/linked-source" >"$$work/out"; \
   jq -e '.repair_mode=="grounded" and .review_witnesses==[] and (.decision.final.attempts[1]|.repair_edits.status=="applied" and any(.scene_reviews[];.verdict=="cleared" and .confirmation.state=="cleared") and .reference_links.status=="covered") and any(.events[]; .stage=="final-wording-edits" and (.request|fromjson|.messages[1].content|fromjson|.editable_turns==[1,2] and .whole_turns==[] and .editable_spans==[{turn:1,quote:"Mara"},{turn:2,quote:"Nina"}] and .findings[0].origin.comparison=="reference-links"))' "$$ROUTE_RECEIPT" >/dev/null; \
   $(MAKE) -s translate-route-replay <"$$work/linked-source" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \

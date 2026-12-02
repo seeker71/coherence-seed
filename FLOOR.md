@@ -339,8 +339,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     Seven more receipts of the shell's route are kept (`testimony-ref-correction`, `testimony-ref-student`, `qualifier-retry`,
     `qualifier-refused`, `contrast-language`, `contrast-refused`, `contrast-position`) and Form writes each byte for byte, and
     eleven plants (an event dropped, a reply, a request, a confirmation, a language and a record changed) are refused at the
-    step they touch. The shell route now reads policies 2 to 9 and refuses the others; the scene and linked readings
-    are what is left of it. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
+    step they touch. The shell route now reads policies 2 to 9 and refuses the others; the grounded repair of a scene or
+    linked reading is what is left of it. The scene and linked readings are Form (`translation/route.ck`: `qualify` reads each
+    side in its own language, `scene-grounds` asks each turn's observations, `scene-keep` and `scene-revisit` carry an
+    objection whose words recur and read its context again, `links` plans and reads the cross-turn references and keeps a
+    differing one); seven receipts of the shell's route are kept (`scene-clean`, `scene-refer`, `scene-carry`, `scene-correct`,
+    `scene-student`, `link-whole`, `link-clean`; the first four and `link-whole` are the shell's own cases, `scene-student`
+    and `link-clean` were captured for the student's own scene and links) and Form writes each byte for byte, replay gives the
+    output, and six plants are refused at the step they touch. Not held yet: the grounded repair (`link-correct` and
+    `link-outside` with `ROUTE_REPAIR_MODE=grounded`) still runs the shell, so `scene.mk`, `links.mk`, `route.mk` and the
+    ground sample for those two stay until Form takes `final-edit-scope`, the editable spans and the edited-evidence reading.
+    A history of objections that `jq` sorts is sorted by `route.unique`, which follows jq's order; no ground case holds more than one. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
     asks the compare without the turn entailment and the ledgers, and leaves `turns` out of the record; its two shell receipts
     (`policy1-two-findings`, `policy1-changed`) are kept and Form writes each byte for byte. The shell's `changed` fixture did not hang
     in a pristine tree (both ran in a second or two at version 1), so the earlier hang was not in the reference.
