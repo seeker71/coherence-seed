@@ -125,7 +125,7 @@ replace: ck
 
 # make unicode-rows UCD=folder writes the rows of a character's class from the Unicode character database in that folder
 # (translation/unicode-rows.ck): the general category of every code point from UnicodeData.txt, the gaps Cn, and White_Space
-# from PropList.txt. They move with the Unicode version jq's \p{..} reads, by a change someone makes and reviews, never by a check.
+# from PropList.txt. They move with the Unicode version, by a change someone makes and reviews, never by a check.
 unicode-rows: ck
 	@: "$${UCD:?the folder of UnicodeData.txt and PropList.txt}"; \
 	  printf General_Category > .ck-property; ./ck text translation/unicode-rows.ck 3<.ck-property <"$$UCD/UnicodeData.txt" > .ck-rows; mv .ck-rows translation/unicode-categories.ck; \

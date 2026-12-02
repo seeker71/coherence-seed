@@ -26,6 +26,7 @@ define verify_translation_delivery
 $(verify_unicode_rows)
 $(verify_meaning_receipt)
 $(verify_discovery_receipt)
+$(verify_wire_rows)
 $(verify_assist_receipt)
 $(verify_route_receipt)
 $(verify_route_replies)
@@ -62,9 +63,9 @@ define verify_meaning_receipt
   ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | openssl dgst -sha256 -binary >"$$evidence/source-id"; \
   printf '%s' 'fixture GGUF' | openssl dgst -sha256 -binary >"$$evidence/weights"; \
   printf '%s' 'fixture runtime' | openssl dgst -sha256 -binary >"$$evidence/runtime"; \
-  request() { jq -nc --arg source "$$source" --arg instruction "$$1" '{messages:[{role:"system",content:$$instruction},{role:"user",content:$$source}]}'; }; \
-  request 'Describe who brought what.' >"$$evidence/request"; openssl dgst -sha256 -binary "$$evidence/request" >"$$work/request-hash"; \
-  jq -nc --arg source "$$source" '{choices:[{finish_reason:"stop",message:{content:({readings:[{excerpt:$$source,relation:"bringing",roles:[{role:"agent",wording:"Rani"}]}]}|tojson)}}]}' >"$$evidence/reply"; \
+  mkdir "$$work/fx"; printf %s "$$work/fx" >"$$work/fx-folder"; ./ck text ground/meaning-fixtures.ck 3<"$$work/fx-folder" >/dev/null; \
+  cp "$$work/fx/request-brought" "$$evidence/request"; openssl dgst -sha256 -binary "$$evidence/request" >"$$work/request-hash"; \
+  cp "$$work/fx/reply" "$$evidence/reply"; \
   openssl dgst -sha256 -binary "$$evidence/reply" >"$$evidence/reply-hash"; printf '%s' propose >"$$work/mode"; \
   propose() { word "(list (meaning.suggestion \"$$source\" \"$$1\" (list (meaning.argument \"agent\" \"Rani\"))))" >"$$work/rows"; \
     ./ck text translation/meaning-model-codec.ck 3<"$$work/mode" 4<"$$evidence/weights" 5<"$$evidence/runtime" \
@@ -73,7 +74,7 @@ define verify_meaning_receipt
   propose bringing >"$$work/recorded"; propose requesting >"$$work/altered"; verify recorded; \
   refused() { if verify "$$1" >"$$work/refusal" 2>&1; then echo "The offline verifier accepted $$2." >&2; exit 1; fi; \
     grep -Fq 'The document differs from the retained model reply.' "$$work/refusal" || { cat "$$work/refusal" >&2; exit 1; }; }; \
-  refused altered 'an altered relation'; request 'Describe who asked for what.' >"$$evidence/request"; refused recorded 'a substituted system prompt'; \
+  refused altered 'an altered relation'; cp "$$work/fx/request-asked" "$$evidence/request"; refused recorded 'a substituted system prompt'; \
   echo "translation: the exact provider receipt reproduced the reading and refused a substituted relation or system prompt"
 endef
 
@@ -91,22 +92,31 @@ define verify_discovery_receipt
   word '(lingua.utterance "test" "A" "en" "und" "It is quiet." no)' >"$$work/source-input"; \
   word '(lingua.utterance "test" "B" "fr" "und" "Tout est calme." no)' >"$$work/pool/a.nums"; \
   exec <"$$work/source-input"; $(MATCH_INPUTS); edition=1; $(MATCH_POLICY); \
-  sample() { request "$$1" "$$2"; jq -nc --rawfile req "$$work/request" \
-    '{request:$$req,reply:({choices:[{finish_reason:"stop",message:{role:"assistant",content:({reason:"Both describe quiet.",verdict:"yes"}|tojson)}}]}|tojson)}'; }; \
-  sample "$$work/premise" "$$work/candidates/0.json" >"$$work/f"; sample "$$work/candidates/0.json" "$$work/premise" >"$$work/r"; \
-  jq -n --slurpfile f "$$work/f" --slurpfile r "$$work/r" '{version:1,weights:("aa"*32),runtime:("bb"*32),pairs:[{forward:$$f[0],reverse:$$r[0]}]}' >"$$work/receipt"; \
+  request "$$work/premise" "$$work/candidates/0.json"; cp "$$work/request" "$$work/forward.request"; request "$$work/candidates/0.json" "$$work/premise"; cp "$$work/request" "$$work/reverse.request"; printf %s "$$work" >"$$work/folder"; ./ck text ground/discovery-fixtures.ck 3<"$$work/folder" >/dev/null; cp "$$work/fixture-receipt" "$$work/receipt"; \
   replay() { $(MAKE) --no-print-directory -s "$$1" MATCH_RESULT="$$work/saved" MATCH_RECEIPT="$$2" <"$$work/query"; }; \
   replay meaning-replay-discovery "$$work/receipt" >"$$work/saved"; replay meaning-verify-discovery "$$work/receipt"; \
-  jq '.pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .reason="Another explanation." | tojson) | tojson)' "$$work/receipt" >"$$work/edited"; \
+  cp "$$work/fixture-edited-reply" "$$work/edited"; \
   if replay meaning-verify-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'differs from independently replayed evidence' "$$work/rejected"; \
-  jq '.pairs[0].forward.request=.pairs[0].reverse.request' "$$work/receipt" >"$$work/edited"; \
+  cp "$$work/fixture-edited-request" "$$work/edited"; \
   if replay meaning-replay-discovery "$$work/edited" >"$$work/rejected" 2>&1; then exit 1; fi; grep -Fq 'Different forward request' "$$work/rejected"; \
   mkdir "$$work/studies"; cp "$$work/receipt" "$$work/studies/a.json"; \
-  jq '.weights=("cc"*32) | .pairs[0].reverse.reply |= (fromjson | .choices[0].message.content |= (fromjson | .verdict="no" | tojson) | tojson)' "$$work/receipt" >"$$work/studies/b.json"; \
+  cp "$$work/fixture-other" "$$work/studies/b.json"; \
   chmod 400 "$$work/studies/"*.json; \
   $(MAKE) --no-print-directory -s meaning-combine-discovery MATCH_RECEIPTS="$$work/studies" <"$$work/query" >"$$work/joint"; \
   ./ck text lens/show-canonical.ck lens/all.ck <"$$work/joint" >"$$work/view"; grep -Fq match.conflict "$$work/view"; \
   echo 'discovery: replay refused changed evidence and kept a disagreement from two read-only provider receipts; a file written again with its size and time put back was hashed again, and the bound kept the answers used last'
+endef
+
+# The requests and replies of the model servers, built and read by translation/wire.ck (the discovery and meaning requests, their
+# replies, the receipts of a discovery, the tokenizer and embedding exchanges of a relay, the config and the cache header of an MLX
+# checkpoint), on the rows of ground/wire-cases.ck: the answers the shell's own jq gave of each input, good and planted wrong, when
+# its filters were taken out (a request byte for byte, a refusal as a refusal). ground/wire-held.ck says the first that differs; a
+# planted answer must be named.
+define verify_wire_rows
+@$(MEANING_WORK); \
+  answer=$$(./ck text ground/wire-held.ck 3</dev/null); case "$$answer" in "held: "*) :;; *) echo "wire: $$answer" >&2; exit 1;; esac; \
+  printf 1 >"$$work/planted"; test "$$(./ck text ground/wire-held.ck 3<"$$work/planted")" = 'differs at case 1 of mode meaning-request'; \
+  echo "wire: $$answer"
 endef
 
 # Exercise both branches with retained provider exchanges and no model installation. ground/assist-receipt.ck is the whole

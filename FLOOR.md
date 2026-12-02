@@ -422,6 +422,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     classes at the first and last code point of every run (`ground/unicode-held.ck` over the rows of
     `ground/unicode-reference.ck`, kept when nothing read jq any more); the 2,048 surrogates are not asked, and a run of another category and a class the reference does not
     give are planted and named.
+  - *The model servers' JSON is one Form codec, with no jq.* `translation/wire.ck` builds and reads what `discovery.mk`,
+    `semantic-model.mk`, `embedding.mk` and `mlx.mk` sent through jq (`translation/wire-codec.ck` is its call, a mode on fd 3
+    and the inputs on stdin and fds 4 to 8; the requests' templates and the schema of a reading are rows of
+    `translation/wire-rows.ck`): the discovery policy and request, the verdict, the meaning request and its reply as the
+    words of its suggestions, a discovery receipt (its shape, version, digests, pairs, a pair's request and reply, a record),
+    the tokenizer and embedding exchanges, an MLX `config.json` and the header of a cache. `ground/wire-cases.ck` holds
+    176 inputs good and planted wrong with the bytes the shell's own jq gave of each (`ground/wire-held.ck`, a request byte
+    for byte, a refusal a refusal). The discovery replay, verify and combine and the meaning verify run in the delivery flow;
+    the live paths (`meaning-discover-local`, `meaning-read-local`, the relay's worker and `relay-encode`) need a model server
+    or weights this tree has not, so their Form is held on those cases and not run live. A whole number written `3.0` is read
+    as `3` by `json.int` where jq kept its text; a JSON text with a key twice below the top, which `json.read` dropped from
+    its object and read, is refused now at any depth (`ground/json-vectors.ck`).
   - *A door to a local peer.* `(file path request)`, a second shape of `file` as `(id x bytes)` is of
     `id`, connects to the unix socket at `path`, writes the request whole, and answers what the peer
     sends until it ends, read as a file is (`h_exchange` in `bootstrap/ck.c`, one host function). No word

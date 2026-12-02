@@ -12,6 +12,7 @@ set -eu; umask 077; export LC_ALL=C; \
   case "$$ctx" in ''|*[!0-9]*) echo "Expected a positive context size." >&2; exit 1;; esac; test "$$ctx" -gt 0; \
   get() { curl -qfsS --noproxy '*' --unix-socket "$$sock" "http://localhost/$$1"; }; \
   post() { curl -qfsS --noproxy '*' --unix-socket "$$sock" -H 'Content-Type: application/json' --data-binary @"$$2" "http://localhost/$$1"; }; \
+  wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
   codec() { printf %s "$$1" >"$$work/mode"; \
     ./ck text translation/gguf-codec.ck 3<"$$work/mode" >"$$work/codec.result" || { cat "$$work/codec.result" >&2; return 1; }; cat "$$work/codec.result"; }; \
   hash() { openssl dgst -sha256 -binary "$$1"; }; \
@@ -22,15 +23,14 @@ set -eu; umask 077; export LC_ALL=C; \
     kill -0 "$$pid" 2>/dev/null || { cat "$$work/server.log" >&2; exit 1; }; sleep 0.1; \
   done; \
   get props >"$$work/props"; get v1/models >"$$work/models"; \
-  jq -er '.data | select(length==1) | .[0].meta | [.n_vocab,.n_ctx,.n_embd] | select(all(.[];type=="number" and .>0 and .==floor)) | @tsv' \
-    "$$work/models" >"$$work/geometry"; read -r vocab context width <"$$work/geometry"; \
+  wire embed-geometry <"$$work/models" >"$$work/geometry"; read -r vocab context width <"$$work/geometry"; \
   for pair in "vocab $$vocab" "context $$context" "width $$width"; do set -- $$pair; printf '%s' "$$2" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/$$1"; done; \
   if test -r "/proc/$$pid/maps"; then sed -n 's/^[^/]*\(\/.*\)/\1/p' "/proc/$$pid/maps" >"$$work/mapped"; \
   else lsof -n -p "$$pid" -Fn | sed -n 's/^n\(\/.*\)/\1/p' >"$$work/mapped"; fi; \
   awk 'tolower($$0) ~ /\.gguf$$/ {print}' "$$work/mapped" | sort -u >"$$work/models-mapped"; \
   test "$$(cat "$$work/models-mapped")" = "$$(realpath "$$model")" || { echo "The worker must map the one complete GGUF named by RELAY_GGUF." >&2; exit 1; }; \
   awk -F/ '$$NF ~ /^lib(llama|ggml|mtmd)/ {print}' "$$work/mapped" | sort -u >"$$work/libraries"; \
-  engine() { hash "$$server"; jq -cer '[.build_info,.model_ftype] | select(all(.[];type=="string" and length>0))' "$$work/props"; \
+  engine() { hash "$$server"; wire embed-engine <"$$work/props"; \
     while IFS= read -r lib; do hash "$$lib"; done <"$$work/libraries"; }; \
   engine >"$$work/runtime"; hash "$$work/runtime" >"$$work/engine"; \
   codec policy 4<"$$work/weights" 5<"$$work/engine" 6<"$$work/vocab" 7<"$$work/context" <"$$work/width" >"$$work/profile"; \
@@ -42,21 +42,19 @@ endef
 relay-tokenize: ck
 	@$(GGUF_EMBED_WORKER); \
 	  cat >"$$work/text"; $(call REQUIRE_TRANSLATION_TEXT,$$work/text); \
-	  jq -Rs '{content:.,add_special:true,parse_special:false}' <"$$work/text" >"$$work/request"; \
+	  wire tokenize-request <"$$work/text" >"$$work/request"; \
 	  post tokenize "$$work/request" >"$$work/reply"; \
-	  jq -er --argjson limit "$$context" --argjson size "$$vocab" \
-	    '.tokens | select(type=="array" and length>0 and length<=$$limit and all(.[];type=="number" and .>=0 and .<$$size and .==floor)) | "(list " + (map(tostring)|join(" ")) + ")"' \
-	    "$$work/reply" >"$$work/words" || { echo "Input exceeds the selected context or tokenizer returned invalid IDs." >&2; exit 1; }; \
+  printf %s "$$context" >"$$work/limit"; printf %s "$$vocab" >"$$work/size"; \
+	  wire tokenize-words <"$$work/reply" 4<"$$work/limit" 5<"$$work/size" >"$$work/words" || { echo "Input exceeds the selected context or tokenizer returned invalid IDs." >&2; exit 1; }; \
 	  ./ck text lens/to-canonical.ck lens/all.ck <"$$work/words" >"$$work/tokens"; \
 	  codec tokens 4<"$$work/profile" <"$$work/tokens" >"$$work/output"; publish
 
 relay-embed: ck
 	@$(GGUF_EMBED_WORKER); \
 	  cat >"$$work/sequence"; codec input 4<"$$work/profile" <"$$work/sequence" >"$$work/ids"; \
-	  jq -c '{input:.,model:"seed",encoding_format:"base64"}' "$$work/ids" >"$$work/request"; \
+	  wire embed-request <"$$work/ids" >"$$work/request"; \
 	  post v1/embeddings "$$work/request" >"$$work/reply"; \
-	  jq -jer --slurpfile input "$$work/ids" '.usage.prompt_tokens as $$n | select($$n==($$input[0]|length)) | .data | select(length==1 and .[0].index==0) | .[0].embedding | select(type=="string")' \
-	    "$$work/reply" >"$$work/base64"; openssl base64 -d -A <"$$work/base64" >"$$work/vector"; \
+	  wire embed-vector <"$$work/reply" 4<"$$work/ids" >"$$work/base64"; openssl base64 -d -A <"$$work/base64" >"$$work/vector"; \
 	  codec embed 4<"$$work/profile" 5<"$$work/sequence" <"$$work/vector" >"$$work/output"; publish
 
 relay-embedding-vector: ck

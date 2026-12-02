@@ -4,18 +4,6 @@ export RELAY_MODEL RELAY_CACHE RELAY_TARGET
 
 # MLX may deserialize a cache class according to its metadata. Admit only the
 # concrete unquantized KV layout the provider can measure against the local model.
-define RELAY_CACHE_SCHEMA
-. as $$h | .__metadata__ as $$m | .["0.0"] as $$first | $$first.shape[2] as $$n | (2*$$heads*$$n*$$width) as $$stride |
-select(length==1+2*$$layers and ($$m|length)==2+2*$$layers and $$m["1.model"]=="./model" and
-       ($$m["1.tokenizer_config"]|fromjson)=={"trust_remote_code":null} and
-       ($$first.dtype=="F16" or $$first.dtype=="BF16") and $$n>0 and $$n==($$n|floor) and $$n<$$ctx and $$body==2*$$layers*$$stride) |
-select(all(range(0;$$layers); . as $$i | $$m["0.\($$i)"]=="" and $$m["2.\($$i)"]=="KVCache" and
-       all(range(0;2); . as $$j | $$h["\($$i).\($$j)"] as $$t | ($$t|keys)==["data_offsets","dtype","shape"] and
-       $$t.dtype==$$first.dtype and $$t.shape==[1,$$heads,$$n,$$width] and ($$t.data_offsets|length)==2 and
-       $$t.data_offsets[1]-$$t.data_offsets[0]==$$stride))) |
-select(([to_entries[] | select(.key!="__metadata__") | .value.data_offsets[0]]|sort)==[range(0;2*$$layers)|.*$$stride]) | $$n
-endef
-
 define MLX_RELAY
 set -eu; umask 077; export LC_ALL=C HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUTF8=1; \
 repo=$$(pwd -P); model=$$(cd "$${RELAY_MODEL:?set RELAY_MODEL to the local MLX checkpoint}" && pwd -P); \
@@ -24,6 +12,7 @@ cache="$$cache_dir/$$(basename "$$RELAY_CACHE")"; case "$$cache" in "$$repo"/*) 
 work=$$(mktemp -d "$$cache_dir/.seed-relay.XXXXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 encoder=$$(command -v mlx_lm.cache_prompt); decoder=$$(command -v mlx_lm.generate); ln -s "$$model" "$$work/model"; \
 codec() { printf '%s' "$$1" >"$$work/mode"; ./ck text translation/mlx-codec.ck 3<"$$work/mode"; }; \
+wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
 number() { printf '%s' "$$1" | ./ck text lens/to-canonical.ck lens/all.ck; }; \
 digest() { openssl dgst -sha256 -binary "$$1"; }; \
 fingerprint() { \
@@ -39,7 +28,7 @@ fingerprint() { \
   (cd "$$repo"; shasum -a 256 translation/mlx-wire.ck translation/mlx-local.ck translation/mlx-codec.ck translation/mlx-profile.ck translation/mlx.mk) >"$$out/policy.list"; \
   cat "$$out/runtime.list" "$$out/policy.list" >"$$out/engine.list"; \
   digest "$$out/engine.list" >"$$out/engine"; \
-  jq -er 'select(.model_type=="llama" and (.num_hidden_layers>0 and .num_hidden_layers<=256) and (.num_key_value_heads>0 and .num_key_value_heads<=256)) | [.num_hidden_layers,.num_key_value_heads,(.head_dim // (.hidden_size/.num_attention_heads)),.max_position_embeddings] | select(all(.[]; type=="number" and .>0 and .==floor)) | @tsv' "$$model/config.json" >"$$out/config"; \
+  wire mlx-config <"$$model/config.json" >"$$out/config"; \
   read -r layers heads width context <"$$out/config"; number "$$context" >"$$out/context"; \
   codec profile <"$$out/context" 4<"$$out/weights" 5<"$$out/vocabulary" 6<"$$out/assets" 7<"$$out/engine" >"$$out/profile"; \
 }; \
@@ -47,9 +36,9 @@ inspect_state() { \
   state=$$1; size=$$(wc -c <"$$state" | tr -d ' '); \
   header=$$(od -An -tu1 -N8 "$$state" | awk '{if(!NF) next; if(NF!=8 || $$4+$$5+$$6+$$7+$$8) exit 1; n=$$1+256*$$2+65536*$$3; if(n<2 || n>1048576) exit 1; print n}'); \
   test "$$size" -gt $$((8+header)); head -c $$((8+header)) "$$state" | tail -c "$$header" >"$$work/header.json"; \
-  jq -cn --stream 'inputs | (if length==2 then .[0] else .[0][:-1] end) | @json' <"$$work/header.json" >"$$work/json-paths"; \
-  sort "$$work/json-paths" | uniq -d >"$$work/duplicate-paths"; test ! -s "$$work/duplicate-paths" || { echo "Duplicate MLX cache metadata." >&2; return 1; }; \
-  tokens=$$(jq -er --argjson layers "$$layers" --argjson heads "$$heads" --argjson width "$$width" --argjson ctx "$$context" --argjson body "$$((size-header-8))" '$(strip $(RELAY_CACHE_SCHEMA))' "$$work/header.json"); \
+  wire mlx-unique <"$$work/header.json" >/dev/null || { echo "Duplicate MLX cache metadata." >&2; return 1; }; \
+  printf %s "$$layers" >"$$work/layers"; printf %s "$$heads" >"$$work/heads"; printf %s "$$width" >"$$work/width"; printf %s "$$context" >"$$work/context-size"; printf %s "$$((size-header-8))" >"$$work/body"; \
+  tokens=$$(wire mlx-cache <"$$work/header.json" 4<"$$work/layers" 5<"$$work/heads" 6<"$$work/width" 7<"$$work/context-size" 8<"$$work/body"); \
   digest "$$state" >"$$work/cache.digest"; number "$$size" >"$$work/size"; number "$$tokens" >"$$work/tokens"; \
 }; \
 receipt() { codec receipt 4<"$${1:-$$work/before/profile}" 5<"$$work/cache.digest" 6<"$$work/size" 7<"$$work/tokens" <"$$work/layout"; }; \

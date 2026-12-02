@@ -8,12 +8,11 @@ export MATCH_INSTRUCTION
 
 # Policy, attribution and request bytes are regenerated identically during offline replay.
 define MATCH_POLICY
-jq -n --arg instruction "$$MATCH_INSTRUCTION" \
-  '{model:"local-meaning",messages:[{role:"system",content:$$instruction}],temperature:0,seed:17,max_tokens:240,stream:false,response_format:{type:"json_schema",json_schema:{name:"entailment",strict:true,schema:{type:"object",properties:{reason:{type:"string",minLength:1,maxLength:96},verdict:{type:"string",enum:["yes","no","unknown"]}},required:["reason","verdict"],additionalProperties:false}}}}' >"$$work/policy"; \
-case "$$edition" in 1) :;; 2) jq '.chat_template_kwargs={enable_thinking:false}' "$$work/policy" >"$$work/direct"; mv "$$work/direct" "$$work/policy";; *) echo 'Unknown discovery policy edition.' >&2; exit 1;; esac; \
-request() { jq --slurpfile p "$$1" --slurpfile h "$$2" \
-  '.user=([$$p[0].id,$$h[0].id]|join("/")) | .messages += [{role:"user",content:({premise:($$p[0]|del(.id)),hypothesis:($$h[0]|del(.id))}|tojson)}]' "$$work/policy" >"$$work/request"; }; \
-verdict() { jq -er -s 'select(length==1) | .[0] | select((.choices|type=="array" and length==1)) | .choices[0] | select(.message.role=="assistant" and (.message.content|type=="string")) | if .finish_reason=="length" then "incomplete" else select(.finish_reason=="stop") | .message.content | fromjson | select(type=="object" and keys==["reason","verdict"] and (.reason|type=="string" and length>0 and length<=96) and (.verdict=="yes" or .verdict=="no" or .verdict=="unknown")) | .verdict end' "$$work/reply"; }
+case "$$edition" in 1|2) :;; *) echo 'Unknown discovery policy edition.' >&2; exit 1;; esac; \
+printf %s "$$edition" >"$$work/edition"; printf %s "$$MATCH_INSTRUCTION" >"$$work/instruction"; \
+wire discovery-policy </dev/null 4<"$$work/edition" 5<"$$work/instruction" >"$$work/policy"; \
+request() { wire discovery-request </dev/null 4<"$$work/edition" 5<"$$work/instruction" 6<"$$1" 7<"$$2" >"$$work/request"; }; \
+verdict() { wire discovery-verdict <"$$work/reply"; }
 endef
 
 define MATCH_INPUTS
@@ -23,15 +22,15 @@ roots=$${MATCH_CANDIDATES:?set MATCH_CANDIDATES to a directory of canonical utte
   project() { run source <"$$1" >"$$work/text"; run language <"$$1" >"$$work/lang"; \
     bytes=$$(wc -c <"$$work/text"); test "$$bytes" -gt 0 && test "$$bytes" -le 4096 || { echo 'Use a nonempty passage of at most 4096 UTF-8 bytes for local inference.' >&2; return 1; }; \
     $(call REQUIRE_TRANSLATION_TEXT,$$work/text); canonical <"$$1" >"$$work/print"; \
-    hash "$$work/print" >"$$work/digest"; identity=$$(xxd -p -c 32 "$$work/digest"); \
-    jq -n --arg id "$$identity" --rawfile language "$$work/lang" --rawfile text "$$work/text" '{id:$$id,language:$$language,text:$$text}'; }; \
-  project "$$work/query" >"$$work/premise"; : >"$$work/ids"; n=0; \
+    hash "$$work/print" >"$$work/digest"; identity=$$(wire hex <"$$work/digest"); \
+    printf %s "$$identity" >"$$work/identity"; wire discovery-project </dev/null 4<"$$work/identity" 5<"$$work/lang" 6<"$$work/text"; }; \
+  project "$$work/query" >"$$work/premise"; premise_id=$$identity; : >"$$work/ids"; n=0; \
   for input in "$$roots"/*.nums; do \
     if test ! -e "$$input" && test "$$input" = "$$roots/*.nums"; then break; fi; \
     test -f "$$input" || { echo 'Expected a regular candidate utterance.' >&2; exit 1; }; cp "$$input" "$$work/candidates/$$n.ck"; \
-    project "$$work/candidates/$$n.ck" >"$$work/candidates/$$n.json"; jq -c .id "$$work/candidates/$$n.json" >>"$$work/ids"; n=$$((n+1)); done; \
+    project "$$work/candidates/$$n.ck" >"$$work/candidates/$$n.json"; printf '%s\n' "$$identity" >>"$$work/ids"; n=$$((n+1)); done; \
   test "$$n" -gt 0 || { echo 'The local search needs at least one candidate utterance.' >&2; exit 1; }; \
-  jq -s -e --slurpfile q "$$work/premise" '. as $$ids | ($$ids|length)==($$ids|unique|length) and ($$ids|index($$q[0].id))==null' "$$work/ids" >/dev/null || { echo 'Each search occurrence must have a distinct identity.' >&2; exit 1; }; \
+  test -z "$$(sort "$$work/ids" | uniq -d)" && ! grep -qx "$$premise_id" "$$work/ids" || { echo 'Each search occurrence must have a distinct identity.' >&2; exit 1; }; \
   collect() { printf %s collect >"$$work/action"; printf %s "$$1" >"$$work/path"; printf %s "$${2:-$$n}" | $(CANONICAL_WORDS) >"$$work/size"; \
     ./ck text translation/document-plan.ck 3<"$$work/action" 4<"$$work/path" <"$$work/size"; }; \
   collect "$$work/candidates" >"$$work/cohort"
@@ -41,22 +40,22 @@ define MATCH_COMPARE
 hash "$$work/policy" >"$$work/method"; : >"$$work/records"; \
   observe() { direction=$$1; request "$$2" "$$3"; \
     if test "$$replay" = yes; then \
-      jq -je --arg d "$$direction" '.[$$d].request | select(type=="string")' "$$work/pair" >"$$work/claimed"; \
+      printf %s "$$direction" >"$$work/direction"; printf request >"$$work/field"; wire pair-field <"$$work/pair" 4<"$$work/direction" 5<"$$work/field" >"$$work/claimed"; \
       cmp -s "$$work/request" "$$work/claimed" || { echo "Different $$direction request for candidate $$i." >&2; return 1; }; \
-      jq -je --arg d "$$direction" '.[$$d].reply | select(type=="string")' "$$work/pair" >"$$work/reply"; \
+      printf reply >"$$work/field"; wire pair-field <"$$work/pair" 4<"$$work/direction" 5<"$$work/field" >"$$work/reply"; \
     else $(LOCAL_MODEL_CALL); fi; \
     answer=$$(verdict) || { echo "Invalid $$direction response for candidate $$i." >&2; return 1; }; \
     printf 'match.%s' "$$answer" | $(CANONICAL_WORDS) >"$$work/verdict"; \
     cat "$$work/weights" "$$work/runtime" >"$$work/digests"; hash "$$work/request" >>"$$work/digests"; hash "$$work/reply" >>"$$work/digests"; hash "$$work/digests" >"$$work/event"; \
     run observe <"$$4" 4<"$$5" 5<"$$work/verdict" 6<"$$work/method" 7<"$$work/weights" 8<"$$work/runtime" 9<"$$work/event" >"$$work/$$direction.ck"; \
-    if test "$$replay" = no && test -n "$${MATCH_RECEIPT:-}"; then jq -nc --rawfile request "$$work/request" --rawfile reply "$$work/reply" '{request:$$request,reply:$$reply}' >"$$work/$$direction.json"; fi; }; \
+    if test "$$replay" = no && test -n "$${MATCH_RECEIPT:-}"; then wire pair-record </dev/null 4<"$$work/request" 5<"$$work/reply" >"$$work/$$direction.json"; fi; }; \
   i=0; while test "$$i" -lt "$$n"; do \
     if test "$$replay" = yes; then IFS= read -r pair <&7; printf '%s\n' "$$pair" >"$$work/pair"; fi; \
     candidate="$$work/candidates/$$i.ck"; hypothesis="$$work/candidates/$$i.json"; \
     observe forward "$$work/premise" "$$hypothesis" "$$work/query" "$$candidate"; \
     observe reverse "$$hypothesis" "$$work/premise" "$$candidate" "$$work/query"; \
     run assess <"$$work/query" 4<"$$candidate" 5<"$$work/forward.ck" 6<"$$work/reverse.ck" >"$$work/assessments/$$i.ck"; \
-    if test "$$replay" = no && test -n "$${MATCH_RECEIPT:-}"; then jq -nc --slurpfile f "$$work/forward.json" --slurpfile r "$$work/reverse.json" '{forward:$$f[0],reverse:$$r[0]}' >>"$$work/records"; fi; \
+    if test "$$replay" = no && test -n "$${MATCH_RECEIPT:-}"; then wire pair-join </dev/null 4<"$$work/forward.json" 5<"$$work/reverse.json" >>"$$work/records"; fi; \
     i=$$((i+1)); done; collect "$$work/assessments" >"$$work/rows"; \
   run search <"$$work/query" 4<"$$work/cohort" 5<"$$work/rows" >"$$work/search"
 endef
@@ -67,19 +66,17 @@ meaning-discover-local: ck
 	@$(LOCAL_MODEL_WORK); $(MATCH_INPUTS); case "$${MATCH_EDITION:-default}" in default) edition=1;; direct) edition=2;; *) echo 'Use default or direct for MATCH_EDITION.' >&2; exit 1;; esac; $(MATCH_POLICY); replay=no; \
 	  $(LOCAL_MODEL_START); $(MATCH_COMPARE); $(LOCAL_MODEL_CHECK); \
 	  if test -n "$${MATCH_RECEIPT:-}"; then \
-	    jq -s --argjson edition "$$edition" --arg weights "$$(xxd -p -c 32 "$$work/weights")" --arg runtime "$$(xxd -p -c 32 "$$work/runtime")" \
-	      '{version:$$edition,weights:$$weights,runtime:$$runtime,pairs:.}' "$$work/records" >"$$work/complete"; \
+	    printf %s "$$edition" >"$$work/edition"; wire receipt-make <"$$work/records" 4<"$$work/edition" 5<"$$work/weights" 6<"$$work/runtime" >"$$work/complete"; \
 	    ( dest=$$(dirname "$$MATCH_RECEIPT"); stage=$$(mktemp "$$dest/.discovery.XXXXXXXX"); trap 'rm -f "$$stage"' EXIT; \
 	      cat "$$work/complete" >"$$stage"; test ! -d "$$MATCH_RECEIPT"; link "$$stage" "$$MATCH_RECEIPT" ); fi; \
 	  cat "$$work/search"
 
 define MATCH_REPLAY
-cat "$$receipt" >"$$work/proof"; \
-	  jq -es --argjson n "$$n" 'def digest: type=="string" and length==64 and test("^[0-9a-f]+$$"); \
-	    length==1 and (.[0] | (.version==1 or .version==2) and (.weights|digest) and (.runtime|digest) and (.pairs|type=="array" and length==$$n))' "$$work/proof" >/dev/null || { echo 'Malformed or mismatched discovery receipt.' >&2; exit 1; }; \
-	  jq -c '.pairs[]' "$$work/proof" >"$$work/pairs"; exec 7<"$$work/pairs"; \
-	  edition=$$(jq -r .version "$$work/proof"); $(MATCH_POLICY); \
-	  for field in weights runtime; do jq -jr --arg name "$$field" '.[$$name]' "$$work/proof" | xxd -r -p >"$$work/$$field"; done; \
+cat "$$receipt" >"$$work/proof"; printf %s "$$n" >"$$work/count"; \
+	  wire receipt-check <"$$work/proof" 4<"$$work/count" >/dev/null || { echo 'Malformed or mismatched discovery receipt.' >&2; exit 1; }; \
+	  wire receipt-pairs <"$$work/proof" >"$$work/pairs"; exec 7<"$$work/pairs"; \
+	  edition=$$(wire receipt-version <"$$work/proof"); $(MATCH_POLICY); \
+	  for field in weights runtime; do printf %s "$$field" >"$$work/field"; wire receipt-bytes <"$$work/proof" 4<"$$work/field" >"$$work/$$field"; done; \
 	  $(MATCH_COMPARE)
 endef
 
