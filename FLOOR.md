@@ -287,8 +287,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `turn.judge "resolution"` and to the shared-heading rule (`route.frame`, held against jq's `capture`
     by `ground/route-frame.ck`); edition 3 links the prior wordings the bank keeps by content address and
     layout, and the student's text is reviewed the same way. The row lists `banks` (1 2 3). Anchored
-    repairs (`wording-edits.mk`) are still the shell's, so is a context review inside one, and a recipe
-    that refuses says why on its errors.
+    repairs are Form too (`repairs` lists `whole` and `anchored`): the 27B is asked for replacements
+    inside the turns a retained dissent names (`final-wording-edits`), each is located by its bytes in the
+    candidate and applied by `voice.apply-edits`, and a reply that cannot be located or applied leaves
+    the attempt at `edit-evidence-open`. The grounded mode and the scope request
+    (`wording-edits.mk`) are still the shell's, and a recipe that refuses says why on its errors.
     The replay of each case of policies 2 to 8 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same

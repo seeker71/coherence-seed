@@ -413,6 +413,10 @@ define verify_route_receipt
   jq '.review_candidates|=map_values(.+"!")' "$$work/linked" >"$$work/plant"; plant "$$work/plant" '' 'differs from its content address'; \
   printf 'Nina a la clé.\nJe vais lui parler.\nAutre lieu.\nQuatre.' >"$$work/longer"; longer=$$(openssl dgst -sha256 -binary "$$work/longer" | xxd -p -c32); \
   jq --rawfile text "$$work/longer" --arg id "$$longer" '.records[0].candidate_sha256=$$id|.candidates={($$id):$$text}|.records|=[.[0]]' "$$work/linked-bank" >"$$work/plant"; plant "$$work/linked" "$$work/plant" 'incompatible turn layout'; \
+  jq '.events|=map(if .stage=="final-wording-edits" then .reply=(.reply|sub("Mara";"Anna")) else . end)' "$$work/bank-context-stale" >"$$work/plant"; plant "$$work/plant" '' 'final-text-context-review'; \
+  jq '.events|=map(if .stage=="final-wording-edits" then .request=(.request|sub("editable_turns";"editable_turn")) else . end)' "$$work/bank-context-stale" >"$$work/plant"; plant "$$work/plant" '' 'final-wording-edits'; \
+  jq 'del(.repair_mode)' "$$work/bank-context-stale" >"$$work/plant"; plant "$$work/plant" '' 'final-revision'; \
+  jq '.decision.final.attempts[1].repair_edits.edits[0].end=8' "$$work/bank-context-stale" >"$$work/plant"; plant "$$work/plant" '' 'decision'; \
   jq 'del(.context_reading)' "$$work/bank-context" >"$$work/plant"; $(MAKE) --no-print-directory -s translate-route-replay ROUTE_RECEIPT="$$work/plant" ROUTE_REVIEW_BANK= <"$$work/keyholder" >"$$work/replayed"; cmp "$$work/keyholder-expected" "$$work/replayed"; : >"$$work/out"; \
   test ! -s "$$work/out"; unset ROUTE_REVIEW_BANK; export ROUTE_GROUND_VERSION=7; \
   export ROUTE_RECEIPT="$$work/same-revision"; \
