@@ -2519,8 +2519,9 @@ static int command(int argc, char **argv) {
       if (!access(stage_path, R_OK) && !access(passes_path, R_OK)) { av[k++] = stage_path; av[k++] = passes_path; optional = 2; }
       else for (int j = 0; j < 2; j++) if (access(j ? passes_path : stage_path, R_OK)) read_noted(-1, j ? passes_path : stage_path);   /* a start without them stands on their absence */
       av[k++] = walk_path; av[k++] = digest_path;
-      for (int i = 3; i < argc; i++) av[k++] = argv[i];
+      for (int i = 3; i < argc; i++) if (strncmp(argv[i], "/dev/", 5)) av[k++] = argv[i];
       program_skip = leading_steps(argv[2], steps); for (int i = 0; i < program_skip; i++) av[k++] = steps[i];
+      for (int i = 3; i < argc; i++) if (!strncmp(argv[i], "/dev/", 5)) av[k++] = argv[i];   /* a stream is read once and is no start's: it comes after the libraries, so the start before it is saved and entered */
       argv = av; argc = k; }
   }
 #endif
