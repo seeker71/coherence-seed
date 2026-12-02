@@ -1259,6 +1259,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `make check-full` ran 26 targets, the delivery flow still among them, in 165 s and in 192 s by
     the clock (874 and 887 s of the processor), every one ending as expected, at a load of 35 to
     60; that flow alone held its lane for 128 and 189 s, which is why it is left to the deep run.
+    It is a full target again: the route programs (`route-replay.ck`, `ground/route-receipt.ck`, `route-live.ck`) begin by
+    stepping one libraries file (`translation/route-libs.ck`, `ground/route-ground-libs.ck`), so the start of a run holds
+    `route.ck` and its libraries: a Form case 0.47 s where 0.69 s loaded them. Measured alone, wrapped, in the same hour at a
+    load of 4 to 20: before the scene and linked readings 219.9 s, 10,158 starts (`./ck` 1,862, `jq` 6,728, `openssl` 1,293,
+    `xxd` 275); with them and the stepped libraries 183.5 s, 5,638 starts (`./ck` 1,416, `jq` 3,503, `openssl` 594, `xxd` 125).
+    `check-full` with it took 159 s of the 213 s (6 targets ran, the rest reused); a cold run under a heavier load may
+    come near the budget, and the cut then is the shell that remains (the grounded repair's cases) and the start of each case.
     The 25 that remain, with no verdict kept, ran in 102 s by the clock and 556 s of the
     processor at a load near 15, every one ending as expected. With every verdict kept
     but two the run took 31 s. Before the processes were lifted (below) the
