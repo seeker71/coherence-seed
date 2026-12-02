@@ -689,6 +689,20 @@ ground-files ground-files-form: ck
 	  refused '{x | (let v (child x 9) (join lens.pair (tuple v x)))}' '(#16 [#2 7265636f7264] [#4 2f])'; \
 	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | (child x 9)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
 	  refused '{x | (join lens.pair (tuple (choice x 1) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '{x | (join lens.pair (tuple (range 0 x) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '{x | (join lens.pair (tuple (count (child x (range 0 (count x)))) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | (range 0 x)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
+	  refused '{x | (join lens.pair (tuple (let v (choice x 1) v) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '{x | (join lens.pair (tuple (if x (choice x 1) 0) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '{x | (join lens.pair (tuple (when (choice x 1) x) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
+	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | x}) (bind #1100 {x | (child x 9)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
+	  refused '{a | (seq (bind #1100 {x | (child a x)}) (join lens.pair (tuple (#1100 1) a)))}' '(#16 [#2 7265636f7264] [#4 40])'; \
+	  reads() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > /dev/null || { echo "files: $$1 was refused"; exit 1; }; }; \
+	  reads '{x | (join lens.pair (tuple (choice (seq (cut (need x)) 1) 2) (first (range 0 x))))}'; \
+	  reads '{x | (join lens.pair (tuple (if (choice x 1) 1 2) (count (all (range 0 x)))))}'; \
+	  reads '{x | (join lens.pair (tuple 1 (child x (range 1 (count x)))))}'; \
+	  reads '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | x}) (bind #1100 {x | (x + 1)}))'; \
+	  reads '{a | (seq (bind #1100 {x | (a + x)}) (join lens.pair (tuple (#1100 1) a)))}'; \
 	  refused '{q:let | q.body}' '(#16 [#2 6e616d65] [#4 01])'; \
 	  refused '{p:lens.pair | (seq (bind lens.pair {value end | (join lens.pair (tuple value end))}) p.end)}' '(#16 [#2 756e6b6e6f776e2d776f7264] (#16 [#4 56] [#2 702e656e64]))'; \
 	  printf %s '{a | (let outcomf (a + 1) {c | (outcomf + c)})}' | ./ck text lens/to-nodes.ck lens/all.ck | LC_ALL=C sed 's/outcomf/outcome/' > "$$work/unshown.ck"; \
@@ -697,7 +711,7 @@ ground-files ground-files-form: ck
 	  faults() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/called.ck"; got=$$(./ck run "$$work/called.ck" 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 did not fault with $$2 but $$got"; exit 1; }; }; \
 	  faults '(bmf.each 1)' '(#16 [#2 756e626f756e64] #1297599646931091460)'; \
 	  faults '(seq (bind #1100 {f | (call f 1)}) (bind #1101 {x | x}) (#1100 {x | (#1101 x)}))' '(#16 [#2 756e626f756e64] #1101)'; \
-	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, a part of a record that can answer nothing at the part, also through a name bound to it or a call of a recipe the text binds later, and a choice written as one, a name with a shape that gives it a part that reads as a word (q.value) at the name, a part through a shape learned after the name as an unknown word, a read whose answer a seq throws away at the read, a stored name that has become a word is refused when shown rather than shown as a place that an edit could move, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word"
+	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, a part of a record that can answer nothing at the part, also through a name bound to it or a call of a recipe the text binds later, a part that can answer more than once (a range, a count of each part of a spread, a let, an if or a when over a choice, a call of a recipe that does), and not a committed choice, a first or a count of an all or a spread written as the part, a call of an entry the text binds twice judged by both bodies and of a recipe read closed by its own, a name with a shape that gives it a part that reads as a word (q.value) at the name, a part through a shape learned after the name as an unknown word, a read whose answer a seq throws away at the read, a stored name that has become a word is refused when shown rather than shown as a place that an edit could move, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word"
 
 include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \

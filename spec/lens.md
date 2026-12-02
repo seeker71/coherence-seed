@@ -136,8 +136,8 @@ Without the lens loaded such a node faults `unbound`, naming its word, as any en
 
 A `tuple` gathers what its parts answer, and a part that answers nothing, or fails, gives none, and a
 part that answers twice gives two: right for a search, wrong for a record. So where `(join k (tuple a..))`
-builds a record, the lens refuses a part that can answer nothing, or a `choice` of more than one
-alternative written as the part (`record`), at the part; and where a `seq` throws away the answer of a part that
+builds a record, the lens refuses a part that can answer nothing or more than once (`record`), at the
+part; and where a `seq` throws away the answer of a part that
 is not its last, it refuses a part whose operation `form/operations.ck` marks `op.reads` and that can
 answer nothing (`discarded`), at the part: it changes nothing, so its answer, perhaps a nothing, is all it
 has. What can answer nothing is said by `lens.answers` in `lens/rows.ck`: a row is a word and the places
@@ -149,7 +149,20 @@ by a read before it, since a nothing stops a choice where it is; an `if` whose a
 when one of its parts can: the edges of a number (a sum past 2^63, a divisor of zero) are the number's
 and are not judged here. A part read by its name (`x.end`), by its place with the record's blueprint
 (`(child x 1 lens.pair)`, which faults rather than answers nothing), or over the range of its own count
-(`(child x (range 1 (count x)))`) is a value.
+(`(child x (range 1 (count x)))`) never answers nothing.
+
+What can answer more than once is said the same way. A `range` gives many (its row in `lens.answers` has
+the kind `lens.many`), and so does a `choice` of more than one alternative, unless every alternative but
+the last commits with a cut, `(choice (seq (cut (need c)) a) b)`, so that it gives one alternative's answers.
+Any other operation gives many when one of its parts does, since it runs once for each answer of that
+part: a `let` over a `choice`, a `when` whose test is one, a call of a recipe whose body gives many, and
+what is done to each part of a spread, `(count (child x (range 1 (count x))))`. A read of a range of a
+node's parts written as the part itself, `(join k (tuple a (child x (range 1 (count x)))))`, is a splice:
+it gives those parts, the way `(rest k)` does in a row, which is what it was written for, and only a
+nothing is judged there. `lens.once` in `lens/rows.ck` names the places taken once: every
+part of `all` and `tuple`, which gather, of `first`, `cut` and `outcome`, which take the first answer, and of `quote`,
+`recipe` and `lazy`, which do not run theirs; and an `if`'s test, place 0, since the `if` commits to its
+first answer. A name is one value: what answers many is the `let` that binds it.
 
 A name is judged by what it was bound to: reading carries each `let`'s binding with its place, so in
 `(let v (child x 9) (join k (tuple v)))` the part `v` is refused, and so is a recipe that closes over it,
@@ -157,14 +170,17 @@ since a closed recipe takes every outer place and a nothing among them leaves no
 answer nothing is tested where it is bound (`(let raw (file path) (if raw raw (fault ..)))`, or a read
 with the record's blueprint). A recipe's argument is a value: what it holds is its caller's.
 
-A call is judged by what is known of its callee. A recipe the same text binds once, `(bind f {..})`, is
-judged by its body, wherever the bind stands: the judgements are made when the whole text is read, after
-each such recipe's answer has settled (it can answer nothing when its body can, through the calls it makes
-in turn). Any other call is a value. A function of a component package is declared to answer its kind and
-fails where it has none, and an entry bound in another file, or more than once in this one, cannot be
-known when the text is read; the kinds the solver infers (`nums/kinds.ck`) do not say it either, since a
-part that may answer nothing is not a kind there (`spec/kinds.md`). Only a `choice` written as a part is
-judged for answering more than once: a `range`, a spread and a call that answers many are not.
+A call is judged by what is known of its callee. A recipe the same text binds, `(bind f {..})`, is judged
+by its body, wherever the bind stands, and an entry the text binds more than once by every body it is
+given, since a call may meet any of them. A recipe closed over outer names is judged by its own body: the
+places it takes from outside are values there, since a closure over a part that answered nothing is never
+made. The judgements are made when the whole text is read, after each such recipe's answer has settled (it
+can answer nothing, or many, when its body can, through the calls it makes in turn). Any other call is a
+value. A function of a component package is declared to answer its kind and fails where it has none, and
+an entry bound in another file, or bound in this one to what is not written as a recipe, cannot be known
+when the text is read, nor which binding a call meets where another file binds the entry too; the kinds
+the solver infers (`nums/kinds.ck`) do not say it either, since a part that may answer nothing is not a
+kind there (`spec/kinds.md`).
 
 ## Refusals
 
