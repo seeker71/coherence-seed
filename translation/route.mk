@@ -28,7 +28,7 @@ endef
 define ROUTE_LIVE_FORM
 printf %s "$$version" >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; printf '%s\n180' "$${ROUTE_STUDENT_SOCKET:-}" >"$$work/student"; printf %s "$$shared/answers" >"$$work/answers"; \
 	    printf '%s %s %s' "$$reading_mode" "$$repair_mode" "$$qualifier_mode" >"$$work/modes"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; \
-	    if ./ck text translation/route-live.ck 3<"$$work/version" 4<"$$work/model" 5<"$$work/target" 6<"$$work/modes" 7<"$$work/student" 8<"$$work/answers" 9<"$$work/digests" <"$$work/utterance" >"$$work/answer"; then \
+	    if ./ck text translation/route-live.ck 3<"$$work/version" 4<"$$work/model" 5<"$$work/target" 6<"$$work/modes" 7<"$$work/student" 8<"$$work/answers" 9<"$$work/digests" 10<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance" >"$$work/answer"; then \
 	      bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); $(LOCAL_MODEL_CHECK); \
 	      IFS=" " read -r size choice <"$$work/answer"; IFS= read -r header <"$$work/answer"; tail -c +$$(( $${#header} + 2 )) "$$work/answer" >"$$work/written"; \
 	      if test "$$choice" = none && test -z "$${ROUTE_RECEIPT:-}"; then dest=$$(mktemp -d "$${TMPDIR:-/tmp}/translation-review.XXXXXXXX"); ROUTE_RECEIPT="$$dest/receipt.json"; fi; \
@@ -258,11 +258,10 @@ endef
 translate-route-replay translate-route-verify: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
 	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; : >"$$work/answer"; \
-	  if test -n "$${ROUTE_REVIEW_BANK:-}"; then printf 'nothing ' >"$$work/answer"; \
-	  elif ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" <"$$work/utterance"; then \
+	  if ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" 6<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
 	    IFS= read -r choice <"$$work/answer"; tail -c +$$(( $${#choice} + 2 )) "$$work/answer" >"$$work/output"; \
 	    if test "$@" = translate-route-verify; then cat "$$work/output"; exit 0; fi; $(ROUTE_OUTPUT); exit 0; fi; \
-	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) :;; *) cat "$$work/answer" >&2; exit 1;; esac; \
+	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) :;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac; \
 	  ( $(ROUTE_REPLAY_SHELL) ) <"$$work/utterance"
 define ROUTE_REPLAY_SHELL
 $(ASSIST_SETUP); replay=yes; cp "$$ROUTE_RECEIPT" "$$work/receipt"; \

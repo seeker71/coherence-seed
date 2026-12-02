@@ -236,12 +236,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     jq does the 143 KB in 0.10 G instructions and a few ms, most of it its start.
     A case of the route reads and prints a few hundred KB, so one process for it costs under half a
     second where its 100 to 300 processes cost seconds.
-  - *Policies 2 to 7 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
+  - *Policies 2 to 8 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the shell replays it as before. Which policies, readings, repairs and
     qualifier modes Form takes is one row, `translation/route-forms.ck`, read by `route.run` and by the
     ground, replay and live programs; the recipes ask Form first and run the shell only on that nothing.
-    For policies 2 to 7 it runs
+    For policies 2 to 8 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
@@ -275,20 +275,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
     no output and `output_sha256` null, and the recipe says so and exits 3 as the shell did. Each program
     answers its provider on its first line. The live route with no student begins at the fallback
     (`requested-teacher`).
-    The replay of each case of policies 2 to 7 must give the writer's output, and the altered receipt
+    Policy 8 adds to 7 the review bank of edition 1 (rows of a dissent a reviewer kept, each for a source,
+    a target and the digest of the wording it disputes): the student and each final attempt are held to the
+    rows of their digest, a matched quotation grounded by `turn.judge "resolution"` (`retained-dissent`),
+    and a disputed turn whose words recur, found by `turn.judge "review-contexts"`, carries the dissent
+    (`carried-dissent`); no model is asked for it. The receipt names the rows it consulted
+    (`review_witnesses`), and its replay takes them from the receipt or from a bank supplied. Editions 2
+    and 3 of the bank (context reviews, linked prior wordings) and anchored repairs are the shell's: the row
+    lists `banks` (1), and a recipe that refuses says why on its errors.
+    The replay of each case of policies 2 to 8 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same
     hour: 2.6 to 5.7 s by the clock, 2.2 to 4.9 s of a core, 58 MB resident and 55 to 120 jq, 15 to 25
     openssl and 10 to 19 `./ck` before; 0.34 to 0.39 s, 0.30 to 0.35 s, 22 MB and one `./ck` after.
     Nearly all of what is left is loading the start, below.
-  - *The ground writer of policies 2 to 7 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
+  - *The ground writer of policies 2 to 8 is one Form process.* `ground-route-receipt` runs `ground/route-receipt.ck`:
     `route.write` runs the replay's own `route.run` with a provider in the receipt's place. Each exchange
     is asked of `route.sample` (`ground/route-sample.ck`, the sample's answers as rows by fixture), the
     events are kept as nodes, and the receipt is printed once by `json.pretty`. The delivery flow holds
-    each case of policies 2 to 7 against the receipts the shell's writer wrote before its path for
+    each case of policies 2 to 8 against the receipts the shell's writer wrote before its path for
     that policy was deleted, kept as nodes in `ground/route-receipts.ck`, each event once by the digest of
     its compact JSON and a receipt as the list of those ids (759 KB for the 25 receipts of policies 2 to 6
-    before, 219 KB after; 294 KB with the eight of policy 7), and printed again by
+    before, 219 KB after; 294 KB with the eight of policy 7, 301 KB with the three of policy 8), and printed again by
     `ground/route-reference.ck`; `ground/route-keep.ck` keeps a receipt, and keeping a kept one changes nothing: the Form writer and its replay must give them byte for byte. They change
     only by a reviewed change, never by a check. Policies 2 to 7 are Form end to end: the shell refuses
     their receipts (`ROUTE_REPLAY_SHELL`) and never writes one; `translate-route-local` never took

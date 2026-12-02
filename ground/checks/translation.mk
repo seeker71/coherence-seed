@@ -164,7 +164,7 @@ ground-route-receipt: ck
 	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
 	  printf %s "$(or $(ROUTE_GROUND_VERSION),3)" >"$$work/version"; printf %s "$(ROUTE_GROUND)" >"$$work/fixture"; printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; \
 	  printf '%s %s %s' "$${ROUTE_READING:-ordinary}" "$${ROUTE_REPAIR_MODE:-whole}" "$${ROUTE_QUALIFIER_MODE:-conversation}" >"$$work/modes"; : >"$$work/answer"; \
-	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" <"$$work/utterance"; then \
+	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" 7<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
 	    IFS=" " read -r size choice <"$$work/answer"; IFS= read -r header <"$$work/answer"; tail -c +$$(( $${#header} + 2 )) "$$work/answer" >"$$work/written"; \
 	    if test -n "$${ROUTE_RECEIPT:-}"; then stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); head -c "$$size" "$$work/written" >"$$stage"; $(ROUTE_KEEP); fi; \
 	    tail -c +$$(( size + 1 )) "$$work/written" >"$$work/output"; $(ROUTE_OUTPUT); exit 0; fi; \
@@ -287,7 +287,7 @@ define verify_route_receipt
     set -- $$plant; reference=$$1; written=$$2; shift 2; test "$$(./ck text ground/route-same.ck 3<"$$work/$$reference.shell" 4<"$$work/$$written")" = "differs at $$*"; done; \
   live="$$work/l"; mkdir -p "$$live/answers"; printf %s "$$live" >"$$live/folder"; printf 3 >"$$live/version"; printf '%s\n900' "$$live/model.sock" >"$$live/model"; printf '%s\n180' "$$live/student.sock" >"$$live/student"; \
   printf %s "$$live/answers" >"$$live/answers-path"; printf 'ordinary whole conversation' >"$$live/modes"; printf fr >"$$live/target"; \
-  ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" <"$$work/u" >"$$live/answer"; \
+  ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" 10</dev/null <"$$work/u" >"$$live/answer"; \
     IFS=" " read -r size provider <"$$live/answer"; IFS= read -r header <"$$live/answer"; tail -c +$$(( $${#header} + 2 )) "$$live/answer" >"$$live/written"; head -c "$$size" "$$live/written" >"$$live/receipt"; tail -c +$$(( size + 1 )) "$$live/written"; }; \
   ./ck text ground/route-live-seed.ck 3<"$$work/two-findings" 4<"$$live/folder" >/dev/null; \
   (perl -e 'alarm 30; exec @ARGV' nc -U -l "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
@@ -307,12 +307,15 @@ define verify_route_receipt
   ./ck text ground/route-reference.ck 3<"$$live/name" >"$$live/final-correction"; ./ck text ground/route-live-seed.ck 3<"$$live/final-correction" 4<"$$live/folder" >/dev/null; \
   ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; test "$$provider" = teacher; grep -Fq '"reason": "requested-teacher"' "$$live/receipt"; \
   ROUTE_RECEIPT="$$live/receipt" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$live/replayed"; cmp "$$live/out" "$$live/replayed"; \
+  printf 8 >"$$live/version"; printf final-correction-v8 >"$$live/name"; ./ck text ground/route-reference.ck 3<"$$live/name" >"$$live/final-correction-v8"; ./ck text ground/route-live-seed.ck 3<"$$live/final-correction-v8" 4<"$$live/folder" >/dev/null; \
+  ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; test "$$provider" = teacher; grep -Fq '"review_witnesses": []' "$$live/receipt"; \
+  ROUTE_RECEIPT="$$live/receipt" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$live/replayed"; cmp "$$live/out" "$$live/replayed"; \
   sed 's/\[#2 536865206465636c696e65642e\]/[#2 5368650a8164]/' "$$work/u" >"$$work/unreadable"; ! cmp -s "$$work/u" "$$work/unreadable"; \
   if ROUTE_RECEIPT="$$work/unreadable.json" $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=two-findings <"$$work/unreadable" >"$$work/out" 2>"$$work/error"; then echo 'A passage that is not UTF-8 was routed.' >&2; exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$work/unreadable.json"; said utf8; \
   cp "$$live/receipt" "$$work/kept"; if ROUTE_RECEIPT="$$live/receipt" $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=two-findings <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A route wrote over a receipt.' >&2; exit 1; fi; \
   test ! -s "$$work/out"; cmp "$$work/kept" "$$live/receipt"; said 'never writes over a receipt'; \
-  echo 'translation: the live route at policies 3, 4 and 6 wrote the ground receipts byte for byte from kept answers and a student on a unix socket, and at policy 7 with no student it reviewed the fallback and its revision; with no student there, or one that never answered within its seconds, it recorded the transport failure as curl does; a passage that is not UTF-8 was refused'; \
+  echo 'translation: the live route at policies 3, 4 and 6 wrote the ground receipts byte for byte from kept answers and a student on a unix socket, and at policies 7 and 8 with no student it reviewed the fallback and its revision; with no student there, or one that never answered within its seconds, it recorded the transport failure as curl does; a passage that is not UTF-8 was refused'; \
   export ROUTE_RECEIPT="$$work/altered"; jq '.decision.provider="student"' "$$work/changed" >"$$ROUTE_RECEIPT"; \
   if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo 'A substituted route verified.' >&2; exit 1; fi; \
   for plant in '.events|=.[0:-1]' '.reading="scene"' '.events[0].reply|=sub("refusé";"accepté")' '.events[3].request+=" "' '.events[2].reply|=sub("-1";"2")' '.decision.turns.resolution[0].reason="x"'; do jq "$$plant" "$$work/two-findings" >"$$ROUTE_RECEIPT"; \
@@ -320,11 +323,11 @@ define verify_route_receipt
   for plant in '.events[9].reply|=sub("Nina";"Mina")' '.events[5].reply|=sub("supported";"uncertain")'; do jq "$$plant" "$$work/name-change" >"$$ROUTE_RECEIPT"; \
     if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/named" >"$$work/out" 2>&1; then echo "A planted route verified: $$plant" >&2; exit 1; fi; done; \
   sed 's/^  "version": 2,$$/  "version": 3,/' "$$work/legacy-extra" >"$$ROUTE_RECEIPT"; ! cmp -s "$$work/legacy-extra" "$$ROUTE_RECEIPT"; \
-  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-2 receipt replayed as policy 3.' >&2; exit 1; fi; said 7475726e2d6472616674; \
+  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-2 receipt replayed as policy 3.' >&2; exit 1; fi; said 'route.refused "turn-draft"'; \
   sed 's/^  "version": 4,$$/  "version": 3,/' "$$work/repair-role" >"$$ROUTE_RECEIPT"; ! cmp -s "$$work/repair-role" "$$ROUTE_RECEIPT"; \
-  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-4 receipt replayed as policy 3.' >&2; exit 1; fi; said 66616c6c6261636b; \
+  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-4 receipt replayed as policy 3.' >&2; exit 1; fi; said 'route.refused "fallback"'; \
   sed 's/^  "version": 5,$$/  "version": 4,/' "$$work/corrected-extraction" >"$$ROUTE_RECEIPT"; ! cmp -s "$$work/corrected-extraction" "$$ROUTE_RECEIPT"; \
-  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; said 7475726e2d6974656d; \
+  if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; said 'route.refused "turn-item"'; \
   export ROUTE_RECEIPT="$$work/failure"; if $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; said 'fallback did not return a complete translation'; \
   export ROUTE_GROUND_VERSION=7; printf 'Elle a dit non.' >"$$work/expected"; \
@@ -341,14 +344,21 @@ define verify_route_receipt
   export ROUTE_RECEIPT="$$work/altered"; for plant in 's/"Elle a dit non.\\"/"Elle a dit oui.\\"/' 's/"qualifier_mode": "turn"/"qualifier_kind": "turn"/'; do \
     case "$$plant" in *qualifier*) source="$$work/v7-final-correction-turn";; *) source="$$work/v7-final-correction";; esac; sed "$$plant" "$$source" >"$$ROUTE_RECEIPT"; ! cmp -s "$$source" "$$ROUTE_RECEIPT"; \
     if $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo "A planted route verified: $$plant" >&2; exit 1; fi; done; \
+  ROUTE_RECEIPT="$$work/v8-final-correction" $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=final-correction ROUTE_GROUND_VERSION=8 <"$$work/u" >"$$work/output"; cmp "$$work/output" "$$work/expected"; \
+  printf final-correction-v8 >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/final-correction-v8.shell"; cmp "$$work/final-correction-v8.shell" "$$work/v8-final-correction"; test "$$(./ck text ground/route-same.ck 3<"$$work/final-correction-v8.shell" 4<"$$work/v8-final-correction")" = same; \
+  ROUTE_RECEIPT="$$work/v8-final-correction" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/expected" "$$work/replayed"; \
+  test "$$(./ck text ground/route-same.ck 3<"$$work/v7-final-correction" 4<"$$work/v8-final-correction")" = "differs at the receipt's fields"; \
   jq '{version:1,records:[{source:.decision.source,target:.decision.target,candidate_sha256:.decision.final.attempts[0].sha256,turn:1,source_quote:"She declined.",draft_quote:"Elle a accepté.",cell:"reader",reason:"Refusal became acceptance."}]}' "$$work/v7-final-correction" >"$$work/bank"; \
   export ROUTE_GROUND_VERSION=8 ROUTE_RECEIPT="$$work/retained" ROUTE_REVIEW_BANK="$$work/bank"; \
   $(MAKE) --no-print-directory -s ground-route-receipt ROUTE_GROUND=final-correction <"$$work/u" >"$$work/output"; \
-  cmp "$$work/output" "$$work/expected"; jq -e '.decision.final.attempts[0].status=="retained-dissent" and .review_witnesses==.decision.final.attempts[0].witnesses' "$$ROUTE_RECEIPT" >/dev/null; \
+  cmp "$$work/output" "$$work/expected"; printf retained >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/retained.shell"; cmp "$$work/retained.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/retained.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+  test "$$(./ck text ground/route-same.ck 3<"$$work/final-correction-v8.shell" 4<"$$ROUTE_RECEIPT")" = "differs at event 2 final-qualifiers-source"; \
   $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/output" "$$work/replayed"; \
   jq '.records[0].turn=2' "$$work/bank" >"$$work/other-bank"; \
   if $(MAKE) --no-print-directory -s translate-route-replay ROUTE_REVIEW_BANK="$$work/other-bank" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
-  test ! -s "$$work/out"; \
+  test ! -s "$$work/out"; said 'outside the source or candidate'; \
+  if $(MAKE) --no-print-directory -s translate-route-replay ROUTE_RECEIPT="$$work/v7-final-correction" <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
+  test ! -s "$$work/out"; said 'did not consult a review bank'; \
   printf 'She declined.\nHere.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=two-turns MEANING_LANGUAGE=en >"$$work/pair"; \
   source=$$(./ck text lens/to-print.ck form/interchange.ck <"$$work/pair" | openssl dgst -sha256 -binary | xxd -p -c32); \
   candidate=$$(printf 'Elle a accepté.\nIci.' | openssl dgst -sha256 -binary | xxd -p -c32); \
@@ -357,7 +367,7 @@ define verify_route_receipt
   for operation in ground-route-receipt translate-route-replay; do \
     if $(MAKE) --no-print-directory -s "$$operation" ROUTE_GROUND=bank-carry <"$$work/pair" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
     test ! -s "$$work/out"; said 'Translation unresolved'; done; \
-  jq -e '.decision|.reason=="retained-dissent" and .provider=="none" and [.final.attempts[].status]==["carried-dissent","carried-dissent"]' "$$ROUTE_RECEIPT" >/dev/null; \
+  printf carry >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/carry.shell"; cmp "$$work/carry.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/carry.shell" 4<"$$ROUTE_RECEIPT")" = same; \
   jq -en --arg edition shared-heading '$(strip $(CONTEXT_CLAUSES)) def cited(d):{source_quote:"Mara has it.",draft_quote:d}; complete("Jules: Mara has it.";"Jules ： Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene.")) and (complete("Jules: Mara has it.";"Alex: Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Alex: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Jules: Nina la tiene.";cited("la tiene."))|not)' >/dev/null; \
   printf 'Mara has the key.\nI will tell her.\nHere.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=keyholder MEANING_LANGUAGE=en >"$$work/keyholder"; \
   source=$$(./ck text lens/to-print.ck form/interchange.ck <"$$work/keyholder" | openssl dgst -sha256 -binary | xxd -p -c32); \
