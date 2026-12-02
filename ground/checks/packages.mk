@@ -10,8 +10,7 @@
 # choice is written when(condition, () -> answers) and chain(...) takes any stream: no answer is cast to Object. A row of nums/names.ck
 # (write.row (write.part-kind OWNER INDEX) KIND) says what kind a part of a node is; write.kinded reads it, so the base of a
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise. A declaration of a
-# package written here with no doc row there is refused: the writer gives it a line made up from its name, and that line
-# is found, so a names table older than its packages is refused; a function with no row is planted. A parameter or local
+# package written here with no doc row there is refused: the writer refuses it (e.undocumented, with its name), so a names table older than its packages is refused; a function with no row is planted. A parameter or local
 # the names rows give no name is refused e.unnamed, never called p0; a function with one more parameter than its row is planted.
 # Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
 # the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
@@ -248,13 +247,10 @@ define verify_packages
   if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
   probe() { printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function b.any %s) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/probe-$$1.ck"; printf '%s\nnums/lang-%s.ck\n' "$$work/probe-$$1.ck" "$$2" | ./ck text nums/write-text.ck > "$$work/probe-$$1.$$2"; }; \
   probe b.any typescript; probe node typescript; probe b.any python; \
-  madeup() { awk 'made { n = $$0; sub(/^export /, "", n); sub(/^(async )?(function\*?|class|interface|type|const|let|abstract class) /, "", n); sub(/[^A-Za-z0-9_].*$$/, "", n); if (tolower(n) == made) { print FILENAME ": " line; bad = 1 } } { made = ""; if (match($$0, /^ *\/\*\* [A-Z][a-z0-9 ]* in [a-z0-9-]+\./)) { s = $$0; sub(/^ *\/\*\* /, "", s); sub(/ in [a-z0-9-]+\..*$$/, "", s); gsub(/ /, "", s); made = tolower(s); line = $$0 } } END { exit !bad }' "$$@"; }; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && madeup "$$work"/*.typescript; then echo "a declaration of a package was written with a line made up from its name: nums/names.ck has no doc row for it"; exit 1; fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then undocumented=$$( { printf '%s\n' 'saved("undocumented")'; $(NODE_FILES); } | ./ck text nums/ask.ck | awk -F'\t' '$$2 !~ /[ ()]/ { print $$2; exit }'); \
-  test -n "$$undocumented" || { echo "no declaration is without a doc row, so the plant of one has no name: land the writer's refusal to make one up"; exit 1; }; \
-  printf '((b.instance b.package r.search) (r.type %s (r.function (b.function b.any) (list) (r.block (r.return (r.call count ""))))))' "$$undocumented" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
-  printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted"; \
-  madeup "$$work/undocumented.planted" > /dev/null || { echo "a function with no doc row in nums/names.ck was written and not found"; exit 1; }; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+  printf '((b.instance b.package r.search) (r.type e.undocumented (r.function (b.function b.any) (list) (r.block (r.return (r.call count ""))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
+  if printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted" 2>&1; then echo "a function with no doc row in nums/names.ck was written"; exit 1; fi; \
+  test "$$(sed 's/^fault //' "$$work/undocumented.planted" | ./ck text lens/show-canonical.ck lens/all.ck)" = '(list e.undocumented "e.undocumented")' || { echo "a function with no doc row in nums/names.ck was written, not refused undocumented"; exit 1; }; \
   printf '((b.instance b.package r.search) (r.type trial.alone (r.function (b.function b.any b.any b.any b.any b.any) (list) (r.block (r.return (r.parameter 3))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/nameless.ck"; \
   if printf '%s\nnums/lang-typescript.ck\n' "$$work/nameless.ck" | ./ck text nums/write-text.ck > "$$work/nameless.planted" 2>&1; then echo "a parameter nums/names.ck gives no name was written"; exit 1; fi; \
   test "$$(sed 's/^fault //' "$$work/nameless.planted" | ./ck text lens/show-canonical.ck lens/all.ck)" = '(list e.unnamed trial.alone no 3)' || { echo "a parameter nums/names.ck gives no name was written, not refused unnamed"; exit 1; }; fi; \

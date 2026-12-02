@@ -1518,8 +1518,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   it answers or builds, kept beside the node as a row of `nums/names.ck` and printed as a comment by the
   Java, Python, C# and TypeScript rows (BML's functional style prints how often a recipe answers instead);
   every parameter and local has a name there, and the writer refuses one it is given no name for (`e.unnamed`, with the
-  owner, the method and the place) where it once wrote `p0` or `v1`; an interface's method has its own row. Outside these packages a declaration may have no such sentence, and the
-  writer then makes one up from its name: `make ask Q='saved("undocumented") | tally(.0) | rsort(.1)'` says which, by file. A package that links another imports its class. Each C#
+  owner, the method and the place) where it once wrote `p0` or `v1`; an interface's method has its own row. Every declaration of the stored node files has a doc row (`make ask Q='saved("undocumented") | count'` answers 0), and the writer refuses a declaration it is given none for (`e.undocumented`, with its name). A package that links another imports its class. Each C#
   file names its own namespace and class from the same row (`Form.Write.Writer`, in C# casing; no two the
   same) and links a sibling by `using static`; an entry is compared with `Same(a, b)`, not a pattern (C# takes a constant there);
   a row of a language that the package facts fill (`write.package-name`, `write.siblings`) prints as nothing where no
@@ -1671,8 +1670,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `shl`, `shr` and `div` take either and answer a number where it is exact), so `shr(-1, 8)` answers
   72057594037927935 and not a refusal. `nums/lang-typescript.ck` has a row, `write.module-import`, that a package
   which links another imports it by (`import { at, each } from "./bmf-items.ts"`), the names being those the importing
-  text uses, spelled as the sibling spells them (still found by reading the written text, as Go, Rust and Python still
-  find their runtime names). The runtime names a module imports are chosen from the nodes: the callees its functions do not
+  text uses, spelled as the sibling spells them (a sibling's names are still found by reading the written text). The runtime names a module imports are chosen from the nodes, in the TypeScript, Python, Go and Rust alike (Go and Rust list the rows that use `form.` or `form::` under one `(write.brings "form")`, since they import the runtime whole): the callees its functions do not
   declare, and each name whose rows a `(write.brings NAME)` row lists, when one of those rows was said while the package
   was written (`write.form` notes each key it gives, `write.said`); the text is not scanned, so a doc line that names
   `held` no longer imports it. The module file of a package is its path without `.ck` and with `-` for
