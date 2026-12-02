@@ -70,7 +70,7 @@ define verify_owned_model
   rounds=$$(mktemp -d); \
   trap 'rm -rf "$$rounds"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
-  digest() { openssl dgst -sha256 -binary "$$1" | od -An -tx1 -v | tr -d ' \n'; }; \
+  digest() { ./ck text translation/hex-digest-stdin.ck <"$$1"; }; \
   run() { printf %s "$$1" >"$$work/mode"; ./ck text ground/owned-study.ck 3<"$$work/mode" 4<"$$work/$${3:-none}" 5<"$$work/$${4:-none}" <"$$work/$$2"; }; \
   g() { printf %s "$$1" >"$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
   change() { g change "$$2" update "$$3"; ./ck text "$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \

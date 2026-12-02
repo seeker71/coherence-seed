@@ -9,12 +9,11 @@ define LOCAL_MODEL_WORK
 set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
-  hash() { openssl dgst -sha256 -binary "$$1"; }; \
+  hash() { ./ck text translation/digest-stdin.ck <"$$1"; }; \
   wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
   shared="$${MEANING_SHARED:-$$HOME/Library/Caches/coherence-seed/meaning}"; mkdir -p "$$shared/answers"; \
   bound() { b=0; ls -t "$$1" | while IFS= read -r f; do b=$$((b + $$(wc -c <"$$1/$$f"))); test "$$b" -le "$$2" || rm -f "$$1/$$f"; done; }; \
-  printf '%s' '(let named (file "/dev/fd/3") (id (pack text (all (byte named (range 0 (count named))))) file))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/digest.ck"; \
-  digest() { printf %s "$$1" >"$$work/digest-path"; ./ck text "$$work/digest.ck" 3<"$$work/digest-path"; }; \
+  digest() { printf %s "$$1" >"$$work/digest-path"; ./ck text translation/digest-path.ck 3<"$$work/digest-path"; }; \
   canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
 endef
 
@@ -33,7 +32,7 @@ define LOCAL_MODEL_START
 test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \
 	  server=$$(command -v llama-server); \
 	  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$server" >"$$work/runtime"; \
-	  sock="$$shared/$$(xxd -p -c 32 "$$work/weights" | cut -c1-16)-$$(xxd -p -c 32 "$$work/runtime" | cut -c1-16).sock"; \
+	  sock="$$shared/$$(./ck text translation/socket-name.ck 3<"$$work/weights" 4<"$$work/runtime").sock"; \
 	  answering() { curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; }; \
 	  if ! answering; then lockf "$$sock.lock" sh -c ' \
 	    curl -qfsS --max-time 2 --noproxy "*" --unix-socket "$$1" http://localhost/health >/dev/null 2>&1 && exit 0; rm -f "$$1"; \
@@ -48,7 +47,7 @@ endef
 
 LOCAL_MODEL_TIMEOUT ?= 180
 define LOCAL_MODEL_CALL
-asked="$$shared/answers/$$(cat "$$work/weights" "$$work/runtime" "$$work/request" | openssl dgst -sha256 -r | cut -c1-64)"; \
+asked="$$shared/answers/$$(./ck text translation/answer-key.ck 3<"$$work/weights" 4<"$$work/runtime" 5<"$$work/request")"; \
 	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; touch "$$asked"; else \
 	    curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
 	      -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \

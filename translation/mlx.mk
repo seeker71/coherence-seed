@@ -14,7 +14,7 @@ encoder=$$(command -v mlx_lm.cache_prompt); decoder=$$(command -v mlx_lm.generat
 codec() { printf '%s' "$$1" >"$$work/mode"; ./ck text translation/mlx-codec.ck 3<"$$work/mode"; }; \
 wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
 number() { printf '%s' "$$1" | ./ck text lens/to-canonical.ck lens/all.ck; }; \
-digest() { openssl dgst -sha256 -binary "$$1"; }; \
+digest() { case "$$1" in /*) p=$$1;; *) p=$$PWD/$$1;; esac; printf %s "$$p" >"$$work/digest-path"; (cd "$$repo" && ./ck text translation/digest-path.ck 3<"$$work/digest-path"); }; \
 fingerprint() { \
   out=$$1; mkdir "$$out"; \
   (cd "$$model"; set -- *.safetensors; test "$$#" -eq 1 && test "$$1" = model.safetensors || { echo "Expected one model.safetensors." >&2; exit 1; }; \

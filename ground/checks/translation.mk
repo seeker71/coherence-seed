@@ -60,13 +60,13 @@ define verify_meaning_receipt
   word() { printf '%s' "$$1" | $(CANONICAL_WORDS); }; \
   source='Rani brought tea.'; \
   word "(lingua.utterance \"Mira\" \"tea at noon\" \"en\" \"und\" \"$$source\" \"fixture\")" >"$$work/voice"; \
-  ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | openssl dgst -sha256 -binary >"$$evidence/source-id"; \
-  printf '%s' 'fixture GGUF' | openssl dgst -sha256 -binary >"$$evidence/weights"; \
-  printf '%s' 'fixture runtime' | openssl dgst -sha256 -binary >"$$evidence/runtime"; \
+  ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | ./ck text translation/digest-stdin.ck >"$$evidence/source-id"; \
+  printf '%s' 'fixture GGUF' | ./ck text translation/digest-stdin.ck >"$$evidence/weights"; \
+  printf '%s' 'fixture runtime' | ./ck text translation/digest-stdin.ck >"$$evidence/runtime"; \
   mkdir "$$work/fx"; printf %s "$$work/fx" >"$$work/fx-folder"; ./ck text ground/meaning-fixtures.ck 3<"$$work/fx-folder" >/dev/null; \
-  cp "$$work/fx/request-brought" "$$evidence/request"; openssl dgst -sha256 -binary "$$evidence/request" >"$$work/request-hash"; \
+  cp "$$work/fx/request-brought" "$$evidence/request"; ./ck text translation/digest-stdin.ck <"$$evidence/request" >"$$work/request-hash"; \
   cp "$$work/fx/reply" "$$evidence/reply"; \
-  openssl dgst -sha256 -binary "$$evidence/reply" >"$$evidence/reply-hash"; printf '%s' propose >"$$work/mode"; \
+  ./ck text translation/digest-stdin.ck <"$$evidence/reply" >"$$evidence/reply-hash"; printf '%s' propose >"$$work/mode"; \
   propose() { word "(list (meaning.suggestion \"$$source\" \"$$1\" (list (meaning.argument \"agent\" \"Rani\"))))" >"$$work/rows"; \
     ./ck text translation/meaning-model-codec.ck 3<"$$work/mode" 4<"$$evidence/weights" 5<"$$evidence/runtime" \
       6<"$$evidence/reply-hash" 7<"$$work/rows" 8<"$$evidence/reply" 9<"$$work/request-hash" <"$$work/voice"; }; \
@@ -590,7 +590,7 @@ define verify_turn_bindings
   printf project >"$$work/project"; printf compare >"$$work/compare"; \
   compile() { printf %s "$$1"|$(CANONICAL_WORDS) >"$$work/input"; \
     ./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/project" <"$$work/input"; }; \
-  scope=$$(printf original|openssl dgst -sha256 -binary|xxd -p -c32); frames='(list (turn.frame 1 2 "I passed it.") (turn.frame 2 1 "I passed it. Then she told him."))'; \
+  scope=$$(printf original| ./ck text translation/hex-digest-stdin.ck); frames='(list (turn.frame 1 2 "I passed it.") (turn.frame 2 1 "I passed it. Then she told him."))'; \
   ledger() { printf '(turn.ledger [bytes %s] %s (list %s %s %s))' "$$scope" "$$frames" \
     "(turn.fact 1 \"I passed it.\" 0 0 $$1 $$2 \"assertion\" 1)" \
     "(turn.fact 2 \"I passed it.\" 0 0 $$3 $$4 \"assertion\" 2)" \
@@ -700,6 +700,6 @@ define verify_turn_bindings
   printf commitments >"$$work/commit-mode"; \
   ledger 1 2 2 1 'I passed it.' 2 3 2 | $(CANONICAL_WORDS) >"$$work/duplicate-witness"; \
   test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/commit-mode" <"$$work/duplicate-witness" 4<"$$work/duplicate-witness")" = "$$(printf 'agrees\nopen\nopen')"; \
-  scope=$$(printf unrelated|openssl dgst -sha256 -binary|xxd -p -c32); verify turn-scope-differs 1 2 2 1 'she told him' 2 3 2; \
+  scope=$$(printf unrelated| ./ck text translation/hex-digest-stdin.ck); verify turn-scope-differs 1 2 2 1 'she told him' 2 3 2; \
   echo 'translation: repeated wording was grounded in its own turn, swapped roles and ungrounded quotation contexts were referred'
 endef

@@ -35,7 +35,7 @@ translate-route-local: ck
   entry=student; case "$${ROUTE_STUDENT_SOCKET:-}" in '') test "$$version" -ge 7 || { echo 'This policy requires the unix socket of a local student server in ROUTE_STUDENT_SOCKET.' >&2; exit 2; }; entry=teacher;; \
 	    *) test -S "$$ROUTE_STUDENT_SOCKET" || { echo 'ROUTE_STUDENT_SOCKET names no unix socket.' >&2; exit 2; };; esac; \
 	  if test -z "$${MEANING_GGUF:-}"; then MEANING_GGUF="$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf"; fi; $(LOCAL_MODEL_START); \
-	  test "$$(xxd -p -c32 "$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
+	  test "$$(./ck text translation/hex-stdin.ck <"$$work/weights")" = "$(ROUTE_TEACHER_SHA256)" || { echo 'The reviewer weights differ from the configured 27B identity.' >&2; exit 1; }; \
 	  $(ROUTE_LIVE_FORM)
 # A receipt is put in place whole and never written over: a route asked to keep one where one stands says so and refuses.
 ROUTE_KEEP = link "$$stage" "$$ROUTE_RECEIPT" 2>/dev/null || { rm -f "$$stage"; echo "The receipt $$ROUTE_RECEIPT exists already: a route never writes over a receipt." >&2; exit 1; }; rm -f "$$stage"

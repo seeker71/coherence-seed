@@ -15,7 +15,7 @@ set -eu; umask 077; export LC_ALL=C; \
   wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
   codec() { printf %s "$$1" >"$$work/mode"; \
     ./ck text translation/gguf-codec.ck 3<"$$work/mode" >"$$work/codec.result" || { cat "$$work/codec.result" >&2; return 1; }; cat "$$work/codec.result"; }; \
-  hash() { openssl dgst -sha256 -binary "$$1"; }; \
+  hash() { printf %s "$$1" >"$$work/hash-path"; ./ck text translation/digest-path.ck 3<"$$work/hash-path"; }; \
   hash "$$model" >"$$work/weights"; \
   "$$server" --offline --no-webui --host "$$sock" --alias seed -m "$$model" --embedding --pooling mean --embd-normalize 2 \
     -np 1 -c "$$ctx" -b "$$ctx" -ub "$$ctx" >"$$work/server.log" 2>&1 & pid=$$!; \
@@ -54,7 +54,7 @@ relay-embed: ck
 	  cat >"$$work/sequence"; codec input 4<"$$work/profile" <"$$work/sequence" >"$$work/ids"; \
 	  wire embed-request <"$$work/ids" >"$$work/request"; \
 	  post v1/embeddings "$$work/request" >"$$work/reply"; \
-	  wire embed-vector <"$$work/reply" 4<"$$work/ids" >"$$work/base64"; openssl base64 -d -A <"$$work/base64" >"$$work/vector"; \
+	  wire embed-vector <"$$work/reply" 4<"$$work/ids" >"$$work/base64"; ./ck text translation/base64-decode.ck <"$$work/base64" >"$$work/vector"; \
 	  codec embed 4<"$$work/profile" 5<"$$work/sequence" <"$$work/vector" >"$$work/output"; publish
 
 relay-embedding-vector: ck
