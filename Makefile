@@ -440,7 +440,7 @@ define lanes_run
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
-      for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "openssl version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
+      for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
   V="$(VERDICTS)"; latest() { ls -t "$$V"/s.$$1.* 2> /dev/null | head -1; }; \

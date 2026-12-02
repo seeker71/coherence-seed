@@ -30,7 +30,7 @@ define participant_recovery
   BROKER="$$work/recovering"; p establish >/dev/null; \
   for key in delegate replacement; do KEY_DIR="$$work/$$key" p key; done; \
   draft() { printf %s "$$1" >"$$work/recovery-mode"; ./ck text recovery/draft.ck 3<"$$work/recovery-mode" 4<"$${2:-/dev/null}"; }; \
-  sign_statement() { ./ck text recovery/signing-bytes.ck <"$$work/$$2" >"$$work/signing-bytes"; openssl pkeyutl -sign -rawin -inkey "$$work/$$1/signing.pem" -in "$$work/signing-bytes"; }; \
+  sign_statement() { ./ck text recovery/signing-bytes.ck <"$$work/$$2" >"$$work/signing-bytes"; ./ck text participant/key-sign.ck 3<"$$work/signing-bytes" <"$$work/$$1/signing.pem"; }; \
   seal() { ./ck text recovery/seal.ck 4<"$$work/$$2" 5<"$${3:-/dev/null}" <"$$work/$$1"; }; \
   draft charter "$$work/delegate/public" <"$$ROSTER" >"$$work/charter"; \
   sign_statement owner charter >"$$work/appointment"; seal charter appointment >"$$work/enrollment"; \
@@ -55,6 +55,27 @@ define participant_recovery
   p verify <"$$work/old-packet" | cmp - "$$work/owner-role")
 endef
 
+# A key is a PEM of its 32-byte seed, and Form signs with it and names its public key: the answers of RFC 8032's published vectors,
+# and, where the deep run asks and openssl stands on the machine, what openssl answers for a seed of the kernel's.
+define participant_keys
+(set -eu; \
+  raw() { printf %s "$$1" | ./ck text translation/unhex-stdin.ck; }; \
+  hex() { ./ck text translation/hex-stdin.ck; }; \
+  vector() { raw "$$1" >"$$work/seed"; raw "$$2" >"$$work/message"; ./ck text participant/key-pem.ck <"$$work/seed" >"$$work/vector.pem"; \
+    [ "$$(./ck text participant/key-public.ck <"$$work/vector.pem" | hex)" = "$$3" ] && [ "$$(./ck text participant/key-sign.ck 3<"$$work/message" <"$$work/vector.pem" | hex)" = "$$4" ] \
+      || { echo "participant: the key of RFC 8032's vector $$5 did not name its public key and sign its message as the RFC says"; exit 1; }; }; \
+  vector 9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60 '' d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b 1; \
+  vector 4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb 72 3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c 92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00 2; \
+  vector c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7 af82 fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025 6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a 3; \
+  head -c 32 /dev/urandom | ./ck text participant/key-pem.ck >"$$work/fresh.pem"; head -c 32 /dev/urandom >"$$work/message"; \
+  ./ck text participant/key-sign.ck 3<"$$work/message" <"$$work/fresh.pem" | ./ck text translation/hex-stdin.ck >"$$work/fresh.signature"; test "$$(wc -c <"$$work/fresh.signature")" -eq 128; \
+  if [ -n "$${CK_DEEP:-}" ] && command -v openssl >/dev/null 2>&1; then \
+    openssl pkey -in "$$work/fresh.pem" -pubout -outform DER | tail -c 32 | hex >"$$work/openssl.public"; ./ck text participant/key-public.ck <"$$work/fresh.pem" | hex | cmp -s - "$$work/openssl.public" || { echo "participant: openssl names another public key for a key of Form's"; exit 1; }; \
+    openssl pkeyutl -sign -rawin -inkey "$$work/fresh.pem" -in "$$work/message" | hex | cmp -s - "$$work/fresh.signature" || { echo "participant: openssl signs another signature than Form's"; exit 1; }; \
+    for n in 1 2 3 4 5 47 48 100; do head -c $$n /dev/urandom >"$$work/piece"; openssl base64 -A <"$$work/piece" | ./ck text translation/base64-decode.ck | cmp -s - "$$work/piece" || { echo "participant: Form did not decode what openssl encoded, $$n bytes"; exit 1; }; done; \
+  fi)
+endef
+
 define verify_participant_account
 @set -eu; \
   work=$$(mktemp -d); \
@@ -75,7 +96,7 @@ define verify_participant_account
   mkdir -p "$$BROKER/.seed-enrollment"; printf interrupted >"$$BROKER/.seed-enrollment/authority"; \
   p establish >"$$work/agreement" & first=$$!; p establish >"$$work/other-result"; wait "$$first"; cmp "$$ROSTER" "$$work/agreement"; cmp "$$ROSTER" "$$work/other-result"; \
   test ! -e "$$BROKER/.seed-enrollment"; test -s "$$BROKER/private/first-roster"; \
-  printf %s "$$(word peer.owner)" >"$$work/owner-role"; $(participant_recovery); \
+  printf %s "$$(word peer.owner)" >"$$work/owner-role"; $(participant_keys); $(participant_recovery); \
   $(participant_turns); \
   KEY_DIR="$$work/owner"; p join; p owner-head >"$$work/owner0"; p listener-head >"$$work/listener0"; \
   refuse journal.unrecorded p show; test -z "$$(find "$$work/owner/journal" -name "account-edition-*")"; test -z "$$(ls -A "$$BROKER/letters")"; \
