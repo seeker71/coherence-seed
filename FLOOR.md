@@ -623,7 +623,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   makes the whole list `no`, so `lens.hot` is the measured row, held by `check-header`: a start through the stage keeps code
   (`saved("walked-share")` of that run has uses by code) and prints what the walker prints. `nums/ask.ck`'s walked steps are
   its own `nums.*` recipes (`nums.fill-with`, `nums.search-expression`), read while it runs, so they need their own row and a
-  start that reads their files.
+  start that reads their files. A full run whose lanes begin from the image of the stage and its passes as well (the folder
+  `.ck-start-images` made with them before the add start) was measured against one whose lanes do not, fresh verdict folders,
+  the same load: 546 s of the processor and 115 s by the clock, 551 s and 106 s. It earns nothing, since the ground programs
+  seldom compile; it is not in the tree.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
