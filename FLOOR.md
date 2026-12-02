@@ -1884,57 +1884,41 @@ Each line here is held by a program in `make check-full`, or names how it was se
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
-  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold` and `held`; a `lazy` binding, given the node itself with the frame it
-  stands in as its user, `step` in the frame where it stands, `up` and `base` in the user's (`base` with the node's own entry looked up
-  beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; and the reads (`add` to `shr`, `eq`, `lt`, `count`, `child`,
-  `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part
-  past the end). Each answer carries the state after it, one record of the bindings made and the cells held (`eval.state`), so a fail gives
-  both back, as the end of an `all` does, and an implementation sees only the bindings beneath its own. A `note` is kept outside the
-  state, in a cell of the host (the runtime's own cells, the walker's in our engine), which no fail gives back; each cell is marked with
-  its order among the notes (a hold with how many were made before it, a note with its number), and `held` answers the newer of the
-  hold on the path and the note of its key, as the walker's one cell per key does. A lazy bound while a node's parts are evaluated leaves that node to the binding beneath it. A cut is an answer marked as reached
-  through one: a choice or a call stops the mark, a lazy does not (its cut reaches its user's choice, as `up` and `base` do), and a part whose
-  later parts can cut is gathered before what follows it, so its later answers are left once a cut is reached; a part that cannot cut is
-  followed one answer at a time. Whether a part can cut is a look at its nodes (a `cut`, `step`, `up` or `base`, or an entry bound to a lazy
-  when it is met); a cut that reaches a place the look said none could faults with `eval.unrun` and `cut` rather than answer wrongly. It
-  reads the operation rows (`form/operations.ck`) to tell an operation from data, and faults with `eval.unrun` and the entry for one it does
-  not run. A fault and a nothing carry the walker's reason, the text it names (`arity`, `kind`, `zero`, `range` and the rest).
-  `nothing`, `outcome` and `recover` run in it through `r.outcome`, the try of every language (`attempt` in each runtime, Form's own `outcome`
-  in our engine and in `nums/run.ck`): it answers a list of `node` and the value, or of `fault` and the reason. A fault the evaluator throws carries
-  the state it was thrown in (`eval.raised`), so a recover's handler goes on in the cells and bindings of the body that faulted, as the
-  walker's does, and `gather` throws the reason alone; a fault that says the evaluator does not run a form goes on past both. An outcome
-  answers in the state it was given and sets the reason of a fail to `no-path`; `fail`, `need` and an operation that answers nothing note
-  theirs in a cell of the host (`eval.why`), as the walker's register keeps it, and an outcome with no answer reads it. A recover's body is
-  gathered whole before its first answer is given, which is what the walker answers when what follows takes every answer (a fault after an
-  answer gives back what was gathered since the recover began).
-  `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against
-  the package run by our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages).
-  Writing it found two runtimes wrong: `pack` of a text or an int made a leaf in TypeScript and Go, where the engine and Rust make the text or
-  the int; and the writer did not know how often a call of a read answers (`child`, `byte`, `pack`, `div` and the bits), which it now does.
-  Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing), which every language
-  writes as its own union; the kind solver joins two kinds a test can tell apart into a union, and narrows a parameter or a local in the branch of a test of its blueprint (`spec/kinds.md`), so a result or a local declared a union, or a list of one, is proved where the branches say it, and said, as one declared `b.anything` is, where it cannot be. In TypeScript a part read by `child` is any, as a part of a Node
-  read by its index already was, so a value taken apart is given to a typed place without a cast the language refuses.
+  `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold`, `held` and `note`; a `lazy` binding, given the node itself
+  with the frame it stands in as its user, and the cut scope it stands in; `step` in the frame where it stands, `up` and `base` in the user's (`base` with the node's
+  own entry looked up beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; the reads (`add` to `shr`, `eq`, `lt`, `count`,
+  `child`, `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part past the
+  end); and `nothing`, `outcome` and `recover`. It is the walker's machine written as nodes, with a loop of its own and its frames kept as data:
+  `eval.run` takes `eval.step` until `eval.machine` is done or broken, and the writers write a function's call of itself where it returns as the
+  next turn of a loop (`write.again`), so the host's stack is one function deep however deep the program is. The machine holds the walker's registers:
+  the mode (evaluate, return, fail, fault), the node, the value in hand, the reason of the last fail, the frame (arguments, recipe, binding limit, operation
+  rows, the user a lazy serves), the cut scope, the binding limit, the continuation, the choices left, the state (the bindings made and the cells held), what
+  the alls gathered, and two counts. The continuation (`eval.cont`: the frames of a sequence, of a node's parts, of a let, a fail, a cut, an all, a need, an
+  outcome, a recover, its handler and a layer) and the choice points (`eval.point`: a choice, a range, an all, an outcome) are linked records, each with
+  the depth it stands at, and the state is persistent, so a fail gives back the state, the frame and the continuation by taking the record, with no trail, and a
+  depth costs records and not host frames. A cut closes the choice points above its scope's depth, and not an outcome's; a fault goes to the nearest recover or
+  outcome frame, closes the choice points made after it and goes on in the state it had; a recover's body is not gathered before its handler: its answers come as
+  they are made, and a fault after one gives back what the alls inside had gathered, as the walker does. `hold` keeps its cell in the state; `note` keeps its cell
+  and the count of notes in the host (the walker's cells in our engine), which no fail gives back and a later run sees; `held` answers the newer of the hold on the
+  path and the note of its key. Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing). A run faults
+  `(list "full" "activations")` as the walker does when the continuation, or the count of activations (kept as the walker keeps it: a frame that returns and a
+  fail give back what was entered since), reaches `eval.budget`, 2^21: a million-deep ordinary recursion runs, and a runaway `up` is stopped.
+  `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against the package run by
+  our engine; TypeScript, Go and Rust answer the same lines byte for byte (`make ask Q='saved("compiled")'` lists it among the packages). Three more lines are
+  held there with the answer someone decided and the walker gave when they were written: a recursion a million deep, a tail recursion a million turns, and a
+  runaway `up`; our engine does not run them (a million nodes of an evaluator on the walker are minutes). TypeScript runs them in 3.5, 4.4 and 1.2 seconds and Go in 14, 13 and 4 (the first holds 0.9 GB); Rust takes minutes for each, since the writer clones the whole record for each part it reads (`m.clone().mode`, where `m.mode.clone()` would copy one), so the Rust run of the reference leaves those three lines out: it holds the first 277.
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
   with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
   words (`eval.data-entry`), not rows. What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
-  of the C walker: the compiler compiles integer procedures, not a search (`choice`, `all`, `commit`) nor records and lists; the package
-  recurses on the host's stack, one call deep for each node it is inside, where the walker keeps its frames and choice points in the region;
-  it asks of a node whether a cut can reach past it each time it meets it, where the answer could be kept by the node's id; a lazy whose `up`
-  runs its own node again recurses until the host's stack ends, where the walker faults `full activations`; and it does not run
-  `outside`, `after`, `native`, `host`, rooms, files and the encoding. It starts with no
-  bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`, `not`) run in it only when a program binds them,
-  and the programs of its reference are written in core forms. The reason of a nothing is compared through `outcome`, and a let keeps it
-  (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in place
-  (`(let x (1 / 0) (outcome x))` answers `no-answer`, not `zero`) and where a call is given one as an argument, so neither is in the reference.
-  A cut reached on a path that then fails leaves a mark in its place (`eval.pruned`, an answer with no value that carries the cut), so the
-  choice it reaches still ends, as the walker's does: `(choice (seq (cut 4) (fail)) 6)` answers nothing in both; a choice or a call that
-  stops the cut drops the mark, and `all` and `gather` leave it out. A `cut` whose part's first answer is such a mark faults with `eval.unrun`
-  and `cut`, since whether an answer follows it is not known there. A recover's body is gathered whole, so
-  where a cut or an outcome would stop the walker before a later answer of the body faults, the evaluator meets that fault and runs the
-  handler. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are
-  not yet calls of it in the runtimes.
+  of the C walker: the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
+  `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
+  `not`) run in it only when a program binds them, and the programs of its reference are written in core forms. The reason of a nothing is compared through
+  `outcome`, and a let keeps it (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in
+  place (`(let x (1 / 0) (outcome x))` answers `no-answer`, not `zero`) and where a call is given one as an argument, so neither is in the reference. A tail call
+  is a call: it counts an activation, as the walker's do until a fail or a return gives them back, so a tail recursion past `eval.budget` turns faults where the
+  walker's may go on. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are not yet calls of it in the runtimes.
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
   `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
