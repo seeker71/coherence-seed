@@ -17,26 +17,7 @@ export QUALIFIER_LOCATE CONTRAST_LANGUAGE
 
 # Recover the occurrence for an existing interpretation. A later read may
 # locate the words or decline; its answer cannot replace the interpretation.
-define CONTRAST_LOCATE_QUALIFIERS
-locate_qualifiers() { \
-  jq -ces --slurpfile lines "$$work/$$side-lines" 'select(length==1)|.[0]|select(keys==["complete","turns"] and .complete==true)|.turns|select(type=="array" and map(.turn)==($$lines[0]|map(.turn)) and all(.[];keys==["observations","turn"] and (.observations|type=="array" and length<=6 and all(.[];keys==["meaning","quote"] and all(.[];type=="string" and test("\\S"))))))' "$$work/body" >"$$work/qualifier-original" || return 1; \
-  jq --slurpfile lines "$$work/$$side-lines" '[.[]|.turn as $$n|.observations|to_entries[]|.value as $$v|$$lines[0][$$n-1].text as $$text|select(($$text|indices($$v.quote)|length)!=1)|{turn:$$n,position:.key,text:$$text,observation:$$v}]|to_entries|map(.value+{id:(.key+1)})' "$$work/qualifier-original" >"$$work/qualifier-missing"; \
-  jq -e 'length>0' "$$work/qualifier-missing" >/dev/null || return 1; \
-  jq -n 'def obj(f):{type:"object",properties:f,required:(f|keys_unsorted),additionalProperties:false};obj({rows:{type:"array",items:obj({id:{type:"integer"},supported:{type:"boolean"},quote:{type:"string"}})}})' >"$$work/locate-qualifier-schema"; \
-  route_request "$$QUALIFIER_LOCATE" locate-qualifier "$$work/qualifier-missing" "$$passage_side"; observe "$(or $(1),final)-qualifier-location-$$side" || exit 1; \
-  content >"$$work/location-body" && jq -ces --slurpfile q "$$work/qualifier-missing" 'select(length==1)|.[0]|select(keys==["rows"])|.rows|select(map(.id)==($$q[0]|map(.id)) and all(.[];. as $$r|keys==["id","quote","supported"] and .supported==true and (.quote|type=="string" and test("\\S")) and ($$q[0][.id-1].text|indices($$r.quote)|length)==1))' "$$work/location-body" >"$$work/qualifier-found" || return 1; \
-  jq --slurpfile q "$$work/qualifier-missing" --slurpfile found "$$work/qualifier-found" 'reduce $$q[0][] as $$m (.;.[ $$m.turn-1 ].observations[$$m.position].quote=$$found[0][$$m.id-1].quote)' "$$work/qualifier-original" >"$$work/qualifier-reading"; }
-endef
 
 # A reversed entailment comparison can confuse the source language with the
 # requested target. Read the immutable candidate before resolving this dispute.
-define CONTRAST_CHECK_LANGUAGE
-jq -n --rawfile target "$$work/target" --slurpfile d "$$work/draft-lines" '{requested_language:$$target,candidate:$$d[0]}' >"$$work/language-input"; \
-jq -n 'def obj(f):{type:"object",properties:f,required:(f|keys_unsorted),additionalProperties:false};obj({turns:{type:"array",maxItems:32,items:obj({turn:{type:"integer"},state:{type:"string",enum:["target","other","uncertain"]},quote:{type:"string"}})}})' >"$$work/language-scope-schema"; \
-route_request "$$CONTRAST_LANGUAGE" language-scope "$$work/language-input"; observe "$(1)candidate-language" || exit 1; \
-if content >"$$work/language-body" && jq -ces --slurpfile frames "$$work/draft-lines" 'select(length==1)|.[0]|select(keys==["turns"])|.turns|select(type=="array" and map(.turn)==($$frames[0]|map(.turn)) and all(.[];. as $$r|keys==["quote","state","turn"] and .state=="target" and (.quote|type=="string" and test("\\S")) and ($$frames[0][.turn-1].text|indices($$r.quote)|length)==1))' "$$work/language-body" >"$$work/language-reading"; then \
-  for premise in source draft; do if test "$$(cat "$$work/verdict-$$premise")" = target-language-disputed; then \
-    claim=source; test "$$premise" = draft || claim=draft; jq --arg side "$$premise" '.[$$side].reading' "$$work/coverage-directions" >"$$work/validated"; $(call TURN_SCORE_COVERAGE,turn-coverage); printf %s "$$result" >"$$work/verdict-$$premise"; \
-    jq --arg side "$$premise" --arg result "$$result" --slurpfile language "$$work/language-reading" '.[$$side]+={status:$$result,candidate_language:$$language[0]}' "$$work/coverage-directions" >"$$work/next-direction"; mv "$$work/next-direction" "$$work/coverage-directions"; fi; done; fi
-endef
 

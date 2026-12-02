@@ -239,15 +239,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
     second where its 100 to 300 processes cost seconds.
   - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
-    policy, answers nothing (`route.elsewhere`) and the shell replays it as before. Which policies, readings, repairs and
+    policy, answers nothing (`route.elsewhere`) and the recipe refuses it. Which policies, readings, repairs and
     qualifier modes Form takes is one row, `translation/route-forms.ck`, read by `route.run` and by the
-    ground, replay and live programs; the recipes ask Form first and run the shell only on that nothing.
+    ground, replay and live programs; no shell route is left behind them.
     For policies 1 to 12 it runs
     `route.replay` (`translation/route.ck`): each request is JSON nodes printed by `json.pretty`, and the
     receipt's event must hold those bytes; the ledgers are `turn.ledger` nodes judged by `turn.judge` in
     the same process; the plan, the assessment and the delivery are the `assist.*` functions called in
     place; the decision is a node held against the receipt's by `json.same`, jq's `==`. The prompts are
-    the Makefiles' own defines, read from `translation/*.mk`, so the shell and the replay send one text.
+    the prompt defines of `translation/*.mk`, read by the route and the replay, so both send one text.
     Policy 2 differs from 3 in its draft instruction, in the draft's `extra` being one string, and in one
     `turn-resolution` call where 3 asks a `turn-item` call for each dispute; `route.run` takes the policy.
     Policy 4 adds to 3 the two directional coverage reviews (`coverage-source`, `coverage-draft`, each
@@ -287,11 +287,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `turn.judge "resolution"` and to the shared-heading rule (`route.frame`, held against jq's `capture`
     by `ground/route-frame.ck`); edition 3 links the prior wordings the bank keeps by content address and
     layout, and the student's text is reviewed the same way. The row lists `banks` (1 2 3). Anchored
-    repairs are Form too (`repairs` lists `whole` and `anchored`): the 27B is asked for replacements
+    repairs are Form too (`repairs` lists `whole`, `anchored` and `grounded`): the 27B is asked for replacements
     inside the turns a retained dissent names (`final-wording-edits`), each is located by its bytes in the
     candidate and applied by `voice.apply-edits`, and a reply that cannot be located or applied leaves
-    the attempt at `edit-evidence-open`. The grounded mode and the scope request
-    (`wording-edits.mk`) are still the shell's, and a recipe that refuses says why on its errors.
+    the attempt at `edit-evidence-open`. The grounded mode takes the findings of the scene history that carry the draft's scope
+    (`basis` `local-review`), asks `final-edit-scope` for the smallest words of each witness quotation that carry it (six at a time),
+    allows an edit inside those spans and inside the whole turns, keeps the answers in the record's `scope`, ends a repair that
+    changes nothing as `no-change` and one with no editable turn as `scope-open`; the recurring objection of an edited turn is
+    read again with its own prompts and schema (`edited_evidence`). A recipe that refuses says why on its errors.
     Policy 9 adds to 8 the whole-name rebinding of the names partition (`route.rebind`, `route.whole-names?`, `route.lexical`):
     a reading whose text lost punctuation is bound back to the original by the order of its lexical characters (the
     characters that are not punctuation and the punctuation between two of them, by the class of each, the
@@ -339,17 +342,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
     Seven more receipts of the shell's route are kept (`testimony-ref-correction`, `testimony-ref-student`, `qualifier-retry`,
     `qualifier-refused`, `contrast-language`, `contrast-refused`, `contrast-position`) and Form writes each byte for byte, and
     eleven plants (an event dropped, a reply, a request, a confirmation, a language and a record changed) are refused at the
-    step they touch. The shell route now reads policies 2 to 9 and refuses the others; the grounded repair of a scene or
-    linked reading is what is left of it. The scene and linked readings are Form (`translation/route.ck`: `qualify` reads each
+    step they touch. The scene and linked readings are Form (`translation/route.ck`: `qualify` reads each
     side in its own language, `scene-grounds` asks each turn's observations, `scene-keep` and `scene-revisit` carry an
     objection whose words recur and read its context again, `links` plans and reads the cross-turn references and keeps a
     differing one); seven receipts of the shell's route are kept (`scene-clean`, `scene-refer`, `scene-carry`, `scene-correct`,
     `scene-student`, `link-whole`, `link-clean`; the first four and `link-whole` are the shell's own cases, `scene-student`
     and `link-clean` were captured for the student's own scene and links) and Form writes each byte for byte, replay gives the
-    output, and six plants are refused at the step they touch. Not held yet: the grounded repair (`link-correct` and
-    `link-outside` with `ROUTE_REPAIR_MODE=grounded`) still runs the shell, so `scene.mk`, `links.mk`, `route.mk` and the
-    ground sample for those two stay until Form takes `final-edit-scope`, the editable spans and the edited-evidence reading.
-    A history of objections that `jq` sorts is sorted by `route.unique`, which follows jq's order; no ground case holds more than one. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
+    output, and six plants are refused at the step they touch. The grounded repair (`link-correct` and `link-outside` with
+    `ROUTE_REPAIR_MODE=grounded`) is Form too: two more receipts of the shell's route are kept (`link-grounded`, `link-outside`), Form writes
+    each byte for byte, replay gives the output and five plants are refused at the step they touch. No recipe of the shell route is left in
+    `translation/*.mk` (only the prompts Form reads, and `CONTEXT_CLAUSES`, which a check still holds against jq). A history of
+    objections that `jq` sorts is sorted by `route.unique`, which follows jq's order; no ground case holds more than one. Policy 1 (student, obligations, compare; no turns) is Form too: the route skips the turn check at policy 1,
     asks the compare without the turn entailment and the ledgers, and leaves `turns` out of the record; its two shell receipts
     (`policy1-two-findings`, `policy1-changed`) are kept and Form writes each byte for byte. The shell's `changed` fixture did not hang
     in a pristine tree (both ran in a second or two at version 1), so the earlier hang was not in the reference.
