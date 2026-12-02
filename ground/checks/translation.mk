@@ -215,16 +215,22 @@ endef
 define verify_scene_reading
 @$(MEANING_WORK); said() { grep -Fq "$$1" "$$work/error" || { printf "The route was to say \"%s\" on its errors; it said:\n" "$$1" >&2; cat "$$work/error" >&2; exit 1; }; }; export ASSIST_TARGET=fr; \
   printf 'She declined.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=scene MEANING_LANGUAGE=en >"$$work/u"; \
-  for fixture in clean scene-refer; do \
-    export ROUTE_RECEIPT="$$work/$$fixture"; $(MAKE) -s ground-route-receipt ROUTE_GROUND="$$fixture" ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out"; \
-    $(MAKE) -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
-    jq -e --arg fixture "$$fixture" 'def readings: [.events[]|select(.stage|test("-qualifiers-(source|draft)$$"))|.stage as $$stage|(.request|fromjson|.messages) as $$m|[($$stage|endswith("-source")), $$m[0].content, ($$m[1].content|fromjson)]]; .reading=="scene" and (readings|length>0 and all(.[];.[0] as $$source| (.[1]|endswith(if $$source then "Language of this passage: \"en\"." else "Language of this passage: \"fr\"." end)) and (.[2]|keys==["passage"]) and ((.[2].passage[0].text=="She declined.")==$$source))) and (if $$fixture=="clean" then .decision.provider=="student" and (.decision.student_scene|keys)==["draft","source"] else .decision.reason=="qualifier-evidence-open" and .decision.provider=="teacher" and .decision.final.attempts[0].status=="covered" end)' "$$ROUTE_RECEIPT" >/dev/null; done; \
-  export ROUTE_RECEIPT="$$work/carry"; \
-  for operation in ground-route-receipt translate-route-replay; do \
-    if $(MAKE) -s "$$operation" ROUTE_GROUND=scene-carry ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; said 'Translation unresolved'; done; \
-  jq -e '.review_witnesses==[] and .decision.final.attempts[1].status=="carried-dissent" and any(.decision.final.attempts[1].scene_reviews[];.objection.turn==1 and .verdict=="persists")' "$$ROUTE_RECEIPT" >/dev/null; \
-  export ROUTE_RECEIPT="$$work/correct"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=scene-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=scene <"$$work/u" >"$$work/out"; \
-  test "$$(cat "$$work/out")" = 'Elle a dit non.'; $(MAKE) -s translate-route-replay <"$$work/u" >"$$work/replayed"; cmp "$$work/out" "$$work/replayed"; \
+  export ROUTE_GROUND_VERSION=9; \
+  for fixture in clean scene-refer scene-carry scene-correct scene-student; do \
+    case "$$fixture" in clean) kept=scene-clean;; *) kept=$$fixture;; esac; name=$${kept#scene-}; \
+    export ROUTE_RECEIPT="$$work/$$name"; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      if $(MAKE) --no-print-directory -s "$$reader" ROUTE_GROUND="$$fixture" ROUTE_READING=scene <"$$work/u" >"$$work/out" 2>"$$work/error"; then \
+        test "$$fixture" != scene-carry; \
+        case "$$fixture" in clean) printf 'Elle a refus\303\251.' >"$$work/wanted";; scene-student) printf 'Elle a refus\303\251. Oui.' >"$$work/wanted";; *) printf 'Elle a dit non.' >"$$work/wanted";; esac; cmp "$$work/wanted" "$$work/out"; \
+      elif test "$$fixture" = scene-carry; then test ! -s "$$work/out"; said 'Translation unresolved'; \
+      else cat "$$work/error"; exit 1; fi; done; \
+    printf %s "$$kept" >"$$work/kept-name"; ./ck text ground/route-reference.ck 3<"$$work/kept-name" >"$$work/$$name.shell"; cmp "$$work/$$name.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$name.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+    ./ck text ground/route-keep.ck 3<"$$work/kept-name" 4<"$$work/$$name.shell" | cmp - ground/route-receipts.ck; done; \
+  plant() { if ROUTE_RECEIPT="$$work/plant" $(MAKE) --no-print-directory -s translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo "A planted route verified: $$1" >&2; exit 1; fi; test ! -s "$$work/out"; said "$$2"; }; \
+  perl -pe 's/^  "reading": "scene",\n//' "$$work/clean" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/clean"; plant ordinary-reading 'route.refused "coverage-source"'; \
+  perl -pe 's/(state[\\"]+:[\\"]+)cleared/$${1}persists/g' "$$work/student" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/student"; plant context-reply 'route.refused "final-revision"'; \
+  perl -pe 's/"verdict": "persists"/"verdict": "cleared"/' "$$work/carry" >"$$work/plant"; ! cmp -s "$$work/plant" "$$work/carry"; plant carried-verdict 'route.refused "decision"'; \
   printf 'Mara has the key.\nI will ask her.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=links MEANING_LANGUAGE=en >"$$work/linked-source"; \
   export ROUTE_RECEIPT="$$work/link-repair"; $(MAKE) -s ground-route-receipt ROUTE_GROUND=link-correct ROUTE_GROUND_VERSION=9 ROUTE_READING=linked <"$$work/linked-source" >"$$work/out"; \
   jq -e '.reading=="linked" and .decision.final.status=="revision" and (.decision.final.attempts|map(.reference_links.comparison))==[["differs"],["agrees"]] and all(.events[]|select(.stage|contains("links-read"));(.request|fromjson|.messages[1].content|fromjson|keys)==["passage","roles"])' "$$ROUTE_RECEIPT" >/dev/null; \
