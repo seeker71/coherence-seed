@@ -1070,28 +1070,32 @@ static void root(H h) { if (h >= fm && h < ftop) fw[h - fm] = 1; }
 static H fwd(H h) { return h >= fm && h < ftop ? fw[h - fm] : h; }
 static H byfwd(H h) { return h >= fm && h < ftop ? (fw[h - fm] ? fw[h - fm] : fnode) : h; }
 static uint64_t roomlen(uint64_t at) { return sizeof(Room) + ((((Room *)(rooms + at))->size + 7) & ~7ull); }
+/* A room is given back with the choice that made it, as a binding is: an answer that names one names a place a later answer takes again.
+ * Only what stands through a fail, a note's cell and what it holds, keeps the rooms it names, and those under them. */
+static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
+  if (!h || nd[h].comp || nd[h].bp != E(ROOM) || nd[h].n != 8) return;
+  uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
+  if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
 static void reclaim(ChoicePoint *q) {
   fm = q->mnode; ftop = nn; fnode = q->node;
   if (sw > fm) die("a fail would give back settled nodes");
-  if (ftop <= fm) return;
+  uint64_t rtop = q->mtake;                 /* the rooms a note's cell keeps stand even where no node was made since: a room's leaf may be one a lane holds already */
+  for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
+  if (ftop <= fm) { N(A_ROOMS) = rtop; return; }
   uint64_t need = ntext + (uint64_t)(ftop - fm) * 4 + 64;
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
-  uint64_t mark = ntext, rtop = q->mtake, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(ftop - fm) * 4);
+  uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(ftop - fm) * 4);
   if (q->all == 2) root(q->coll);
   if (q->all == 3) { root(q->i); root(q->coll); }
   root(W->v); root(W->reason);
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
-  for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) root(trail[i].key); }
+  for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) { root(trail[i].key); kept_room(trail[i].key, q, &rtop, 1); kept_room(trail[i].old, q, &rtop, 1); } }
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
   for (uint32_t i = 0; read_top >= fm && i < nreads; i++) { root(reads[i].name); root(reads[i].content); }
   for (H h = ftop; h-- > fm; ) {          /* what is kept holds its blueprint, its parts, the room it names */
     if (!fw[h - fm]) continue;            /* and, for code, the nodes its bytes name by id */
     root(nd[h].bp);
     if (nd[h].comp) for (uint64_t i = 0; i < nd[h].n; i++) root(KID(h, i));
-    else if (nd[h].bp == E(ROOM) && nd[h].n == 8) {
-      uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
-      if (at >= q->mtake && at < N(A_ROOMS)) { root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > rtop) rtop = at + roomlen(at); }
-    }
     else if (icap && code_target(h)) for (uint64_t o = 0; o + 32 <= nd[h].n; o++) { H r = byid(bytes + nd[h].off + o); if (r && r != TOMB) root(r); }
   }
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE) && trail[i].key >= fm && trail[i].key < ftop) fw[trail[i].key - fm] |= 2;
