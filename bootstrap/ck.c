@@ -945,7 +945,8 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t u
  * replaces and two entries can each be written with the other. Bindings made from outside the run
  * lie above all of those, are seen at every limit and are counted from OUT + 1. A limit holds
  * both counts, OWN when what is bound under it is the program's own, and COOL when a faster form
- * has declined above it: beneath that, faster forms are not tried again. 0: the bootstrap's code. */
+ * has declined above it: beneath that, the faster form of a binding that has declined in this run is not
+ * tried again, so a recursion deeper than the stack declines once. 0: the bootstrap's code. */
 #define B(b) ((b) > OUT ? &out[(b) - OUT - 1] : &bd[(b) - 1])
 static uint32_t newest(H e, uint32_t lim) {             /* down the chain of e's own bindings, newest first */
   uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] : 0;
@@ -1373,8 +1374,8 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     H *t = in_hand((uint64_t)c + 1); t[0] = impl; if (c) memcpy(t + 1, a, sizeof(H) * c); a = t; c++; b = r; impl = B(r)->impl;
   }
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses++;
-  if (nd[impl].comp && !node && B(b)->fast && !cool && !watched()) {       /* the recipe has a faster form: tried first, */
-    Status result = execute_code(B(b)->fast, a, c, 0, from, since_for(impl, from) != UINT32_MAX);
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched()) {   /* a faster form is tried first: beneath one */
+    Status result = execute_code(B(b)->fast, a, c, 0, from, since_for(impl, from) != UINT32_MAX);   /* that declined, only if its own never has */
     if (result == S_OK || result == S_NO_PATH) { B(b)->ran++; W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     B(b)->fell++;                                                                  /* declined: the walker runs it */
     if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL;
