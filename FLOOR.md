@@ -282,8 +282,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     and a disputed turn whose words recur, found by `turn.judge "review-contexts"`, carries the dissent
     (`carried-dissent`); no model is asked for it. The receipt names the rows it consulted
     (`review_witnesses`), and its replay takes them from the receipt or from a bank supplied. Editions 2
-    and 3 of the bank (context reviews, linked prior wordings) and anchored repairs are the shell's: the row
-    lists `banks` (1), and a recipe that refuses says why on its errors.
+    and 3 of the bank are Form too: a disputed turn whose words recur under a changed context is asked
+    of the 27B (`final-text-context-review`, then `-confirm` to clear), the reading held to the words by
+    `turn.judge "resolution"` and to the shared-heading rule (`route.frame`, held against jq's `capture`
+    by `ground/route-frame.ck`); edition 3 links the prior wordings the bank keeps by content address and
+    layout, and the student's text is reviewed the same way. The row lists `banks` (1 2 3). Anchored
+    repairs (`wording-edits.mk`) are still the shell's, so is a context review inside one, and a recipe
+    that refuses says why on its errors.
     The replay of each case of policies 2 to 8 must give the writer's output, and the altered receipt
     and six plants (an event dropped, a reading added, a reply, a request, a role and the decision
     changed) are refused, each at the step it touches. By `/usr/bin/time -l`, one case at a time, the same

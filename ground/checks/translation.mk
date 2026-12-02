@@ -369,6 +369,8 @@ define verify_route_receipt
     test ! -s "$$work/out"; said 'Translation unresolved'; done; \
   printf carry >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/carry.shell"; cmp "$$work/carry.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/carry.shell" 4<"$$ROUTE_RECEIPT")" = same; \
   jq -en --arg edition shared-heading '$(strip $(CONTEXT_CLAUSES)) def cited(d):{source_quote:"Mara has it.",draft_quote:d}; complete("Jules: Mara has it.";"Jules ： Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene.")) and (complete("Jules: Mara has it.";"Alex: Mara la tiene.";"Jules: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Alex: Nina la tiene.";cited("Mara la tiene."))|not) and (complete("Jules: Mara has it.";"Jules: Mara la tiene.";"Jules: Nina la tiene.";cited("la tiene."))|not)' >/dev/null; \
+  printf 'Jules: Mara has it.\nJules \357\274\232 Mara la tiene.\nJules:Mara\nA: B: C\n: nothing\n   : x\nNo colon here\nAlex:\302\240\343\200\200 body\nAlex\342\200\203: body\nAlex:\nAlex: \n\303\211lodie\357\274\232  Bonjour\nSpeaker  \t : two spaces\nA\302\240B:\302\240\302\240C\nx:\342\200\250y\n\357\274\232lead\na:b\357\274\232c\n:\n::' >"$$work/frames"; ./ck text ground/route-frame.ck 3<"$$work/frames" >"$$work/frames.form"; \
+  jq -Rc 'def frame: (try capture("^(?<heading>[^:：\\n]+)[:：]\\s*(?<body>.*)$$") catch null) // null | if .==null then null else .heading|=sub("\\s+$$";"") end; frame|if .!=null and (.heading|length)==0 then null else . end' "$$work/frames" >"$$work/frames.jq"; cmp "$$work/frames.form" "$$work/frames.jq"; \
   printf 'Mara has the key.\nI will tell her.\nHere.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=keyholder MEANING_LANGUAGE=en >"$$work/keyholder"; \
   source=$$(./ck text lens/to-print.ck form/interchange.ck <"$$work/keyholder" | openssl dgst -sha256 -binary | xxd -p -c32); \
   candidate=$$(printf 'Nina a la clé.\nJe vais lui parler.\nIci.' | openssl dgst -sha256 -binary | xxd -p -c32); \
@@ -401,6 +403,17 @@ define verify_route_receipt
   jq '.candidates|=map_values(.+"!")' "$$work/linked-bank" >"$$work/substituted-bank"; \
   if $(MAKE) --no-print-directory -s translate-route-replay ROUTE_REVIEW_BANK="$$work/substituted-bank" <"$$work/keyholder" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; said 'differs from its content address'; \
+  plant() { if $(MAKE) --no-print-directory -s translate-route-replay ROUTE_RECEIPT="$$1" ROUTE_REVIEW_BANK="$$2" <"$$work/keyholder" >"$$work/out" 2>"$$work/error"; then exit 1; fi; test ! -s "$$work/out"; said "$$3"; }; \
+  jq '.decision.final.attempts[0].context_reviews[0].verdict="persists"' "$$work/bank-context" >"$$work/plant"; plant "$$work/plant" '' 'decision'; \
+  jq '.events|=map(if .stage=="final-text-context-review" then .reply=(.reply|sub("cleared";"persists")) else . end)' "$$work/bank-context" >"$$work/plant"; plant "$$work/plant" '' 'final-revision'; \
+  jq '.context_reading="whole-turn"' "$$work/bank-context" >"$$work/plant"; plant "$$work/plant" '' 'receipt'; \
+  jq '.review_bank_version=3' "$$work/bank-context" >"$$work/plant"; plant "$$work/plant" '' 'receipt'; \
+  jq '.records[0].context_turns=[4]' "$$work/context-bank" >"$$work/plant"; plant "$$work/bank-context" "$$work/plant" 'outside the source or candidate'; \
+  jq '.version=3' "$$work/context-bank" >"$$work/plant"; plant "$$work/bank-context" "$$work/plant" 'receipt'; \
+  jq '.review_candidates|=map_values(.+"!")' "$$work/linked" >"$$work/plant"; plant "$$work/plant" '' 'differs from its content address'; \
+  printf 'Nina a la clé.\nJe vais lui parler.\nAutre lieu.\nQuatre.' >"$$work/longer"; longer=$$(openssl dgst -sha256 -binary "$$work/longer" | xxd -p -c32); \
+  jq --rawfile text "$$work/longer" --arg id "$$longer" '.records[0].candidate_sha256=$$id|.candidates={($$id):$$text}|.records|=[.[0]]' "$$work/linked-bank" >"$$work/plant"; plant "$$work/linked" "$$work/plant" 'incompatible turn layout'; \
+  jq 'del(.context_reading)' "$$work/bank-context" >"$$work/plant"; $(MAKE) --no-print-directory -s translate-route-replay ROUTE_RECEIPT="$$work/plant" ROUTE_REVIEW_BANK= <"$$work/keyholder" >"$$work/replayed"; cmp "$$work/keyholder-expected" "$$work/replayed"; : >"$$work/out"; \
   test ! -s "$$work/out"; unset ROUTE_REVIEW_BANK; export ROUTE_GROUND_VERSION=7; \
   export ROUTE_RECEIPT="$$work/same-revision"; \
   for operation in ground-route-receipt translate-route-replay; do \
