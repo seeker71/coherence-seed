@@ -736,6 +736,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   counted. So the stage in the lanes pays where one lens job is long and costs about a second of the processor at each new start
   list that holds the lens: it stays out of the lanes until the code is written once for a writer and a lens and entered by every
   start, as the stage's own leaf is.
+  `bin.write` as bound recipes (`bin.word4`, `bin.entry`, `bin.ref`, `bin.write`; each writes alone, 1.0, 0.9, 8.0 and 11.8 KB, and
+  the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.9 G where
+  73.4 G and 63.8 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked: in the 190 roots of the start, and in the
+  first four of them (`bin.word4`, `bin.entry`, `bin.ref` and the hand row `lens.hot`), `bin.entry` and `bin.ref` get no code,
+  though each is written alone and in a list of the four `bin.*` rows; why is not found. `ask` cannot send a writer that binds names: the asked process evaluates the writer beneath every
+  binding (`F_ASIDE` of aux 3 enters with no binding visible), so `(layer (seq (bind ..)))` answers nothing and `make check-live`
+  says "unanswered". A closed writer beside the bound one (the old body, as a bound `ask.writer`) passes `make check-live`, and is
+  a second source of the same bytes. Neither is in the tree.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
