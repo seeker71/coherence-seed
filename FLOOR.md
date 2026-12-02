@@ -675,12 +675,35 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `no` as before. So a lens edit that makes a recipe unwritable leaves it and its callers walking and the rest compile
   (`ground/code-or-walker.ck` holds a list of a writable, an unwritable, its caller and a caller of the writable). Derived, the
   lens's 178 recipes start cold in 11.9 G where the typed row of 157 took 10.3 (the 21 are compiled to be found out); warm is the
-  same, 4.56 G, same bytes. A start through the stage keeps code (`check-header`: `saved("walked-share")` of that run has uses by code) and prints what the walker prints. `nums/ask.ck`'s walked steps are
-  its own `nums.*` recipes (`nums.fill-with`, `nums.search-expression`), read while it runs, so they need their own row and a
-  start that reads their files. A full run whose lanes begin from the image of the stage and its passes as well (the folder
-  `.ck-start-images` made with them before the add start) was measured against one whose lanes do not, fresh verdict folders,
-  the same load: 546 s of the processor and 115 s by the clock, 551 s and 106 s. It earns nothing, since the ground programs
-  seldom compile; it is not in the tree.
+  same, 4.56 G, same bytes. A start through the stage keeps code (`check-header`: `saved("walked-share")` of that run has uses by code) and prints what the walker prints.
+  A guard is not in a leaf `base.floor` writes (`emit.under`): after a callee is bound again, the walker and that leaf both
+  answer what the callee was when the caller was bound, and a leaf `compile` made declines (`ground/code-or-walker.ck`,
+  its last answer).
+  **What the real flows walk, 2026-12-02.** `make check-full` through a wrapper that publishes each process's region and asks
+  `saved("walked-share")` of it: 3,413 processes walked 9.4 G steps (740 M uses), none by code, since a folder seeded from
+  `ground/add.ck`'s start holds no stage. By target, the circle, participant and value flows walked 0.25 to 1 G steps each; of the
+  bindings, `nums.fill-with` and the search recipes of `nums/search.ck` 3.4 G steps, the lens's text recipes 2.0 G,
+  `bin.write` 0.4 G. Most of the nums share was not the programs' work: a program that begins `(step (read (file "circle/local.ck")))`
+  read its libraries again in each process, 2.5 G instructions where entering them is 0.06 (`ground/circle-exchange.ck`'s case
+  was 2.500 G, all of it library, and is 0.141 G now). So the bootstrap takes a program's leading `(step (read (file "p")))`
+  nodes as its start, after the files the run is given (`leading_steps`, `program_node` in `bootstrap/ck.c`; a path under
+  `/dev/`, a node of another shape, or the program's last node ends them): their region at rest is saved once and entered by
+  every later run that begins with the same files. The same flows then walk 4.5 G steps (337 M uses; `nums.fill-with` 69 M),
+  and `make check-full` on fresh keys is 44 s by the clock and 287 s of the processor, against 90 s and 451 s for the binary
+  before it, run second the same hour. `nums/ask.ck` begins by stepping `nums/ask-libs.ck`, the libraries and the three
+  `part.load`s, so an empty query is 0.072 G (it was 0.94: 0.53 of it was `part.load`) and `saved("compiled")` 0.19 G
+  (0.82). What is left is the lens reading text (`ground-files`: 2.4 G of the 4.5), `bin.write` and the work a case does. A
+  step of a library the start holds, made again in the program, takes the code a start kept for it away (the lens
+  program stepping `lens/all.ck` again: 7.17 G where entering it is 4.56). The 65 recipes that walk most, one at a time
+  through `base.floor` with the stage held: 28 write as code (all the `nums.search-*` and the lens's text recipes among them), 14
+  answer a leaf (`lens.emit`, `lens.bytes-of`, `lens.match`, `lens.try`: answer more than once), 23 decline and are left
+  with their callers walking (`kinds.*`, `ice.*`, `bmf.*`, `share.*`; `bin.write` closes over its own local recipes). A
+  full run whose lanes also begin from the image of the stage and the lens's start (`.ck-start-images`) was measured again
+  against one whose lanes do not, fresh verdict folders: 344 s of the processor and 58 s by the clock where 328 s and 50 s,
+  the stage's 102 G included. It earns nothing; it is not in the tree. The delivery flow's programs
+  (`translation/route-replay.ck`, `translation/route-live.ck`) step `translation/route-local.ck` after a check, which a start
+  cannot take (2.5 G in each of its 158 starts); stepped at the head the flow measured 168 s and 194 s by the clock where
+  198 s and 316 s (load 7 to 15).
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
