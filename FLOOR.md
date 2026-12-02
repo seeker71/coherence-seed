@@ -571,17 +571,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   passes and what a program compiles itself. `make check-full` runs each target in a folder of its own seeded with the image
   of `ground/add.ck`'s start, which holds no stage, so there every compile is walked too (a cold start of `ground/add.ck` in a
   folder of its own: 9.23 M walked steps, no use by code). Why the lens walks, asked by giving each of its 141 bindings with
-  steps to `base.floor` in a scratch start (46.6 G): 84 make code, carrying 5.46 M of the 10.45 M steps. Declined by weight:
-  `lens.emit` 1.29 M and `lens.bytes-of` 0.55 M answer more than once, so they are code only gathered into a caller, and
-  their callers (`lens.pretty`, `lens.comp`, `lens.node`) decline for what they gather; `lens.wordchar?` 0.66 M and
-  `lens.word` 0.25 M are flat ladders, `(choice (seq (cut (need t)) v) ... rest)`, which mean the nested `if` exactly and
-  which `emit.if?` (`form/baseline.aarch64.ck`) takes only as a choice of two; `lens.match` 0.51 M and `lens.try` 0.26 M are a
-  ladder and more. Written as nested ifs in a scratch copy (36 ladders in `lens/lens.ck`, the same bytes out), 87 make code,
-  6.38 M steps, at 197 G to compile them. With the 84 attached as faster forms by a start file of the scratchpad: 6.74 M
-  steps walked, 378 thousand uses by code and 3,254 declined, 23 of 247 ms in code, 6.51 G warm against 8.82 G, the same
-  bytes; the start that compiles them cost 214 G cold. The code of `lens.simple?` ran none of its 4,960 uses: it was called
-  beneath faster forms that declined, where none was tried again. Now only a binding that has itself declined is passed over
-  there (`ground/code-on-nodes.ck` holds it): 6.08 M steps walked, 411 thousand by code, 6.09 G.
+  steps to `base.floor` one at a time (a scratch program, 195 G walked): 98 make code. A flat ladder,
+  `(choice (seq (cut (need t)) v) ... rest)` as `lens.wordchar?` and `lens.word` are written, means the nested `if`
+  exactly, since the cut commits the choice it stands in; `emit.plainer`, which both compilers' gather reads, and
+  `emit.made` nest each ladder once per recipe (`emit.nested-recipe`), and `ground/code-or-walker.ck` holds ladders
+  against the walker. Declined by weight: `lens.emit` and `lens.bytes-of` answer more than once, so they are code only
+  gathered into a caller, and their callers (`lens.pretty`, `lens.comp`, `lens.node`) decline for what they gather;
+  `lens.match` and `lens.try` are a ladder and more; `lens.hexval` and `lens.natbytes` answer more than once.
+  A compile pulls in everything its recipe calls, so the 98 compiled one at a time compile their reach 98 times. `base.floor`
+  given a list gathers the roots together and writes one leaf, answering for each root `(LEAF k)`, a node whose blueprint is
+  the leaf, or `no` for a root that answers more than once; the bootstrap enters it at word k+1 of the leaf's table, a branch
+  to function k, which finds its own base (`fast` and `native` take it; another word faults `kind`). The 98 as one list
+  through the stage: 3.34 G for the whole program that reads them, a 127 KB leaf, 97 entries. By `/usr/bin/time -l`, a
+  folder of its own holding the stage's image, `./ck text lens/to-words.ck lens/all.ck` over `lens/rows.ck` with a scratch
+  start file after `lens/all.ck` that compiles the list and attaches the entries: cold 12.44 G where it was 13.50 G, warm 4.71 G
+  where it was 8.87 G, the same bytes; 4.51 M steps walked where 10.45 M were, 360 thousand uses by code, none declined, 48
+  of 236 ms in code. Not in the tree: a program that reads `lens/all.ck` while it runs (`nums/ask.ck`, many ground
+  programs) would compile the list each time, 4.03 G where `saved("compiled")` takes 1.09 G, and a start cannot ask whether
+  it is a start without being set apart from its image; a later step of `lens/all.ck` binds its recipes again, over the
+  bindings that hold code (the same `nums/ask.ck` with the start file: 0.85 G, no use by code).
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
@@ -2796,11 +2804,12 @@ The same delivery and evidence boundaries now support these observed runs.
 - **Code on the running path.** No step gives a program's own recipes code and keeps it: a recipe is compiled only when
   a program asks (`compile`, `base.floor`, `fast`), and only the stage, its passes and the walker's two leaves and the digest
   are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
-  of the real flows (`saved("walked-share")`, under "The walker"). Compiling a program's recipes when its start is made
-  costs, for the lens, 214 G against the 2.3 G a warm run saves, and every target of `make check-full` makes its starts in
-  a folder of its own. Not there: a profile kept by content that tells a later start which recipes to compile, compiles
-  that cost the size of a recipe and not of everything it reaches, and the declines by class (a recipe that answers more
-  than once outside a gathering caller, the flat ladder of `emit.if?`).
+  of the real flows (`saved("walked-share")`, under "The walker"). One leaf for a list of recipes, entered by function, makes
+  the lens's compile 3.34 G against the 4.2 G a warm run saves, and every target of `make check-full` makes its starts in a
+  folder of its own. Not there: a start that keeps that code which a program reading the lens as it runs does not make
+  again, a bind that leaves a binding holding code as it is when it binds the same recipe again, a profile kept by content
+  that names the recipes to compile, and the declines by class (a recipe that answers more than once outside a gathering
+  caller).
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
