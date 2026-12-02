@@ -252,8 +252,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     The flow's processes, counted through scratch wrappers on `PATH` and over `./ck`, scratch clones of 110fd61 and of the head, fresh keys, the same hour,
     load 7 to 10: `./ck` 1,249 and 1,048, `jq` 2,173 and 0, `openssl` 303 and 62, `xxd` 84 and 2 (3,809 starts and 1,112); 142 s of a core (user and system) and 88 s. `check-full`
     with every verdict ended, fresh keys: 107 to 118 s of the 213 and 343 to 356 s of the processor, the flow 88 to 100 s (82 and 90 s of the processor), where 153 s, 456 s and 132 s
-    (124 s) at 0e49656 in the same hour. What starts `openssl` and `xxd` that is left: the digests of `LOCAL_MODEL_*` (`hash`, `digest`, the socket's name) and the check
-    that names a digest of a file.
+    (124 s) at 0e49656 in the same hour. What started `openssl` and `xxd` is Form now: `translation/digest-stdin.ck`, `digest-path.ck`, `hex-stdin.ck`, `hex-digest-stdin.ck`, `socket-name.ck`, `answer-key.ck`,
+    `base64-decode.ck` and `unhex-stdin.ck` are stored programs (a start of one is 8 ms, as an `openssl` start is), the key of a cached answer and a socket's name are the same bytes as before,
+    and `git grep -w -E "openssl|xxd"` finds no recipe. The delivery flow, the same hour, fresh keys: 1,058 `./ck` starts, 62 `openssl`, 2 `xxd`, 143 s by the clock (100 s of a core) at 8cb33ca;
+    1,111 `./ck`, none of them, 99 s (92 s of a core) after. `flow-participant-account` started 107 `openssl` and now none. A participant's key is Form's too: `participant/key-pem.ck` (a seed to a PEM, byte for byte
+    openssl's), `key-public.ck` and `key-sign.ck` call libsodium through the door `host/ed25519.ck` opens for the verifier (`malloc`, `crypto_sign_ed25519_seed_keypair`, `crypto_sign_ed25519_detached`, `write`),
+    held against the three vectors of RFC 8032 in every run and against `openssl` and `openssl base64` in the deep run where it stands. The one thing that is not Form's is the random seed: `head -c 32 /dev/urandom`,
+    since `(file path)` reads a stream whole and Form has no read of N bytes from one (a door the bootstrap would need). The route's frozen references (replies, frames, Unicode, the order of `route.unique`) are rows of what
+    jq said and have no second reader; the digests, hexes, base64 and keys have `shasum`, `od`, `base64` and `openssl` in the checks that run where the tool is.
   - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the recipe refuses it. Which policies, readings, repairs and
