@@ -2082,6 +2082,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
   more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+- **A `layer` is a thunk in every written language but BML.** `part.install` is written `layer(() => ..)` in TypeScript, `form.Layer(func() any { .. })` in Go,
+  `layer(|| ..)` in Rust (these three run it: mark the bindings, run the thunk, seal), `layer(() -> ..)` in Java, `Layer(() => ..)` in C# and `layer(lambda: ..)` in Python,
+  so what the block binds is bound inside the layer and not before it. Java's `Runtime.layer(Supplier<?>)` faults with its name: that runtime is the numeric
+  port's bindings and holds no registered bindings to seal, and nothing runs Java (javac only counts its errors). C# and Python have no runtime in the tree that
+  runs a package. BML still writes `layer({ .. })`; whether a BML block argument is taken by name is not established here, so it has no row.
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
   `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold`, `held` and `note`; a `lazy` binding, given the node itself

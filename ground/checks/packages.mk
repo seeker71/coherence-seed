@@ -323,6 +323,8 @@ define verify_packages
     if python3 -I "$$work/order.py" "$$work/planted-order.py" > /dev/null; then echo "a class declared before its base was accepted"; exit 1; fi; \
     echo "packages: the Python of the twelve parses, and each class comes after the classes it takes as bases"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
+  [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/part.python" && grep -q "layer(() -> " "$$work/part.java" && grep -q "Layer(() => " "$$work/part.csharp" || { echo "a layer is written with its block evaluated first in Python, Java or C#: it is a thunk in each"; exit 1; }; \
+    printf "return layer((bind(a), b)[-1])\n" > "$$work/planted-layer.python"; if grep -q "layer(lambda: " "$$work/planted-layer.python"; then echo "a layer with its block evaluated first was taken for a thunk"; exit 1; fi; }; \
   ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
   ./ck text ground/independent-resolver.ck > "$$work/resolver.reference"; \
   test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
