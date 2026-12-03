@@ -352,7 +352,9 @@ check-live: ck fb
 	  then echo "live: a room beyond the shared allowance recovered; a second process installed an addition counter, read $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
 	  else echo "live: on '$$on', counts '$$one' '$$two', off '$$off', after '$$three' '$$four', listed '$$seen', cost '$$cost', final '$$last', edges '$$edges', none '$$none'"; exit 1; fi; \
 	  printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >"$$work/request"; printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok' >"$$work/reply"; \
-	  (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/reply" >"$$work/sent" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+	  if command -v nc >/dev/null 2>&1; then (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/reply" >"$$work/sent" &); \
+	  else python3 -c 'import socket,sys; s=socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.listen(1); c,_=s.accept(); open(sys.argv[2],"wb").write(c.recv(1<<20)); c.sendall(open(sys.argv[3],"rb").read()); c.close()' "$$work/door" "$$work/sent" "$$work/reply" & fi; \
+	  n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
 	  printf '(file "%s" (file "%s"))' "$$work/door" "$$work/request" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/door.ck"; ./ck text "$$work/door.ck" >"$$work/answer"; \
 	  printf '(file "%s" "x")' "$$work/none" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/none.ck"; ./ck text "$$work/none.ck" >"$$work/absent" || :; \
 	  if cmp -s "$$work/answer" "$$work/reply" && cmp -s "$$work/sent" "$$work/request" && grep -q '^nothing' "$$work/absent"; \
@@ -388,14 +390,9 @@ check-live: ck fb
 	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key and name a socket answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
-	  (perl -MIO::Socket::UNIX -MIO::Select -e '\
-	    alarm 10; my ($$path,$$need)=@ARGV; \
-	    my $$listener=IO::Socket::UNIX->new(Type=>SOCK_STREAM,Local=>$$path,Listen=>1) or die $$!; \
-	    my $$peer=$$listener->accept or die $$!; \
-	    while ($$need) { my $$got=sysread($$peer,my $$part,$$need); die "short request" unless $$got; print STDOUT $$part; $$need-=$$got; } \
-	    die "request stream closed before the response" if IO::Select->new($$peer)->can_read(0.1); \
-	    local $$/; print {$$peer} <STDIN> or die $$!; close $$peer or die $$!; \
-	  ' "$$work/door" "$$(wc -c <"$$work/post")" <"$$work/answered" >"$$work/posted" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+	  printf '%s\n' 'import socket,sys,select' 'path,need,ans,posted=sys.argv[1],int(sys.argv[2]),sys.argv[3],sys.argv[4]' 's=socket.socket(socket.AF_UNIX); s.bind(path); s.listen(1); c,_=s.accept(); got=b""' 'while len(got)<need:' ' part=c.recv(need-len(got)); assert part; got+=part' 'open(posted,"wb").write(got); assert not select.select([c],[],[],0.1)[0]; c.sendall(open(ans,"rb").read()); c.close()' >"$$work/http-peer.py"; \
+	  python3 "$$work/http-peer.py" "$$work/door" "$$(wc -c <"$$work/post")" "$$work/answered" "$$work/posted" & \
+	  n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
 	  printf '(seq (step (read (file "translation/json.ck"))) (step (read (file "translation/http.ck"))) (let reply (http.exchange "%s" "POST" "/v1/chat/completions" "{}" 10) (if ((http.status reply) = 200) (http.body reply) "no")))' "$$work/door" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/http.ck"; \
 	  ./ck text "$$work/http.ck" >"$$work/body" || :; if test "$$(cat "$$work/body")" = '{"a":1}' && cmp -s "$$work/posted" "$$work/post"; \
 	  then echo "http: translation/http.ck posted a request through the door, the bytes the check expects, and read the status and a body of the length a header of any case gave"; \
@@ -959,6 +956,14 @@ check-native: ck fb
 	    [ "$${warm:-0}" -gt 0 ] && [ "$${cold:-0}" -gt 0 ] && [ "$$warm" -lt $$((cold / 2)) ] || { echo "start-keep: warm $${warm:-?} steps not under half of cold $${cold:-?}"; exit 1; }; \
 	    echo "start-keep: second start $$warm steps where cold $$cold, same answer node [#4 2a], $$n content-keyed start leaves (no whole-region image)"; \
 	    rm -rf "$$d" ); \
+	  ( name=/ck.askpin.$$$$; asker=/ck.askpin.asker.$$$$; \
+	    (CK_MEMORY_BYTES=134217728 CK_FB=$$name ./ck run $(HELD) > /dev/null 2>&1 &); $(up); \
+	    got=$$(printf '%s\n(add 1 2)\n' "$$name" | CK_FB=$$asker ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
+	    out=$$(./fb show $$asker 2>/dev/null | grep '^outcome'); ./fb drop $$asker >/dev/null 2>&1 || true; \
+	    kill $$(./fb list 2>/dev/null | awk -v n="$$name" '$$1==n{print $$3}') 2>/dev/null || true; ./fb drop $$name >/dev/null 2>&1 || true; \
+	    [ "$$got" = '(list "node" 3)' ] || { echo "live-fb-ask: expected (list \"node\" 3), got '$$got'"; exit 1; }; \
+	    echo "$$out" | grep -q 'node' || { echo "live-fb-ask: asker FB outcome missing node ($$out)"; exit 1; }; \
+	    echo "live-fb-ask: region/ask over region/all on Linux answered (list \"node\" 3) for (add 1 2); asker FB carries node (no *.image)"; ); \
 	  ( name=/ck.estim.$$$$; \
 	    estim=$$(CK_FB=$$name ./ck run ground/estimate-walk-or-emit.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); estep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
