@@ -3210,8 +3210,10 @@ The same delivery and evidence boundaries now support these observed runs.
   A mid `(if (1 = 1) (let a …) …)` that prior passes leave as a live compare guard
   becomes hot after cfg; walk and hot agree at 15. Same `ground/heat-opt-fold.ck` pin
   expects `(cfg, yes)` with FB cfg evidence, and keeps unbox, unroll, reg, cutty, falsy,
-  plus eq-false and lt-true agreement after `opt.apply` — not sizes. Not full e-graph;
-  not ELF.
+  plus eq-false, lt-true, and non-int `lt` recover agreement after `opt.apply` — not
+  sizes. Codex P2 (2026-12-03): fold `lt` only when both leaves are `int`
+  (`opt.int2?`); leave text/byte compares unchanged so recover still sees the kind
+  fault. Not full e-graph; not ELF.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
