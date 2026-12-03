@@ -3145,7 +3145,9 @@ The same delivery and evidence boundaries now support these observed runs.
   counter entirely; `heat.done` is true for both hot and skipped. `ground/heat-default-policy.ck`
   pins in `make check-native`: mid crystallizes (answer 6 equals the cold walk), count stays 100
   after further calls, shape-1 stays walk/skip and not hot while `heat.done`; FB outcome carries
-  `lane`, `walk`, and `estim.last`. Not the optimizing tier.
+  `lane`, `walk`, and `estim.last`. Not the optimizing tier. Follow-up (Codex P2): done recipes
+  still advance `heat.watch` and unbind `call` past 10000; `ground/warms-itself.ck` pins answers,
+  `heat.done`, frozen counts, and watcher rest — not the old 127/101/10000 call totals.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
