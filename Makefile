@@ -999,6 +999,24 @@ check-native: ck fb
 	    lane=$$($(call STAGE_DECIDE,500000000,1,100) 2>/dev/null); \
 	    case "$$lane" in *656d6974*) ;; *) echo "stage-estim: lane STAGE_DECIDE missed emit ($$lane)"; exit 1;; esac; \
 	    echo "stage-estim: estim.stage walk/walk/walk/walk/emit/emit; decide agrees; unit=mark-steps/mark; lane helper emits; FB $$sstep steps"; ); \
+	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; name=/ck.sealgate.$$$$; \
+	    seal=$$(CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=$$name ./ck run ground/seal-kept-write.ck 2>&1); \
+	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
+	    ./fb drop $$name >/dev/null 2>&1 || true; \
+	    case "$$seal" in \
+	      'node (#16 [#2 73746f7265] [#2 736b6970] ^1 ^2 #33 #33 #33 #33 ('*) ;; \
+	      *) echo "seal-gate: kept-write seal pin moved ($$seal)"; rm -rf "$$d"; exit 1;; \
+	    esac; \
+	    echo "$$out" | grep -q 'store' || { echo "seal-gate: framebuffer outcome missing store evidence ($$out)"; rm -rf "$$d"; exit 1; }; \
+	    echo "$$out" | grep -q 'skip' || { echo "seal-gate: framebuffer outcome missing skip evidence ($$out)"; rm -rf "$$d"; exit 1; }; \
+	    echo "$$out" | grep -q 'list' || { echo "seal-gate: framebuffer outcome missing load/recompile comparison ($$out)"; rm -rf "$$d"; exit 1; }; \
+	    [ "$${sstep:-0}" -gt 0 ] || { echo "seal-gate: framebuffer left no step row"; rm -rf "$$d"; exit 1; }; \
+	    starts=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
+	    probes=$$(ls "$$d"/digests-code/*-probe 2>/dev/null | wc -l | tr -d ' '); \
+	    [ "$${starts:-0}" -ge 4 ] || { echo "seal-gate: expected store path to leave a *-start (and start leaves), got $${starts:-0}"; rm -rf "$$d"; exit 1; }; \
+	    [ "$${probes:-0}" = 0 ] || { echo "seal-gate: expected probes removed after measure/seal, got $${probes:-0}"; rm -rf "$$d"; exit 1; }; \
+	    echo "seal-gate: store when load<recompile, skip when not; probes dropped; seal-last carries both costs; FB $$sstep steps"; \
+	    rm -rf "$$d" ); \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \

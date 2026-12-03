@@ -3167,6 +3167,16 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/stage-estim.ck` pins walk for cold/no-keep/no-coded/cool and emit for hot/hotter, that
   `estim.decide` agrees, and unit=mark-steps/mark — in `make check-native` with FB walk+emit;
   the lane helper `STAGE_DECIDE` is exercised there too. Not CFG/e-graph; not ELF images.
+- **Kept-write seal gate (store only if load beats recompile), 2026-12-03 Asia/Makassar.**
+  `form/start-keep.ck` gains `start.seal-decide` / `start.seal-for` (notes `start.seal-last` as
+  load, recompile, decision), `start.measure-load` (probe write then timed read),
+  `start.probe-drop`, and `start.kept-seal` (measure load, decide, write `ck:kept/…-start` only
+  when load < recompile). Probes are removed after measure and after seal (empty
+  `(file ck:kept/… store)` unlinks in the bootstrap) so they do not stay in the 32 MiB
+  digests-code bound. `form/walk.ck` and `form/digest.ck` pass the measured compile span into
+  `start.kept-seal` on miss. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
+  absence, and comparison agreement — in `make check-native` with FB outcome carrying both costs.
+  Start-keep warm≪cold still holds (load wins for walk/digest leaves). Not ELF images; not CFG.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
