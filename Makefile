@@ -982,11 +982,11 @@ check-native: ck fb
 	    heatopt=$$(CK_FB=$$name ./ck run ground/heat-opt-fold.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); ostep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$heatopt" = 'node (#16 [#4 0f] #33 #33 #33 (#16 [#2 636667] #33) [#2 6c616e65] [#4 03] #33 (#46 [#4 01] [#4 02]) #33 #33 [#2 756e626f78] #33 [#2 756e726f6c6c] #33 [#2 726567] #33 #33 #33 #33)' ] \
+	    [ "$$heatopt" = 'node (#16 [#4 0f] #33 #33 #33 (#16 [#2 636667] #33) [#2 6c616e65] [#4 03] #33 (#46 [#4 01] [#4 02]) #33 #33 [#2 756e626f78] #33 [#2 756e726f6c6c] #33 [#2 726567] #33 #33 #33 #33 #33 #33)' ] \
 	      || { echo "heat-opt: fold pin moved ($$heatopt)"; exit 1; }; \
 	    echo "$$out" | grep -q 'cfg' || { echo "heat-opt: framebuffer outcome missing cfg evidence ($$out)"; exit 1; }; \
 	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
-	    echo "heat-opt: fold→unbox→unroll→reg→cfg hot guards; cut-scope/if-no P1/P2; FB $$ostep steps"; ); \
+	    echo "heat-opt: fold→unbox→unroll→reg→cfg const eq/lt peel; cut-scope/if-no; FB $$ostep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
