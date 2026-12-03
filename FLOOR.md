@@ -3244,6 +3244,18 @@ The same delivery and evidence boundaries now support these observed runs.
   the then-arm uses the arg base; cancel/eqself/max/text agreements pinned in ground.
   Not a general e-graph; not Live FB care (CS-26); not ELF.
 
+- **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
+  Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
+  `share/load.ck` always `arm.encode`d `share.leaves` (aapcs64 `casal`); on amd64-sysv that
+  `need` failed with nothing/`empty`. `share/load.ck` now skips ARM keep-leaves when
+  `(host-target)=amd64-sysv` after loading host/layout/share (host/all still runs `sysv.setup`).
+  `region/far.ck`'s `far.watch` / `far.leave` call bootstrap `(host "shm_open"|mmap|…)` instead of
+  `share.ask` / `share.open-door`, and read `st_size` at 48 on amd64-sysv (96 on aapcs64). How
+  known: `region/all.ck` answers `node yes`; ask of a live `ground/long-held.ck` returns
+  `(list "node" 3)` for `(add 1 2)`; `make check-live`'s live section installs a counter and
+  reads it rising (FB list/cost while it runs). No `*.image` enter; content-keyed start-keep for
+  walk/digest unchanged. Not ELF build-id; not dual crystallize; heat care can use ask now.
+
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
