@@ -3221,7 +3221,10 @@ The same delivery and evidence boundaries now support these observed runs.
   that prior passes left as a live guard becomes hot after cfg; walk and hot agree
   at 15. Same `ground/heat-opt-fold.ck` pin expects `(cfg, yes)` with FB cfg
   evidence, plus fold of `1+2`/`5-2`/`2*3` to 3/3/6, and keeps prior contracts —
-  not sizes. Not full e-graph; not ELF.
+  not sizes. Codex P1 (2026-12-03): const add/sub/mul bind the arithmetic result and
+  keep the original op on overflow (`opt.const-add` / `const-sub` / `const-mul`);
+  mul does not drop a non-int operand on `* 0` / `* 1`. Pin overflow keep and
+  mulzero fault agreement after apply. Not full e-graph; not ELF.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
