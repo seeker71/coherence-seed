@@ -180,7 +180,11 @@ After locking their grades, the cells separately read the evidence that first ch
 
 A local diagnostic examined whether a sentence could invite exactly one person or two people together. Describing grammatical markers in isolation gave the expected audience number on two of five lines. A second probe asked the 27B to copy the line exactly whenever it fit the specified audience, and otherwise make the smallest grammatical change. All ten conditions matched on those five lines. A sibling then sealed six new lines in English, Spanish, German and French. With the same instructions and byte-equality rule, eight of twelve conditions matched. The model retained a Spanish dual address for a single listener. It also mishandled a German instruction to one person with two other people mentioned as recipients. An exact copy establishes what the model rendered. Establishing who the conversation allows to perform each action remains open.
 
-### Permission routing on four fresh conversations
+### Preserving the scope of an offer across languages
+
+The offered interface is the cell's boundary. Access is implicit in what the cell offers. The receiving cell acknowledges an offer through that interface, as described by axioms 4 and 5. The translation route checks who offers what to whom and under which conditions. It can compare a gesture or wording that makes an offer understandable, a later change to the offer, and a question that leaves its scope unresolved. The cell's offered interface governs access throughout. [Boundary and offer axioms](../axioms/core-axioms.form)
+
+#### Four fresh conversations about the scope of an offer
 
 Two cells each sealed two synthetic conversations, then graded wordings independently without route labels. The cases separate withdrawal for one listener from permission for another, listening from keeping a copy, and attendance from operating equipment before a condition is met. Each cell could recognize the two sources it authored.
 
@@ -191,7 +195,7 @@ Both routes released all four initial 27B drafts without changing a byte. Both c
 | Ordinary 27B-first | 4 | 0 | 32 |
 | Policy 12 with scoped contrasts | 4 | 0 | 74 |
 
-Policy 12 recorded 30 agreements on the proposed contrasts. These four drafts test whether added review would alter or withhold usable translations. They provide no fresh material error on which to measure repair. Ordinary 27B-first remains the default. C-38 stays open. The separate unpublished permission-history prototype was unavailable after the pause, so this comparison used the shipped contrast policy. The private bundle `translation-permission-routing.zip` contains exact receipts, proof outputs and both ballots.
+Policy 12 recorded 30 agreements on the proposed contrasts. These four drafts test whether added review would alter or withhold usable translations. They provide no fresh material error on which to measure repair. Ordinary 27B-first remains the default. C-38 stays open. This comparison used the shipped contrast policy. The private bundle `translation-permission-routing.zip` contains exact receipts, proof outputs and both ballots.
 
 ### A request whose recipient depends on an earlier turn
 
