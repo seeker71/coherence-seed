@@ -991,6 +991,23 @@ check-native: ck fb
 	    echo "$$out" | grep -q 'cfg' || { echo "heat-opt: framebuffer outcome missing cfg evidence ($$out)"; exit 1; }; \
 	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
 	    echo "heat-opt: fold→egraph→unbox→unroll→reg→cfg algebraic eq; overflow/kind kept; FB $$ostep steps"; ); \
+	  ( name=/ck.heatcare.$$$$; asker=/ck.heatcare.asker.$$$$; \
+	    (CK_MEMORY_BYTES=268435456 CK_FB=$$name ./ck run ground/heat-care.ck > /tmp/ck.heatcare.$$$$.out 2>&1 &); $(up); \
+	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode ret'; do n=$$((n+1)); [ $$n -gt 800 ] && break; sleep 0.05; done; \
+	    got=$$(printf '%s\n(held heat.board)\n' "$$name" | CK_FB=$$asker ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
+	    aout=$$(./fb show $$asker 2>/dev/null | grep '^outcome'); ./fb drop $$asker >/dev/null 2>&1 || true; \
+	    printf '%s\n(note "care-end" yes)\n' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null; \
+	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.05; done; \
+	    final=$$(tr -d '\n' < /tmp/ck.heatcare.$$$$.out); out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); cstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
+	    ./fb drop $$name >/dev/null 2>&1 || true; rm -f /tmp/ck.heatcare.$$$$.out; \
+	    [ "$$got" = '(list "node" (list (list "crystallize" "cfg" yes)))' ] \
+	      || { echo "heat-care: live board ask moved ($$got)"; exit 1; }; \
+	    echo "$$aout" | grep -q 'node' || { echo "heat-care: asker FB outcome missing node ($$aout)"; exit 1; }; \
+	    [ "$$final" = 'node (#16 [#4 0f] (#16 [#2 636667] #33) [#2 6c616e65] (#16 (#16 [#2 6372797374616c6c697a65] ^3 #33)))' ] \
+	      || { echo "heat-care: parked crystallize pin moved ($$final)"; exit 1; }; \
+	    echo "$$out" | grep -q 'crystallize' || { echo "heat-care: framebuffer outcome missing crystallize evidence ($$out)"; exit 1; }; \
+	    [ "$${cstep:-0}" -gt 0 ] || { echo "heat-care: framebuffer left no step row"; exit 1; }; \
+	    echo "heat-care: live ask of heat.board while crystallize parks returns crystallize/cfg/yes; care-end finishes; FB $$cstep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
