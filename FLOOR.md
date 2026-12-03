@@ -3187,7 +3187,10 @@ The same delivery and evidence boundaries now support these observed runs.
   compile+binds the applied recipe; nested single-use lets `(let a (n+1) (let b (a+2) …))`
   that fold/unbox/unroll cannot compile become hot after reg; walk and hot agree at 15.
   Same `ground/heat-opt-fold.ck` pin expects `(reg, yes)` with FB reg evidence, and keeps
-  multi/raw/boxed unbox plus loop unroll contracts — not sizes. Not CFG/e-graph.
+  multi/raw/boxed unbox plus loop unroll contracts — not sizes. Codex P1 (2026-12-03):
+  inline only `opt.pure?` arith/compare trees (not `when`/`held`/`note`), and refuse when
+  an initializer's free arg is rebound in the body (`opt.free-rebound?`). Pin holds
+  failish and capture agreement after `opt.apply`. Not CFG/e-graph.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
