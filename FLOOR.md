@@ -3167,7 +3167,9 @@ The same delivery and evidence boundaries now support these observed runs.
   `(let t (tuple (n+0) 1) …)` that fold alone cannot compile becomes hot after unbox;
   walk and hot agree at 6. The same `ground/heat-opt-fold.ck` pin now expects
   `(unbox, yes)` in `make check-native` with FB unbox evidence — not sizes. Not CFG/e-graph;
-  not unroll/reg-alloc yet.
+  not unroll/reg-alloc yet. Codex P1 (2026-12-03): unbox only when each tuple element is
+  single-answer (`opt.parts-single?`); raw `list` child peels are quoted so data stays data.
+  Pin holds multi-count and raw-list agreement after `opt.apply`.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
