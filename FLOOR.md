@@ -3224,7 +3224,13 @@ The same delivery and evidence boundaries now support these observed runs.
   not sizes. Codex P1 (2026-12-03): const add/sub/mul bind the arithmetic result and
   keep the original op on overflow (`opt.const-add` / `const-sub` / `const-mul`);
   mul does not drop a non-int operand on `* 0` / `* 1`. Pin overflow keep and
-  mulzero fault agreement after apply. Not full e-graph; not ELF.
+  mulzero fault agreement after apply. Not full e-graph; not ELF.- **When / dead-arm peel on the heat crystallize lane, 2026-12-03 Asia/Makassar.**
+  `opt.cfg-peel` now recognizes `when` as `seq` of `need` then body (`opt.when?`): a const-yes
+  guard peels to the body; a const-no guard drops the dead body and keeps the `need` so the
+  offer still fails. Heat mid `(when ((1 + 2) = 3) (lets…))` crystallizes with `(cfg, yes)`;
+  `whenfalse` / `whentrue` apply agreements pin the dead-arm contract beside prior if/eq/lt,
+  overflow-keep and mul-zero kind pins — not sizes. Not full e-graph; not ELF.
+
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
