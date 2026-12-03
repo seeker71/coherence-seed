@@ -3238,6 +3238,10 @@ The same delivery and evidence boundaries now support these observed runs.
   Heat mid `((n+1)+2)=(n+3)` then-lets crystallizes with `(cfg, yes)` via that unlock; walk and
   hot agree at 15. Same `ground/heat-opt-fold.ck` pin expects `(cfg, yes)` with FB cfg evidence,
   plus `((n+1)+2)=(n+3)` apply call agreement to `yes`, and keeps prior contracts — not sizes.
+  Codex P1 (2026-12-03): do not rebuild add/sub into identity or peel eq to bare
+  `yes` — that drops overflow and kind faults (`(n+1)-1`, `(n+1)=(n+1)` on text).
+  Algebraic if-peel stays in `opt.cfg-peel` only when the const offset is non-zero and
+  the then-arm uses the arg base; cancel/eqself/max/text agreements pinned in ground.
   Not a general e-graph; not Live FB care (CS-26); not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
