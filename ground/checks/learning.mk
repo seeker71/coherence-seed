@@ -65,8 +65,8 @@ define verify_blind_intent
   done)
 endef
 
-define verify_owned_model
-@set -eu; \
+define owned_model_workspace
+set -eu; \
   rounds=$$(mktemp -d); \
   trap 'rm -rf "$$rounds"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
@@ -82,8 +82,13 @@ define verify_owned_model
   admit() { \
   protocol=$$(digest "$$work/protocol"); word "(teach.material [bytes $$(digest "$$work/data")] \"$$work/letters\" [bytes $$parent] [bytes $$parent] [bytes $$protocol])" >"$$work/material"; \
   ./ck text learning/source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/data" >"$$work/source"; g permit source granted nonce; g ticket source ticket nonce; \
+  ticket="$$work/ticket"; if test "$${1:-}" = mesh; then \
+    $(verify_teaching_mesh); ticket="$$work/mesh/opened"; \
+    if ./ck text learning/teach.ck 3<"$$work/channel" <"$$ticket" >"$$work/refusal"; then exit 1; fi; \
+    test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; test -z "$$(ls -A "$$work/letters")"; \
+  fi; \
   change circle/authorize granted genesis issued; change circle/listen ticket genesis listener; \
-  ./ck text learning/teach.ck 3<"$$work/channel" <"$$work/ticket" >"$$work/round"; \
+  ./ck text learning/teach.ck 3<"$$work/channel" <"$$ticket" >"$$work/round"; \
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/received"; g bytes received admitted; cmp "$$work/data" "$$work/admitted"; \
   }; \
   activate_artifact() { \
@@ -97,7 +102,38 @@ define verify_owned_model
     g ticket source ticket nonce; \
     change circle/authorize granted genesis issued; \
     change circle/listen ticket genesis listener; \
-  }; \
+  }
+endef
+
+define grammar_basis
+cp ground/language-corpus.ck "$$work/data"; run parent data >"$$work/parent-model"; parent=$$(digest "$$work/parent-model"); cases=$$(digest ground/language-cases.ck); \
+  printf '%s\n' "Owned grammar v1; six finite completions in canonical request order; score every next gold token and EOS using top-1 mistakes; control rotates all final verbs by one; assess all cases as protected." "$$cases" "$$(digest ground/owned-study.ck)" "$$(digest learning/network.ck)" >"$$work/protocol"
+endef
+
+define grammar_measure
+./ck text learning/train.ck <"$$work/admitted" >"$$work/fit-model"; run control admitted >"$$work/perturbed"; ./ck text learning/train.ck <"$$work/perturbed" >"$$work/shuffled-model"; \
+  fit=$$(digest "$$work/fit-model"); shuffled=$$(digest "$$work/shuffled-model"); word "(list [bytes $$parent] [bytes $$fit] [bytes $$shuffled] [bytes $$protocol])" >"$$work/identities"; \
+  run design identities >"$$work/plan"; for arm in parent fit shuffled; do word "[bytes $$(digest "$$work/$$arm-model")]" >"$$work/model-id"; run run plan "$$arm-model" model-id >"$$work/$$arm"; done; \
+  ./ck text learning/assess.ck 3<"$$work/parent" 4<"$$work/fit" 5<"$$work/shuffled" <"$$work/plan" >"$$work/decision"
+endef
+
+define mesh_grammar_round
+begin grammar "owned grammar round"; \
+  $(grammar_basis); \
+  admit mesh; $(grammar_measure); \
+  $(verify_mesh_assessment); \
+  activate_artifact "$$fit" "$$work/fit-model"; \
+  ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" >"$$work/received-model"; cmp "$$work/received-model" "$$work/fit-model"; \
+  word '(lm.request (list 2 6) 3)' >"$$work/question"; ./ck text learning/generate.ck 3<"$$work/received-model" <"$$work/question" >"$$work/reply"; test "$$(cat "$$work/reply")" = "$$(word '(lm.completion (list 12) lm.eos)')"; \
+  mv "$$work/letters/$$fit.artifact" "$$work/letters/$$fit.safetensors"; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" | cmp - "$$work/fit-model"; \
+  change learning/allow none approved stopped; rc=0; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" >"$$work/refusal" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; \
+  echo "The authorized model completed ‘small fox’ with ‘runs’. Withdrawal stopped a fresh model read."; \
+  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/decision"; \
+  $(mesh_record_evidence)
+endef
+
+define verify_owned_model
+@$(owned_model_workspace); \
   begin intent_fit "synthetic specialist training"; \
   cp ground/intent-contract.ck "$$work/protocol"; \
   cp ground/intent-corpus.ck "$$work/data"; \
@@ -132,20 +168,7 @@ define verify_owned_model
   test "$$(./ck text ground/intent-study.ck)" = "$$(word yes)"; \
   $(verify_evidential_source); \
   $(verify_blind_intent); \
-  begin grammar "owned grammar round"; \
-  cp ground/language-corpus.ck "$$work/data"; run parent data >"$$work/parent-model"; parent=$$(digest "$$work/parent-model"); cases=$$(digest ground/language-cases.ck); \
-  printf '%s\n' "Owned grammar v1; six finite completions in canonical request order; score every next gold token and EOS using top-1 mistakes; control rotates all final verbs by one; assess all cases as protected." "$$cases" "$$(digest ground/owned-study.ck)" "$$(digest learning/network.ck)" >"$$work/protocol"; \
-  admit; \
-  ./ck text learning/train.ck <"$$work/admitted" >"$$work/fit-model"; run control admitted >"$$work/perturbed"; ./ck text learning/train.ck <"$$work/perturbed" >"$$work/shuffled-model"; \
-  fit=$$(digest "$$work/fit-model"); shuffled=$$(digest "$$work/shuffled-model"); word "(list [bytes $$parent] [bytes $$fit] [bytes $$shuffled] [bytes $$protocol])" >"$$work/identities"; \
-  run design identities >"$$work/plan"; for arm in parent fit shuffled; do word "[bytes $$(digest "$$work/$$arm-model")]" >"$$work/model-id"; run run plan "$$arm-model" model-id >"$$work/$$arm"; done; \
-  ./ck text learning/assess.ck 3<"$$work/parent" 4<"$$work/fit" 5<"$$work/shuffled" <"$$work/plan" >"$$work/decision"; \
-  activate_artifact "$$fit" "$$work/fit-model"; \
-  ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" >"$$work/received-model"; cmp "$$work/received-model" "$$work/fit-model"; \
-  word '(lm.request (list 2 6) 3)' >"$$work/question"; ./ck text learning/generate.ck 3<"$$work/received-model" <"$$work/question" >"$$work/reply"; test "$$(cat "$$work/reply")" = "$$(word '(lm.completion (list 12) lm.eos)')"; \
-  mv "$$work/letters/$$fit.artifact" "$$work/letters/$$fit.safetensors"; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" | cmp - "$$work/fit-model"; \
-  change learning/allow none approved stopped; rc=0; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" >"$$work/refusal" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/decision"; \
+  $(mesh_grammar_round); \
   begin rank "owned rank round"; \
   rank_study() { printf %s "$$1" >"$$work/mode"; ./ck text ground/rank-study.ck 3<"$$work/mode" 4<"$$work/$${3:-none}" 5<"$$work/$${4:-none}" 6<"$$work/base" <"$$work/$$2"; }; \
   fit() { ./ck text learning/rank-fit.ck 3<"$$work/base" <"$$work/$$1" >"$$work/$$2"; }; \

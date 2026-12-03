@@ -90,3 +90,15 @@ conf: mid
 why: Under the same original roster, both authors kept and corrected identical words in distinct private editions. A return roster derived from the original episode required both endorsements, a new source grant and a new listening decision before its first delivery. Withdrawing it left the two earlier forward letters intact.
 limit: Both roles used synthetic keys and synthetic words. Independent control of these paths gives no evidence of what a participant felt, heard or intended.
 at: 2026-11-28
+
+n: 5.20.8
+name: an-offer-can-be-replayed-across-routing-dialogue-and-learning
+kind: observation
+is: One signed Form record carries enough public input to reconstruct who could receive a broadcast, advance two signed continuations of one dialogue and reproduce a learner's measured result.
+status: observed
+from: 5.20.5 5.20.7
+src: 2.30.55
+conf: mid
+why: Fresh processes verified both roster endorsements and the reviewer's signature, replayed the route to two subscribing cells, checked Lark’s request and Observer’s absence of a reply, reconstructed both head IDs and retrained the finite grammar model. The fit answered all six held-out cases. The parent and rotated control each answered zero.
+limit: The rehearsal used synthetic content, provisioned private channels and five cells on one host. Replay establishes consistency with the interfaces the cells offered and the public fixtures. Physical endpoint custody requires separate evidence.
+at: 2026-12-03

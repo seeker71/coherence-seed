@@ -589,3 +589,11 @@ is: A selected bilingual reading, scoped grants and a local port are exercised t
 path: coherence-seed/ground/scoped-delivery.ck
 got: 2026-11-27
 at: 2026-11-27
+
+n: 2.30.55
+name: cell-mesh.md
+kind: source
+is: The cell mesh specification gives the scoped transfer ports and the commands that create and independently replay a signed public rehearsal.
+path: coherence-seed/spec/cell-mesh.md
+got: 2026-11-30
+at: 2026-11-30

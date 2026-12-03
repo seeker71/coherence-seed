@@ -6,6 +6,8 @@ The receiving broker runs `mesh/deliver.ck` with its own protected channel on fd
 
 `mesh/signing-bytes.ck` emits the 32 raw content-ID bytes for an observation on stdin. The recipient signs those bytes with its enrolled Ed25519 listener key. `mesh/seal.ck` takes the observation on stdin and its 64-byte signature on fd 4. The sender later passes this sealed receipt to `mesh/confirm.ck` with its protected channel on fd 3. The sender checks its retained expectation and enrolled listener key before saving the confirmation. Receipts for distinct tickets can reconnect in either order. The first valid receipt for an expectation stays available across restart. An identical duplicate is idempotent, and conflicting observations return `inbox.conflict`. A signature identifies the enrolled key that vouched for arrival. Human attention, consumption and continuing consent require their own evidence.
 
+Cells can also route an opaque offer reference to interested peers. When the recipient needs evidence of letter delivery, the enrolled broker supplies the receipt described above. [Peer and interest routing](cell-mesh.md#peer-and-interest-routing)
+
 ## Independent time and control revisions
 
 The witness owner provisions a separate protected directory. `mesh/pin.ck` takes the public roster and emits the initial `mesh.watermark` for the witness’s `private/mesh-time` file. Provision that file once. A missing or corrupt head prevents service. The receiver only needs the private duplex connection that its supervisor established with this actor. It does not need access to the witness directory. Each delivery opens one session. On the witness side, `mesh/clock.ck` takes the witness channel on fd 3, reads requests on stdin and replies on fd 5.

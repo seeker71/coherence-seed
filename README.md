@@ -42,6 +42,14 @@ For individual passages, the local 27B model translates and NUMS can check or re
 
 A reader can anchor a NUMS meaning to exact words, keep competing interpretations and recover the original voice. [Read the same event in two voices](spec/semantic-meaning.md)
 
+## Follow an offer through five cells
+
+```sh
+make -s mesh-showcase
+```
+
+Two subscribers see the same reference. One receives the teaching ticket, trains a model that completes six held-out sentences, and sends its evidence back. Two enrolled peers also sign different continuations of the same conversation. A fresh process verifies both branches and retrains the model using only public inputs. The rehearsal can save one signed Form node for replay on another checkout. [Run, inspect and replay the cell mesh](spec/cell-mesh.md#run-the-rehearsal)
+
 ## Read it and write it
 
 What is stored is nodes as records, each node once with its blueprint and parts, and beside it

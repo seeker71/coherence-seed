@@ -79,3 +79,170 @@ define verify_reconnection
   pc tick "$$work/witness/private/mesh-time" >"$$work/watermark"; cmp "$$work/watermark" "$$work/delivered"; \
   echo "mesh: signed arrival, reordered receipts, changed attestations and rollback agreed"
 endef
+
+# The endpoint supervisor supplies the peer identity on a separate descriptor.
+# Only the scoped publication and original object enter the serving process.
+define mesh_material_ports
+view() { ./ck text lens/show-canonical.ck lens/all.ck <"$$1"; }; \
+first_item() { ./ck text ground/mesh-unpack.ck 3<"$$m/zero"; }; \
+publish() { ./ck text mesh/export.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
+meet() { ./ck text mesh/meet.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
+serve() { ./ck text mesh/provide.ck 3<"$$1" 4<"$$2" 5<"$$3" <"$$4"; }; \
+take() { ./ck text mesh/take.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
+addressed() ( \
+  set -eu; transfer=$$(mktemp -d "$$m/transfer.XXXXXX"); trap 'rm -rf "$$transfer"' EXIT; \
+  source=$$1; recipient=$$2; origin=$$3; remote=$$4; topic_file=$$5; object=$$6; \
+  publish "$$topic_file" "$$remote" "$$object" >"$$transfer/export"; \
+  ./ck text mesh/reference.ck <"$$object" >"$$transfer/ref"; \
+  word "(mesh.ask $$(view "$$topic_file") $$(view "$$remote") $$(view "$$transfer/ref"))" >"$$transfer/request"; \
+  ./ck text mesh/announce.ck 3<"$$source" <"$$transfer/request" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/frame"; \
+  ./ck text mesh/forward.ck 3<"$$source" <"$$transfer/frame" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/to-relay"; \
+  ./ck text mesh/peer.ck 3<"$$m/return-relay" 4<"$$origin" <"$$transfer/to-relay" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/to-peer"; \
+  ./ck text mesh/peer.ck 3<"$$recipient" 4<"$$m/from-b" <"$$transfer/to-peer" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/arrival"; \
+  meet "$$recipient" "$$m/ask-material" "$$transfer/arrival" >"$$transfer/pull"; \
+  serve "$$transfer/export" "$$remote" "$$object" "$$transfer/pull" >"$$transfer/wire"; \
+  take "$$recipient" "$$transfer/pull" "$$transfer/wire" )
+endef
+
+define mesh_circle_environment
+OWNER=Juniper; LISTENER=Lark; CIRCLE="Public mesh rehearsal"; \
+BROKER="$$m/circle/broker"; ROSTER="$$m/circle/roster"; OWNER_PUBLIC="$$m/circle/owner/public"; LISTENER_PUBLIC="$$m/circle/listener/public"; \
+OWNER_ENDORSEMENT="$$m/circle/owner.ok"; LISTENER_ENDORSEMENT="$$m/circle/listener.ok"; \
+export OWNER LISTENER CIRCLE BROKER ROSTER OWNER_PUBLIC LISTENER_PUBLIC OWNER_ENDORSEMENT LISTENER_ENDORSEMENT KEY_DIR; \
+p() { $(MAKE) --no-print-directory -s "circle-$$@"; }
+endef
+
+define mesh_enroll
+( $(mesh_circle_environment); mkdir "$$m/circle"; \
+  KEY_DIR="$$m/circle/owner" p key; KEY_DIR="$$m/circle/listener" p key; p propose >"$$ROSTER"; \
+  KEY_DIR="$$m/circle/owner" ROLE=owner p endorse >"$$OWNER_ENDORSEMENT"; \
+  KEY_DIR="$$m/circle/listener" ROLE=listener p endorse >"$$LISTENER_ENDORSEMENT"; p establish | cmp - "$$ROSTER" )
+endef
+
+# Receive the public teaching invitation through the regular mesh ports.
+# The caller supplies its local ticket as material and keeps custody of the grant.
+define verify_teaching_mesh
+( set -eu; m="$$work/mesh"; mkdir -p "$$m"; \
+  $(mesh_material_ports); $(mesh_enroll); \
+  endpoint() { word "[bytes $$(od -An -tx1 -v "$$1" | tr -d ' \n')]" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
+  description() { word "\"$$1\"" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
+  key() { printf '[bytes %064x]' "$$1"; }; \
+  show() { ./ck text lens/show-canonical.ck lens/all.ck <"$$1"; }; \
+  interface() { word "(mesh.interface $$2 (list $$3) (list $$4))" >"$$m/$$1"; }; \
+  ad() { ./ck text mesh/advertise.ck <"$$m/$$1" >"$$m/$$1.ad"; }; \
+  link() { printf '(mesh.neighbor %s %s)' "$$1" "$$(show "$$m/$$2.ad")"; }; \
+  same() { test "$$(cat "$$m/$$1")" = "$$(word "$$2")"; }; \
+  pick() { ./ck text ground/mesh-unpack.ck 3<"$$m/$$2" <"$$m/$$1" >"$$m/$$3"; }; \
+  hop() { ./ck text mesh/forward.ck 3<"$$m/$$1" <"$$m/$$2" >"$$m/out"; }; \
+  peer() { ./ck text mesh/peer.ck 3<"$$m/$$1" 4<"$$m/$$2" <"$$m/packet" >"$$m/out"; }; \
+  update() { ./ck text mesh/update.ck 3<"$$m/$$1" 4<"$$m/$$2" <"$$m/$$3" >"$$m/updated" && mv "$$m/updated" "$$m/$$1"; }; \
+  announce() { word "(mesh.ask $$topic $$1 $$ref)" >"$$m/request"; ./ck text mesh/announce.ck 3<"$$m/sender" <"$$m/request" >"$$m/frames"; }; \
+  path() { printf '(mesh.path %s (list %s))' "$$topic" "$$*"; }; \
+  frame() { printf '(mesh.frame %s %s)' "$$(path "$$@")" "$$ref"; }; \
+  a=$$(endpoint "$$m/circle/owner/public"); c=$$(endpoint "$$m/circle/listener/public"); \
+  b=$$(description Relay); d=$$(description Observer); e=$$(description Quiet); topic=$$(description "Teaching invitation"); other=$$(description Weather); \
+  word 0 >"$$m/zero"; word 1 >"$$m/one"; ./ck text mesh/reference.ck <"$$work/ticket" >"$$m/digest"; ref=$$(show "$$m/digest"); \
+  word "$$a" >"$$m/from-a"; word "$$b" >"$$m/from-b"; word "$$e" >"$$m/from-e"; word "$$c" >"$$m/from-c"; word "$$d" >"$$m/from-d"; \
+  from_a="(mesh.neighbor $$a (list))"; from_b="(mesh.neighbor $$b (list))"; \
+  interface learner "$$c" "$$topic" "$$from_b"; interface observer "$$d" "$$topic" "$$from_a"; interface quiet "$$e" "$$other" ''; \
+  word '{offered | (quote (mesh.pull))}' >"$$m/ask-material"; word '{offered | (when no offered)}' >"$$m/listen-later"; \
+  ad learner; ad observer; ad quiet; \
+  interface relay "$$b" '' "$$from_a $$(link "$$c" learner) (mesh.neighbor $$d (list)) $$(link "$$e" quiet)"; ad relay; \
+  interface sender "$$a" '' "$$from_b (mesh.neighbor $$d (list))"; \
+  update sender from-b relay.ad; update sender from-d observer.ad; ad sender; \
+  announce no; same frames "(list $$(frame "$$a" "$$b" "$$c") $$(frame "$$a" "$$d"))"; \
+  pick frames one packet; hop sender packet; same out "(list (mesh.via $$d $$(frame "$$d")))"; \
+  pick out zero packet; peer observer from-a; same out "(list (mesh.arrived $$topic $$d $$ref))"; \
+  pick out zero observer-arrival; word "$$topic" >"$$m/teaching-topic"; \
+  publish "$$m/teaching-topic" "$$m/from-c" "$$work/ticket" >"$$m/export"; \
+  meet "$$m/observer" "$$m/listen-later" "$$m/observer-arrival" >"$$m/observer-silence"; same observer-silence '(list)'; \
+  meet "$$m/observer" "$$m/ask-material" "$$m/observer-arrival" >"$$m/observer-pull"; \
+  if serve "$$m/export" "$$m/from-d" "$$work/ticket" "$$m/observer-pull" >"$$m/refused"; then exit 1; fi; \
+  test "$$(cat "$$m/refused")" = "fault $$(word share.ungranted)"; \
+  pick frames zero packet; hop sender packet; same out "(list (mesh.via $$b $$(frame "$$b" "$$c")))"; \
+  pick out zero packet; peer relay from-a; same out "(list (mesh.via $$c $$(frame "$$c")))"; \
+  pick out zero packet; peer learner from-b; same out "(list (mesh.arrived $$topic $$c $$ref))"; pick out zero arrival; \
+  for reply in 0 1 '"Please offer the examples first"'; do word "{offered | $$reply}" >"$$m/listener"; meet "$$m/learner" "$$m/listener" "$$m/arrival" >"$$m/answer"; same answer "(list (mesh.reply $$(show "$$m/arrival") $$reply))"; \
+    if serve "$$m/export" "$$m/from-c" "$$work/ticket" "$$m/answer" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word share.ungranted)"; done; \
+  for pending in arrival observer-silence observer-pull; do if serve "$$m/export" "$$m/from-c" "$$work/ticket" "$$m/$$pending" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word share.ungranted)"; done; \
+  meet "$$m/learner" "$$m/ask-material" "$$m/arrival" >"$$m/pull"; \
+  serve "$$m/export" "$$m/from-c" "$$work/ticket" "$$m/pull" >"$$m/wire"; \
+  take "$$m/learner" "$$m/pull" "$$m/wire" >"$$m/opened"; test "$$(cat "$$m/opened")" = "$$(cat "$$work/ticket")"; \
+  printf %s "$$m" | ./ck text ground/mesh-trace.ck >"$$m/trace"; \
+  ./ck text mesh/replay-route.ck <"$$m/trace" >"$$m/replayed"; same replayed "(list (mesh.arrived $$topic $$c $$ref) (mesh.arrived $$topic $$d $$ref))"; \
+  announce "$$e"; same frames '(list)'; announce "$$c"; same frames "(list $$(frame "$$a" "$$b" "$$c"))"; \
+  if ./ck text mesh/open.ck 3<"$$m/arrival" <"$$m/digest" >"$$m/refused"; then exit 1; fi; \
+  test "$$(cat "$$m/refused")" = "fault $$(word e.id)"; \
+  if peer learner from-e; then exit 1; fi; test "$$(cat "$$m/out")" = "fault $$(word e.unbound)"; \
+  if peer observer from-a; then exit 1; fi; test "$$(cat "$$m/out")" = "fault $$(word e.id)"; \
+  interface learner "$$c" '' "$$from_b"; peer learner from-b; same out '(list)'; \
+  if take "$$m/learner" "$$m/pull" "$$m/wire" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word inbox.paused)"; \
+  word no >"$$m/closed"; if serve "$$m/closed" "$$m/from-c" "$$work/ticket" "$$m/pull" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word share.ungranted)"; \
+  interface back "$$b" '' "$$(link "$$a" sender)"; ad back; \
+  same back.ad "(list $$(path "$$b" "$$a" "$$d"))"; \
+  update relay from-d observer.ad; ad relay; update sender from-b relay.ad; announce "$$d"; same frames "(list $$(frame "$$a" "$$b" "$$d"))"; \
+  ad learner; update relay from-c learner.ad; ad relay; update sender from-b relay.ad; \
+  announce "$$c"; same frames '(list)'; word '(list)' >"$$m/withdrawn"; update sender from-d withdrawn; \
+  announce no; same frames "(list $$(frame "$$a" "$$b" "$$d"))"; \
+  cells="$$b"; for n in 6 7 8 9 10 11 12 13 14 15 16 17 18 19; do cells="$$cells $$(key $$n)"; done; \
+  interface edge "$$a" '' "(mesh.neighbor $$b (list $$(path "$$cells")))"; ad edge; same edge.ad "(list $$(path "$$a" "$$cells"))"; \
+  interface edge "$$a" '' "(mesh.neighbor $$b (list $$(path "$$cells" "$$c")))"; ad edge; same edge.ad '(list)'; \
+  interface wrong "$$b" '' "$$(link "$$e" observer)"; \
+  if ad wrong; then exit 1; fi; test "$$(cat "$$m/wrong.ad")" = "fault $$(word e.id)"; \
+  interface conflict "$$a" '' "$$(link "$$b" relay) $$from_b"; \
+  if ad conflict; then exit 1; fi; test "$$(cat "$$m/conflict.ad")" = "fault $$(word e.ambiguous)"; \
+  result=$$(description "Learning assessment"); turn=$$(description "Signed Satsang turn"); word "$$result" >"$$m/result-topic"; word "$$turn" >"$$m/turn-topic"; \
+  interface reviewer "$$a" "$$result $$turn" "$$from_b"; ad reviewer; interface author "$$c" "$$turn" "$$from_b"; ad author; \
+  interface return-relay "$$b" '' "$$(link "$$c" author) $$(link "$$a" reviewer)"; ad return-relay; \
+  update author from-b return-relay.ad; update reviewer from-b return-relay.ad; \
+  echo "Teaching invitation reached Lark through Relay and Observer directly. Observer stayed silent. Lark asked for the ticket and received it."; \
+  echo "Withdrawing interest stopped the pending frame and a later read. Juniper chose the relay while the shorter link was still available." )
+endef
+
+define verify_mesh_assessment
+( set -eu; m="$$work/mesh"; $(mesh_material_ports); \
+  addressed "$$m/author" "$$m/reviewer" "$$m/from-c" "$$m/from-a" "$$m/result-topic" "$$work/decision" >"$$m/reviewed"; \
+  cmp "$$m/reviewed" "$$work/decision"; \
+  $(mesh_circle_environment); work="$$m/circle"; \
+  refuse() { reason=$$1; shift; if "$$@" >"$$work/failure" 2>"$$work/error"; then return 1; fi; test "$$(cat "$$work/failure")" = "fault $$(word "$$reason")"; }; \
+  transfer_turn() { if test "$$1" = owner; then addressed "$$m/reviewer" "$$m/author" "$$m/from-a" "$$m/from-c" "$$m/turn-topic" "$$2"; \
+    else addressed "$$m/author" "$$m/reviewer" "$$m/from-c" "$$m/from-a" "$$m/turn-topic" "$$2"; fi; }; \
+  $(call participant_turns,transfer_turn); \
+  echo "Lark proposed an exclusive reading of ‘we’. Juniper corrected it to an inclusive reading. Lark signed silence."; \
+  echo "A refusal from the same predecessor produced a separate signed branch. Neither branch released a private letter." )
+endef
+
+define mesh_record_evidence
+( set -eu; m="$$work/mesh"; printf %s "$$work" | ./ck text ground/mesh-exhibit.ck >"$$m/exhibit"; \
+  ./ck text mesh/exhibit-id.ck <"$$m/exhibit" >"$$m/signing-bytes"; \
+  attest() { openssl pkeyutl -sign -rawin -inkey "$$m/circle/$$1/signing.pem" -in "$$m/signing-bytes"; }; \
+  attest listener >"$$m/wrong-proof"; \
+  if ./ck text mesh/seal-evidence.ck 3<"$$m/wrong-proof" <"$$m/exhibit" >"$$m/rejected"; then exit 1; fi; \
+  test "$$(cat "$$m/rejected")" = "fault $$(word ed25519.invalid-signature)"; \
+  attest owner >"$$m/review-proof"; ./ck text mesh/seal-evidence.ck 3<"$$m/review-proof" <"$$m/exhibit" >"$$m/evidence"; \
+  evidence="$$m/evidence"; mesh_expected=; $(mesh_replay) )
+endef
+
+# Replay only the public rehearsal. Every statement in the input is decoded as data.
+define mesh_replay
+( set -eu; unset KEY_DIR BROKER TURN_HEAD; work=$$(mktemp -d "$$rounds/replay.XXXXXX"); \
+  cp "$$evidence" "$$work/evidence"; \
+  ./ck text mesh/reference.ck <"$$work/evidence" >"$$work/reference"; \
+  observed=$$(./ck text lens/show-canonical.ck lens/all.ck <"$$work/reference"); hex=$${observed#"[bytes "}; hex=$${hex%"]"}; \
+  if test -n "$$mesh_expected" && test "$$mesh_expected" != "$$hex"; then echo "Evidence ID differs from the expected ID" >&2; exit 1; fi; \
+  ./ck text mesh/verify-evidence.ck <"$$work/evidence" >"$$work/exhibit"; \
+  field() { word "$$1" >"$$work/field"; ./ck text mesh/evidence-field.ck 3<"$$work/field" <"$$work/exhibit"; }; \
+  same_id() { field "$$1" >"$$work/expected"; ./ck text mesh/reference.ck <"$$2" | cmp - "$$work/expected"; }; \
+  ./ck text ground/mesh-replay-passage.ck <"$$work/exhibit" >"$$work/arrivals"; \
+  field peer.roster >"$$work/roster"; ROSTER="$$work/roster"; export ROSTER; \
+  printf %s 'We may share' | SOURCE_LANGUAGE=en TARGET_LANGUAGE=id $(MAKE) --no-print-directory -s circle-turn-open >"$$work/opening"; \
+  advance() { field "$$1" >"$$work/packet"; TURN_HEAD="$$work/$$2" $(MAKE) --no-print-directory -s circle-turn-advance <"$$work/packet" >"$$work/$$3"; }; \
+  advance satsang.proposal opening proposed; advance satsang.correction proposed corrected; \
+  advance satsang.silence corrected quiet; advance satsang.refusal corrected refused; \
+  same_id mesh.silent-head "$$work/quiet"; same_id mesh.refused-head "$$work/refused"; \
+  printf '#32' >"$$work/none"; $(grammar_basis); protocol=$$(digest "$$work/protocol"); cp "$$work/data" "$$work/admitted"; \
+  same_id mesh.corpus "$$work/admitted"; same_id mesh.cases ground/language-cases.ck; $(grammar_measure); \
+  field trial.comparison | cmp - "$$work/decision"; word '(lm.request (list 2 6) 3)' >"$$work/request"; \
+  ./ck text learning/generate.ck 3<"$$work/fit-model" <"$$work/request" >"$$work/completion"; field lm.completion | cmp - "$$work/completion"; \
+  printf 'Replayed the broadcast, verified both roster endorsements and both signed branches, and independently reproduced the reviewed learning result.\nEvidence ID %s\n' "$$hex" )
+endef

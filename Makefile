@@ -787,6 +787,16 @@ include ground/checks/circle.mk ground/checks/components.mk ground/checks/contin
 # one start are the same bytes, and an image replaced after a case is the one a build makes.
 # A node is frozen by one process and thawed by a member of a substrate, which answers the node's handle; a second
 # member, the one that made the substrate, names the node by that handle alone and prints it.
+.PHONY: mesh-showcase mesh-replay
+export EVIDENCE EXPECTED_ID
+mesh-showcase: ck
+	@$(owned_model_workspace); $(mesh_grammar_round); \
+	  if test -n "$${EVIDENCE:-}"; then (set -eu; staged=$$(mktemp "$$(dirname "$$EVIDENCE")/.mesh-evidence.XXXXXX"); trap 'rm -f "$$staged"' EXIT; \
+	    cp "$$work/mesh/evidence" "$$staged"; perl -e 'link($$ARGV[0], $$ARGV[1]) or die "publish $$ARGV[1]: $$!\n"' "$$staged" "$$EVIDENCE"); fi
+
+mesh-replay: ck
+	@$(owned_model_workspace); evidence=$${EVIDENCE:?set EVIDENCE to the saved public rehearsal}; mesh_expected=$${EXPECTED_ID:-}; $(mesh_replay)
+
 check-ice: ck fb
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \

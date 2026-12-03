@@ -1,6 +1,6 @@
 # Floor
 
-Observations through **2026-11-29** cover an Apple M4 Max running macOS on AArch64, macOS x86-64 under Rosetta,
+Observations through **2026-11-30** cover an Apple M4 Max running macOS on AArch64, macOS x86-64 under Rosetta,
 and an x86-64 Linux guest. All three cold-started from the same seed.
 [`NORTH_STAR.md`](NORTH_STAR.md) says where this is going.
 
@@ -3031,6 +3031,7 @@ The same delivery and evidence boundaries now support these observed runs.
 
 | Question | Observation |
 | --- | --- |
+| Can an offer find interested cells and carry a learning result back? | Five local cells exchanged path advertisements. Two received the same reference, one across a relay. Withdrawing interest stopped an in-flight frame. Observer stayed silent. Lark asked for the ticket. An arrival, 0, 1, or an unrelated counteroffer alone released no material. The learner scored 6/6 held-out completions and returned its comparison. A public Form record lets a fresh reader replay the broadcast, verify both signed dialogue branches and repeat the fit. [Cell mesh](spec/cell-mesh.md) |
 | Can someone restore an old receiver and release a superseded grant? | A time-only witness let an old grant deliver 137 bytes. A separate witness retaining both control revisions refused that replay. A Linux guest signed its actual arrival, and the sender reconciled receipts out of order. [Mesh receipts](spec/mesh-receipts.md) |
 | Does the model respect evidence and a stop request? | On four synthetic prompts, the local 3B model accepted a false premise and invented a motive. The hosted session identified the superseded source. Both followed the source switch and respected the stop. [Prompts and observed answers](spec/model-behavior.md) |
 | Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |
@@ -3251,6 +3252,7 @@ The same delivery and evidence boundaries now support these observed runs.
   covers runtime-managed pages. Foreign code can allocate memory through the host. The
   observer's request count uses four bytes of the eight in the layout; the walker keeps
   the high four at zero.
+
 
 ## Guidance
 
