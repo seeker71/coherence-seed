@@ -3128,6 +3128,14 @@ The same delivery and evidence boundaries now support these observed runs.
   warm ~0.51 M (~6.7× fewer; nums/search loads with the package), born-code visible in `./fb show`,
   no `*.image` in the images folder. Disk seal of those leaves is the kept-code write on miss;
   whole-region image seal stays Apple-only and is not the warm contract exercised here.
+- **Walk-vs-emit estimator from shape + heat, 2026-12-03 Asia/Makassar.** `form/estimate.ck` is a
+  named component package: `estim.nodes` / `estim.shape` (recipe body unwrapped), `estim.mark` (100),
+  `estim.min-shape` (2), `estim.decide` / `estim.for` (notes `estim.last` as shape, heat, decision).
+  Emit only when heat ≥ mark and shape ≥ min; otherwise walk. `form/heat.ck` loads it and compiles
+  at the hundredth call only when the estimator says emit. `ground/estimate-walk-or-emit.ck` pins
+  meaning in `make check-native`: cold/small/cool → walk, hot mid and hot fib → emit; fib 20 under
+  heat agrees with walk (6765); fib's shape meets `estim.min-shape` (count not pinned). FB outcome
+  carries the emit decision. Not the optimizing tier; stage folder policy still uses `STAGE_STEPS`.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
