@@ -95,7 +95,7 @@ typedef struct {
   void *(*code_map)(size_t);                       /* reserve the one executable region */
   int (*code_publish)(void *, const void *, size_t); /* copy and expose one completed function */
   int64_t (*file_read)(const char *, uint8_t *to, uint64_t cap, uint64_t *written);
-  int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds);   /* a local socket: send n, read to its end; -3 past seconds (0: no limit) */
+  int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write);   /* a local socket: send n, read to its end; -3 past seconds (0: no limit) */
   int64_t (*file_write)(const char *, const uint8_t *, uint64_t n);   /* a file written whole under a name of its folder, then renamed */
   Ret (*call)(void *fn, const int64_t *a);
   int64_t (*clock)(void);                          /* nanoseconds that only move forward */
@@ -226,7 +226,7 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
 /* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
  * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. Given seconds, a peer that
  * has not taken the request and ended its answer by then has not answered: -3. */
-static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds) {
+static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
   int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
   if (strlen(path) >= sizeof at.sun_path) return -1;
@@ -247,7 +247,7 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
     if (k <= 0) { close(fd); return k < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) ? -3 : -1; }
     sent += (uint64_t)k;
   }
-  shutdown(fd, SHUT_WR);
+  if (!keep_write) shutdown(fd, SHUT_WR);
   return read_to_end(fd, to, cap, written, until);
 }
 /* A file written whole: the bytes go to a name of their own in the same folder, which is then renamed to the path, so a
@@ -542,17 +542,17 @@ static uint64_t text_limit(void) {
   uint64_t skip = text_area->off % FB_PAGE, limit = extent > skip ? extent - skip : 0;
   return limit < fb->a[A_TEXT].cap ? limit : fb->a[A_TEXT].cap;
 }
-static int64_t read_text(const char *path, const uint8_t *send, uint64_t sendn, int64_t seconds) {   /* a file, or with send the answer of a local peer */
+static int64_t read_text(const char *path, const uint8_t *send, uint64_t sendn, int64_t seconds, int keep_write) {   /* a file, or with send the answer of a local peer */
   room(A_TEXT, ntext + 16);
   uint64_t written = 0;
-  int64_t result = send ? host.exchange(path, send, sendn, text + ntext, text_limit() - ntext - 16, &written, seconds)
+  int64_t result = send ? host.exchange(path, send, sendn, text + ntext, text_limit() - ntext - 16, &written, seconds, keep_write)
                         : host.file_read(path, text + ntext, text_limit() - ntext - 16, &written);
   if (ntext + written > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + written;
   return result;
 }
 static uint8_t *load(const char *path, size_t *len) {      /* a file read straight into the region, a zero after it */
   uint8_t *b = text + ntext;
-  int64_t n = read_text(path, 0, 0, 0);
+  int64_t n = read_text(path, 0, 0, 0, 0);
   if (n == -2) area_full(A_TEXT);
   if (n < 0) { put(2, "ck: "); put(2, path); put(2, ": cannot read\n"); exit(2); }
   b[n] = 0; room(A_TEXT, ntext + (uint64_t)n + 1); ntext += (uint64_t)(n + 8) & ~7ull; *len = (size_t)n; return b;
@@ -1483,9 +1483,10 @@ static int64_t kept_slurp(const char *path) {      /* the file read into the tex
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2) && !(op == FILE_OP && c == 3)) { fault(S_ARITY); return; }
+  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2) && !(op == FILE_OP && (c == 3 || c == 4))) { fault(S_ARITY); return; }
   int64_t within = 0;                    /* (file path request seconds): the peer answers within seconds, or has not answered */
-  if (op == FILE_OP && c == 3 && a[2] != E(STORE) && (!a[2] || !geti(a[2], &within) || within <= 0)) { fault(S_KIND); return; }
+  if (op == FILE_OP && c == 4 && (a[3] != E(YES) || a[2] == E(STORE))) { fault(S_KIND); return; }
+  if (op == FILE_OP && c >= 3 && a[2] != E(STORE) && (!a[2] || !geti(a[2], &within) || within <= 0)) { fault(S_KIND); return; }
   if (op == FILE_OP && c == 3 && !within) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
     if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
@@ -1527,7 +1528,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     else if (c == 1 && kept_file(s, kp_) != 0) {      /* the kept code: the file its name gives, or nothing; no read of the start */
       int64_t got = kept_file(s, kp_) > 0 ? kept_slurp(kp_) : -1;
       if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
-    else { int64_t got = c >= 2 ? read_text(s, bytes + nd[l].off, nd[l].n, within) : read_text(s, 0, 0, 0);
+    else { int64_t got = c >= 2 ? read_text(s, bytes + nd[l].off, nd[l].n, within, c == 4) : read_text(s, 0, 0, 0, 0);
       if (got == -2) area_full(A_TEXT);
       if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(A_TEXT, ntext + (uint64_t)got); W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); if (c < 2) stranger(s, W->v); } }
     ntext = m; return;

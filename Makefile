@@ -387,7 +387,14 @@ check-live: ck fb
 	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key and name a socket answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
-	  (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/answered" >"$$work/posted" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+	  (perl -MIO::Socket::UNIX -MIO::Select -e '\
+	    alarm 10; my ($$path,$$need)=@ARGV; \
+	    my $$listener=IO::Socket::UNIX->new(Type=>SOCK_STREAM,Local=>$$path,Listen=>1) or die $$!; \
+	    my $$peer=$$listener->accept or die $$!; \
+	    while ($$need) { my $$got=sysread($$peer,my $$part,$$need); die "short request" unless $$got; print STDOUT $$part; $$need-=$$got; } \
+	    die "request stream closed before the response" if IO::Select->new($$peer)->can_read(0.1); \
+	    local $$/; print {$$peer} <STDIN> or die $$!; close $$peer or die $$!; \
+	  ' "$$work/door" "$$(wc -c <"$$work/post")" <"$$work/answered" >"$$work/posted" &); n=0; until test -S "$$work/door"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
 	  printf '(seq (step (read (file "translation/json.ck"))) (step (read (file "translation/http.ck"))) (let reply (http.exchange "%s" "POST" "/v1/chat/completions" "{}" 10) (if ((http.status reply) = 200) (http.body reply) "no")))' "$$work/door" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/http.ck"; \
 	  ./ck text "$$work/http.ck" >"$$work/body" || :; if test "$$(cat "$$work/body")" = '{"a":1}' && cmp -s "$$work/posted" "$$work/post"; \
 	  then echo "http: translation/http.ck posted a request through the door, the bytes the check expects, and read the status and a body of the length a header of any case gave"; \
