@@ -3136,6 +3136,16 @@ The same delivery and evidence boundaries now support these observed runs.
   meaning in `make check-native`: cold/small/cool → walk, hot mid and hot fib → emit; fib 20 under
   heat agrees with walk (6765); fib's shape meets `estim.min-shape` (count not pinned). FB outcome
   carries the emit decision. Not the optimizing tier; stage folder policy still uses `STAGE_STEPS`.
+- **Heat crystallize as the default lane policy, 2026-12-03 Asia/Makassar.** `form/heat-policy.ck`
+  is a named component package (`heat.done` / `heat.mark-hot` / `heat.mark-skip`). `form/heat.ck`
+  loads it with the estimator; `heat.lane` notes `heat.policy` as `"lane"` and installs the watcher
+  as that lane's default. At the mark, emit compiles when the estimator agrees and notes `heat.hot`
+  (truthy compile result — portable across code blueprints); walk or a refused compile notes
+  `heat.skip` with the decision and stops per-call counting for that recipe. Hot recipes skip the
+  counter entirely; `heat.done` is true for both hot and skipped. `ground/heat-default-policy.ck`
+  pins in `make check-native`: mid crystallizes (answer 6 equals the cold walk), count stays 100
+  after further calls, shape-1 stays walk/skip and not hot while `heat.done`; FB outcome carries
+  `lane`, `walk`, and `estim.last`. Not the optimizing tier.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
