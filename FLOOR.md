@@ -3191,6 +3191,19 @@ The same delivery and evidence boundaries now support these observed runs.
   inline only `opt.pure?` arith/compare trees (not `when`/`held`/`note`), and refuse when
   an initializer's free arg is rebound in the body (`opt.free-rebound?`). Pin holds
   failish and capture agreement after `opt.apply`. Not CFG/e-graph.
+- **CFG constant-guard peel on the heat crystallize lane, 2026-12-03 Asia/Makassar.**
+  `form/opt.ck` gains `opt.cfg`: peel a two-arm `choice` whose first arm is
+  `seq (cut (need yes|no)) THEN` — the surface `if yes` / `if no` — to THEN or ELSE,
+  after fold, unbox, unroll and reg. `opt.nodes` sums child sizes so class notes track
+  real shrink. `opt.apply` is fold → unbox → unroll → reg → cfg and notes `opt.applied`
+  as the last class that shrunk. Heat compile+binds the applied recipe; a guarded
+  nested-let mid `(if yes (let a …) …)` that prior passes leave behind a live branch
+  becomes hot after cfg; walk and hot agree at 15. Same `ground/heat-opt-fold.ck` pin
+  expects `(cfg, yes)` with FB cfg evidence, and keeps unbox, unroll, reg, failish and
+  capture contracts — not sizes. Codex P1/P2 (2026-12-03): refuse peel when the selected
+  arm's `cut` would escape to an outer choice (`opt.cut-escapes?`); peel literal `if no`
+  to the else arm (do not gate on `(when cond …)`). Pin holds cutty and falsy agreement
+  after `opt.apply`. Not full e-graph; not ELF.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
