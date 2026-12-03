@@ -176,6 +176,7 @@ define verify_teaching_mesh
   if peer learner from-e; then exit 1; fi; test "$$(cat "$$m/out")" = "fault $$(word e.unbound)"; \
   if peer observer from-a; then exit 1; fi; test "$$(cat "$$m/out")" = "fault $$(word e.id)"; \
   interface learner "$$c" '' "$$from_b"; peer learner from-b; same out '(list)'; \
+  meet "$$m/learner" "$$m/ask-material" "$$m/arrival" >"$$m/pending"; same pending '(list)'; \
   if take "$$m/learner" "$$m/pull" "$$m/wire" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word inbox.paused)"; \
   word no >"$$m/closed"; if serve "$$m/closed" "$$m/from-c" "$$work/ticket" "$$m/pull" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word share.ungranted)"; \
   interface back "$$b" '' "$$(link "$$a" sender)"; ad back; \

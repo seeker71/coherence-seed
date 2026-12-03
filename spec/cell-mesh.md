@@ -66,7 +66,7 @@ A channel owner supplies the interface and peer identity independently of incomi
 
 ## Answer an offer
 
-`mesh/meet.ck` takes the arrival on stdin, the recipient’s current interface on fd 3 and its own Form recipe on fd 4. It checks that the arrival belongs to this cell and the topic is still welcome. Only the local recipe is called. The wire input is data. The result is an empty list for silence or a single `(mesh.reply arrival answer)` bound to this exact offer.
+`mesh/meet.ck` takes the arrival on stdin, the recipient’s current interface on fd 3 and its own Form recipe on fd 4. It checks that the arrival belongs to this cell and the topic is still welcome. When the cell has withdrawn its interest, the port returns an empty list before reading its recipe. Only the local recipe is called. The wire input is data. The result is an empty list for silence or a single `(mesh.reply arrival answer)` bound to this exact offer.
 
 | Local recipe in words | What its peer can observe |
 | --- | --- |
