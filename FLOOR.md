@@ -3231,6 +3231,15 @@ The same delivery and evidence boundaries now support these observed runs.
   `whenfalse` / `whentrue` apply agreements pin the dead-arm contract beside prior if/eq/lt,
   overflow-keep and mul-zero kind pins — not sizes. Not full e-graph; not ELF.
 
+- **Minimal acyclic e-graph on the heat crystallize lane, 2026-12-03 Asia/Makassar.**
+  `opt.egraph` normalizes right-const add/sub chains (`opt.norm-add` / `rebuild-add`) and turns
+  algebraic equalities with the same base into `yes` (`opt.norm-eq?` / `same-base?`), leaving
+  raw `list` data untouched like fold. Wired in `opt.apply` after fold as class `egraph`.
+  Heat mid `((n+1)+2)=(n+3)` then-lets crystallizes with `(cfg, yes)` via that unlock; walk and
+  hot agree at 15. Same `ground/heat-opt-fold.ck` pin expects `(cfg, yes)` with FB cfg evidence,
+  plus `((n+1)+2)=(n+3)` apply call agreement to `yes`, and keeps prior contracts — not sizes.
+  Not a general e-graph; not Live FB care (CS-26); not ELF.
+
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
