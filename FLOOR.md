@@ -3134,8 +3134,8 @@ The same delivery and evidence boundaries now support these observed runs.
   Emit only when heat ≥ mark and shape ≥ min; otherwise walk. `form/heat.ck` loads it and compiles
   at the hundredth call only when the estimator says emit. `ground/estimate-walk-or-emit.ck` pins
   meaning in `make check-native`: cold/small/cool → walk, hot mid and hot fib → emit; fib 20 under
-  heat agrees with walk (6765); FB shows `estim.last` (3, 100, emit). Not the optimizing tier; stage
-  folder policy still uses `STAGE_STEPS`.
+  heat agrees with walk (6765); fib's shape meets `estim.min-shape` (count not pinned). FB outcome
+  carries the emit decision. Not the optimizing tier; stage folder policy still uses `STAGE_STEPS`.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code

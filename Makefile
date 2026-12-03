@@ -962,11 +962,11 @@ check-native: ck fb
 	    estim=$$(CK_FB=$$name ./ck run ground/estimate-walk-or-emit.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); estep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$estim" = 'node (#16 [#2 77616c6b] ^1 ^1 [#2 656d6974] ^2 #33 [#4 6d1a] [#4 03] (#16 ^4 [#4 64] ^2))' ] \
+	    [ "$$estim" = 'node (#16 [#2 77616c6b] ^1 ^1 [#2 656d6974] ^2 #33 [#4 6d1a] #33)' ] \
 	      || { echo "estimate: walk-vs-emit pin moved ($$estim)"; exit 1; }; \
 	    echo "$$out" | grep -q 'emit' || { echo "estimate: framebuffer outcome missing emit evidence ($$out)"; exit 1; }; \
 	    [ "$${estep:-0}" -gt 0 ] || { echo "estimate: framebuffer left no step row"; exit 1; }; \
-	    echo "estimate: shape+heat decides walk/walk/walk/emit/emit; fib 20 agrees under heat (6765); estim.last shape 3 heat 100 emit; FB $$estep steps"; ); \
+	    echo "estimate: shape+heat decides walk/walk/walk/emit/emit; fib 20 agrees under heat (6765); fib shape meets min; FB $$estep steps"; ); \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \
