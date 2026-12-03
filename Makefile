@@ -977,6 +977,15 @@ check-native: ck fb
 	    echo "$$out" | grep -q 'walk' || { echo "heat-policy: framebuffer outcome missing walk evidence ($$out)"; exit 1; }; \
 	    [ "$${hstep:-0}" -gt 0 ] || { echo "heat-policy: framebuffer left no step row"; exit 1; }; \
 	    echo "heat-policy: lane crystallizes hot mid (answer 6); count stays 100 after; shape-1 stays walk/skip; FB $$hstep steps"; ); \
+	  ( name=/ck.heatopt.$$$$; \
+	    heatopt=$$(CK_FB=$$name ./ck run ground/heat-opt-fold.ck 2>&1); \
+	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); ostep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
+	    ./fb drop $$name >/dev/null 2>&1 || true; \
+	    [ "$$heatopt" = 'node (#16 [#4 06] #33 #33 #33 (#16 [#2 666f6c64] [#4 04] [#4 03]) [#2 6c616e65])' ] \
+	      || { echo "heat-opt: fold pin moved ($$heatopt)"; exit 1; }; \
+	    echo "$$out" | grep -q 'fold' || { echo "heat-opt: framebuffer outcome missing fold evidence ($$out)"; exit 1; }; \
+	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
+	    echo "heat-opt: lane folds hot fat (answer 6); opt-last (fold 4 3); FB $$ostep steps"; ); \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \

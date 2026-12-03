@@ -3148,6 +3148,14 @@ The same delivery and evidence boundaries now support these observed runs.
   `lane`, `walk`, and `estim.last`. Not the optimizing tier. Follow-up (Codex P2): done recipes
   still advance `heat.watch` and unbind `call` past 10000; `ground/warms-itself.ck` pins answers,
   `heat.done`, frozen counts, and watcher rest — not the old 127/101/10000 call totals.
+- **Optimizing fold on the heat lane, 2026-12-03 Asia/Makassar.** `form/opt.ck` is a named
+  Form module (stack/register fold: `+ 0` / `- 0` and copy-prop of simple `let`s). `form/heat.ck`
+  loads it; when `heat.lane` crystallizes, it folds then compiles the folded recipe, notes
+  `heat.opt` / `heat.opt-last` as `(fold, before, after)`, and drops tracking. On this Linux
+  x86_64 host a fat mid that baseline `compile` refuses becomes hot after fold; cold walk and
+  hot agree at 6; nodes 4→3 (`opt.improved`). `ground/heat-opt-fold.ck` pins that in
+  `make check-native`. Not the whole stage-6 CFG/e-graph catalog — one owned opt class on the
+  hot lane.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
