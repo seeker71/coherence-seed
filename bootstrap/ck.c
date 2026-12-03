@@ -1504,7 +1504,11 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
     char kp[PATH_MAX]; int kept = kept_file(s, kp);
-    if (kept) { int64_t put = kept > 0 ? host.file_write(kp, bytes + nd[l].off, nd[l].n) : -1; ntext = m;   /* the kept code: no read of the start */
+    if (kept) {   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
+      int64_t put = -1;
+      if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
+      else if (kept > 0) put = host.file_write(kp, bytes + nd[l].off, nd[l].n);
+      ntext = m;
       if (put >= 0) { host.folder_bound(kept_code, kept_code_most); W->v = E(YES); } else { W->v = 0; W->reason = notice(S_NO_FILE); }
       return; }
     int64_t put = host.file_write(s, bytes + nd[l].off, nd[l].n); ntext = m; read_seen(0, 0, 0, 0, 0);

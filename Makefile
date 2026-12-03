@@ -1014,8 +1014,8 @@ check-native: ck fb
 	    starts=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
 	    probes=$$(ls "$$d"/digests-code/*-probe 2>/dev/null | wc -l | tr -d ' '); \
 	    [ "$${starts:-0}" -ge 4 ] || { echo "seal-gate: expected store path to leave a *-start (and start leaves), got $${starts:-0}"; rm -rf "$$d"; exit 1; }; \
-	    [ "$${probes:-0}" -ge 1 ] || { echo "seal-gate: expected a probe from measure-load, got $${probes:-0}"; rm -rf "$$d"; exit 1; }; \
-	    echo "seal-gate: store when load<recompile, skip when not; seal-last carries both costs; FB $$sstep steps"; \
+	    [ "$${probes:-0}" = 0 ] || { echo "seal-gate: expected probes removed after measure/seal, got $${probes:-0}"; rm -rf "$$d"; exit 1; }; \
+	    echo "seal-gate: store when load<recompile, skip when not; probes dropped; seal-last carries both costs; FB $$sstep steps"; \
 	    rm -rf "$$d" ); \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
