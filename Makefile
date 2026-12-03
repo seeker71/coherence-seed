@@ -925,6 +925,10 @@ check-native: ck
 	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
+	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6f70656e] [#2 6875622d352e31322d756e6275696c74])' ] \
+	  || { echo "model-node gap: $$mgap"; exit 1; }; \
+	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \
