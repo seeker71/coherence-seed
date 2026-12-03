@@ -3170,6 +3170,15 @@ The same delivery and evidence boundaries now support these observed runs.
   not unroll/reg-alloc yet. Codex P1 (2026-12-03): unbox only when each tuple element is
   single-answer (`opt.parts-single?`); raw `list` child peels are quoted so data stays data.
   Pin holds multi-count and raw-list agreement after `opt.apply`.
+- **Unroll on the heat crystallize lane, 2026-12-03 Asia/Makassar.** `form/opt.ck` gains
+  `opt.unroll`: expand a constant-trip self-tail accumulator
+  `(call {k acc | (if (k = 0) acc (call (self) (k - 1) UPDATE))} N INIT)` (including
+  `close` over outer args) into nested UPDATEs, after fold and unbox. `opt.apply` is
+  fold → unbox → unroll and notes `opt.applied` as the last class that shrunk. Heat
+  compile+binds the applied recipe; a 3-trip `(acc + n)` loop that fold/unbox cannot
+  compile becomes hot after unroll; walk and hot agree at 15. Same `ground/heat-opt-fold.ck`
+  pin expects `(unroll, yes)` with FB unroll evidence, and keeps multi/raw/boxed unbox
+  contracts — not sizes. Not CFG/e-graph; not reg-alloc yet.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
