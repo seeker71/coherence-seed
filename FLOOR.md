@@ -3111,11 +3111,22 @@ The same delivery and evidence boundaries now support these observed runs.
   `ld-linux`), and by `dlsym((void *)-2, …)` alone SIGSEGV'ing on this host. `CK_NO_BOOT=1` never
   called rest (no start files) and exited. Fix in the bootstrap: `h_dlsym` maps `-2` to
   `RTLD_DEFAULT` on non-Apple hosts and is what the seed door and `fb->d.symbol` name; after it,
-  `./ck run ground/add.ck` exits 0 with `node [#4 2a]` and the published region matches. Rest still
-  declines every Linux enter (`region/rest.ck faulted: kind` on stderr) and does not save images —
-  warm start remains macOS-only until an ELF build-id path exists. How known: live runs before/after
-  the wrapper; `make check`'s BML flow completes under default boot; image/live flows still need the
-  warm path or other Linux gaps.
+  `./ck run ground/add.ck` exits 0 with `node [#4 2a]` and the published region matches. Rest no
+  longer faults `kind` on Linux: `uuid-of` returns a sentinel identity when `_dyld_get_image_header`
+  is absent, so digests and the kept-code folder open; whole-region `*.image` enter still does not
+  happen here (no Apple `snapshot()`, no ELF build-id). How known: live runs before/after the
+  wrapper; stderr of default boot is quiet on this host; `make check-bml` completes under default
+  boot.
+- **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
+  start's walk/digest leaves are kept beside the digests as `ck:kept/…-start` (`form/start-keep.ck`),
+  keyed by recipe id, host target and leaf name. A miss loads `form/floor-x86.ck` (or the AArch64
+  path), compiles, writes the file and holds; a hit packs the bytes with the host ABI blueprint and
+  holds without the floor. `make check-start-keep` pins meaning: two `./ck run ground/add.ck` in one
+  digests folder both print `node [#4 2a]`, at least three `*-start` files stand, and the second
+  start's FB step count is under half the first's. On this Linux x86_64 host, same hour: cold
+  3 277 468 steps, warm 346 149 (~9.5× fewer), born-code visible in `./fb show`, no `*.image` in the
+  images folder. Disk seal of those leaves is the kept-code write on miss; whole-region image seal
+  stays Apple-only and is not the warm contract exercised here.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code

@@ -219,7 +219,7 @@ bench: ck fb
 
 # Three end-to-end flows at most. The ground catalogue is exercised by check-full.
 CHECK_FLOWS := check-bml check-image check-live
-FULL_ONLY := check-header check-ice check-native check-replay check-held-back check-bare
+FULL_ONLY := check-header check-ice check-native check-replay check-held-back check-bare check-start-keep
 TEST_LIMIT := 86
 ifneq ($(word 4,$(CHECK_FLOWS)),)
 $(error make check has room for three flows)
@@ -399,6 +399,21 @@ check-live: ck fb
 	  ./ck text "$$work/http.ck" >"$$work/body" || :; if test "$$(cat "$$work/body")" = '{"a":1}' && cmp -s "$$work/posted" "$$work/post"; \
 	  then echo "http: translation/http.ck posted a request through the door, the bytes the check expects, and read the status and a body of the length a header of any case gave"; \
 	  else echo "http: answered '$$(cat "$$work/body")', the peer was posted '$$(cat "$$work/posted")'"; exit 1; fi
+
+# Content-keyed start leaves (walk/digest/floor): second process maps ck:kept/*-start without a whole-region *.image.
+# Pins meaning (same add answer) and that warm steps are less than half of cold on this host.
+check-start-keep: ck fb
+	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"; ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true' EXIT; \
+	  mkdir -m 700 "$$d/digests" "$$d/images"; \
+	  CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
+	  cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
+	  CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
+	  warm=$$(./fb show /ck.start.warm.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true; \
+	  grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
+	  n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
+	  [ "$${n:-0}" -ge 3 ] || { echo "start-keep: expected at least 3 content-keyed start leaves, got $${n:-0}"; exit 1; }; \
+	  [ "$${warm:-0}" -gt 0 ] && [ "$${cold:-0}" -gt 0 ] && [ "$$warm" -lt $$((cold / 2)) ] || { echo "start-keep: warm $${warm:-?} steps not under half of cold $${cold:-?}"; exit 1; }; \
+	  echo "start-keep: second start $$warm steps where cold $$cold, same answer node [#4 2a], $$n content-keyed start leaves (no whole-region image)"
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2
