@@ -74,12 +74,12 @@ A channel owner supplies the interface and peer identity independently of incomi
 | `{offered \| 0}` | An explicit 0. |
 | `{offered \| 1}` | An explicit 1. |
 | `{offered \| "Please offer the examples first"}` | A counteroffer in the cell’s own words. |
-| `{offered \| (quote (mesh.pull))}` | A request for the material this arrival names. |
+| `{offered \| mesh.pull}` | A request for the material this arrival names. |
 
 For example, Lark chooses to request the object. Each invocation below uses files held by the named participant or supplied by the private channel.
 
 ```sh
-printf '%s' '{offered | (quote (mesh.pull))}' |
+printf '%s' '{offered | mesh.pull}' |
   ./ck text lens/to-canonical.ck lens/all.ck > lark-recipe
 ./ck text mesh/meet.ck 3<lark-interface 4<lark-recipe <lark-arrival >lark-reply
 ./ck text mesh/export.ck 3<topic 4<lark-id <selected-object >juniper-publication

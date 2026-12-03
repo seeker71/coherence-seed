@@ -145,7 +145,7 @@ define verify_teaching_mesh
   word "$$a" >"$$m/from-a"; word "$$b" >"$$m/from-b"; word "$$e" >"$$m/from-e"; word "$$c" >"$$m/from-c"; word "$$d" >"$$m/from-d"; \
   from_a="(mesh.neighbor $$a (list))"; from_b="(mesh.neighbor $$b (list))"; \
   interface learner "$$c" "$$topic" "$$from_b"; interface observer "$$d" "$$topic" "$$from_a"; interface quiet "$$e" "$$other" ''; \
-  word '{offered | (quote (mesh.pull))}' >"$$m/ask-material"; word '{offered | (when no offered)}' >"$$m/listen-later"; \
+  word '{offered | mesh.pull}' >"$$m/ask-material"; word '{offered | (when no offered)}' >"$$m/listen-later"; \
   ad learner; ad observer; ad quiet; \
   interface relay "$$b" '' "$$from_a $$(link "$$c" learner) (mesh.neighbor $$d (list)) $$(link "$$e" quiet)"; ad relay; \
   interface sender "$$a" '' "$$from_b (mesh.neighbor $$d (list))"; \
