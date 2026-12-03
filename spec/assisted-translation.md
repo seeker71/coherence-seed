@@ -182,7 +182,7 @@ A local diagnostic examined whether a sentence could invite exactly one person o
 
 ### Preserving the scope of an offer across languages
 
-The offered interface is the cell's boundary. Access is implicit in what the cell offers. The receiving cell acknowledges an offer through that interface, as described by axioms 4 and 5. The translation route checks who offers what to whom and under which conditions. It can compare a gesture or wording that makes an offer understandable, a later change to the offer, and a question that leaves its scope unresolved. The cell's offered interface governs access throughout. [Boundary and offer axioms](../axioms/core-axioms.form)
+The offered interface is the cell's boundary. Access is implicit in what the cell offers. The receiving cell acknowledges an offer through that interface, as described by axioms 4 and 5. The translation route checks who offers what to whom and under which conditions. It can compare wording that expresses an offer, including a gesture described in the source, a later change to the offer, and a question that leaves its scope unresolved. The cell's offered interface governs access throughout. [Boundary and offer axioms](../axioms/core-axioms.form)
 
 #### Four fresh conversations about the scope of an offer
 
@@ -196,6 +196,14 @@ Both routes released all four initial 27B drafts without changing a byte. Both c
 | Policy 12 with scoped contrasts | 4 | 0 | 74 |
 
 Policy 12 recorded 30 agreements on the proposed contrasts. These four drafts test whether added review would alter or withhold usable translations. They provide no fresh material error on which to measure repair. Ordinary 27B-first remains the default. C-38 stays open. This comparison used the shipped contrast policy. The private bundle `translation-permission-routing.zip` contains exact receipts, proof outputs and both ballots.
+
+#### Fresh trials of implicitly offered access
+
+Two independent cells each sealed a short conversation, a faithful translation and a translation that widened one use. One offer made a single item available to inspect. The other separated an item the visitor could view from a sample they could take home and left a separate request open. Both cells independently identified the two widened controls and accepted the two faithful wordings. Each cell knew the source it authored.
+
+The default 27B delivered both original drafts. Both cells accepted the first. On the second, they agreed which kind of item could leave and that photography remained undecided. They differed on whether the English plural made a quantity commitment beyond the Indonesian wording. The route released the exact wording they graded.
+
+The same ordinary route reviewed each authored widening as a supplied first fallback, with the live 27B performing review and revision. Both first wordings produced bilateral drift findings. Both revisions cleared delivery and removed the deliberately added uses in the judgment of both cells. The first revision was usable in both ballots. On the second, the cells again differed on quantity. Across the original drafts, faithful controls, altered controls and revised deliveries, the cells agreed on six of eight distinct wordings. All four delivery receipts reproduced the provider and exact wording digest. C-38 remains open for preserving what a source leaves underspecified. The `offer-scope-translation-study.zip` evidence bundle retains the sources, receipts, replay outputs and independent ballots.
 
 ### A request whose recipient depends on an earlier turn
 
