@@ -982,11 +982,11 @@ check-native: ck fb
 	    heatopt=$$(CK_FB=$$name ./ck run ground/heat-opt-fold.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); ostep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$heatopt" = 'node (#16 [#4 06] #33 #33 #33 (#16 [#2 666f6c64] #33) [#2 6c616e65])' ] \
+	    [ "$$heatopt" = 'node (#16 [#4 06] #33 #33 #33 (#16 [#2 756e626f78] #33) [#2 6c616e65])' ] \
 	      || { echo "heat-opt: fold pin moved ($$heatopt)"; exit 1; }; \
-	    echo "$$out" | grep -q 'fold' || { echo "heat-opt: framebuffer outcome missing fold evidence ($$out)"; exit 1; }; \
+	    echo "$$out" | grep -q 'unbox' || { echo "heat-opt: framebuffer outcome missing unbox evidence ($$out)"; exit 1; }; \
 	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
-	    echo "heat-opt: lane folds hot fat (answer 6 equals walk); opt-last (fold, shrunk); FB $$ostep steps"; ); \
+	    echo "heat-opt: lane fold then unbox hot boxed (answer 6 equals walk); opt-last (unbox, shrunk); FB $$ostep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
