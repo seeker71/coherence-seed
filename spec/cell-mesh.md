@@ -104,4 +104,6 @@ Replay uses this revision of the seed, the public fixtures, Make and OpenSSL. Su
 printf 'mesh/routing.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
 ```
 
+The package check renders both mesh packages in Python, Java, C#, TypeScript and BML. On a host with Deno it runs the generated TypeScript against both neighbor orders and the same silence, acknowledgment and pull distinctions.
+
 Authenticated transport across untrusted networks and distributed model-weight aggregation remain open. This release exercises provisioned local channels and local training.

@@ -247,3 +247,22 @@ define mesh_replay
   ./ck text learning/generate.ck 3<"$$work/fit-model" <"$$work/request" >"$$work/completion"; field lm.completion | cmp - "$$work/completion"; \
   printf 'Replayed the broadcast, verified both roster endorsements and both signed branches, and independently reproduced the reviewed learning result.\nEvidence ID %s\n' "$$hex" )
 endef
+
+# The public mesh is an application package. Exercise its generated views beside the compiler packages.
+define verify_mesh_views
+@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+  for package in routing evidence-types; do for target in python java csharp typescript bml; do \
+    case "$$target" in python) ext=py;; typescript) ext=ts;; csharp) ext=cs;; *) ext=$$target;; esac; \
+    printf 'mesh/%s.ck\nnums/lang-%s.ck\n' "$$package" "$$target" | ./ck text nums/write-text.ck > "$$work/$$package.$$ext"; test -s "$$work/$$package.$$ext"; \
+  done; done; \
+  if command -v python3 >/dev/null; then python3 -m py_compile "$$work"/*.py; fi; \
+  if javac -version >/dev/null 2>&1; then javac -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none "$$work"/*.java; fi; \
+  if command -v deno >/dev/null; then ./ck text nums/runtime-typescript.ck > "$$work/form.ts"; (cd "$$work"; deno check routing.ts evidence-types.ts; \
+    deno eval 'import {Entry,Node,Fault,child} from "./form.ts"; import {Arrived,Reply,requested,Interface,Neighbor,Path,routes} from "./routing.ts"; \
+      const id=(n:number)=>Node.leaf(new Entry("bytes"),Array(32).fill(n)); const topic=id(1), sender=id(2), via=id(3), end=id(4), arrival=new Arrived(topic,end,id(5)); \
+      const relay=new Neighbor(via,[new Path(topic,[via,end])]), direct=new Neighbor(end,[new Path(topic,[end])]); \
+      for(const [first,second] of [[relay,direct],[direct,relay]]){ const paths=routes(new Interface(sender,[],[first,second])); if(paths.length!==1||paths[0].hops[1]!==first.next)throw Error("cell route order"); } \
+      const pull=new Reply(arrival,new Entry("mesh.pull")); if(requested([pull])!==arrival||child(pull,0)!==arrival)throw Error("scoped pull"); \
+      for(const reply of [[],[arrival],[new Reply(arrival,0)],[new Reply(arrival,1)],[new Reply(arrival,"later")]]){ try{requested(reply)}catch(e){if(e instanceof Fault && e.message.includes("share.ungranted"))continue; throw e} throw Error("unoffered material"); }'); fi; \
+  echo "mesh: routing and evidence rendered in five languages; available host readers checked their views"
+endef

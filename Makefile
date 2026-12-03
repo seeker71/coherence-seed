@@ -984,6 +984,7 @@ held-back-delivery: flow-reconnection flow-render flow-translation-delivery
 held-back-accounts: flow-participant-account flow-translation-reference flow-key-recovery
 
 held-back-packages: ck $(KINDS)
+	$(verify_mesh_views)
 	$(verify_packages)
 
 # region/leaves.ck runs a program and, at each addition and each fail of it, copies the used region twice and walks both
