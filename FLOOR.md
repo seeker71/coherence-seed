@@ -3204,6 +3204,16 @@ The same delivery and evidence boundaries now support these observed runs.
   arm's `cut` would escape to an outer choice (`opt.cut-escapes?`); peel literal `if no`
   to the else arm (do not gate on `(when cond …)`). Pin holds cutty and falsy agreement
   after `opt.apply`. Not full e-graph; not ELF.
+- **CFG constant-predicate peel (eq/lt) on the heat crystallize lane, 2026-12-03 Asia/Makassar.**
+  `opt.cfg` peels not only literal `need yes|no` but leaf `eq` / `lt` whose both sides
+  are leaves (`opt.const-yes?` / `opt.const-no?`), after fold → unbox → unroll → reg.
+  A mid `(if (1 = 1) (let a …) …)` that prior passes leave as a live compare guard
+  becomes hot after cfg; walk and hot agree at 15. Same `ground/heat-opt-fold.ck` pin
+  expects `(cfg, yes)` with FB cfg evidence, and keeps unbox, unroll, reg, cutty, falsy,
+  plus eq-false, lt-true, and non-int `lt` recover agreement after `opt.apply` — not
+  sizes. Codex P2 (2026-12-03): fold `lt` only when both leaves are `int`
+  (`opt.int2?`); leave text/byte compares unchanged so recover still sees the kind
+  fault. Not full e-graph; not ELF.
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
