@@ -830,7 +830,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   folder and the lens's code beside it against neither: 126 s and 394 s of the processor, 131 s and 399 s, where 109 s and 333 s, 107 s
   and 331 s, 106 s and 333 s (`ground-files` 84 to 50, the 26 targets in all +65: the 14 starts of `text circle/receive.ck ground/broker-clock.ck` of
   `flow-signed-controls` each 21 G where 3.1 G, never entered; every start list of the lens in a folder 0.1 to 0.5 G more).
-  So only the two targets that run the lens over every stored file began with it (then a typed list, now `STAGE_STEPS`, `.ck-stage-images`): 107 s and
+  So only the two targets that run the lens over every stored file began with it (then a typed list, now Form `estim.stage`, `.ck-stage-images`): 107 s and
   296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
   (`ground-files` 84 to 50). The real flows still walk what they walked:
   no process but `ground-files`'s runs code. Open, in order: the key by native code (re-attaching `form.passes` in the arm made the step of a given file
@@ -891,8 +891,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and `form/keep.ck`, and a lane that begins in a stage folder keeps their code: the delivery lane walks 1.21 G steps where 1.63 G, 186 thousand uses by
   code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
   code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
-  list: the run leaves beside each verdict the steps its processes walked and whether it read `form/keep.ck` (`w.TARGET.KEY.LINES`), and a
-  target whose last run walked `STAGE_STEPS` (500 M) or more begins in the stage's folder (the first run on a machine begins plain). What is open: the
+  list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
+  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep+coded, heat from steps) decides walk vs emit for the stage's folder
+  (the first run on a machine begins plain). What is open: the
   rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps), `nums/write-text.ck` (7.4 G in
   the deep run; the component writers have no kept code), `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
@@ -3135,7 +3136,7 @@ The same delivery and evidence boundaries now support these observed runs.
   at the hundredth call only when the estimator says emit. `ground/estimate-walk-or-emit.ck` pins
   meaning in `make check-native`: cold/small/cool → walk, hot mid and hot fib → emit; fib 20 under
   heat agrees with walk (6765); fib's shape meets `estim.min-shape` (count not pinned). FB outcome
-  carries the emit decision. Not the optimizing tier; stage folder policy still uses `STAGE_STEPS`.
+  carries the emit decision. Stage folder policy uses the same estimator (`estim.stage`).
 - **Heat crystallize as the default lane policy, 2026-12-03 Asia/Makassar.** `form/heat-policy.ck`
   is a named component package (`heat.done` / `heat.mark-hot` / `heat.mark-skip`). `form/heat.ck`
   loads it with the estimator; `heat.lane` notes `heat.policy` as `"lane"` and installs the watcher
@@ -3158,6 +3159,14 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/heat-opt-fold.ck` pins answer agreement, hot/`heat.done`, `(fold, yes)`, and lane
   policy in `make check-native` — not recipe sizes. Not the whole stage-6 CFG/e-graph
   catalog — one owned opt class on the hot lane.
+- **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
+  longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
+  `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
+  `estim.stage` calls `estim.decide`, notes `estim.last` and `estim.stage-last`. check-full lanes
+  ask `ground/stage-decide.ck` of the prior `w.TARGET` rows (steps, keep, coded). 
+  `ground/stage-estim.ck` pins walk for cold/no-keep/no-coded/cool and emit for hot/hotter, that
+  `estim.decide` agrees, and unit=mark-steps/mark — in `make check-native` with FB walk+emit;
+  the lane helper `STAGE_DECIDE` is exercised there too. Not CFG/e-graph; not ELF images.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
