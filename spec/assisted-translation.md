@@ -184,7 +184,14 @@ A local diagnostic examined whether a sentence could invite exactly one person o
 
 Two cells each sealed two synthetic conversations, then graded wordings independently without route labels. The cases separate withdrawal for one listener from permission for another, listening from keeping a copy, and attendance from operating equipment before a condition is met. Each cell could recognize the two sources it authored.
 
-The first three ordinary 27B-first routes delivered the initial translations byte for byte. Both cells graded each delivered wording usable. All three receipts reproduced the provider and exact wording digest. The fourth ordinary delivery and the policy 12 contrast comparison are in progress. The earlier unpublished prototype used a separate permission history and is outside this comparison.
+Both routes released all four initial 27B drafts without changing a byte. Both cells independently verified all four distinct delivered wordings as usable. They recorded minor wording issues in two conversations that preserved permission and its conditions. Eight delivery receipts reproduced the provider and the exact wording digest.
+
+| Review policy | Usable releases | Holds | Recorded model calls |
+| --- | ---: | ---: | ---: |
+| Ordinary 27B-first | 4 | 0 | 32 |
+| Policy 12 with scoped contrasts | 4 | 0 | 74 |
+
+Policy 12 recorded 30 agreements on the proposed contrasts. These four drafts test whether added review would alter or withhold usable translations. They provide no fresh material error on which to measure repair. Ordinary 27B-first remains the default. C-38 stays open. The separate unpublished permission-history prototype was unavailable after the pause, so this comparison used the shipped contrast policy. The private bundle `translation-permission-routing.zip` contains exact receipts, proof outputs and both ballots.
 
 ### A request whose recipient depends on an earlier turn
 
