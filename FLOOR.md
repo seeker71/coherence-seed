@@ -3099,6 +3099,23 @@ The same delivery and evidence boundaries now support these observed runs.
   number are among those `make check-bare` counts. With images of other checkouts under the same start name, an entry
   gates them first in the order of their names: in this machine's folder a warm add start costs 60.1 M where its own image
   alone costs 49.4 M.
+- **Linux default boot used to hang after the answer.** On Linux x86_64 (cloud, 2026-12-03 Asia/Makassar),
+  a default start that injects `form/walk.ck` and `form/digest.ck` printed the program's answer, then
+  stayed in `futex_wait` (~10 MB RSS, 0% CPU) until killed. Framebuffer samples during the hang already
+  showed `mode done` and `outcome node 42`; breadcrumbs showed `pthread_join` had returned and
+  `atexit(unseen)` had run — the wait was in the host's `exit` / `_dl_fini` on `_rtld_global`, not in
+  the walker. Cause: `region/rest.ck`'s `symbol-of` and stats `pick` pass Apple's `RTLD_DEFAULT`
+  (`(void *)-2`) into `dlsym`. On Linux that faults inside the loader with its lock held; the
+  bootstrap's `crashed` handler `siglongjmp`s out, so the lock is never released and a later `exit`
+  waits forever. Known by reproducing with `CK_FB`, sampling `/proc/pid/syscall` (futex in
+  `ld-linux`), and by `dlsym((void *)-2, …)` alone SIGSEGV'ing on this host. `CK_NO_BOOT=1` never
+  called rest (no start files) and exited. Fix in the bootstrap: `h_dlsym` maps `-2` to
+  `RTLD_DEFAULT` on non-Apple hosts and is what the seed door and `fb->d.symbol` name; after it,
+  `./ck run ground/add.ck` exits 0 with `node [#4 2a]` and the published region matches. Rest still
+  declines every Linux enter (`region/rest.ck faulted: kind` on stderr) and does not save images —
+  warm start remains macOS-only until an ELF build-id path exists. How known: live runs before/after
+  the wrapper; `make check`'s BML flow completes under default boot; image/live flows still need the
+  warm path or other Linux gaps.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code

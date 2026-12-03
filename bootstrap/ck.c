@@ -160,7 +160,20 @@ static Ret h_call(void *fn, const int64_t *a) {
   return ((Ret (*)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t))fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
 }
 static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap);
-static void *h_symbol(const char *name) { return strcmp(name, "ck_freeze") ? dlsym(RTLD_DEFAULT, name) : (void *)ck_freeze; }
+/* Apple's RTLD_DEFAULT is (void *)-2; Linux's is NULL. region/rest.ck passes -2 (its stats
+ * rows and symbol-of). Map it here so a Linux start does not fault inside dlsym with the
+ * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
+static void *h_dlsym(void *handle, const char *name) {
+#ifndef __APPLE__
+  if (handle == (void *)(intptr_t)-2) handle = RTLD_DEFAULT;
+#endif
+  return dlsym(handle, name);
+}
+static void *h_symbol(const char *name) {
+  if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
+  if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
+  return dlsym(RTLD_DEFAULT, name);
+}
 static void h_guard(void (*on)(int), void *stack, size_t n) {
   stack_t ss; struct sigaction sa; memset(&sa, 0, sizeof sa); memset(&ss, 0, sizeof ss);
   ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK; sigemptyset(&sa.sa_mask);
@@ -473,7 +486,7 @@ static uint64_t cap[A_COUNT + S_COUNT], off[A_COUNT + S_COUNT], at, share;
 static void fb_reset(void) {             /* the region's head as fb_open made it: the start of a cold run */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) *AR(i) = (Area){ E(AREA), 0, E(L[i].of), L[i].size, 0, off[i] - (i < A_COUNT ? 0 : share), cap[i], 0 };
   fb->bp = E(FRAMEBUFFER); fb->version = FB_VERSION; fb->floor = (uint32_t)(off[A_STACK] / FB_PAGE) + 1; fb->areas = A_COUNT; fb->pid = (uint32_t)getpid(); fb->bytes = at; W->bp = E(MACHINE);
-  fb->d.symbol = (uint64_t)(uintptr_t)dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
+  fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
   *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, {0} }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
