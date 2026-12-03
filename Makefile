@@ -219,7 +219,7 @@ bench: ck fb
 
 # Three end-to-end flows at most. The ground catalogue is exercised by check-full.
 CHECK_FLOWS := check-bml check-image check-live
-FULL_ONLY := check-header check-ice check-native check-replay check-held-back check-bare check-start-keep
+FULL_ONLY := check-header check-ice check-native check-replay check-held-back check-bare
 TEST_LIMIT := 86
 ifneq ($(word 4,$(CHECK_FLOWS)),)
 $(error make check has room for three flows)
@@ -400,20 +400,6 @@ check-live: ck fb
 	  then echo "http: translation/http.ck posted a request through the door, the bytes the check expects, and read the status and a body of the length a header of any case gave"; \
 	  else echo "http: answered '$$(cat "$$work/body")', the peer was posted '$$(cat "$$work/posted")'"; exit 1; fi
 
-# Content-keyed start leaves (walk/digest/floor): second process maps ck:kept/*-start without a whole-region *.image.
-# Pins meaning (same add answer) and that warm steps are less than half of cold on this host.
-check-start-keep: ck fb
-	@set -e; d=$$(mktemp -d); trap 'rm -rf "$$d"; ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true' EXIT; \
-	  mkdir -m 700 "$$d/digests" "$$d/images"; \
-	  CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
-	  cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
-	  CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
-	  warm=$$(./fb show /ck.start.warm.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true; \
-	  grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
-	  n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
-	  [ "$${n:-0}" -ge 3 ] || { echo "start-keep: expected at least 3 content-keyed start leaves, got $${n:-0}"; exit 1; }; \
-	  [ "$${warm:-0}" -gt 0 ] && [ "$${cold:-0}" -gt 0 ] && [ "$$warm" -lt $$((cold / 2)) ] || { echo "start-keep: warm $${warm:-?} steps not under half of cold $${cold:-?}"; exit 1; }; \
-	  echo "start-keep: second start $$warm steps where cold $$cold, same answer node [#4 2a], $$n content-keyed start leaves (no whole-region image)"
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2
@@ -952,7 +938,7 @@ check-ice: ck fb
 	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader, packed from bytes it holds or packed by a writer's row after the start bound a name that row calls or held a cell that row reads, also through a node of the writer's own in a recipe of the start, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; a change of the saver alone set apart the images it wrote; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved as the pages that differ from the stage's image and entered through it, which eviction kept while that image needed it, and started again when it was gone; a start that gave back what it made was charged, run and entered, as one that made nothing; and an entered start named the files it stands on among what it read (CK_READS); a start that read 80 files was saved and entered; a cell a writer's recipe wrote, called by a start no writer took, is marked; a start that read other bytes by the name of a file the seed vouches for said so once on stderr, naming the file, and one that read the file it vouches for said nothing; while the stage, the passes and the seed's entry points stay their writers' own"; \
 	  [ $$fail = 0 ]
 
-check-native: ck
+check-native: ck fb
 	@set -e; gap=$$(./ck run ground/thread-gap.ck 2>&1); \
 	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
 	  || { echo "thread gap: $$gap"; exit 1; }; \
@@ -961,6 +947,17 @@ check-native: ck
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6f70656e] [#2 6875622d352e31322d756e6275696c74])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
 	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
+	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
+	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
+	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
+	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
+	    warm=$$(./fb show /ck.start.warm.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true; \
+	    grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
+	    n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
+	    [ "$${n:-0}" -ge 3 ] || { echo "start-keep: expected at least 3 content-keyed start leaves, got $${n:-0}"; exit 1; }; \
+	    [ "$${warm:-0}" -gt 0 ] && [ "$${cold:-0}" -gt 0 ] && [ "$$warm" -lt $$((cold / 2)) ] || { echo "start-keep: warm $${warm:-?} steps not under half of cold $${cold:-?}"; exit 1; }; \
+	    echo "start-keep: second start $$warm steps where cold $$cold, same answer node [#4 2a], $$n content-keyed start leaves (no whole-region image)"; \
+	    rm -rf "$$d" ); \
 	  if [ "$$(uname -s)" = Darwin ] && ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/native-add.ck; then \
 	  home=$$(mktemp -d); binary="$$home/ck"; trap 'rm -rf "$$home"' EXIT; mkdir "$$home/form"; cp form/print.ck "$$home/form/"; mkdir "$$home/ice"; cp ice/seed.ck "$$home/ice/"; cp ck "$$binary"; chmod +x "$$binary"; \
 	  codesign -f -s - --options runtime --entitlements bootstrap/jit.entitlements "$$binary" 2>/dev/null; \

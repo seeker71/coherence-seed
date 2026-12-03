@@ -3118,15 +3118,16 @@ The same delivery and evidence boundaries now support these observed runs.
   wrapper; stderr of default boot is quiet on this host; `make check-bml` completes under default
   boot.
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
-  start's walk/digest leaves are kept beside the digests as `ck:kept/…-start` (`form/start-keep.ck`),
-  keyed by recipe id, host target and leaf name. A miss loads `form/floor-x86.ck` (or the AArch64
-  path), compiles, writes the file and holds; a hit packs the bytes with the host ABI blueprint and
-  holds without the floor. `make check-start-keep` pins meaning: two `./ck run ground/add.ck` in one
+  start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
+  is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and
+  digest load it with `nums.load-search`. A miss loads `form/floor-x86.ck` (or the AArch64 path),
+  compiles, writes the file and holds; a hit packs the bytes with the host ABI blueprint and holds
+  without the floor. `make check-native` pins meaning in place: two `./ck run ground/add.ck` in one
   digests folder both print `node [#4 2a]`, at least three `*-start` files stand, and the second
-  start's FB step count is under half the first's. On this Linux x86_64 host, same hour: cold
-  3 277 468 steps, warm 346 149 (~9.5× fewer), born-code visible in `./fb show`, no `*.image` in the
-  images folder. Disk seal of those leaves is the kept-code write on miss; whole-region image seal
-  stays Apple-only and is not the warm contract exercised here.
+  start's FB step count is under half the first's. On this Linux x86_64 host: cold ~3.44 M steps,
+  warm ~0.51 M (~6.7× fewer; nums/search loads with the package), born-code visible in `./fb show`,
+  no `*.image` in the images folder. Disk seal of those leaves is the kept-code write on miss;
+  whole-region image seal stays Apple-only and is not the warm contract exercised here.
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
