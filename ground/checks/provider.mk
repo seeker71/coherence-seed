@@ -1,7 +1,7 @@
 define verify_dispatch
 @set -eu; \
   area=$$(mktemp -d); \
-  trap 'rm -rf "$$area"' EXIT; \
+  $(ends_started); trap 'ends $$$$; rm -rf "$$area"' EXIT; \
   printf '#32' > "$$area/none"; \
   pc() { printf %s "$$1" > "$$area/mode"; ./ck text ground/provider-case.ck 3<"$$area/mode" 4<"$${4:-$$area/none}" <"$$2" >"$$3"; }; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \

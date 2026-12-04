@@ -3145,6 +3145,11 @@ The same delivery and evidence boundaries now support these observed runs.
   region; at load 17 the first read found no addition yet, or the region was not up. The install now reads the counter in the same
   ask (so a read with no addition between is taken on every run), each later read waits for the count it expects, the wait for a
   region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late.
+- **A check ends what it starts.** A recipe that starts runs begins its exit trap with `ends` (`$(ends_started)`), which takes
+  everything its shell started, and a signal leaves by that trap. A shell killed outright runs no trap: `ground/long-held.ck`,
+  `ground/heat-care.ck` and the endless member of `ground-isolated` therefore end when the process that started them is gone, and
+  the first two also after 15000 waits of 20 ms (`ground/while-started.ck`). `check-live` plants a failure, a signal and a
+  `kill -9` midway and holds that none leaves a process.
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
   start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
   is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and

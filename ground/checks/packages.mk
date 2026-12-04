@@ -122,10 +122,21 @@ DEEP_MEMORY := 1610612736
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
 # The one driver that runs the deep lines is optimised: a million frames of the evaluator take 75 s at level 0 and 27 s at level 2.
 RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
+# Macros the whole catalogue shares are defined here when this part needs them: the packages check runs this file in a copy of
+# the tree it came from, whose Makefile may not hold them yet.
+#
+# Every check that starts a run in the background ends it on every way out. A recipe that does so begins with
+# $(ends_started), starts each run as a job of its own shell (no `( .. &)`, which hands the run to the host) and begins its
+# EXIT trap with `ends $$$$`, which takes everything the shell started, however deep; a signal leaves by that trap too. A
+# subshell of a recipe has no pid of its own to ask by, so it ends the run by the pid it started. A shell that is killed
+# outright runs no trap: the runs that wait for a signal then end by themselves (ground/while-started.ck). check-live plants
+# the three ways out (planted-ends).
+ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$k 2> /dev/null && (ends $$k); kill -9 $$k 2> /dev/null || :; done; }; trap 'exit 1' HUP INT TERM
+
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
-  trap 'rm -rf "$$work"' EXIT; \
+  $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \

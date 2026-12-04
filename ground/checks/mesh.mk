@@ -1,7 +1,7 @@
 define verify_reconnection
 @set -eu; \
   work=$$(mktemp -d); \
-  trap 'rm -rf "$$work"' EXIT; \
+  $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   pc() { printf %s "$$1" >"$$work/mode"; ./ck text ground/mesh-case.ck 3<"$$work/mode" <"$${2:-$$work/no}" ; }; \
   word no >"$$work/no"; \
