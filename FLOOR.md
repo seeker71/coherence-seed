@@ -892,7 +892,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
   code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
-  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep+coded, heat from steps) decides walk vs emit for the stage's folder
+  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep, heat from steps) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
   rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps), `nums/write-text.ck` (7.4 G in
   the deep run; the component writers have no kept code), `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
@@ -3297,11 +3297,14 @@ The same delivery and evidence boundaries now support these observed runs.
   Codex P1 on the trial. Not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
-  longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
+  longer holds `STAGE_STEPS`. `estim.stage-shape` is keep→`estim.min-shape` else 0 (2026-12-04: it also asked for a use answered
+  by code, which a run begun without the stage never has, so from `837ac72` no lane began in the stage again: on fresh keys the
+  deep run's lanes answered nothing by code, `ground-files` walked 2.5 G steps where 1.0 G and the delivery lane 1.63 G where
+  1.21 G; below);
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
   `estim.stage` calls `estim.decide`, notes `estim.last` and `estim.stage-last`. check-full lanes
   ask `ground/stage-decide.ck` of the prior `w.TARGET` rows (steps, keep, coded). 
-  `ground/stage-estim.ck` pins walk for cold/no-keep/no-coded/cool and emit for hot/hotter, that
+  `ground/stage-estim.ck` pins walk for cold/no-keep/cool and emit for hot with nothing by code and hot/hotter, that
   `estim.decide` agrees, and unit=mark-steps/mark — in `make check-native` with FB walk+emit;
   the lane helper `STAGE_DECIDE` is exercised there too. Not CFG/e-graph; not ELF images.
 - **Kept-write seal gate (store only if load beats recompile), 2026-12-03 Asia/Makassar.**

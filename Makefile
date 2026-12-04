@@ -35,7 +35,8 @@ endif
 START_IMAGES := $(CURDIR)/.ck-start-images
 STAGE_IMAGES := $(CURDIR)/.ck-stage-images
 # A target begins its folder with the stage's image and the kept code beside the start's when Form's estimator says emit:
-# shape from keep.ck + uses answered by code, heat from walked steps (form/estimate.ck estim.stage). A start that is not
+# shape from keep.ck, heat from walked steps (form/estimate.ck estim.stage; uses answered by code are noted, not asked for,
+# since a run begun without the stage has none). A start that is not
 # entered from an image pays the stage's reading and the kept code's checks, which a cool or shapeless run does not earn
 # back. The run leaves what it walked beside its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code),
 # so the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
@@ -1013,14 +1014,14 @@ check-native: ck fb
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 ^1 ^1 [#2 656d6974] ^2 #33 #33)' ] \
+	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 [#2 656d6974] ^1 ^2 ^2 #33 #33)' ] \
 	      || { echo "stage-estim: Form stage-folder pin moved ($$stage)"; exit 1; }; \
 	    echo "$$out" | grep -q 'emit' || { echo "stage-estim: framebuffer outcome missing emit evidence ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'walk' || { echo "stage-estim: framebuffer outcome missing walk evidence ($$out)"; exit 1; }; \
 	    [ "$${sstep:-0}" -gt 0 ] || { echo "stage-estim: framebuffer left no step row"; exit 1; }; \
-	    lane=$$($(call STAGE_DECIDE,500000000,1,100) 2>/dev/null); \
+	    lane=$$($(call STAGE_DECIDE,500000000,1,0) 2>/dev/null); \
 	    case "$$lane" in *656d6974*) ;; *) echo "stage-estim: lane STAGE_DECIDE missed emit ($$lane)"; exit 1;; esac; \
-	    echo "stage-estim: estim.stage walk/walk/walk/walk/emit/emit; decide agrees; unit=mark-steps/mark; lane helper emits; FB $$sstep steps"; ); \
+	    echo "stage-estim: estim.stage walk/walk/emit/walk/emit/emit; decide agrees; unit=mark-steps/mark; the lane helper emits for a hot run that read keep.ck and answered nothing by code, as a run begun without the stage leaves; FB $$sstep steps"; ); \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; name=/ck.sealgate.$$$$; \
 	    seal=$$(CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=$$name ./ck run ground/seal-kept-write.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
