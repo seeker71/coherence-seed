@@ -1371,7 +1371,7 @@ The following paths run on that catalogue. The ground programs with the prefix
   - A node compiled at depth d leaves its value in the temp at d of its class and may use the
     temps above it; the temps below d hold values still waiting, and a call saves them beside
     the frame. Compiled code changes nothing outside its own frame and registers before it
-    answers; the notes it writes are kept back until then, so a decline can run the whole call
+    answers; the cells its notes write are put back when it declines, so the whole call can run
     again on frames.
   Parameters and locals stay unboxed in registers for the whole call, integers and hardware
   floats each in their homes, values being computed in temps saved beside the frame across a

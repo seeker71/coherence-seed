@@ -180,9 +180,9 @@ holds the operation's number.
 - `gathered` with no value says, as a number, where the gathering of answers stands; with one
   value it adds that value, if it is something. `list` with that number answers the list of
   what was added since. What code gathered and did not take is given back when it returns.
-- `note` is kept back: the cell is written when the code has answered, and not at all when it
-  declines, since the walker then runs the call again and writes the note itself. `held` reads
-  what was kept back before it reads the cell, so code reads its own notes.
+- `note` writes the cell at once, and what the cell held is kept beside it until the code
+  answers, so code reads its own notes. When the code declines the cells are put back, since the
+  walker then runs the call again and writes the notes itself.
 - Any operation that works on values alone is itself: the parts of a node, building one,
   arithmetic, cells, the encoding. Control and the calling of recipes are not, and asking for
   them is the fault `kind`.

@@ -958,10 +958,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
   answer, many, none, a failure, the wrong number of arguments, a value that is no recipe, one not marked, one closed over
   a name, which stays walked, an endless one under `first`, cuts before, in and after the call, notes undone on a fail,
   recursion through the value 100,000 deep, which declines, and a product out of range after answers were handed on):
-  1,152 calls and 4 deep ones answer alike, and how many calls of each consumer saw the code decline is pinned. Open: a
-  function that makes a mark (a `note`, `hold` or `store`) is not written this way; a value takes at most six arguments; a
-  choice arm that holds both a call answering more than once and a cut after it stays walked, as it did before; no flow wires
-  a value, since `form/keep.ck` attaches code to bindings only.
+  1,152 calls and 4 deep ones answer alike, and how many calls of each consumer saw the code decline is pinned. A note code
+  writes is in its cell at once, with what the cell held kept beside it until the code answers, so reading it costs the same
+  however many a call has noted, and a decline puts the cells back; the same file counts the calls of the consumer that
+  notes in a cell it reads, walked and as code. Open: a function that makes a mark (a `note`, `hold` or `store`) is not
+  written this way; a value takes at most six arguments; a choice arm that holds both a call answering more than once and a
+  cut after it stays walked, as it did before; no flow wires a value, since `form/keep.ck` attaches code to bindings only.
+  **The parser core still walks.** In a trial that wired the matcher's methods and the BML lexer as values,
+  `ground/writer-reads-back.ck` walked 0.4 M steps in place of 244.9 M and took 3.7 s in place of 11.6 s, answering alike,
+  but only under a bound of 288 MiB: under its 256 MiB it faults `(list "full" "by-content")`, as it does at 272 MiB, and
+  holds 2.42 M nodes where the walked run holds 1.92 M. The walker gives back the nodes made since a choice when it fails
+  back to it; code goes back within its own functions and keeps them. That this is where the extra nodes come from is read
+  from the bootstrap and from every 2,000th node of both runs (more of the matcher's frames and memo keys), not counted
+  node by node. It stands open until code gives back what a failed path made.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
