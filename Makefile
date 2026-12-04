@@ -178,7 +178,7 @@ merge-nodes: ck
 	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
 
 # Wait until the region named $name stands, for at most ten seconds.
-up = n=0; until ./fb show $$name > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done
+up = n=0; until ./fb show $$name > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 2400 ] && break; sleep 0.025; done
 
 # One real run, watched live: the long recursion runs while a second process records its
 # memory every 5 ms; then the recording is replayed and the answer is asked who wrote it.
@@ -339,17 +339,18 @@ check-image: seed-run
 check-live: ck fb
 	@name=/ck.ask.$$$$; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; budget=134217728; \
 	  printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
-	  (CK_MEMORY_BYTES=$$budget CK_FB=$$name ./ck run $(HELD) > /dev/null &) ; $(up); \
+	  late=$${CK_DEEP:+11}; ((sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) &) ; $(up); \
 	  ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '()\n'; }; \
-	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note #1002 0) (note #1003 1) (bind add (lazy (seq (let n (held #1002) (if (n < (held #1003)) (note #1002 (add 1 n)) yes)) (base $$0)))))'); \
-	  one=$$(ask '(held #1002)'); ask '(note #1003 2)' >/dev/null; two=$$(ask '(held #1002)'); seen=$$(./fb list 2> /dev/null | grep -c "^$$name  pid "); cost=$$(./fb cost $$name 2> /dev/null | grep -c '^cost .* steps in bound recipes'); off=$$(ask '(unbind add)'); ask '(note #1003 3)' >/dev/null; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
+	  counted() { k=0; while v=$$(ask '(held #1002)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ]; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
+	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note #1002 0) (note #1003 1) (bind add (lazy (seq (let n (held #1002) (if (n < (held #1003)) (note #1002 (add 1 n)) yes)) (base $$0)))) (held #1002))'); \
+	  one=$$(counted 1); ask '(note #1003 2)' >/dev/null; two=$$(counted 2); seen=$$(./fb list 2> /dev/null | grep -c "^$$name  pid "); cost=$$(./fb cost $$name 2> /dev/null | grep -c '^cost .* steps in bound recipes'); off=$$(ask '(unbind add)'); ask '(note #1003 3)' >/dev/null; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
 	  ask '(note #1004 yes)' > /dev/null; n=0; until ./fb show $$name | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 1200 ] && break; sleep 0.05; done; \
 	  last=$$(./fb show $$name | grep '^outcome'); ./fb drop $$name; n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
-	  if [ $$ok = 1 ] && [ "$$on" = 'list "node" yes' ] && [ "$$off" = "$$on" ] && [ "$${n1:-0}" -gt 0 ] && [ "$${n2:-0}" -gt "$$n1" ] && [ "$$three" = "$$two" ] && [ "$$three" = "$$four" ] && [ "$$seen" = 1 ] && [ "$$cost" = 1 ] && [ "$$edges" = 'node (#16 #33 #33 #33 [#4] (#16 [#2 6e6f7468696e67] [#2 72616e6765]) ^2 ^2)' ] && case "$$none" in 'fault (#16 [#2 6e6f2d726567696f6e] '*) true;; *) false;; esac; \
-	  then echo "live: a room beyond the shared allowance recovered; a second process installed an addition counter, read $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
+	  if [ $$ok = 1 ] && [ "$$on" = 'list "node" 0' ] && [ "$$off" = 'list "node" yes' ] && [ "$${n1:-0}" -gt 0 ] && [ "$${n2:-0}" -gt "$$n1" ] && [ "$$three" = "$$two" ] && [ "$$three" = "$$four" ] && [ "$$seen" = 1 ] && [ "$$cost" = 1 ] && [ "$$edges" = 'node (#16 #33 #33 #33 [#4] (#16 [#2 6e6f7468696e67] [#2 72616e6765]) ^2 ^2)' ] && case "$$none" in 'fault (#16 [#2 6e6f2d726567696f6e] '*) true;; *) false;; esac; \
+	  then echo "live: a room beyond the shared allowance recovered; a second process installed an addition counter, read none in the ask that installed it and then waited for $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
 	  else echo "live: on '$$on', counts '$$one' '$$two', off '$$off', after '$$three' '$$four', listed '$$seen', cost '$$cost', final '$$last', edges '$$edges', none '$$none'"; exit 1; fi; \
 	  printf 'GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >"$$work/request"; printf 'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok' >"$$work/reply"; \
 	  if command -v nc >/dev/null 2>&1; then (perl -e 'alarm 10; exec @ARGV' nc -U -l "$$work/door" <"$$work/reply" >"$$work/sent" &); \
@@ -600,7 +601,7 @@ check-header: ck
 	  mkdir -m 700 "$$d/images"; printf 0 | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.ck"; CK_NO_BOOT=1 CK_IMAGES="$$d/images" ./ck run "$$d/zero.ck" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
 	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.kept.$$$$ > /dev/null 2>&1 || true; }; \
-	  r1=$$(run 1); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d/digests-code" | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
+	  r1=$$(run 1); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d"/digests-code/*-lens | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
 	  cp "$$f" "$$d/kept"; touch -t 202001010000 "$$f"; touch -t 202001010001 "$$d/then"; \
 	  r2=$$(run 2); s2=$$(share); r2b=$$(run 2); s2b=$$(share); \
 	  hit=1; [ "$$f" -nt "$$d/then" ] && cmp -s "$$f" "$$d/kept" || hit=0; \
@@ -613,8 +614,8 @@ check-header: ck
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
-	  mkdir -m 700 "$$d/images"; export CK_IMAGES="$$d/images"; CK_NO_BOOT=1 ./ck run "$$d/zero.run" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
-	  [ "$$got" = 'node [#4 04]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows" || \
+	  mkdir -m 700 "$$d/images"; export CK_IMAGES="$$d/images"; CK_NO_BOOT=1 ./ck run "$$d/zero.run" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
+	  [ "$$got" = 'node [#4 04]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows (in a digests folder of its own, where the first default start writes the walker's kept leaves and the second is the one saved)" || \
 	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files of four)"; exit 1; }
 
 

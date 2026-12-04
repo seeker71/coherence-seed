@@ -3118,6 +3118,18 @@ The same delivery and evidence boundaries now support these observed runs.
   happen here (no Apple `snapshot()`, no ELF build-id). How known: live runs before/after the
   wrapper; stderr of default boot is quiet on this host; `make check-bml` completes under default
   boot.
+- **The kept start leaves were not keyed by their compiler, 2026-12-04.** On `d7ad8b6` `make check-header` failed on AArch64 macOS
+  ("the walker's leaf is the one an image of the compiler before its change holds"): `form/walk.ck` and `form/digest.ck` named a
+  kept leaf by the recipe and the host only, so after a change of `form/baseline.aarch64.ck` a start read the leaf the old compiler
+  wrote (from `cae5c89`; the same run then stopped before two later cases that it also broke). The name now takes the ids of the
+  compiler's files, found from the nodes (`form/built.ck`: `form/compile.aarch64.ck` and, on x86, `form/floor-x86.ck`, with every file
+  stepped on their spine of `seq` and `layer`; digest on AArch64 adds `form/digest.aarch64.ck`): a default start walks 550 thousand
+  steps warm where 514 thousand. The kept-lens case counts the lens's files (the start leaves lie in the same folder), and the
+  library-more case runs its default start twice in a digests folder of its own, since a start that writes a kept leaf is not saved.
+- **`check-live` waits on states, 2026-12-04.** It read a counter right after installing it and gave the asked run 10 s to open its
+  region; at load 17 the first read found no addition yet, or the region was not up. The install now reads the counter in the same
+  ask (so a read with no addition between is taken on every run), each later read waits for the count it expects, the wait for a
+  region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late.
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
   start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
   is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and
