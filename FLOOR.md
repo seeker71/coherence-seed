@@ -3242,7 +3242,7 @@ The same delivery and evidence boundaries now support these observed runs.
   `yes` — that drops overflow and kind faults (`(n+1)-1`, `(n+1)=(n+1)` on text).
   Algebraic if-peel stays in `opt.cfg-peel` only when the const offset is non-zero and
   the then-arm uses the arg base; cancel/eqself/max/text agreements pinned in ground.
-  Not a general e-graph; not Live FB care (CS-26); not ELF.
+  Not a general e-graph; not ELF.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
@@ -3254,7 +3254,16 @@ The same delivery and evidence boundaries now support these observed runs.
   known: `region/all.ck` answers `node yes`; ask of a live `ground/long-held.ck` returns
   `(list "node" 3)` for `(add 1 2)`; `make check-live`'s live section installs a counter and
   reads it rising (FB list/cost while it runs). No `*.image` enter; content-keyed start-keep for
-  walk/digest unchanged. Not ELF build-id; not dual crystallize; heat care can use ask now.
+  walk/digest unchanged. Not ELF build-id; not dual crystallize; heat care uses this ask bind.
+
+- **Heat crystallize care board over live ask, 2026-12-03 Asia/Makassar.** `form/heat.ck`
+  notes `heat.board` as an empty list on `heat.lane`, and on each crystallize appends a row
+  `(tuple "crystallize" (opt.class) shrunk)` beside `heat.opt-last`. `ground/heat-care.ck`
+  crystallizes a cfg mid, parks until `(held "care-end")`, and returns answer, opt-last,
+  policy, and board. How known: while it parks, `region/ask` of `(held heat.board)` returns
+  `(list "node" (list (list "crystallize" "cfg" yes)))`; after care-end the run answers the
+  pinned tuple and the FB carries crystallize. Folded into `make check-native` (86/86). Not a
+  richer care UX; not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
