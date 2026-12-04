@@ -357,7 +357,7 @@ static const uint8_t LANED[A_COUNT] = { [A_NODES] = S_NODES + 1, [A_LEAF_BYTES] 
 static Node *nd; static uint8_t *bytes, *tb, *text, *tbits;
 static Binding nobody, *charged = &nobody;   /* the binding the step now running counts for: a recipe's steps and the nodes they make are its binding's cost */
 static H *kids, *tab, *idtab, *stab, *sidt, *seen, *argp, *opened, *tk, *aft, *noted, *hand; static uint32_t *pnum, *bykey, *fcell; static H *held;
-static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms; static RoomTrail *rtrail; static H *gives; static uint8_t *ids;
+static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms, *susp; static RoomTrail *rtrail; static H *gives; static uint8_t *ids;
 #define N(i) (fb->a[i].n)
 #define SA(s) (A_COUNT + (s))                 /* a substrate area, numbered after the process's own */
 #define AR(i) ((i) < A_COUNT ? &fb->a[i] : &sub->a[(i) - A_COUNT])
@@ -531,7 +531,7 @@ static void fb_open(void) {
   sub = (Substrate *)((uint8_t *)fb + share);
 #define AT(i) ((void *)((uint8_t *)fb + off[i]))
   nd = AT(A_NODES); bytes = AT(A_LEAF_BYTES); kids = AT(A_CHILDREN); tab = AT(A_BY_CONTENT); idtab = AT(A_BY_ID); fr = AT(A_FRAMES);
-  lk = AT(A_LINKS); act = AT(A_ACTIVATIONS); argp = AT(A_ARGUMENTS); cp = AT(A_CHOICE_POINTS); coll = AT(A_GATHERED); born = AT(A_BORN_CODE); bd = AT(A_BINDINGS); out = AT(A_OUTSIDE); aft = AT(A_AFTER); noted = AT(A_NOTED); bykey = AT(A_BOUND_BY_NODE); held = AT(A_CELLS); trail = AT(A_TRAIL); rooms = AT(A_ROOMS); rtrail = AT(A_ROOM_TRAIL);
+  lk = AT(A_LINKS); act = AT(A_ACTIVATIONS); argp = AT(A_ARGUMENTS); cp = AT(A_CHOICE_POINTS); coll = AT(A_GATHERED); born = AT(A_BORN_CODE); bd = AT(A_BINDINGS); out = AT(A_OUTSIDE); aft = AT(A_AFTER); noted = AT(A_NOTED); bykey = AT(A_BOUND_BY_NODE); held = AT(A_CELLS); trail = AT(A_TRAIL); rooms = AT(A_ROOMS); rtrail = AT(A_ROOM_TRAIL); susp = AT(A_SUSPENDED);
   opened = AT(A_READER_OPENED); tk = AT(A_GATHERING_CHILDREN); tb = AT(A_GATHERING_BYTES); pnum = AT(A_PRINT_NUMBERS); text = AT(A_TEXT); gives = AT(A_GIVES); ids = AT(A_IDS); hand = AT(A_VALUES);
   seen = AT(A_SEEN); tbits = AT(A_TOUCHED); fcell = AT(A_FOREIGN_CELLS); stab = AT(SA(S_BY_CONTENT)); sidt = AT(SA(S_BY_ID)); ln = lanes = AT(SA(S_LANES));
   mprotect((uint8_t *)fb + off[A_STACK] - FB_PAGE, FB_PAGE, PROT_NONE);
@@ -1362,8 +1362,34 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
  * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : S_DECLINED)   /* any other declines */
+/* ---- code that answers more than once ---------------------------------------------------------------------------------
+ * A function base.floor writes for a recipe that answers more than once is suspended at each answer: it asks to have its frame
+ * and the place it goes on at kept (ASK_SUSPEND), and returns with k 9. The record lies in the area suspended under a choice
+ * point of all 4. A fail back to that choice calls the function again with RESUMED among what it is told; it asks for its frame
+ * (ASK_RESUME) and goes on from that place, to the next answer or to a fail. A cut closes the choice and leaves its record,
+ * which the next record made takes away. Such a function is of a recipe that makes no mark, so when it declines after an answer
+ * the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many are
+ * left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
+enum { ASK_SUSPEND = 250, ASK_RESUME = 251, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words; H a[6]; int64_t told; int64_t pc; } Suspended;
+static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
+                                           * Each call of code has its own: one made within another leaves the other's as it was */
+static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
+static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
+  while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
+    uint64_t at; Suspended s; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); memcpy(&s, susp + at, sizeof s);
+    if (s.cp < ncp && cp[s.cp].all == CHOICE_RESUME && cp[s.cp].i == at / 8) break;
+    N(A_SUSPENDED) = at; }
+  Suspended s = *who; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
+  uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
+  memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
+  N(A_SUSPENDED) = at + n; suspended = at / 8 + 1;
+}
+static int64_t resume_frame(uint8_t *frame) {
+  Suspended s; memcpy(&s, susp + resuming, sizeof s); memcpy(frame + 96, susp + resuming + ((sizeof s + 7) & ~7ull), 8 * (size_t)s.words); return s.pc; }
 static int landed(void *fn, int64_t *arg, H leaf, int own) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
+  suspended = 0;
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
   if (!made) stray(W->env);
   fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here or */
@@ -1383,7 +1409,12 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
     held[noted[j]] = noted[j+1]; kept(E(NOTE), noted[j], noted[j+1]);
   }
   coding--; making = was_making; owned = noting_owned; nnoted = 0; codex = had;
-  if (r.k == 0) W->v = mki(r.v); else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
+  if (r.k == 9) {                         /* an answer, and the function suspended: the choice that enters it again */
+    if (!suspended) die("code answered that it suspended and kept nothing");
+    Suspended s; memcpy(&s, susp + (suspended - 1) * 8, sizeof s); opening();
+    cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), W->at, CHOICE_RESUME, W->at, (uint32_t)(suspended - 1), W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++;
+    W->v = s.v; return 1; }
+  if (r.k == 0) W->v = mki(r.v);else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
   else if (r.k == 4 && known(r.v)) W->v = (H)r.v;
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
   else if (failed) { W->v = 0; return 2; }                        /* it failed: the reason is the walker's, in the machine */
@@ -1409,8 +1440,8 @@ static H entered(H x, uint64_t *at) {
   *at = 4 * ((uint64_t)k + 1); return leaf;
 }
 /* Every invocation, direct or attached to a recipe, uses the ABI carried by the leaf. */
-static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own) {
-  uint64_t at; leaf = entered(leaf, &at);
+static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own, Suspended *as) {
+  H whole = leaf; uint64_t at; leaf = entered(leaf, &at);
   uint64_t abi = code_target(leaf);
   int64_t args[8] = {0};
   if (!abi) return S_KIND;
@@ -1418,7 +1449,29 @@ static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint
   else if (!given(values, count, args)) return S_KIND;
   void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
   if (!fn) return S_NO_NATIVE;
-  int got = landed((uint8_t *)fn + at, args, leaf, own); return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
+  Suspended bare = {0}, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
+  int got = landed((uint8_t *)fn + at, args, leaf, own); who = outer; return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
+}
+/* What the walker runs a recipe on when binding b of it is applied under lim from activation from. */
+static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
+  return b > OUT ? (lim & PM) | out[b-OUT-1].sees << 24                         /* bound from outside, it acts from there */
+                 : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
+}
+/* A fail came back to a choice of a suspended function: it is entered again where it was. When it declines, the walker runs
+ * its recipe and passes over the answers given. */
+static void again_in(uint64_t at) {
+  Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at;
+  Suspended as = s, *outer = who; as.given++;
+  uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
+  if (!fn) die("a suspended function is no longer code");
+  int64_t args[8] = {0}; args[7] = s.told | RESUMED;
+  who = &as; int got = landed((uint8_t *)fn + off, args, leaf, (int)s.own); who = outer;
+  if (got) { W->mode = got == 2 ? M_FAILED : M_RET; return; }
+  if (!s.impl) { W->v = 0; W->reason = notice(S_DECLINED); W->mode = M_RET; return; }    /* code asked for as it is declines as it does at first */
+  B(s.b)->fell++; opening();
+  uint32_t i = ncp; cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), W->at, CHOICE_PASS, W->at, s.given + 1, W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++;
+  W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS);
+  W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
@@ -1440,7 +1493,10 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses++;
   if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched()) {   /* a faster form is tried first: beneath one */
-    Status result = execute_code(B(b)->fast, a, c, 0, from, since_for(impl, from) != UINT32_MAX);   /* that declined, only if its own never has */
+    uint32_t since = since_for(impl, from);
+    Suspended as = {0};
+    if (c <= 6) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
+    Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as);   /* that declined, only if its own never has */
     if (result == S_OK || result == S_NO_PATH) { B(b)->ran++; W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     B(b)->fell++;                                                                  /* declined: the walker runs it */
     if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL;
@@ -1448,14 +1504,12 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (nd[impl].comp) {
     uint32_t up = node ? from : act[from].up, cut = node ? W->cut : act[from].cut;      /* given answers, it has no user */
     if (!node) last(up);                                                                /* of its own: its caller's */
-    uint32_t sees = b > OUT ? (lim & PM) | out[b-OUT-1].sees << 24                         /* bound from outside, it acts from there */
-                            : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
-    sees |= cool;
+    uint32_t sees = sees_of(b, lim, from) | cool;
     if (!nd[impl].trusted) stray(from);              /* a recipe no writer's file holds */
     W->env = enter(impl, a, c, sees, up, cut, b); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
-  Status got = execute_code(impl, a, c, node, from, 1);
+  Status got = execute_code(impl, a, c, node, from, 1, NULL);
   if (got != S_OK && got != S_NO_PATH) return 0;
   W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
@@ -1810,6 +1864,8 @@ static int basic(long long op) {
 }
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
+  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); siglongjmp(in_code, 3); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
+  if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
   op &= 255; if (c > 6) c = 6;
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
@@ -2065,6 +2121,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
       W->mode = M_FAILED; break;
     case F_ASIDE: {                       /* something done between two steps is over: the run goes on where it was */
+      if (f.aux == ASIDE_PASS) { if (cp[f.i].i) { cp[f.i].i--; W->mode = M_FAILED; } break; }
       if (f.aux == 2) { W->v = f.node; break; }            /* or ends with the answer it had */
       if (f.aux == 3) { H c[2] = { f.node, mk(1, E(QUOTE), &W->v, 1, &why) }; W->x = mk(1, E(CALL), c, 2, &why);   /* the outcome, */
         W->x = mk(1, E(OUTCOME), &W->x, 1, &why); W->env = enter(0, 0, 0, 0, 0, ncp, 0); W->cut = ncp; W->mode = M_EVAL; answering = 2; break; }   /* with SPARE */   /* written beneath every binding */
@@ -2138,7 +2195,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
           H two[2] = { a[0], mk(1, E(LIST), a + 1, c - 1, &why) };
           if (!two[1]) fault(why); else apply(b, f.aux, two, 2, f.env, 0);
           break; }
-        Status result = execute_code(a[0], a + 1, c - 1, 0, f.env, 1);
+        Status result = execute_code(a[0], a + 1, c - 1, 0, f.env, 1, NULL);
         if (result == S_KIND || result == S_ARITY) fault(result);
         else if (result == S_NO_PATH) W->mode = M_FAILED;
         else if (result != S_OK) { W->v = 0; W->reason = notice(result); }
@@ -2158,6 +2215,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     reclaim(q);                                                        /* the nodes made since are given back, */
     for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */
+    if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); if (shared && !ncp && nn > sw) commit(); break; }
+    if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
     if (q->all == 3) {                    /* a range: its next integer, and the choice closes with the last */
       int64_t m = 0, n = 0; geti((H)q->i, &m); geti((H)q->coll, &n);
       W->v = (H)q->i; if (m + 1 < n) { q->i = mki(m + 1); rise(q); } else ncp--;

@@ -228,6 +228,7 @@ table, by the layout's rows, and the member part after them.
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
+| suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
 | rooms | bytes | rooms: each a head, its blueprint, the node that last stored into it, how many stores it has had and its size, then its bytes, changed in place (`spec/core-operations.md`, entries 113 to 117) |
 | room-trail | room-trail | while a choice is open, and while code runs, the four bytes of a room as they were before each store, and its writer and count, so a fail, or code that declines, puts them back; code does not keep them for a room it took itself |
 | gives | words | how many times a fail gave nodes back, and the choice, the mark and the top of the last time |

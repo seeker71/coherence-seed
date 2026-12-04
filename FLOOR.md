@@ -704,15 +704,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `(choice (seq (cut (need t)) v) ... rest)` as `lens.wordchar?` and `lens.word` are written, means the nested `if`
   exactly, since the cut commits the choice it stands in; `emit.plainer`, which both compilers' gather reads, and
   `emit.made` nest each ladder once per recipe (`emit.nested-recipe`), and `ground/code-or-walker.ck` holds ladders
-  against the walker. Declined by weight: `lens.emit` and `lens.bytes-of` answer more than once, so they are code only
-  gathered into a caller, and their callers (`lens.pretty`, `lens.comp`, `lens.node`) decline for what they gather;
-  `lens.match` and `lens.try` are a ladder and more; `lens.hexval` and `lens.natbytes` answer more than once.
+  against the walker. A root that answers more than once is code where its function can be suspended (below, a second
+  answer from code): `lens.esc`, `lens.bytes-of` and `lens.spaces` are; `lens.emit`, `lens.emit-leaf`, `lens.match` and
+  `lens.try` are walked, and `lens.pretty`, `lens.comp` and `lens.node` with them.
   A leaf's guard of a callee names the recipe the callee's binding holds (`emit.bound-recipe`), not the nested copy the compile
   made of it: a handle of a node made under open choices moves down when a fail returns past it, so the copy's handle was two
   different constants in two compiles of `lens.kind-at` in one run, the one word that differed (`ground/compiles-its-own.ck`).
   A compile pulls in everything its recipe calls, so the 98 compiled one at a time compile their reach 98 times. `base.floor`
   given a list gathers the roots together and writes one leaf, answering for each root `(LEAF k)`, a node whose blueprint is
-  the leaf, or `no` for a root that answers more than once; the bootstrap enters it at word k+1 of the leaf's table, a branch
+  the leaf, or `no` for a root it cannot write; the bootstrap enters it at word k+1 of the leaf's table, a branch
   to function k, which finds its own base (`fast` and `native` take it; another word faults `kind`). The 98 as one list
   through the stage: 3.34 G for the whole program that reads them, a 127 KB leaf, 97 entries. By `/usr/bin/time -l`, a
   folder of its own holding the stage's image, `./ck text lens/to-words.ck lens/all.ck` over `lens/rows.ck` with a scratch
@@ -901,12 +901,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   to 128 MB, and `nums/write.ck` in Java and Python is held byte for byte against the walker's. Asked once, outside the
   check: the 111 renders of every package in every language are the walker's bytes, 0.46 G steps walked where 3.87 G, 16.4 M
   of 26.4 M uses by code, 37 s of the processor where 113 s. `held-back-packages` alone, the same hour: 992 s of the processor and 371 s by the clock before, 941 s and 383 s after (the target's clock is its compilers'), 5.96 G steps walked where 2.96 G; its own write-text starts 4.01 G and 118 s in runs where 0.99 G and 59 s, the compile and the two walker renders of the comparison among them. Both without the base tree's counts, which a run asks when they are not kept. Those were still written by the walker: the base tree copied the run's stage, found by this tree's paths, and so had none. The stage folder is now asked for the tree's own after the copy. With the base asked, in a deep run before: 410 starts, 7.26 G steps walked, 1157 s of the processor, 403 s by the clock; the target alone after: 412 starts, 3.64 G, 1006 s, 377 s.
-  In a tree that changes a compiler file the base's are walked again: the check copies this tree's `ice/seed.ck` into the base
-  tree, which then does not vouch for the base's own file (one render of `nums/write.ck` to Python in a copy of 6a08da9: 183 M
-  steps walked and none by code with that seed, 33 M with its own). The deep run on such a tree, 2026-12-04: `held-back-packages`
-  413 starts, 6.16 G steps, 1157 s of the processor, 409 s by the clock; the whole run 413 s, 1873 s, 10.17 G.
-  What still declines: recipes that answer more than once (generators), `write.callee-kind-plain` (a computed callee) and
-  others not classified.
+  A seed vouches for the files it was written from, so the base tree's nodes write their own seed with this engine before
+  they are asked (3.6 s once for a base whose counts are not kept): one render of `nums/write.ck` to Python in a copy of
+  32457b2 under an engine and seed of a tree that changes a compiler file walked 183 M steps with that tree's seed, none by
+  code, in 4.9 s, and 33 M with the seed the copy wrote, 888 thousand uses by code, in 2.0 s, the same bytes (`CK_WALKED`,
+  `/usr/bin/time -l`, 2026-12-05). `held-back-packages` in the deep run of such a tree, with the base asked: 412 s by the
+  clock and 1082 s of the processor (load 2 to 3).
+  What still declines: `write.callee-kind-plain` (a computed callee), the generators named below and others not classified.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the `bmf.` and `bml.` families as roots and steps `form/keep.ck`;
   the packages check runs it in its stage folder and holds that uses were answered by code. One run: 258 M steps walked where
@@ -923,11 +924,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   one, many; a call as the last of two arms; a call under a `range`, which keeps the list; an argument that fails and one that
   answers nothing; arguments that change places; a `first` over an endless one), that 20,000 answers through code make fewer
   than 100 nodes beyond the walker's, and that a generator that holds a cell stays on the walker.
-  What still walks there: `bmf.walk` 139 M steps, `bmf.seq-at` 64 M, `bmf.rule-at` 29 M, `bmf.each` 8 M, `bmf.repeat-at` 5 M,
-  `bml.token` 5 M. They answer more than once and are asked for by the walker, and `bmf.walk` calls a recipe it is handed or
-  holds in a cell: the writer of code has neither an entry the walker can ask for a second answer nor a call of a value.
+  What still walks there, 2026-12-05: `bmf.walk` 140 M steps, `bmf.seq-at` 64 M, `bmf.rule-at` 29 M, `bmf.repeat-at` 5 M,
+  `bml.token` 5 M (245 M walked in a warm run; `bmf.each` is code, and the time is the same, 11.4 s). `bmf.walk` calls a
+  recipe it is handed or holds in a cell, and the rest call it: the writer of code has no call of a value. Why `bml.token`
+  declines as a suspended function is not established.
   A generator inlined into another can still be written as the gathering function, so an endless one reached that way can run
   out of memory in code where the walker's `first` answers.
+- **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
+  `base.floor`: its function is written beside the others (`base.yield-fn`) and at each answer asks the bootstrap to keep its
+  frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
+  `bootstrap/ck.c`), and a cut closes the choice. When it declines after answers (a sum out of range, a nothing the walker
+  has to tell), the walker runs the recipe from its start and passes over the answers given. `ground/code-or-walker.ck` runs
+  14 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
+  a fail, recursion through the suspended function, a decline after the first and second answer, 200,000 consumers that stop
+  after one answer and 100,000 answers in one `all`. Walked still: a generator that recurses through another one that would
+  have to be listed (`bml.find` over `bmf.each`), mutual generators (`lens.emit` with `lens.emit-leaf`) and one that calls a
+  value; a suspended function is asked for by the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
+  against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
+  3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86; writer-reads-back walks 245 M
+  where 252 M in the same time.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
