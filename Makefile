@@ -1005,9 +1005,9 @@ check-native: ck fb
 	  ( name=/ck.heatcare.$$$$; asker=/ck.heatcare.asker.$$$$; \
 	    answers=$$(mktemp "$$PWD/.ck-heatcare.XXXXXX"); CK_MEMORY_BYTES=268435456 CK_FB=$$name ./ck run ground/heat-care.ck > "$$answers" 2>&1 & run=$$!; \
 	    trap 'kill -9 $$run 2> /dev/null || :; ./fb drop '$$name' > /dev/null 2>&1 || :; rm -f "'$$answers'"' EXIT; $(up); \
-	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode ret'; do n=$$((n+1)); [ $$n -gt 800 ] && break; sleep 0.05; done; \
-	    got=$$(printf '%s\n(held heat.board)\n' "$$name" | CK_FB=$$asker ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
-	    aout=$$(./fb show $$asker 2>/dev/null | grep '^outcome'); ./fb drop $$asker >/dev/null 2>&1 || true; \
+	    n=0; while :; do got=$$(printf '%s\n(held heat.board)\n' "$$name" | CK_FB=$$asker ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
+	      aout=$$(./fb show $$asker 2>/dev/null | grep '^outcome'); ./fb drop $$asker >/dev/null 2>&1 || true; \
+	      case "$$got" in '(list "node" (list (list'*) break;; esac; n=$$((n+1)); [ $$n -gt 200 ] && break; sleep 0.05; done; \
 	    printf '%s\n(note "care-end" yes)\n' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null; \
 	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.05; done; \
 	    final=$$(tr -d '\n' < "$$answers"); out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); cstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
