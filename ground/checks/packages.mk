@@ -133,11 +133,26 @@ RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
 # the three ways out (planted-ends).
 ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$k 2> /dev/null && (ends $$k); kill -9 $$k 2> /dev/null || :; done; }; trap 'exit 1' HUP INT TERM
 
+# $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
+# does for the targets Form's estimator says emit for.
+stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck" > /dev/null; CK_IMAGES=$(1) ./ck run ground/add.ck > /dev/null
+# The writer runs as code: nums/write-load.ck names its roots, and a start through the stage keeps them. On AArch64 the packages'
+# renders therefore have an image folder of their own that begins with the stage, whatever the run that asked staged, and one
+# render with 1 GB before them compiles the writer once (a cold start of it needs 384 MB; an entered one keeps to the 128 MB of
+# the renders). nums/write.ck in Java and Python is also written by the walker alone, in a folder without the stage, and must
+# give the same bytes, and a render of the staged folder must have uses answered by code.
+packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
+
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
-  ulimit -s 65520; export CK_MEMORY_BYTES=134217728; \
+  ulimit -s 65520; \
+  if $(packages_arm); then \
+    mkdir "$$work/stage"; if [ -n "$${CK_STAGE_IMAGES:-}" ]; then cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; else $(call stage_folder,"$$work/stage"); fi; \
+    export CK_IMAGES="$$work/stage"; printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > /dev/null; \
+  fi; \
+  export CK_MEMORY_BYTES=134217728; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then held="the counts of the tree another came from"; \
@@ -242,6 +257,14 @@ define verify_packages
   test "$$(ls "$$work"/*.rc | wc -l | tr -d ' ')" = "$$(wc -l < "$$work/renders" | tr -d ' ')" || { echo "a render did not run"; exit 1; }; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; return 1; }; done; }; \
   answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
+  if $(packages_arm) && [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+    mkdir "$$work/walking"; $(call begun,"$$work/walking"); \
+    for l in java python; do printf 'nums/write.ck\nnums/lang-%s.ck\n' $$l | CK_IMAGES="$$work/walking" CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > "$$work/walking/by-walker.$$l"; \
+      cmp "$$work/walking/by-walker.$$l" "$$work/write.$$l" || { echo "packages: the $$l of nums/write.ck written by code differs from the walker's"; exit 1; }; done; \
+    printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_WALKED="$$work/walking/staged.walked" ./ck text nums/write-text.ck | cmp - "$$work/write.java"; \
+    awk '{ c += $$3 } END { exit !(c > 0) }' "$$work/walking/staged.walked" || { echo "packages: the writer did not run as code: $$(cat "$$work/walking/staged.walked")"; exit 1; }; \
+    echo "writer: every render above was written by the writer's code within 128 MB, and nums/write.ck in Java and Python is byte for byte the walker's"; \
+  fi; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
   sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/write.bml" > "$$work/planted.bml"; \
   if cmp -s "$$work/write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \

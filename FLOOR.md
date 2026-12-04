@@ -894,23 +894,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
   (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep, heat from steps) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
-  rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps), `nums/write-text.ck` (7.4 G in
-  the deep run; the component writers have no kept code), `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
-- **Why `nums/write-text.ck` walks and what stops its code, 2026-12-04.** Its `write.*` recipes are bound by `part.load` while the
-  program runs, and `form/keep.ck` acts only in a start (the member's `started` is 0). Most also did not compile: on `be2c9f6`
-  `base.floor` of the 319 gave code to 62. Two causes in the writer, both gone: `base.made` took a list of per-root answers (some `no`)
-  for an answer and tried `emit.lets`, which writes a `(call {literal recipe} ..)` as a `let`, only when it answered nothing; now it
-  tries it when some root declined and keeps that answer if more roots hold code (`base.live`). And `emit.cuts-free?` refused the body
-  of every result check `nums/search.ck` writes, a `choice` with `cut`, though a cut under a `choice` of the body commits only that
-  choice. 176 of the 319 then held code, and of the 59 `nums.*` recipes of `nums/ask-libs.ck`'s start 38 where 27
-  (`ground/code-or-walker.ck` holds a called literal recipe with cuts, one in an `all` beside another choice a cut must not reach, two
-  in a floored list and two in the shapes run against the walker over 49 pairs). Measured on `be2c9f6` with a scratch start that holds
-  the writer's load and `form/keep.ck`, in a stage folder: `nums/write.ck` in Python 175 M steps and 5.0 s where 30 M steps and 2.0 s,
-  the same bytes; the 119 own write-text starts of `held-back-packages` 3,691 M steps where 818 M. Not landed: the check keeps its
-  renders to 128 MB, and the image of a start through the stage (the stage's leaves stay resident) with the code (1.3 to 1.8 MB, a
-  called literal recipe written inline at each site) takes the largest render over it (`full noted` or `full children`, between 136 and
-  140 MB; a cap on a function's code, 24 K or 6 K words, did not bring it under). What would: a called literal recipe lifted to a row its
-  sites share, or a start saved without the stage once its code is attached.
+  rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps) and `form.roots` of
+  the lens (a walked scan of the word table, 0.4 G a new list).
+- **The package writer runs as code, 2026-12-04.** Its `write.*` recipes are bound by `part.load`, so the load is a start file,
+  `nums/write-load.ck`, which `nums/write-text.ck` steps: it names the `write.` family as roots (`form.family`) and steps
+  `form/keep.ck`. Two causes had kept most recipes from code: `base.made` took a list of per-root answers (some `no`) for an
+  answer and never tried `emit.lets`, which writes a `(call {literal recipe} ..)` as a `let`, and `emit.cuts-free?` refused the
+  body of every result check `nums/search.ck` writes (`ground/code-or-walker.ck` holds both). What then kept the code out was
+  not the code: the image of a start carried the peaks of the working index and the trails of the compile that made it, so
+  every process that entered it was charged for pages it never touched (the largest render needed 136 MB where the walker
+  needs 84). A part of a start now gives those back too (`settle` after the indexes are dropped; `check-ice` holds a start that
+  made 200,000 nodes under a choice and gave them back to be charged as one that made none, in its nodes, children, working
+  index and trail), and the same render needs 84 MB. The packages check writes with the writer's code in a folder of its own
+  that begins with the stage, after one render with 1 GB that compiles it (a cold start of it needs 384 MB); its renders keep
+  to 128 MB, and `nums/write.ck` in Java and Python is held byte for byte against the walker's. Asked once, outside the
+  check: the 111 renders of every package in every language are the walker's bytes, 0.46 G steps walked where 3.87 G, 16.4 M
+  of 26.4 M uses by code, 37 s of the processor where 113 s. `held-back-packages` alone, the same hour: 992 s of the processor and 371 s by the clock before, 941 s and 383 s after (the target's clock is its compilers'), 5.96 G steps walked where 2.96 G; its own write-text starts 4.01 G and 118 s in runs where 0.99 G and 59 s, the compile and the two walker renders of the comparison among them. Both without the base tree's counts, which a run asks when they are not kept and add about 170 s of the processor.
+  What still declines: recipes that answer more than once (generators), `write.callee-kind-plain` (a computed callee) and
+  others not classified.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

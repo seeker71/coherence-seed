@@ -2437,6 +2437,7 @@ static void image_rest(int k) {
   rested.later = 1;                                         /* the region has gone on past the copy kept */
   if (fb->me.taken || nafter || nout || nnoted || N(A_ASKED) || N(A_ANSWERED) || shared || !rest_path) return;
   nborn = 0; W->ncode = 0; tcap = icap = 0; W->ids = 0;   /* no code born, no working index: a later start makes them */
+  settle();                                                 /* and none charged: the trails and those indexes are empty now */
   let_go(&rested);
   if (snapshot(&rested, 1)) { rested.k = k; rested.c = nreads; rested.later = 0; }
 }
