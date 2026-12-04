@@ -183,6 +183,9 @@ holds the operation's number.
 - `note` writes the cell at once, and what the cell held is kept beside it until the code
   answers, so code reads its own notes. When the code declines the cells are put back, since the
   walker then runs the call again and writes the notes itself.
+- 249 answers the node of a blueprint and the parts after it, as `join` answers of their list, with
+  no list made. A recipe that gathers two to five of its arguments only to join them (`(all (choice a b))`,
+  its count needed, then joined) is compiled to this ask, where the walker makes the list.
 - Any operation that works on values alone is itself: the parts of a node, building one,
   arithmetic, cells, the encoding. Control and the calling of recipes are not, and asking for
   them is the fault `kind`.

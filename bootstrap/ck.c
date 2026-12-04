@@ -1370,7 +1370,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. Such a function is of a recipe that makes no mark, so when it declines after an answer
  * the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many are
  * left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_SUSPEND = 250, ASK_RESUME = 251, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+enum { ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words; H a[6]; int64_t told; int64_t pc; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
@@ -1854,7 +1854,8 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
  * as the number it is, any other value as its handle, the eighth register saying how many and which.
  * The seventh is the operation: quote is the value itself, all the list of those that are something,
  * node the node whose id lies at the address given, so that code names a node by what it is and not
- * by where it is in one run, and any operation on values alone is itself. Answers found one at a
+ * by where it is in one run, made the node of a blueprint and the parts after it, as join answers of their list with no list
+ * made, and any operation on values alone is itself. Answers found one at a
  * time are gathered here: gathered with no value says where the gathering stands, with one it adds
  * that value if it is something, and list with that place makes the list of what was added since.
  * A note code writes is in its cell at once, with what the cell held kept beside it until the code
@@ -1899,6 +1900,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if ((op == STORE || op == CAS) && c && geti(a[0], &m)) return (Ret){ 0, num ? 3 : 4 };   /* an area is written by code only inline, as its last act: */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
+    else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
     else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
     if (W->mode == M_FAULT) siglongjmp(in_code, 3);
   }

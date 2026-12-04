@@ -109,7 +109,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `ground/checks/packages.mk`, and after them the counts the last run left on the machine. Each count (javac,
     deno, `any`, rustc, clones, and the kinds' conflicts and fields without a proof) is asked in the same run of
     this tree and of origin/main (`BASE=` another commit): the packages check runs on a copy of the base made by
-    `git archive`, with this tree's check and engine, beside this tree's, and this tree may not leave more. A tree
+    `git archive`, with this tree's check and engine, beside this tree's, and this tree may not leave more. The copy
+    makes its stage folder under the memory this tree's run began with, as this tree does; its renders keep to 128 MB. A tree
     that is the base's own is not asked twice, and where git names no base the counts are said and held against
     nothing. Nothing is kept on any machine. `GO_ERRORS` was no count but an expectation, that the Go builds with
     no error, and the check says that.
@@ -909,26 +910,35 @@ Each line here is held by a program in `make check-full`, or names how it was se
   clock and 1082 s of the processor (load 2 to 3).
   What still declines: `write.callee-kind-plain` (a computed callee), the generators named below and others not classified.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
-  `nums/read-load.ck`, which loads what it reads with, names the `bmf.` and `bml.` families as roots and steps `form/keep.ck`;
-  the packages check runs it in its stage folder and holds that uses were answered by code. One run: 258 M steps walked where
-  676 M, 10.6 M of 18.6 M uses by code; two at once, cold, as the check runs them, 14.8 s of the processor each and 161 MB
-  resident, within their 256 MB, where one walked run took 20.5 s and 145 MB (`/usr/bin/time -l`, load 2 to 4); entered, 12.8 s.
-  The same families had been kept before and did not fit: `bmf.stream` gathers `bmf.decode`, which answers a code point and
-  then calls itself, and code ran that as a loop over a list of calls still to make, three nodes a code point where the walker
-  makes none: 2.29 M nodes where 1.92 M now (1.77 M walked), a content index of 8 M places where 4 M, `full by-content`. A row
-  whose own call is the last thing on every path of its body (`base.tail-one?`) is now a jump in its frame (`base.gen-loop`,
-  `base.gen-jump`): the next arguments take the places of these, and nothing is made. A generator called by another whose loop
-  does not fit the small frame is written again at the wide one when no inlined call stands above it (`base.gen-or-list`);
-  before, it was written as a function that gathers every answer, and a `first` over an endless one ran out of memory where the
-  walker answers. `ground/code-or-walker.ck` holds nine shapes of such generators against the walker over 49 pairs (no answer,
+  `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
+  in its stage folder, within 256 MB, and holds that uses were answered by code.
+  A row whose own call is the last thing on every path of its body (`base.tail-one?`) is a jump in its frame
+  (`base.gen-loop`, `base.gen-jump`): the next arguments take the places of these, and nothing is made; `bmf.decode`, which
+  answers a code point and then calls itself under `bmf.stream`, is one. A generator called by another whose loop
+  does not fit the small frame is written again at the wide one when no inlined call stands above it (`base.gen-or-list`),
+  so a `first` over an endless one answers as the walker does. `ground/code-or-walker.ck` holds nine shapes of such generators against the walker over 49 pairs (no answer,
   one, many; a call as the last of two arms; a call under a `range`, which keeps the list; an argument that fails and one that
   answers nothing; arguments that change places; a `first` over an endless one), that 20,000 answers through code make fewer
   than 100 nodes beyond the walker's, and that a generator that holds a cell stays on the walker.
-  What still walks there, 2026-12-05: `bmf.walk`, `bmf.seq-at`, `bmf.rule-at` and `bmf.repeat-at` (239 M steps walked in a
-  warm run that took 11.3 s, against 245 M and 11.4 to 11.6 s with 7b8145a; `CK_WALKED`, `/usr/bin/time -l`, load 1.5 to
-  1.9). `bmf.walk` calls a recipe it is handed or holds in a cell, and the rest call it. Code can call a value (below), but
-  nothing in this flow asks for that yet. An arm `(when c (need d))` before its value is one test (`emit.needs?`,
-  `emit.arm` in `form/baseline.aarch64.ck`), so `lens.hexval`, `bml.token` and what calls them are not generators.
+  The parser core runs as code there, 2026-12-05: the roots are the `bmf.` and `bml.` families and, as values, the
+  matcher's methods (`form.methods "bmf." bmf.match-item`) and the BML lexer (`bml.lexer`, which reads the reserved words
+  from a cell); `form/keep.ck` puts the leaf's note on each value, with the tag the leaf was compiled with
+  (`base.leaf-tag`). A recipe that gathers two to five of its arguments only to join them into a node (`bmf.frame` and its
+  like) asks the bootstrap for the node (ask 249), so code makes no list there. Measured against 8fa600b (`CK_WALKED`,
+  `/usr/bin/time -l`, a warm stage folder, load 2 to 4, under 256 MiB): 0.42 M steps walked where 239 M, 3.4 s where
+  11.3 s, 167 MB resident where 157, 1.78 M nodes held where 1.92 M; `bmf.walk` (140.6 M steps), `bmf.seq-at` (63.9 M),
+  `bmf.rule-at` (29.1 M) and `bmf.repeat-at` (5.3 M) walk none. The first run after the folder is made walks 6.7 M and
+  takes 4.0 s at 177 MB. Both trees answer under 224 MiB and fault `full by-content` under 208 MiB. What walks most
+  there now is the writer's own (`write.declaration-of`, 0.26 M); `bml.resolve-name` and `bml.type-ref` decline 46 times
+  each. An arm `(when c (need d))` before its value is one test (`emit.needs?`, `emit.arm` in
+  `form/baseline.aarch64.ck`), so `lens.hexval`, `bml.token` and what calls them are not generators.
+  **Code keeps what a failed path made.** The walker gives back the nodes made since a choice when it fails back to it;
+  code goes back within its own functions and keeps them. Counted node by node with an instrumented bootstrap (a scratch
+  build): the walked run made 4.79 M nodes and gave back 3.00 M; with the parser as code and no ask 249 a run made 2.65 M,
+  gave back 0.35 M and held 2.43 M, past the bound, 0.51 M of them the lists and nodes of `bmf.frame` on rule paths that
+  failed. Ask 249 leaves out the lists; the nodes of failed paths are still kept, and a flow whose failed paths make much
+  more than it keeps can hold more as code than walked. Giving them back needs code's choices known to the bootstrap, whose
+  compaction moves handles that code holds; that is not built.
   A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
   `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
@@ -945,8 +955,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   generators (`lens.emit` with `lens.emit-leaf`) in a leaf that calls into no value; a suspended function is asked for by
   the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
   against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
-  3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86; writer-reads-back walks 245 M
-  where 252 M in the same time.
+  3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86.
 - **Compiled code calls a value, 2026-12-05.** A root of `base.floor` written `(base.value r)` is a recipe that code may
   call as a value, and `(base.wire roots made)` puts on each such recipe a note: a tag of the leaf's key and the place of
   its entry. In a leaf that has value roots, a call whose callee is computed reads that note and branches into the leaf;
@@ -963,14 +972,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   however many a call has noted, and a decline puts the cells back; the same file counts the calls of the consumer that
   notes in a cell it reads, walked and as code. Open: a function that makes a mark (a `note`, `hold` or `store`) is not
   written this way; a value takes at most six arguments; a choice arm that holds both a call answering more than once and a
-  cut after it stays walked, as it did before; no flow wires a value, since `form/keep.ck` attaches code to bindings only.
-  **The parser core still walks.** In a trial that wired the matcher's methods and the BML lexer as values,
-  `ground/writer-reads-back.ck` walked 0.4 M steps in place of 244.9 M and took 3.7 s in place of 11.6 s, answering alike,
-  but only under a bound of 288 MiB: under its 256 MiB it faults `(list "full" "by-content")`, as it does at 272 MiB, and
-  holds 2.42 M nodes where the walked run holds 1.92 M. The walker gives back the nodes made since a choice when it fails
-  back to it; code goes back within its own functions and keeps them. That this is where the extra nodes come from is read
-  from the bootstrap and from every 2,000th node of both runs (more of the matcher's frames and memo keys), not counted
-  node by node. It stands open until code gives back what a failed path made.
+  cut after it stays walked, as it did before; `form/keep.ck` attaches code to bindings and puts the note on the roots written
+  `(form.value r)`. `ground/code-or-walker.ck` also holds a node built through ask 249 against the walker over 70 cases of
+  many answers, nested backtracking and forced declines (a part and a blueprint that are nothing or no node, too many parts
+  for it): the answers are the walker's, code makes the nodes the walker makes, and the list the walker makes on the way is
+  not made.
+- **A stage folder of the compiler is made under 88 MiB, 2026-12-05.** The least `CK_MEMORY_BYTES`, to 256 KiB, under
+  which `CK_NO_BOOT=1 ./ck run ground/add.ck form/stage.aarch64.ck form/passes.aarch64.ck` answers: 87.75 MiB. It was 87 MiB
+  at 7f7e874 and 136.5 MiB at fcbe604 and 8fa600b: the compiler's own compiled leaf was 2.44 MB where 1.33, because
+  `base.block` and `base.push-fn`, new in fcbe604, each held a copy of `base.gen` written into their own gathering, as
+  `base.yield-fn` already did. The three ask `base.gen` for its words as a list, and the leaf is 1.47 MB. No check holds
+  the bound.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

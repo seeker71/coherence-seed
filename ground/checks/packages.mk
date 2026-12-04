@@ -143,16 +143,19 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 # the renders). nums/write.ck in Java and Python is also written by the walker alone, in a folder without the stage, and must
 # give the same bytes, and a render of the staged folder must have uses answered by code. A stage is found by the paths of the
 # tree it was made from, so the folder is asked for this tree's after any copy of the run's: entered where the copy holds it, and
-# made where it does not, as in the base's tree, which would else write every package with the walker.
+# made where it does not, as in the base's tree, which would else write every package with the walker. The base's run is
+# started under the renders' bound, so it is handed the memory this tree's run began with (BEGAN) and makes its stage folder
+# under that, as this one does; nothing else of it runs under another bound.
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
-  ulimit -s 65520; \
+  ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
   if $(packages_arm); then \
-    mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; $(call stage_folder,"$$work/stage"); \
+    mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; \
+    ( if [ -n "$$began" ]; then export CK_MEMORY_BYTES="$$began"; else unset CK_MEMORY_BYTES; fi; $(call stage_folder,"$$work/stage") ); \
     export CK_IMAGES="$$work/stage"; printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > /dev/null; \
   fi; \
   export CK_MEMORY_BYTES=134217728; \
@@ -171,7 +174,7 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
         cd "$$bt" || exit 1; \
         if $(STAGED) form/seed.ck $(STAGE) > .ck-seed; then mv .ck-seed ice/seed.ck; else echo "packages: the nodes of $(BASE) write no seed with this engine; this tree's stands in, and its starts walk"; fi; \
-        PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
+        PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
