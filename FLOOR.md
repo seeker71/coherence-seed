@@ -868,15 +868,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and `bin.write` as code against the walker over five nodes. A warm `ground/route-keep.ck` walks 3.3 M steps where 13.6 M,
   182 ms where 420. The translation delivery lane alone, in a stage folder: 928 M steps walked where 1,213 M, 46.8 s of the
   processor in its processes where 53.4; its route-keep starts 85 M and 5.0 s where 373 M and 11.8 s.
-- **What the real flows walk, measured every deep run, 2026-12-03.** `CK_WALKED` names a file that takes a line when a process ends
+- **What the real flows walk, measured every deep run, 2026-12-05.** `CK_WALKED` names a file that takes a line when a process ends
   (steps walked, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
-  sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 4,727 processes: 14.6 G
-  steps walked, 741 M uses, 74 M by code (5.9% of the time in runs is in code; all of it in `ground-files`, `ground-files-form`,
-  `ground/lens-round-trip.ck`, `check-header`, `flow-walker`). What walks, by weight: `held-back-packages` 9.6 G (65%; `nums/write-text.ck`,
-  the package writer, 7.4 G in 238 starts), the translation delivery 1.63 G (1,111 starts, 80 s of the processor, the longest lane of the full
-  run: `translation/route-replay.ck` 0.47 G, `ground/route-keep.ck` 0.38 G, `ground/route-receipt.ck` 0.24 G), `ground-files` and
-  `ground-files-form` 1.0 and 0.85 G, `check-header` 0.25 G, `check-ice` 0.25 G, `ground-isolated` 0.15 G, `flow-walker` 0.11 G; the other
-  `flow-*` lanes 12 to 96 M each, and they spend their processor in starts and in host calls, so code gains them nothing. The delivery lane's
+  sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 5,198 starts: 5.46 G
+  steps walked, 383 M uses, 113 M by code (13.9% of the time in runs is in code). What walks, by target: `held-back-packages` 1.65 G,
+  the translation delivery 0.92 G, `ground-files` 0.75 G, `ground-files-form` 0.58 G, `check-ice` 0.28 G, `check-header` 0.24 G,
+  `ground-isolated` 0.13 G, `flow-walker` 0.12 G; the other targets 0.1 G or less each, the `flow-*` lanes among them spending their
+  processor in starts and in host calls, so code gains them little. By program: `ground/lens-round-trip.ck` 1.32 G, `nums/write-text.ck`
+  1.16 G in 268 starts, `nums/kind-check.ck` and `translation/route-receipt.ck` 0.25 G each, `nums/ask.ck` and
+  `translation/independent-resolver.ck` 0.14 G each. That run was of a tree not yet origin/main, so it counts the base tree too:
+  0.21 G of `kind-check`'s are the base's solver walking, and the packages check writes `nums/write.ck` in Java and Python by the
+  walker on purpose, 0.41 G of `write-text`'s. The delivery lane's
   walked steps by binding (a sample of one process in eight): `json.string-end`, `json.escaped`, `json.string-bytes` and the rest of
   `translation/json.ck` 38%, `bin.write` 8%, `lens.to-store` 3%, `write.joined-text` 3%, `nums.fill-with`. All 46 recipes of `translation/json.ck`
   make code (`base.floor` of the family answers a leaf for each). So `translation/route-libs.ck` ends with `(note form.roots {| (form.family "json.")})`
@@ -908,7 +910,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
   code, in 4.9 s, and 33 M with the seed the copy wrote, 888 thousand uses by code, in 2.0 s, the same bytes (`CK_WALKED`,
   `/usr/bin/time -l`, 2026-12-05). `held-back-packages` in the deep run of such a tree, with the base asked: 412 s by the
   clock and 1082 s of the processor (load 2 to 3).
-  What still declines: `write.callee-kind-plain` (a computed callee), the generators named below and others not classified.
+  A computed callee compiles in every leaf: where the leaf has no value roots the call declines when it is reached, so only that
+  call's recipe is walked and what calls it stays code (a leaf with no value roots refused it, and its callers with it, so 140 of the
+  332 `write.` recipes made no code where 50 make none). In a warm stage folder, within 128 MiB, against 4b8e44b (`CK_WALKED`,
+  `/usr/bin/time -l`, load 1.4 to 2.6, the same bytes): `nums/write.ck` to Java walks 15.2 M steps where 39.2 M, 2.4 s where 2.9 s;
+  to Python 8.7 M where 28.3 M, 1.3 s where 1.7 s; `nums/compile.ck` to Rust 4.9 M where 14.1 M, 0.8 s where 1.0 s; resident memory
+  is the same, and the Java render makes 7% more nodes. The 50 left answer more than once and reach a computed
+  call: such a function hands each answer to a block of its caller, so code in its leaf calls it and the walker cannot.
+  `ground/code-or-walker.ck` holds six ways of making a computed call in a leaf with no value roots against the walker over ten
+  callees (small integers noted on them among these) and five arguments, 300 answers alike.
+- **The kind solver and the blueprint check keep code, 2026-12-05.** `nums/kind-load.ck`, the start both step, loads what they
+  read with, names the `kinds.` family as roots and steps `form/keep.ck` (138 of its 188 recipes make code). In a warm stage folder,
+  within 128 MiB, against 4b8e44b: `nums/kind-check.ck` walks 30.6 M steps where 205.1 M, 2.5 s where 4.6 s, 85 MB resident where 48;
+  `nums/blueprint-check.ck` 3.1 M where 130.9 M, 0.6 s where 2.7 s. The first run after the folder is made takes 7.0 s where 6.5 s,
+  106 MB where 70: code keeps what a failed path made (below), and the compile is the first run's.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
   in its stage folder, within 256 MB, and holds that uses were answered by code.
@@ -959,7 +974,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **Compiled code calls a value, 2026-12-05.** A root of `base.floor` written `(base.value r)` is a recipe that code may
   call as a value, and `(base.wire roots made)` puts on each such recipe a note: a tag of the leaf's key and the place of
   its entry. In a leaf that has value roots, a call whose callee is computed reads that note and branches into the leaf;
-  a callee with no note of this leaf declines, and so the walker answers. A value root, and every function of that leaf
+  a callee with no note of this leaf declines, and so the walker answers. A value root, and every function of a leaf
   that answers more than once and reaches a computed call, is written to hand each answer to a block of its caller while
   the caller's frame stands (`base.push-fn`, `base.pcall`, `base.block` in `form/base.aarch64.ck`): the block answers with
   the status that stops the callee's loops or lets them go on, and a call that is a function's own last answer passes its
@@ -977,12 +992,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   many answers, nested backtracking and forced declines (a part and a blueprint that are nothing or no node, too many parts
   for it): the answers are the walker's, code makes the nodes the walker makes, and the list the walker makes on the way is
   not made.
-- **A stage folder of the compiler is made under 88 MiB, 2026-12-05.** The least `CK_MEMORY_BYTES`, to 256 KiB, under
-  which `CK_NO_BOOT=1 ./ck run ground/add.ck form/stage.aarch64.ck form/passes.aarch64.ck` answers: 87.75 MiB. It was 87 MiB
-  at 7f7e874 and 136.5 MiB at fcbe604 and 8fa600b: the compiler's own compiled leaf was 2.44 MB where 1.33, because
-  `base.block` and `base.push-fn`, new in fcbe604, each held a copy of `base.gen` written into their own gathering, as
-  `base.yield-fn` already did. The three ask `base.gen` for its words as a list, and the leaf is 1.47 MB. No check holds
-  the bound.
+- **A stage folder of the compiler is made under 128 MiB, 2026-12-05.** `check-header` makes one in an empty image folder under
+  `STAGE_BYTES` (`CK_NO_BOOT=1`, `ground/add.ck` with `form/stage.aarch64.ck` and `form/passes.aarch64.ck`), with the 65,520 KiB
+  machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound,
+  to 256 KiB, is 87.75 MiB with that stack and 52 MiB with 8,176 KiB. At fcbe604 it was 136.5 MiB under the large stack, because
+  `base.block` and `base.push-fn` each held a copy of `base.gen` written into their own gathering, as `base.yield-fn` already did;
+  the three ask `base.gen` for its words as a list. With those three copies planted again the check fails, the folder needing
+  137 MiB.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

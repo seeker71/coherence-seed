@@ -82,7 +82,10 @@ PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read 
 # without it. STAGE_FIXED answers whether that leaf writes itself. A start through the stage keeps its image in the shared folder
 # whatever CK_IMAGES names, as make header does, so a target of the full run, whose folder is its own, enters the leaf the
 # machine wrote for that writer and does not write it again (5 s of a core).
+# A stage folder, the stage's leaves and the passes made in an empty image folder, is made under STAGE_BYTES: check-header
+# makes one under that bound, with the machine stack of the full run, which is charged with it, and builds the seed through it.
 STAGE = form/stage.aarch64.ck
+STAGE_BYTES := 134217728
 STAGED = env -u CK_IMAGES ./ck text
 STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
 header: ck
@@ -551,6 +554,8 @@ lanes-full:
 lanes-deep:
 	$(call lanes_run,1)
 
+# A stage folder is made first, in a folder of its own under STAGE_BYTES, and what the line asks through the stage is asked of it.
+check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
@@ -585,7 +590,10 @@ check-header: ck
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" != "$$was" ] || { echo "header: the walker's leaf is the one an image of the compiler before its change holds"; exit 1; }; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.txt >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
-	@./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && \
+	@staged=$$(mktemp -d); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
+	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck 2>&1 | tail -n 1); \
+	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
+	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && \
 	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
