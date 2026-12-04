@@ -3273,7 +3273,15 @@ The same delivery and evidence boundaries now support these observed runs.
   that would drop the kind check on a non-int dividend (Codex P2). How known:
   `ground/heat-opt-fold.ck` pins fold of `6/2`→3, `7%3`→1, int `/1`→5, zero keep, and apply
   agreements for zero + kind including `{n | (n / 1)}` on text; `make check-native` heat-opt
-  pin (86/86) with FB cfg evidence. Not richer e-graph; not dual crystallize; not ELF.
+  pin (86/86) with FB cfg evidence. Not dual crystallize; not ELF.
+
+- **Richer e-graph left-const add norm, 2026-12-04 Asia/Makassar.** `opt.norm-add` now
+  folds a left int leaf into the right-const chain shape (`(k + x)` → same `(v, k')` as
+  right-const), so algebraic cfg peel fires for `((2+n)+1)=(n+3)` and two-chain eq. FB
+  asked: that mid stayed cold before and crystallizes with `(cfg, yes)` after; walk and
+  hot agree at 15. Right-const / cancel / eqself / div-mod / kind contracts kept. How
+  known: `ground/heat-opt-fold.ck` left-const mid + apply agreements; `make check-native`
+  heat-opt pin (86/86). Not mul/distribute e-graph; not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
