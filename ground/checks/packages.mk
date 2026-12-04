@@ -267,7 +267,7 @@ define verify_packages
     awk '{ c += $$3 } END { exit !(c > 0) }' "$$work/walking/staged.walked" || { echo "packages: the writer did not run as code: $$(cat "$$work/walking/staged.walked")"; exit 1; }; \
     echo "writer: every render above was written by the writer's code within 128 MB, and nums/write.ck in Java and Python is byte for byte the walker's"; \
   fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_WALKED="$$work/read.walked" CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
   sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/write.bml" > "$$work/planted.bml"; \
   if cmp -s "$$work/write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
@@ -862,6 +862,7 @@ define verify_packages
   wait; \
   test "$$(cat "$$work/read-back")" = 'node #33' || { echo "the writer's BML read back: $$(head -c 300 "$$work/read-back")"; exit 1; }; \
   test "$$(cat "$$work/read-back.planted")" = 'node #32' || { echo "a constant changed in the writer's BML was not found when it was read back: $$(head -c 300 "$$work/read-back.planted")"; exit 1; }; \
+  if $(packages_arm) && [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then awk '{ c += $$3 } END { exit !(c > 0) }' "$$work/read.walked" || { echo "packages: the writer's BML was not read back by the reader's code: $$(cat "$$work/read.walked")"; exit 1; }; fi; \
   echo "packages: the BML of the writer, as written here, read back into a syntax tree: its constant signatures are the nodes', and its integer and text recipes rebuilt from it answer as the originals; a constant changed in the BML is found"; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
