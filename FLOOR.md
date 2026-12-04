@@ -758,7 +758,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   program stepping `lens/all.ck` again: 7.17 G where entering it is 4.56). The 65 recipes that walk most, one at a time
   through `base.floor` with the stage held: 28 write as code (all the `nums.search-*` and the lens's text recipes among them), 14
   answer a leaf (`lens.emit`, `lens.bytes-of`, `lens.match`, `lens.try`: answer more than once), 23 decline and are left
-  with their callers walking (`kinds.*`, `ice.*`, `bmf.*`, `share.*`; `bin.write` closes over its own local recipes). A
+  with their callers walking (`kinds.*`, `ice.*`, `bmf.*`, `share.*`). A
   full run whose lanes also begin from the image of the stage and the lens's start (`.ck-start-images`) was measured again
   against one whose lanes do not, fresh verdict folders: 344 s of the processor and 58 s by the clock where 328 s and 50 s,
   the stage's 102 G included. It earns nothing; it is not in the tree. The delivery flow's programs
@@ -777,12 +777,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `base.gen` writes the row's own call, where `base.rec-class` says the loop keeps the walker's order, as the loop `base.gen-recur`
   writes (`base.gen-inline` takes a row's own call); where only the frame was short (`base.short?`) the row is not written at the
   small frame, so it is written again at the wide one (`base.made-of`). The same part with the stage entered: 73 G, 2.9 s, 79 M steps
-  walked, 3.2 M uses by code, 0.9 s inside code. The stage itself is 113 G where 102 G, once per writer and machine. What walks now is
-  `bin.write` (31 M of the 79 M steps) and the generators (`lens.emit`, `lens.match`, `lens.bytes-of`, `lens.try`, `lens.esc`,
-  `lens.emit-leaf`, `lens.hexval`: 36 M), whose callers decline. `bin.write` is closed over its own let-bound recipes for a second
-  reason: `ask` (`region/asking.ck`) sends `(child (bound bin.write) 1)` as the writer the asked process answers with, and a process
-  that read no `form/nodes.ck` has no `bin.ref` to call; made of bound recipes, `make check-live` answers "unanswered". The writer
-  takes no let-bound recipe at all: `(let h {n | (n + 1)} (call h x))` declines. The lanes again, with the stage's image made
+  walked, 3.2 M uses by code, 0.9 s inside code. The stage itself is 113 G where 102 G, once per writer and machine. What walked then
+  was `bin.write` (31 M of the 79 M steps; code now, below) and the generators (`lens.emit`, `lens.match`, `lens.bytes-of`,
+  `lens.try`, `lens.esc`, `lens.emit-leaf`, `lens.hexval`: 36 M), whose callers decline. The writer takes no let-bound recipe:
+  `(let h {n | (n + 1)} (call h x))` declines. The lanes again, with the stage's image made
   before the start's (`CK_NO_BOOT=1 ./ck run ground/add.ck $root/form/stage.aarch64.ck $root/form/passes.aarch64.ck` into
   `.ck-start-images`), `make check-full` on fresh keys the same hour, the processor seconds by target: `ground-files` 79 to 50,
   every other target 1 to 5 more (`check-ice` 18 to 22, `flow-signed-controls` 7 to 11, 26 targets in all), so 344 to 343 in all
@@ -806,8 +804,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   stream still cannot be saved past it, which is by nature and not said on stderr (the notice would fire in every run). A file stepped
   twice in one start was tried as a notice: it fires in many programs that load a package twice on purpose, so it is not a refusal.
   A list of roots that cannot compile together (one callee word bound twice in what they see) is split in halves by `base.made`
-  until each root gets what it would get alone (`ground/code-or-walker.ck`). The closed writer for `ask`, the let-bound recipes by
-  `call`, the generators, the area base and stage 4 are not started.
+  until each root gets what it would get alone (`ground/code-or-walker.ck`). The let-bound recipes by `call`, the generators, the
+  area base and stage 4 are not started.
   **The lens's code kept by content, 2026-12-02.** `form/keep.ck` asks `base.leaf` for the roots' code: it names it by a key, the id
   of the stage's leaf and, for each function the compile gathers (`emit.gather`, the whole input of `base.floor`), its name and the id
   of its recipe, so a changed recipe, callee or compiler reads another file and an old one is never found. The file is `ck:kept/NAME`,
@@ -858,24 +856,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   fresh keys, in turn: 109 s and 311 s, 104 s and 317 s with the stage in two lanes, 113 s and 335 s, 107 s and 326 s with it in all
   (each heavy lane 2 to 4 s of the processor more, flow-translation-delivery +3, check-ice +2): it no longer loses by 70 s but gains
   in no lane, so it stays in two. A lane's first start of a context compiles the lens once (10.9 G) unless another lane kept it.
-  `bin.write` as bound recipes (`bin.word4`, `bin.entry`, `bin.ref`, `bin.write`; each writes alone, 1.0, 0.9, 8.0 and 11.8 KB, and
-  the four together) with `bin.*` among the roots the lens's start keeps: the round trip with the stage entered is 65.4 G warm where
-  73.6 G and 63.2 M steps walked where 79 M, but `bin.ref` (10.9 M of them) stays walked. Not the list: `base.floor` of the 190
-  roots answers a leaf for each `bin.*` root, and the leaf is attached. `ground/lens-round-trip.ck` (and
-  `ground/writer-reads-back.ck`) begin with `(step (read (file "lens/all.ck")))` and `(step (read (file "form/nodes.ck")))`, and
-  `lens/all.ck` steps `form/nodes.ck` already: both lines are leading steps, so the second is part of the start and binds the
-  `bin.*` rows again after `form/keep.ck` attached code to the first ones, which takes their code away. Without that second line:
-  54.2 G warm, 43.4 M steps walked, 2.38 s where 2.83 s, and no `bin.*` among the walked rows (same tree, same part). A
-  list of the writer made whole `no` is a different matter: `emit.add` answers `no` for a callee that a row already holds with
+  A list of the writer made whole `no` is a different matter: `emit.add` answers `no` for a callee that a row already holds with
   another recipe (a word bound twice in what the roots see), and `base.floor` then answers `no` for every root.
-  `ask` cannot send a writer that binds names: the asked process evaluates the writer beneath every binding (`F_ASIDE` of aux 3
-  enters with no binding visible), so `(layer (seq (bind ..)))` answers nothing and `make check-live` says "unanswered". The
-  closed writer built from the bound rows (`ask.open`: each call of an entry whose row is a recipe is written as a `call` of the
-  recipe, a call of the row itself as `(call (self) ..)`; 3.6 KB where the old body is 3.8) answers the same bytes as the bound
-  one in the asking process, twice in a row, but `make check-live` fails with it: the held program ends in the fault
-  `(fault (tuple e.nothing bin.n))` of `bin.write` (the cell `bin.n` it set is not read back) on the second request, after the
-  addition counter is installed, and the old local-recipe body of `form/nodes.ck` passes the same check with the same
-  `ask.open`. Not found why; none of this is in the tree.
+- **The writer of nodes runs as code, 2026-12-04.** `ask` (`region/asking.ck`) sends `(child (bound bin.write) 1)` as the writer
+  the asked process answers with, and that process runs it beneath every binding (`F_ASIDE` of aux 3 enters with none visible),
+  so `bin.write` names no bound recipe: it is one literal recipe, called in place, that calls itself, its mode an argument (the
+  top, the parts of a node from a place, a node's entry). The writer of code takes such a call on its second attempt
+  (`emit.lifts?`): the literal becomes a function of the leaf, its row named by the literal's own node, without the guard of an
+  entry. `ground/code-or-walker.ck` holds four such shapes (one leaves a choice point across the call of itself and stays walked)
+  and `bin.write` as code against the walker over five nodes. A warm `ground/route-keep.ck` walks 3.3 M steps where 13.6 M,
+  182 ms where 420. The translation delivery lane alone, in a stage folder: 928 M steps walked where 1,213 M, 46.8 s of the
+  processor in its processes where 53.4; its route-keep starts 85 M and 5.0 s where 373 M and 11.8 s.
 - **What the real flows walk, measured every deep run, 2026-12-03.** `CK_WALKED` names a file that takes a line when a process ends
   (steps walked, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
   sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 4,727 processes: 14.6 G
@@ -894,8 +885,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
   (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep, heat from steps) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
-  rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps) and `form.roots` of
-  the lens (a walked scan of the word table, 0.4 G a new list).
+  rest of the delivery lane (0.93 G; most of it `ground/route-receipt.ck` and `translation/assist-replay.ck`, whose `json.*` and
+  `nums.*` recipes no start of theirs keeps) and `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
 - **The package writer runs as code, 2026-12-04.** Its `write.*` recipes are bound by `part.load`, so the load is a start file,
   `nums/write-load.ck`, which `nums/write-text.ck` steps: it names the `write.` family as roots (`form.family`) and steps
   `form/keep.ck`. Two causes had kept most recipes from code: `base.made` took a list of per-root answers (some `no`) for an
@@ -1363,10 +1354,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   is that argument k is set in an activation of at least k + 1, so the places need not follow one another). A call stays a call,
   and the leaf is left to the walker, when the recipe reads an argument it was not given, names `self` or the caller's scope
   (`up`, `base`, `step`, `outside`, `layer`), holds a recipe of its own, or holds a `cut` outside an `if` or a `first`: each of
-  those means something else once the body stands in the caller's activation. An `op.spread` of a recipe written in place is the
+  those means something else once the body stands in the caller's activation. A literal that calls itself is not written in place:
+  on that attempt it stays a call of a function of its own (`emit.lifts?`). An `op.spread` of a recipe written in place is the
   same, with a check that the node has as many parts as the recipe reads (fewer declines: the walker faults `arg`).
-  - Held: `ground/code-or-walker.ck` runs 82 shapes over 49 pairs of values through `base.floor` against the walker and pins which
-    are code: 65 are, two rows that search and call themselves, the two that a loop refuses (a search around the call, a call
+  - Held: `ground/code-or-walker.ck` runs 89 shapes over 49 pairs of values through `base.floor` against the walker and pins which
+    are code: 78 are, two rows that search and call themselves, the two that a loop refuses (a search around the call, a call
     before its own answers) and two rows that call each other, now each a list row, one of those under a `first` and inside a
     product, a row that marks left to the walker, a nesting of seven ranges that needs the wide frame, among them `first`, `when`, `need`, `fail`, `all`, `tuple`, `range`, choices of several options, nested searches,
     an `if` with a search in an arm or its test, a row that fails inside a `first`, a row that answers more than once written in place,
