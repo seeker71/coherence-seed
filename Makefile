@@ -990,7 +990,7 @@ check-native: ck fb
 	      || { echo "heat-opt: fold pin moved ($$heatopt)"; exit 1; }; \
 	    echo "$$out" | grep -q 'cfg' || { echo "heat-opt: framebuffer outcome missing cfg evidence ($$out)"; exit 1; }; \
 	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
-	    echo "heat-opt: fold→egraph→unbox→unroll→reg→cfg; left-const add norm; div/mod; overflow/zero/kind kept; FB $$ostep steps"; ); \
+	    echo "heat-opt: fold→egraph→unbox→unroll→reg→cfg; div/mod; left-const overflow keep; zero/kind kept; FB $$ostep steps"; ); \
 	  ( name=/ck.heatcare.$$$$; asker=/ck.heatcare.asker.$$$$; \
 	    (CK_MEMORY_BYTES=268435456 CK_FB=$$name ./ck run ground/heat-care.ck > /tmp/ck.heatcare.$$$$.out 2>&1 &); $(up); \
 	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode ret'; do n=$$((n+1)); [ $$n -gt 800 ] && break; sleep 0.05; done; \

@@ -3275,13 +3275,14 @@ The same delivery and evidence boundaries now support these observed runs.
   agreements for zero + kind including `{n | (n / 1)}` on text; `make check-native` heat-opt
   pin (86/86) with FB cfg evidence. Not dual crystallize; not ELF.
 
-- **Richer e-graph left-const add norm, 2026-12-04 Asia/Makassar.** `opt.norm-add` now
-  folds a left int leaf into the right-const chain shape (`(k + x)` → same `(v, k')` as
-  right-const), so algebraic cfg peel fires for `((2+n)+1)=(n+3)` and two-chain eq. FB
-  asked: that mid stayed cold before and crystallizes with `(cfg, yes)` after; walk and
-  hot agree at 15. Right-const / cancel / eqself / div-mod / kind contracts kept. How
-  known: `ground/heat-opt-fold.ck` left-const mid + apply agreements; `make check-native`
-  heat-opt pin (86/86). Not mul/distribute e-graph; not dual crystallize; not ELF.
+- **E-graph left-const norm held back (overflow keep), 2026-12-04 Asia/Makassar.** A trial
+  left-const arm in `opt.norm-add` let `opt.cfg-peel` drop guards whose intermediate
+  `(k + n)` can overflow: `{n | (if (((2 + n) - 1) = (n + 1)) (n - 1) 99)}` at
+  `0x7ffffffffffffffe` answers 99 cold but a peeled apply answered the then-arm. Left-const
+  norm is not landed; `opt.norm-add` stays right-const only. How known:
+  `ground/heat-opt-fold.ck` pins cold vs `opt.apply` both 99 on that boundary; right-const
+  algebraic mid and div/mod / kind contracts unchanged in `make check-native` (86/86).
+  Codex P1 on the trial. Not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
