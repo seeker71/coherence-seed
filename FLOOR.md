@@ -3576,14 +3576,17 @@ The same delivery and evidence boundaries now support these observed runs.
   remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
-- **Model step as a node (hub 5.12).** Graph 6.3.11: no part of hub 5.12 is built. Resident
+- **Model step as a node (hub 5.12).** Graph 6.3.11: most of hub 5.12 is unbuilt. Resident
   evidence still chooses by vocabulary token (a registered recipe id), not by node rows beside
   the vocabulary with a token/node gate. `model/step-gap.ck` is a named component package
   (resolved through `nums/resolve.ck`) whose functions name the refuse notes; `ground/model-node-gap.ck`
   loads it with `nums.load-search` and calls those paths. Together (2026-11-30) they hold that the
   decode step, node-row table, gate and first experiment (5.12.15) refuse as not-yet, and that
   unseen-node-choice (6.1.26) and model-as-cell (6.1.28) remain open; `make check-native` pins
-  those meaning answers.
+  those meaning answers. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`
+  (weight-share cap 1, no added GPU wait, no added small dispatch, branch priced as a share of a
+  step) with `model.rate-decide` / `model.rate-for` leaving `model.rate-last`; `ground/model-rate.ck`
+  pins accept and refuse cases; `make check-native` holds them beside the gap pin (2026-12-04).
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
