@@ -896,6 +896,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (the first run on a machine begins plain). What is open: the
   rest of the delivery lane (1.2 G: `bin.write`, `lens.to-store`, `write.joined-text`, `nums.*`, which no start keeps), `nums/write-text.ck` (7.4 G in
   the deep run; the component writers have no kept code), `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
+- **Why `nums/write-text.ck` walks and what stops its code, 2026-12-04.** Its `write.*` recipes are bound by `part.load` while the
+  program runs, and `form/keep.ck` acts only in a start (the member's `started` is 0). Most also did not compile: on `be2c9f6`
+  `base.floor` of the 319 gave code to 62. Two causes in the writer, both gone: `base.made` took a list of per-root answers (some `no`)
+  for an answer and tried `emit.lets`, which writes a `(call {literal recipe} ..)` as a `let`, only when it answered nothing; now it
+  tries it when some root declined and keeps that answer if more roots hold code (`base.live`). And `emit.cuts-free?` refused the body
+  of every result check `nums/search.ck` writes, a `choice` with `cut`, though a cut under a `choice` of the body commits only that
+  choice. 176 of the 319 then held code, and of the 59 `nums.*` recipes of `nums/ask-libs.ck`'s start 38 where 27
+  (`ground/code-or-walker.ck` holds a called literal recipe with cuts, one in an `all` beside another choice a cut must not reach, two
+  in a floored list and two in the shapes run against the walker over 49 pairs). Measured on `be2c9f6` with a scratch start that holds
+  the writer's load and `form/keep.ck`, in a stage folder: `nums/write.ck` in Python 175 M steps and 5.0 s where 30 M steps and 2.0 s,
+  the same bytes; the 119 own write-text starts of `held-back-packages` 3,691 M steps where 818 M. Not landed: the check keeps its
+  renders to 128 MB, and the image of a start through the stage (the stage's leaves stay resident) with the code (1.3 to 1.8 MB, a
+  called literal recipe written inline at each site) takes the largest render over it (`full noted` or `full children`, between 136 and
+  140 MB; a cap on a function's code, 24 K or 6 K words, did not bring it under). What would: a called literal recipe lifted to a row its
+  sites share, or a start saved without the stage once its code is attached.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
