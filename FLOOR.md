@@ -3267,12 +3267,13 @@ The same delivery and evidence boundaries now support these observed runs.
 
 - **Div/mod const-fold on the heat crystallize lane, 2026-12-04 Asia/Makassar.** `opt.fold`
   evaluates `div` / `mod` when both sides fold to int leaves (`opt.const-div` /
-  `opt.const-mod`), peels `/ 1` to the dividend, and keeps the original op when the
-  arithmetic answers nothing (div-by-zero `"zero"`, overflow `"range"`) — same overflow-keep
-  shape as add/sub/mul. Non-int operands stay as `div`/`mod` so kind faults still fire.
-  How known: `ground/heat-opt-fold.ck` pins fold of `6/2`→3, `7%3`→1, `/1` peel, zero/overflow
-  keep, and apply agreements for zero + kind; `make check-native` heat-opt pin (86/86) with FB
-  cfg evidence. Not richer e-graph; not dual crystallize; not ELF.
+  `opt.const-mod`), and keeps the original op when the arithmetic answers nothing
+  (div-by-zero `"zero"`, overflow `"range"`) — same overflow-keep shape as add/sub/mul.
+  Non-int operands stay as `div`/`mod` so kind faults still fire; there is no `/ 1` peel
+  that would drop the kind check on a non-int dividend (Codex P2). How known:
+  `ground/heat-opt-fold.ck` pins fold of `6/2`→3, `7%3`→1, int `/1`→5, zero keep, and apply
+  agreements for zero + kind including `{n | (n / 1)}` on text; `make check-native` heat-opt
+  pin (86/86) with FB cfg evidence. Not richer e-graph; not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
