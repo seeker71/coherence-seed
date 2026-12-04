@@ -140,7 +140,9 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 # renders therefore have an image folder of their own that begins with the stage, whatever the run that asked staged, and one
 # render with 1 GB before them compiles the writer once (a cold start of it needs 384 MB; an entered one keeps to the 128 MB of
 # the renders). nums/write.ck in Java and Python is also written by the walker alone, in a folder without the stage, and must
-# give the same bytes, and a render of the staged folder must have uses answered by code.
+# give the same bytes, and a render of the staged folder must have uses answered by code. A stage is found by the paths of the
+# tree it was made from, so the folder is asked for this tree's after any copy of the run's: entered where the copy holds it, and
+# made where it does not, as in the base's tree, which would else write every package with the walker.
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
 define verify_packages
@@ -149,7 +151,7 @@ define verify_packages
   $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; \
   if $(packages_arm); then \
-    mkdir "$$work/stage"; if [ -n "$${CK_STAGE_IMAGES:-}" ]; then cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; else $(call stage_folder,"$$work/stage"); fi; \
+    mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; $(call stage_folder,"$$work/stage"); \
     export CK_IMAGES="$$work/stage"; printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > /dev/null; \
   fi; \
   export CK_MEMORY_BYTES=134217728; \
