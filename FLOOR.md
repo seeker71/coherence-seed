@@ -924,12 +924,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   one, many; a call as the last of two arms; a call under a `range`, which keeps the list; an argument that fails and one that
   answers nothing; arguments that change places; a `first` over an endless one), that 20,000 answers through code make fewer
   than 100 nodes beyond the walker's, and that a generator that holds a cell stays on the walker.
-  What still walks there, 2026-12-05: `bmf.walk` 140 M steps, `bmf.seq-at` 64 M, `bmf.rule-at` 29 M, `bmf.repeat-at` 5 M,
-  `bml.token` 5 M (245 M walked in a warm run; `bmf.each` is code, and the time is the same, 11.4 s). `bmf.walk` calls a
-  recipe it is handed or holds in a cell, and the rest call it: the writer of code has no call of a value. Why `bml.token`
-  declines as a suspended function is not established.
-  A generator inlined into another can still be written as the gathering function, so an endless one reached that way can run
-  out of memory in code where the walker's `first` answers.
+  What still walks there, 2026-12-05: `bmf.walk`, `bmf.seq-at`, `bmf.rule-at` and `bmf.repeat-at` (239 M steps walked in a
+  warm run that took 11.3 s, against 245 M and 11.4 to 11.6 s with 7b8145a; `CK_WALKED`, `/usr/bin/time -l`, load 1.5 to
+  1.9). `bmf.walk` calls a recipe it is handed or holds in a cell, and the rest call it: the writer of code has no call of a
+  value. That needs two things the code does not have: a callee that hands each answer to the caller's continuation while
+  the caller's frame stands, with a consumer's stop carried back through the callee's loops, and the leaf of a recipe value,
+  which `fast` attaches only to a binding. An arm `(when c (need d))` before its value is one test (`emit.needs?`,
+  `emit.arm` in `form/baseline.aarch64.ck`), so `lens.hexval`, `bml.token` and what calls them are not generators.
+  A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
+  `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
   `base.floor`: its function is written beside the others (`base.yield-fn`) and at each answer asks the bootstrap to keep its
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
@@ -937,9 +940,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   has to tell), the walker runs the recipe from its start and passes over the answers given. `ground/code-or-walker.ck` runs
   14 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
   a fail, recursion through the suspended function, a decline after the first and second answer, 200,000 consumers that stop
-  after one answer and 100,000 answers in one `all`. Walked still: a generator that recurses through another one that would
-  have to be listed (`bml.find` over `bmf.each`), mutual generators (`lens.emit` with `lens.emit-leaf`) and one that calls a
-  value; a suspended function is asked for by the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
+  after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
+  each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
+  81 runs answer as the walker, and how many of each consumer's runs saw the code decline is pinned. Walked still: a
+  generator that recurses through another one that would have to be listed (`bml.find` over `bmf.each`), mutual generators
+  (`lens.emit` with `lens.emit-leaf`) and one that calls a value; a suspended function is asked for by the walker, not by
+  other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
   against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
   3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86; writer-reads-back walks 245 M
   where 252 M in the same time.
