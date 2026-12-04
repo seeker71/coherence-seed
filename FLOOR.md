@@ -926,10 +926,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   than 100 nodes beyond the walker's, and that a generator that holds a cell stays on the walker.
   What still walks there, 2026-12-05: `bmf.walk`, `bmf.seq-at`, `bmf.rule-at` and `bmf.repeat-at` (239 M steps walked in a
   warm run that took 11.3 s, against 245 M and 11.4 to 11.6 s with 7b8145a; `CK_WALKED`, `/usr/bin/time -l`, load 1.5 to
-  1.9). `bmf.walk` calls a recipe it is handed or holds in a cell, and the rest call it: the writer of code has no call of a
-  value. That needs two things the code does not have: a callee that hands each answer to the caller's continuation while
-  the caller's frame stands, with a consumer's stop carried back through the callee's loops, and the leaf of a recipe value,
-  which `fast` attaches only to a binding. An arm `(when c (need d))` before its value is one test (`emit.needs?`,
+  1.9). `bmf.walk` calls a recipe it is handed or holds in a cell, and the rest call it. Code can call a value (below), but
+  nothing in this flow asks for that yet. An arm `(when c (need d))` before its value is one test (`emit.needs?`,
   `emit.arm` in `form/baseline.aarch64.ck`), so `lens.hexval`, `bml.token` and what calls them are not generators.
   A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
   `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
@@ -943,12 +941,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
   after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
   each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
   81 runs answer as the walker, and how many of each consumer's runs saw the code decline is pinned. Walked still: a
-  generator that recurses through another one that would have to be listed (`bml.find` over `bmf.each`), mutual generators
-  (`lens.emit` with `lens.emit-leaf`) and one that calls a value; a suspended function is asked for by the walker, not by
-  other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
+  generator that recurses through another one that would have to be listed (`bml.find` over `bmf.each`) and mutual
+  generators (`lens.emit` with `lens.emit-leaf`) in a leaf that calls into no value; a suspended function is asked for by
+  the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
   against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
   3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86; writer-reads-back walks 245 M
   where 252 M in the same time.
+- **Compiled code calls a value, 2026-12-05.** A root of `base.floor` written `(base.value r)` is a recipe that code may
+  call as a value, and `(base.wire roots made)` puts on each such recipe a note: a tag of the leaf's key and the place of
+  its entry. In a leaf that has value roots, a call whose callee is computed reads that note and branches into the leaf;
+  a callee with no note of this leaf declines, and so the walker answers. A value root, and every function of that leaf
+  that answers more than once and reaches a computed call, is written to hand each answer to a block of its caller while
+  the caller's frame stands (`base.push-fn`, `base.pcall`, `base.block` in `form/base.aarch64.ck`): the block answers with
+  the status that stops the callee's loops or lets them go on, and a call that is a function's own last answer passes its
+  caller's block down. `ground/code-or-walker.ck` runs nine consumers over seventeen values against the walker (one
+  answer, many, none, a failure, the wrong number of arguments, a value that is no recipe, one not marked, one closed over
+  a name, which stays walked, an endless one under `first`, cuts before, in and after the call, notes undone on a fail,
+  recursion through the value 100,000 deep, which declines, and a product out of range after answers were handed on):
+  1,152 calls and 4 deep ones answer alike, and how many calls of each consumer saw the code decline is pinned. Open: a
+  function that makes a mark (a `note`, `hold` or `store`) is not written this way; a value takes at most six arguments; a
+  choice arm that holds both a call answering more than once and a cut after it stays walked, as it did before; no flow wires
+  a value, since `form/keep.ck` attaches code to bindings only.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run
