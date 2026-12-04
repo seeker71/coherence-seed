@@ -186,6 +186,18 @@ holds the operation's number.
 - 249 answers the node of a blueprint and the parts after it, as `join` answers of their list, with
   no list made. A recipe that gathers two to five of its arguments only to join them (`(all (choice a b))`,
   its count needed, then joined) is compiled to this ask, where the walker makes the list.
+- 252 gives back the nodes code made where it leaves a path, with the walker's own giving back
+  (What a fail gives back, below). Its value is a mark, the nodes' count and above it where the
+  gathering of answers stood, and it answers the mark as things stand. Beside what a fail keeps it
+  keeps what was gathered and the places of its frames that a running self tail call or its list
+  of pending calls holds, which the loop links at the member part's `roots` and which move with
+  their nodes; nothing older than where this call of code began, or last noted, is given back.
+  Code asks it at the next alternative of a choice, the next integer of a range, the end of an
+  `all` and the next round of such a loop. A function that fits its frame only without the places
+  for the marks gives nothing back, nor does a suspended function entered again, nor a member of a
+  named substrate where no choice is open, since what it makes there is settled at once. A call
+  that declines and leaves no note, binding or hold behind has its nodes given back before the
+  walker runs it, where no code stands above it.
 - Any operation that works on values alone is itself: the parts of a node, building one,
   arithmetic, cells, the encoding. Control and the calling of recipes are not, and asking for
   them is the fault `kind`.

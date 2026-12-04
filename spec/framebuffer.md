@@ -185,10 +185,13 @@ function of what was read, and is saved once; every later start with the same na
 
 ## What is in it
 
-The first page is the **head**: a magic word, the layout version (36), the writer's process id, the
-walker's registers (the **machine**), one **area** entry per table, the doors, and the **member** part: where
-the substrate lies (`share`), how many pages the tables keyed by handle have charged, the
-process's lane, the node a member runs last (`leave`), and the name of the substrate it is a member of, empty for a process alone. An area entry says what its records are, how large one is, the most it has held,
+The first page is the **head**: a magic word, the layout version (`fb.version`), the writer's
+process id, the walker's registers (the **machine**), one **area** entry per table, the doors, and
+the **member** part: where the substrate lies (`share`), how many pages the tables keyed by handle
+have charged, the process's lane, the node a member runs last (`leave`), the name of the substrate
+it is a member of, empty for a process alone, and the newest of the links that running loops of
+code have made to the places of their frames that hold nodes (`roots`, `spec/core-operations.md`,
+Native code). An area entry says what its records are, how large one is, the most it has held,
 where the table starts, how many fit and how many are in use; the last four are counted by 64 bits.
 
 Machine code reads the region too, at places it takes from the layout's rows when it is made,

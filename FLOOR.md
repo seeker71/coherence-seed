@@ -915,15 +915,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   332 `write.` recipes made no code where 50 make none). In a warm stage folder, within 128 MiB, against 4b8e44b (`CK_WALKED`,
   `/usr/bin/time -l`, load 1.4 to 2.6, the same bytes): `nums/write.ck` to Java walks 15.2 M steps where 39.2 M, 2.4 s where 2.9 s;
   to Python 8.7 M where 28.3 M, 1.3 s where 1.7 s; `nums/compile.ck` to Rust 4.9 M where 14.1 M, 0.8 s where 1.0 s; resident memory
-  is the same, and the Java render makes 7% more nodes. The 50 left answer more than once and reach a computed
+  is the same (the nodes the Java render holds are under What code gives back, below). The 50 left answer more than once and reach a computed
   call: such a function hands each answer to a block of its caller, so code in its leaf calls it and the walker cannot.
   `ground/code-or-walker.ck` holds six ways of making a computed call in a leaf with no value roots against the walker over ten
   callees (small integers noted on them among these) and five arguments, 300 answers alike.
 - **The kind solver and the blueprint check keep code, 2026-12-05.** `nums/kind-load.ck`, the start both step, loads what they
   read with, names the `kinds.` family as roots and steps `form/keep.ck` (138 of its 188 recipes make code). In a warm stage folder,
-  within 128 MiB, against 4b8e44b: `nums/kind-check.ck` walks 30.6 M steps where 205.1 M, 2.5 s where 4.6 s, 85 MB resident where 48;
-  `nums/blueprint-check.ck` 3.1 M where 130.9 M, 0.6 s where 2.7 s. The first run after the folder is made takes 7.0 s where 6.5 s,
-  106 MB where 70: code keeps what a failed path made (below), and the compile is the first run's.
+  within 128 MiB: `nums/kind-check.ck` walks 30.6 and 28.7 M steps in the second and third runs after the folder is made, where
+  the walker alone walks 205 M, in 2.5 and 2.3 s where 5.2 s, 84 and 75 MB resident where 43: it holds more nodes than the walker
+  (What code gives back, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s (against 4b8e44b). The first
+  run after the folder is made takes 7.6 s at 91 MB, the compile being its own.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
   in its stage folder, within 256 MB, and holds that uses were answered by code.
@@ -941,19 +942,30 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`base.leaf-tag`). A recipe that gathers two to five of its arguments only to join them into a node (`bmf.frame` and its
   like) asks the bootstrap for the node (ask 249), so code makes no list there. Measured against 8fa600b (`CK_WALKED`,
   `/usr/bin/time -l`, a warm stage folder, load 2 to 4, under 256 MiB): 0.42 M steps walked where 239 M, 3.4 s where
-  11.3 s, 167 MB resident where 157, 1.78 M nodes held where 1.92 M; `bmf.walk` (140.6 M steps), `bmf.seq-at` (63.9 M),
-  `bmf.rule-at` (29.1 M) and `bmf.repeat-at` (5.3 M) walk none. The first run after the folder is made walks 6.7 M and
-  takes 4.0 s at 177 MB. Both trees answer under 224 MiB and fault `full by-content` under 208 MiB. What walks most
+  11.3 s; `bmf.walk` (140.6 M steps), `bmf.seq-at` (63.9 M),
+  `bmf.rule-at` (29.1 M) and `bmf.repeat-at` (5.3 M) walk none. What walks most
   there now is the writer's own (`write.declaration-of`, 0.26 M); `bml.resolve-name` and `bml.type-ref` decline 46 times
   each. An arm `(when c (need d))` before its value is one test (`emit.needs?`, `emit.arm` in
   `form/baseline.aarch64.ck`), so `lens.hexval`, `bml.token` and what calls them are not generators.
-  **Code keeps what a failed path made.** The walker gives back the nodes made since a choice when it fails back to it;
-  code goes back within its own functions and keeps them. Counted node by node with an instrumented bootstrap (a scratch
-  build): the walked run made 4.79 M nodes and gave back 3.00 M; with the parser as code and no ask 249 a run made 2.65 M,
-  gave back 0.35 M and held 2.43 M, past the bound, 0.51 M of them the lists and nodes of `bmf.frame` on rule paths that
-  failed. Ask 249 leaves out the lists; the nodes of failed paths are still kept, and a flow whose failed paths make much
-  more than it keeps can hold more as code than walked. Giving them back needs code's choices known to the bootstrap, whose
-  compaction moves handles that code holds; that is not built.
+  **What code gives back, 2026-12-05.** Where a loop of code goes on past a path (the next alternative, the next
+  integer of a range, the end of an `all`, the next round of a self tail call or of its pending calls), and when a call
+  declines with nothing left behind, code asks the bootstrap (ask 252, `spec/core-operations.md`), which gives back with
+  the walker's own giving back and keeps what code gathered and what its running loops hold. `ground/code-or-walker.ck`
+  holds nine shapes of left paths, each answer read back after later allocation equal to the walker's and code holding
+  at most an eighth and sixteen nodes over the walker, a note made on a path that failed, and calls that decline after
+  150 answers; a member of a named substrate (`ground-isolated`) holds the same.
+  **Code still holds more than the walker in two of the four measured flows.** Nodes held at the end of a warm run, counted
+  node by node with an instrumented bootstrap (a scratch build), code against walker: `nums/kind-check.ck` 0.89 M against
+  0.49 M, `nums/write.ck` to Java 0.19 M against 0.14 M, `ground/writer-reads-back.ck` 1.48 M against 1.72 M, the lens round
+  trip over every eighth stored file 0.139 M against 0.122 M (the difference is what entering the image makes). Of the
+  0.40 M more in kind-check, 0.36 M are nodes the walker never makes, most of them the cons cells of pending calls: a
+  recipe that calls itself more than once in code keeps the calls still to make as lists of nodes (`base.gen-recur`,
+  `base.gen-push`), and a return does not give them back, only a path left behind them. Holding them outside the nodes is
+  not built. Nor does code give back in a function that fits its frame only without the places for the marks, in a
+  suspended function entered again, or in a member of a named substrate where no choice is open, since what it makes
+  there is settled at once; at a cut, a `first` or a consumer that stops it
+  gives nothing back, as the walker. Code writes more for the marks, so the first run after the writer changes costs more:
+  the Java render's 15.1 s where 12.7 s, kind-check's 7.6 s where 7.0 s, writer-reads-back's 9.5 s where 8.7 s.
   A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
   `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
