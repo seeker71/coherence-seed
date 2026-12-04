@@ -3273,7 +3273,16 @@ The same delivery and evidence boundaries now support these observed runs.
   that would drop the kind check on a non-int dividend (Codex P2). How known:
   `ground/heat-opt-fold.ck` pins fold of `6/2`→3, `7%3`→1, int `/1`→5, zero keep, and apply
   agreements for zero + kind including `{n | (n / 1)}` on text; `make check-native` heat-opt
-  pin (86/86) with FB cfg evidence. Not richer e-graph; not dual crystallize; not ELF.
+  pin (86/86) with FB cfg evidence. Not dual crystallize; not ELF.
+
+- **E-graph left-const norm held back (overflow keep), 2026-12-04 Asia/Makassar.** A trial
+  left-const arm in `opt.norm-add` let `opt.cfg-peel` drop guards whose intermediate
+  `(k + n)` can overflow: `{n | (if (((2 + n) - 1) = (n + 1)) (n - 1) 99)}` at
+  `0x7ffffffffffffffe` answers 99 cold but a peeled apply answered the then-arm. Left-const
+  norm is not landed; `opt.norm-add` stays right-const only. How known:
+  `ground/heat-opt-fold.ck` pins cold vs `opt.apply` both 99 on that boundary; right-const
+  algebraic mid and div/mod / kind contracts unchanged in `make check-native` (86/86).
+  Codex P1 on the trial. Not dual crystallize; not ELF.
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep∧coded→`estim.min-shape` else 0;
