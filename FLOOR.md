@@ -2821,6 +2821,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   71.6 G and 1.4 G. The three printed every case byte for byte alike. `ground/encoding-in-form.ck`
   holds the two printers alike over every kind of leaf, shared parts, a recursion 300 deep and a
   table that grows, and that the code answered. Under Rosetta the printer is walked.
+- **A program's `print` runs that code too, 2026-12-05.** Stepping `form/print.ck` bound `print` to the walked printer and only
+  answered the code, so every `(print x)` of a program walked: 150 M steps over 3,250 processes of `make check-full`, the largest
+  single recipe without code in its runs (a scratch bootstrap that noted every binding's steps as each process ended). Now
+  `print` calls what the file answers, the ids its leaf names are computed where the file is stepped, so a start's image holds
+  them, and the walked printer stays bound as `print.walked`. `ground/encoding-in-form.ck` holds the two alike over its corpus
+  and that a program's `print` leaves the walked printer unrun. Against 0958442, a print of a start entered from its image, the
+  same bytes out: 387 to 1.7 M walked steps become 6; instructions 63 M to 58 M for one number, 105 M to 62 M for a list of 100,
+  1.94 G to 0.21 G (70 to 10 ms) for `form/baseline.aarch64.ck`; peak resident 3.38 to 3.16 MB, 3.75 to 3.62 and 7.89 to
+  6.92; the folder holds 32 KB more. First and second runs in an empty folder are as before.
+  Not done: nothing yet chooses what to compile from what walks. The same count over `make check-full` found 1,537 M steps walked
+  in runs and 692 M in starts without code, spread thin: `rd.*` 104 M over some 2,300 processes at under 1 M each, so a choice
+  has to be kept across processes and read by a later start, and the bootstrap gives a lone run no step at its end where its own
+  counts could be handed over. A family compiles cheaply in a folder with the stage (`rd.` 0.6 G instructions and 44 KB kept,
+  `inbox.` 2.5 G and 88 KB, `nums.` 14.9 G and 524 KB, on `participant/local.ck`), and walked starts repeat: `op.spread` 179 M,
+  `nums.fill-with` 90 M. A folder without the stage can compile nothing for less than it walks.
 - **Code reads the head at places the layout's rows give.** `make header` writes them as numbers
   into `region/places.ck`; the emitter's call of `serve`, its stack check, the step leaf and the
   room operations take them there, and the machine's `pcount` and `unused` left the layout
