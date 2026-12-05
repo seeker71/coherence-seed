@@ -673,6 +673,29 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **The compiler stays code while it compiles a function that yields, 2026-12-05.** `base.made-of` spreads the words of such a
+  function through `op.spread` over an argument that answers more than once. `base.gen` wrote a spread of a recipe written in
+  place only over an argument that answers once, so here it called the row of `op.spread`, a stub: the stage's `base.floor`
+  declined late in every compile of a family with a suspended function, and the walker then compiled the whole family. Now such
+  an argument is bound first (`base.gen-pin`) and the recipe written in place (`ground/code-or-walker.ck` holds nine shapes
+  against the walker, none falling; the unfixed compiler falls on each). Known by a scratch bootstrap that counted every
+  walked step, the steps of a start among them, by the first recipe above that had declined, over `make check-deep`, before the
+  change, 18.7 G steps and 1,024 s of the walker in 5,334 processes. What walked, by cause: under `base.floor`'s decline 3.57 G
+  and 144 s; under `write.text` 0.34 G and 20 s; under `lens.kids` 0.10 G and 5.5 s; under `kinds.settle` 26 M; under
+  `emit.spot` 13 M; the rest under no decline: recipes with no code, in runs (11.9 G) and in starts (5.0 G), 9.8 G of it
+  `ground/check.ck` and `ground/check-one.ck`, which walk programs as their test. After the change no process of the tree walks
+  under `base.floor` (the 0.77 G left there are the processes of the tree before, which `held-back-packages` compares with).
+  `CK_WALKED` does not show this: it counts a run after its start, 15.0 M steps for a first Java render in which 571 M were
+  walked. The four flows, first run in a folder with the stage, before and after (the walker alone), by `/usr/bin/time -l`, the
+  same bytes before, after and walked: the kind check 6.2 to 3.0 s (5.9), the Java render of `nums/write.ck` 20.5 to 5.3 s
+  (6.9), writer-reads-back 10.0 to 5.4 s (24.2), the lens round trip, whose reader's family has
+  no such function, as before (16.1 and 15.6 s, another pair 14.6 and 15.2; walker 76.3). Warm runs are as before. Peak resident memory of a first run is as before but for the Java render, 201.0 to
+  202.1 MB in four alternated pairs, and the kind check, 75.1 to 75.3 MB: the later passes of that compile now run as code. The
+  walker alone peaks at 39.5, 55.8, 139.0 and 118.1 MB in the four, code at 184.6, 75.3, 163.5 and 71.0. The compiler compiled
+  by itself as code and walked gives the same bytes, in 1.6 s where it took 4.1 s before (walked 5.7). Open, by walked steps:
+  the writer package declines under `write.text` in every render (not traced to its recipe); `lens.kids` declines in the lens
+  reader; `kinds.settle`.
+
 - **A run's cost is in its region, by binding.** The walker counts, in each binding's record, the steps that began in its
   activations, the nodes they made and the times it was applied, and every 4,096th step gives each binding on the continuation
   those steps (`spec/framebuffer.md`, "Where a run spends its time"). `fb show` lists the heaviest, `fb cost NAME` all, and
@@ -870,7 +893,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   182 ms where 420. The translation delivery lane alone, in a stage folder: 928 M steps walked where 1,213 M, 46.8 s of the
   processor in its processes where 53.4; its route-keep starts 85 M and 5.0 s where 373 M and 11.8 s.
 - **What the real flows walk, measured every deep run, 2026-12-05.** `CK_WALKED` names a file that takes a line when a process ends
-  (steps walked, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
+  (steps walked after its start, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
   sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 5,198 starts: 3.92 G
   steps walked, 241 M uses, 35 M by code (18.6% of the time in runs is in code; a use is counted where the walker applies a binding,
   not where code calls code, so uses fall as more becomes code). What walks, by target: `held-back-packages` 1.20 G,
@@ -3591,8 +3614,14 @@ The same delivery and evidence boundaries now support these observed runs.
   (six capability shapes beside frozen ice weights, five hook points, two snapshottable states)
   with `model.cell-attach-decide` / `model.cell-for` leaving `model.cell-last` (refuse unknown
   shape; refuse unchecked meaning under composition); `ground/model-as-cell.ck` pins those
-  meaning answers; `make check-native` holds them beside rate (2026-12-05). Live attach/repoint
+  meaning answers; `make check-native` holds them beside rate (2026-12-05).   Live attach/repoint
   and GPU decode remain unbuilt; `model.as-cell` in the gap package still names the open marker.
+  The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck` (four ack kinds —
+  token-leaf, recipe, knowledge, feature — with `model.decode-known-ack` scanning that one catalogue,
+  and `model.decode-decide` / `model.decode-for` leaving `model.decode-last`: refuse unknown kind;
+  refuse a text-spelled node address). `ground/model-decode.ck` pins those meaning answers;
+  `make check-native` holds them beside as-cell (2026-12-05). Live GPU decode and `model.step`
+  remain not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
