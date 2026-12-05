@@ -3,7 +3,7 @@
 n: 5.22
 name: tone
 kind: hub
-is: A phrase is read as a sense, a node of no language whose spectrum is a wave on each of twelve bands; who the phrase binds turns the wave; the feedback names where a text leaves equality and in which direction, and a rewording is taken only when it keeps the facts. Written in form in tone/, described in spec/tone.md.
+is: A phrase is read as a sense, a node of no language whose spectrum is a wave on each of twelve bands; who the phrase binds turns the wave; the feedback names where a text leaves equality and in which direction, and a rewording is taken only when it keeps the facts and adds none. Written in form in tone/, described in spec/tone.md.
 see: 1.4 1.5 5.3.7 7.13
 at: 2026-12-05
 
@@ -46,4 +46,15 @@ status: inferred
 from: 5.22.2
 conf: mid
 why: A replacement vocabulary changes the surface and keeps the stance, and the old body named the same rule: a word is never rewritten, its meaning is asked for again. The fact check is what keeps a warmer text from being a less true one.
+at: 2026-12-05
+
+n: 5.22.5
+name: a-low-reading-is-not-a-rewording
+kind: decision
+is: A rewording is taken only when it reads lower and says the same thing: not empty, not the feedback repeated, not grown past half again, no number or name lost and none added. The first run on a local model reached a reading of zero by each of those routes and by turning a command into the future tense, so the check of a rewording is held to cases of each.
+status: inferred
+from: 5.22.4
+conf: mid
+why: The trial on the Mac took an empty answer, an echo of the feedback and a text five times longer, each as a rewording, because the only test was a lower reading per word.
+see: 5.22 5.22.4 6.1.32
 at: 2026-12-05

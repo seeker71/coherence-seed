@@ -16,9 +16,9 @@ tone-request: ck
 tone-measure: ck
 	@./ck text tone/measure.ck
 
-# The local model rewords a text from the feedback, for up to TONE_ROUNDS rounds. A rewording is taken only when no
-# number or name of the text before it is lost and its contraction per word is lower (tone.prefer); otherwise the text
-# before it stands. Each round's reading goes to standard error, the text that stands to standard output. MEANING_GGUF
+# The local model rewords a text from the feedback, for up to TONE_ROUNDS rounds. A rewording is taken only when it
+# reads lower and is not empty, an echo, grown, short of a number or name, or holding a new one (tone.prefer);
+# otherwise the text before it stands. Each round's reading goes to standard error, the text that stands to standard output. MEANING_GGUF
 # names the weights, as for meaning-read-local.
 tone-turn: ck
 	@$(LOCAL_MODEL_WORK); \

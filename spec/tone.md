@@ -54,8 +54,17 @@ a form that carries its own person (`y`, as *solltest*, *deberías*) binds the r
 `make tone-feedback < text` prints the contraction per hundred words and one line per phrase over the
 threshold. `make tone-request` puts the instruction (`tone.instruction`) around it for any model or person.
 `make tone-turn MEANING_GGUF=...` hands the request to the local model, as `meaning-read-local` does, for up to
-`TONE_ROUNDS` rounds. `tone.prefer` takes a rewording only when every number and name of the text before it is
-still there and the contraction per word is lower; otherwise the text before it stands and the round says why.
+`TONE_ROUNDS` rounds; the request asks the model not to think aloud first, and a line that only announces the
+answer (*Here is the reworded text:*) is left off it. `tone.prefer` takes a rewording only when it reads less
+contracted per word and none of these holds: it says nothing; it repeats the feedback; it grew past half again
+its length and twenty words; a number or name of the text before it is gone; or it holds a number or name the
+text before it did not. A name is a capitalised word inside a sentence, outside the phrases the feedback named,
+and is not counted where German role words lead, since German capitalises every noun. Otherwise the text before
+it stands and the round says why.
+
+A low reading is easy to reach without a rewording: the first run on a local model reached zero by an empty
+answer, an echo of the feedback, padding, an invented number, and *you should* turned into *you will*. Each of
+those is now a case of the corpus (`prefer-` cases and the future said as a command).
 
 ## How it is known
 
@@ -68,6 +77,7 @@ written in one session; one set was used to tune the rows and a second was writt
 shows both sets with every case missed.
 
 What a lexical reader cannot hear: a demand hidden in the passive (*the paragraph needs to be rewritten*), an
-adverb's target without syntax (*simply*, *immediately* said of a process), irony, and any phrase no row names.
-A German noun is capitalised and so is read as a name by the check of a rewording. Those limits are where a
-second reader, a model's own reading checked against these rows, would come in (graph node 6.1.32).
+adverb's target without syntax (*simply*, *immediately* said of a process), whether a hurry is real (a security
+patch *today* is a fact, *act now* is pressure), irony, words put in the reader's mouth that hold no name or
+number (*You said you feel overwhelmed*), and any phrase no row names. Those limits are where a second reader, a
+model's own reading checked against these rows, would come in (graph node 6.1.32).
