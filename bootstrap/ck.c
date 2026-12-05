@@ -357,7 +357,7 @@ static const uint8_t LANED[A_COUNT] = { [A_NODES] = S_NODES + 1, [A_LEAF_BYTES] 
 static Node *nd; static uint8_t *bytes, *tb, *text, *tbits;
 static Binding nobody, *charged = &nobody;   /* the binding the step now running counts for: a recipe's steps and the nodes they make are its binding's cost */
 static H *kids, *tab, *idtab, *stab, *sidt, *seen, *argp, *opened, *tk, *aft, *noted, *hand; static uint32_t *pnum, *bykey, *fcell; static H *held;
-static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms, *susp; static RoomTrail *rtrail; static H *gives; static uint8_t *ids;
+static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *cp; static Gathered *coll; static Code *born; static Binding *bd, *out; static Trail *trail; static uint8_t *rooms, *susp; static uint32_t *pend; static RoomTrail *rtrail; static H *gives; static uint8_t *ids;
 #define N(i) (fb->a[i].n)
 #define SA(s) (A_COUNT + (s))                 /* a substrate area, numbered after the process's own */
 #define AR(i) ((i) < A_COUNT ? &fb->a[i] : &sub->a[(i) - A_COUNT])
@@ -531,7 +531,7 @@ static void fb_open(void) {
   sub = (Substrate *)((uint8_t *)fb + share);
 #define AT(i) ((void *)((uint8_t *)fb + off[i]))
   nd = AT(A_NODES); bytes = AT(A_LEAF_BYTES); kids = AT(A_CHILDREN); tab = AT(A_BY_CONTENT); idtab = AT(A_BY_ID); fr = AT(A_FRAMES);
-  lk = AT(A_LINKS); act = AT(A_ACTIVATIONS); argp = AT(A_ARGUMENTS); cp = AT(A_CHOICE_POINTS); coll = AT(A_GATHERED); born = AT(A_BORN_CODE); bd = AT(A_BINDINGS); out = AT(A_OUTSIDE); aft = AT(A_AFTER); noted = AT(A_NOTED); bykey = AT(A_BOUND_BY_NODE); held = AT(A_CELLS); trail = AT(A_TRAIL); rooms = AT(A_ROOMS); rtrail = AT(A_ROOM_TRAIL); susp = AT(A_SUSPENDED);
+  lk = AT(A_LINKS); act = AT(A_ACTIVATIONS); argp = AT(A_ARGUMENTS); cp = AT(A_CHOICE_POINTS); coll = AT(A_GATHERED); born = AT(A_BORN_CODE); bd = AT(A_BINDINGS); out = AT(A_OUTSIDE); aft = AT(A_AFTER); noted = AT(A_NOTED); bykey = AT(A_BOUND_BY_NODE); held = AT(A_CELLS); trail = AT(A_TRAIL); rooms = AT(A_ROOMS); rtrail = AT(A_ROOM_TRAIL); susp = AT(A_SUSPENDED); pend = AT(A_PENDING);
   opened = AT(A_READER_OPENED); tk = AT(A_GATHERING_CHILDREN); tb = AT(A_GATHERING_BYTES); pnum = AT(A_PRINT_NUMBERS); text = AT(A_TEXT); gives = AT(A_GIVES); ids = AT(A_IDS); hand = AT(A_VALUES);
   seen = AT(A_SEEN); tbits = AT(A_TOUCHED); fcell = AT(A_FOREIGN_CELLS); stab = AT(SA(S_BY_CONTENT)); sidt = AT(SA(S_BY_ID)); ln = lanes = AT(SA(S_LANES));
   mprotect((uint8_t *)fb + off[A_STACK] - FB_PAGE, FB_PAGE, PROT_NONE);
@@ -1083,13 +1083,63 @@ static void root(H h) { if (h >= fm && h < ftop) fw[h - fm] = 1; }
 static H fwd(H h) { return h >= fm && h < ftop ? fw[h - fm] : h; }
 static H byfwd(H h) { return h >= fm && h < ftop ? (fw[h - fm] ? fw[h - fm] : fnode) : h; }
 static uint64_t roomlen(uint64_t at) { return sizeof(Room) + ((((Room *)(rooms + at))->size + 7) & ~7ull); }
+/* ---- the calls code has not made yet ----------------------------------------------------------------------------------
+ * A loop of base.floor's code for a recipe that calls itself more than once keeps the calls it has still to make in the area
+ * pending, not in nodes: the walker makes none for them. A cell holds the values of one call; its next is the next of its chain,
+ * and the loop keeps the heads of its two chains in slots of its frame, 0 where one is empty. A call of code also links its
+ * cells from the newest push to the oldest, from pend_now, each stamped with the nodes' count at its push: a cell below one
+ * stamped m or less names no node from m on, so a giving back from m looks no further. A cell popped or dropped is taken again
+ * by the next of its length. A suspended function keeps its call's cells with its record, and a record taken away drops them. A
+ * call that ends otherwise drops what it left. Words 1 to PEND_MOST + 1 head the free cells of each length. */
+enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_N, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
+enum { PEND_PUSH, PEND_POP, PEND_MOVE, PEND_DROP };
+static uint32_t pend_now, pend_outer, pend_given;   /* this call's cells; those of the calls around it, each list's head naming the
+                                                     * next such at its newer; those of the suspended function about to be entered */
+static void pend_free(uint32_t c) { uint32_t *f = &pend[1 + pend[c + PC_N]]; pend[c + PC_NEXT] = *f; *f = c; }
+static void pend_list_dropped(uint32_t c) { while (c) { uint32_t older = pend[c + PC_OLDER]; pend_free(c); c = older; } }
+static void pend_taken(uint32_t c) {                  /* out of this call's list and given back */
+  uint32_t newer = pend[c + PC_NEWER], older = pend[c + PC_OLDER];
+  if (newer) pend[newer + PC_OLDER] = older; else pend_now = older;
+  if (older) pend[older + PC_NEWER] = newer;
+  pend_free(c);
+}
+static uint32_t pend_new(uint32_t n) {
+  if (!N(A_PENDING)) { room(A_PENDING, PEND_FIRST); memset(pend, 0, PEND_FIRST * 4); N(A_PENDING) = PEND_FIRST; }
+  uint32_t c = pend[1 + n];
+  if (c) pend[1 + n] = pend[c + PC_NEXT];
+  else { c = (uint32_t)N(A_PENDING); room(A_PENDING, (uint64_t)c + PC_VALUES + n); N(A_PENDING) = c + PC_VALUES + n; }
+  pend[c + PC_NEWER] = 0; pend[c + PC_OLDER] = pend_now; if (pend_now) pend[pend_now + PC_NEWER] = c; pend_now = c;
+  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_N] = n; return c;
+}
+/* What code asks of its chains, whose heads are the slots at a and b: a push of the n values at b onto a, answering 1 where one is
+ * not a node; a pop of a's first call into the slots from b; the calls of b moved onto a, the last pushed first; both dropped. */
+static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) {
+  if (what == PEND_PUSH) {
+    if (n > PEND_MOST) return 1;
+    for (uint64_t j = 0; j < n; j++) if (!b[j] || b[j] >> 32) return 1;
+    uint32_t c = pend_new((uint32_t)n); for (uint64_t j = 0; j < n; j++) pend[c + PC_VALUES + j] = (uint32_t)b[j];
+    pend[c + PC_NEXT] = (uint32_t)*a; *a = c;
+  } else if (what == PEND_POP) {
+    uint32_t c = (uint32_t)*a; for (uint32_t j = 0; j < pend[c + PC_N]; j++) b[j] = pend[c + PC_VALUES + j];
+    *a = pend[c + PC_NEXT]; pend_taken(c);
+  } else if (what == PEND_MOVE) {
+    for (uint32_t c = (uint32_t)*b, next; c; c = next) { next = pend[c + PC_NEXT]; pend[c + PC_NEXT] = (uint32_t)*a; *a = c; }
+    *b = 0;
+  } else for (int k = 0; k < 2; k++) { uint64_t *s = k ? b : a;
+    for (uint32_t c = (uint32_t)*s, next; c; c = next) { next = pend[c + PC_NEXT]; pend_taken(c); } *s = 0; }
+  return 0;
+}
 /* What code holds that a path left inside it keeps: what it gathered since the mark, from code_gathered in the gathering area,
- * and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the
+ * the calls it has not made yet, and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the
  * machine's roots: the link before, then the slots' address with their number in its top sixteen bits. With marking they
  * are roots, else each is moved down with what it names. */
 static uint32_t code_gathered = UINT32_MAX;
 static void code_holds(int marking) {
   for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
+  for (uint32_t c = pend_now; c && pend[c + PC_STAMP] > fm; c = pend[c + PC_OLDER]) {
+    for (uint32_t j = 0; j < pend[c + PC_N]; j++) { uint32_t *v = &pend[c + PC_VALUES + j]; if (marking) root(*v); else *v = fwd(*v); }
+    if (!marking && pend[c + PC_STAMP] > nn) pend[c + PC_STAMP] = (uint32_t)nn;
+  }
   for (const uint64_t *l = (const uint64_t *)(uintptr_t)fb->me.roots; l; l = (const uint64_t *)(uintptr_t)l[0]) {
     uint64_t *slot = (uint64_t *)(uintptr_t)(l[1] & 0xffffffffffffull);
     for (uint64_t j = 0; j < l[1] >> 48; j++) if (!(slot[j] >> 32)) { if (marking) root((H)slot[j]); else slot[j] = fwd((H)slot[j]); }
@@ -1202,7 +1252,10 @@ static void give_since(uint32_t m, uint32_t gathered) {
  * call of code began, or where it last noted. A suspended function entered again gives nothing back so (code_frozen): the
  * links of its loops were of the frame it left. The answer is the mark as things stand now, as rise sets the walker's. */
 static uint32_t code_floor; static int code_frozen;
-static void code_dropped(void) { fb->me.roots = 0; code_floor = 0; code_frozen = 0; code_gathered = UINT32_MAX; }   /* a run of code that was left by a jump */
+static void code_dropped(void) {                          /* a run of code that was left by a jump */
+  fb->me.roots = 0; code_floor = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
+  while (pend_outer) { uint32_t c = pend_outer; pend_outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
+}
 static uint64_t code_gives(uint64_t mark) {
   uint32_t m = (uint32_t)mark;
   if (!code_frozen && coding == 1) give_since(m < code_floor ? code_floor : m, (uint32_t)(mark >> 32));
@@ -1404,8 +1457,8 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. Such a function is of a recipe that makes no mark, so when it declines after an answer
  * the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many are
  * left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words; H a[6]; int64_t told; int64_t pc; } Suspended;
+enum { ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[6]; int64_t told; int64_t pc; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
@@ -1413,8 +1466,8 @@ static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
     uint64_t at; Suspended s; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); memcpy(&s, susp + at, sizeof s);
     if (s.cp < ncp && cp[s.cp].all == CHOICE_RESUME && cp[s.cp].i == at / 8) break;
-    N(A_SUSPENDED) = at; }
-  Suspended s = *who; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
+    pend_list_dropped(s.pend); N(A_SUSPENDED) = at; }
+  Suspended s = *who; s.pend = pend_now; pend_now = 0; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
   uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
   memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
   N(A_SUSPENDED) = at + n; suspended = at / 8 + 1;
@@ -1433,9 +1486,12 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   uint64_t mark = nrtrail, rooms_n = N(A_ROOMS);                   /* code that declines is run again by the walker: its rooms */
   uint64_t chain = fb->me.roots, held_back = nafter; fb->me.roots = 0;      /* each call of code links its own loops */
   uint32_t floor = code_floor, began = (uint32_t)nn, gathering = (uint32_t)ntk, trailed = (uint32_t)ntrail, bindings = nbind + nout; code_floor = began;
+  uint32_t around = pend_now; if (around) { pend[around + PC_NEWER] = pend_outer; pend_outer = around; }
+  pend_now = pend_given; pend_given = 0;                           /* each call of code holds its own calls not made */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
   left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
+  pend_list_dropped(pend_now); pend_now = around; if (around) { pend_outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
   fb->me.roots = chain; code_floor = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {   /* are put back as they were, by the trail code always keeps, */
@@ -1502,7 +1558,10 @@ static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
 /* A fail came back to a choice of a suspended function: it is entered again where it was. When it declines, the walker runs
  * its recipe and passes over the answers given. */
 static void again_in(uint64_t at) {
-  Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at;
+  while (N(A_SUSPENDED)) {                /* the records above it are of choices the fail passed */
+    uint64_t top; Suspended over; memcpy(&top, susp + N(A_SUSPENDED) - 8, 8); if (top <= at) break;
+    memcpy(&over, susp + top, sizeof over); pend_list_dropped(over.pend); N(A_SUSPENDED) = top; }
+  Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at; pend_given = s.pend;
   Suspended as = s, *outer = who; as.given++;
   uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
   if (!fn) die("a suspended function is no longer code");
@@ -1951,6 +2010,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
+  if ((op & 255) == ASK_PEND) return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3), 0 };
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;

@@ -922,10 +922,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   callees (small integers noted on them among these) and five arguments, 300 answers alike.
 - **The kind solver and the blueprint check keep code, 2026-12-05.** `nums/kind-load.ck`, the start both step, loads what they
   read with, names the `kinds.` family as roots and steps `form/keep.ck` (138 of its 188 recipes make code). In a warm stage folder,
-  within 128 MiB: `nums/kind-check.ck` walks 30.6 and 28.7 M steps in the second and third runs after the folder is made, where
-  the walker alone walks 205 M, in 2.5 and 2.3 s where 5.2 s, 84 and 75 MB resident where 43: it holds more nodes than the walker
-  (What code gives back, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s (against 4b8e44b). The first
-  run after the folder is made takes 7.6 s at 91 MB, the compile being its own.
+  within 128 MiB: `nums/kind-check.ck` walks 18.9 M steps where the walker alone walks 212 M, in 1.8 s where 5.7 s, 57 MB
+  resident where 58 (What code gives back, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s
+  (against 4b8e44b). The first run after the folder is made takes 5.5 s at 83 MB, the compile being its own.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
   in its stage folder, within 256 MB, and holds that uses were answered by code.
@@ -955,18 +954,43 @@ Each line here is held by a program in `make check-full`, or names how it was se
   holds nine shapes of left paths, each answer read back after later allocation equal to the walker's and code holding
   at most an eighth and sixteen nodes over the walker, a note made on a path that failed, and calls that decline after
   150 answers; a member of a named substrate (`ground-isolated`) holds the same.
-  **Code still holds more than the walker in two of the four measured flows.** Nodes held at the end of a warm run, counted
-  node by node with an instrumented bootstrap (a scratch build), code against walker: `nums/kind-check.ck` 0.89 M against
-  0.49 M, `nums/write.ck` to Java 0.19 M against 0.14 M, `ground/writer-reads-back.ck` 1.48 M against 1.72 M (the lens
-  round trip: below). Of the
-  0.40 M more in kind-check, 0.36 M are nodes the walker never makes, most of them the cons cells of pending calls: a
-  recipe that calls itself more than once in code keeps the calls still to make as lists of nodes (`base.gen-recur`,
-  `base.gen-push`), and a return does not give them back, only a path left behind them. Holding them outside the nodes is
-  not built. Nor does code give back in a function that fits its frame only without the places for the marks, in a
-  suspended function entered again, or in a member of a named substrate where no choice is open, since what it makes
-  there is settled at once; at a cut, a `first` or a consumer that stops it
-  gives nothing back, as the walker. Code writes more for the marks, so the first run after the writer changes costs more:
-  the Java render's 15.1 s where 12.7 s, kind-check's 7.6 s where 7.0 s, writer-reads-back's 9.5 s where 8.7 s.
+  **The calls code has not made yet are not nodes, 2026-12-05.** A recipe that calls itself more than once keeps, in code,
+  the values of the calls it has still to make in the area `pending` (`base.gen-recur`, `base.gen-push`, ask 253,
+  `spec/core-operations.md`), where the walker keeps them in its frames. They are roots of what code gives back and move with
+  their nodes, stay with a suspended function, and are given up at a return, a decline or a fault. `ground/code-or-walker.ck`
+  holds five such recipes against the walker over 25 consumers (`all`, `first`, two in turn, a `first` inside, an answer
+  passed on; an argument that faults and one that is nothing), the nodes a `first` deep in one makes (30 where the walker
+  makes 14, under twice the walker's and 8; code evaluates the arguments of a call when it keeps it, the walker when it makes
+  it; at 8561eb6, which kept the calls as lists of nodes, 116), 200,000 calls kept at once, and that 1,000 further faults and
+  cuts leave the area no longer. Measured against 8561eb6 and the walker alone, the same bytes in every run: walked steps,
+  the clock and resident memory by `CK_WALKED` and `/usr/bin/time -l` in a warm stage folder (`nums/kind-check.ck` and the
+  Java render of `nums/write.ck` within 1 GiB, `ground/writer-reads-back.ck` within 256 MiB, load 2.7 to 3.7); nodes counted
+  one by one in a scratch build of the bootstrap (made; held at the end; the most held at once):
+
+  | Flow | Run | Walked steps | Nodes made | Held | Most | Resident | Clock |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | kind-check | walker alone | 212 M | 1.98 M | 0.57 M | 0.57 M | 58 MB | 5.7 s |
+  | kind-check | 8561eb6 | 18.9 M | 3.49 M | 0.97 M | 0.97 M | 82 MB | 2.1 s |
+  | kind-check | now | 18.9 M | 1.87 M | 0.59 M | 0.59 M | 57 MB | 1.8 s |
+  | Java render | walker alone | 221 M | 5.03 M | 0.13 M | 0.40 M | 40 MB | 6.8 s |
+  | Java render | 8561eb6 | 15.3 M | 2.41 M | 0.17 M | 0.19 M | 58 MB | 2.1 s |
+  | Java render | now | 15.3 M | 1.63 M | 0.15 M | 0.15 M | 55 MB | 2.1 s |
+  | writer-reads-back | walker alone | 683 M | 5.79 M | 1.72 M | 1.72 M | 146 MB | 23.7 s |
+  | writer-reads-back | 8561eb6 | 0.42 M | 3.28 M | 1.48 M | 1.48 M | 153 MB | 3.6 s |
+  | writer-reads-back | now | 0.42 M | 3.28 M | 1.48 M | 1.48 M | 153 MB | 3.6 s |
+
+  The first run after the folder is made, against 8561eb6: kind-check 5.5 s at 83 MB where 6.2 s at 104 MB, the Java render
+  17.9 s at 289 MB where 18.2 s at 296 MB, writer-reads-back 12.2 s at 174 MB where 12.3 s at 175 MB.
+  **What code still holds over the walker, by source.** A process that enters the stage's image holds 37 thousand nodes where
+  the walker's start holds 20 thousand (`ground/add.ck`, 5.0 MB resident where 4.2); kind-check and the Java render hold
+  those and about 3 thousand more. The Java render is 15 MB more resident: 4.4 MB are native code, and the rest the areas
+  that gather answers and hold parts, since code makes one list of 2.38 million parts where the walker's longest has 276
+  thousand (2.44 million at 8561eb6; which recipe gathers it is not traced). writer-reads-back is 7.5 MB more resident,
+  holding fewer nodes: the machine stack of the parser core as code (10 MB), the notes code keeps until it answers (6 MB) and
+  leaf bytes (3 MB), less what its fewer nodes spare.
+  Code gives nothing back in a function that fits its frame only without the places for the marks, in a suspended function
+  entered again, or in a member of a named substrate where no choice is open, since what it makes there is settled at once;
+  at a cut, a `first` or a consumer that stops it gives nothing back, as the walker.
   A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
   `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
@@ -1014,29 +1038,29 @@ Each line here is held by a program in `make check-full`, or names how it was se
   once (`lens.ready`) is written as its test and declines while it is not ready, and the test of an int before a cut is read
   through `(when A (need B))`, so `lens.emit-leaf` takes every node. Code asks every answer of a condition that has more
   than one, `(if (choice a b) ..)`, as the walker does (`base.any`; before, code took only the first).
-  `ground/code-or-walker.ck` holds these against the walker over 270 runs. Over every stored node file of 8eb726f in eight
-  parts, one process after another (`CK_WALKED`, `/usr/bin/time -l`, folders of their own, load 3 to 5), the same bytes in
-  every run, against 8eb726f and against the walker alone, with the bootstrap's reader:
+  `ground/code-or-walker.ck` holds these against the walker over 270 runs. Over every stored node file in eight
+  parts, one process after another (`CK_WALKED`, `/usr/bin/time -l`, folders of their own, load 3 to 3.6), the same bytes in
+  every run, against 8561eb6 and against the walker alone, with the bootstrap's reader:
 
   | Run | Walked steps | By the clock | Processor | Resident, largest part | Resident, parts summed |
   | --- | --- | --- | --- | --- | --- |
-  | walker alone | 2,434 M | 74.1 s | 74.0 s | 123.8 MB | 471 MB |
-  | stage, first run, 8eb726f | 730 M | 36.5 s | 36.4 s | 101.5 MB | 519 MB |
-  | stage, first run | 57 M | 25.3 s | 25.2 s | 100.9 MB | 487 MB |
-  | stage, warm, 8eb726f | 719 M | 32.8 s | 32.7 s | 96.6 MB | 428 MB |
-  | stage, warm | 44 M | 21.1 s | 21.0 s | 95.8 MB | 386 MB |
+  | walker alone | 2,439 M | 73.9 s | 73.9 s | 123.8 MB | 472 MB |
+  | stage, first run, 8561eb6 | 57 M | 22.8 s | 22.8 s | 100.9 MB | 465 MB |
+  | stage, first run | 57 M | 22.9 s | 22.9 s | 76.3 MB | 436 MB |
+  | stage, warm, 8561eb6 | 44 M | 20.9 s | 20.9 s | 95.9 MB | 385 MB |
+  | stage, warm | 44 M | 21.1 s | 21.1 s | 71.0 MB | 346 MB |
 
-  With the Form reader before each part (`form/nodes.ck`, `form/read.ck`), warm: 90 M walked where 528 M and the walker
-  alone 2,261 M; 21.6 s where 28.0 s and 71.5 s; the largest part 119 MB where 109 MB and 136 MB.
-  Nodes, counted in a scratch build of the bootstrap, warm and summed over the parts: with the bootstrap's reader 29.6 M
-  made where 19.4 M and the walker 31.7 M, 1.16 M held at the end where 1.15 M and 1.02 M (what entering the image makes),
-  the most held in one part 0.94 M where 0.72 M and 1.10 M; with the Form reader 17.6 M made where 15.3 M and 22.7 M,
-  4.26 M held at the end where 4.26 M and 4.02 M, the most in one part 1.29 M where 0.97 M and 1.19 M. Part by part, code
-  holds more than the walker in five of the eight with the bootstrap's reader (1 to 8 MB resident) and in one with the Form
-  reader (12 MB). In `translation/route.ck`, the file that holds most there, 0.92 M nodes stand at the peak where the
-  walker has 0.74 M, and 0.36 M of them are two-part lists that chain into one another where the walker has 2 thousand
-  (8eb726f as code: 0.18 M): by their shape, the pending calls of recipes that call themselves more than once (above), of
-  which there are more now that more is code.
+  With the Form reader before each part (`form/nodes.ck`, `form/read.ck`), warm: 90 M walked as at 8561eb6, the walker alone
+  2,264 M; 21.8 s where 21.5 s and 71.6 s; the largest part 100 MB where 119 MB and 136 MB, the parts summed 473 MB where 497
+  and 632.
+  Nodes, counted in a scratch build of the bootstrap, warm and summed over the parts: with the bootstrap's reader 26.8 M
+  made where 29.7 M and the walker 31.3 M, 1.15 M held at the end as at 8561eb6 where the walker holds 1.02 M, the most held
+  in one part 0.55 M where 0.94 M and 1.10 M; with the Form reader 14.8 M made where 17.7 M and 22.8 M, 4.27 M held where
+  4.27 M and 4.02 M, the most in one part 0.97 M where 1.29 M and 1.19 M. What is held over the walker is 17 thousand nodes a
+  part for entering the image (above) and, with the Form reader, about 14 thousand more a part that are not traced. Part by
+  part, code is more resident than the walker in three of the eight with the bootstrap's reader (0.5 to 2.4 MB) and in none
+  with the Form reader. In `translation/route.ck` 0.51 M nodes stand at the peak where 0.91 M and the walker 0.74 M, and the
+  file takes 4.1 s at 66 MB where 4.1 s at 89 MB and the walker 19.2 s at 88 MB.
   Walked still: the reading side (`lens.comp`, `lens.node`, `lens.kids`: they reach `lens.site`, whose recipes close over
   names, and `lens.brace`, which recovers), most of the 44 M of a warm run; and a walker's own call of a generator that
   calls another one.

@@ -189,15 +189,23 @@ holds the operation's number.
 - 252 gives back the nodes code made where it leaves a path, with the walker's own giving back
   (What a fail gives back, below). Its value is a mark, the nodes' count and above it where the
   gathering of answers stood, and it answers the mark as things stand. Beside what a fail keeps it
-  keeps what was gathered and the places of its frames that a running self tail call or its list
-  of pending calls holds, which the loop links at the member part's `roots` and which move with
-  their nodes; nothing older than where this call of code began, or last noted, is given back.
+  keeps what was gathered, the values of the calls code has not made yet (ask 253) and the places
+  of its frames that a running self tail call holds, which the loop links at the member part's
+  `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
   `all` and the next round of such a loop. A function that fits its frame only without the places
   for the marks gives nothing back, nor does a suspended function entered again, nor a member of a
   named substrate where no choice is open, since what it makes there is settled at once. A call
   that declines and leaves no note, binding or hold behind has its nodes given back before the
   walker runs it, where no code stands above it.
+- 253 keeps the calls a recipe that calls itself more than once has still to make, outside the
+  nodes, in the area `pending`. x0 and x1 name two places of the caller's frame, each the top of a
+  chain of blocks (0 for none), x2 counts values and x3 says what: 0 writes the x2 values from x1
+  on as a block on the chain at x0, and answers 1 where it cannot (more than 127 values, a value
+  that is none or no handle); 1 takes the top block of the chain at x0 into the places from x1 on;
+  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up. A
+  walker's recipe that makes such calls makes no node for them either. The blocks of a call of code
+  are given up when it returns, declines or faults; a suspended function keeps its own with it.
 - Any operation that works on values alone is itself: the parts of a node, building one,
   arithmetic, cells, the encoding. Control and the calling of recipes are not, and asking for
   them is the fault `kind`.
@@ -502,8 +510,8 @@ it loads. `ground/cells.ck` runs each kind of undo.
 ### What a fail gives back
 
 Code that answers more than once leaves a choice too: a function `base.floor` writes for such a
-recipe is kept, with its frame, in the area `suspended` at each answer, and a fail back to that
-choice enters it again, to its next answer or its fail. When it declines after an answer, the
+recipe is kept, with its frame and the calls it has not made, in the area `suspended` at each
+answer, and a fail back to that choice enters it again, to its next answer or its fail. When it declines after an answer, the
 walker runs the recipe from its start and passes over the answers already given.
 
 A choice point marks where the nodes, their parts, what was gathered and the rooms stood when it
