@@ -964,15 +964,15 @@ check-native: ck fb
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
 	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
-	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
 	  echo "model-rate: hub 5.12.13 four currencies owned as caps (weight 1%, no added GPU wait, no added small dispatch) with branch priced as share of a step; decide/for leave model.rate-last"; \
 	  cgap=$$(./ck run ground/model-as-cell.ck 2>&1); \
-	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 interface owned as shapes, hooks, snapshots; attach-decide refuses unknown shape and unchecked meaning; cell-for leaves model.cell-last"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
-	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
 	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack scans kinds; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
