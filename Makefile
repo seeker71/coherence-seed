@@ -35,13 +35,14 @@ endif
 START_IMAGES := $(CURDIR)/.ck-start-images
 STAGE_IMAGES := $(CURDIR)/.ck-stage-images
 # A target begins its folder with the stage's image and the kept code beside the start's when Form's estimator says emit:
-# shape from keep.ck, heat from walked steps or from uses code answered, whichever is more (form/estimate.ck estim.stage;
-# a run begun in the stage walks little, and is begun there again while its code answers much). A start that is not
-# entered from an image pays the stage's reading and the kept code's checks, which a cool or shapeless run does not earn
-# back. The run leaves what it walked beside its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code),
-# so the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
-# STAGE_DECIDE steps keep coded → emit when the Form estimator agrees (else walk). Prints the node answer; grep for emit.
-STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s))' $(1) $(2) $(3) | ./ck text lens/to-nodes.ck lens/all.ck > .ck-stage-plant.run && CK_NO_BOOT=1 ./ck run ground/stage-decide.ck .ck-stage-plant.run
+# shape from keep.ck, heat from walked steps, from the steps the stage saved or from uses code answered, whichever is more
+# (form/estimate.ck estim.stage; a run begun in the stage walks little, and is begun there again while that is much fewer
+# than the target walked begun plain, or its code answers much). A start that is not entered from an image pays the stage's
+# reading and the kept code's checks, which a cool or shapeless run does not earn back. The run leaves what it walked beside
+# its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code, the steps of the last run begun plain), so
+# the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
+# STAGE_DECIDE steps keep coded plain → emit when the Form estimator agrees (else walk). Prints the node answer; grep for emit.
+STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s) (note "stage.plain" %s))' $(1) $(2) $(3) $(4) | ./ck text lens/to-nodes.ck lens/all.ck > .ck-stage-plant.run && CK_NO_BOOT=1 ./ck run ground/stage-decide.ck .ck-stage-plant.run
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
@@ -525,7 +526,7 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)";; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
+      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
       CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" $(call grouped,$$t) /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
@@ -535,7 +536,7 @@ define lanes_run
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; [ $$r != ok ] || echo "$$(awk '{ s += $$1; c += $$3 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null) $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$t/$$target.walked" 2> /dev/null)" > "$$V/w.$$entry"; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; [ $$r != ok ] || echo "$$(awk '{ s += $$1; c += $$3 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null) $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$t/$$target.walked" 2> /dev/null) $${plain:-$$(awk '{ s += $$1 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null)}" > "$$V/w.$$entry"; rm -rf "$$t/$$target.images"; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
   for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; evict "$$V" $(VERDICTS_BYTES); \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
@@ -1067,14 +1068,14 @@ check-native: ck fb
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 [#2 656d6974] ^1 ^2 ^2 #33 #33 ^1 ^2)' ] \
+	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 [#2 656d6974] ^1 ^2 ^2 #33 #33 ^1 ^2 ^1 ^2)' ] \
 	      || { echo "stage-estim: Form stage-folder pin moved ($$stage)"; exit 1; }; \
 	    echo "$$out" | grep -q 'emit' || { echo "stage-estim: framebuffer outcome missing emit evidence ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'walk' || { echo "stage-estim: framebuffer outcome missing walk evidence ($$out)"; exit 1; }; \
 	    [ "$${sstep:-0}" -gt 0 ] || { echo "stage-estim: framebuffer left no step row"; exit 1; }; \
-	    lane=$$($(call STAGE_DECIDE,500000000,1,0) 2>/dev/null); \
+	    lane=$$($(call STAGE_DECIDE,500000000,1,0,500000000) 2>/dev/null); \
 	    case "$$lane" in *656d6974*) ;; *) echo "stage-estim: lane STAGE_DECIDE missed emit ($$lane)"; exit 1;; esac; \
-	    echo "stage-estim: estim.stage walk/walk/emit/walk/emit/emit; decide agrees; unit=mark-steps/mark; a run cool by walked steps is emit when code answered 4,000,000 of its uses, walk one short of that; the lane helper emits for a hot run that read keep.ck and answered nothing by code, as a run begun without the stage leaves; FB $$sstep steps"; ); \
+	    echo "stage-estim: estim.stage walk/walk/emit/walk/emit/emit; decide agrees; unit=mark-steps/mark; a run cool by walked steps is emit when code answered 4,000,000 of its uses, walk one short of that, and emit when it walked 500,000,000 steps fewer than begun plain, walk one short of that; the lane helper emits for a hot run that read keep.ck and answered nothing by code, as a run begun without the stage leaves; FB $$sstep steps"; ); \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; name=/ck.sealgate.$$$$; \
 	    seal=$$(CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=$$name ./ck run ground/seal-kept-write.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \

@@ -1029,8 +1029,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   named them, the delivery lane walked 1.21 G steps where 1.63 G, 186 thousand uses by code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
   code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
-  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep; heat from walked steps or from uses code answered,
-  whichever is more) decides walk vs emit for the stage's folder
+  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep; heat from walked steps, from the steps the stage
+  saved or from uses code answered, whichever is more) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
   delivery lane's `nums.*`, `write.*` and `route.*` recipes, which no start keeps, and `form.roots` of the lens (a walked scan
   of the word table, 0.4 G a new list).
@@ -3661,10 +3661,15 @@ The same delivery and evidence boundaries now support these observed runs.
   `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned), and
   `estim.stage-worked` takes the more of that and uses code answered÷`estim.stage-coded` (40,000): a lane whose code
   answers walks few steps, so by steps alone the next run began it plain again;
-  `estim.stage` calls `estim.decide`, notes `estim.last` and `estim.stage-last`. check-full lanes
-  ask `ground/stage-decide.ck` of the prior `w.TARGET` rows (steps, keep, coded). 
+  `estim.stage` takes as its steps the more of what the run walked and what the stage saved it, the steps of the last run
+  begun plain less those (2026-12-05: with its libraries in code the delivery lane walks 302 M begun in the stage, under
+  the 500 M mark, with 403 thousand uses by code, so every other run began it plain, 1.53 G steps and 78 to 90 s of the
+  processor where 45; a use by code there stands for some 3,000 walked steps, so a count of uses does not say what code
+  saves), calls `estim.decide`, notes `estim.last` and `estim.stage-last`. check-full lanes
+  ask `ground/stage-decide.ck` of the prior `w.TARGET` rows (steps, keep, coded, the steps last walked begun plain; a row
+  of three fields is a run that says nothing of a plain one).
   `ground/stage-estim.ck` pins walk for cold/no-keep/cool and emit for hot with nothing by code and hot/hotter, walk
-  and emit on the two sides of 4,000,000 uses by code of a run cool by steps, that
+  and emit on the two sides of 4,000,000 uses by code and of 500,000,000 steps saved of a run cool by steps, that
   `estim.decide` agrees, and unit=mark-steps/mark — in `make check-native` with FB walk+emit;
   the lane helper `STAGE_DECIDE` is exercised there too. Not CFG/e-graph; not ELF images.
 - **Kept-write seal gate (store only if load beats recompile), 2026-12-03 Asia/Makassar.**
