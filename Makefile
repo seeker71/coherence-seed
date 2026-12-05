@@ -181,6 +181,21 @@ merge-nodes: ck
 	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; their rows stand and the $$(wc -l < "$$d/added" | tr -d ' ') words we added were minted on theirs with the numbers they had here"; \
 	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
 
+# A run whose targets are process groups of their own is ended from outside them all. $(call guard,DIR), said by the run's shell,
+# starts a process in a group of its own, no job of that shell's, so its waits are not for it, that waits until the shell is
+# gone, however it went, a kill -9 of its whole group among the ways, then ends every group DIR/groups names, and the run's own
+# region process (DIR/run.pid), and takes DIR away. It looks twice, since a shell killed alone leaves lanes that may be starting
+# a target. $(call grouped,DIR) before a command makes it one of those groups: it names itself while still in the run's group,
+# so no kill finds it in neither, and a run already gone starts nothing.
+guard = (perl -e 'setpgrp;my ($$run, $$dir) = @ARGV; select(undef, undef, undef, 0.2) while kill 0, $$run; for my $$look (1, 2) { for my $$list (["groups", -1], ["run.pid", 1]) { open my $$in, "<", "$$dir/$$list->[0]" or next; while (<$$in>) { kill "KILL", $$list->[1] * $$1 if /^(\d+)/ } } select(undef, undef, undef, 0.3) } system "rm", "-rf", $$dir' $$$$ "$(1)" < /dev/null > /dev/null 2>&1 &);
+grouped = perl -e 'my $$run = shift; my $$list = shift; kill(0, $$run) or exit 1; open my $$out, ">>", $$list or exit 1; print $$out "$$$$\n"; close $$out; setpgrp; exec @ARGV' $$$$ "$(1)/groups"
+
+# A run's shell with one grouped target, a shell waiting HOLD seconds on a child of its own, which it then waits for as the run's
+# lanes are waited for; PID gets the shell, the run's folder and, from the target, the child.
+HOLD ?= 45
+planted-run:
+	@t=$$(mktemp -d "$(DIR)/run.XXXXXX"); $(call guard,$$t) echo "$$$$ $$t" > "$(PID).run"; $(call grouped,$$t) sh -c 'sleep $(HOLD) & echo $$! > "$$0"; wait' "$(PID)" & wait
+
 # A check's shell that leaves WAY while a run of its own waits for a signal; its pid is written to PID.
 planted-ends: ck
 	@$(ends_started); trap 'ends $$$$' EXIT; CK_MEMORY_BYTES=134217728 ./ck run $(HELD) > /dev/null 2>&1 & echo $$! > "$(PID)"; sleep 0.5; \
@@ -409,7 +424,14 @@ check-live: ck fb
 	  ways=; for way in fails stopped killed; do $(MAKE) --no-print-directory planted-ends WAY=$$way PID="$$work/planted.$$way" > /dev/null 2>&1 & ways="$$ways $$!"; done; wait $$ways 2> /dev/null; \
 	  for way in fails stopped killed; do p=$$(cat "$$work/planted.$$way"); n=0; while kill -0 $$p 2> /dev/null && [ $$n -lt 600 ]; do n=$$((n+1)); sleep 0.05; done; \
 	    ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "live: the run of a check that $$way midway was still going 30 s after"; exit 1; }; done; \
-	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it"
+	  p="$$work/run.ends"; perl -e 'alarm 20; exec @ARGV' $(MAKE) --no-print-directory planted-run HOLD=0 DIR="$$work" PID="$$p" > /dev/null 2>&1 || { echo "live: a run whose target ended did not itself end"; exit 1; }; \
+	  read shell dir < "$$p.run"; n=0; while [ -e "$$dir" ] && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; [ ! -e "$$dir" ] || { echo "live: a run that ended left its folder 10 s after"; exit 1; }; \
+	  for way in group shell; do p="$$work/run.$$way";perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory planted-run DIR="$$work" PID="$$p" > /dev/null 2>&1 & outer=$$!; \
+	    n=0; until [ -s "$$p" ]; do n=$$((n+1)); [ $$n -le 600 ] || { echo "live: a planted run did not start its target"; exit 1; }; sleep 0.05; done; read shell dir < "$$p.run"; child=$$(cat "$$p"); \
+	    if [ $$way = group ]; then kill -9 -- -$$outer; else kill -9 $$shell; fi; wait $$outer 2> /dev/null || :; \
+	    n=0; while { kill -0 $$child 2> /dev/null || [ -e "$$dir" ]; } && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+	    ! kill -0 $$child 2> /dev/null && [ ! -e "$$dir" ] || { kill -9 $$child 2> /dev/null; echo "live: a run killed outright, its $$way, left a target's process or its folder 10 s after"; exit 1; }; done; \
+	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it; a run with a target in a group of its own ended with its target and took its folder, and one whose whole group was killed outright and one whose shell alone was left no process of the target and no folder"
 
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
@@ -418,7 +440,8 @@ METAL_ROUNDS ?= 2
 # lanes run beside each other, a handful of processes at a time. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
-# counts as failed too, so the run leaves no process behind. A target that fails fails the run.
+# counts as failed too, so the run leaves no process behind; a run killed from outside leaves none either (the guard, above
+# planted-run). A target that fails fails the run.
 #
 # The full run, `make check-full`, has $(BUDGET) seconds. It keeps them in two ways.
 # A verdict is kept. A target that ended as expected leaves in $(VERDICTS) an entry of the files it read, each with its digest, and the
@@ -462,7 +485,7 @@ FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow
 UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
-@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+@t=$$(mktemp -d); $(call guard,$$t) trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
@@ -494,8 +517,8 @@ define lanes_run
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until case "$$(ask '(held "run")')" in '(list "node"'*) true;; *) false;; esac || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
-  tell() { until mkdir "$$t/telling" 2> /dev/null; do sleep 0.02; done; k=0; \
-    until case "$$(ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))")" in '(list "node"'*) true;; *) false;; esac || [ $$k -ge 5 ]; do k=$$((k+1)); done; rmdir "$$t/telling"; }; \
+  tell() { gone() { ! kill -0 $$$$ 2> /dev/null; }; gone && exit 1; until mkdir "$$t/telling" 2> /dev/null; do gone && exit 1; sleep 0.02; done; k=0; \
+    until case "$$(ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))")" in '(list "node"'*) true;; *) false;; esac || [ $$k -ge 5 ] || gone; do k=$$((k+1)); done; rmdir "$$t/telling"; }; \
   echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  ./fb show $$run | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
@@ -504,9 +527,9 @@ define lanes_run
       tell $$target running 0 0; \
       mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)";; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
+      CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" $(call grouped,$$t) /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
-      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
+      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; kill -0 $$$$ 2> /dev/null || exit 1; \
       if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
       n=0; while pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \

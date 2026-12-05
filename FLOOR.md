@@ -3476,10 +3476,17 @@ The same delivery and evidence boundaries now support these observed runs.
   everything its shell started, and a signal leaves by that trap. A shell killed outright runs no trap: `ground/long-held.ck`,
   `ground/heat-care.ck` and the endless member of `ground-isolated` therefore end when the process that started them is gone, and
   the first two also after 15000 waits of 20 ms (`ground/while-started.ck`). `check-live` plants a failure, a signal and a
-  `kill -9` midway and holds that none leaves a process. Open: `make check-full` and `make check-deep` start each target in a
-  process group of its own, so a run whose own group is killed outright leaves the running targets going with parent 1, and
-  the watcher that stops one at its limit dies with the run (seen 2026-12-05: a target's group still ran 8 minutes after its
-  run was killed). A watcher in a group of its own that ends the target when the run is gone would close it.
+  `kill -9` midway and holds that none leaves a process. `make check-full` and `make check-deep` start each target in a process
+  group of its own, so ending those is a guard's work: a process in a group of its own, started by the run's shell, that waits
+  until the shell is gone and then ends every group the run listed (each target names itself there before it leaves the run's
+  group) and the run's region process, and takes the run's folder away; a lane that finds the shell gone tells nothing more
+  and ends. `check-live` plants a run with one such target: left to end it ends with its target and the folder goes (a guard
+  that is a job of the run's shell is waited for with the lanes, and the run never ends), and with its whole group killed, and
+  then its shell alone, neither the target's process nor the folder is left (without the guard it fails). Seen 2026-12-05 on `make check-full`
+  itself, killed 20 to 40 s into its targets: nothing of its processes or its folder 3 s after a kill of its group, and 15 s
+  after a kill of its shell alone. Left: what a target's own exit trap would have taken, since the guard kills outright (the
+  one group kill that looked left two ignored files in the tree, `.ck-places.run` and `.ck-printer.run`), and the region
+  named in `.ck-run`, which the next run drops.
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
   start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
   is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and
