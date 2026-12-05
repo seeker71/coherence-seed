@@ -1016,6 +1016,10 @@ check-native: ck fb
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
 	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack scans kinds; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
+	  ngap=$$(./ck run ground/model-rows.ck 2>&1); \
+	  [ "$$ngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-rows: $$ngap"; exit 1; }; \
+	  echo "model-rows: hub 5.12.2 node rows beside vocabulary owned as vocabulary/node-row-table/token-node-gate with gate kinds token/node; known-part/gate scan catalogues; decide refuses outside offered and missing gate; rows-for leaves model.rows-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
