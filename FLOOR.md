@@ -3591,8 +3591,14 @@ The same delivery and evidence boundaries now support these observed runs.
   (six capability shapes beside frozen ice weights, five hook points, two snapshottable states)
   with `model.cell-attach-decide` / `model.cell-for` leaving `model.cell-last` (refuse unknown
   shape; refuse unchecked meaning under composition); `ground/model-as-cell.ck` pins those
-  meaning answers; `make check-native` holds them beside rate (2026-12-05). Live attach/repoint
+  meaning answers; `make check-native` holds them beside rate (2026-12-05).   Live attach/repoint
   and GPU decode remain unbuilt; `model.as-cell` in the gap package still names the open marker.
+  The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck` (four ack kinds —
+  token-leaf, recipe, knowledge, feature — with `model.decode-known-ack` scanning that one catalogue,
+  and `model.decode-decide` / `model.decode-for` leaving `model.decode-last`: refuse unknown kind;
+  refuse a text-spelled node address). `ground/model-decode.ck` pins those meaning answers;
+  `make check-native` holds them beside as-cell (2026-12-05). Live GPU decode and `model.step`
+  remain not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
