@@ -3587,6 +3587,12 @@ The same delivery and evidence boundaries now support these observed runs.
   (weight-share cap 1, no added GPU wait, no added small dispatch, branch priced as a share of a
   step) with `model.rate-decide` / `model.rate-for` leaving `model.rate-last`; `ground/model-rate.ck`
   pins accept and refuse cases; `make check-native` holds them beside the gap pin (2026-12-04).
+  The model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`
+  (six capability shapes beside frozen ice weights, five hook points, two snapshottable states)
+  with `model.cell-attach-decide` / `model.cell-for` leaving `model.cell-last` (refuse unknown
+  shape; refuse unchecked meaning under composition); `ground/model-as-cell.ck` pins those
+  meaning answers; `make check-native` holds them beside rate (2026-12-05). Live attach/repoint
+  and GPU decode remain unbuilt; `model.as-cell` in the gap package still names the open marker.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
