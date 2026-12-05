@@ -38,6 +38,14 @@ status: open
 see: 5.2.2 6.1.4 6.1.18 7.2
 at: 2026-11-25
 
+n: 6.1.32
+name: who-hears-a-spectrum
+kind: question
+is: The spectra and the twelve bands are authored by one session. Are these the axes a person hears, and do the amplitudes match how a phrase lands? Candidates: people mark the same corpus and the rows are fitted to them; a local model reads phrases no row names and its reading is admitted as a candidate row only where it agrees with the rows on the phrases they hold; the bands are tested by whether a rewording guided by one band moves only that band.
+status: open
+see: 5.22 5.22.2 6.3.4
+at: 2026-12-05
+
 n: 6.1.4
 name: id-shape
 kind: question

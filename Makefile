@@ -796,7 +796,7 @@ include participant/commands.mk participant/enrollment.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
         ground/checks/provider.mk ground/checks/recovery.mk translation/mlx.mk translation/document.mk translation/embedding.mk translation/sanskrit.mk \
-        translation/meaning.mk translation/semantic-model.mk translation/discovery.mk translation/assistance.mk translation/route.mk ground/checks/translation.mk \
+        translation/meaning.mk translation/semantic-model.mk tone/tone.mk translation/discovery.mk translation/assistance.mk translation/route.mk ground/checks/translation.mk \
         ground/checks/value.mk ground/checks/voice.mk ground/checks/world.mk
 
 # A region saved at rest by one process is entered by the next, and each case where it must not be is not, pinned by
@@ -1176,6 +1176,7 @@ flow-participant-account: ck seed-run
 
 flow-translation-reference: ck
 	@test "$$(./ck run ground/translation-reference.ck)" = 'node #33'
+	@test "$$(./ck run ground/tone-reads.ck)" = 'node #33' || { echo "tone: the reader missed its gold, or its sums or its check of a rewording moved (make tone-measure)"; exit 1; }
 
 flow-key-recovery: ck seed-run
 	$(verify_key_recovery)
