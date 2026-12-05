@@ -741,6 +741,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   holds the rows of a recipe of too many arguments, of one that calls a host operation and of its caller, as compiled
   and as read from kept code.
 
+  **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
+  than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
+  (`base.gathered`): the values are gathered, made a list and joined under `closed`, the node `close` makes.
+  `ground/code-or-walker.ck` holds two such closures against the walker. A `close` of that width over any other
+  expression is still declined (`registers`), as is any other operation whose values pass x25.
+
 - **Libraries ask for their code, 2026-12-05.** A start keeps code for the roots a file of it names, and a library names its
   own: `(note form.roots {| (form.library "translation/json.ck")})` and `form/keep.ck` end `translation/json.ck`, so every
   program whose start reads it gets the code of its 46 recipes, kept once by content in the folder and entered by every later
@@ -944,7 +950,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a leaf's guard of a callee takes any newer binding of it as changed (`emit.check`: the callee's newest binding must be
   within the count of bindings the leaf was made under), so code cannot outlive a step again whatever binds it.
   `base.floor` of a list answers `no` for a root that is no recipe or has a name its compile cannot take, and a leaf for the
-  rest. A function the writer declines even at the wide frame (`lens.site`, `lens.show`, five of the lens's) is written as the
+  rest. A function the writer declines even at the wide frame is written as the
   stub, and the roots that reach it (`base.tainted`, over `emit.reach`) answer `no` too; a single root that reaches one answers
   `no` as before. So a lens edit that makes a recipe unwritable leaves it and its callers walking and the rest compile
   (`ground/code-or-walker.ck` holds a list of a writable, an unwritable, its caller and a caller of the writable). Derived, the
@@ -1303,9 +1309,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   part, code is more resident than the walker in three of the eight with the bootstrap's reader (0.5 to 2.4 MB) and in none
   with the Form reader. In `translation/route.ck` 0.51 M nodes stand at the peak where 0.91 M and the walker 0.74 M, and the
   file takes 4.1 s at 66 MB where 4.1 s at 89 MB and the walker 19.2 s at 88 MB.
-  Walked still: the reading side (`lens.comp`, `lens.node`, `lens.kids`: they reach `lens.site`, whose recipes close over
-  names, and `lens.brace`, which recovers), most of the 44 M of a warm run; and a walker's own call of a generator that
-  calls another one.
+  Walked still: the reading side (`lens.comp`, `lens.node`: they reach `lens.brace`, which recovers), most of the 44 M of
+  a warm run; and a walker's own call of a generator that calls another one.
 - **A stage folder of the compiler is made under 128 MiB, 2026-12-05.** `check-header` makes one in an empty image folder under
   `STAGE_BYTES` (`CK_NO_BOOT=1`, `ground/add.ck` with `form/stage.aarch64.ck` and `form/passes.aarch64.ck`), with the 65,520 KiB
   machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound
