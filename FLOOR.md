@@ -673,6 +673,59 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **The writer package renders as code, 2026-12-05.** It declined under `write.text` in every render, since some of its
+  functions took a parameter as a number for one way through them while other calls gave it `no`, a text or a node:
+  `write.doc-text` indexes by its third argument only where it is not `no`, and `write.declaration` gives it `no`;
+  `write.literal` and `write.fill-part` ask an argument's blueprint through a `let`. The inference followed only a test written
+  as the condition of the `if` whose arm uses the number. Now a parameter whose blueprint a definition keeps in a `let`, or
+  that it compares with a constant that is no number, is a node wherever it is used (`emit.asked`,
+  `form/baseline.aarch64.ck`). `ground/code-or-walker.ck` holds three such shapes against the walker, none falling; the
+  unfixed compiler falls on each. A wider rule, every parameter asked its blueprint or `leaf` anywhere, was measured and not
+  taken: writer-reads-back ran 9% more instructions under it.
+
+  What walked before the change, by a scratch bootstrap that counted every step, the steps of starts among them, by the first
+  recipe above that had declined, over `make check-deep` and the four flows (first run in a folder with the stage, and warm),
+  `ground/check.ck` and `ground/check-one.ck` left out, steps and the walker's seconds:
+
+  | Cause | `check-full`'s targets | `check-deep`'s own | A flow, first and warm |
+  | --- | --- | --- | --- |
+  | no decline above: no code, in a run | 2,289 M, 142 s | 639 M, 161 s | kind-check 6.6 and 6.4 M |
+  | no decline above: no code, in a start | 1,318 M, 97 s | 114 M, 12 s | lens 13.3, reads 7.3, Java 4.8, kind-check 2.8 M, first only |
+  | top level, lazy, declined before | 282 M, 59 s | 181 M, 14 s | lens 2.7 and 0.2 M |
+  | `write.text` declines | none | 166 M, 10 s, and 10 M outside the targets | Java render 10.0 and 10.0 M, 0.5 s |
+  | `lens.kids` declines | 46 M, 2.6 s | 50 M, 3.0 s | lens round trip 43.9 and 43.9 M, 2.2 s |
+  | `kinds.settle`, `kinds.declare` decline | none | 17 M, 1.1 s | kind-check 12.6 and 12.6 M, 0.6 s |
+
+  The rows with no decline above them are not one cause. By program, in `check-deep`: `nums/write-text.ck` runs 413 M with no
+  code where `held-back-packages` writes `nums/write.ck` by the walker alone to compare; `check-header` walks 0.7 G making the
+  stage from nothing; `region/ask.ck` 354 M (in `check-live` mostly), `ground/route-receipt.ck` 233 M and `nums/kind-check.ck`
+  218 M are programs that run with no code of their own, each larger in steps than what `write.text`'s decline walked. They
+  are open.
+
+  The four flows before and after, two rounds alternated, `/usr/bin/time -l`, load 3 to 4, the same bytes out; walked is every
+  step, the start's among them, first run and warm:
+
+  | Flow | Walked, before | Walked, now | Instructions, before | Instructions, now |
+  | --- | --- | --- | --- | --- |
+  | Java render of `nums/write.ck` | 15.6 and 10.3 M | 5.5 and 0.21 M | 108.6 and 41.5 G | 96.0 and 28.0 G |
+  | kind-check | 22.3 and 19.1 M | 22.3 and 19.1 M | 60.3 and 41.9 G | 60.6 and 41.9 G |
+  | writer-reads-back | 8.9 and 1.0 M | 8.9 and 1.0 M | 110.3 and 77.8 G | 110.8 and 78.0 G |
+  | lens round trip, eight parts | 61.6 and 44.8 M | 61.5 and 44.8 M | 328 and 291 G | 328 and 291 G |
+
+  A warm Java render takes 1.3 s of the processor where it took 1.8, a first one 4.9 s where 5.6. Peak resident memory is as
+  before in every first run and in the other three flows (the first Java render of a folder 37.0 MB both, walker alone 36.7);
+  a warm Java render holds 32.4 MB where it held 25.0, under the walker alone (36.5): the render is now one run of code, which
+  ends holding 67 thousand more nodes and 1.07 M more words of their children than when the walker took the render
+  over (`fb show`), as the pending calls of its loops are given back only by a fail past them (counted by shape in an
+  earlier tree, not anew here). `check-full` on fresh keys with the change: 201 and 174 s of the 213, 675 and 614 s of the
+  processor, load 2 to 6, on a machine that took twice the processor for the same targets as earlier that day; a run of the
+  unchanged tree between the two took 639 s over the targets both finished, where this tree took 588. `make check-deep`
+  passed with it in 395 s, 1,718 s of the processor, 15.2 G steps walked in all, `held-back-packages` taking 392 of its
+  600 s. Two runs before it under a heavier load stopped that target at 600 s; run alone, each held against its own
+  commit, it took 380 s with the change and 381 s without. Open: in one of those runs `check-native`'s seal gate also
+  failed and passed alone right after; `ground/seal-kept-write.ck` stores or skips by which of two times it measures is
+  shorter, so what the gate reads moves with the load.
+
 - **The compiler stays code while it compiles a function that yields, 2026-12-05.** `base.made-of` spreads the words of such a
   function through `op.spread` over an argument that answers more than once. `base.gen` wrote a spread of a recipe written in
   place only over an argument that answers once, so here it called the row of `op.spread`, a stub: the stage's `base.floor`
@@ -685,15 +738,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `emit.spot` 13 M; the rest under no decline: recipes with no code, in runs (11.9 G) and in starts (5.0 G), 9.8 G of it
   `ground/check.ck` and `ground/check-one.ck`, which walk programs as their test. After the change no process of the tree walks
   under `base.floor` (the 0.77 G left there are the processes of the tree before, which `held-back-packages` compares with).
-  `CK_WALKED` does not show this: it counts a run after its start, 15.0 M steps for a first Java render in which 571 M were
-  walked. The four flows, first run in a folder with the stage, before and after (the walker alone), by `/usr/bin/time -l`, the
-  same bytes before, after and walked: the kind check 6.2 to 3.0 s (5.9), the Java render of `nums/write.ck` 20.5 to 5.3 s
+  The steps `CK_WALKED` counts in the bindings are a run's after its start, 15.0 M for a first Java render in which 571 M were
+  walked; it counts every step beside them (`spec/framebuffer.md`). The four flows, first run in a folder with the stage,
+  before and after (the walker alone), by `/usr/bin/time -l`, the same bytes before, after and walked: the kind check 6.2 to 3.0 s (5.9), the Java render of `nums/write.ck` 20.5 to 5.3 s
   (6.9), writer-reads-back 10.0 to 5.4 s (24.2), the lens round trip, whose reader's family has
   no such function, as before (16.1 and 15.6 s, another pair 14.6 and 15.2; walker 76.3). Warm runs are as before. What a first run
   holds is under Compiling holds about what running does, below. The compiler compiled
-  by itself as code and walked gives the same bytes, in 1.6 s where it took 4.1 s before (walked 5.7). Open, by walked steps:
-  the writer package declines under `write.text` in every render (not traced to its recipe); `lens.kids` declines in the lens
-  reader; `kinds.settle`.
+  by itself as code and walked gives the same bytes, in 1.6 s where it took 4.1 s before (walked 5.7). `lens.kids` declines in
+  the lens reader and `kinds.settle` in the kind check, neither traced to its recipe.
 
 - **Compiling holds about what running does, 2026-12-05.** Counted with a scratch bootstrap that noted every area at each
   new peak of resident memory, the first Java render of `nums/write.ck` in a stage folder held 200.7 MB where the walker
@@ -3383,7 +3435,10 @@ The same delivery and evidence boundaries now support these observed runs.
   everything its shell started, and a signal leaves by that trap. A shell killed outright runs no trap: `ground/long-held.ck`,
   `ground/heat-care.ck` and the endless member of `ground-isolated` therefore end when the process that started them is gone, and
   the first two also after 15000 waits of 20 ms (`ground/while-started.ck`). `check-live` plants a failure, a signal and a
-  `kill -9` midway and holds that none leaves a process.
+  `kill -9` midway and holds that none leaves a process. Open: `make check-full` and `make check-deep` start each target in a
+  process group of its own, so a run whose own group is killed outright leaves the running targets going with parent 1, and
+  the watcher that stops one at its limit dies with the run (seen 2026-12-05: a target's group still ran 8 minutes after its
+  run was killed). A watcher in a group of its own that ends the target when the run is gone would close it.
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
   start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
   is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and

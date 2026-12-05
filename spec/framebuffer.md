@@ -512,9 +512,11 @@ and `coded`, those spent inside code the walker called, counted at the outermost
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
 code answered and declined, and the two times; `saved("walked")` the same for each binding by its
 walked steps. When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends, the
-same sums over the bindings and the two times in milliseconds, the processor the process took and the program's
-name: `make check-deep` sets it for each target and prints, by target and by program, how much the real flows walk.
-What a start walks, the compiling done in it among it, is not in these sums.
+same sums over the bindings and the two times in milliseconds, the processor the process took, every step the
+process walked and the program's name: `make check-deep` sets it for each target and prints, by target and by
+program, how much the real flows walk. What a start walks, the compiling done in it among it, is not in the sums
+over the bindings, which a run that enters an image begins at 0; the count of every step holds it, and what a fail
+put back, and the printing of the answer. It is the walker's own count, kept outside the region.
 
 A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
 enters the image of its start begins with every cost and both times at 0, so what it shows is its own; the cost of

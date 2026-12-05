@@ -1052,11 +1052,14 @@ not at all, and what is not compiled stays on the walker.
 
 **Every value has a kind, a number or a node**, and the emitter knows it as it writes. A
 parameter that is used as a number, in arithmetic, in a comparison with a number or as an index,
-is taken as a number, and the code declines a call that gives it anything else. Every other
-parameter is taken as a node and takes anything: a number given for it is made a node on the
-way in. Where a number is wanted and a node is in hand, or the other way round, the bootstrap is
-asked for the one from the other. A definition answers a node if any of its ways out does. The
-kinds decide how fast the code is and never what it answers.
+is taken as a number, and the code declines a call that gives it anything else. A use in the arm
+of an `if` whose test is that the parameter is a number or a leaf says nothing of it. A parameter
+the definition asks about in a way no arm follows, keeping its blueprint in a `let` or comparing
+it with a constant that is no number, as `(p = no)`, is taken as a node wherever it is used, and
+turned into a number there. Every other parameter is taken as a node and takes anything: a number
+given for it is made a node on the way in. Where a number is wanted and a node is in hand, or the
+other way round, the bootstrap is asked for the one from the other. A definition answers a node if
+any of its ways out does. The kinds decide how fast the code is and never what it answers.
 
 **Once it has declined, code asks for nothing more.** After an overflow, a nothing where a
 number was wanted or a decline from a call, no call is made, of the bootstrap or of another

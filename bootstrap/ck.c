@@ -2376,17 +2376,19 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   } }
 }
 
-static void run(H top) { int64_t t = host.clock(); walking = 1; walk(top); walking = 0; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
+static uint64_t trodden;                /* every step this process walked: counted outside the region, which a start wipes */
+static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
 /* CK_WALKED names a file that takes a line for each process that ends: how much of its run the walker did (what `saved("walked-share")`
  * asks of a region) and the processor it took: steps walked, uses, uses answered by code and declined, then milliseconds in code, in runs
- * and of the processor, and the program's name. A run that entered an image counts what it did itself. */
+ * and of the processor, then every step the process walked, and the program's name. The sums over bindings are the run's own: a run
+ * that entered an image counts what it did itself. The last count is of all it walked, its start's and what a fail put back among it. */
 static void walked_noted(const char *program) {
   const char *to = getenv("CK_WALKED"); uint64_t steps = 0, uses = 0, ran = 0, fell = 0; struct rusage ru; char line[160]; int n, fd;
   if (!to || getrusage(RUSAGE_SELF, &ru)) return;
   for (uint32_t i = 0; i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; steps += b->steps; uses += b->uses; ran += b->ran; fell += b->fell; }
-  n = snprintf(line, sizeof line, "%llu %llu %llu %llu %llu %llu %llu %.80s\n", (unsigned long long)steps, (unsigned long long)uses, (unsigned long long)ran, (unsigned long long)fell,
+  n = snprintf(line, sizeof line, "%llu %llu %llu %llu %llu %llu %llu %llu %.80s\n", (unsigned long long)steps, (unsigned long long)uses, (unsigned long long)ran, (unsigned long long)fell,
     (unsigned long long)(fb->me.coded / 1000000), (unsigned long long)(fb->me.timed / 1000000),
-    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), program);
+    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), (unsigned long long)trodden, program);
   if (n > 0 && (fd = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(fd, line, (size_t)n) < 0) {} close(fd); }
 }
 
