@@ -25,6 +25,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Observer | [`tools/fb.c`](tools/fb.c) | in C, from a second process: records a run in motion and replays it. A named substrate and its lanes are shown by `share/show.ck`, in Form |
 | Substrate | [`share/`](share) | written in form, a component package over the host's rows: making or joining a named substrate, claiming a lane, telling whether a member stands, retiring, burying, leaving, and listing one |
 | Claim graph | [`graph/`](graph) | the ground, the design, what is open, the path and their evidence |
+| Tone | [`spec/tone.md`](spec/tone.md), [`tone/`](tone) | written in form, a component package: a text's phrases read as senses with a wave on each of twelve bands, turned by who they bind, the feedback a speaker rewords from, and the check that takes a rewording only when its facts remain; English, German, French and Spanish surfaces share the senses. `make tone-measure` shows it against the gold of its corpus |
 
 ## Observed
 
@@ -3269,6 +3270,9 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
+- **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
+  session; no person has marked the corpus, and the local model's rewording (`make tone-turn`) has not run on the machine
+  that holds the weights (graph node 6.1.32).
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
