@@ -402,9 +402,10 @@ static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBST
 static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking; static int full, parting, answering;   /* answering: the answer line may take SPARE past the allowance */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
+static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
   fb->me.taken += reading;
-  if (walking && W->mode != M_FAULT) { full = a; siglongjmp(in_code, 2); }
+  if (walking && W->mode != M_FAULT) { if (back) _longjmp(*back, 1); full = a; siglongjmp(in_code, 2); }
   put(2, "ck: the framebuffer has no room left for "); put(2, AREA_NAME[a]); put(2, "\n"); exit(2);
 }
 static int host_has_growth(uint64_t old, uint64_t next) {
@@ -1253,7 +1254,7 @@ static void give_since(uint32_t m, uint32_t gathered) {
  * links of its loops were of the frame it left. The answer is the mark as things stand now, as rise sets the walker's. */
 static uint32_t code_floor; static int code_frozen;
 static void code_dropped(void) {                          /* a run of code that was left by a jump */
-  fb->me.roots = 0; code_floor = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
+  back = NULL; fb->me.roots = 0; code_floor = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
   while (pend_outer) { uint32_t c = pend_outer; pend_outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
 }
 static uint64_t code_gives(uint64_t mark) {
@@ -1393,10 +1394,22 @@ static void crashed(int sig) {
   put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
 }
 static uint32_t left;
-static Ret called(void *fn, const int64_t *arg) {        /* coding: how deep in calls of code; coded, the clock's time in them */
-  int was = coding; int64_t t = was ? 0 : host.clock(); coding = was + 1; Ret r = host.call(fn, arg);
-  if (!was) fb->me.coded += (uint64_t)(host.clock() - t);
-  coding = was; return r; }
+static void printing_dropped(uint32_t from) {            /* the marks of a print or a reading that was left by a jump */
+  while (ntk > from) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
+  for (uint32_t j = 0; j < nopen; j++) if (opened[j] < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
+}
+/* A fault in code, or an area it fills, is met by the walker too, at the same place only when code took everything in the walker's
+ * order, and code that gathers what the walker takes one at a time can fill an area the walker does not. Where there is a recipe
+ * to fall back on, either one ends the code as a decline: what it did is put back and the walker says what happens. */
+static Ret called(void *fn, const int64_t *arg, int again) {        /* coding: how deep in calls of code; coded, the clock's time in them */
+  int was = coding; int64_t t = was ? 0 : host.clock();
+  jmp_buf here, *outer = back; uint64_t text = ntext, parts = ntb; volatile Ret r = { 0, 3 };
+  back = again ? &here : NULL;
+  if (!again || !_setjmp(here)) { coding = was + 1; Ret got = host.call(fn, arg); r.v = got.v; r.k = got.k; }
+  else { printing_dropped(left); W->mode = M_EVAL; ntext = text; ntb = parts; }
+  back = outer; if (!was) fb->me.coded += (uint64_t)(host.clock() - t);
+  coding = was; return (Ret){ r.v, r.k }; }
+static void faulted(void) { if (back) _longjmp(*back, 1); siglongjmp(in_code, 3); }   /* an operation code asked for faulted */
 static int making;                        /* the code running was written by a writer, so what it packs is too */
 static uint8_t writers[8][32]; static int nwriters;   /* the ids of our writers' (pack code ..) nodes, as the seed gives them */
 static uint8_t entries[8][32]; static int nentries;   /* the ids of the writers' recipes the seed lists as entry points (rows of call) */
@@ -1467,9 +1480,9 @@ static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
     uint64_t at; Suspended s; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); memcpy(&s, susp + at, sizeof s);
     if (s.cp < ncp && cp[s.cp].all == CHOICE_RESUME && cp[s.cp].i == at / 8) break;
     pend_list_dropped(s.pend); N(A_SUSPENDED) = at; }
-  Suspended s = *who; s.pend = pend_now; pend_now = 0; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
+  Suspended s = *who; s.pend = pend_now; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
   uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
-  memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
+  pend_now = 0; memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
   N(A_SUSPENDED) = at + n; suspended = at / 8 + 1;
 }
 static int64_t resume_frame(uint8_t *frame) {
@@ -1490,7 +1503,7 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   pend_now = pend_given; pend_given = 0;                           /* each call of code holds its own calls not made */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
-  left = ntk; making = made; Ret r = called(fn, arg); making = was; ntk = left;   /* what code gathered and left is given back */
+  left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0); making = was; ntk = left;   /* what code gathered and left is given back */
   pend_list_dropped(pend_now); pend_now = around; if (around) { pend_outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
   fb->me.roots = chain; code_floor = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
@@ -1569,7 +1582,7 @@ static void again_in(uint64_t at) {
   int froze = code_frozen; code_frozen = 1;
   who = &as; int got = landed((uint8_t *)fn + off, args, leaf, (int)s.own); who = outer; code_frozen = froze;
   if (got) { W->mode = got == 2 ? M_FAILED : M_RET; return; }
-  if (!s.impl) { W->v = 0; W->reason = notice(S_DECLINED); W->mode = M_RET; return; }    /* code asked for as it is declines as it does at first */
+  if (!s.impl) { fault(S_DECLINED); return; }    /* code asked for as it is has no recipe: a nothing after its answers would end them as all there are */
   B(s.b)->fell++; opening();
   uint32_t i = ncp; cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), W->at, CHOICE_PASS, W->at, s.given + 1, W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++;
   W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS);
@@ -1856,7 +1869,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (!arg[0]) { W->v = 0; W->reason = notice(S_NO_SYMBOL); ntext = mark; return; }
     Ret r;
     ntext = mark;                     /* given back before the call, since a crash does not return here */
-    r = called((void *)(intptr_t)arg[0], arg + 1); W->v = mki(r.v);
+    r = called((void *)(intptr_t)arg[0], arg + 1, 0); W->v = mki(r.v);
     return;
   }
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
@@ -1967,7 +1980,7 @@ static int basic(long long op) {
 }
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
-  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); siglongjmp(in_code, 3); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
+  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
   op &= 255; if (c > 6) c = 6;
   if (op == GATHERED && c < 2) {
@@ -1977,7 +1990,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     return (Ret){ 0, 4 };
   }
   if (op == LIST) {
-    if (c != 1 || cm != 1 || a0 < 0 || (uint64_t)a0 > ntk) { fault(S_KIND); siglongjmp(in_code, 3); }
+    if (c != 1 || cm != 1 || a0 < 0 || (uint64_t)a0 > ntk) { fault(S_KIND); faulted(); }
     x = mk(1, E(LIST), tk + a0, ntk - (uint32_t)a0, &why); ntk = (uint32_t)a0; return (Ret){ x, 4 };
   }
   if (op == NOTE || op == HELD) {
@@ -1987,7 +2000,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
         noted[nnoted] = key; noted[nnoted+1] = held[key]; noted[nnoted+2] = v; nnoted += 3; held[key] = v; code_floor = (uint32_t)nn; return (Ret){ v, 4 }; }
     }
   }
-  if (op == NODE) { catalogue_ids(); x = c == 1 && cm == 1 ? byid((const uint8_t *)(uintptr_t)a0) : 0; if (x) return (Ret){ x, 4 }; fault(S_NO_NODE); siglongjmp(in_code, 3); }
+  if (op == NODE) { catalogue_ids(); x = c == 1 && cm == 1 ? byid((const uint8_t *)(uintptr_t)a0) : 0; if (x) return (Ret){ x, 4 }; fault(S_NO_NODE); faulted(); }
   for (uint32_t j = 0; j < c; j++) a[j] = (cm >> (8 + j) & 1) ? known(v[j]) : 0;
   x = a[0];                               /* what code reads most is answered without a number being built for it */
   if (x && op == COUNT && num && c == 1) return (Ret){ nd[x].n, 0 };
@@ -2001,7 +2014,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
     else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
-    if (W->mode == M_FAULT) siglongjmp(in_code, 3);
+    if (W->mode == M_FAULT) faulted();
   }
   if (!num) return (Ret){ W->v, 4 };
   return !W->v ? (Ret){ 0, 2 } : geti(W->v, &m) ? (Ret){ m, 0 } : (Ret){ 0, 3 };
@@ -2088,8 +2101,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   nfr = nlink = nact = 1; nargp = ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: code_dropped(); coding = making = 0; ntk = left; unnote(); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
-  case 2: code_dropped(); if (answering == 2) answering = 0; while (ntk) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
-    for (uint32_t j = 0; j < nopen; j++) if (opened[j] < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
+  case 2: code_dropped(); if (answering == 2) answering = 0; printing_dropped(0);
     unnote(); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
   case 3: code_dropped(); coding = making = 0; ntk = left; unnote(); nnoted = 0; break;                              /* an operation code asked for faulted: the fault is the program's */
   }

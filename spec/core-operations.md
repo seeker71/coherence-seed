@@ -163,8 +163,13 @@ node handle. The low byte of the last argument gives the count, and the followin
 identify the positions containing handles. The return kind is 0 for an integer, 1 for a
 Boolean, and 4 for a node handle. Kind 3 or a zero handle in kind 4 declines the call.
 A malformed result answers nothing with reason `range`. An explicit `native` call that
-the code declines answers nothing with reason `declined`. The runtime copies each local
-leaf into executable memory on its first use.
+the code declines answers nothing with reason `declined`. Where code that answers more than
+once declines after it has given answers to an explicit `native` call, that is the fault
+`declined`: with no recipe to go on with, a nothing there would end the answers as if they were
+all. Where there is a recipe to go on with (a binding's implementation, code reached through a
+name), code that declines, faults or fills an area ends as a decline: what it did is put back and
+the recipe runs, which meets the fault or the full area itself where the walker would. The
+runtime copies each local leaf into executable memory on its first use.
 
 ### Code asks the bootstrap
 

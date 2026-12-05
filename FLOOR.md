@@ -960,9 +960,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   their nodes, stay with a suspended function, and are given up at a return, a decline or a fault. `ground/code-or-walker.ck`
   holds five such recipes against the walker over 25 consumers (`all`, `first`, two in turn, a `first` inside, an answer
   passed on; an argument that faults and one that is nothing), the nodes a `first` deep in one makes (30 where the walker
-  makes 14, under twice the walker's and 8; code evaluates the arguments of a call when it keeps it, the walker when it makes
-  it; at 8561eb6, which kept the calls as lists of nodes, 116), 200,000 calls kept at once, and that 1,000 further faults and
-  cuts leave the area no longer. Measured against 8561eb6 and the walker alone, the same bytes in every run: walked steps,
+  makes 14, under twice the walker's and 8; code evaluates the arguments of a call when it keeps it, where that cannot show
+  (A cut generator in code, below), the walker when it makes it; at 8561eb6, which kept the calls as lists of nodes, 116),
+  200,000 calls kept at once, and that 1,000 further faults and cuts leave the area no longer. Measured against 8561eb6 and the walker alone, the same bytes in every run: walked steps,
   the clock and resident memory by `CK_WALKED` and `/usr/bin/time -l` in a warm stage folder (`nums/kind-check.ck` and the
   Java render of `nums/write.ck` within 1 GiB, `ground/writer-reads-back.ck` within 256 MiB, load 2.7 to 3.7); nodes counted
   one by one in a scratch build of the bootstrap (made; held at the end; the most held at once):
@@ -991,8 +991,46 @@ Each line here is held by a program in `make check-full`, or names how it was se
   Code gives nothing back in a function that fits its frame only without the places for the marks, in a suspended function
   entered again, or in a member of a named substrate where no choice is open, since what it makes there is settled at once;
   at a cut, a `first` or a consumer that stops it gives nothing back, as the walker.
-  A generator inlined into another can still be written as the gathering function: `(first (f a 9))`, where `f` is
-  `{a b | (choice (endless a) b)}`, runs out of memory in code where the walker answers, on 7b8145a too.
+- **A cut generator in code, 2026-12-05.** Code may take a generator's answers all at once (gathering) or keep the calls it
+  has still to make as values (pending), where the walker takes one answer and evaluates a call when it makes it. Code now
+  does neither where `form/base.aarch64.ck` reads that this can show:
+  - A generator that cannot run through without calling itself again (`{i | (choice i (e (i + 1)))}`) is not gathered under
+    a `cut`, a `first` or a hand-over of its answers (`base.surely`, `base.gathers?`). Before, `(first (f a 9))`, where `f` is
+    `{a b | (choice (e a) b)}`, gathered until an area was full.
+  - Under `all` or `count`, a generator that reads a note is not gathered where the consumer notes, and one that notes is not
+    gathered where the consumer reads one, in either case itself or through a call by name (`base.after-writes?`,
+    `base.after-state?`, `base.after-reaches?`).
+  - A recursion is not kept pending where a later alternative's argument notes, or reads a note that can differ by then
+    (`base.pends?`).
+  - A fault in code, or an area it fills, where there is a recipe to fall back on, ends the code as a decline: what it did
+    is put back and the walker runs the recipe (`bootstrap/ck.c`). So a pending call whose argument faults, and a gathered
+    answer that faults beyond a `first`, answer as the walker.
+  - An explicit `native` call of code that declines after answers is the fault `declined`; before, it answered those it had
+    as if they were all (`spec/core-operations.md`).
+
+  `ground/code-or-walker.ck` holds these against the walker: an endless generator inlined into another under three
+  consumers, faults at each place over 36 pairs, pending calls over 60 cases, notes read and written between answers, an
+  unused argument that faults, and two explicit `native` calls. It answers no case otherwise than the walker; a6940d8 differs
+  in the faults, the pending calls and the notes, and runs out of memory on the endless ones. Measured against a6940d8
+  (`CK_WALKED`, `/usr/bin/time -l`, a warm stage folder, load 1.6 to 2.2, the same bytes in every run), walked steps,
+  clock and resident memory: kind-check 18.93 M, 1.8 s, 56.7 MB to 18.96 M, 1.8 s, 57.1 MB; the Java render 15.25 M, 2.1 s,
+  55.3 MB to 15.19 M, 2.0 s, 54.8 MB; writer-reads-back 7.15 M, 4.1 s, 164.4 MB to 7.17 M, 4.3 s, 164.8 MB; the lens
+  round trip over every stored file 44.17 M, 21.2 s, 71.0 MB to 44.33 M, 21.3 s, 71.3 MB. The walker alone walks as much
+  more over the grown files (kind-check 208.96 to 209.17 M, the lens round trip 2,426.8 to 2,431.7 M).
+
+  Open, each a place where code still means something else than the walker, hardest first, each so on a6940d8 too:
+  - A generator whose end depends on a value (`{i | (when (0 < i) (choice i (g (i + 1))))}`) is still gathered under a
+    `first`; where it does not end, the code fills an area and the run ends without its answer, where the walker answers.
+  - Under a `cut`, a `first` or a hand-over, a generator that is gathered makes the notes of answers the walker never
+    reaches: `(first (a 0))`, where `a` is `{x | (choice (b x) 9)}` and `b` notes its index before each recursion, leaves
+    the note 2 where the walker leaves what stood before. Refusing to gather there every generator that reaches a note
+    makes `nums/kind-check.ck` walk 27.6 M steps where 18.9 M and the Java render 44.2 M where 15.3 M; it takes either a
+    writer that keeps such a generator lazy, or notes that say they are only a cache.
+  - A note or a read of one is found where it is written in the consumer or in the argument of a pending call, and, where
+    answers are gathered under `all` or `count`, in the consumer's calls by name; not through a computed call, and not
+    through any other call.
+  - A silent endless loop among the arguments of a pending call, or in a gathered answer past a `first`, runs in code
+    where the walker answers.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
   `base.floor`: its function is written beside the others (`base.yield-fn`) and at each answer asks the bootstrap to keep its
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
