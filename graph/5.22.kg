@@ -51,10 +51,21 @@ at: 2026-12-05
 n: 5.22.5
 name: a-low-reading-is-not-a-rewording
 kind: decision
-is: A rewording is taken only when it reads lower and says the same thing: not empty, not the feedback repeated, not grown past half again, no number or name lost and none added. The first run on a local model reached a reading of zero by each of those routes and by turning a command into the future tense, so the check of a rewording is held to cases of each.
+is: A rewording is taken only when it reads lower and says the same thing: not empty, not the feedback repeated, not grown past half again, no number or name lost and none added, no words put in the reader's mouth, no claim of certainty added, a real hurry kept, and fewer phrases named. The first run on a local model reached a reading of zero by each of those routes and by turning a command into the future tense, so the check of a rewording is held to cases of each.
 status: inferred
 from: 5.22.4
 conf: mid
 why: The trial on the Mac took an empty answer, an echo of the feedback and a text five times longer, each as a rewording, because the only test was a lower reading per word.
 see: 5.22 5.22.4 6.1.32
+at: 2026-12-05
+
+n: 5.22.6
+name: a-hurry-beside-a-named-danger-is-real
+kind: decision
+is: An urgency in a text that names a danger as a fact (the hazard sense) is part of the fact: the operator real turns it to a fifth, the feedback does not offer it as pressure, and a rewording keeps a time. Without a named danger an urgency stays pressure.
+status: inferred
+from: 5.22.5
+conf: low
+why: A guess, taken when the question was left open: the second run on a local model softened a security patch's urgency into the reader's leisure and moved it into an invented certainty instead.
+see: 5.22 6.1.32
 at: 2026-12-05

@@ -55,16 +55,24 @@ a form that carries its own person (`y`, as *solltest*, *deberías*) binds the r
 threshold. `make tone-request` puts the instruction (`tone.instruction`) around it for any model or person.
 `make tone-turn MEANING_GGUF=...` hands the request to the local model, as `meaning-read-local` does, for up to
 `TONE_ROUNDS` rounds; the request asks the model not to think aloud first, and a line that only announces the
-answer (*Here is the reworded text:*) is left off it. `tone.prefer` takes a rewording only when it reads less
-contracted per word and none of these holds: it says nothing; it repeats the feedback; it grew past half again
-its length and twenty words; a number or name of the text before it is gone; or it holds a number or name the
-text before it did not. A name is a capitalised word inside a sentence, outside the phrases the feedback named,
-and is not counted where German role words lead, since German capitalises every noun. Otherwise the text before
-it stands and the round says why.
+answer (*Here is the reworded text:*) is left off it. `tone.prefer` takes a rewording only when it names fewer phrases and reads less contracted per word, and none
+of these holds: it says nothing; it repeats the feedback; it grew past half again its length and twenty words; a
+number or name of the text before it is gone, or one is new; it says *you said* where the text did not; it holds
+more claims of certainty (a sense over on the truth band, as *has been shown*) than the text did; or the text
+held a real hurry and the rewording keeps no time. A name is a capitalised word inside a sentence, outside the
+phrases the feedback named, and is not counted where German role words lead, since German capitalises every
+noun. Otherwise the text before it stands and the round says why.
+
+A hurry is real when the text names a danger as a fact (*a vulnerability*, *data loss*, the `hazard` sense):
+then an urgency beside it is turned by the operator `real` to a fifth, is not offered as pressure, and a
+rewording keeps a time (*today*, or the urgency itself). Where nothing is named, *immediately* stays pressure.
+This line between a real hurry and pressure is a guess, not yet confirmed by anyone (graph node 5.22.6).
 
 A low reading is easy to reach without a rewording: the first run on a local model reached zero by an empty
 answer, an echo of the feedback, padding, an invented number, and *you should* turned into *you will*. Each of
-those is now a case of the corpus (`prefer-` cases and the future said as a command).
+those is now a case of the corpus (`prefer-` cases and the future said as a command). The second run added
+three more routes, each now a case: an invented *you said*, a new claim of evidence, and a flagged phrase swapped
+for its nearest synonym on a long reply.
 
 ## How it is known
 
@@ -77,7 +85,7 @@ written in one session; one set was used to tune the rows and a second was writt
 shows both sets with every case missed.
 
 What a lexical reader cannot hear: a demand hidden in the passive (*the paragraph needs to be rewritten*), an
-adverb's target without syntax (*simply*, *immediately* said of a process), whether a hurry is real (a security
-patch *today* is a fact, *act now* is pressure), irony, words put in the reader's mouth that hold no name or
-number (*You said you feel overwhelmed*), and any phrase no row names. Those limits are where a second reader, a
+adverb's target without syntax (*simply*, *immediately* said of a process), a claim invented without a number, a
+name or a word of certainty (*because attackers will compromise your system*), a danger no `hazard` row names,
+irony, and any phrase no row names. Those limits are where a second reader, a
 model's own reading checked against these rows, would come in (graph node 6.1.32).
