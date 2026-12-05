@@ -971,6 +971,10 @@ check-native: ck fb
 	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 interface owned as shapes, hooks, snapshots; attach-decide refuses unknown shape and unchecked meaning; cell-for leaves model.cell-last"; \
+	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
+	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-decode: $$dgap"; exit 1; }; \
+	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack scans kinds; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
