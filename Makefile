@@ -652,7 +652,19 @@ check-header: ck
 	  [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$$r4" = "$$want" ] && [ "$$hit" = 1 ] && [ "$$again" = 1 ] && [ "$$cut" = 1 ] && \
 	  [ "$${s2#* }" -gt 0 ] && [ "$${s3#* }" -gt 0 ] && [ "$${s4#* }" -gt 0 ] && [ "$$(( $${s2b% *} * 5 ))" -lt "$${s2% *}" ] && \
 	  echo "header: the lens's code is kept in a file named by what it was made from: a second start list entered it ($${s2#* } uses of it by code) and left the file as it was, a changed byte and a cut file were refused and written again as they were, and a start that read it was saved and entered ($${s2% *} steps walked, then $${s2b% *})" || \
-	  { echo "header: the kept code of the lens was not read by a second start list, or a damaged file was not refused and written again, or the start that read it was not saved and entered ($$s1; $$s2; $$s2b; $$s3; $$s4; hit $$hit again $$again cut $$cut)"; exit 1; }
+	  { echo "header: the kept code of the lens was not read by a second start list, or a damaged file was not refused and written again, or the start that read it was not saved and entered ($$s1; $$s2; $$s2b; $$s3; $$s4; hit $$hit again $$again cut $$cut)"; exit 1; }; \
+	  printf '(all (let k (range 0 40) (id (read (file "%s/case")))))' "$$d" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/reads.ck"; \
+	  ./ck text lens/to-words.ck lens/all.ck <form/keep.ck | ./ck text lens/to-canonical.ck lens/all.ck > "$$d/good"; \
+	  printf 'junk' > "$$d/junk"; printf '#33\n(#16)\nextra' > "$$d/trailing"; : > "$$d/empty"; printf '(#16 (#' > "$$d/open"; \
+	  asked() { cp "$$d/$$1" "$$d/case"; shift; rc=0; out=$$(env "$$@" ./ck run "$$d/reads.ck" lens/all.ck form/interchange.ck 2> "$$d/said") || rc=$$?; printf '%s %s' "$$rc" "$$out"; }; \
+	  walker() { asked "$$1" -u CK_IMAGES CK_NO_BOOT=1; }; staged() { asked "$$1" CK_IMAGES="$$d/images" CK_DIGESTS="$$d/seen" CK_WALKED="$$d/steps"; }; \
+	  answer=$$(walker good); case "$$answer" in "0 node (#16 [#1 "*) ;; *) echo "header: the walker did not read the canonical print ($$answer)"; exit 1;; esac; \
+	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; loop="$$loop $$(awk 'END { print $$1 }' "$$d/steps")"; done; \
+	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
+	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(walker $$case)" ] || loop="$$loop differs-on-$$case"; done; \
+	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && \
+	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$4 steps where the first walked $$1, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses" || \
+	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not ($$loop)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \

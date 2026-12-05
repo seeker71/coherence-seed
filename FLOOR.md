@@ -673,6 +673,50 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **What walked gets compiled, 2026-12-05.** In a folder whose starts hold the stage, a run that ends adds what its
+  program walked in the start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128
+  bytes under a lock of the file, keyed by the id of the recipe walked, and one row for each start). When a start's
+  walking passes what compiling the new recipes and saving the start again would cost, the next run that enters its
+  image claims it, `form/walked.ck` takes the recipes through `form/keep.ck`, and the image is saved over the one
+  entered; a start run from its files takes what the ledger holds for it. The rule is a row `walked.rule`: the fewest
+  steps handed over, the nanoseconds a walked step takes, the nanoseconds a compile and a save are taken to cost until
+  measured, and the chooser. The cost doubles each time a start is taken up again, and a recipe that got no code is not
+  tried again. No file, family or recipe is named. `check-header` holds the loop over the canonical reader against the
+  walker, with four prints it refuses.
+
+  By `/usr/bin/time -l` on one machine, the same bytes out as the walker's, a program that reads a 4.4 KB canonical
+  print 40 times with `lens/all.ck` and `form/interchange.ck` as its start:
+
+  | Run in a folder | Walked | Clock, processor | Peak resident | Folder |
+  | --- | --- | --- | --- | --- |
+  | the walker, no folder | 4.51 M | 0.22 and 0.21 s | 7.0 MB | none |
+  | no stage, 1st to 4th | 10.3, 6.2, 4.5, 4.5 M | 0.48, 0.32, 0.14, 0.14 s | 11.7, 19.7, 8.4, 8.4 MB | 8.4 MB |
+  | stage, 1st to 4th | 7.5 M, 1.67 M, 1,641, 1,641 | 0.82, 0.24, 0.02, 0.02 s | 19.4, 36.0, 10.4, 10.4 MB | 16.5 MB |
+
+  `flow-translation-delivery`, 1,111 processes, on a copy of a folder begun with the stage as `check-full` makes it,
+  twice, against fc1dc63, the same output:
+
+  | | Walked after starts, and in all | Clock, processor | Uses by code | Folder |
+  | --- | --- | --- | --- | --- |
+  | fc1dc63, first and second | 281 and 249 M, 363 and 326 M | 43.4 and 40.4 s, 39.1 and 36.0 s | 0.40 and 0.40 M | 248 and 249 MB |
+  | now, first and second | 177 and 140 M, 262 and 220 M | 41.2 and 38.4 s, 36.8 and 34.0 s | 1.25 and 1.45 M | 253 and 258 MB |
+
+  What it takes there is asked of the ledger: recipes of the `nums.*`, `rd.*`, `rx.*`, `write.*`, `route.*`, `sha.*`
+  and `live.*` families got code, some of `route.*`, `nums.*`, `voice.*`, `inbox.*`, `turn.*` and `part.*` got none,
+  and the rest had not walked enough. The peak memory of that lane's processes was not measured.
+
+  The stage folder of the table above is made first (8.9 s, 5.3 MB). The second run compiles 26 recipes, the `rd.*` of `form/read.ck` and
+  `bin.stored?`, and the folder grows by 0.3 MB more than without the rule. Asked of `lens/to-words.ck` over
+  `form/keep.ck`, the rule takes six `lens.*` printing recipes in the 12th run, `base.leaf` gives none of them code, and
+  that run costs 0.14 s and 3 MB over the others, once. 99 runs, 24 at once in a folder, and runs killed outright at
+  points from 20 to 240 ms answered the walker's bytes and left no process or part-written file.
+
+  Missing. A folder with no stage hands nothing over and compiles nothing: an ordinary folder of a user has none, only
+  `check-full` and checks make one, and making it takes more than the programs measured here would save in tens of
+  runs. What a program binds after its start is not counted. A later run that enters an image holds more memory than
+  the walker with no folder (10.4 and 7.0 MB, 10.2 MB without this rule), and the run that compiles holds 36 MB. Why
+  `base.leaf` gives the six no code is not found.
+
 - **Libraries ask for their code, 2026-12-05.** A start keeps code for the roots a file of it names, and a library names its
   own: `(note form.roots {| (form.library "translation/json.ck")})` and `form/keep.ck` end `translation/json.ck`, so every
   program whose start reads it gets the code of its 46 recipes, kept once by content in the folder and entered by every later
@@ -703,9 +747,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
   The first run in a folder pays 0.08 s for the code and each later run saves 0.06 s. The code is not held in less memory
   than the walker alone: a later run holds 1.9 MB more, 1.3 MB of it for the stage as before and 0.6 MB for this code.
-  What the change does not do: no run gets code unless a file of its start asks. Naming every recipe a start binds as a
-  root was tried on the route and costs more than it saves (first run 5.7 s and 85 MB, later ones 0.85 s), so what is to be
-  compiled has to be chosen by what walks, and nothing chooses that yet. Open in the same count, outside the runs that walk
+  A file of a start asks for its code here; naming every recipe a start binds as a root was tried on the route and costs
+  more than it saves (first run 5.7 s and 85 MB, later ones 0.85 s), so beside the files that ask, what walked is chosen
+  (above). Open in the same count, outside the runs that walk
   on purpose (`ground/check.ck`, `ground/check-one.ck`, `nums/write-text.ck` in the packages check): `nums/ask.ck` 115 M,
   `lens/to-nodes.ck` and `lens/to-words.ck` 188 M, mostly in folders with no stage, `ground/region-describes-itself.ck` 88 M,
   `region/leaves.ck` 75 M, in the delivery lane the `nums.*`, `write.*` and `route.*` recipes (`ground/unicode-held.ck` 69 M,
