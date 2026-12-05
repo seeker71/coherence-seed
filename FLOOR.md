@@ -673,6 +673,45 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **Libraries ask for their code, 2026-12-05.** A start keeps code for the roots a file of it names, and a library names its
+  own: `(note form.roots {| (form.library "translation/json.ck")})` and `form/keep.ck` end `translation/json.ck`, so every
+  program whose start reads it gets the code of its 46 recipes, kept once by content in the folder and entered by every later
+  start of any program (`form.library` answers the recipes a stored file binds, read from the file's own nodes, with no word
+  table, so a start without the lens takes it too; `translation/route-libs.ck` no longer names them for its one reader). A
+  program's libraries are its start only where they are its first nodes (`leading_steps`, `bootstrap/ck.c`):
+  `ground/route-keep.ck`, `ground/assist-receipt.ck`, `translation/assist-replay.ck` and `translation/assist-live.ck` called
+  `(lens.ready)` between them, so every library after it was read and walked anew in each run, and it now follows them.
+  `form/keep.ck` leaves a start without code where `base.leaf` answers none for the roots, which was the fault `kind`.
+  `ground/code-or-walker.ck` holds the recipes of that file compiled against the walker over 16 documents, taken and refused.
+
+  Known by a scratch bootstrap that counts every step by program, recipe and cause over `make check-deep`, then by
+  `CK_WALKED` and `/usr/bin/time -l` on a clean build, alternated with b6b969d, twice, load 2 to 6, the same bytes out.
+  `flow-translation-delivery` in a folder begun with the stage, 1,111 processes:
+
+  | | Walked, after starts and in all | Walker's seconds | Clock, processor | Peak resident | Folder |
+  | --- | --- | --- | --- | --- | --- |
+  | b6b969d | 934 and 1,015 M | 48.6 and 49.2 | 64 and 65 s, 59.5 and 60.6 s | 50.0 MB | 247.7 MB |
+  | now | 302 and 382 M | 29.6 and 29.6 | 45 and 46 s, 40.5 and 40.8 s | 50.2 MB | 254.3 MB |
+
+  One route of `ground/route-receipt.ck`, first run in a folder and later ones:
+
+  | | Walked | Processor | Peak resident | Folder |
+  | --- | --- | --- | --- | --- |
+  | no stage in the folder (the walker alone) | 12.8 and 2.46 M | 0.56 and 0.09 s | 32.9 and 15.2 MB | 25.5 MB |
+  | b6b969d, stage | 12.8 and 2.46 M | 0.62 and 0.09 s | 48.4 and 16.5 MB | 37.4 MB |
+  | now, stage | 10.9 and 0.57 M | 0.70 and 0.03 s | 49.0 and 17.1 MB | 37.9 MB |
+
+  The first run in a folder pays 0.08 s for the code and each later run saves 0.06 s. The code is not held in less memory
+  than the walker alone: a later run holds 1.9 MB more, 1.3 MB of it for the stage as before and 0.6 MB for this code.
+  What the change does not do: no run gets code unless a file of its start asks. Naming every recipe a start binds as a
+  root was tried on the route and costs more than it saves (first run 5.7 s and 85 MB, later ones 0.85 s), so what is to be
+  compiled has to be chosen by what walks, and nothing chooses that yet. Open in the same count, outside the runs that walk
+  on purpose (`ground/check.ck`, `ground/check-one.ck`, `nums/write-text.ck` in the packages check): `nums/ask.ck` 115 M,
+  `lens/to-nodes.ck` and `lens/to-words.ck` 188 M, mostly in folders with no stage, `ground/region-describes-itself.ck` 88 M,
+  `region/leaves.ck` 75 M, in the delivery lane the `nums.*`, `write.*` and `route.*` recipes (`ground/unicode-held.ck` 69 M,
+  `translation/route-replay.ck` 62 M, `ground/route-receipt.ck` 61 M), and what starts walk, 1,645 M, compiling in folders
+  with no stage and loading component packages.
+
 - **The writer package renders as code, 2026-12-05.** It declined under `write.text` in every render, since some of its
   functions took a parameter as a number for one way through them while other calls gave it `no`, a text or a node:
   `write.doc-text` indexes by its third argument only where it is not `no`, and `write.declaration` gives it `no`;
@@ -698,9 +737,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
   The rows with no decline above them are not one cause. By program, in `check-deep`: `nums/write-text.ck` runs 413 M with no
   code where `held-back-packages` writes `nums/write.ck` by the walker alone to compare; `check-header` walks 0.7 G making the
-  stage from nothing; `region/ask.ck` 354 M (in `check-live` mostly), `ground/route-receipt.ck` 233 M and `nums/kind-check.ck`
-  218 M are programs that run with no code of their own, each larger in steps than what `write.text`'s decline walked. They
-  are open.
+  stage from nothing; `ground/route-receipt.ck` 233 M ran with no code of its own, which Libraries ask for their code, below,
+  answers. Two other rows of that count are not walks of a run that ends as expected: its 354 M of `region/ask.ck` came from a
+  `check-live` that the counting bootstrap held until its limit, 84 asks each waiting out its 5,000 rounds (a `check-live`
+  that ends as expected walks 77 M in all in 139 starts), and its 218 M of `nums/kind-check.ck` are one run of the solver by
+  `make kinds` in the shared folder before a stage of that executable was kept.
 
   The four flows before and after, two rounds alternated, `/usr/bin/time -l`, load 3 to 4, the same bytes out; walked is every
   step, the start's among them, first run and warm:
@@ -983,16 +1024,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   each. The delivery lane's
   walked steps by binding (a sample of one process in eight): `json.string-end`, `json.escaped`, `json.string-bytes` and the rest of
   `translation/json.ck` 38%, `bin.write` 8%, `lens.to-store` 3%, `write.joined-text` 3%, `nums.fill-with`. All 46 recipes of `translation/json.ck`
-  make code (`base.floor` of the family answers a leaf for each). So `translation/route-libs.ck` ends with `(note form.roots {| (form.family "json.")})`
-  and `form/keep.ck`, and a lane that begins in a stage folder keeps their code: the delivery lane walks 1.21 G steps where 1.63 G, 186 thousand uses by
-  code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
+  make code (`base.floor` of the family answers a leaf for each). So the file names them for its code (Libraries ask for
+  their code, above), and a lane that begins in a stage folder keeps it. Where only the one start of `translation/route-libs.ck`
+  named them, the delivery lane walked 1.21 G steps where 1.63 G, 186 thousand uses by code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
   code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
   (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep; heat from walked steps or from uses code answered,
   whichever is more) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
-  rest of the delivery lane (0.93 G; most of it `ground/route-receipt.ck` and `translation/assist-replay.ck`, whose `json.*` and
-  `nums.*` recipes no start of theirs keeps) and `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
+  delivery lane's `nums.*`, `write.*` and `route.*` recipes, which no start keeps, and `form.roots` of the lens (a walked scan
+  of the word table, 0.4 G a new list).
 - **The package writer runs as code, 2026-12-04.** Its `write.*` recipes are bound by `part.load`, so the load is a start file,
   `nums/write-load.ck`, which `nums/write-text.ck` steps: it names the `write.` family as roots (`form.family`) and steps
   `form/keep.ck`. Two causes had kept most recipes from code: `base.made` took a list of per-root answers (some `no`) for an
