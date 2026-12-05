@@ -963,6 +963,10 @@ check-native: ck fb
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6f70656e] [#2 6875622d352e31322d756e6275696c74])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
 	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
+	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
+	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-rate: $$rgap"; exit 1; }; \
+	  echo "model-rate: hub 5.12.13 four currencies owned as caps (weight 1%, no added GPU wait, no added small dispatch) with branch priced as share of a step; decide/for leave model.rate-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
