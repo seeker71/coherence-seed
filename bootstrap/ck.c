@@ -1399,7 +1399,7 @@ static void printing_dropped(uint32_t from) {            /* the marks of a print
   for (uint32_t j = 0; j < nopen; j++) if (opened[j] < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
 }
 /* A fault in code, or an area it fills, is met by the walker too, at the same place only when code took everything in the walker's
- * order, and code that gathers what the walker takes one at a time can fill an area the walker does not. Where there is a recipe
+ * order, and code that keeps what the walker does not (calls not made yet, its own frames) can fill an area the walker does not. Where there is a recipe
  * to fall back on, either one ends the code as a decline: what it did is put back and the walker says what happens. */
 static Ret called(void *fn, const int64_t *arg, int again) {        /* coding: how deep in calls of code; coded, the clock's time in them */
   int was = coding; int64_t t = was ? 0 : host.clock();

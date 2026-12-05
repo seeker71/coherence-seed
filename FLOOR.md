@@ -707,7 +707,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `emit.made` nest each ladder once per recipe (`emit.nested-recipe`), and `ground/code-or-walker.ck` holds ladders
   against the walker. A root that answers more than once is code where its function can be suspended (below, a second
   answer from code): `lens.esc`, `lens.bytes-of` and `lens.spaces` are. The lens's generators that call one another are
-  written as functions that answer lists, which code calls (the lens round trip writes as code, below).
+  written as functions that hand each answer to a block of their caller, which code calls (the lens round trip writes as
+  code, below).
   A leaf's guard of a callee names the recipe the callee's binding holds (`emit.bound-recipe`), not the nested copy the compile
   made of it: a handle of a node made under open choices moves down when a fail returns past it, so the copy's handle was two
   different constants in two compiles of `lens.kind-at` in one run, the one word that differed (`ground/compiles-its-own.ck`).
@@ -916,24 +917,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
   332 `write.` recipes made no code where 50 make none). In a warm stage folder, within 128 MiB, against 4b8e44b (`CK_WALKED`,
   `/usr/bin/time -l`, load 1.4 to 2.6, the same bytes): `nums/write.ck` to Java walks 15.2 M steps where 39.2 M, 2.4 s where 2.9 s;
   to Python 8.7 M where 28.3 M, 1.3 s where 1.7 s; `nums/compile.ck` to Rust 4.9 M where 14.1 M, 0.8 s where 1.0 s; resident memory
-  is the same (the nodes the Java render holds are under What code gives back, below). The 50 left answer more than once and reach a computed
+  is the same (what the Java render holds is under Code takes a generator's answers one at a time, below). The 50 left answer more than once and reach a computed
   call: such a function hands each answer to a block of its caller, so code in its leaf calls it and the walker cannot.
   `ground/code-or-walker.ck` holds six ways of making a computed call in a leaf with no value roots against the walker over ten
   callees (small integers noted on them among these) and five arguments, 300 answers alike.
 - **The kind solver and the blueprint check keep code, 2026-12-05.** `nums/kind-load.ck`, the start both step, loads what they
   read with, names the `kinds.` family as roots and steps `form/keep.ck` (138 of its 188 recipes make code). In a warm stage folder,
-  within 128 MiB: `nums/kind-check.ck` walks 18.9 M steps where the walker alone walks 212 M, in 1.8 s where 5.7 s, 57 MB
-  resident where 58 (What code gives back, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s
-  (against 4b8e44b). The first run after the folder is made takes 5.5 s at 83 MB, the compile being its own.
+  within 128 MiB: `nums/kind-check.ck` walks 19.0 M steps where the walker alone walks 212 M, in 1.8 s where 5.5 s, 56 MB
+  resident where 58 (Code takes a generator's answers one at a time, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s
+  (against 4b8e44b). The first run after the folder is made takes 5.4 s at 79 MB, the compile being its own.
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
   in its stage folder, within 256 MB, and holds that uses were answered by code.
   A row whose own call is the last thing on every path of its body (`base.tail-one?`) is a jump in its frame
   (`base.gen-loop`, `base.gen-jump`): the next arguments take the places of these, and nothing is made; `bmf.decode`, which
   answers a code point and then calls itself under `bmf.stream`, is one. A generator called by another whose loop
-  does not fit the small frame is written again at the wide one when no inlined call stands above it (`base.gen-or-list`),
+  does not fit the small frame is written again at the wide one when no inlined call stands above it (`base.gen-or-call`),
   so a `first` over an endless one answers as the walker does. `ground/code-or-walker.ck` holds nine shapes of such generators against the walker over 49 pairs (no answer,
-  one, many; a call as the last of two arms; a call under a `range`, which keeps the list; an argument that fails and one that
+  one, many; a call as the last of two arms; a call under a `range`; an argument that fails and one that
   answers nothing; arguments that change places; a `first` over an endless one), that 20,000 answers through code make fewer
   than 100 nodes beyond the walker's, and that a generator that holds a cell stays on the walker.
   The parser core runs as code there, 2026-12-05: the roots are the `bmf.` and `bml.` families and, as values, the
@@ -959,78 +960,70 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `spec/core-operations.md`), where the walker keeps them in its frames. They are roots of what code gives back and move with
   their nodes, stay with a suspended function, and are given up at a return, a decline or a fault. `ground/code-or-walker.ck`
   holds five such recipes against the walker over 25 consumers (`all`, `first`, two in turn, a `first` inside, an answer
-  passed on; an argument that faults and one that is nothing), the nodes a `first` deep in one makes (30 where the walker
-  makes 14, under twice the walker's and 8; code evaluates the arguments of a call when it keeps it, where that cannot show
-  (A cut generator in code, below), the walker when it makes it; at 8561eb6, which kept the calls as lists of nodes, 116),
-  200,000 calls kept at once, and that 1,000 further faults and cuts leave the area no longer. Measured against 8561eb6 and the walker alone, the same bytes in every run: walked steps,
-  the clock and resident memory by `CK_WALKED` and `/usr/bin/time -l` in a warm stage folder (`nums/kind-check.ck` and the
-  Java render of `nums/write.ck` within 1 GiB, `ground/writer-reads-back.ck` within 256 MiB, load 2.7 to 3.7); nodes counted
-  one by one in a scratch build of the bootstrap (made; held at the end; the most held at once):
-
-  | Flow | Run | Walked steps | Nodes made | Held | Most | Resident | Clock |
-  | --- | --- | --- | --- | --- | --- | --- | --- |
-  | kind-check | walker alone | 212 M | 1.98 M | 0.57 M | 0.57 M | 58 MB | 5.7 s |
-  | kind-check | 8561eb6 | 18.9 M | 3.49 M | 0.97 M | 0.97 M | 82 MB | 2.1 s |
-  | kind-check | now | 18.9 M | 1.87 M | 0.59 M | 0.59 M | 57 MB | 1.8 s |
-  | Java render | walker alone | 221 M | 5.03 M | 0.13 M | 0.40 M | 40 MB | 6.8 s |
-  | Java render | 8561eb6 | 15.3 M | 2.41 M | 0.17 M | 0.19 M | 58 MB | 2.1 s |
-  | Java render | now | 15.3 M | 1.63 M | 0.15 M | 0.15 M | 55 MB | 2.1 s |
-  | writer-reads-back | walker alone | 683 M | 5.79 M | 1.72 M | 1.72 M | 146 MB | 23.7 s |
-  | writer-reads-back | 8561eb6 | 0.42 M | 3.28 M | 1.48 M | 1.48 M | 153 MB | 3.6 s |
-  | writer-reads-back | now | 0.42 M | 3.28 M | 1.48 M | 1.48 M | 153 MB | 3.6 s |
-
-  The first run after the folder is made, against 8561eb6: kind-check 5.5 s at 83 MB where 6.2 s at 104 MB, the Java render
-  17.9 s at 289 MB where 18.2 s at 296 MB, writer-reads-back 12.2 s at 174 MB where 12.3 s at 175 MB.
-  **What code still holds over the walker, by source.** A process that enters the stage's image holds 37 thousand nodes where
-  the walker's start holds 20 thousand (`ground/add.ck`, 5.0 MB resident where 4.2); kind-check and the Java render hold
-  those and about 3 thousand more. The Java render is 15 MB more resident: 4.4 MB are native code, and the rest the areas
-  that gather answers and hold parts, since code makes one list of 2.38 million parts where the walker's longest has 276
-  thousand (2.44 million at 8561eb6; which recipe gathers it is not traced). writer-reads-back is 7.5 MB more resident,
-  holding fewer nodes: the machine stack of the parser core as code (10 MB), the notes code keeps until it answers (6 MB) and
-  leaf bytes (3 MB), less what its fewer nodes spare.
+  passed on; an argument that faults and one that is nothing), the nodes a `first` deep in one makes (under twice the
+  walker's and 8), 200,000 calls kept at once, and that 1,000 further faults and cuts leave the area no longer.
   Code gives nothing back in a function that fits its frame only without the places for the marks, in a suspended function
   entered again, or in a member of a named substrate where no choice is open, since what it makes there is settled at once;
   at a cut, a `first` or a consumer that stops it gives nothing back, as the walker.
-- **A cut generator in code, 2026-12-05.** Code may take a generator's answers all at once (gathering) or keep the calls it
-  has still to make as values (pending), where the walker takes one answer and evaluates a call when it makes it. Code now
-  does neither where `form/base.aarch64.ck` reads that this can show:
-  - A generator that cannot run through without calling itself again (`{i | (choice i (e (i + 1)))}`) is not gathered under
-    a `cut`, a `first` or a hand-over of its answers (`base.surely`, `base.gathers?`). Before, `(first (f a 9))`, where `f` is
-    `{a b | (choice (e a) b)}`, gathered until an area was full.
-  - Under `all` or `count`, a generator that reads a note is not gathered where the consumer notes, and one that notes is not
-    gathered where the consumer reads one, in either case itself or through a call by name (`base.after-writes?`,
-    `base.after-state?`, `base.after-reaches?`).
-  - A recursion is not kept pending where a later alternative's argument notes, or reads a note that can differ by then
-    (`base.pends?`).
-  - A fault in code, or an area it fills, where there is a recipe to fall back on, ends the code as a decline: what it did
-    is put back and the walker runs the recipe (`bootstrap/ck.c`). So a pending call whose argument faults, and a gathered
-    answer that faults beyond a `first`, answer as the walker.
-  - An explicit `native` call of code that declines after answers is the fault `declined`; before, it answered those it had
-    as if they were all (`spec/core-operations.md`).
+- **Code takes a generator's answers one at a time, 2026-12-05.** As the walker does: no generator is gathered into a list,
+  so what stops early (a cut, a `first`, a hand-over of answers) stops the generator where the walker stops it. A call in a
+  search is written in place (as its answers, or as a loop), and where it cannot be, or the copy in place is longer than
+  32,000 instructions (`base.long`), the callee is a function that hands each answer to a block of its caller
+  (`base.push-fn`, `base.pcall`, `base.block` in `form/base.aarch64.ck`), whose status stops the callee. A call not made
+  yet is kept as values only where nothing its arguments do could show: they read and build and nothing else, and a `range`
+  in them has two bounds that end (`base.pends?`, `base.still-all?`). A search around a call to itself
+  (`(let v R (self ..))`) whose parts could show is pulled one turn at a time where it is the only such search with one
+  `range` (`base.lazily`); any other is a call that hands its answers to a block. Where code cannot take a shape it is not
+  made, and the walker runs the recipe before anything is done: a root that answers more than once and would need such a
+  block under its suspended function, and a call by name of a function that is not written this way or that makes a mark.
 
   `ground/code-or-walker.ck` holds these against the walker: an endless generator inlined into another under three
-  consumers, faults at each place over 36 pairs, pending calls over 60 cases, notes read and written between answers, an
-  unused argument that faults, and two explicit `native` calls. It answers no case otherwise than the walker; a6940d8 differs
-  in the faults, the pending calls and the notes, and runs out of memory on the endless ones. Measured against a6940d8
-  (`CK_WALKED`, `/usr/bin/time -l`, a warm stage folder, load 1.6 to 2.2, the same bytes in every run), walked steps,
-  clock and resident memory: kind-check 18.93 M, 1.8 s, 56.7 MB to 18.96 M, 1.8 s, 57.1 MB; the Java render 15.25 M, 2.1 s,
-  55.3 MB to 15.19 M, 2.0 s, 54.8 MB; writer-reads-back 7.15 M, 4.1 s, 164.4 MB to 7.17 M, 4.3 s, 164.8 MB; the lens
-  round trip over every stored file 44.17 M, 21.2 s, 71.0 MB to 44.33 M, 21.3 s, 71.3 MB. The walker alone walks as much
-  more over the grown files (kind-check 208.96 to 209.17 M, the lens round trip 2,426.8 to 2,431.7 M).
+  consumers; one whose end depends on a value, under `first`; notes under `first`; pending arguments and a consumer's call
+  that read and write a note; an endless loop in the arguments of a call still to be made and in an answer past a `first`;
+  searches around a call (an endless `range`, an endless argument, a noting one, held cells read under `all` and `first`,
+  two searches, a `range` over a list's parts); faults at each place over 36 pairs; and two explicit `native` calls. Each
+  of those roots is held to run as code, and all answer as the walker. At b862e17 the generator under `first` filled an
+  area and ended without an answer (257 MB resident at the 256 MiB setting, 1.06 GB at 1 GiB), the notes under `first`
+  answered `(0 2)` where the walker answers `(0 100)`, the reads in pending arguments and in the consumer's call differed,
+  the two endless loops hung, and a search around a call filled an area, hung or read a stale cell.
 
-  Open, each a place where code still means something else than the walker, hardest first, each so on a6940d8 too:
-  - A generator whose end depends on a value (`{i | (when (0 < i) (choice i (g (i + 1))))}`) is still gathered under a
-    `first`; where it does not end, the code fills an area and the run ends without its answer, where the walker answers.
-  - Under a `cut`, a `first` or a hand-over, a generator that is gathered makes the notes of answers the walker never
-    reaches: `(first (a 0))`, where `a` is `{x | (choice (b x) 9)}` and `b` notes its index before each recursion, leaves
-    the note 2 where the walker leaves what stood before. Refusing to gather there every generator that reaches a note
-    makes `nums/kind-check.ck` walk 27.6 M steps where 18.9 M and the Java render 44.2 M where 15.3 M; it takes either a
-    writer that keeps such a generator lazy, or notes that say they are only a cache.
-  - A note or a read of one is found where it is written in the consumer or in the argument of a pending call, and, where
-    answers are gathered under `all` or `count`, in the consumer's calls by name; not through a computed call, and not
-    through any other call.
-  - A silent endless loop among the arguments of a pending call, or in a gathered answer past a `first`, runs in code
-    where the walker answers.
+  A fault in code, or an area it fills, where there is a recipe to fall back on, ends the code as a decline: what it did is
+  put back and the walker runs the recipe (`bootstrap/ck.c`). An explicit `native` call of code that declines after
+  answers is the fault `declined` (`spec/core-operations.md`).
+
+  Measured against b862e17 and the walker alone (`CK_WALKED`, `/usr/bin/time -l`, a warm stage folder within 128 MiB, load
+  1.5 to 2.8, the same bytes out): walked steps, clock and resident memory. `nums/kind-check.ck` and the Java render of
+  `nums/write.ck` run within 1 GiB, `ground/writer-reads-back.ck` within 256 MiB, the lens round trip over every stored
+  file in eight parts within 2 GiB.
+
+  | Flow | Walker alone | b862e17 | now |
+  | --- | --- | --- | --- |
+  | kind-check | 212.0 M, 5.5 s, 58 MB | 18.96 M, 1.74 to 1.80 s, 57.1 MB | 18.97 M, 1.80 to 1.86 s, 56.0 MB |
+  | kind-check, first run in the folder | | 21.7 M, 5.7 s, 83 MB | 21.7 M, 5.4 to 5.6 s, 79 MB |
+  | Java render | 220.6 M, 6.7 s, 40 MB | 15.19 M, 1.9 to 2.0 s, 54.8 MB | 14.40 M, 1.9 to 2.0 s, 45.6 MB |
+  | Java render, first run | | 15.7 M, 23.6 s, 287 MB | 14.9 M, 20.9 to 21.9 s, 209 MB |
+  | writer-reads-back, third run on | 682 M, 22.9 s, 147 MB | 0.42 M, 3.5 s, 153.5 MB | 0.42 M, 3.5 to 3.6 s, 152.4 MB |
+  | writer-reads-back, first run | | 7.71 M, 12.2 s, 174 MB | 7.71 M, 11.5 to 12.2 s, 171 MB |
+  | lens round trip, warm | 2,443 M, 73 s, 125 MB | 44.34 M, 21.0 s, 71.3 MB | 44.41 M, 13.0 s, 70.2 MB |
+
+  The second run of a folder is its own measure: writer-reads-back walks 7.2 M steps in it and 0.42 M from the third on, at
+  a6940d8, at b862e17 and now. The lens round trip walks 0.07 M steps more than at b862e17 and kind-check 0.01 M, and kind-check
+  takes about 0.05 s longer (the two builds run in turn).
+
+  Open:
+  - Code that declines is run by the walker, and beneath that walked run every recipe whose code has declined once is
+    walked too (`apply` in `bootstrap/ck.c`). So a call that is shared where a copy in place stood can add walked steps
+    without declining more often: with `base.long` at 1,500 the Java render walked 15.4 M. Which decline starts it in the
+    Java render is not traced.
+  - A root that answers more than once and needs a block under its suspended function stays walked.
+
+  **What code still holds over the walker, by source.** A process that enters the stage's image holds 37 thousand nodes where
+  the walker's start holds 20 thousand (`ground/add.ck`, 5.0 MB resident where 4.2). The Java render is 6 MB more resident
+  than the walker alone: native code, and the leaf bytes that hold it. The writer package's machine code is one leaf of
+  1.78 million bytes (2.34 million at b862e17). The longest list among the nodes a run keeps has 276 thousand parts, as
+  long as the walker's; a node counted in millions is that code, not a list (read from the kept regions of both builds).
+  writer-reads-back is 6 MB more resident, holding fewer nodes; its sources, traced at 8561eb6, are the machine stack of
+  the parser core as code, the notes code keeps until it answers and leaf bytes.
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
   `base.floor`: its function is written beside the others (`base.yield-fn`) and at each answer asks the bootstrap to keep its
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
@@ -1041,9 +1034,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
   each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
   81 runs answer as the walker, and how many of each consumer's runs saw the code decline is pinned. No function of this
-  kind is written for a generator that recurses through another one that would have to be listed (`bml.find` over
-  `bmf.each`) or for generators that call one another (`lens.emit` with `lens.emit-leaf`) in a leaf that calls into no
-  value: code calls those as functions that answer lists, and a walker's own call of one stays walked. A suspended
+  kind is written where its search would need a call that hands answers to a block (a generator that recurses through
+  another, generators that call one another, as `lens.emit` with `lens.emit-leaf`): code calls those as such functions,
+  and a walker's own call of one stays walked. A suspended
   function is asked for by the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
   against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
   3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86.
@@ -1071,8 +1064,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **The lens round trip writes as code, 2026-12-05.** `ground/lens-round-trip.ck` asks the page of `lens.paged`, one answer
   that gathers `lens.pretty`, and `lens/all.ck` names the `bin.` recipes as roots beside the lens's own, so the writer side
   (`lens.emit` and the rest of that family, which call one another, and `bin.write`) is written as code. The generators that
-  call one another are written as functions that answer lists, which code calls. What had kept them walked was the shape of
-  their code. `emit.nested` regroups a choice whose cut arm is not its first or whose cut guards a `when`, a recipe done
+  call one another are written as functions that hand each answer to a block of their caller, which code calls. What had
+  kept them walked was the shape of their code. `emit.nested` regroups a choice whose cut arm is not its first or whose cut guards a `when`, a recipe done
   once (`lens.ready`) is written as its test and declines while it is not ready, and the test of an int before a cut is read
   through `(when A (need B))`, so `lens.emit-leaf` takes every node. Code asks every answer of a condition that has more
   than one, `(if (choice a b) ..)`, as the walker does (`base.any`; before, code took only the first).
@@ -1447,32 +1440,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     or 4 goes on to the next and anything else leaves the loop; `all` closes the gathering when the search ends with 0 or 4, `first`
     takes its slot when the status is 8 and fails when the search ends with no answer. A call of a row that answers more than once,
     like `emit.each`, is written in place: its arguments become `let`s at free places and its body, moved there, is searched (`base.gen-inline`);
-    where the row cannot be written in place, it is called for its list (below), and only a leaf whose own top answers more than once is not made.
-  - **A row that searches and calls itself is a loop over a list of its calls, with no choice point** (`base.gen-recur`). Its
-    calls wait as a list of their arguments in a slot; the loop takes the first, binds its arguments, and searches the body once:
-    an answer of the body's own goes to the continuation, a call of the row itself puts its arguments on a second list and fails
-    to the next answer (`base.gen-push`), and when the body is done the second list goes onto the first in its order. That keeps
-    the walker's order when, in one activation, no answer of the body's own can come after a call (`base.rec-class`): an `if` may
-    choose one or the other, a `choice` may give its own answers and then calls (`(choice x (self (x - 1)))`, `emit.calls-in`) but
-    not a call and then its own (`(choice (self (x - 1)) x)`), and a search around either kind (a `let` or a `seq` whose earlier
-    part answers more than once) leaves the leaf to the walker, since its answers would come before the calls of an earlier turn.
-    Until now `(let v (range 0 3) (if (v < 2) (self (n - 1)) v))` was made and answered in another order; planted with a search
-    around passed, or a choice of a call then its own taken, `code-or-walker`'s answers differ. `emit.reads` is such a row. The census: 357 of 546 made, 321 G instructions; searches of `emit.reads` declined 132 times
-    before and 14 now (the rest are inside a row too deep to write in place). Planted, it is told: with the calls put on the first
-    list at once, in the order they come, `code-or-walker`'s answers differ.
-  - **A row that answers more than once and makes no mark is a row that returns the list of its answers** (`base.listed?`,
-    `base.fn`). Its body is written as an `all` of itself, with the `let`s and `if`s around the search kept outside it
-    (`base.gathered`), so a place they share with a `let` inside is kept as in any row. A call of it in a search is a call that
-    hands back the list, kept in a slot, then a `range` over the list's parts with the search's continuation (`base.gen-list`), so
-    a recursion through other rows, or one that gives its own answers after its calls, keeps the walker's order: the callee is
-    done before the caller goes on. It is taken where the call cannot be written in place (into itself, deeper than three, or a
-    loop that `base.rec-class` refuses) and, inside such a row, for a callee that itself calls a row that searches; a row whose
-    calls search nothing is still written in place. Eager is safe because the row is pure and finite: no `store`, `hold`, `bind`
-    or host call in it or in a row it reaches (`base.marking`, a fixed point over the rows' calls, worked once for a gather), and
-    a `range` has two bounds or is declined; a fail in it is an empty list to the caller. A row that marks stays the stub that
-    declines, and a list row whose body still declines in the wide frame is written as that stub and noted under its name
-    (`(join base.fn (tuple named))`). The walk that found the marks before followed every path through the rows and took 2.8 T
-    instructions for `base.floor`'s reach; the fixed point takes 44 G for the same rows.
+    where the row cannot be written in place, it is called as a function that hands each answer to a block (below).
+  - **A row that searches and calls itself is a loop over its calls still to be made, with no choice point**
+    (`base.gen-recur`). Their arguments wait in the area `pending`; the loop takes the first, binds its arguments, and
+    searches the body once: an answer of the body's own goes to the continuation, a call of the row itself is put aside
+    (`base.gen-push`) and the search goes on, and when the body is done what it put aside goes before what waited, in its
+    order. That keeps the walker's order when, in one activation, no answer of the body's own can come after a call
+    (`base.rec-class`): an `if` may choose one or the other, and a `choice` may give its own answers and then calls
+    (`(choice x (self (x - 1)))`, `emit.calls-in`) but not a call and then its own (`(choice (self (x - 1)) x)`).
+  - **A row that answers more than once and makes no mark can be a function that hands each answer to a block of its
+    caller** (`base.push-fn`, `base.fn`). A call of it in a search passes the search's continuation as that block
+    (`base.pcall`, `base.block`), so a recursion through other rows, or one that gives its own answers after its calls,
+    keeps the walker's order and stops where the walker stops. It is taken where the call cannot be written in place (into
+    itself, deeper than three, a loop that `base.rec-class` refuses, or an argument still to be made that could show) and
+    where the copy in place is longer than `base.long`. A row that marks (`store`, `hold`, `bind` or a host call, in it or
+    in a row it reaches: `base.marking`, a fixed point over the rows' calls) stays the stub that declines, and a pushing
+    row whose body still declines in the wide frame is written as that stub and noted under its name
+    (`(join base.fn (tuple named))`).
   - **The baseline compiles itself, and its leaf writes itself.** `(base.floor base.floor)` is a code leaf of 693,260 bytes
     (126 G to write, by the walker). Run natively, it writes the same bytes the walker's `base.floor` writes for fib (464), for a
     search (`(let s (a + b) (all (range 0 (band s 7))))`, 500) and for `base.floor` itself: the fixed point. Tried in a session: held in the seed for AArch64 only (in the cell of a key made of the ids of the seven files the
