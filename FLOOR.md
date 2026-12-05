@@ -673,49 +673,65 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
-- **What walked gets compiled, 2026-12-05.** In a folder whose starts hold the stage, a run that ends adds what its
-  program walked in the start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128
-  bytes under a lock of the file, keyed by the id of the recipe walked, and one row for each start). When a start's
-  walking passes what compiling the new recipes and saving the start again would cost, the next run that enters its
-  image claims it, `form/walked.ck` takes the recipes through `form/keep.ck`, and the image is saved over the one
-  entered; a start run from its files takes what the ledger holds for it. The rule is a row `walked.rule`: the fewest
-  steps handed over, the nanoseconds a walked step takes, the nanoseconds a compile and a save are taken to cost until
-  measured, and the chooser. The cost doubles each time a start is taken up again, and a recipe that got no code is not
-  tried again. No file, family or recipe is named. `check-header` holds the loop over the canonical reader against the
-  walker, with four prints it refuses.
+- **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
+  start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
+  file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
+  the new recipes and saving the start again would cost, the next run that enters its image claims it, `form/walked.ck`
+  takes the recipes through `form/keep.ck`, and the image is saved over the one entered; a start run from its files
+  takes what the ledger holds for it. The rule is a row `walked.rule`: the fewest steps handed over, the nanoseconds a
+  walked step takes, the nanoseconds a compile and a save are taken to cost until measured, and the chooser. The cost
+  doubles each time a start is taken up again, and a recipe that got no code is not tried again. No file, family or
+  recipe is named.
 
-  By `/usr/bin/time -l` on one machine, the same bytes out as the walker's, a program that reads a 4.4 KB canonical
-  print 40 times with `lens/all.ck` and `form/interchange.ck` as its start:
+  An ordinary folder holds no stage and none is made for it: the walked compiler compiles what walked. Where what is
+  taken has walked as much as `walked.compiler-repays` (5 s), that run first compiles the compiler itself (`base.leaf`
+  of `base.staged`, 0.9 MB of code kept by content beside the rest) and compiles with that. The kept code's name then
+  covers the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`): without them a changed
+  `form/doors.ck` read the code kept before it, seen by a probe on a copy of the tree. The processes of a substrate
+  (`CK_SHARE`) compile nothing, since code compiled in a member's start moves what the substrate adopts. Why no stage:
+  making one takes 9.0 s and 5.4 MB, and a start that holds it saves an image about 7 MB larger. `check-header` holds
+  both folders against the walker over the canonical reader, with four prints it refuses.
 
-  | Run in a folder | Walked | Clock, processor | Peak resident | Folder |
+  By `/usr/bin/time -l` on one machine, the same bytes out as the walker's; fresh folders of their own, a second one
+  repeating the first (nothing is shared between folders). A program that reads a 5.0 KB canonical print 40 times with
+  `lens/all.ck` and `form/interchange.ck` as its start; `nums/write-text.ck` rendering `nums/write.ck` as Java;
+  `nums/kind-check.ck` over every node file:
+
+  | Runs in an empty folder | Walked | Clock (processor the same to 0.01 s) | Peak resident | Folder |
   | --- | --- | --- | --- | --- |
-  | the walker, no folder | 4.51 M | 0.22 and 0.21 s | 7.0 MB | none |
-  | no stage, 1st to 4th | 10.3, 6.2, 4.5, 4.5 M | 0.48, 0.32, 0.14, 0.14 s | 11.7, 19.7, 8.4, 8.4 MB | 8.4 MB |
-  | stage, 1st to 4th | 7.5 M, 1.67 M, 1,641, 1,641 | 0.82, 0.24, 0.02, 0.02 s | 19.4, 36.0, 10.4, 10.4 MB | 16.5 MB |
+  | reader: the walker, no folder | 6.19 M | 0.31 s | 9.0 MB | none |
+  | reader: 1st, 2nd | 10.9, 6.73 M | 0.51, 0.34 s | 12.4, 20.8 MB | 0.1, 8.4 MB |
+  | reader: 3rd and 4th | 5.07 M | 0.16 s | 9.0 MB | 8.4 MB |
+  | reader: 5th (compiles), 6th on | 11,421, 1,641 | 0.16, 0.03 s | 22.9, 9.2 MB | 9.3 MB |
+  | Java: the walker, no folder | 218.7 M | 11.4 s | 36.6 MB | none |
+  | Java: 1st, 2nd (compiles) | 225.0, 4.88 M | 6.50, 9.35 s | 41.2, 42.8 MB | 0.1, 20.4 MB |
+  | Java: 3rd on | 41,000 | 1.16 s | 32.9 MB | 20.4 MB |
+  | kind check: the walker, no folder | 206.5 M | 8.57 s | 45.6 MB | none |
+  | kind check: 1st, 2nd (compiles) | 212.7, 21.9 M | 5.36, 8.07 s | 46.0, 49.4 MB | 0.1, 13.8 MB |
+  | kind check: 3rd on | 19.1 M | 1.80 s | 48.8 MB | 13.8 MB |
 
-  `flow-translation-delivery`, 1,111 processes, on a copy of a folder begun with the stage as `check-full` makes it,
-  twice, against fc1dc63, the same output:
+  At ac571cf the same Java runs take 6.53, 6.81, 6.18 and 6.13 s and keep 3.5 MB, and the reader (over its own 4.4 KB
+  print) stays at 0.14 s. `flow-translation-delivery`, 1,111 processes, five times in one folder begun with the boot
+  image alone, the same output:
 
-  | | Walked after starts, and in all | Clock, processor | Uses by code | Folder |
+  | | Walked in all | Clock, processor | Largest process | Folder |
   | --- | --- | --- | --- | --- |
-  | fc1dc63, first and second | 281 and 249 M, 363 and 326 M | 43.4 and 40.4 s, 39.1 and 36.0 s | 0.40 and 0.40 M | 248 and 249 MB |
-  | now, first and second | 177 and 140 M, 262 and 220 M | 41.2 and 38.4 s, 36.8 and 34.0 s | 1.25 and 1.45 M | 253 and 258 MB |
+  | ac571cf, 1st, 2nd, 3rd | 1508, 1412, 1412 M | 77, 73, 73 s, 73, 69, 69 s | 89.4 MB | 170 MB |
+  | now, 1st to 5th | 390, 154, 83, 82, 81 M | 59, 42, 35, 36, 35 s, 55, 38, 31, 32, 31 s | 88, 46, 28, 36, 28 MB | 219, 237, 238, 239, 240 MB |
 
-  What it takes there is asked of the ledger: recipes of the `nums.*`, `rd.*`, `rx.*`, `write.*`, `route.*`, `sha.*`
-  and `live.*` families got code, some of `route.*`, `nums.*`, `voice.*`, `inbox.*`, `turn.*` and `part.*` got none,
-  and the rest had not walked enough. The peak memory of that lane's processes was not measured.
+  25 Java renders in one folder, 8 at once, and renders killed outright 1 to 8 s into the compiling run, each followed
+  by further runs, answered the walker's bytes; the next run compiled what the killed one had not kept.
 
-  The stage folder of the table above is made first (8.9 s, 5.3 MB). The second run compiles 26 recipes, the `rd.*` of `form/read.ck` and
-  `bin.stored?`, and the folder grows by 0.3 MB more than without the rule. Asked of `lens/to-words.ck` over
-  `form/keep.ck`, the rule takes six `lens.*` printing recipes in the 12th run, `base.leaf` gives none of them code, and
-  that run costs 0.14 s and 3 MB over the others, once. 99 runs, 24 at once in a folder, and runs killed outright at
-  points from 20 to 240 ms answered the walker's bytes and left no process or part-written file.
-
-  Missing. A folder with no stage hands nothing over and compiles nothing: an ordinary folder of a user has none, only
-  `check-full` and checks make one, and making it takes more than the programs measured here would save in tens of
-  runs. What a program binds after its start is not counted. A later run that enters an image holds more memory than
-  the walker with no folder (10.4 and 7.0 MB, 10.2 MB without this rule), and the run that compiles holds 36 MB. Why
-  `base.leaf` gives the six no code is not found.
+  Missing. The second run of a program in a folder saves its start's image and holds 20.8 MB for it (walker 9.0 MB),
+  as at ac571cf. The run that compiles costs more than its neighbour: Java 9.35 s where ac571cf's second takes 6.8, the
+  kind check 8.07 s, repaid by the run after it. Later runs hold more resident memory than the walker with no folder,
+  by 0.2 MB for the reader, 0.2 MB for `lens/to-words.ck` over `form/keep.ck` and 3.2 MB for the kind check, while the
+  footprint the host counts is below the walker's in all three. The delivery folder is 70 MB larger than at ac571cf and
+  its images near the 256 MB they are held to. What a program binds after its start is not counted, and a substrate's
+  processes get no code. The rule's 15 ms for a recipe compiled without a stage is only its first guess (31 ms
+  measured in the Java folder). Of the Java ledger's recipes 224 got code and 33 got none (10.8 M steps); why
+  `base.leaf` gives those none is not found, and a failed recipe is not tried again by a later compiler. That the
+  kept code's name follows a changed compiler is known by the probe, and no ground program holds it.
 
 - **Libraries ask for their code, 2026-12-05.** A start keeps code for the roots a file of it names, and a library names its
   own: `(note form.roots {| (form.library "translation/json.ck")})` and `form/keep.ck` end `translation/json.ck`, so every
@@ -886,8 +902,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
   Nothing gives a program's own recipes code: the faster forms on the running path are the stage's `base.floor`, the 25
   passes and what a program compiles itself. `make check-full` runs each target in a folder of its own seeded with the image
-  of `ground/add.ck`'s start, which holds no stage, so there every compile is walked too (a cold start of `ground/add.ck` in a
-  folder of its own: 9.23 M walked steps, no use by code). Why the lens walks, asked by giving each of its 141 bindings with
+  of `ground/add.ck`'s start, which holds no stage, so there a compile is walked too, save where what walked repays the
+  compiler first (above) (a cold start of `ground/add.ck` in a folder of its own: 9.23 M walked steps, no use by code). Why the lens walks, asked by giving each of its 141 bindings with
   steps to `base.floor` one at a time (a scratch program, 195 G walked): 98 make code. A flat ladder,
   `(choice (seq (cut (need t)) v) ... rest)` as `lens.wordchar?` and `lens.word` are written, means the nested `if`
   exactly, since the cut commits the choice it stands in; `emit.plainer`, which both compilers' gather reads, and

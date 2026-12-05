@@ -662,9 +662,14 @@ check-header: ck
 	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; loop="$$loop $$(awk 'END { print $$1 }' "$$d/steps")"; done; \
 	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
 	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(walker $$case)" ] || loop="$$loop differs-on-$$case"; done; \
-	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && \
-	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$4 steps where the first walked $$1, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses" || \
-	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not ($$loop)"; exit 1; }
+	  mkdir -m 700 "$$d/own"; usual() { asked "$$1" CK_IMAGES="$$d/own" CK_WALKED="$$d/own-steps"; }; \
+	  own=; for n in 1 2 3 4 5 6 7; do [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-$$n"; own="$$own $$(awk 'END { print $$1 }' "$$d/own-steps")"; done; \
+	  ls "$$d/own/coherence-seed-images" > "$$d/before"; [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-8"; ls "$$d/own/coherence-seed-images" | cmp -s - "$$d/before" || own="$$own unsettled"; \
+	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(walker $$case)" ] || own="$$own differs-on-$$case"; done; \
+	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && first=$$1 later=$$4 && \
+	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && \
+	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1" || \
+	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not (stage folder:$$loop; ordinary folder:$$own)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \

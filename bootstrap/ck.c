@@ -2795,7 +2795,7 @@ static uint64_t *began; static uint32_t began_n;            /* the start's bindi
 static char start_image[PATH_MAX];                          /* the image the start was entered from or saved to */
 static H walked_rule(int64_t v[4]) {
   H k = txt("walked.rule"), r = USED(A_CELLS, k) ? held[k] : 0;
-  if (!r || !nd[r].comp || nd[r].n != 5) return 0;
+  if (!r || !nd[r].comp || nd[r].n != 5 || getenv("CK_SHARE")) return 0;   /* a member's start is the maker's: nothing is compiled into it */
   for (int i = 0; i < 4; i++) if (!geti(KID(r, i), &v[i]) || v[i] < 1) return 0;
   return KID(r, 4);
 }
