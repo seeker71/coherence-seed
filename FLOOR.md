@@ -729,9 +729,17 @@ Each line here is held by a program in `make check-full`, or names how it was se
   footprint the host counts is below the walker's in all three. The delivery folder is 70 MB larger than at ac571cf and
   its images near the 256 MB they are held to. What a program binds after its start is not counted, and a substrate's
   processes get no code. The rule's 15 ms for a recipe compiled without a stage is only its first guess (31 ms
-  measured in the Java folder). Of the Java ledger's recipes 224 got code and 33 got none (10.8 M steps); why
-  `base.leaf` gives those none is not found, and a failed recipe is not tried again by a later compiler. That the
+  measured in the Java folder). A recipe the ledger hands over and `base.leaf` gives none is not tried again by a
+  later compiler. That the
   kept code's name follows a changed compiler is known by the probe, and no ground program holds it.
+
+  **Why a recipe got no code is data.** For every root the compiler gives none it notes a row, in the cell
+  `base.declines`: the root, the cause (a row of `base.causes`), the operation or callee it stands at and the recipe
+  declining; where the cause is a mark, the operation that marks and the recipe it stands in. A declined slot of kept
+  code holds its cause, so a start that reads kept code notes the root's cause again, without the other two. A run's
+  rows are asked of its region: `make ask Q='region("/ck.name") saved("declines")'`. `ground/code-or-walker.ck`
+  holds the rows of a recipe of too many arguments, of one that calls a host operation and of its caller, as compiled
+  and as read from kept code.
 
 - **Libraries ask for their code, 2026-12-05.** A start keeps code for the roots a file of it names, and a library names its
   own: `(note form.roots {| (form.library "translation/json.ck")})` and `form/keep.ck` end `translation/json.ck`, so every
