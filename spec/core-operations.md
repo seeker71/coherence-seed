@@ -278,11 +278,14 @@ A number here is an `int` leaf; positions count from 0.
 | 66 | child | x, k, optional s | child k of the composite x; with s, a field: x must be a record whose blueprint is s |
 | 67 | byte | x, k | byte k of the leaf x, as a number from 0 to 255 |
 | 68 | leaf | x | yes if x is a leaf, no if it is a composite |
-| 69 | pack | b, l | the leaf with blueprint b whose bytes are the numbers in the list l |
+| 69 | pack | b, l | the leaf with blueprint b whose bytes are those the elements of the list l give, in order |
 | 70 | join | b, l | the composite with blueprint b whose children are the children of the list l |
 
 - `child` and `byte` answer nothing with the reason `range` when k is below 0 or not below the
   count. So does `pack` when a number in the list is outside 0 to 255.
+- An element of the list `pack` takes is a number, which gives its one byte, or a leaf that is no number, which gives all of
+  its bytes; so bytes already in leaves are joined without a node or a list for each (`ground/code-or-walker.ck`). A composite,
+  or an `int` of more than eight bytes, is the fault `kind`.
 - A field `(child x k s)` faults instead, as `nums.member-access` does: with
   `(list e.member-shape s b)` when x's blueprint b is not s, and with `(list e.member-index s k)`
   when x is a leaf or k is outside it; a part that is nothing is left out of the reason.

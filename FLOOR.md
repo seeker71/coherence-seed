@@ -689,12 +689,39 @@ Each line here is held by a program in `make check-full`, or names how it was se
   walked. The four flows, first run in a folder with the stage, before and after (the walker alone), by `/usr/bin/time -l`, the
   same bytes before, after and walked: the kind check 6.2 to 3.0 s (5.9), the Java render of `nums/write.ck` 20.5 to 5.3 s
   (6.9), writer-reads-back 10.0 to 5.4 s (24.2), the lens round trip, whose reader's family has
-  no such function, as before (16.1 and 15.6 s, another pair 14.6 and 15.2; walker 76.3). Warm runs are as before. Peak resident memory of a first run is as before but for the Java render, 201.0 to
-  202.1 MB in four alternated pairs, and the kind check, 75.1 to 75.3 MB: the later passes of that compile now run as code. The
-  walker alone peaks at 39.5, 55.8, 139.0 and 118.1 MB in the four, code at 184.6, 75.3, 163.5 and 71.0. The compiler compiled
+  no such function, as before (16.1 and 15.6 s, another pair 14.6 and 15.2; walker 76.3). Warm runs are as before. What a first run
+  holds is under Compiling holds about what running does, below. The compiler compiled
   by itself as code and walked gives the same bytes, in 1.6 s where it took 4.1 s before (walked 5.7). Open, by walked steps:
   the writer package declines under `write.text` in every render (not traced to its recipe); `lens.kids` declines in the lens
   reader; `kinds.settle`.
+
+- **Compiling holds about what running does, 2026-12-05.** Counted with a scratch bootstrap that noted every area at each
+  new peak of resident memory, the first Java render of `nums/write.ck` in a stage folder held 200.7 MB where the walker
+  alone holds 36.3. The compiled passes gave back as they ran (1.27 M of the first 1.32 M nodes made were given back); the
+  peak came after them, and was the walker's and the saver's. `base.kept-write` copied the leaf of 1.78 MB into its file
+  byte by byte, a node for each offset (about 1.45 M nodes); `base.made-of` made that leaf from one list of its 1,782,724
+  bytes as numbers; `settle` wrote zeros over what a start had given back, which kept those pages resident; and putting a
+  save's copy back wrote every page while the copy was still held, so each was held twice. Now the code is kept as its own
+  bytes, written as the leaf it is and packed from the leaf the file gives; `pack` takes leaves among its elements
+  (`spec/core-operations.md`), so the functions are joined as leaves; and in a region no other member sees, many zeroed
+  bytes are handed back to the host as pages and a save's copy is put back, on macOS, copied on write (`zeroed`, `put_back` in
+  `bootstrap/ck.c`). `ground/code-or-walker.ck` holds a leaf of 1 MiB kept and read back with the node area's peak rising
+  by less than an eighth of its bytes (the walker made 1.04 M nodes to write it before), a cut or changed code file
+  refused, and five packs of leaves against the walker. Against 78d2b4e and the walker alone (`CK_WALKED`,
+  `/usr/bin/time -l`, a folder with the stage made anew, load 2.5 to 3, the same bytes out), peak resident memory,
+  clock and walked steps of the first run in the folder, and peak resident memory of the third:
+
+  | Flow | Walker alone | 78d2b4e, first | now, first | Third: walker, 78d2b4e, now |
+  | --- | --- | --- | --- | --- |
+  | kind-check | 53.7 MB, 5.9 s | 75.4 MB, 2.87 s, 21.8 M | 54.1 MB, 2.73 s, 21.8 M | 53.6, 53.5, 53.5 MB |
+  | Java render | 36.3 MB, 7.0 s | 200.5 MB, 5.26 s, 14.95 M | 36.1 MB, 4.64 s, 14.95 M | 36.3, 43.6, 30.7 MB |
+  | writer-reads-back | 136.5 MB, 24.0 s | 164.4 MB, 5.45 s, 7.18 M | 146.3 MB, 4.92 s, 7.18 M | 136.4, 145.8, 145.8 MB |
+  | lens round trip, eight parts | 113.8 MB, 74 s | 71.6 MB, 14.3 s, 53.5 M | 67.5 MB, 14.1 s, 53.5 M | 113.8, 66.8, 66.8 MB |
+
+  The walker's third figures are its second run's, and the lens's its first. Walked steps of a third run are as at
+  78d2b4e (19.0 M, 14.4 M, 0.42 M, 44.5 M). Making the stage folder under 128 MiB holds 14.8 MB where 38.5 and takes
+  8.9 s where 8.85, and the least bound that makes it is 24 MiB where 57.75. Open: writer-reads-back holds 9.4 MB more than the walker in its third run too, so that is what
+  running its code holds, not compiling; it is not counted anew here.
 
 - **A run's cost is in its region, by binding.** The walker counts, in each binding's record, the steps that began in its
   activations, the nodes they made and the times it was applied, and every 4,096th step gives each binding on the continuation
@@ -833,21 +860,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   area base and stage 4 are not started.
   **The lens's code kept by content, 2026-12-02.** `form/keep.ck` asks `base.leaf` for the roots' code: it names it by a key, the id
   of the stage's leaf and, for each function the compile gathers (`emit.gather`, the whole input of `base.floor`), its name and the id
-  of its recipe, so a changed recipe, callee or compiler reads another file and an old one is never found. The file is `ck:kept/NAME`,
-  a name `(file path)` and `(file path content store)` take (`bootstrap/ck.c`): a folder of its own beside the digests (`<digests>-code`,
+  of its recipe, so a changed recipe, callee or compiler reads another file and an old one is never found. It is kept as two files,
+  `ck:kept/NAME-code`, the leaf's bytes as they are, and `ck:kept/NAME-lens`, a header and its slots, names `(file path)` and
+  `(file path content store)` take (`bootstrap/ck.c`): a folder of its own beside the digests (`<digests>-code`,
   made where they are, the user's own or none), no read of the start, held to 32 MB by taking away what was used longest ago. Read back,
-  its header, its slots and the code's digest are checked, and the bytes are packed by a second `(pack code ..)` node of
+  the header, the slots and the code's digest are checked, and the leaf the file gives is packed by a second `(pack code ..)` node of
   `form/base.aarch64.ck`, whose id the seed carries beside the first (`form/seed.ck` lists every such node of a writer's file now): the
-  start that read it was saved and entered, as one that compiled it is. Without a file, or one that does not hold, it compiles and
-  writes the file. `check-header` holds a second start list reading the file, a changed byte and a cut file refused and written again
+  start that read it was saved and entered, as one that compiled it is. Without the files, or with ones that do not hold, it compiles
+  and writes them. `check-header` holds a second start list reading them, a changed byte and a cut file refused and written again
   as they were, and the start entered; `ground/code-or-walker.ck` holds the key (the same twice, apart for a changed callee and a
   changed compiler) and the answers read back against the compile's.
   A cold start of the lens in a folder with the stage, a list nobody ran: 8.0 G compiling, 6.5 G reading the file, and 1.06 G where
   there is no stage. Of the 6.5 G, 2.26 G is the stage's presence (the same start with `form/keep.ck` doing nothing is 0.31 G in a
   folder without it: the start reads the writer's files as a start through the stage does, and why that costs 2 G where an entered image
   of them should cost 0.1 is not found), the key 2.7 G (`emit.gather` is walked there, since the arm binds the compiler again over the
-  attached passes; steps left out of the arm change nothing, 3.1 G with none) and the file 0.6 G (0.1 G with the code kept as a file of
-  its own and packed from the bytes it lies in, tried in a scratch tree: a leaf given to `pack` as it is, not as a list of integers).
+  attached passes; steps left out of the arm change nothing, 3.1 G with none) and the file 0.6 G (its bytes then read one at a time).
   So the file takes away the compile and not the
   rest, and the stage in all the lanes still loses: `make check-full` on fresh keys, the same hour, in turn, the stage in the lanes' start
   folder and the lens's code beside it against neither: 126 s and 394 s of the processor, 131 s and 399 s, where 109 s and 333 s, 107 s
@@ -857,8 +884,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   296 s, 106 s and 295 s (114 s and 298 s the first run, which made the stage's folder), where 106 s to 109 s and 331 s to 333 s
   (`ground-files` 84 to 50). The real flows still walk what they walked:
   no process but `ground-files`'s runs code. Open, in order: the key by native code (re-attaching `form.passes` in the arm made the step of a given file
-  fail: not found why) or by the ids of what the file was made from, stored in it and looked at again; the code packed from the bytes
-  it lies in (a file in two parts and `pack` of a leaf, 0.6 G).
+  fail: not found why) or by the ids of what the file was made from, stored in it and looked at again.
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.
@@ -946,9 +972,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   callees (small integers noted on them among these) and five arguments, 300 answers alike.
 - **The kind solver and the blueprint check keep code, 2026-12-05.** `nums/kind-load.ck`, the start both step, loads what they
   read with, names the `kinds.` family as roots and steps `form/keep.ck` (138 of its 188 recipes make code). In a warm stage folder,
-  within 128 MiB: `nums/kind-check.ck` walks 19.0 M steps where the walker alone walks 212 M, in 1.8 s where 5.5 s, 56 MB
-  resident where 58 (Code takes a generator's answers one at a time, below). `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s
-  (against 4b8e44b). The first run after the folder is made takes 5.4 s at 79 MB, the compile being its own.
+  within 128 MiB: `nums/kind-check.ck` walks 19.0 M steps where the walker alone walks 212 M, in 1.9 s where 5.5 s, at the
+  walker's 54 MB resident. `nums/blueprint-check.ck` walks 3.1 M where 130.9 M, 0.6 s where 2.7 s
+  (against 4b8e44b). The first run after the folder is made takes 2.7 s at 54 MB (Compiling holds about what running does,
+  above).
 - **The writer's BML is read back by the reader's code, 2026-12-04.** `ground/writer-reads-back.ck` begins with
   `nums/read-load.ck`, which loads what it reads with, names the roots and steps `form/keep.ck`; the packages check runs it
   in its stage folder, within 256 MB, and holds that uses were answered by code.
@@ -1029,7 +1056,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   | writer-reads-back, first run | | 7.71 M, 12.2 s, 174 MB | 7.71 M, 11.5 to 12.2 s, 171 MB |
   | lens round trip, warm | 2,443 M, 73 s, 125 MB | 44.34 M, 21.0 s, 71.3 MB | 44.41 M, 13.0 s, 70.2 MB |
 
-  The second run of a folder is its own measure: writer-reads-back walks 7.2 M steps in it and 0.42 M from the third on, at
+  What a first run holds since is under Compiling holds about what running does, above. The second run of a folder is its own measure: writer-reads-back walks 7.2 M steps in it and 0.42 M from the third on, at
   a6940d8, at b862e17 and now. The lens round trip walks 0.07 M steps more than at b862e17 and kind-check 0.01 M, and kind-check
   takes about 0.05 s longer (the two builds run in turn).
 
@@ -1120,11 +1147,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   calls another one.
 - **A stage folder of the compiler is made under 128 MiB, 2026-12-05.** `check-header` makes one in an empty image folder under
   `STAGE_BYTES` (`CK_NO_BOOT=1`, `ground/add.ck` with `form/stage.aarch64.ck` and `form/passes.aarch64.ck`), with the 65,520 KiB
-  machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound,
-  to 256 KiB, is 87.75 MiB with that stack and 52 MiB with 8,176 KiB. At fcbe604 it was 136.5 MiB under the large stack, because
-  `base.block` and `base.push-fn` each held a copy of `base.gen` written into their own gathering, as `base.yield-fn` already did;
-  the three ask `base.gen` for its words as a list. With those three copies planted again the check fails, the folder needing
-  137 MiB.
+  machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound
+  that makes the folder's image, the same bytes as under 128 MiB, found by halving to 256 KiB (the stack takes at most half of a
+  bound), is 24 MiB with that stack limit and 20 MiB with 8,176 KiB (57.75 and 37 MiB at 78d2b4e; Compiling holds about what
+  running does, above). At fcbe604 it was
+  136.5 MiB under the large stack, because `base.block` and `base.push-fn` each held a copy of `base.gen` written into their own
+  gathering, as `base.yield-fn` already did; the three ask `base.gen` for its words as a list.
 - **Where a cold start goes, 2026-11-30.** A cold start of `ground/add.ck` with an empty image folder is the compile of three leaves by the
   walked optimizer. How each number is known: instructions by `/usr/bin/time -l`; the phases by a scratch build that reads the process's
   instruction count at each `hold` of a seeded cell; steps, nodes and uses from the cost rows (`fb cost`, `region/costs.ck`) of the same run

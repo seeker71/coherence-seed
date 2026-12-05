@@ -1740,13 +1740,17 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   uint64_t n = nd[l].n;
   if (op == JOIN) W->v = mk(1, x, kids + nd[l].off, n, &why);
   else {
-    room(A_GATHERING_BYTES, ntb + n);
+    uint64_t m = 0;                 /* an element is a number, one byte, or a leaf that is no number, all of its bytes */
     for (uint64_t i = 0; i < n; i++) {
-      if (!geti(KID(l, i), &k)) { fault(S_KIND); return; }
-      if (k < 0 || k > 255) { W->v = 0; W->reason = notice(S_RANGE); return; }
-      tb[ntb + i] = (uint8_t)k;
+      H e = KID(l, i); int number = geti(e, &k);
+      if (!number && (nd[e].comp || nd[e].bp == E(INT))) { fault(S_KIND); return; }
+      if (number && (k < 0 || k > 255)) { W->v = 0; W->reason = notice(S_RANGE); return; }
+      uint64_t w = number ? 1 : nd[e].n;
+      room(A_GATHERING_BYTES, ntb + m + w);
+      if (number) tb[ntb + m] = (uint8_t)k; else memcpy(tb + ntb + m, bytes + nd[e].off, w);
+      m += w;
     }
-    W->v = mk(0, x, tb + ntb, n, &why);
+    W->v = mk(0, x, tb + ntb, m, &why);
   }
   if (!W->v) W->reason = notice(why);
 }
@@ -2502,13 +2506,22 @@ static int as_saved(uint64_t o, uint64_t n) {   /* bytes an image keeps as they 
   if (!hit) return 0;
   hit = 0; FB_OWN(OWN_HIT) return !hit;
 }
+/* n bytes of the region from p are zeros again. The whole pages among many of them go back to the host, so what was given
+ * back is no longer resident; a region others see keeps its object and is written. */
+#define HANDED (1u << 16)
+static void zeroed(uint8_t *p, uint64_t n) {
+  uint8_t *low = (uint8_t *)(((uintptr_t)p + FB_PAGE - 1) & ~(uintptr_t)(FB_PAGE - 1)), *high = (uint8_t *)(((uintptr_t)p + n) & ~(uintptr_t)(FB_PAGE - 1));
+  if (!seen_name && n >= HANDED && mmap(low, (size_t)(high - low), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_FIXED, -1, 0) != MAP_FAILED) {
+    memset(p, 0, (size_t)(low - p)); memset(high, 0, (size_t)(p + n - high)); }
+  else memset(p, 0, (size_t)n);
+}
 /* Every page this process wrote, but the stack's and the text's, is zero again, and so are the heads. */
 static void wipe(void) {
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
     Area *a = AR(i); uint8_t *b = (uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off; uint64_t m = a->peak > a->n ? a->peak : a->n, hue = a->off % FB_PAGE;
     if (i == A_STACK || i == A_TEXT) continue;
     if (i < A_COUNT && L[i].reserve == FB_HANDLES) { for (uint64_t j = 0; j <= (hue + 4 * a->n) / FB_PAGE; j++) if (tbits[(tbit[i] + j) >> 3] >> ((tbit[i] + j) & 7) & 1) memset(b - hue + j * FB_PAGE, 0, FB_PAGE); }
-    else memset(b, 0, (size_t)(m * a->size));
+    else zeroed(b, m * a->size);
   }
   memset(fb, 0, sizeof(Head)); memset(sub, 0, sizeof(Substrate)); memset(dense, 0, sizeof dense);
 }
@@ -2595,17 +2608,23 @@ static int snapshot(Rest *s, int at_rest) {
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */
   return got;
 }
-static void put_back(Rest *s) {                             /* the region as the copy has it; the copy let go */
-  keep_own(); wipe(); for (int i = 0; i < s->m; i++) memcpy((uint8_t *)fb + s->from[i], s->snap + s->from[i], (size_t)(s->to[i] - s->from[i])); put_own();
+static void put_back(Rest *s) {                             /* the region as the copy has it; the copy let go. Its pages are */
+  keep_own(); wipe();                                       /* taken copied on write again, so none is made twice */
+  for (int i = 0; i < s->m; i++) { uint8_t *to = (uint8_t *)fb + s->from[i]; const uint8_t *from = s->snap + s->from[i]; size_t n = (size_t)(s->to[i] - s->from[i]);
+#ifdef __APPLE__
+    if (!seen_name && vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)from, (vm_size_t)n, (vm_address_t)(uintptr_t)to) == KERN_SUCCESS) continue;
+#endif
+    memcpy(to, from, n); }
+  put_own();
 }
 static void let_go(Rest *s) { if (s->snap != MAP_FAILED) munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
 /* A part of the start is over and nothing is open: what was given back above each area's count is given back to the host
- * too, as zeros and no longer charged, so a start run here holds what one entered from its image holds. */
+ * too, as zeros, no longer resident and no longer charged, so a start run here holds what one entered from its image holds. */
 static void settle(void) {
   if (shared) return;                                       /* a member's areas are the substrate's, charged there */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
     Area *a = AR(i); if (i == A_STACK || i == A_TEXT || i == A_TOUCHED || (i < A_COUNT && L[i].reserve == FB_HANDLES) || a->peak <= a->n) continue;
-    memset((uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off + a->n * a->size, 0, (size_t)((a->peak - a->n) * a->size)); a->peak = a->n; }
+    zeroed((uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off + a->n * a->size, (a->peak - a->n) * a->size); a->peak = a->n; }
 }
 /* A part of the start is over: when it is at rest its pages are copied, in place of an earlier part's, and nothing is written yet. */
 static void image_rest(int k) {
