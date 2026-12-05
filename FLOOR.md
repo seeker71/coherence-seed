@@ -99,7 +99,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The list of node files*, `ground/files.ck`. The lens round trip (`make ground-files`), the count of bare reads
     and the kind check read every stored node file under the tree as it stands when they run; the `files` step of
     the query language is gone and `lines` is what `make ask` fills from the tree. The round trip over all of them
-    takes 63 s of the processor in eight parts, where the list's 540 were measured at 86 s.
+    then took 63 s of the processor in eight parts, where the list's 540 were measured at 86 s.
   - *The number of bare reads*, `BARE` in the Makefile. A bare read is a program taking a part of a record by its
     place where its blueprint names the part. `make check-bare` asks `saved("bare-reads")` of this tree and, with
     this tree's engine, of the node files of origin/main (`git archive`), and refuses a tree that holds more. Seen:
@@ -706,8 +706,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   exactly, since the cut commits the choice it stands in; `emit.plainer`, which both compilers' gather reads, and
   `emit.made` nest each ladder once per recipe (`emit.nested-recipe`), and `ground/code-or-walker.ck` holds ladders
   against the walker. A root that answers more than once is code where its function can be suspended (below, a second
-  answer from code): `lens.esc`, `lens.bytes-of` and `lens.spaces` are; `lens.emit`, `lens.emit-leaf`, `lens.match` and
-  `lens.try` are walked, and `lens.pretty`, `lens.comp` and `lens.node` with them.
+  answer from code): `lens.esc`, `lens.bytes-of` and `lens.spaces` are. The lens's generators that call one another are
+  written as functions that answer lists, which code calls (the lens round trip writes as code, below).
   A leaf's guard of a callee names the recipe the callee's binding holds (`emit.bound-recipe`), not the nested copy the compile
   made of it: a handle of a node made under open choices moves down when a fail returns past it, so the copy's handle was two
   different constants in two compiles of `lens.kind-at` in one run, the one word that differed (`ground/compiles-its-own.ck`).
@@ -870,15 +870,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   processor in its processes where 53.4; its route-keep starts 85 M and 5.0 s where 373 M and 11.8 s.
 - **What the real flows walk, measured every deep run, 2026-12-05.** `CK_WALKED` names a file that takes a line when a process ends
   (steps walked, uses, uses by code and declined, milliseconds in code, in runs and of the processor, the program); `make check-deep`
-  sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 5,198 starts: 5.46 G
-  steps walked, 383 M uses, 113 M by code (13.9% of the time in runs is in code). What walks, by target: `held-back-packages` 1.65 G,
-  the translation delivery 0.92 G, `ground-files` 0.75 G, `ground-files-form` 0.58 G, `check-ice` 0.28 G, `check-header` 0.24 G,
-  `ground-isolated` 0.13 G, `flow-walker` 0.12 G; the other targets 0.1 G or less each, the `flow-*` lanes among them spending their
-  processor in starts and in host calls, so code gains them little. By program: `ground/lens-round-trip.ck` 1.32 G, `nums/write-text.ck`
-  1.16 G in 268 starts, `nums/kind-check.ck` and `translation/route-receipt.ck` 0.25 G each, `nums/ask.ck` and
-  `translation/independent-resolver.ck` 0.14 G each. That run was of a tree not yet origin/main, so it counts the base tree too:
-  0.21 G of `kind-check`'s are the base's solver walking, and the packages check writes `nums/write.ck` in Java and Python by the
-  walker on purpose, 0.41 G of `write-text`'s. The delivery lane's
+  sets it for each target and prints a table by target and by program (a number to read, not a budget). A deep run, 5,198 starts: 3.92 G
+  steps walked, 241 M uses, 35 M by code (18.6% of the time in runs is in code; a use is counted where the walker applies a binding,
+  not where code calls code, so uses fall as more becomes code). What walks, by target: `held-back-packages` 1.20 G,
+  the translation delivery 0.93 G, `check-ice` 0.29 G, `check-header` 0.25 G, `ground-files-form`, `ground-isolated` 0.13 G each,
+  `flow-walker` 0.12 G, `flow-signed-controls` 0.10 G; the other targets under 0.1 G each, the `flow-*` lanes among them spending their
+  processor in starts and in host calls, so code gains them little. By program: `nums/write-text.ck` 0.90 G in 268 starts (the
+  packages check writes `nums/write.ck` in Java and Python by the walker on purpose), `ground/route-receipt.ck` 0.24 G,
+  `ground/lens-round-trip.ck` 0.19 G, `nums/ask.ck`, `ground/independent-resolver.ck` and `lens/to-nodes.ck` 0.13 to 0.14 G
+  each. The delivery lane's
   walked steps by binding (a sample of one process in eight): `json.string-end`, `json.escaped`, `json.string-bytes` and the rest of
   `translation/json.ck` 38%, `bin.write` 8%, `lens.to-store` 3%, `write.joined-text` 3%, `nums.fill-with`. All 46 recipes of `translation/json.ck`
   make code (`base.floor` of the family answers a leaf for each). So `translation/route-libs.ck` ends with `(note form.roots {| (form.family "json.")})`
@@ -886,7 +886,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   code, 57 s of the processor where 68 s; the full run on fresh keys, the same hour, alternating: 106 s and 317 s, 103 s and 345 s with the lens's
   code only in `ground-files`, 93 s and 299 s, 93 s and 298 s with the delivery lane in a stage folder too. Which lanes begin there is not a typed
   list: the run leaves beside each verdict the steps its processes walked, whether it read `form/keep.ck`, and uses answered by code
-  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep, heat from steps) decides walk vs emit for the stage's folder
+  (`w.TARGET.KEY.LINES`), and Form's `estim.stage` (shape from keep; heat from walked steps or from uses code answered,
+  whichever is more) decides walk vs emit for the stage's folder
   (the first run on a machine begins plain). What is open: the
   rest of the delivery lane (0.93 G; most of it `ground/route-receipt.ck` and `translation/assist-replay.ck`, whose `json.*` and
   `nums.*` recipes no start of theirs keeps) and `form.roots` of the lens (a walked scan of the word table, 0.4 G a new list).
@@ -956,8 +957,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   150 answers; a member of a named substrate (`ground-isolated`) holds the same.
   **Code still holds more than the walker in two of the four measured flows.** Nodes held at the end of a warm run, counted
   node by node with an instrumented bootstrap (a scratch build), code against walker: `nums/kind-check.ck` 0.89 M against
-  0.49 M, `nums/write.ck` to Java 0.19 M against 0.14 M, `ground/writer-reads-back.ck` 1.48 M against 1.72 M, the lens round
-  trip over every eighth stored file 0.139 M against 0.122 M (the difference is what entering the image makes). Of the
+  0.49 M, `nums/write.ck` to Java 0.19 M against 0.14 M, `ground/writer-reads-back.ck` 1.48 M against 1.72 M (the lens
+  round trip: below). Of the
   0.40 M more in kind-check, 0.36 M are nodes the walker never makes, most of them the cons cells of pending calls: a
   recipe that calls itself more than once in code keeps the calls still to make as lists of nodes (`base.gen-recur`,
   `base.gen-push`), and a return does not give them back, only a path left behind them. Holding them outside the nodes is
@@ -977,10 +978,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a fail, recursion through the suspended function, a decline after the first and second answer, 200,000 consumers that stop
   after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
   each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
-  81 runs answer as the walker, and how many of each consumer's runs saw the code decline is pinned. Walked still: a
-  generator that recurses through another one that would have to be listed (`bml.find` over `bmf.each`) and mutual
-  generators (`lens.emit` with `lens.emit-leaf`) in a leaf that calls into no value; a suspended function is asked for by
-  the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
+  81 runs answer as the walker, and how many of each consumer's runs saw the code decline is pinned. No function of this
+  kind is written for a generator that recurses through another one that would have to be listed (`bml.find` over
+  `bmf.each`) or for generators that call one another (`lens.emit` with `lens.emit-leaf`) in a leaf that calls into no
+  value: code calls those as functions that answer lists, and a walker's own call of one stays walked. A suspended
+  function is asked for by the walker, not by other code. Measured (`CK_WALKED`, `/usr/bin/time -l`,
   against 32457b2, load 1.7 to 2): `ground/lens-round-trip.ck` over every eighth stored file walks 85.6 M steps where 129.2 M,
   3.56 of 5.77 M uses by code where 3.20 of 6.35 M, in 4.7 s where 5.6 s, 88 MB where 86.
 - **Compiled code calls a value, 2026-12-05.** A root of `base.floor` written `(base.value r)` is a recipe that code may
@@ -1004,6 +1006,40 @@ Each line here is held by a program in `make check-full`, or names how it was se
   many answers, nested backtracking and forced declines (a part and a blueprint that are nothing or no node, too many parts
   for it): the answers are the walker's, code makes the nodes the walker makes, and the list the walker makes on the way is
   not made.
+- **The lens round trip writes as code, 2026-12-05.** `ground/lens-round-trip.ck` asks the page of `lens.paged`, one answer
+  that gathers `lens.pretty`, and `lens/all.ck` names the `bin.` recipes as roots beside the lens's own, so the writer side
+  (`lens.emit` and the rest of that family, which call one another, and `bin.write`) is written as code. The generators that
+  call one another are written as functions that answer lists, which code calls. What had kept them walked was the shape of
+  their code. `emit.nested` regroups a choice whose cut arm is not its first or whose cut guards a `when`, a recipe done
+  once (`lens.ready`) is written as its test and declines while it is not ready, and the test of an int before a cut is read
+  through `(when A (need B))`, so `lens.emit-leaf` takes every node. Code asks every answer of a condition that has more
+  than one, `(if (choice a b) ..)`, as the walker does (`base.any`; before, code took only the first).
+  `ground/code-or-walker.ck` holds these against the walker over 270 runs. Over every stored node file of 8eb726f in eight
+  parts, one process after another (`CK_WALKED`, `/usr/bin/time -l`, folders of their own, load 3 to 5), the same bytes in
+  every run, against 8eb726f and against the walker alone, with the bootstrap's reader:
+
+  | Run | Walked steps | By the clock | Processor | Resident, largest part | Resident, parts summed |
+  | --- | --- | --- | --- | --- | --- |
+  | walker alone | 2,434 M | 74.1 s | 74.0 s | 123.8 MB | 471 MB |
+  | stage, first run, 8eb726f | 730 M | 36.5 s | 36.4 s | 101.5 MB | 519 MB |
+  | stage, first run | 57 M | 25.3 s | 25.2 s | 100.9 MB | 487 MB |
+  | stage, warm, 8eb726f | 719 M | 32.8 s | 32.7 s | 96.6 MB | 428 MB |
+  | stage, warm | 44 M | 21.1 s | 21.0 s | 95.8 MB | 386 MB |
+
+  With the Form reader before each part (`form/nodes.ck`, `form/read.ck`), warm: 90 M walked where 528 M and the walker
+  alone 2,261 M; 21.6 s where 28.0 s and 71.5 s; the largest part 119 MB where 109 MB and 136 MB.
+  Nodes, counted in a scratch build of the bootstrap, warm and summed over the parts: with the bootstrap's reader 29.6 M
+  made where 19.4 M and the walker 31.7 M, 1.16 M held at the end where 1.15 M and 1.02 M (what entering the image makes),
+  the most held in one part 0.94 M where 0.72 M and 1.10 M; with the Form reader 17.6 M made where 15.3 M and 22.7 M,
+  4.26 M held at the end where 4.26 M and 4.02 M, the most in one part 1.29 M where 0.97 M and 1.19 M. Part by part, code
+  holds more than the walker in five of the eight with the bootstrap's reader (1 to 8 MB resident) and in one with the Form
+  reader (12 MB). In `translation/route.ck`, the file that holds most there, 0.92 M nodes stand at the peak where the
+  walker has 0.74 M, and 0.36 M of them are two-part lists that chain into one another where the walker has 2 thousand
+  (8eb726f as code: 0.18 M): by their shape, the pending calls of recipes that call themselves more than once (above), of
+  which there are more now that more is code.
+  Walked still: the reading side (`lens.comp`, `lens.node`, `lens.kids`: they reach `lens.site`, whose recipes close over
+  names, and `lens.brace`, which recovers), most of the 44 M of a warm run; and a walker's own call of a generator that
+  calls another one.
 - **A stage folder of the compiler is made under 128 MiB, 2026-12-05.** `check-header` makes one in an empty image folder under
   `STAGE_BYTES` (`CK_NO_BOOT=1`, `ground/add.ck` with `form/stage.aarch64.ck` and `form/passes.aarch64.ck`), with the 65,520 KiB
   machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound,
@@ -3422,10 +3458,13 @@ The same delivery and evidence boundaries now support these observed runs.
   by code, which a run begun without the stage never has, so from `837ac72` no lane began in the stage again: on fresh keys the
   deep run's lanes answered nothing by code, `ground-files` walked 2.5 G steps where 1.0 G and the delivery lane 1.63 G where
   1.21 G; below);
-  `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned);
+  `estim.stage-heat` is walked steps÷`estim.stage-unit` (unit = mark-steps/mark, Form-owned), and
+  `estim.stage-worked` takes the more of that and uses code answered÷`estim.stage-coded` (40,000): a lane whose code
+  answers walks few steps, so by steps alone the next run began it plain again;
   `estim.stage` calls `estim.decide`, notes `estim.last` and `estim.stage-last`. check-full lanes
   ask `ground/stage-decide.ck` of the prior `w.TARGET` rows (steps, keep, coded). 
-  `ground/stage-estim.ck` pins walk for cold/no-keep/cool and emit for hot with nothing by code and hot/hotter, that
+  `ground/stage-estim.ck` pins walk for cold/no-keep/cool and emit for hot with nothing by code and hot/hotter, walk
+  and emit on the two sides of 4,000,000 uses by code of a run cool by steps, that
   `estim.decide` agrees, and unit=mark-steps/mark — in `make check-native` with FB walk+emit;
   the lane helper `STAGE_DECIDE` is exercised there too. Not CFG/e-graph; not ELF images.
 - **Kept-write seal gate (store only if load beats recompile), 2026-12-03 Asia/Makassar.**
