@@ -3501,19 +3501,17 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
   the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).
-- **A part that chooses CPU or GPU while it runs, across processes.** Nothing chooses; no account of processor lanes,
-  free memory and the GPU queue is kept in the region, and no flow has both implementations. What is known, from a
-  scratch prototype outside the tree and held by no check (2026-12-06, load average 12 to 26 from other work): the
-  product of the 128,256 x 3,072 Float16 `token_embd.weight` of `form-llama-vital-ground-f16.gguf` (788 MB, the
-  decode's largest matrix) by one Float32 vector gives the same bytes on a NEON loop and on a Metal kernel with fast math
-  off, when each row is summed over its columns in order with no fused multiply-add (0 of 128,256 rows differ). A
-  first call alone is 0.19 s on the CPU and 0.23 to 0.27 s on the GPU (opening the device 0.13 to 0.26 s); 20 calls are
-  3.6 to 3.9 s and 0.55 to 0.67 s. With 8 processes at once one call each is 0.7 s on the CPU and 3.7 to 4.0 s on the GPU
-  (11 processor seconds, where the CPU used 1.6), and 20 calls each, 4 at once, 6.8 to 7.8 s against 2.2 to 2.4 s. A
-  fixed choice is wrong at one end or the other, which is what live availability and a measured cost would settle. The
-  Form side lacks thread rows (`ground/thread-gap.ck`), a NEON loop of its own, a Metal kernel for a loop (the word
-  profile lowers expressions only), and the account itself (`share/share.ck` has the claim by compare-and-swap and
-  the test of a member's life it would use).
+- **A part that chooses CPU or GPU while it runs, across processes.** The two implementations stand as one operation
+  (`matvec.rows`, `host/matvec.ck`), bound by a row (`matvec.use`), and give the same bytes as a plain reference
+  (`ground/matvec-pair.ck`). Nothing chooses yet: no account of live processor lanes and GPU queue is kept in the
+  region, and no row records what each implementation needs and has measured, the one-time device opening included. Two
+  links are missing for the account: the host rows carry no `kill` or `sysctl` for the life of a claimant (they are rows of
+  `share/share.ck`, reached through its own door), and no host row opens a shared mapping by name, so the claim by
+  compare-and-swap would sit in a file mapped shared. A measurement outside the tree (2026-12-06, load 7 to 10 from
+  other work, 3 runs each, 21 calls per process, the 788 MB `token_embd.weight` against one vector): 1, 2, 4 and 8 processes
+  at once finish in 2.4 to 2.5, 1.8 to 2.1, 2.2 to 2.8 and 3.5 to 3.8 s on the processor and in 0.5 to 0.9, 0.5 to 0.6, 0.65
+  to 0.75 and 1.1 to 1.2 s on Metal, so on this load no crossover where the processor wins was seen, and a chooser
+  could not yet be shown to beat the fixed choice of Metal. The Form side still lacks thread rows (`ground/thread-gap.ck`).
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
