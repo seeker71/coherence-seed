@@ -1,0 +1,71 @@
+# Tone: how a text meets its reader, read as waves and offered back as feedback.
+
+n: 5.22
+name: tone
+kind: hub
+is: A phrase is read as a sense, a node of no language whose spectrum is a wave on each of twelve bands; who the phrase binds turns the wave; the feedback names where a text leaves equality and in which direction, and a rewording is taken only when it keeps the facts and adds none. Written in form in tone/, described in spec/tone.md.
+see: 1.4 1.5 5.3.7 7.13
+at: 2026-12-05
+
+n: 5.22.1
+name: the-sense-is-the-node
+kind: decision
+is: A spectrum belongs to a sense, never to a surface. A surface is a row of a locale, its words, a sense and a class, so the surfaces of every language that mean the same pressure share one sense and one spectrum, and adding a language adds rows, not spectra.
+status: inferred
+from: 5.3.7 5.2.4
+conf: mid
+why: A spectrum per word of every language would be millions of authored numbers with no evidence behind them, and the same word presses differently by what it binds (should of a reader, should of a test). The old body reached the same split: meanings of roles and no surface, with surfaces beside them.
+at: 2026-12-05
+
+n: 5.22.2
+name: a-wave-per-band
+kind: decision
+is: A sense's spectrum is a wave on each of twelve bands, held as a point (with, over) in thousandths: its amplitude is how strongly the phrase presses, its phase the stance, 0 with, 90 over, 180 away, 270 under. Contraction is the part of the waves off with; openness the part with.
+status: inferred
+from: 1.2 1.4
+conf: low
+why: One phase for every band names power over, power under and withdrawal as one geometry, so obligation, rank, alarm and servility are added and compared as the same kind of thing, and a matrix can turn a stance without knowing which band it is on.
+limit: The twelve bands and their order are a choice made in one session; whether they are the right axes is open (6.1.32).
+at: 2026-12-05
+
+n: 5.22.3
+name: who-is-bound-turns-the-wave
+kind: decision
+is: The context of a phrase is an operator, a 2x2 matrix on a band or on every band: the reader bound, the speaker bound, a thing bound, a question, a choice named before, a quotation. Operators are rows, applied in order, so a relation between a phrase and its neighbours is a matrix on an edge.
+status: inferred
+from: 5.22.1
+conf: mid
+why: On the sentences of the corpus where should, must and need describe things, the operators took the reader's false readings from ten of twelve sentences to none, and on the held-out sentences from nine of ten to two, at a small cost to what it found.
+at: 2026-12-05
+
+n: 5.22.4
+name: feedback-names-a-direction-not-a-word
+kind: decision
+is: The feedback names the phrase, its band, its stance and a direction for that band and stance; it never offers a replacement word. A rewording is taken only when every number and name of the text before it remains and the contraction per word falls (tone.prefer).
+status: inferred
+from: 5.22.2
+conf: mid
+why: A replacement vocabulary changes the surface and keeps the stance, and the old body named the same rule: a word is never rewritten, its meaning is asked for again. The fact check is what keeps a warmer text from being a less true one.
+at: 2026-12-05
+
+n: 5.22.5
+name: a-low-reading-is-not-a-rewording
+kind: decision
+is: A rewording is taken only when it reads lower and says the same thing: not empty, not the feedback repeated, not grown past half again, no number or name lost and none added, no words put in the reader's mouth, no claim of certainty added, a real hurry kept, and fewer phrases named. The first run on a local model reached a reading of zero by each of those routes and by turning a command into the future tense, so the check of a rewording is held to cases of each.
+status: inferred
+from: 5.22.4
+conf: mid
+why: The trial on the Mac took an empty answer, an echo of the feedback and a text five times longer, each as a rewording, because the only test was a lower reading per word.
+see: 5.22 5.22.4 6.1.32
+at: 2026-12-05
+
+n: 5.22.6
+name: a-hurry-beside-a-named-danger-is-real
+kind: decision
+is: An urgency in a text that names a danger as a fact (the hazard sense) is part of the fact: the operator real turns it to a fifth, the feedback does not offer it as pressure, and a rewording keeps a time. Without a named danger an urgency stays pressure.
+status: inferred
+from: 5.22.5
+conf: low
+why: A guess, taken when the question was left open: the second run on a local model softened a security patch's urgency into the reader's leisure and moved it into an invented certainty instead.
+see: 5.22 6.1.32
+at: 2026-12-05

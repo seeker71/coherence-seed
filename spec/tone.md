@@ -1,0 +1,91 @@
+# Tone
+
+Every word is a declaration: it points attention, opens or closes a path, and places the speaker beside, above or
+below the one who hears it. The tone reader (graph hub 5.22) makes that audible for a text, so that a speaker, a
+person or a local model, can hear where a reply leaves equality and reword only there. It is written in form:
+[`tone/rows.ck`](../tone/rows.ck) holds what is known as rows, [`tone/read.ck`](../tone/read.ck) reads.
+
+## A phrase is a wave on twelve bands
+
+A phrase is read as a **sense**: a node that belongs to no language. Its spectrum is a wave on each of twelve
+bands, ordered from the body's ground to the meeting's whole: safety, enough, vitality, will, worth, care, voice,
+truth, meaning, curiosity, play, wholeness. A band says which part of the meeting the phrase touches; a sense
+touches a few and is silent on the rest.
+
+A wave on a band is a point on a plane, held as two numbers in thousandths. Its amplitude is how strongly the
+phrase presses, its phase is the stance it presses from:
+
+| Phase | Stance | Heard as |
+| --- | --- | --- |
+| 0° | with | beside the reader, as an equal |
+| 90° | over | from above: obligation, rank, certainty past the evidence, a hook for attention |
+| 180° | away | withdrawn: alarm, deadening, a claim with its owner hidden |
+| 270° | under | from below: apology, servility, self-diminishment |
+
+What leaves *with* is **contraction**: the part over, under or away, summed over a text's phrases and given per
+hundred words. What stays with is **openness**. Each phrase's strongest contracted band and its stance are named
+in the feedback, with a direction for that band and stance (`tone.directions`), never a replacement word: the
+same meaning is asked for again from another stance.
+
+## Surfaces point at senses, in every language
+
+A **surface** is a row: a locale, the words as they are written, the sense, and a class that says how the
+phrase finds whom it binds. *should*, *sollte*, *devrais* and *deberías* are four surfaces of one sense, so a
+spectrum is given once and every language that points at the sense shares it. A surface is matched as a run of
+words, longest first, so *you must be feeling* is read as naming the reader's interior and not as an obligation.
+
+## Who is bound turns the wave
+
+The same sense presses differently on different cells. An **operator** is a 2×2 matrix on a band, applied to
+the wave; a row without a band applies to every band (`tone.operators`):
+
+- *you should* binds the reader: the wave stands.
+- *the test should pass* binds a thing: the safety, will, worth and meaning bands fall to a twentieth.
+- *I have to* binds the speaker: the pressure turns under and quiets to a quarter.
+- *Should I keep it?* asks rather than tells: over falls to three tenths.
+- *if you like, you could* names a choice before the phrase: will turns toward with.
+- a phrase between quotes is mentioned, not used: every band is zero.
+
+For a modal (class `m`) the bound one is the nearest role word before it in the sentence, or the word after it;
+a form that carries its own person (`y`, as *solltest*, *deberías*) binds the reader, `s` binds the speaker.
+
+## Feedback and a rewording
+
+`make tone-feedback < text` prints the contraction per hundred words and one line per phrase over the
+threshold. `make tone-request` puts the instruction (`tone.instruction`) around it for any model or person.
+`make tone-turn MEANING_GGUF=...` hands the request to the local model, as `meaning-read-local` does, for up to
+`TONE_ROUNDS` rounds; the request asks the model not to think aloud first, and a line that only announces the
+answer (*Here is the reworded text:*) is left off it. `tone.prefer` takes a rewording only when it names fewer phrases and reads less contracted per word, and none
+of these holds: it says nothing; it repeats the feedback; it grew past half again its length and twenty words; a
+number or name of the text before it is gone, or one is new; it says *you said* where the text did not; it holds
+more claims of certainty (a sense over on the truth band, as *has been shown*) than the text did; or the text
+held a real hurry and the rewording keeps no time. A name is a capitalised word inside a sentence, outside the
+phrases the feedback named, and is not counted where German role words lead, since German capitalises every
+noun. Otherwise the text before it stands and the round says why.
+
+A hurry is real when the text names a danger as a fact (*a vulnerability*, *data loss*, the `hazard` sense):
+then an urgency beside it is turned by the operator `real` to a fifth, is not offered as pressure, and a
+rewording keeps a time (*today*, or the urgency itself). Where nothing is named, *immediately* stays pressure.
+This line between a real hurry and pressure is a guess, not yet confirmed by anyone (graph node 5.22.6).
+
+A low reading is easy to reach without a rewording: the first run on a local model reached zero by an empty
+answer, an echo of the feedback, padding, an invented number, and *you should* turned into *you will*. Each of
+those is now a case of the corpus (`prefer-` cases and the future said as a command). The second run added
+three more routes, each now a case: an invented *you said*, a new claim of evidence, and a flagged phrase swapped
+for its nearest synonym on a long reply.
+
+## How it is known
+
+The rows are authored: a spectrum is a reading offered by whoever wrote the row, not a measurement of how a
+phrase lands in a person. What is measured is what the reader does with them. `ground/tone-corpus.ck` holds
+replies in the default register of a chat model with the phrases a reader of the axioms marks in them, the same
+facts said from equality, and plain sentences where *should*, *must* and *need* describe things. The cases were
+written in one session; one set was used to tune the rows and a second was written after it and held out.
+`ground/tone-reads.ck` holds the tuned set to its gold under `flow-translation-reference`, and `make tone-measure`
+shows both sets with every case missed.
+
+What a lexical reader cannot hear: a demand hidden in the passive (*the paragraph needs to be rewritten*), an
+adverb's target without syntax (*simply*, *immediately* said of a process), a claim invented without a number, a
+name or a word of certainty (*because attackers will compromise your system*), a danger no `hazard` row names,
+irony, and any phrase no row names. Those limits are where a second reader, a
+model's own reading checked against these rows, would come in (graph node 6.1.32).

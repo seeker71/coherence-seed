@@ -63,6 +63,10 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   blueprint and its writer, so seeing it needs nothing added.
 - **The real work over the shortcut.** When the aligned way cannot run yet, build what it needs,
   or say plainly in `FLOOR.md` that it is not there.
+- **Speak beside the reader.** A reply a session writes here, to a person, into a page or a commit, is read
+  through the tone reader before it goes out: `make -s tone-feedback < reply` names the phrases that meet the
+  reader from above, below or away, and each is said again from beside them ([`spec/tone.md`](spec/tone.md)).
+  What is true, warned or uncertain stays; a reading of zero is not the aim, equality is.
 - **Say how a thing is known**, in plain words someone outside the session can follow.
 
 ## Code that holds
