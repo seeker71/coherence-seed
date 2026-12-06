@@ -825,6 +825,30 @@ Each line here is held by a program in `make check-full`, or names how it was se
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
   can decline cleanly at any entry and where a path is left, but a frame running is not turned into the walker's.
 
+  **`pcall-in-yield` is closed on a branch, not in the tree (builder 46).** Where it comes from: a generator root's
+  yield form calls another generator that is not inlined (`json.emit` calls `json.emit-text`; so do `json.emit-pretty`
+  and `json.string-bytes`), and its push form is what a call reaches. Where it is not a problem: `(all (json.emit v))`
+  in code already calls the push form with a gathering continuation. Why the wrapper of builder 44 made the delivery
+  flow worse: it compiled the lost roots in a second pass, so one unit held two code blobs, and `base.kept-write` keeps
+  a unit only when its live entries share one blob; it refused, silently, and nothing of that unit was kept, so each
+  later claim walked the compile again (found by a probe: three roots with one declined kept no pair, the same roots
+  with the wrapper in one unit kept one; the plain tree kept every unit of two delivery runs, and a marker written
+  where the write refused found none). Branch `builder-46-eager-yield` (6889bee) puts the wrapper in the same unit:
+  `(let g (all (root args)) (child g (range 0 (count g))))` as a recipe beside the root, taken for a generator root
+  with no marks, no `note` in its reach, not pushed, that calls another generator and whose yield declines
+  `pcall-in-yield`. Its answers equal the walker's wherever it was run (the Java render's output, the delivery flow's
+  checks); a fault or a full area in code declines it where the walker can run again (`bootstrap/ck.c`, `back`), so
+  an eager gather of a generator that would fault or never end falls to the walker's lazy run. Not on main because:
+  delivery run 1 walks 280 M more and takes 8 s more of the processor (the compile of the unit twice), the Java render's
+  third run 5 s more (660 M walked against 495 M), steady-state walked steps fall (117 M against 178 M in run 5) with
+  the same processor seconds (22.3 and 22.5), and no ground program holds it against the walker over pcall that
+  fails, succeeds, nests and sits at the first, last and every step of a yield. Seen on the way: recipes walked
+  heavily with no code in the plain tree after six runs (`state` failed in `<digests>-code/walked`: 155 M steps in
+  two of them) are code on the branch. A change to `base.made-of` that also called `base.yield-fn` for the check of
+  the cause (to compile a unit twice only where one root lost) made the seed fail to build (`not bound:
+  form/base.aarch64.ck`), so the branch compiles twice wherever a candidate calls another generator. Next: decide
+  the lost roots before the second gather by another way, then the ground program against the walker.
+
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
   (`base.gathered`): the values are gathered, made a list and joined under `closed`, the node `close` makes.
