@@ -1096,6 +1096,35 @@ check-native: ck fb
 	    echo "$$out" | grep -q 'crystallize' || { echo "heat-care: framebuffer outcome missing crystallize evidence ($$out)"; exit 1; }; \
 	    [ "$${cstep:-0}" -gt 0 ] || { echo "heat-care: framebuffer left no step row"; exit 1; }; \
 	    echo "heat-care: live ask of heat.board while crystallize parks returns crystallize/cfg/yes; care-end finishes; FB $$cstep steps"; ); \
+	  ( name=/ck.lean.$$$$; \
+	    CK_MEMORY_BYTES=536870912 CK_FB=$$name ./ck run ground/lean-swap.ck > /dev/null 2>&1 & run=$$!; \
+	    trap 'kill -9 $$run 2> /dev/null || :; ./fb drop '$$name' > /dev/null 2>&1 || :' EXIT; $(up); \
+	    cell() { printf '%s\n' "region(\"$$name\") cell($$1)" | ./ck text nums/ask.ck 2> /dev/null | tr -d '\n'; }; \
+	    ask() { printf '%s\n%s\n' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
+	    at() { ask '(held (join lean.at (tuple #1132)))'; }; \
+	    until_ph() { k=0; while case "$$(ask '(held lean.phase)')" in '(list "node" "'*) false;; *) true;; esac; do k=$$((k+1)); [ $$k -gt 1200 ] && return 1; sleep 0.02; done; }; \
+	    k=0; until [ "$$(cell '"lean-i"')" -ge 2 ] 2> /dev/null; do k=$$((k+1)); [ $$k -gt 1200 ] && { echo "lean-swap: the run did not start"; exit 1; }; sleep 0.05; done; \
+	    ask '(note "lean-cmd" "on")' > /dev/null; \
+	    ask '(lean.off (quote (list #1132)))' > /dev/null; \
+	    until_ph || { echo "lean-swap: the making did not end"; exit 1; }; \
+	    during_make=$$(at); \
+	    ask '(note "lean-cmd" "on")' > /dev/null; \
+	    k=0; until [ "$$(at)" = '(list "node" "lean")' ]; do k=$$((k+1)); [ $$k -gt 400 ] && break; sleep 0.05; done; \
+	    k=0; until [ "$$(cell '"lean-busy"')" = 1 ] && [ "$$(cell '"lean-at-start"')" = lean ]; do k=$$((k+1)); [ $$k -gt 1200 ] && break; sleep 0.02; done; \
+	    ask '(seq (note "lean-served" (held "lean-i")) (lean.off (quote (list #1132))))' > /dev/null; \
+	    i=0; while [ $$i -lt 24 ]; do i=$$((i+1)); w=lean; [ $$((i % 2)) = 0 ] && w=full; \
+	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list #1132)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
+	      perl -e 'select(undef, undef, undef, 0.005 + rand(0.15))'; kill -9 $$pid 2> /dev/null || :; wait $$pid 2> /dev/null || :; done; \
+	    ask '(lean.off (quote (list #1132)))' > /dev/null; ask '(note "lean-stop" yes)' > /dev/null; \
+	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 600 ] && break; sleep 0.05; done; \
+	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome' | sed 's/   (node.*//'); lstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
+	    ./fb drop $$name >/dev/null 2>&1 || true; \
+	    [ "$$during_make" = '(list "node" "full")' ] \
+	      || { echo "lean-swap: a swap back asked while the lean code was being made did not hold ($$during_make)"; exit 1; }; \
+	    case "$$out" in 'outcome  node (list '*' 0 0 0 yes yes '*' "full" (list "lean" "full"))') ;; \
+	      *) echo "lean-swap: answers, effects or the forms bound moved ($$out)"; exit 1;; esac; \
+	    [ "$${lstep:-0}" -gt 0 ] || { echo "lean-swap: framebuffer left no step row"; exit 1; }; \
+	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked as the lean code was made was held after it; the call running at a request ended as lean and the next began as full; 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
