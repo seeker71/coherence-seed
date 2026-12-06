@@ -35,13 +35,14 @@ endif
 START_IMAGES := $(CURDIR)/.ck-start-images
 STAGE_IMAGES := $(CURDIR)/.ck-stage-images
 # A target begins its folder with the stage's image and the kept code beside the start's when Form's estimator says emit:
-# shape from keep.ck, heat from walked steps or from uses code answered, whichever is more (form/estimate.ck estim.stage;
-# a run begun in the stage walks little, and is begun there again while its code answers much). A start that is not
-# entered from an image pays the stage's reading and the kept code's checks, which a cool or shapeless run does not earn
-# back. The run leaves what it walked beside its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code),
-# so the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
-# STAGE_DECIDE steps keep coded → emit when the Form estimator agrees (else walk). Prints the node answer; grep for emit.
-STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s))' $(1) $(2) $(3) | ./ck text lens/to-nodes.ck lens/all.ck > .ck-stage-plant.run && CK_NO_BOOT=1 ./ck run ground/stage-decide.ck .ck-stage-plant.run
+# shape from keep.ck, heat from walked steps, from the steps the stage saved or from uses code answered, whichever is more
+# (form/estimate.ck estim.stage; a run begun in the stage walks little, and is begun there again while that is much fewer
+# than the target walked begun plain, or its code answers much). A start that is not entered from an image pays the stage's
+# reading and the kept code's checks, which a cool or shapeless run does not earn back. The run leaves what it walked beside
+# its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code, the steps of the last run begun plain), so
+# the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
+# STAGE_DECIDE steps keep coded plain → emit when the Form estimator agrees (else walk). Prints the node answer; grep for emit.
+STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s) (note "stage.plain" %s))' $(1) $(2) $(3) $(4) | ./ck text lens/to-nodes.ck lens/all.ck > .ck-stage-plant.run && CK_NO_BOOT=1 ./ck run ground/stage-decide.ck .ck-stage-plant.run
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
@@ -180,6 +181,21 @@ merge-nodes: ck
 	    [ "$$moved" = 'node (#16)' ] || { echo "merge-nodes: a word we added took another number on theirs ($$moved); store our files again through their words"; exit 1; }; \
 	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; their rows stand and the $$(wc -l < "$$d/added" | tr -d ' ') words we added were minted on theirs with the numbers they had here"; \
 	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
+
+# A run whose targets are process groups of their own is ended from outside them all. $(call guard,DIR), said by the run's shell,
+# starts a process in a group of its own, no job of that shell's, so its waits are not for it, that waits until the shell is
+# gone, however it went, a kill -9 of its whole group among the ways, then ends every group DIR/groups names, and the run's own
+# region process (DIR/run.pid), and takes DIR away. It looks twice, since a shell killed alone leaves lanes that may be starting
+# a target. $(call grouped,DIR) before a command makes it one of those groups: it names itself while still in the run's group,
+# so no kill finds it in neither, and a run already gone starts nothing.
+guard = (perl -e 'setpgrp;my ($$run, $$dir) = @ARGV; select(undef, undef, undef, 0.2) while kill 0, $$run; for my $$look (1, 2) { for my $$list (["groups", -1], ["run.pid", 1]) { open my $$in, "<", "$$dir/$$list->[0]" or next; while (<$$in>) { kill "KILL", $$list->[1] * $$1 if /^(\d+)/ } } select(undef, undef, undef, 0.3) } system "rm", "-rf", $$dir' $$$$ "$(1)" < /dev/null > /dev/null 2>&1 &);
+grouped = perl -e 'my $$run = shift; my $$list = shift; kill(0, $$run) or exit 1; open my $$out, ">>", $$list or exit 1; print $$out "$$$$\n"; close $$out; setpgrp; exec @ARGV' $$$$ "$(1)/groups"
+
+# A run's shell with one grouped target, a shell waiting HOLD seconds on a child of its own, which it then waits for as the run's
+# lanes are waited for; PID gets the shell, the run's folder and, from the target, the child.
+HOLD ?= 45
+planted-run:
+	@t=$$(mktemp -d "$(DIR)/run.XXXXXX"); $(call guard,$$t) echo "$$$$ $$t" > "$(PID).run"; $(call grouped,$$t) sh -c 'sleep $(HOLD) & echo $$! > "$$0"; wait' "$(PID)" & wait
 
 # A check's shell that leaves WAY while a run of its own waits for a signal; its pid is written to PID.
 planted-ends: ck
@@ -409,7 +425,14 @@ check-live: ck fb
 	  ways=; for way in fails stopped killed; do $(MAKE) --no-print-directory planted-ends WAY=$$way PID="$$work/planted.$$way" > /dev/null 2>&1 & ways="$$ways $$!"; done; wait $$ways 2> /dev/null; \
 	  for way in fails stopped killed; do p=$$(cat "$$work/planted.$$way"); n=0; while kill -0 $$p 2> /dev/null && [ $$n -lt 600 ]; do n=$$((n+1)); sleep 0.05; done; \
 	    ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "live: the run of a check that $$way midway was still going 30 s after"; exit 1; }; done; \
-	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it"
+	  p="$$work/run.ends"; perl -e 'alarm 20; exec @ARGV' $(MAKE) --no-print-directory planted-run HOLD=0 DIR="$$work" PID="$$p" > /dev/null 2>&1 || { echo "live: a run whose target ended did not itself end"; exit 1; }; \
+	  read shell dir < "$$p.run"; n=0; while [ -e "$$dir" ] && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; [ ! -e "$$dir" ] || { echo "live: a run that ended left its folder 10 s after"; exit 1; }; \
+	  for way in group shell; do p="$$work/run.$$way";perl -e 'setpgrp; exec @ARGV' $(MAKE) --no-print-directory planted-run DIR="$$work" PID="$$p" > /dev/null 2>&1 & outer=$$!; \
+	    n=0; until [ -s "$$p" ]; do n=$$((n+1)); [ $$n -le 600 ] || { echo "live: a planted run did not start its target"; exit 1; }; sleep 0.05; done; read shell dir < "$$p.run"; child=$$(cat "$$p"); \
+	    if [ $$way = group ]; then kill -9 -- -$$outer; else kill -9 $$shell; fi; wait $$outer 2> /dev/null || :; \
+	    n=0; while { kill -0 $$child 2> /dev/null || [ -e "$$dir" ]; } && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+	    ! kill -0 $$child 2> /dev/null && [ ! -e "$$dir" ] || { kill -9 $$child 2> /dev/null; echo "live: a run killed outright, its $$way, left a target's process or its folder 10 s after"; exit 1; }; done; \
+	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it; a run with a target in a group of its own ended with its target and took its folder, and one whose whole group was killed outright and one whose shell alone was left no process of the target and no folder"
 
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
@@ -418,7 +441,8 @@ METAL_ROUNDS ?= 2
 # lanes run beside each other, a handful of processes at a time. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
-# counts as failed too, so the run leaves no process behind. A target that fails fails the run.
+# counts as failed too, so the run leaves no process behind; a run killed from outside leaves none either (the guard, above
+# planted-run). A target that fails fails the run.
 #
 # The full run, `make check-full`, has $(BUDGET) seconds. It keeps them in two ways.
 # A verdict is kept. A target that ended as expected leaves in $(VERDICTS) an entry of the files it read, each with its digest, and the
@@ -462,7 +486,7 @@ FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow
 UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
-@t=$$(mktemp -d); trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+@t=$$(mktemp -d); $(call guard,$$t) trap 'for g in $$(cat "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
@@ -494,25 +518,25 @@ define lanes_run
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until case "$$(ask '(held "run")')" in '(list "node"'*) true;; *) false;; esac || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
-  tell() { until mkdir "$$t/telling" 2> /dev/null; do sleep 0.02; done; k=0; \
-    until case "$$(ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))")" in '(list "node"'*) true;; *) false;; esac || [ $$k -ge 5 ]; do k=$$((k+1)); done; rmdir "$$t/telling"; }; \
+  tell() { gone() { ! kill -0 $$$$ 2> /dev/null; }; gone && exit 1; until mkdir "$$t/telling" 2> /dev/null; do gone && exit 1; sleep 0.02; done; k=0; \
+    until case "$$(ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))")" in '(list "node"'*) true;; *) false;; esac || [ $$k -ge 5 ] || gone; do k=$$((k+1)); done; rmdir "$$t/telling"; }; \
   echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  ./fb show $$run | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)";; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
+      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" perl -e 'setpgrp; exec @ARGV' /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; echo $$group >> "$$t/groups"; \
+      CK_READS="$$t/$$target.reads" CK_WALKED="$$t/$$target.walked" CK_IMAGES="$$t/$$target.images" $(call grouped,$$t) /usr/bin/time -p $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & group=$$!; \
       perl -e 'sleep $$ARGV[0]; open F, ">", $$ARGV[2]; close F; kill "KILL", -$$ARGV[1]' $(LIMIT) $$group "$$t/$$target.late" & watch=$$!; \
-      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; \
+      wait $$group || r=FAILED; kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; kill -0 $$$$ 2> /dev/null || exit 1; \
       if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
       n=0; while pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
       if pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; \
       cpu=$$(tail -3 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); \
       awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; [ $$r != ok ] || echo "$$(awk '{ s += $$1; c += $$3 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null) $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$t/$$target.walked" 2> /dev/null)" > "$$V/w.$$entry"; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; [ $$r != ok ] || echo "$$(awk '{ s += $$1; c += $$3 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null) $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$t/$$target.walked" 2> /dev/null) $${plain:-$$(awk '{ s += $$1 } END { printf "%d", s }' "$$t/$$target.walked" 2> /dev/null)}" > "$$V/w.$$entry"; rm -rf "$$t/$$target.images"; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
   for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l '$$1 == l { print $$3 }' "$$t/units") & done; wait; evict "$$V" $(VERDICTS_BYTES); \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
@@ -528,11 +552,11 @@ define lanes_run
     echo "  left to make check-deep, whose verdict is none or of other files: $${left:-none}"; \
     [ $$total -le $(BUDGET) ] || echo "$$name: OVER its $(BUDGET) s by $$((total - $(BUDGET))) s"; fi; \
   awk '$$4 != "kept" && $$4 != "left" { clock += $$1; cpu += $$2 } END { if (cpu > 20 && clock > 2 * cpu) printf "  the machine held this run back: its targets waited %d s by the clock for %d s of the processor, so the clock says nothing of the tree and a target stopped at its limit may only have waited\n", clock, cpu }' "$$t/times"; \
-  if [ -n "$$deep" ]; then echo "  how much each target's processes walked (CK_WALKED, what saved(\"walked-share\") asks of a region): steps walked, uses of a binding and those answered by code, the time in code of the time in runs, the time in runs of the processor, by target and then by program; a number to read, not a budget"; \
-    for f in "$$t"/*.walked; do [ -s "$$f" ] || continue; n=$${f##*/}; awk -v n=$${n%.walked} '{ p++; s += $$1; u += $$2; r += $$3; c += $$5; m += $$6; q += $$7 } END { printf "%s %d %d %d %d %d %d %d\n", n, p, s, u, r, c, m, q }' "$$f"; done | sort -k3 -rn | \
-      awk 'BEGIN { printf "  %-34s %6s %10s %9s %9s %6s %8s %8s\n", "target", "starts", "M steps", "k uses", "k by code", "code%", "runs%", "cpu s" } { printf "  %-34s %6d %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", $$1, $$2, $$3 / 1e6, $$4 / 1e3, $$5 / 1e3, ($$7 ? 100 * $$6 / $$7 : 0), ($$8 ? 100 * $$7 / $$8 : 0), $$8 / 1e3; p += $$2; s += $$3; u += $$4; r += $$5; c += $$6; m += $$7; q += $$8 } END { printf "  %-34s %6d %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", "all", p, s / 1e6, u / 1e3, r / 1e3, (m ? 100 * c / m : 0), (q ? 100 * m / q : 0), q / 1e3 }'; \
-    cat "$$t"/*.walked 2> /dev/null | awk '{ s[$$8] += $$1; u[$$8] += $$2; r[$$8] += $$3; p[$$8]++ } END { for (k in s) printf "%s %d %d %d %d\n", k, p[k], s[k], u[k], r[k] }' | sort -k3 -rn | head -12 | \
-      awk 'BEGIN { printf "  %-44s %6s %10s %9s %9s\n", "program", "starts", "M steps", "k uses", "k by code" } { printf "  %-44s %6d %10.1f %9.0f %9.0f\n", $$1, $$2, $$3 / 1e6, $$4 / 1e3, $$5 / 1e3 }'; fi; \
+  if [ -n "$$deep" ]; then echo "  how much each target's processes walked (CK_WALKED, what saved(\"walked-share\") asks of a region): steps walked in runs after their starts, every step walked (starts among them), uses of a binding and those answered by code, the time in code of the time in runs, the time in runs of the processor, by target and then by program; a number to read, not a budget"; \
+    for f in "$$t"/*.walked; do [ -s "$$f" ] || continue; n=$${f##*/}; awk -v n=$${n%.walked} '{ p++; s += $$1; u += $$2; r += $$3; c += $$5; m += $$6; q += $$7; a += $$8 } END { printf "%s %d %d %d %d %d %d %d %d\n", n, p, s, u, r, c, m, q, a }' "$$f"; done | sort -k9 -rn | \
+      awk 'BEGIN { printf "  %-34s %6s %10s %10s %9s %9s %6s %8s %8s\n", "target", "starts", "M steps", "M all", "k uses", "k by code", "code%", "runs%", "cpu s" } { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", $$1, $$2, $$3 / 1e6, $$9 / 1e6, $$4 / 1e3, $$5 / 1e3, ($$7 ? 100 * $$6 / $$7 : 0), ($$8 ? 100 * $$7 / $$8 : 0), $$8 / 1e3; p += $$2; s += $$3; a += $$9; u += $$4; r += $$5; c += $$6; m += $$7; q += $$8 } END { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", "all", p, s / 1e6, a / 1e6, u / 1e3, r / 1e3, (m ? 100 * c / m : 0), (q ? 100 * m / q : 0), q / 1e3 }'; \
+    cat "$$t"/*.walked 2> /dev/null | awk '{ s[$$9] += $$1; u[$$9] += $$2; r[$$9] += $$3; a[$$9] += $$8; p[$$9]++ } END { for (k in s) printf "%s %d %d %d %d %d\n", k, p[k], s[k], u[k], r[k], a[k] }' | sort -k6 -rn | head -12 | \
+      awk 'BEGIN { printf "  %-44s %6s %10s %10s %9s %9s\n", "program", "starts", "M steps", "M all", "k uses", "k by code" } { printf "  %-44s %6d %10.1f %10.1f %9.0f %9.0f\n", $$1, $$2, $$3 / 1e6, $$6 / 1e6, $$4 / 1e3, $$5 / 1e3 }'; fi; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
 endef
@@ -628,7 +652,24 @@ check-header: ck
 	  [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$$r4" = "$$want" ] && [ "$$hit" = 1 ] && [ "$$again" = 1 ] && [ "$$cut" = 1 ] && \
 	  [ "$${s2#* }" -gt 0 ] && [ "$${s3#* }" -gt 0 ] && [ "$${s4#* }" -gt 0 ] && [ "$$(( $${s2b% *} * 5 ))" -lt "$${s2% *}" ] && \
 	  echo "header: the lens's code is kept in a file named by what it was made from: a second start list entered it ($${s2#* } uses of it by code) and left the file as it was, a changed byte and a cut file were refused and written again as they were, and a start that read it was saved and entered ($${s2% *} steps walked, then $${s2b% *})" || \
-	  { echo "header: the kept code of the lens was not read by a second start list, or a damaged file was not refused and written again, or the start that read it was not saved and entered ($$s1; $$s2; $$s2b; $$s3; $$s4; hit $$hit again $$again cut $$cut)"; exit 1; }
+	  { echo "header: the kept code of the lens was not read by a second start list, or a damaged file was not refused and written again, or the start that read it was not saved and entered ($$s1; $$s2; $$s2b; $$s3; $$s4; hit $$hit again $$again cut $$cut)"; exit 1; }; \
+	  printf '(all (let k (range 0 40) (id (read (file "%s/case")))))' "$$d" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/reads.ck"; \
+	  ./ck text lens/to-words.ck lens/all.ck <form/keep.ck | ./ck text lens/to-canonical.ck lens/all.ck > "$$d/good"; \
+	  printf 'junk' > "$$d/junk"; printf '#33\n(#16)\nextra' > "$$d/trailing"; : > "$$d/empty"; printf '(#16 (#' > "$$d/open"; \
+	  asked() { cp "$$d/$$1" "$$d/case"; shift; rc=0; out=$$(env "$$@" ./ck run "$$d/reads.ck" lens/all.ck form/interchange.ck 2> "$$d/said") || rc=$$?; printf '%s %s' "$$rc" "$$out"; }; \
+	  walker() { asked "$$1" -u CK_IMAGES CK_NO_BOOT=1; }; staged() { asked "$$1" CK_IMAGES="$$d/images" CK_DIGESTS="$$d/seen" CK_WALKED="$$d/steps"; }; \
+	  answer=$$(walker good); case "$$answer" in "0 node (#16 [#1 "*) ;; *) echo "header: the walker did not read the canonical print ($$answer)"; exit 1;; esac; \
+	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; loop="$$loop $$(awk 'END { print $$1 }' "$$d/steps")"; done; \
+	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
+	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(walker $$case)" ] || loop="$$loop differs-on-$$case"; done; \
+	  mkdir -m 700 "$$d/own"; usual() { asked "$$1" CK_IMAGES="$$d/own" CK_WALKED="$$d/own-steps"; }; \
+	  own=; for n in 1 2 3 4 5 6 7; do [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-$$n"; own="$$own $$(awk 'END { print $$1 }' "$$d/own-steps")"; done; \
+	  ls "$$d/own/coherence-seed-images" > "$$d/before"; [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-8"; ls "$$d/own/coherence-seed-images" | cmp -s - "$$d/before" || own="$$own unsettled"; \
+	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(walker $$case)" ] || own="$$own differs-on-$$case"; done; \
+	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && first=$$1 later=$$4 && \
+	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && \
+	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1" || \
+	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not (stage folder:$$loop; ordinary folder:$$own)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
@@ -964,17 +1005,21 @@ check-native: ck fb
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
 	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
-	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
 	  echo "model-rate: hub 5.12.13 four currencies owned as caps (weight 1%, no added GPU wait, no added small dispatch) with branch priced as share of a step; decide/for leave model.rate-last"; \
 	  cgap=$$(./ck run ground/model-as-cell.ck 2>&1); \
-	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 interface owned as shapes, hooks, snapshots; attach-decide refuses unknown shape and unchecked meaning; cell-for leaves model.cell-last"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
-	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
 	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack scans kinds; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
+	  ngap=$$(./ck run ground/model-rows.ck 2>&1); \
+	  [ "$$ngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-rows: $$ngap"; exit 1; }; \
+	  echo "model-rows: hub 5.12.2 node rows beside vocabulary owned as vocabulary/node-row-table/token-node-gate with gate kinds token/node; known-part/gate scan catalogues; decide refuses outside offered and missing gate; rows-for leaves model.rows-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
@@ -1044,14 +1089,14 @@ check-native: ck fb
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
-	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 [#2 656d6974] ^1 ^2 ^2 #33 #33 ^1 ^2)' ] \
+	    [ "$$stage" = 'node (#16 [#2 77616c6b] ^1 [#2 656d6974] ^1 ^2 ^2 #33 #33 ^1 ^2 ^1 ^2)' ] \
 	      || { echo "stage-estim: Form stage-folder pin moved ($$stage)"; exit 1; }; \
 	    echo "$$out" | grep -q 'emit' || { echo "stage-estim: framebuffer outcome missing emit evidence ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'walk' || { echo "stage-estim: framebuffer outcome missing walk evidence ($$out)"; exit 1; }; \
 	    [ "$${sstep:-0}" -gt 0 ] || { echo "stage-estim: framebuffer left no step row"; exit 1; }; \
-	    lane=$$($(call STAGE_DECIDE,500000000,1,0) 2>/dev/null); \
+	    lane=$$($(call STAGE_DECIDE,500000000,1,0,500000000) 2>/dev/null); \
 	    case "$$lane" in *656d6974*) ;; *) echo "stage-estim: lane STAGE_DECIDE missed emit ($$lane)"; exit 1;; esac; \
-	    echo "stage-estim: estim.stage walk/walk/emit/walk/emit/emit; decide agrees; unit=mark-steps/mark; a run cool by walked steps is emit when code answered 4,000,000 of its uses, walk one short of that; the lane helper emits for a hot run that read keep.ck and answered nothing by code, as a run begun without the stage leaves; FB $$sstep steps"; ); \
+	    echo "stage-estim: estim.stage walk/walk/emit/walk/emit/emit; decide agrees; unit=mark-steps/mark; a run cool by walked steps is emit when code answered 4,000,000 of its uses, walk one short of that, and emit when it walked 500,000,000 steps fewer than begun plain, walk one short of that; the lane helper emits for a hot run that read keep.ck and answered nothing by code, as a run begun without the stage leaves; FB $$sstep steps"; ); \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; name=/ck.sealgate.$$$$; \
 	    seal=$$(CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=$$name ./ck run ground/seal-kept-write.ck 2>&1); \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome'); sstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \

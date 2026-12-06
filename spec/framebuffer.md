@@ -172,7 +172,12 @@ function of what was read, and is saved once; every later start with the same na
   those pages for the ones that differ from the base's, or from zero, writes them, the head and the check through the
   host's `creat`, `pwrite`, `fsync` and `rename`, and the bootstrap puts the snapshot's pages back
   over the region, so the builder goes on as a later start has it; when a later part did not rest,
-  it copies the region as it is before the save and puts that back instead.
+  it copies the region as it is before the save and puts that back instead. Where no other member
+  sees the region the pages are, on macOS, put back copied on write (`vm_copy`), so none is held twice.
+- **What a part at rest gives back.** When a part of a start is at rest, what lies above each
+  area's count is made zero again and is no longer charged; where no other member sees the region,
+  whole pages among many such bytes go back to the host, so they are not resident either
+  (`zeroed` in `bootstrap/ck.c`).
 - **The part at rest.** A start saves the longest part of it that leaves the region at
   rest, also when an image stood for its first files, whose checks then go into the longer image, under
   the name of the files so far; so a start whose last file takes from the host keeps the image of the files before
@@ -507,9 +512,11 @@ and `coded`, those spent inside code the walker called, counted at the outermost
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
 code answered and declined, and the two times; `saved("walked")` the same for each binding by its
 walked steps. When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends, the
-same sums over the bindings and the two times in milliseconds, the processor the process took and the program's
-name: `make check-deep` sets it for each target and prints, by target and by program, how much the real flows walk.
-What a start walks, the compiling done in it among it, is not in these sums.
+same sums over the bindings and the two times in milliseconds, the processor the process took, every step the
+process walked and the program's name: `make check-deep` sets it for each target and prints, by target and by
+program, how much the real flows walk. What a start walks, the compiling done in it among it, is not in the sums
+over the bindings, which a run that enters an image begins at 0; the count of every step holds it, and what a fail
+put back, and the printing of the answer. It is the walker's own count, kept outside the region.
 
 A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
 enters the image of its start begins with every cost and both times at 0, so what it shows is its own; the cost of
