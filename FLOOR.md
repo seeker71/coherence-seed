@@ -3668,11 +3668,13 @@ running compiled code against frames all the way down).
   the normed final state come back as nodes. Each text's next token is llama.cpp's, and 48 of its values are within
   0.05 of llama.cpp's and nearer its own than any other text's (`make resident-states`).
   [Resident inference](spec/resident-inference.md#feeding-a-text-and-reading-its-state)
-- **A text's stance is read from the model's own states, with no list of phrases.** Four directions, with, over, away
-  and under, are learned from texts that say one fact four ways (`tone/anchors.ck`), and a text's final state is
-  read by its cosine to each (`tone/stance.ck`, `make tone-states`). With the directions learned from every other
-  topic, most anchors land at their own stance; the target names how many and which do not.
-  [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
+- **A text's stance, and the currents in it, are read from the model's own states, with no list of phrases.** One
+  reader (`tone/stance.ck`) learns a direction for each way a set of anchors tells its facts and reads every line at
+  each of its words. `make tone-states` reads with, over, away and under (`tone/anchors.ck`). `make tone-currents` reads
+  fear, control, power, force, manipulation, deception, inequality and protection beside a plain telling
+  (`tone/currents.ck`). With the directions learned from every other topic, most anchors land at their own direction,
+  and the target names how many land and which do not; it also gives the directions' cosines to each other, which say
+  which currents the model holds close. [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -3754,10 +3756,16 @@ The same delivery and evidence boundaries now support these observed runs.
   frames are built into the image with its ids (`model/text-image.ck`), since a turn takes its frame by an id the image
   holds; a worker already running cannot be given a new text, which needs a frame made in the worker from a stream's
   position and token, as `host/streams.ck` makes one for its clients. A text is fed one position a turn, with no turn
-  that takes many positions at once. The stance read from the states (`make tone-states`) stands on 48 anchors
-  written in one session, in English, by one author: no person has said where a text sits, its bands are not read (four
-  stances on no band, not twelve bands), the rewording is not yet chosen by it (`tone.prefer` still reads phrases), and its
-  placement is a words program, not yet a component package. Llama 3's split of a text into words is code in
+  that takes many positions at once. The stance and the currents read from the states (`make tone-states`, `make tone-currents`) stand on
+  anchors written in one session, in English, by one author. No person has said where a text sits. Their bands are not
+  read (directions on no band, not twelve bands), the rewording is not yet chosen by them (`tone.prefer` still reads
+  phrases), and the reader is a words program, not yet a component package. The anchors' states are made again on every
+  call, so most of a call's turns re-read the anchors; their states kept beside the anchors' digest would leave only
+  the text's own turns. A word's state is read as its own text, a prefix of the line through the end of that word, so a
+  line of n words takes n texts where a readback at every turn of one text would take one; a line with no spaces, as in
+  Chinese, is read as one word. The directions are learned from whole sentences and read at every word, so a line's
+  last word, the one state shaped like an anchor's, is often where a current rises most.
+  Llama 3's split of a text into words is code in
   `model/bpe.ck`, an ordered choice of seven matchers over Unicode classes; the GGUF names it (`tokenizer.ggml.pre`)
   and does not hold it, and a BMF grammar over the class rows is where it would be data.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one

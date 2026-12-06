@@ -8,19 +8,25 @@ TONE_ROUNDS ?= 3
 tone-feedback: ck
 	@./ck text tone/feedback.ck
 
-# A text on standard input read by the resident model's own states, with no list of phrases: each line's final state
-# read by its cosine, in thousandths, to four stance directions learned from the anchors (tone/anchors.ck,
-# tone/stance.ck), with the stance it is nearest; first, how many anchors land at their own stance by the directions
-# learned from every other topic, and those that do not. RESIDENT_MANIFEST and RESIDENT_GGUF as for
-# resident-states.
-.PHONY: tone-states
-tone-states: ck seed-run
-	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+# A text on standard input read by the resident model's own states, with no list of phrases. Each row of the anchors is a
+# topic, a direction and a text, every topic saying one fact each way; the directions are learned from how the tellings
+# of one topic differ (tone/stance.ck). First, how many anchors land at their own direction by what was learned from the
+# other topics; then the directions' cosines to each other; then each line, the direction it is nearest and, for every
+# direction, its cosine in thousandths and the word where it rose most, from the state at each word of the line.
+# tone-states reads the stances with, over, away and under (tone/anchors.ck); tone-currents reads fear, control, power,
+# force, manipulation, deception, inequality and protection beside a plain telling (tone/currents.ck). RESIDENT_MANIFEST
+# and RESIDENT_GGUF as for resident-states.
+.PHONY: tone-states tone-currents
+TONE_READ = set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  cat > "$$work/reply"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
-	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<tone/anchors.ck < "$$work/reply" > "$$work/texts"; \
+	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(1) < "$$work/reply" > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
-	  ./ck text tone/stance.ck < "$$work/states" 3<tone/anchors.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+	  ./ck text tone/stance.ck < "$$work/states" 3<$(1) 5<"$$work/reply" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+tone-states: ck seed-run
+	@$(call TONE_READ,tone/anchors.ck)
+tone-currents: ck seed-run
+	@$(call TONE_READ,tone/currents.ck)
 
 # The same feedback with the instruction around it and the text after it, ready for any model or person.
 tone-request: ck
