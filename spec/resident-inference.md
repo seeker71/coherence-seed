@@ -45,7 +45,7 @@ The build reads the existing native graph through its own lens. It preserves the
 
 An independent greedy llama.cpp decoder agreed at both positions. A separate control using feedback tokens 128006 and 128007 gave the same next token, 9125, on both histories. The replay establishes a causal difference for the two table rows. The model's vocabulary has one reviewed action in this fixture. General tool selection, open-ended text input and shared scheduling across clients require additional evidence.
 
-Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary from the GGUF's own `tokenizer.ggml.tokens` record, one piece of the file at a time (`(file p (list at n))`), and binds each token's bytes to its id. It faults unless the GGUF names Llama 3's split (`tokenizer.ggml.pre` is `llama-bpe`), and splits a text that way: contractions, letters after at most one character that is no letter, digit or line end, up to three digits, other characters, line ends and spaces, over the Unicode classes of `translation/unicode-categories.ck`. It maps each byte to the vocabulary's alphabet and merges the adjacent pair whose token has the lowest id until none is left. The merge records are not read: merging by lowest id gives the ids llama.cpp gives from them on the texts below. `make resident-tokens` holds the result against the ids llama.cpp's tokenizer (`llama-tokenize --no-escape`) gives forty texts in English, German, Greek, Russian, Arabic digits, Japanese, Chinese, emoji, code and runs of spaces, tabs and line ends. It answers the vocabulary's size, the texts and the tokens it covered. The texts' ids are not yet given to a turn of the worker.
+Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary from the GGUF's own `tokenizer.ggml.tokens` record, one piece of the file at a time (`(file p (list at n))`), and binds each token's bytes to its id. It faults unless the GGUF names Llama 3's split (`tokenizer.ggml.pre` is `llama-bpe`), and splits a text that way: contractions, letters after at most one character that is no letter, digit or line end, up to three digits, other characters, line ends and spaces, over the Unicode classes of `translation/unicode-categories.ck`. It maps each byte to the vocabulary's alphabet and merges the adjacent pair whose token has the lowest id until none is left. The merge records are not read: merging by lowest id gives the ids llama.cpp gives from them on the texts below. `make resident-tokens` holds the result against the ids llama.cpp's tokenizer (`llama-tokenize --no-escape`) gives forty texts in English, German, Greek, Russian, Arabic digits, Japanese, Chinese, emoji, code and runs of spaces, tabs and line ends. It answers the vocabulary's size, the texts and the tokens it covered. The next section gives a text's ids to the worker.
 
 ```sh
 RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" make resident-tokens
@@ -64,6 +64,18 @@ done
 ```
 
 The expected ordered outputs are `[128006]`, `[14]` and `[56012]`.
+
+## Feeding a text and reading its state
+
+`make resident-states` builds an image from the same manifest with a frame for every position of eight texts, one a stream (`ground/resident-text-inputs.ck`). It tokenizes the texts in Form with `model/bpe.ck`, after the BOS id the GGUF names, and takes the lanes, the cache's cells and the readbacks of each stream's token from the manifest. Each frame writes every stream's position, its cache row, its causal mask and the token at that position. A stream whose text has ended repeats its last position, which writes the same cache row again. The builder holds its frames for positions 0 and 1 against the ones the manifest was made with, byte for byte, and otherwise refuses with the first reason it finds: another file mapped, texts that are not one a stream, or a text longer than the cache.
+
+`ground/resident-states.ck` mounts the model and runs one turn a position. On the last turn it reads back each stream's next token and its 3,072 Float32 values of allocation 256: the last layer's output after the final RMS norm and its weight, which the output projection reads. llama.cpp's `llama-debug --embeddings --pooling last --embd-normalize -1`, on its Metal backend, gives that state for a text, and without `--embeddings` its logits, whose largest names the next token. Its processor backend gives values 0.15 to 0.22 away from its Metal one on these texts, so the reference is the Metal one. `ground/resident-states-rows.ck` keeps, for each text, that next token and 48 of those values (every 64th, as integers of 1/1024 truncated toward zero). A text agrees when it gives 48 values, its next token is the same, each value is within 51 of the reference (0.05), and its values are nearer its own reference than any other text's that differs from it. A value of NaN, infinity, or 2⁵³ or more in size faults, and one smaller than 1/1024 is 0. The tolerance holds for these texts. On texts of one or two words the next token still agreed, but values were up to 0.08 away. The check answers the texts, the turns and the values it held. A swapped pair of references, or a changed word in one text, is named as the texts that differ.
+
+```sh
+RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck" \
+RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" \
+make resident-states
+```
 
 ## Fractional Q8_0 projection
 

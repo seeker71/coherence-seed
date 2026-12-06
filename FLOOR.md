@@ -3541,6 +3541,11 @@ running compiled code against frames all the way down).
   local decoder reproduced both. It runs on this tree's `seed-run`, its image opened at this tree's region
   places, from the manifest and GGUF kept in the local model cache.
   [Resident inference](spec/resident-inference.md)
+- **The resident 3B model reads texts and gives back its final state.** Eight texts, tokenized in Form, are fed one
+  position a turn to the eight streams of the worker; on the last turn each stream's next token and its 3,072 values of
+  the normed final state come back as nodes. Each text's next token is llama.cpp's, and 48 of its values are within
+  0.05 of llama.cpp's and nearer its own than any other text's (`make resident-states`).
+  [Resident inference](spec/resident-inference.md#feeding-a-text-and-reading-its-state)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -3606,15 +3611,16 @@ The same delivery and evidence boundaries now support these observed runs.
   of NODE-constant asks left in the Java render need a slot a leaf can write. A call that is running when the form
   changes is not moved to the other: there are no deopt maps. The stage's own code reads nodes inline now (below), but
   the other asks of compiled code (the arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay.
-- **A text fed to the resident model, and a layer read back out.** Text becomes the model's token ids in Form
-  (`model/bpe.ck`, `make resident-tokens`), but no turn of the resident worker is yet given a text's ids: its turns
-  take the recipe's tokens. The worker reads back 4 bytes per stream, the token; the residual stream is held in
-  98,304-byte scratch buffers (3,072 Float32 values for each of eight streams) that every layer reuses within a turn,
-  so a layer's residual is read by one more `metal.readback` at the end of a turn for the last layer, or by a copy
-  into a buffer of its own after that layer's add for a middle one. Both are what the tone reader needs to read stance
-  from the model's own states rather than from a list of phrases (graph node 6.1.32). Llama 3's split of a text into
-  words is code in `model/bpe.ck`, an ordered choice of seven matchers over Unicode classes; the GGUF names it
-  (`tokenizer.ggml.pre`) and does not hold it, and a BMF grammar over the class rows is where it would be data.
+- **A middle layer read back, a text given to a running worker, and the tone reader on the model's states.** The final
+  state is read (`make resident-states`); a middle layer's residual is not: allocation 255 holds it and every layer
+  reuses it within a turn, so it would be read by a copy into a buffer of its own after that layer's add. A text's
+  frames are built into the image with its ids (`ground/resident-text-inputs.ck`), since a turn takes its frame by an id
+  the image holds; a worker already running cannot be given a new text, which needs a frame made in the worker from a
+  stream's position and token, as `host/streams.ck` makes one for its clients. A text is fed one position a turn, with no
+  turn that takes many positions at once. The tone reader does not yet read stance from these states rather than from a
+  list of phrases (graph node 6.1.32). Llama 3's split of a text into words is code in `model/bpe.ck`, an ordered choice
+  of seven matchers over Unicode classes; the GGUF names it (`tokenizer.ggml.pre`) and does not hold it, and a BMF grammar
+  over the class rows is where it would be data.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
   the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).

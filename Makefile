@@ -1345,6 +1345,28 @@ resident-replay: ck seed-run
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
 
+# Texts fed to the resident model and its final state read back (ground/resident-states.ck): the image holds a frame for
+# each position of eight texts, one a stream, tokenized in Form (ground/resident-text-inputs.ck); the last turn reads
+# back each stream's normed final state beside its next token, held against llama.cpp's (ground/resident-states-rows.ck).
+.PHONY: resident-states
+resident-states: ck seed-run
+	@set -eu; : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
+	  work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  test "$$(shasum -a 256 "$$RESIDENT_GGUF" | cut -d' ' -f1)" = dba8d50e3c63bde16cd918bb4de8e7cde6c5a2dae9a8360bd14480e71d8d7fa4; \
+	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/3")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/build"; \
+	  ./ck text "$$work/build" 3<ground/resident-text-inputs.ck 4<"$$work/path" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
+	  case "$$(head -c 5 "$$work/manifest")" in CKNOD) ;; *) echo "resident states: the image was not built: $$(cat "$$work/manifest")"; exit 1;; esac; \
+	  ./ck text nums/pack.ck < "$$work/manifest" > "$$work/image"; \
+	  printf '%s' '(let keys (child (read (file "/dev/stdin")) 1) (pack bytes (all (let digest (id (child keys (range 0 (count keys)))) (byte digest (range 0 32))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/exports"; \
+	  ./ck text "$$work/exports" < "$$work/manifest" > "$$work/ids"; \
+	  mkfifo "$$work/turns" "$$work/returns"; \
+	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
+	  ./ck text ground/resident-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed" || true; wait "$$worker"; \
+	  out=$$(sed 's/^node //' "$$work/observed" | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
+	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, turns, values)";; \
+	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac
+
 # The resident model's tokenizer in Form (model/bpe.ck): its vocabulary read from the GGUF's own records, Llama 3's split
 # and its merges, held against the ids llama.cpp gives the same texts (ground/resident-tokens.ck). The GGUF is the input.
 .PHONY: resident-tokens
