@@ -3827,35 +3827,28 @@ The same delivery and evidence boundaries now support these observed runs.
   remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
-- **Model step as a node (hub 5.12).** Graph 6.3.11: most of hub 5.12 is unbuilt. Resident
-  evidence still chooses by vocabulary token (a registered recipe id), not by node rows beside
-  the vocabulary with a token/node gate. `model/step-gap.ck` is a named component package
-  (resolved through `nums/resolve.ck`) whose functions name the refuse notes; `ground/model-node-gap.ck`
-  loads it with `nums.load-search` and calls those paths. Together (2026-11-30) they hold that the
-  decode step, node-row table, gate and first experiment (5.12.15) refuse as not-yet, and that
-  unseen-node-choice (6.1.26) and model-as-cell (6.1.28) remain open; `make check-native` pins
-  those meaning answers. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`
-  (weight-share cap 1, no added GPU wait, no added small dispatch, branch priced as a share of a
-  step) with `model.rate-decide` / `model.rate-for` leaving `model.rate-last`; `ground/model-rate.ck`
-  pins accept and refuse cases; `make check-native` holds them beside the gap pin (2026-12-04).
-  The model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`
-  (six capability shapes beside frozen ice weights, five hook points, two snapshottable states)
-  with `model.cell-attach-decide` / `model.cell-for` leaving `model.cell-last` (refuse unknown
-  shape; refuse unchecked meaning under composition); `ground/model-as-cell.ck` pins those
-  meaning answers; `make check-native` holds them beside rate (2026-12-05).   Live attach/repoint
-  and GPU decode remain unbuilt; `model.as-cell` in the gap package still names the open marker.
-  The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck` (four ack kinds —
-  token-leaf, recipe, knowledge, feature — with `model.decode-known-ack` scanning that one catalogue,
-  and `model.decode-decide` / `model.decode-for` leaving `model.decode-last`: refuse unknown kind;
-  refuse a text-spelled node address). `ground/model-decode.ck` pins those meaning answers;
-  `make check-native` holds them beside as-cell (2026-12-05). The node-rows-beside-vocabulary
-  interface of 5.12.2 is owned as Form: `model/rows.ck` (three projection parts — vocabulary,
-  node-row-table, token-node-gate — and two gate kinds — token, node — each scanned from its one
-  catalogue; `model.rows-decide` / `model.rows-for` leave `model.rows-last`: refuse a choice
-  outside the offered table; refuse when the gate is absent). `ground/model-rows.ck` pins those
-  meaning answers; `make check-native` holds them beside decode (2026-12-05). Live GPU decode,
-  scored projection and `model.step` remain not-yet; gap markers for `model.node-rows` and
-  `model.token-node-gate` stay.
+- **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 is partial — Form interfaces owned,
+  live GPU decode and scored projection not-yet. Resident evidence still chooses by vocabulary
+  token (a registered recipe id), not by node rows beside the vocabulary with a token/node gate.
+  `model/member.ck` is the one catalogue-membership scan (`model.member`); decode, as-cell, rows
+  and offer known-* calls use it (2026-12-06). `model/step-gap.ck` names the remaining live gaps;
+  `ground/model-node-gap.ck` pins them: `model.step` and one combined `model.rows-live` refuse as
+  live-not-yet (the separate `model.node-rows` / `model.token-node-gate` gap entries were
+  released — both are owned by `model/rows.ck`); first-experiment refuses as not-run;
+  unseen-node-choice (6.1.26) stays open; `model.as-cell` names live-not-yet (interface owned);
+  `model.hub` names hub-5.12-partial. The four currencies of 5.12.13 are owned as Form:
+  `model/rate.ck` with `model.rate-decide` / `model.rate-for` leaving `model.rate-last`;
+  `ground/model-rate.ck` pins accept and refuse cases. The model-as-cell interface of 6.1.28 /
+  5.12.9–5.12.10 is owned as Form: `model/as-cell.ck` (`model.cell-known-shape` via
+  `model.member`); `ground/model-as-cell.ck` loads member then as-cell. The decode-step
+  acknowledgment of 5.12.1 is owned as Form: `model/decode.ck` (`model.decode-known-ack` via
+  `model.member`). The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form:
+  `model/rows.ck` (known-part / known-gate via `model.member`). The offer-address rule of
+  5.12.4 is owned as Form: `model/offer.ck` (digest is identity; choice is a position in the
+  offered table — `model.offer-decide` / `model.offer-for` leave `model.offer-last`: refuse
+  outside offered; refuse digest-as-target). `ground/model-offer.ck` pins those meaning answers;
+  `make check-native` holds them beside rows (2026-12-06). Live GPU decode, scored projection and
+  `model.step` remain not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
