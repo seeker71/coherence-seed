@@ -76,6 +76,10 @@ PRINTER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (re
 # ice/port.ck, the numeric port, is made by form/port.ck: the recipe that reads a request and writes a reply, and beside it the
 # leaves the emitter made for the reads, the writes and the call of the bootstrap's reply, for AArch64.
 PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/port.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-port.run && CK_MEMORY_BYTES=2147483648 ./ck text .ck-port.run
+# ice/ledger.ck, the leaf that reads and writes the walked ledger, is made by form/ledger.ck from form/walked-ledger.ck: the emitter compiles
+# it for AArch64 with the doors open, flock, lseek, read, write and close (form/doors.ck) and raw loads and stores (fb.memory-area). A process
+# reads it only when it has something to add to the ledger, so one that walks nothing of its start's recipes pays nothing for it.
+LEDGER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/ledger.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-ledger.run && ./ck text .ck-ledger.run
 # form/stage.aarch64.ck is a start that, on AArch64, reads the writer, writes base.floor with itself, notes the leaf as base.stage
 # and gives back the rest: what it read, bound and made. form/base.aarch64.ck attaches the leaf when a program reads it. Its image is kept
 # by the content of what it read, so the leaf is written once per machine for each writer and entered after; elsewhere it
@@ -94,6 +98,7 @@ header: ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
 	$(PRINTER) > .ck-print && mv .ck-print form/print.ck && rm -f .ck-printer.run
+	$(LEDGER) > .ck-ledger && mv .ck-ledger ice/ledger.ck && rm -f .ck-ledger.run
 	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
 
@@ -552,7 +557,7 @@ define lanes_run
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
-  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
+  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck ice/ledger.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
@@ -679,9 +684,9 @@ check-header: ck
 	@staged=$$(mktemp -d); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
 	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
-	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && \
-	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
-	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck or ice/port.ck is not what the nodes write; run make header"; exit 1; }
+	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && \
+	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck, the ledger leaf ice/ledger.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
+	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck or ice/ledger.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
 	  printf '(count (held form.passes))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \

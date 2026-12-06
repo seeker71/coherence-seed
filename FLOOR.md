@@ -29,7 +29,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 
 ## The bootstrap's size
 
-The target is `bootstrap/ck.c` under 2,000 lines; it is 3,066 (2026-12-06). That is a budget someone decided, the one size this page
+The target is `bootstrap/ck.c` under 2,000 lines; it is 3,055 (2026-12-06). That is a budget someone decided, the one size this page
 keeps: `make check-c` (run by `make check-bare`) counts the file and refuses a tree that holds more lines than the one it came from, so
 it moves only down. Everything else about the C is asked of the file: `wc -l`, `git log --numstat -- bootstrap/ck.c`. It grew from
 about 2,300 for the compiled path: What walked gets compiled (ac571cf, +130 lines, the walked ledger and the claim), What code marks
@@ -51,19 +51,31 @@ records. The plan, by area (lines of the file at 5b52ede, measured as said besid
 | code's journal, landing, apply | 215 | what code marks is a row of what it did | raw memory | after the door below |
 | file and structure operations | 147 | | raw memory | after the door below |
 | code and activations | 135 | | raw memory | after the door below |
-| walked ledger | 117 | the chooser (`form/walked.ck`) and the rule row | the door below | first |
+| walked ledger | 117, now about 100 | the file and rows of the ledger are a program in Form, `form/walked-ledger.ck`, run as the leaf `ice/ledger.ck`; the chooser (`form/walked.ck`) and the rule row | the choice of recipes stays in C: it reads the node tables, `from_bytes`, `bound` and `idof` | the leaf stands; the choice is next |
 | the rest (command, digests, notice, numeric port, answer line, trust of writers, ask) | 549 | the answer line, the port's loop | | one by one |
 
-The door that most of these wait for is one thing: compiled code that reads and writes a raw address and calls a libc function
-without the host library loaded. Known by reading the compilers (`form/base.aarch64.ck` declines a `native` call with the reason
-`native-op`; `form/baseline.aarch64.ck` compiles `host.call` of a row in `form/doors.ck`, and `emit.door` needs the row's name), and
-by running the one door that exists today. The door rows hold `read`, `write`, `lseek`, `close`, `creat`, `unlink`, `calloc`,
-`memcpy`, `free`, `getpid` and four more. A function of the bootstrap itself is a door by a line in `h_symbol` (`ck_freeze` is
-one), so a `ck_peek` and a `ck_poke` that read and write a word of a raw address would be about four lines; rows for `open`,
-`flock`, `pread` and `pwrite` are Form rows and no C. By that count (not built), a ledger written as compiled recipes over a
-buffer would take the 117 lines out and leave about twelve (the candidates of the run, handed to the recipe): about a hundred lines
-fewer. What is missing is not the C: the compiler's files are another builder's, and a recipe in the stage start would have to be
-compiled before its first call, since no host library stands to walk it.
+The door stands, with no line of C added for it. Compiled code reads and writes a raw address through a pseudo-area of the layout,
+`fb.memory-area` (`region/layout.ck`): the baseline compiles a load or a store of it from address zero, under `emit.under` only
+(`emit.area-base` in `form/baseline.aarch64.ck`, `emit.area?` in `form/compile.aarch64.ck`), with an alignment and a sign guard and no
+table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open` and `flock` are rows of `form/doors.ck`, which now holds
+all sixteen cells of the door table: another door needs a larger table first. The first user is the walked ledger: its file, its
+rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/ledger.ck` into `ice/ledger.ck` at `make header` and
+read, from beside the executable, when the ledger is first asked, so a process that never asks pays nothing for it. What the C
+keeps is the call (`ledger_call`), the choice of recipes (`walked_choose`, `walked_here`: they read the node tables) and the
+candidates of the run. The count of 117 lines to about twelve did not hold: the choice cannot leave with the file, and the call of
+the leaf and the candidates are lines too; the block is 11 lines shorter. What a leaf that asks needs: `W->serve` is set by the
+first `run()`, so a leaf that asks (`ult`, `udiv`, `shl`) before any run crashes; and a leaf is born again at each call of
+`ledger_call`, because a part of the start at rest lets the code born so far go (`image_rest`) and the next birth reuses the
+place: a pointer kept from the first call ran the seed's code over its own, which showed as the leaf declining on warm starts
+only, and whether it did depended on how far into the code area it stood.
+
+Against the tree it came from (4c59e9e, built beside it), warm, one fresh image folder each, `/usr/bin/time -l`: a process that asks
+nothing of the ledger takes 253.0 to 254.0 M instructions in both, 32 KB more resident; the Java render (171.0 G, 209.9 G, 12.1 G over
+its three runs), the kind check (164.6 G, 208.3 G, 38.8 G) and the reader (21.9 G, 17.6 G, 81.2 G) differ by under 0.05 % in
+instructions and walk the same steps; the translation delivery flow took 58.2 and 58.8 s there and 58.9 and 58.5 s here, taken in turn.
+The ledger files the two leave are the same in the flows run side by side, and a sweep of the old C against the leaf
+(a hundred thousand operations over missing, empty, short and foreign files, a full table, and every width of count and step) found no
+difference; that sweep is a scratch program and is not kept, since the 86 places of the suite are in use.
 
 What each way of moving the ledger costs, measured with the door that stands (the shared mapping of `share/account.ck`, the
 account of 2144199) in a scratch folder, warm, `/usr/bin/time -l` instructions retired and peak resident, three runs each, the

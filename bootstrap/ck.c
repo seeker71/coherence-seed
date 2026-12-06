@@ -2866,29 +2866,30 @@ static H walked_rule(int64_t v[4]) {
   for (int i = 0; i < 4; i++) if (!geti(KID(r, i), &v[i]) || v[i] < 1) return 0;
   return KID(r, 4);
 }
-static int ledger_open(void) {
-  char path[PATH_MAX + 8]; if (shared || !kept_open()) return -1;
-  snprintf(path, sizeof path, "%s/walked", kept_code);
-  int fd = open(path, O_RDWR | O_CREAT, 0600);
-  if (fd < 0) return -1;
-  if (flock(fd, LOCK_EX) || pread(fd, &ledger, sizeof ledger, 0) != (ssize_t)sizeof ledger || memcmp(ledger.magic, "CKWALK1\n", 8)) {
-    memset(&ledger, 0, sizeof ledger); memcpy(ledger.magic, "CKWALK1\n", 8); ledger.group = WFAILED; }
-  return fd;
+/* The ledger's file is read and written by a leaf of ice/ledger.ck beside the executable, made by form/walked-ledger.ck: its doors
+ * are open, flock, lseek, read, write and close (form/doors.ck), and it reads and writes what it is given by address. It is called
+ * with one block: the operation (0 open and read the file whole into `ledger`, 1 write it back and close, 2 add what a run walked,
+ * 3 claim a start that is due, 4 note what saving a start took), and what the operation takes. */
+typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk;
+typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
+static int64_t ledger_call(LedgerCall *c) {
+  static H code; static uint64_t size; char path[PATH_MAX + 8]; size_t len; Status why;
+  if (shared || !kept_open()) return c->op ? 0 : -1;
+  if (!code || code >= nn || nd[code].n != size || !local_code(code)) {   /* read once; the node is asked for again where a later start has not kept it */
+    snprintf(path, sizeof path, "%sice/ledger.ck", home); code = read_nodes(load(path, &len), len, &why); size = code ? nd[code].n : 0;
+    if (!code || !local_code(code)) die("the ledger beside the executable, ice/ledger.ck, is not code for this processor"); }
+  void *leaf = birth(code);                                   /* where its pages are now: a part of the start at rest lets the code born so far go */
+  if (!leaf) die("the ledger beside the executable, ice/ledger.ck, cannot be made runnable");
+  const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
+  if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
+  snprintf(path, sizeof path, "%s/walked", kept_code); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)&ledger;
+  int64_t arg[8] = { (int64_t)(intptr_t)c, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; uint32_t open = ncp; ncp = 0;   /* a door declines under a choice */
+  Ret r = host.call(leaf, arg); ncp = open;
+  if (r.k) die("the leaf of the ledger did not run");
+  return r.v;
 }
-static void ledger_close(int fd, int keep) { if (keep && pwrite(fd, &ledger, sizeof ledger, 0) != (ssize_t)sizeof ledger) {} close(fd); }
-static Walked *walked_row(const void *id, uint32_t kind, int make) {   /* the row, or one made: an empty one, else the coolest */
-  Walked *least = 0;
-  for (int i = 0; i < WROWS; i++) { Walked *w = &ledger.row[i];
-    if (w->kind == kind && !memcmp(w->id, id, 32)) return w;
-    if (!least || (least->kind && (!w->kind || w->steps < least->steps))) least = w; }
-  if (!make) return 0;
-  memset(least, 0, sizeof *least); memcpy(least->id, id, 32); least->kind = kind; return least;
-}
-static Walked *start_row(int make) {                        /* named by the first 32 characters of the image's name, which are the start's */
-  const char *n = strrchr(start_image, '/'); uint8_t id[32];
-  if (!n || strlen(n + 1) < 32) return 0;
-  memcpy(id, n + 1, 32); return walked_row(id, 2, make);
-}
+static int ledger_open(void) { LedgerCall c = { .op = 0 }; return (int)ledger_call(&c); }
+static void ledger_close(int fd, int keep) { LedgerCall c = { .op = 1, .fd = fd, .keep = keep }; ledger_call(&c); }
 /* A binding a later run of the start has too: a recipe without code, seen from the top as the newest of its entry. */
 static H candidate(uint32_t i) {
   Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
@@ -2898,33 +2899,21 @@ static void walked_begin(void) {                            /* the program begin
   began_n = nbind; for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
 }
 static void walked_over(void) {                             /* the run is over: what its program walked in the start's recipes */
-  int64_t v[4]; uint32_t at[WROWS], n = 0; int fd; uint64_t sum = 0, fresh = 0;
-  if (!began || !walked_rule(v)) return;
+  LedgerCall c = { .op = 2 }; uint32_t at[WROWS], n = 0, m = 0; uint64_t mark = ntext;
+  if (!began || !walked_rule(c.v)) return;
   for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return;   /* a region that is full takes no more */
-  for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)v[0] && candidate(i)) at[n++] = i;
-  if (!n || (fd = ledger_open()) < 0) return;
-  for (uint32_t k = 0; k < n; k++) { uint32_t i = at[k]; uint64_t d = bd[i].steps - began[i], mark = ntext; size_t len; uint8_t id[32];
-    memcpy(id, idof(bd[i].impl), 32); uint8_t *e = cbytes(bd[i].entry, &len);
-    if (len <= sizeof ledger.row->entry) { Walked *w = walked_row(id, 1, 1); w->steps += d; w->elen = (uint32_t)len; memcpy(w->entry, e, len);
-      if (w->state != WFAILED) { sum += d; fresh += w->state == WFRESH; } }
-    ntext = mark; }
-  Walked *s = sum ? start_row(1) : 0;
-  if (s) { s->steps += sum;
-    uint64_t need = ((s->cost ? s->cost : (uint64_t)v[3]) + fresh * (ledger.per ? ledger.per : (uint64_t)v[2])) << (s->times < 20 ? s->times : 20);
-    if (s->steps >= need / (uint64_t)v[1]) s->state = 1; }   /* due */
-  ledger_close(fd, 1);
+  for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && candidate(i)) at[n++] = i;
+  if (!n) return;
+  Walk *w = talloc(n * sizeof *w); uint64_t then = ntext;
+  for (uint32_t k = 0; k < n; k++) { uint32_t i = at[k]; size_t len; uint8_t *e = cbytes(bd[i].entry, &len);
+    if (len <= sizeof w->entry) { memset(&w[m], 0, sizeof *w); memcpy(w[m].id, idof(bd[i].impl), 32); w[m].steps = bd[i].steps - began[i]; w[m].elen = len; memcpy(w[m++].entry, e, len); }
+    ntext = then; }
+  c.n = m; c.walks = (int64_t)(intptr_t)w; ledger_call(&c); ntext = mark;
 }
 static int walked_claim(void) {                             /* this run entered a start that is due: it takes that on, alone */
-  int64_t v[4]; int fd; if (!walked_rule(v) || (fd = ledger_open()) < 0) return 0;
-  Walked *s = start_row(0); int due = s && s->state;
-  if (due) { s->state = 0; s->steps = 0; s->times++; }
-  ledger_close(fd, due); return due;
+  LedgerCall c = { .op = 3 }; return walked_rule(c.v) ? (int)ledger_call(&c) : 0;
 }
-static void walked_cost(uint64_t ns) {                      /* what saving the start again took, measured */
-  int fd = ledger_open(); if (fd < 0) return;
-  Walked *s = start_row(1); if (s) s->cost = ns;
-  ledger_close(fd, s != 0);
-}
+static void walked_cost(uint64_t ns) { LedgerCall c = { .op = 4, .ns = (int64_t)ns }; ledger_call(&c); }   /* what saving the start again took, measured */
 static H walked_here(const Walked *w) {                     /* the entry whose binding at the top is the recipe the row names, or nothing */
   Status why; H e; uint32_t r;
   if (w->kind != 1 || w->state == WFAILED || w->elen > sizeof w->entry || !(e = from_bytes(w->entry, w->elen, &why))) return 0;
