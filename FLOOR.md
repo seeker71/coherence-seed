@@ -3844,8 +3844,14 @@ The same delivery and evidence boundaries now support these observed runs.
   token-leaf, recipe, knowledge, feature — with `model.decode-known-ack` scanning that one catalogue,
   and `model.decode-decide` / `model.decode-for` leaving `model.decode-last`: refuse unknown kind;
   refuse a text-spelled node address). `ground/model-decode.ck` pins those meaning answers;
-  `make check-native` holds them beside as-cell (2026-12-05). Live GPU decode and `model.step`
-  remain not-yet.
+  `make check-native` holds them beside as-cell (2026-12-05). The node-rows-beside-vocabulary
+  interface of 5.12.2 is owned as Form: `model/rows.ck` (three projection parts — vocabulary,
+  node-row-table, token-node-gate — and two gate kinds — token, node — each scanned from its one
+  catalogue; `model.rows-decide` / `model.rows-for` leave `model.rows-last`: refuse a choice
+  outside the offered table; refuse when the gate is absent). `ground/model-rows.ck` pins those
+  meaning answers; `make check-native` holds them beside decode (2026-12-05). Live GPU decode,
+  scored projection and `model.step` remain not-yet; gap markers for `model.node-rows` and
+  `model.token-node-gate` stay.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
