@@ -159,8 +159,11 @@ function of what was read, and is saved once; every later start with the same na
 - **What a run read.** When `CK_READS` names a file, the bootstrap adds a line to it for every
   file a process reads: the path the host has for what was opened, so a file given as the input
   is named as itself, or a question mark and the path asked for when none opened. A start that
-  was entered read none of the files its image stands for, and notes none. `make check-full`
-  keys a target's verdict by these lines (the Makefile says how).
+  was entered read none of the files its image stands for, and notes none. A process keeps its
+  lines and writes them in one piece when it ends (or when 64 KiB are kept, or a fault of the
+  processor ends it), so a target of the full run opens the file once for each process and not
+  once for each file it read. `make check-full` keys a target's verdict by these lines (the
+  Makefile says how).
 - **What runs after.** A node a start leaves in the cell under the entry `after` runs once the
   start is over (when two of its files leave one each, the first, then the second), in every process, whether the start ran or was entered: a package's opening, the
   door, the device, the join, follows its loading and is not saved with it. `share/all.ck` and
@@ -507,16 +510,25 @@ profile of any run is in its region with nothing added:
   steps, once however often it stands there (`seen` holds the look that last counted it). It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.
 
+The member record also counts what the start did for what walked, each a word of the process's own (`fb.own`), so a run that
+enters an image begins at 0: `chosen` and `choosing`, how many times the chooser (`form/walked.ck`) ran and the steps it walked;
+`claimed`, whether the run entered a start that was due and took it on; `imaged`, whether it saved an image of its start;
+`unchosen`, the times the chooser's answer was no list of entries; and `taken`, above, which says why a start was not saved.
+`make ask Q='region("/ck.name") saved("start-counts")'` answers them with `entered`; nothing is printed to say them.
+
 The member record holds the run's time by the clock: `timed`, the nanoseconds in runs of the walker,
 and `coded`, those spent inside code the walker called, counted at the outermost call. So
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
-code answered and declined, and the two times; `saved("walked")` the same for each binding by its
-walked steps. When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends, the
-same sums over the bindings and the two times in milliseconds, the processor the process took, every step the
-process walked and the program's name: `make check-deep` sets it for each target and prints, by target and by
-program, how much the real flows walk. What a start walks, the compiling done in it among it, is not in the sums
-over the bindings, which a run that enters an image begins at 0; the count of every step holds it, and what a fail
-put back, and the printing of the answer. It is the walker's own count, kept outside the region.
+code answered and declined, the two times, and `trodden`, every step the process walked; `saved("walked")` the
+same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums
+over the bindings, which a run that enters an image begins at 0; `trodden` holds it, and what a fail put back,
+and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
+When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends: those seven numbers
+(the times in milliseconds), the processor the process took, which only the host knows, and the program's name.
+It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
+sets it for each target and prints, by target and by program, how much the real flows walk, and the full run keeps
+a target's steps from it to say whether the target begins from the stage's images. A run that is one process is
+asked of its region (`CK_FB`), as `make check-header` does.
 
 A fail does not undo a cost, and a binding a fail takes away takes its cost with it. A run that
 enters the image of its start begins with every cost and both times at 0, so what it shows is its own; the cost of

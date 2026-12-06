@@ -217,8 +217,11 @@ static uint64_t h_memory(void) {
   return available;
 }
 #define GROW_CHUNK (1u << 20)     /* resample host headroom as new memory is touched */
-/* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (so a file given as
- * the input is named as itself), or the path asked for and a question mark when none opened. A verdict is keyed by them. */
+/* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (a file given as the input is
+ * named as itself), or the path asked for and a question mark. A verdict is keyed by them. They are written once, as the process ends. */
+static char reads_buf[1 << 16]; static size_t reads_len;
+static void append_to(const char *to, const void *b, size_t n) { int fd = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600); if (fd >= 0) { if (write(fd, b, n) < 0) {} close(fd); } }
+static void reads_flush(void) { if (reads_len) append_to(getenv("CK_READS"), reads_buf, reads_len); reads_len = 0; }
 static void read_noted(int fd, const char *path) {
   const char *to = getenv("CK_READS"); char real[PATH_MAX + 8] = "", line[2 * PATH_MAX + 16]; if (!to) return;
 #ifdef __APPLE__
@@ -227,8 +230,8 @@ static void read_noted(int fd, const char *path) {
   char link[64]; ssize_t k = -1; if (fd >= 0) { snprintf(link, sizeof link, "/proc/self/fd/%d", fd); k = readlink(link, real, PATH_MAX); } real[k > 0 ? k : 0] = 0;
 #endif
   if (fd < 0 && path[0] != '/' && getcwd(real, PATH_MAX)) { size_t m = strlen(real); snprintf(real + m, sizeof real - m, "/"); } else if (fd < 0) real[0] = 0;
-  int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real), out;
-  if (n > 1 && (fd < 0 || real[0] == '/') && (out = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(out, line, (size_t)n) < 0) {} close(out); }
+  int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real);
+  if (n > 1 && (fd < 0 || real[0] == '/')) { static int ends; if (!ends++) atexit(reads_flush); if (reads_len + (size_t)n > sizeof reads_buf) reads_flush(); memcpy(reads_buf + reads_len, line, (size_t)n); reads_len += (size_t)n; }
 }
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until);
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) {
@@ -1389,7 +1392,7 @@ static void cutto(uint32_t c) { uint32_t i = ncp; while (i > c && cp[i-1].all !=
  * CPU returns carry a number (0), a truth value (1), a decline (3), or a node handle (4). */
 static void crashed(int sig) {
   (void)sig; if (coding && pthread_equal(pthread_self(), walker)) siglongjmp(in_code, 1);   /* only on the walker's own thread */
-  put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
+  reads_flush(); put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
 }
 static uint32_t left;
 static void printing_dropped(uint32_t from) {            /* the marks of a print or a reading that was left by a jump */
@@ -2447,20 +2450,16 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   } }
 }
 
-static uint64_t trodden;                /* every step this process walked: counted outside the region, which a start wipes */
-static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
-/* CK_WALKED names a file that takes a line for each process that ends: how much of its run the walker did (what `saved("walked-share")`
- * asks of a region) and the processor it took: steps walked, uses, uses answered by code and declined, then milliseconds in code, in runs
- * and of the processor, then every step the process walked, and the program's name. The sums over bindings are the run's own: a run
- * that entered an image counts what it did itself. The last count is of all it walked, its start's and what a fail put back among it. */
+static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
+/* CK_WALKED names a file that takes a line for each process that ends: what `saved("walked-share")` asks of a region, the processor it took, every step it walked, its program. */
 static void walked_noted(const char *program) {
-  const char *to = getenv("CK_WALKED"); uint64_t steps = 0, uses = 0, ran = 0, fell = 0; struct rusage ru; char line[160]; int n, fd;
+  const char *to = getenv("CK_WALKED"); uint64_t steps = 0, uses = 0, ran = 0, fell = 0; struct rusage ru; char line[160]; int n;
   if (!to || getrusage(RUSAGE_SELF, &ru)) return;
   for (uint32_t i = 0; i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; steps += b->steps; uses += b->uses; ran += b->ran; fell += b->fell; }
   n = snprintf(line, sizeof line, "%llu %llu %llu %llu %llu %llu %llu %llu %.80s\n", (unsigned long long)steps, (unsigned long long)uses, (unsigned long long)ran, (unsigned long long)fell,
     (unsigned long long)(fb->me.coded / 1000000), (unsigned long long)(fb->me.timed / 1000000),
-    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), (unsigned long long)trodden, program);
-  if (n > 0 && (fd = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600)) >= 0) { if (write(fd, line, (size_t)n) < 0) {} close(fd); }
+    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), (unsigned long long)fb->me.trodden, program);
+  if (n > 0) append_to(to, line, (size_t)n);
 }
 
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
@@ -2556,7 +2555,7 @@ static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H conte
   for (uint32_t i = 0; i < nreads; i++) if (reads[i].name == name && reads[i].content == content && reads[i].at == at && reads[i].n == n && (path ? reads[i].path && !strcmp(reads[i].path, path) : !reads[i].path)) return;
   if (!path && !content) { fb->me.taken++; return; }                 /* a file not there is not a file the image can check; */
   if (nreads == nreads_cap) { uint32_t cap = nreads_cap ? 2 * nreads_cap : 64; Read *more = realloc(reads, cap * sizeof *reads);
-    if (!more) { if (!fb->me.taken++) fputs("ck: this start is not saved: no memory to name the files it read\n", stderr); return; }
+    if (!more) { fb->me.taken++; return; }                             /* no memory to name the files it read: the start is not saved, and `taken` says so */
     reads = more; nreads_cap = cap; }
                                                                        /* one read under a choice stays read when the choice is given back */
   reads[nreads].path = path; reads[nreads].at = at; reads[nreads].n = n; reads[nreads].name = name; reads[nreads++].content = content;
@@ -2935,9 +2934,9 @@ static int walked_choose(void) {
   if (!n) return 0;
   H list = mk(1, E(LIST), found, n, &why);
   q[0] = recipe; q[1] = mk(1, E(QUOTE), &list, 1, &why); q[2] = mki((int64_t)per);
-  int64_t t = host.clock(); run(mk(1, E(CALL), q, 3, &why)); t = host.clock() - t;
+  int64_t t = host.clock(); uint64_t from = fb->me.trodden; run(mk(1, E(CALL), q, 3, &why)); t = host.clock() - t; fb->me.chosen++; fb->me.choosing += fb->me.trodden - from;   /* the chooser's runs and steps are the region's */
   H a = W->v;
-  if (W->outcome != 'n' || !nd[a].comp) { put(2, "ck: what walked was not chosen from (form/walked.ck)\n"); return 0; }
+  if (W->outcome != 'n' || !nd[a].comp) { fb->me.unchosen++; return 0; }          /* an answer that is no list of entries: counted, and nothing is saved from it */
   if ((fd = ledger_open()) < 0) return 1;
   if (nd[a].n && t > 0) ledger.per = (uint64_t)t / nd[a].n;
   uint64_t group = ++ledger.group;
@@ -2999,9 +2998,9 @@ static int command(int argc, char **argv) {
       if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */
-    int again = warm && warm == starts && walked_claim(); int64_t t0 = host.clock();   /* files, and over one entered that is due */
+    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock();   /* files, and over one entered that is due */
     if (keyed && (warm < starts || again) && walked_choose()) { settle(); image_rest(starts); } else again = 0;
-    reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) snprintf(start_image, sizeof start_image, "%s", saved);
+    reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     if (again) walked_cost((uint64_t)(host.clock() - t0));
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
