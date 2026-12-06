@@ -3518,6 +3518,18 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
+- **The stage's own code without its asks, and a chooser for what is hot.** Inline reads in `base.op` (guarded by the
+  kind of the operands, falling back to the ask) took 16 percent of the clock and 17 of the instructions off the Java
+  render and 11 and 13 off the kind check in a scratch tree, and gave the reader no saving and the delivery flow
+  4 percent of its clock for 10 to 25 percent more walked steps (the route programs decline more). In the tree they
+  do not stand: a stage made with that change faulted `kind` in `check-header` (the stage compiles `base.op` with what
+  it calls, and a call into `emit.read-path` or through a held recipe came back with a result its caller does not
+  take), and the ground against the walker saw the lean answer differ on a recursive sum when the code was made inside
+  the stage. Nothing yet says which part is hot: the rows that exist (`ran`, `uses`, `steps`) see no time spent in code
+  per binding, only `fb.me.coded` for the whole run (about three lines of C and a field in the binding record), so
+  the hot part is named by whoever asks (`lean.on`), and the 200 ms of NODE-constant asks left in the Java render
+  need a slot a leaf can write. A call that is running when the form changes is not moved to the other: there are no
+  deopt maps.
 - **Text into the resident model, and a layer read back out.** The resident Llama runs on this tree and takes token ids,
   but no Form program yet turns text into those ids: the GGUF's tokenizer records (tokens, merges, pre-tokenizer) are
   not read in Form, and Llama 3's byte-pair merges are not written. The worker reads back 4 bytes per stream, the
@@ -3783,6 +3795,28 @@ The same delivery and evidence boundaries now support these observed runs.
   `(list "node" (list (list "crystallize" "cfg" yes)))`; after care-end the run answers the
   pinned tuple and the FB carries crystallize. Folded into `make check-native` (86/86). Not a
   richer care UX; not dual crystallize; not ELF.
+
+- **A lean tier for a hot part, swapped back on request, 2026-12-06 Asia/Makassar.** `form/lean.ck` makes a second
+  implementation of a recipe with the baseline emitter (`compile`, which reads nodes inline and asks only when a
+  read does not fit), keeps it beside the stage's code as a form (`lean.know`), and binds either by `fast`
+  (`lean.put`, `lean.use`, `lean.off`; `lean.on` makes, then lands only if no request for the full form came
+  meanwhile). A request from the run or from another process (`region/ask`) takes effect for calls that start after
+  it; a call already running ends in the form it began in (there are no deopt maps). How known: `ground/lean-swap.ck`
+  loops a recursive sum over a tree 364 nodes wide, notes at each call which form it began and ended in, and
+  `check-native` drives it from a second process: lean, swapped back, lean and swapped back, a swap back asked as
+  the code was made (held after it), a swap asked while a call runs (that call ends as lean, the next begins as
+  full), and 24 requests from a process killed at random; the answers (`lean-bad`), the begin/end forms
+  (`lean-split`) and the leaf the binding holds for each form (it differs, and the full one comes back) stay
+  as pinned. `ground/code-on-nodes.ck` runs 29 programs on the lean code against the walker (walked or declined
+  as the full code does) and one planted wrong lean (a different recipe) that is seen as different. Measured on
+  the loop: 2.3 calls of the 30,000-step sum a second with the stage's code, 24 with the lean code, 2.3 again
+  after the swap back; the request to a lean form installed took 0.45 s for four recipes and a swap back is
+  answered in 0.06 s. Why the stage's code is slow: a count of what compiled code does beyond the answer showed the
+  journal, the entry checks, the landing bookkeeping and the walked ledger at under 2 percent of a run each, and
+  the asks for every node read at most of it (inline reads of the same flows in a scratch tree took the Java
+  render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that scratch change is
+  not in the tree (below). Not the stage's code made lean, not the entry checks stripped (nothing proves them
+  yet), not a chooser.
 
 - **Div/mod const-fold on the heat crystallize lane, 2026-12-04 Asia/Makassar.** `opt.fold`
   evaluates `div` / `mod` when both sides fold to int leaves (`opt.const-div` /
