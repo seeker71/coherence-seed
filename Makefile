@@ -1001,25 +1001,29 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6f70656e] [#2 6875622d352e31322d756e6275696c74])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6c6976652d6e6f742d796574] [#2 6875622d352e31322d7061727469616c])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: decode step, node rows beside vocabulary, token/node gate and first experiment refuse as not-yet; unseen-node-choice and model-as-cell remain open; hub 5.12 unbuilt"; \
+	  echo "model-node gap: step and rows-live (projection) refuse as live-not-yet; first-experiment not run; unseen-node-choice open; as-cell interface owned (live-not-yet); hub 5.12 partial"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
 	  echo "model-rate: hub 5.12.13 four currencies owned as caps (weight 1%, no added GPU wait, no added small dispatch) with branch priced as share of a step; decide/for leave model.rate-last"; \
 	  cgap=$$(./ck run ground/model-as-cell.ck 2>&1); \
-	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
-	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 interface owned as shapes, hooks, snapshots; attach-decide refuses unknown shape and unchecked meaning; cell-for leaves model.cell-last"; \
+	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 interface owned as shapes, hooks, snapshots; known-shape via model.member; attach-decide refuses unknown shape and unchecked meaning; cell-for leaves model.cell-last"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
-	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
-	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack scans kinds; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
+	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack via model.member; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
 	  ngap=$$(./ck run ground/model-rows.ck 2>&1); \
 	  [ "$$ngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rows: $$ngap"; exit 1; }; \
-	  echo "model-rows: hub 5.12.2 node rows beside vocabulary owned as vocabulary/node-row-table/token-node-gate with gate kinds token/node; known-part/gate scan catalogues; decide refuses outside offered and missing gate; rows-for leaves model.rows-last"; \
+	  echo "model-rows: hub 5.12.2 node rows beside vocabulary owned as vocabulary/node-row-table/token-node-gate with gate kinds token/node; known via model.member; decide refuses outside offered and missing gate; rows-for leaves model.rows-last"; \
+	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
+	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-offer: $$ogap"; exit 1; }; \
+	  echo "model-offer: hub 5.12.4 digest is identity and choice is position in offered table; known-rule via model.member; decide refuses outside offered and digest-as-target; offer-for leaves model.offer-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
