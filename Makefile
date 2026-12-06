@@ -361,6 +361,23 @@ check-image: seed-run
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: the CPU leaf and the Metal kernel, one operation by a row, differ from a plain reference, or a planted wrong sum went unseen: $$got"; exit 1;; esac; \
 	    echo "matvec: one operation, rows of a Float16 matrix mapped from a file by a Float32 vector, answered by a machine-code leaf and by a Metal kernel chosen by a row, the same bytes as a plain reference; a fused sum planted in each was seen: $$got"; \
+	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	    row() { printf '(seq (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
+	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "any") (note "drop" "yes"))'; \
+	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
+	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
+	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with four live claims on the GPU held by another process the chooser did not leave every call to the CPU, or an answer differed: $$got"; exit 1;; esac; \
+	    kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
+	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-gpu" < "$$work/matvec.metallib"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after the holder was killed its claims were not dropped and the GPU was not used, or an answer differed: $$got"; exit 1;; esac; \
+	    ./ck run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.a" & first=$$!; \
+	    ./ck run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
+	    wait $$first; wait $$second; \
+	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
+	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: the account was not left empty and dropped: $$got"; exit 1;; esac; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.

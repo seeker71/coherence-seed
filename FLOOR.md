@@ -3542,17 +3542,37 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
   the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).
-- **A part that chooses CPU or GPU while it runs, across processes.** The two implementations stand as one operation
-  (`matvec.rows`, `host/matvec.ck`), bound by a row (`matvec.use`), and give the same bytes as a plain reference
-  (`ground/matvec-pair.ck`). Nothing chooses yet: no account of live processor lanes and GPU queue is kept in the
-  region, and no row records what each implementation needs and has measured, the one-time device opening included. Two
-  links are missing for the account: the host rows carry no `kill` or `sysctl` for the life of a claimant (they are rows of
-  `share/share.ck`, reached through its own door), and no host row opens a shared mapping by name, so the claim by
-  compare-and-swap would sit in a file mapped shared. A measurement outside the tree (2026-12-06, load 7 to 10 from
-  other work, 3 runs each, 21 calls per process, the 788 MB `token_embd.weight` against one vector): 1, 2, 4 and 8 processes
-  at once finish in 2.4 to 2.5, 1.8 to 2.1, 2.2 to 2.8 and 3.5 to 3.8 s on the processor and in 0.5 to 0.9, 0.5 to 0.6, 0.65
-  to 0.75 and 1.1 to 1.2 s on Metal, so on this load no crossover where the processor wins was seen, and a chooser
-  could not yet be shown to beat the fixed choice of Metal. The Form side still lacks thread rows (`ground/thread-gap.ck`).
+- **A part that chooses CPU or GPU while it runs, across processes: what stands and what is short.** One operation
+  (`matvec.rows`) has two implementations (`host/matvec.ck`) and the row `matvec.use` binds one of them; the row value
+  `matvec.auto` hands the call to a chooser (`host/matvec-choose.ck`). The account is a named shared mapping
+  (`share/account.ck`, `/ck.account` unless `account.name` is noted) read and written by Form through the door
+  `share/share.ck` already holds (`shm_open`, `ftruncate`, `sysctl`, the compare-and-swap, `started` and `alive`: no
+  C was added for it). Its blueprint is rows (`account.layout`): a head, 128 claims of who, what, amount and when, and a
+  measured scale for each implementation. A claim is taken by compare-and-swap on its owner word, which names the
+  process and the instant it began, so a claim by a dead process, or by a pid since taken by another process, is dropped
+  by whoever reads the account (`account.held`, `account.take`), and so is one older than its lease. The chooser holds
+  rows of what each implementation costs (fixed, per element, once for the first call) and weighs them against the
+  live account: lanes held, GPU claims held against their capacity, bytes held. A call under the element floor never
+  opens the account; the device is probed only when the GPU could win. The cold cost is spread by ski rental
+  over the calls so far, and the ratio of spent to predicted time is folded back into the account (`account.learn`) so
+  other processes see it. `ground/matvec-pair.ck` runs chosen, forced-CPU and forced-GPU against the plain reference over
+  empty, one row, sizes round the crossover, the GPU held (full and one short), a claimant dead and one recycled, lanes
+  crowded, memory full, and two planted wrong sums that must be seen; the `check-image` block adds a holder
+  (`ground/account-hold.ck`) in another process, `kill -9` of it, two processes at once on one account, and the drop.
+  Measured on this machine (16 CPUs, M4 Max, load 9 to 16 from other work, 3 runs each, the f16 `token_embd` against
+  one vector of 3072 columns): a call costs on the processor 16 us at 1 row, 165 us at 256, 2.4 ms at 4096, 10 ms at 16384
+  and 84 ms at 128256 rows, and on Metal 5.8 ms up to 256 rows, 8.5 ms at 1024 to 4096 and 26 ms at 128256, with 28 ms
+  more for the first call of a process; the crossing is near 12k to 16k rows. N processes at once, one call each, wall
+  including about 350 ms of process start: at 256 rows the processor 386, 410 and 558 ms for 1, 8 and 16 processes,
+  Metal 420, 518 and 701, the chooser 391, 413 and 542; at 128256 rows the processor 494, 546 and 1228 ms, Metal 441, 579
+  and 1113, the chooser 439, 569 and 1054 (so the chooser is close to the better fixed choice at each size, and not
+  better than it by more than the noise of that load, which spread single cells by 2x). What is not there: no regime was
+  found where another worker holding the GPU makes the processor win beyond the size crossing (six stand-ins for the
+  model worker at 38 ms a call against 25 alone left Metal at 44 ms against the processor's 186 at 128256 rows), so
+  the held-GPU rule is a fit rule from the capacity row (16 claims, from the many-process runs: at 16 processes of 128256 rows 4 cost 26 and 8 cost 5 percent more wall than 16), not a measured gain; the model worker does not take claims yet, so the account shows
+  only callers of `matvec.auto`; a call that fails with `fail` leaves its claim until its lease or its process ends; the
+  `top` mark of the claims is never lowered; two claimants racing at the capacity may both give back (the safe side is
+  the processor); and `fb` does not show the account's rows, only a Form program reads them.
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
