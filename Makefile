@@ -354,6 +354,13 @@ check-image: seed-run
 	    printf '(note "rounds" %s)' "$(METAL_ROUNDS)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rounds"; \
 	    got=$$(./ck run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal in one run: $$got"; exit 1; }; \
 	    echo "Metal: $$((2 * $(METAL_ROUNDS))) maps in one run leave in the region what $(METAL_ROUNDS) leave, and numbers only; has-target runs its value once, and a fault or a fail midway lets every object go"; \
+	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -ffp-contract=fast -c "$$work/matvec.metal" -o "$$work/fused.air"; xcrun -sdk macosx metallib "$$work/fused.air" -o "$$work/fused.metallib"; \
+	    printf '(seq (note "dir" "%s/") (note "fused" "%s"))' "$$work" "$$work/fused.metallib" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matvec-where"; \
+	    got=$$(./ck run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: the CPU leaf and the Metal kernel, one operation by a row, differ from a plain reference, or a planted wrong sum went unseen: $$got"; exit 1;; esac; \
+	    echo "matvec: one operation, rows of a Float16 matrix mapped from a file by a Float32 vector, answered by a machine-code leaf and by a Metal kernel chosen by a row, the same bytes as a plain reference; a fused sum planted in each was seen: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.

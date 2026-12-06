@@ -2118,6 +2118,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
+- **One operation with a processor implementation and a Metal one.** `matvec.rows`
+  (`host/matvec.ck`) gives the rows of a Float16 matrix, read from a file at an offset, times a Float32
+  vector, each row summed over its columns in order with no fused multiply-add. It is bound twice: the
+  bottom implementation is a machine-code leaf (`form/matvec.aarch64.ck`, scalar `fcvt`, `fmul` and `fadd`,
+  eight rows at once) that reads the pages of the file mapped once for every use in the process; the one
+  above it is a lazy binding that, when the row `matvec.use` holds `matvec.gpu` and the device is there, runs a
+  Metal kernel (`nums/matvec-source.ck`, a text of Metal, since the word profile lowers expressions and no loop) by
+  `metal.submit` over the same file as a `metal.weight`, and otherwise calls `base`. Neither changes when the
+  row does. `ground/matvec-pair.ck` (run in `check-image`) builds a file of matrices at odd offsets, rows 0, 1,
+  7, 8, 9, 15, 16, 17, 31, 32, 33 (one less than, at and one more than the leaf's eight and the
+  Metal group's 32) and 2,053, columns 0, 1, 2, 5, 8, 9, 17 and 150, with zeros of both signs, Float16
+  subnormals, the largest Float16, and Float32 values from the smallest subnormal to near the largest,
+  and holds the answers of both implementations against a plain reference written in Form
+  (`float.apply` over `nums.convert`, one rounding at each product and each sum): no element
+  differs in bytes on either. The reference's rows hold Float32 subnormal products (the answer counts them), so the comparison
+  covers subnormals; the GPU does not flush them, with fast math on as with it off (measured by compiling the
+  same kernel both ways, outside the check). A kernel built with fast math and contraction on, and the leaf with
+  its `fmul` and `fadd` made one `fmadd`, each differ from the reference at some of the cases, and the check
+  requires that. The kernel is built by the check with `-fno-fast-math -ffp-contract=off`.
 - **The full 27B decoder runs by ID on Metal.**
   Seed carried state across two positions in all 48 recurrent layers at one and eight
   streams. Attention and state matched byte for byte. At eight streams all 497 packed
