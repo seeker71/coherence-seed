@@ -67,7 +67,7 @@ already (`make check-header` and the writer's checks of `ground/checks/packages.
 
 ## The bootstrap's size
 
-The target is `bootstrap/ck.c` under 2,000 lines; it is 3,054 (2026-12-06). That is a budget someone decided, the one size this page
+The target is `bootstrap/ck.c` under 2,000 lines; it is 3,053 (2026-12-06). That is a budget someone decided, the one size this page
 keeps: `make check-c` (run by `make check-bare`) counts the file and refuses a tree that holds more lines than the one it came from, so
 it moves only down. Everything else about the C is asked of the file: `wc -l`, `git log --numstat -- bootstrap/ck.c`. It grew from
 about 2,300 for the compiled path: What walked gets compiled (ac571cf, +130 lines, the walked ledger and the claim), What code marks
@@ -163,19 +163,51 @@ the kept compiler is attached is decided by each claim's own heat. Attaching it 
 in every claim, walked, and was not tried.
 
 Crediting the steps a start walks, which the ledger leaves out (a program's bindings are read when it begins, and only the steps after
-that are handed over), was tried again with the same counters (the began table taken as zeros, behind an environment variable, not kept):
-133, 111, 108 s and 1,982, 1,757, 1,754 M steps walked after the start, against 59, 42, 38 s and 450, 142, 97 M. The chooser ran 193,
-164 and 158 times (36, 24 and 19 s of the clock, 25 thousand recipes taken each run) where the plain flow runs it 39, 8 and 4 times, and
-saved 30, 4 and 1 images. All but a few of those runs are one program, `translation/route-replay.ck` (155 processes): every one of them
-reads its start files and runs the chooser, 3.5 M steps and 120 ms, and saves nothing. What a probe of that program showed: in those
-processes `member.taken` is 92 at the third start file (0 in the plain flow), so `image_rest` refuses and no image of the whole start
-is kept; and a debug print in `landed` counted 15,908 landings of code with no writer's vouching (`nd[leaf].trusted` zero) during starts,
-of four recipes whose ledger rows are methods of component packages (ids beginning 69f6c4ea, f18e2ae1, aa335d92, 25d5b818). Code the
-chooser attached to a recipe a start file calls is code the start took from the host, and a start that takes from the host is not
-saved. That was seen in the flow; the same program in a folder with the ledger of that flow and no images saved its start with
-`taken` at 0, so which image carries the attached code into the start is not shown. What credit would give is at most the 150 M steps of
-the cold start files (a sixth of the first run), once per folder and not in steady state; it needs the trust of attached code settled first
-(`ck.c`'s `landed`, `vouches`, not touched here).
+that are handed over), was tried twice with the began table taken as zeros (behind a scratch edit of a copy, not kept). Builder 48 saw 133,
+111, 108 s against 59, 42, 38 s, with `translation/route-replay.ck` (155 processes) running the chooser in every process and saving
+nothing. Why, and what changed (builder 49, 2026-12-06):
+
+- What was seen. In those processes `member.taken` is 92 at the third start file (0 in the plain flow): ninety-two landings of code whose
+  leaf no writer vouched for (`landed`, `nd[leaf].trusted` zero), one recipe of a component package called by `translation/route-libs.ck`;
+  `image_rest` refuses a start that took anything, so no image of it is kept and every process starts from files. The same in the copy
+  of origin/main with the began table zeroed, one fresh folder, three runs: 133, 111 and 106 s, 3,113, 2,462 and 2,310 M steps, 105, 143
+  and 163 files in the image folder, `taken` 92 in each of three route-replay starts held open and asked of their regions. The landed code
+  was not compiled in that process: the image the process enters carries it. The chooser attaches code to the recipes of a start (`form/keep.ck`,
+  `form.attach`, `fast`), and an image saved after that holds the attached leaf with its `trusted` bit as it stood; the saving process
+  never ran the leaf, so nothing counted it, and every process that entered the image did.
+- What vouching is. A writer is a recipe of `form/base.aarch64.ck`, `form/compile.aarch64.ck` or `form/step.leaf.aarch64.ck`, whose
+  `(pack code ..)` nodes the seed lists (`form/seed.ck`). A leaf is trusted when such a node packed it in an activation that was clean:
+  one a writer's own step entered, or an entry point the seed lists (`base.floor`, `compile`, `emit.floor`), with nothing foreign run
+  since (`vouches`, `since_for`, `clean`). It protects the saving of a start: code no writer wrote can read the host or the process, so a
+  start that ran it is not a function of the files it read, and is not saved. `form/keep.ck`, which asks `base.leaf` for the code
+  of the chooser's roots, is not a writer's file, and `base.leaf` was not an entry: the second `(pack code ..)` of the file
+  (`base.kept-decode`, which packs the leaf read back from `ck:kept/..`) ran in an activation no writer took and was never vouched. The
+  plain flow had the same gap in a few processes (`ground/receipt-plants.ck`'s chooser, 32 landings of one recipe in the third run).
+- The change: one row. `form/seed.ck` lists `base.leaf` beside `base.floor` among the entries. What `base.leaf` is given is what
+  `base.floor` is given (roots, which anyone may offer); what it reads back is checked by `base.kept-decode` against the key and the
+  digests of the header, the slots and the code. Listing `base.kept-read` alone was not enough (`taken` stayed 92); why is not shown.
+  Three rows of the member record count what no writer vouched for, so the next gap is asked of a region and not printed:
+  `unvouched` (landings of such code, in a start or not), `unclean` (a writer's pack reached from a step no writer took, `since` never
+  clean) and `moved` (one reached after `foreign` moved); `make ask Q='region("/ck.name") saved("start-trust")'` answers them
+  with `taken`. They are `fb.own`: an image keeps them as 0.
+- After it, the same copy of the tree with the began table zeroed, one fresh folder, three runs: 61, 45 and 39 s, 909, 424 and 224 M
+  steps, 84, 128 and 152 files, `taken` 0 in the three held-open starts. The plain flow on the tree it came from and on this one,
+  taken in turn on a quiet machine: 59, 41, 37 s and 59, 43, 38 s; 842, 313, 171 M and 842, 343, 178 M steps; 80, 120, 144 and 80, 118,
+  144 files (a second round of each gave the same steps to the digit for this tree; the tree it came from gave 838, 255, 459 M the
+  first time, taken at load 10, so that spread is not this change's). `taken` is 0 in both. The Java render (29.4 and 6.0 M steps, 105
+  processes), the kind check (84.5 and 69.8 M, 21 processes) and the reader (14.0 and 6.1 M, 2 processes), two runs each in turn: the
+  same steps to a tenth of a million, the same files.
+- So crediting is safe to try and does not pay. With the trust settled, credit costs 67, 81 and 47 M steps more than the plain flow
+  and 1 to 2 s more by the clock; it is no win, and the 150 M steps of the cold start files it was meant to save are not what the
+  chooser's rule weighs. Not tried: crediting only the steps of recipes a start's library defines, or raising the rule's fewest steps
+  with the credit.
+- Not there. A write guard on `ck:kept/..-code` and `-lens` (only a clean writer may write them, so a vouched reader trusts what a
+  writer wrote) was tried and refused what it should not: by the time `base.kept-write` writes, `foreign` has moved, `make check-header`
+  failed (no `-lens` file) and `ground-isolated` differed; it is out. A program that writes `-code` and `-lens` files of the right
+  key and digests, then asks `base.leaf`, gets its code vouched; the folder is the user's own and writable only by them, and no plant
+  tries it. The chooser's runs and its saves for the whole flow are not totalled: they are rows of each process's region, which goes with
+  the process, and the flow's table above counts files in the image folder in their place; a process asked while it is held open says
+  its own (`saved("start-counts")`, `saved("start-trust")`).
 
 When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
 number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
@@ -3721,9 +3753,9 @@ The same delivery and evidence boundaries now support these observed runs.
   into the run's region by each needs a door that does not exist (a row area, `shm_open` and `mmap` as door rows, and a larger
   door table), and a Form program that joins the region costs 16 M instructions a process. `make check-header` still
   reads `CK_WALKED` files for the steps of its runs (a region ask is half a second each); the packages check's two reads were
-  moved to the region. The unvouched landings builder 48 counted are still part of `member.taken`, whose causes
-  (`landed`, `read_seen`, a peek, the clock, a crash, a read under a choice) are not told apart; that is `landed` and
-  `vouches`, which another builder holds. No ground program pins `chosen`, `claimed`, `imaged` or `unchosen`: they are
+  moved to the region. The unvouched landings builder 48 counted are rows now (`unvouched`, `unclean`, `moved`;
+  `saved("start-trust")`), told apart from the other causes of `member.taken` (`read_seen`, a peek, the clock, a crash, a read under
+  a choice), which are not. No ground program pins `chosen`, `claimed`, `imaged` or `unchosen`: they are
   increments, seen in a run of `lens/rows.ck` (`saved("start-counts")`: the first run walks and saves nothing, the second
   chooses, walks 4,036 steps in the chooser and saves an image, later ones enter it).
 - **The walked ledger in Form, and any other large part of the bootstrap's C, 2026-12-06.** A look for the largest part
