@@ -8,6 +8,20 @@ TONE_ROUNDS ?= 3
 tone-feedback: ck
 	@./ck text tone/feedback.ck
 
+# A text on standard input read by the resident model's own states, with no list of phrases: each line's final state
+# read by its cosine, in thousandths, to four stance directions learned from the anchors (tone/anchors.ck,
+# tone/stance.ck), with the stance it is nearest; first, how many anchors land at their own stance by the directions
+# learned from every other topic, and those that do not. RESIDENT_MANIFEST and RESIDENT_GGUF as for
+# resident-states.
+.PHONY: tone-states
+tone-states: ck seed-run
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  cat > "$$work/reply"; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
+	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<tone/anchors.ck < "$$work/reply" > "$$work/texts"; \
+	  $(RESIDENT_TEXT_STATES); \
+	  ./ck text tone/stance.ck < "$$work/states" 3<tone/anchors.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+
 # The same feedback with the instruction around it and the text after it, ready for any model or person.
 tone-request: ck
 	@./ck text tone/request.ck

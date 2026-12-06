@@ -74,6 +74,25 @@ those is now a case of the corpus (`prefer-` cases and the future said as a comm
 three more routes, each now a case: an invented *you said*, a new claim of evidence, and a flagged phrase swapped
 for its nearest synonym on a long reply.
 
+## Read by the model's own states
+
+`make tone-states` reads a text with no surface, sense or operator: the resident model's states carry the stance. Each
+row of `tone/anchors.ck` is a topic, a stance and a text, and every topic says one fact four ways, with, over, away and
+under. The text on standard input is read a line at a time (`tone/stance-texts.ck`) with the anchors, and each one's
+normed final state comes back from the resident worker ([resident inference](resident-inference.md#feeding-a-text-and-reading-its-state)).
+`tone/stance.ck` takes the values as integers of 1/1024, removes from each anchor the mean of its topic, so what is
+left is how the fact was said, and averages what is left by stance: four directions. A line is read by its cosine to
+each of them, in thousandths, after removing the mean of all anchors: four numbers, one a stance, and the stance it is
+nearest. The directions are not at right angles to each other, so the four are read side by side, not as a point. A
+line that is not UTF-8 is refused, a carriage return before a line end is not part of the line, and a line of only
+spaces is not read; a line longer than a stream's 256 positions is refused before any turn.
+
+The answer first places every anchor with the directions learned from the other topics only, and says how many land
+at their own stance and which do not. This is how the directions are known to carry stance and not the anchors' topics: a
+topic they have not seen is read by what was learned from the rest. It is not a reading anyone has confirmed: the
+anchors were written in one session by one author, in English. Their bands are not read, and `tone.prefer` does not yet
+choose a rewording by its point (graph node 6.1.32).
+
 ## How it is known
 
 The rows are authored: a spectrum is a reading offered by whoever wrote the row, not a measurement of how a

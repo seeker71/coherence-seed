@@ -3570,6 +3570,11 @@ running compiled code against frames all the way down).
   the normed final state come back as nodes. Each text's next token is llama.cpp's, and 48 of its values are within
   0.05 of llama.cpp's and nearer its own than any other text's (`make resident-states`).
   [Resident inference](spec/resident-inference.md#feeding-a-text-and-reading-its-state)
+- **A text's stance is read from the model's own states, with no list of phrases.** Four directions, with, over, away
+  and under, are learned from texts that say one fact four ways (`tone/anchors.ck`), and a text's final state is
+  read by its cosine to each (`tone/stance.ck`, `make tone-states`). With the directions learned from every other
+  topic, most anchors land at their own stance; the target names how many and which do not.
+  [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -3635,16 +3640,18 @@ The same delivery and evidence boundaries now support these observed runs.
   of NODE-constant asks left in the Java render need a slot a leaf can write. A call that is running when the form
   changes is not moved to the other: there are no deopt maps. The stage's own code reads nodes inline now (below), but
   the other asks of compiled code (the arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay.
-- **A middle layer read back, a text given to a running worker, and the tone reader on the model's states.** The final
+- **A middle layer read back, a text given to a running worker, and a stance reading anyone has confirmed.** The final
   state is read (`make resident-states`); a middle layer's residual is not: allocation 255 holds it and every layer
   reuses it within a turn, so it would be read by a copy into a buffer of its own after that layer's add. A text's
-  frames are built into the image with its ids (`ground/resident-text-inputs.ck`), since a turn takes its frame by an id
-  the image holds; a worker already running cannot be given a new text, which needs a frame made in the worker from a
-  stream's position and token, as `host/streams.ck` makes one for its clients. A text is fed one position a turn, with no
-  turn that takes many positions at once. The tone reader does not yet read stance from these states rather than from a
-  list of phrases (graph node 6.1.32). Llama 3's split of a text into words is code in `model/bpe.ck`, an ordered choice
-  of seven matchers over Unicode classes; the GGUF names it (`tokenizer.ggml.pre`) and does not hold it, and a BMF grammar
-  over the class rows is where it would be data.
+  frames are built into the image with its ids (`model/text-image.ck`), since a turn takes its frame by an id the image
+  holds; a worker already running cannot be given a new text, which needs a frame made in the worker from a stream's
+  position and token, as `host/streams.ck` makes one for its clients. A text is fed one position a turn, with no turn
+  that takes many positions at once. The stance read from the states (`make tone-states`) stands on 48 anchors
+  written in one session, in English, by one author: no person has said where a text sits, its bands are not read (four
+  stances on no band, not twelve bands), the rewording is not yet chosen by it (`tone.prefer` still reads phrases), and its
+  placement is a words program, not yet a component package. Llama 3's split of a text into words is code in
+  `model/bpe.ck`, an ordered choice of seven matchers over Unicode classes; the GGUF names it (`tokenizer.ggml.pre`)
+  and does not hold it, and a BMF grammar over the class rows is where it would be data.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
   the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).
