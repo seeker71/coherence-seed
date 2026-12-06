@@ -3455,7 +3455,8 @@ running compiled code against frames all the way down).
   A separate scalar implementation matched every fitted weight. [Local language learning](spec/local-learning.md)
 - **A resident 3B model consumed the result of a Form recipe.** Changing the subtraction
   result from token 20 to 22 changed the next prediction from 14 to 56012. A separate
-  local decoder reproduced both. The run used a pinned native Metal worker and GGUF.
+  local decoder reproduced both. It runs on this tree's `seed-run`, its image opened at this tree's region
+  places, from the manifest and GGUF kept in the local model cache.
   [Resident inference](spec/resident-inference.md)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
