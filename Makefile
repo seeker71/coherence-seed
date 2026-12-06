@@ -1361,7 +1361,18 @@ resident-tokens: ck
 # this one came from (origin/main, or BASE=a commit), and this tree may not hold more. The line says both counts and which
 # way they moved. Where git names no such commit the count is said and held against nothing.
 BASE ?= origin/main
-check-bare: ck
+# The bootstrap's C is held to a target of 2,000 lines (FLOOR.md, "The bootstrap's size"): a budget someone decided, the one size kept
+# here. This tree may not hold more lines in bootstrap/ck.c than the tree it came from; it can only go down. It runs with check-bare,
+# which is the slot it takes in the inventory.
+check-c:
+	@set -e; n=$$(wc -l < bootstrap/ck.c | tr -d ' '); \
+	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  if [ -z "$$base" ]; then echo "bootstrap size: $$n lines of C in bootstrap/ck.c, 2,000 is the target; git names no $(BASE) here, so it is held against nothing"; exit 0; fi; \
+	  m=$$(git show "$$base:bootstrap/ck.c" | wc -l | tr -d ' '); short=$$(printf %s "$$base" | cut -c1-7); \
+	  if [ "$$n" -gt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((n - m)) more than the $$m of the tree this came from ($(BASE), $$short); the target is 2,000, so it moves only down (FLOOR.md)"; exit 1; \
+	  elif [ "$$n" -lt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short); $$((n > 2000 ? n - 2000 : 0)) above the target of 2,000"; \
+	  else echo "bootstrap size: $$n lines of C, as many as the tree this came from ($(BASE), $$short); $$((n > 2000 ? n - 2000 : 0)) above the target of 2,000"; fi
+check-bare: ck check-c
 	@set -e; work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
 	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
@@ -1377,7 +1388,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c
 
 .PHONY: translate-local
 translate-local: ck

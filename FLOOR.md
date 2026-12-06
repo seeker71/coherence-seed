@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build (`make` prints it), and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build (`make` prints it), and shrinks as the seed carries its parts; its target and the order of the cut are in "The bootstrap's size" below. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -27,7 +27,71 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Claim graph | [`graph/`](graph) | the ground, the design, what is open, the path and their evidence |
 | Tone | [`spec/tone.md`](spec/tone.md), [`tone/`](tone) | written in form, a component package: a text's phrases read as senses with a wave on each of twelve bands, turned by who they bind, the feedback a speaker rewords from, and the check that takes a rewording only when it is not empty, an echo, grown, or short of or adding a number or name; English, German, French and Spanish surfaces share the senses. `make tone-measure` shows it against the gold of its corpus |
 
-## Observed
+## The bootstrap's size
+
+The target is `bootstrap/ck.c` under 2,000 lines; it is 3,066 (2026-12-06). That is a budget someone decided, the one size this page
+keeps: `make check-c` (run by `make check-bare`) counts the file and refuses a tree that holds more lines than the one it came from, so
+it moves only down. Everything else about the C is asked of the file: `wc -l`, `git log --numstat -- bootstrap/ck.c`. It grew from
+about 2,300 for the compiled path: What walked gets compiled (ac571cf, +130 lines, the walked ledger and the claim), What code marks
+is done once (8bc230e, +82), the calls code has not made yet (a6940d8, +69), a second answer from code (7b8145a, +71), the nodes
+code gives back on a path it left (8eb726f, +51), a file's digest in pieces and kept (8a905cb, 451ea3a, +105), the lens's code kept
+in a file (844135f, +44), a door to a local peer (2763d14, +43).
+
+How the cut is meant to go: C keeps what Form cannot start without, and the doors; the rest is compiled recipes stored as node
+records. The plan, by area (lines of the file at 5b52ede, measured as said beside each):
+
+| Area | Lines | What Form already carries | What it would need | Order |
+| --- | --- | --- | --- | --- |
+| walker | 343 | the compiled stage runs what code has; the walker is the start and the fallback | a loader that maps compiled recipes before any is walked: stage 8 | last |
+| marks, reclaim, commit, adopt | 344 | the layouts of every area and their writers are nodes (`region/layout.ck`) | compiled code that reads and writes the region by name, and the doors | after the door below |
+| host doors | 295 | the seed holds each leaf's cell; door rows (`form/doors.ck`) name libc functions | none: these are the doors | stay |
+| the store | 286 | the digest leaf, ids | hashing and tables are the hottest C; compiled code cannot read raw memory | after the door below |
+| images at rest | 223 | `region/rest.ck` decides what is kept and where | raw memory and files | after the door below |
+| base operations | 222 | the compiled stage inlines node reads and arithmetic | | stay until compiled code calls the ask by number |
+| code's journal, landing, apply | 215 | what code marks is a row of what it did | raw memory | after the door below |
+| file and structure operations | 147 | | raw memory | after the door below |
+| code and activations | 135 | | raw memory | after the door below |
+| walked ledger | 117 | the chooser (`form/walked.ck`) and the rule row | the door below | first |
+| the rest (command, digests, notice, numeric port, answer line, trust of writers, ask) | 549 | the answer line, the port's loop | | one by one |
+
+The door that most of these wait for is one thing: compiled code that reads and writes a raw address and calls a libc function
+without the host library loaded. Known by reading the compilers (`form/base.aarch64.ck` declines a `native` call with the reason
+`native-op`; `form/baseline.aarch64.ck` compiles `host.call` of a row in `form/doors.ck`, and `emit.door` needs the row's name), and
+by running the one door that exists today. The door rows hold `read`, `write`, `lseek`, `close`, `creat`, `unlink`, `calloc`,
+`memcpy`, `free`, `getpid` and four more. A function of the bootstrap itself is a door by a line in `h_symbol` (`ck_freeze` is
+one), so a `ck_peek` and a `ck_poke` that read and write a word of a raw address would be about four lines; rows for `open`,
+`flock`, `pread` and `pwrite` are Form rows and no C. By that count (not built), a ledger written as compiled recipes over a
+buffer would take the 117 lines out and leave about twelve (the candidates of the run, handed to the recipe): about a hundred lines
+fewer. What is missing is not the C: the compiler's files are another builder's, and a recipe in the stage start would have to be
+compiled before its first call, since no host library stands to walk it.
+
+What each way of moving the ledger costs, measured with the door that stands (the shared mapping of `share/account.ck`, the
+account of 2144199) in a scratch folder, warm, `/usr/bin/time -l` instructions retired and peak resident, three runs each, the
+spread under 0.3 M instructions:
+
+| A program that | instructions | peak |
+| --- | --- | --- |
+| does nothing | 56.4 M | 4.31 MB |
+| reads `share/account.ck` as its library | 65.3 M | 5.05 MB |
+| and attaches the named mapping | 72.8 M | 5.75 MB |
+| and writes 7 rows through it | 73.9 M | 5.75 MB |
+| and writes 70 rows through it | 82.4 M | 5.85 MB |
+
+So a row costs 0.14 M instructions through the door that stands (a get and a set), where builder 43 measured the C at 105 us a
+process (the same few hundredths of a million). What costs is the library as a start (8.9 M and 0.74 MB, in every process that
+holds it) and the attach (7.4 M, which is the walked lookup of each libc function by name, by the shape of the code; not
+split further); both are paid by every process: 16 M over 1,111 processes of the delivery flow is 18 G instructions, a few
+seconds of its 59 at this machine's rate. This is the same finding as builder 43's by another door, with where it sits: not in the rows, in the library and the attach.
+
+Crediting the steps a start walks, which the ledger leaves out (a program's bindings are read when it begins, and only the steps after
+that are handed over), was tried as a scratch edit of one line of the bootstrap (the began table taken as zeros, behind an
+environment variable, not kept): the translation delivery flow three times in one fresh image folder, with and without, two rounds
+interleaved, load average 6 to 9 from other work. Without: 63.5, 43.5, 40.1 s and 60.9, 43.3, 40.4 s. With: 151.4, 117.0, 111.3 s and
+161.9, 198.9, 142.4 s. So the start's steps cannot simply be handed over as they are: the flow runs two to five times longer,
+and is still nearly three times as long at its third run. Why is not found (the start's
+recipes are taken again each run, or the saved start is made again; a counter of the chooser's runs and saves would say). Where the
+credit is a rule the ledger reads, as a fifth number of `walked.rule` (`form/walked.ck`, not touched here), it can be tried and
+turned off without C; it is not a change that holds with the delivery flow as it is.
 
 Each line here is held by a program in `make check-full`, or names how it was seen.
 
