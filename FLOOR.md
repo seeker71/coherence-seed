@@ -4007,28 +4007,24 @@ The same delivery and evidence boundaries now support these observed runs.
   remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
-- **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 is partial — Form interfaces owned,
-  live GPU decode and scored projection not-yet. Resident evidence still chooses by vocabulary
-  token (a registered recipe id), not by node rows beside the vocabulary with a token/node gate.
-  `model/member.ck` is the one catalogue-membership scan (`model.member`); decode, as-cell, rows
-  and offer known-* calls use it (2026-12-06). `model/step-gap.ck` names the remaining live gaps;
-  `ground/model-node-gap.ck` pins them: `model.step` and one combined `model.rows-live` refuse as
-  live-not-yet (the separate `model.node-rows` / `model.token-node-gate` gap entries were
-  released — both are owned by `model/rows.ck`); first-experiment refuses as not-run;
-  unseen-node-choice (6.1.26) stays open; `model.as-cell` names live-not-yet (interface owned);
-  `model.hub` names hub-5.12-partial. The four currencies of 5.12.13 are owned as Form:
-  `model/rate.ck` with `model.rate-decide` / `model.rate-for` leaving `model.rate-last`;
-  `ground/model-rate.ck` pins accept and refuse cases. The model-as-cell interface of 6.1.28 /
-  5.12.9–5.12.10 is owned as Form: `model/as-cell.ck` (`model.cell-known-shape` via
-  `model.member`); `ground/model-as-cell.ck` loads member then as-cell. The decode-step
-  acknowledgment of 5.12.1 is owned as Form: `model/decode.ck` (`model.decode-known-ack` via
-  `model.member`). The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form:
-  `model/rows.ck` (known-part / known-gate via `model.member`). The offer-address rule of
-  5.12.4 is owned as Form: `model/offer.ck` (digest is identity; choice is a position in the
-  offered table — `model.offer-decide` / `model.offer-for` leave `model.offer-last`: refuse
-  outside offered; refuse digest-as-target). `ground/model-offer.ck` pins those meaning answers;
-  `make check-native` holds them beside rows (2026-12-06). Live GPU decode, scored projection and
-  `model.step` remain not-yet.
+- **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 is partial — Form scored projection
+  runs; Metal host decode and first-experiment remain not-yet. `model/step.ck` executes the
+  projection contract in Form: `model.rows-live` joins vocabulary and node-row scores;
+  `model.step-best` picks the offered row (first on ties); `model.step-gate` names token vs node;
+  `model.step` returns the chosen ack node (refuse text-address, digest-as-target, empty/mismatched
+  parts, bad gate span, or outside offered); `model.step-for` leaves `model.step-last`.
+  `ground/model-step.ck` pins join → choose → ack and the refuse cases in `make check-native`
+  (2026-12-06). Resident GPU evidence still chooses by vocabulary token until the Metal host path
+  binds this Form step. `model/member.ck` remains the catalogue-membership scan; decode, as-cell,
+  rows and offer known-* calls use it. `model/step-gap.ck` names the remaining live gaps;
+  `ground/model-node-gap.ck` pins them: first-experiment refuses as not-run; unseen-node-choice
+  (6.1.26) stays open; `model.as-cell` names live-not-yet (interface owned); `model.hub` names
+  hub-5.12-partial. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
+  model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`. The
+  decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`. The
+  node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
+  offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
+  Form step remains not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
