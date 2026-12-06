@@ -157,10 +157,38 @@ text a byte at a time).
 Claims pay, even in the first run: with none (the fewest steps taken as 10^12) the flow runs 79, 75, 75 s and walks 1,515, 1,412 and
 1,412 M steps. The rule's numbers stand where they were measured: the fewest steps 1000 to 200 gave 69, 52, 37 s and 565, 323, 65 M
 steps in the chooser (run 3 walks 59 M steps against 97 M and takes the same 37 s: the steady clock is not the walked steps); a save
-cost of 8 ms in place of 40 changed nothing (58, 44, 37 s); `walked.compiler-repays` of 1 s in place of 5 made the first run 65 and 64 s
-(chooser 420 M against 312 M) because the compiler is compiled once, 210 M steps in one claim, and the later claims do not use it: whether
-the kept compiler is attached is decided by each claim's own heat. Attaching it whenever it is kept needs `base.key` of the compiler's roots
-in every claim, walked, and was not tried.
+cost of 8 ms in place of 40 changed nothing (58, 44, 37 s).
+
+Why a claim after the compiler was compiled still compiled with the walked one (builder 53, 2026-12-07; steps are the same to the digit for
+a tree, clocks moved with the load of other sessions). Two causes and a rule that is not there, read from `choosing` and `chosen` of a held process's region
+(`saved("start-counts")`) and from the chooser's steps of every process of the flow (a scratch copy writing them beside `CK_WALKED`):
+- It was not chosen: the claim attached the kept compiler only when its own heat passed `walked.compiler-repays`, and no claim of this flow
+  has 5 s of heat (no chooser run of the plain flow walks the 190 M steps that compiling the compiler takes; the largest walks 89.5 M), so
+  this folder never compiled the compiler and there was nothing to find; with the row at 1 s or 0, the claims whose heat was under it went
+  on with the walked one.
+- It was found at a price of its own: the kept compiler is named by `base.key` of its roots, which hashes the compiler's whole closure, walked.
+  A start that took nothing, after the compiler was kept and attached to every claim, ran its chooser in 22.2 M steps where the plain one
+  runs it in 0.33 M; the lookup cost more than most claims. Now `base.key` of the three roots `base.staged` names is the id of
+  `base.sources` and a word (the closure of the roots is the same under any start: probe over three starts with the lens, the reader and the
+  Java package stepped first, one key), the claim attaches the kept compiler whenever it is kept (`walked.stage`), and compiles it only where
+  the claim's heat passes the row (`walked.stage-compiles`). The same start takes 7.2 thousand steps in the chooser; Java and kind check, whose
+  second run is the claim that compiles the compiler, walk 200.0 and 215.4 M there in place of 216.0 and 231.4; the reader and the delivery
+  flow walk what they walked (the reader's third run 104.7 M, delivery 841, 329, 163 M after the change against 839, 343, 176).
+- The delivery flow, and why it does not gain yet: the compiler compiled in the first big claim (`walked.compiler-repays` 1 s; the fifth
+  chooser run, `ground/unicode-held.ck`'s) makes the other 32 chooser runs of the first run cost 7 M steps together and the chooser's total 199.5, 1.2 and 0.2 M
+  steps in the three runs (312, 99 and 9 M plain); the flow walks 673, 161 and 150 M steps in all (839, 343, 176), 58, 38, 37 s on a loaded
+  machine (59, 44, 38). The price is the reader's third run, which has one claim of 2 to 3 s of heat and nothing after: 196.2 M steps and
+  6.2 s in place of 104.7 M and 3.4 s, once. At 3 s the reader stays and the delivery flow does not gain: the compiler is then compiled late
+  (992, 180, 154 M, 65 s in the first run). No heat of one claim tells the two flows apart: only that the delivery flow claims again and again.
+  The row stays at 5 s, so the reader, Java and kind check are where they were and the delivery flow is not helped. A rule that sees a
+  folder claim again and again is not there: heat times the ledger's `group` plus one against the row was tried and the reader still compiled,
+  so `group` is already above 0 at the reader's claim (it is not a count of claims).
+- Where the old attempts went wrong, for the next reader: with the old key and the stage on the claim's recipes only, 979, 312, 160 M
+  (chooser 410, 103, 1 M: the first claim compiles the compiler for 190 M and the one after it saves a little); with the old key and the stage
+  on the groups attached again as well, 1,309, 627, 148 M (chooser 751 and 471 M): a lookup of 20 M steps for each group of each claim. The
+  delivery flow's image folder holds 240 MB of the 256 MB it keeps, and with the compiler in the images 250 MB: in one of those runs a program
+  walked 73 M steps in the third run where it walks 8 M (the same bytes out); it fits an image dropped as the longest unused, and I did not read
+  which image went.
 
 Crediting the steps a start walks, which the ledger leaves out (a program's bindings are read when it begins, and only the steps after
 that are handed over), was tried twice with the began table taken as zeros (behind a scratch edit of a copy, not kept). Builder 48 saw 133,
@@ -870,9 +898,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
   An ordinary folder holds no stage and none is made for it: the walked compiler compiles what walked. Where what is
   taken has walked as much as `walked.compiler-repays` (5 s), that run first compiles the compiler itself (`base.leaf`
-  of `base.staged`, 0.9 MB of code kept by content beside the rest) and compiles with that. The kept code's name then
-  covers the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`): without them a changed
-  `form/doors.ck` read the code kept before it, seen by a probe on a copy of the tree. The processes of a substrate
+  of `base.staged`, 0.9 MB of code kept by content beside the rest) and compiles with that; a later claim of the folder
+  attaches the kept compiler at once, whatever its own heat (`walked.stage`; it compiles the compiler only past the row,
+  `walked.stage-compiles`). The kept code's name is the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`
+  and the six it lists) and a word, not the hash of its closure: a changed `form/doors.ck` read the code kept before it when the
+  name left it out, seen by a probe on a copy of the tree, and a file the closure draws from that `base.sources` does not list
+  would be missed now (the closure was the same under three different starts; no program pins it, since the suite has no free place:
+  a program of five answers, the key is the sources', it differs from the closure's, the closure is the same after the lens and the
+  reader are stepped, the key is the same twice, a one-root key differs, ran in 0.6 s and answered yes five times, and is not kept). The processes of a substrate
   (`CK_SHARE`) compile nothing, since code compiled in a member's start moves what the substrate adopts. Why no stage:
   making one takes 9.0 s and 5.4 MB, and a start that holds it saves an image about 7 MB larger. `check-header` holds
   both folders against the walker over the canonical reader, with four prints it refuses.
