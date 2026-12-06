@@ -95,15 +95,53 @@ holds it) and the attach (7.4 M, which is the walked lookup of each libc functio
 split further); both are paid by every process: 16 M over 1,111 processes of the delivery flow is 18 G instructions, a few
 seconds of its 59 at this machine's rate. This is the same finding as builder 43's by another door, with where it sits: not in the rows, in the library and the attach.
 
+**Where the delivery flow's start-phase steps are (builder 48, 2026-12-06).** Counted by a scratch copy of the bootstrap (not kept): for
+each process, the steps walked before its program began, how many of them were the chooser's (`walked_choose`), the chooser's runs, the
+recipes it took, the claims and the saves. The translation delivery flow, 1,111 processes, three runs in one fresh image folder; the first
+tree twice, and the steps came out equal to the digit, the clock within a second:
+
+| Run | Clock | Walked after the start | All walked | Before the program | of which the chooser | Chooser runs, clock | Recipes taken | Saves |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 59, 60 s | 450.3 M | 841 M | 462 M | 312 M | 39, 9.7 s | 2,137 | 38 (1.1 s) |
+| 2 | 42, 42 s | 142 to 175 M | 313 to 343 M | 125 M | 99 M | 8, 3.1 s | 418 | 8 (0.25 s) |
+| 3 | 38, 37 s | 97 to 99 M | 172 to 177 M | 32 M | 9 M | 4, 0.3 s | 315 | 3 (0.14 s) |
+
+So a start is not walked again by every process: a process that enters its image walks about 17 thousand steps before its program
+(median, third run). The start-phase steps of the first run are two parts. Two thirds are the chooser: in a folder with no stage
+the compile of what walked is made by the walked compiler (the compiler's 1.09 MB is never compiled in this flow), 1 M steps and more
+for a recipe, and the groups of recipes an earlier start had compiled are attached again by a walked `base.key`, 30 thousand steps for a
+recipe. The rest, 150 M of the first run, is the start files of a dozen or so starts not entered from an image, about 10 M each
+(`translation/route-libs.ck`, `translation/local.ck`, `circle/local.ck` and the like: each program's own list of libraries makes its own start,
+so a start shares only a prefix with another). In the third run about 43 M of the 172 M steps are in the program but in no binding: its own
+loops and closures, which no claim can compile (the 88 processes of `ground/route-same.ck` walk 270 thousand each, turning two files into
+text a byte at a time).
+
+Claims pay, even in the first run: with none (the fewest steps taken as 10^12) the flow runs 79, 75, 75 s and walks 1,515, 1,412 and
+1,412 M steps. The rule's numbers stand where they were measured: the fewest steps 1000 to 200 gave 69, 52, 37 s and 565, 323, 65 M
+steps in the chooser (run 3 walks 59 M steps against 97 M and takes the same 37 s: the steady clock is not the walked steps); a save
+cost of 8 ms in place of 40 changed nothing (58, 44, 37 s); `walked.compiler-repays` of 1 s in place of 5 made the first run 65 and 64 s
+(chooser 420 M against 312 M) because the compiler is compiled once, 210 M steps in one claim, and the later claims do not use it: whether
+the kept compiler is attached is decided by each claim's own heat. Attaching it whenever it is kept needs `base.key` of the compiler's roots
+in every claim, walked, and was not tried.
+
 Crediting the steps a start walks, which the ledger leaves out (a program's bindings are read when it begins, and only the steps after
-that are handed over), was tried as a scratch edit of one line of the bootstrap (the began table taken as zeros, behind an
-environment variable, not kept): the translation delivery flow three times in one fresh image folder, with and without, two rounds
-interleaved, load average 6 to 9 from other work. Without: 63.5, 43.5, 40.1 s and 60.9, 43.3, 40.4 s. With: 151.4, 117.0, 111.3 s and
-161.9, 198.9, 142.4 s. So the start's steps cannot simply be handed over as they are: the flow runs two to five times longer,
-and is still nearly three times as long at its third run. Why is not found (the start's
-recipes are taken again each run, or the saved start is made again; a counter of the chooser's runs and saves would say). Where the
-credit is a rule the ledger reads, as a fifth number of `walked.rule` (`form/walked.ck`, not touched here), it can be tried and
-turned off without C; it is not a change that holds with the delivery flow as it is.
+that are handed over), was tried again with the same counters (the began table taken as zeros, behind an environment variable, not kept):
+133, 111, 108 s and 1,982, 1,757, 1,754 M steps walked after the start, against 59, 42, 38 s and 450, 142, 97 M. The chooser ran 193,
+164 and 158 times (36, 24 and 19 s of the clock, 25 thousand recipes taken each run) where the plain flow runs it 39, 8 and 4 times, and
+saved 30, 4 and 1 images. All but a few of those runs are one program, `translation/route-replay.ck` (155 processes): every one of them
+reads its start files and runs the chooser, 3.5 M steps and 120 ms, and saves nothing. What a probe of that program showed: in those
+processes `member.taken` is 92 at the third start file (0 in the plain flow), so `image_rest` refuses and no image of the whole start
+is kept; and a debug print in `landed` counted 15,908 landings of code with no writer's vouching (`nd[leaf].trusted` zero) during starts,
+of four recipes whose ledger rows are methods of component packages (ids beginning 69f6c4ea, f18e2ae1, aa335d92, 25d5b818). Code the
+chooser attached to a recipe a start file calls is code the start took from the host, and a start that takes from the host is not
+saved. That was seen in the flow; the same program in a folder with the ledger of that flow and no images saved its start with
+`taken` at 0, so which image carries the attached code into the start is not shown. What credit would give is at most the 150 M steps of
+the cold start files (a sixth of the first run), once per folder and not in steady state; it needs the trust of attached code settled first
+(`ck.c`'s `landed`, `vouches`, not touched here).
+
+When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
+number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
+before it said nothing; no ground program holds it).
 
 Each line here is held by a program in `make check-full`, or names how it was seen.
 
