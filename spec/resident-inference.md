@@ -45,6 +45,12 @@ The build reads the existing native graph through its own lens. It preserves the
 
 An independent greedy llama.cpp decoder agreed at both positions. A separate control using feedback tokens 128006 and 128007 gave the same next token, 9125, on both histories. The replay establishes a causal difference for the two table rows. The model's vocabulary has one reviewed action in this fixture. General tool selection, open-ended text input and shared scheduling across clients require additional evidence.
 
+Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary from the GGUF's own `tokenizer.ggml.tokens` record, one piece of the file at a time (`(file p (list at n))`), and binds each token's bytes to its id. It faults unless the GGUF names Llama 3's split (`tokenizer.ggml.pre` is `llama-bpe`), and splits a text that way: contractions, letters after at most one character that is no letter, digit or line end, up to three digits, other characters, line ends and spaces, over the Unicode classes of `translation/unicode-categories.ck`. It maps each byte to the vocabulary's alphabet and merges the adjacent pair whose token has the lowest id until none is left. The merge records are not read: merging by lowest id gives the ids llama.cpp gives from them on the texts below. `make resident-tokens` holds the result against the ids llama.cpp's tokenizer (`llama-tokenize --no-escape`) gives forty texts in English, German, Greek, Russian, Arabic digits, Japanese, Chinese, emoji, code and runs of spaces, tabs and line ends. It answers the vocabulary's size, the texts and the tokens it covered. The texts' ids are not yet given to a turn of the worker.
+
+```sh
+RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" make resident-tokens
+```
+
 To repeat the reference locally, launch `llama-server --offline -m "$RESIDENT_GGUF" --host "$socket" --no-webui -np 1 -c 512` on a private path ending in `.sock`. Wait for its local `/health` response. Posting these three token histories to the completion endpoint returns the first token and each continuation.
 
 ```sh

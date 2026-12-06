@@ -1286,6 +1286,16 @@ resident-replay: ck seed-run
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
 
+# The resident model's tokenizer in Form (model/bpe.ck): its vocabulary read from the GGUF's own records, Llama 3's split
+# and its merges, held against the ids llama.cpp gives the same texts (ground/resident-tokens.ck). The GGUF is the input.
+.PHONY: resident-tokens
+resident-tokens: ck
+	@set -eu; : "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
+	  test "$$(shasum -a 256 "$$RESIDENT_GGUF" | cut -d' ' -f1)" = dba8d50e3c63bde16cd918bb4de8e7cde6c5a2dae9a8360bd14480e71d8d7fa4; \
+	  out=$$(printf %s "$$RESIDENT_GGUF" | ./ck text ground/resident-tokens.ck | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck); \
+	  case "$$out" in "(list yes "*) echo "resident tokens: $$out (agrees, vocabulary, texts, tokens)";; \
+	    *) echo "resident tokens: texts whose ids differ from llama.cpp's: $$out"; exit 1;; esac
+
 # A program can read a part of a record by its place, a bare number, where the part has a name its blueprint declares
 # (graph node 7.22). The kept query saved("bare-reads") of nums/queries.ck counts those reads in every stored node file
 # under the tree. No number is kept for it: the same query is asked, by this tree's engine, of the node files of the tree

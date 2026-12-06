@@ -1748,6 +1748,28 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
     uint8_t d[32]; sha256(bytes + nd[x].off, (size_t)nd[x].n, d); W->v = mk(0, E(BYTES), d, 32, &why); return; }
   if (op == ID) { W->v = mk(0, E(BYTES), idof(x), 32, &why); return; }
+  if (op == FILE_OP && c == 2 && nd[l].comp) {   /* (file path (list at n)): n bytes of the file from at, fewer past its end; a start that reads one is not saved */
+    int64_t at = 0, n = 0; uint64_t says[5];
+    if (nd[x].comp || nd[l].bp != E(LIST) || nd[l].n != 2 || !geti(KID(l, 0), &at) || !geti(KID(l, 1), &n) || at < 0 || n < 0) { fault(S_KIND); return; }
+    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); struct stat st;
+    static char open_path[PATH_MAX]; static uint64_t open_file[2];   /* the piece reader keeps a file open while pieces of it are read */
+    int64_t got = stat(s, &st) || !S_ISREG(st.st_mode) ? -1 : 0;     /* the path is asked each time: a file put in its place is read anew */
+    uint64_t size = got < 0 ? 0 : (uint64_t)st.st_size, want = (uint64_t)at >= size ? 0 : size - (uint64_t)at < (uint64_t)n ? size - (uint64_t)at : (uint64_t)n;
+    if (want > text_limit() - ntext - 16) { ntext = m; area_full(A_TEXT); }
+    room(A_TEXT, ntext + want + 16);
+    for (int tries = 0; want && got >= 0 && tries < 2; tries++) {   /* another reader may have closed it or opened its own */
+      int fresh = tries || strcmp(open_path, s) || open_file[0] != (uint64_t)st.st_dev || open_file[1] != (uint64_t)st.st_ino;
+      open_path[0] = 0;
+      if (fresh && at && host.file_piece(s, 0, text + ntext, 0, says) < 0) { got = -1; break; }   /* the piece reader opens a file at its start */
+      got = host.file_piece(s, (uint64_t)at, text + ntext, want, says);
+      if (got >= 0 && says[0] == (uint64_t)st.st_dev && says[1] == (uint64_t)st.st_ino) {
+        if ((uint64_t)at + (uint64_t)got < says[2]) { snprintf(open_path, sizeof open_path, "%s", s); open_file[0] = says[0]; open_file[1] = says[1]; }
+        break; }                                                     /* a piece that reaches the end has closed it */
+      got = tries ? -1 : 0; }
+    read_seen(0, 0, 0, 0, 0);
+    if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why);
+    ntext = m; return;
+  }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1), kp_[PATH_MAX]; memcpy(s, bytes + nd[x].off, nd[x].n);

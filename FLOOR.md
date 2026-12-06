@@ -3530,14 +3530,15 @@ The same delivery and evidence boundaries now support these observed runs.
   the hot part is named by whoever asks (`lean.on`), and the 200 ms of NODE-constant asks left in the Java render
   need a slot a leaf can write. A call that is running when the form changes is not moved to the other: there are no
   deopt maps.
-- **Text into the resident model, and a layer read back out.** The resident Llama runs on this tree and takes token ids,
-  but no Form program yet turns text into those ids: the GGUF's tokenizer records (tokens, merges, pre-tokenizer) are
-  not read in Form, and Llama 3's byte-pair merges are not written. The worker reads back 4 bytes per stream, the
-  token; the residual stream is held in 98,304-byte scratch buffers (3,072 Float32 values for each of eight streams)
-  that every layer reuses within a turn, so a layer's residual is read by one more `metal.readback` at the end of a
-  turn for the last layer, or by a copy into a buffer of its own after that layer's add for a middle one. Both are
-  what the tone reader needs to read stance from the model's own states rather than from a list of phrases (graph
-  node 6.1.32).
+- **A text fed to the resident model, and a layer read back out.** Text becomes the model's token ids in Form
+  (`model/bpe.ck`, `make resident-tokens`), but no turn of the resident worker is yet given a text's ids: its turns
+  take the recipe's tokens. The worker reads back 4 bytes per stream, the token; the residual stream is held in
+  98,304-byte scratch buffers (3,072 Float32 values for each of eight streams) that every layer reuses within a turn,
+  so a layer's residual is read by one more `metal.readback` at the end of a turn for the last layer, or by a copy
+  into a buffer of its own after that layer's add for a middle one. Both are what the tone reader needs to read stance
+  from the model's own states rather than from a list of phrases (graph node 6.1.32). Llama 3's split of a text into
+  words is code in `model/bpe.ck`, an ordered choice of seven matchers over Unicode classes; the GGUF names it
+  (`tokenizer.ggml.pre`) and does not hold it, and a BMF grammar over the class rows is where it would be data.
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
   the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).
