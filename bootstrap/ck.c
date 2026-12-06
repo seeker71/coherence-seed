@@ -46,6 +46,11 @@
 #include <signal.h>
 #include <setjmp.h>
 #include "fb.h"
+#ifdef __APPLE__
+#define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
+#else
+#define STAMP(st, w) (st).st_##w##tim
+#endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
 #if defined(__aarch64__) && defined(__APPLE__)
 #define HOST_ABI TARGET_AAPCS64
@@ -305,11 +310,7 @@ static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t
   static int fd = -1; struct stat st; uint64_t got = 0;
   if (!at) { if (fd >= 0) close(fd); fd = open(path, O_RDONLY); read_noted(fd, path); }
   if (fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode)) return -1;
-#ifdef __APPLE__
-  struct timespec m = st.st_mtimespec, c = st.st_ctimespec;
-#else
-  struct timespec m = st.st_mtim, c = st.st_ctim;
-#endif
+  struct timespec m = STAMP(st, m), c = STAMP(st, c);
   says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
   says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
   while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
@@ -331,11 +332,7 @@ static int64_t h_folder_bound(const char *dir, uint64_t most) {   /* answers the
   while ((e = readdir(d))) {
     if (e->d_name[0] == '.' || strlen(e->d_name) >= sizeof k->name || snprintf(at, sizeof at, "%s/%s", dir, e->d_name) >= (int)sizeof at || lstat(at, &st) || !S_ISREG(st.st_mode)) continue;
     if (n == cap) { Kept *m = realloc(k, (cap = cap ? 2 * cap : 64) * sizeof *k); if (!m) break; k = m; }
-#ifdef __APPLE__
-    k[n].used = (int64_t)st.st_mtimespec.tv_sec * 1000000000 + st.st_mtimespec.tv_nsec;
-#else
-    k[n].used = (int64_t)st.st_mtim.tv_sec * 1000000000 + st.st_mtim.tv_nsec;
-#endif
+    k[n].used = (int64_t)STAMP(st, m).tv_sec * 1000000000 + STAMP(st, m).tv_nsec;
     k[n].n = (uint64_t)st.st_size; strcpy(k[n].name, e->d_name); total += k[n++].n; }
   closedir(d);
   if (total > most) qsort(k, n, sizeof *k, kept_order);
@@ -2526,9 +2523,6 @@ static H program_node(const char *path) {                  /* the program, less 
 #endif
 /* The numeric port accepts resolved content ids. A frozen graph already contains its links. */
 static const uint8_t ice_header[8] = { 67, 75, 73, 67, 69, 49, 10, 0 };
-static uint32_t little4(const uint8_t *p) {
-  return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
 static void put4(uint8_t *p, uint32_t value) {
   for (int i = 0; i < 4; ++i) p[i] = (uint8_t)(value >> (8 * i));
 }
@@ -2538,7 +2532,7 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
   H last = 0;
   for (size_t i = 8; i < n;) {
     if (n - i < 4) { *why = S_SHORT; return 0; }
-    size_t len = little4(p + i); i += 4;
+    size_t len = LE4(p + i); i += 4;
     if (len > n - i) { *why = S_SHORT; return 0; }
     if (!(last = from_bytes(p + i, len, why))) return 0;
     i += len;

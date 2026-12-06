@@ -9,7 +9,7 @@ and an x86-64 Linux guest. All three cold-started from the same seed.
 | Piece | Where | State |
 | --- | --- | --- |
 | Node encoding | [`spec/node-encoding.md`](spec/node-encoding.md) | written, with 154 conformance vectors kept as a node; every node file is stored as its records, which the bootstrap reads by making each through the store, and is shown and reviewed through its print and the lens; the print is read and written in form only |
-| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build, 2,300 lines, and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
+| Bootstrap | [`bootstrap/`](bootstrap) | The C cold start is counted at each build (`make` prints it), and shrinks as the seed carries its parts. A numeric port runs resolved images: its loop, its reading of requests and its writing of replies are the recipe `ice/port.ck`, made by `form/port.ck`; what stays in C is the walk of one request and the listing of a reply's closure. It reads stored records only; every process first holds the leaves of the seed `ice/seed.ck` in their cells and prints the answer line of `ck run` by `form/print.ck`, both read from beside the executable |
 | Framebuffer | [`spec/framebuffer.md`](spec/framebuffer.md) | all of the bootstrap's memory is one shared region with a budget based on available host memory, each record with its blueprint and writer; its node table is its lane of a substrate: inside it, or with `CK_SHARE` a named one that every member maps at one offset |
 | Walker | [`spec/core-operations.md`](spec/core-operations.md) | Control with backtracking, parts given a place, recipes closed over values, arithmetic and the bits of an integer, a node's parts, cells, binding from inside the run and from outside it, calls held back until a search settles, the step itself, the region's bytes, and any function of the host by name |
 | In form | [`form/`](form) | four operations as recipes and as machine code, the whole encoding (reader and printer of the print, canonical bytes, SHA-256 and the id, the reader of bytes), a traced step, the watcher, and the emitter: a module of named definitions that compiles definitions over numbers and nodes, with what they call, to one machine-code leaf |
@@ -3518,6 +3518,24 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
+- **The walked ledger in Form, and any other large part of the bootstrap's C, 2026-12-06.** A look for the largest part
+  of `bootstrap/ck.c` that Form could carry without slowing a flow found none; the C was cut only where it said a thing
+  twice (the time stamps of a file, one reader of four bytes), the same machine code but for one operand order.
+  By area (lines of the file): host doors 295, the walker 343, marks, reclaim and commit 344, the store 286, images at
+  rest 223, base operations 222, code's journal and landing 215, regions and memory 196, structure and file operations 147,
+  code and activations 135, the walked ledger 117, the rest (command, digests, notice, numeric port, answer line, trust of
+  writers, ask) 549 in all. What Form already carries (the ledger's chooser, the answer line, the port's loop, the
+  digest, the region at rest) the C only calls. The ledger's own work, the rows of a file under a lock, has no peer, and
+  it runs at the end of every process. Known by an instrumented scratch
+  bootstrap over the delivery flow (1,111 processes): the C takes 0.1 ms a process (117 ms of 59.5 s), 7,537 rows of
+  recipes handed over (53 in the most, 7 on average); and by a scratch Form program that reads and writes one small file
+  for each row through `(file p c store)`, as Form can today: 0.7 to 2.5 ms of the processor a row, so 5 s and more in
+  that flow where the C takes 0.1 s. Loading `share/load.ck` as a start, which would give Form its raw memory and the
+  lock, costs every run 0.7 MB resident and the saved start 1.2 MB, and a first run 0.04 s. What would let the ledger move
+  without that is a host row that reads and writes a piece of a file in place (and the lock), or one raw read and
+  write in the base. A run of `make check-deep` under a coverage build left the lines that the checks never run to the
+  `(file p (list at n))` piece reader (needs the model file), the port's call of a bound entry, the signal ending, and
+  the `die` lines of faults that cannot be made; no area of the C was found that nothing runs.
 - **A chooser for what is hot, the NODE-constant asks and deopt maps.** Nothing yet says which part is hot: the rows
   that exist (`ran`, `uses`, `steps`) see no time spent in code per binding, only `fb.me.coded` for the whole run (about
   three lines of C and a field in the binding record), so the hot part is named by whoever asks (`lean.on`). The 200 ms
