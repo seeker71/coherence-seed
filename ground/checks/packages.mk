@@ -166,12 +166,12 @@ define verify_packages
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      counted=$$({ echo "$$base"; shasum -a 256 ck ice/seed.ck ice/port.ck region/layout.ck region/places.ck form/print.ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+      counted=$$({ echo "$$base"; shasum -a 256 ck ice/seed.ck ice/port.ck ice/ledger.ck ice/tally.ck region/layout.ck region/places.ck form/print.ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
         for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
-        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
+        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck ice/ledger.ck ice/tally.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
         cd "$$bt" || exit 1; \
         if $(STAGED) form/seed.ck $(STAGE) > .ck-seed; then mv .ck-seed ice/seed.ck; else echo "packages: the nodes of $(BASE) write no seed with this engine; this tree's stands in, and its starts walk"; fi; \
         PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \

@@ -2450,17 +2450,6 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 }
 
 static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
-/* CK_WALKED names a file that takes a line for each process that ends: what `saved("walked-share")` asks of a region, the processor it took, every step it walked, its program. */
-static void walked_noted(const char *program) {
-  const char *to = getenv("CK_WALKED"); uint64_t steps = 0, uses = 0, ran = 0, fell = 0; struct rusage ru; char line[160]; int n;
-  if (!to || getrusage(RUSAGE_SELF, &ru)) return;
-  for (uint32_t i = 0; i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; steps += b->steps; uses += b->uses; ran += b->ran; fell += b->fell; }
-  n = snprintf(line, sizeof line, "%llu %llu %llu %llu %llu %llu %llu %llu %.80s\n", (unsigned long long)steps, (unsigned long long)uses, (unsigned long long)ran, (unsigned long long)fell,
-    (unsigned long long)(fb->me.coded / 1000000), (unsigned long long)(fb->me.timed / 1000000),
-    (unsigned long long)((ru.ru_utime.tv_sec + ru.ru_stime.tv_sec) * 1000 + (ru.ru_utime.tv_usec + ru.ru_stime.tv_usec) / 1000), (unsigned long long)fb->me.trodden, program);
-  if (n > 0) append_to(to, line, (size_t)n);
-}
-
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #ifndef NUMERIC_PORT
 #define STATUS_LABEL(key, value, label) [key] = label,
@@ -2871,13 +2860,14 @@ static H walked_rule(int64_t v[4]) {
 typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk;
 typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
 static int64_t ledger_call(LedgerCall *c) {
-  static H code; static uint64_t size; char path[PATH_MAX + 8]; size_t len; Status why;
-  if (shared || !kept_open()) return c->op ? 0 : -1;
-  if (!code || code >= nn || nd[code].n != size || !local_code(code)) {   /* read once; the node is asked for again where a later start has not kept it */
-    snprintf(path, sizeof path, "%sice/ledger.ck", home); code = read_nodes(load(path, &len), len, &why); size = code ? nd[code].n : 0;
-    if (!code || !local_code(code)) die("the ledger beside the executable, ice/ledger.ck, is not code for this processor"); }
-  void *leaf = birth(code);                                   /* where its pages are now: a part of the start at rest lets the code born so far go */
-  if (!leaf) die("the ledger beside the executable, ice/ledger.ck, cannot be made runnable");
+  static H code[2]; static uint64_t size[2]; char path[PATH_MAX + 8]; size_t len; Status why; int t = c->op == 5;   /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck */
+  if (!t && (shared || !kept_open())) return c->op ? 0 : -1;
+  if (!code[t] || code[t] >= nn || nd[code[t]].n != size[t] || !local_code(code[t])) {   /* read once; the node is asked for again where a later start has not kept it */
+    snprintf(path, sizeof path, "%sice/%s.ck", home, t ? "tally" : "ledger"); if (t && access(path, R_OK)) return -1;   /* a tree without the tally leaf, or a host it is not code for, writes no row */
+    code[t] = read_nodes(load(path, &len), len, &why); size[t] = code[t] ? nd[code[t]].n : 0;
+    if (!code[t] || !local_code(code[t])) { if (t) return -1; die("a leaf of the ledger beside the executable, in ice/, is not code for this processor"); } }
+  void *leaf = birth(code[t]);                                /* where its pages are now: a part of the start at rest lets the code born so far go */
+  if (!leaf) die("a leaf of the ledger beside the executable, in ice/, cannot be made runnable");
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
   if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
   snprintf(path, sizeof path, "%s/walked", kept_code); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)&ledger;
@@ -2888,6 +2878,8 @@ static int64_t ledger_call(LedgerCall *c) {
 }
 static int ledger_open(void) { LedgerCall c = { .op = 0 }; return (int)ledger_call(&c); }
 static void ledger_close(int fd, int keep) { LedgerCall c = { .op = 1, .fd = fd, .keep = keep }; ledger_call(&c); }
+/* CK_WALKED names a published region: a process that ends has the leaf of ice/tally.ck add its row to the area `tallies` (op 5, form/walked-ledger.ck). */
+static void walked_noted(const char *program) { LedgerCall c = { .op = 5, .ns = (int64_t)(intptr_t)getenv("CK_WALKED"), .walks = (int64_t)(intptr_t)program, .spare = (int64_t)(intptr_t)fb }; if (c.ns) ledger_call(&c); }
 /* A binding a later run of the start has too: a recipe without code, seen from the top as the newest of its entry. */
 static H candidate(uint32_t i) {
   Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
@@ -2946,6 +2938,8 @@ static int walked_choose(void) {
   for (int i = 0; i < WROWS; i++) { H e = walked_here(&ledger.row[i]); coded |= e && bd[bound(e, 0, ~0u) - 1].fast; }
   ledger_close(fd, 1); return coded;
 }
+#else
+#define walked_noted(program) ((void)0)
 #endif
 static int command(int argc, char **argv) {
 #ifndef NUMERIC_PORT
