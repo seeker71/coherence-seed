@@ -151,7 +151,7 @@ packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 define verify_packages
 @set -eu; \
   work=$$(mktemp -d); \
-  $(ends_started); trap 'ends $$$$; ./fb drop /ck.write.$$$$ > /dev/null 2>&1; ./fb drop /ck.read.$$$$ > /dev/null 2>&1; rm -rf "$$work"' EXIT; \
+  $(ends_started); trap 'ends $$$$; ./fb drop /ck.write.$$$$ > /dev/null 2>&1 || :; ./fb drop /ck.read.$$$$ > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
   if $(packages_arm); then \
     mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; \
@@ -521,7 +521,7 @@ define verify_packages
       test -z "$$(ls "$$work/goplant/0a")" || { echo "a trim of the Go cache to nothing left an entry"; exit 1; }; \
       case "$$trim/$$(cat "$$work/goplant/seen")" in gotrim/3|gounlocked/0) :;; *) echo "a trim of the Go cache during a build ($$trim) was not seen as it is: $$(cat "$$work/goplant/seen") entries left under the build"; exit 1;; esac; done; fi; \
     gotrim "$(GO_CACHE)" $(GO_CACHE_BYTES); echo "packages: the Go cache is held to $(GO_CACHE_BYTES) bytes by last use, under the lock every go build holds (a trim during a planted build waited for it; without the lock it took the entries under it), $$(du -sk "$(GO_CACHE)" | cut -f1) KB now"; \
-  else echo "packages: the Go was not built and not run: no go found"; fi; ) > "$$work/go.out" 2>&1 & go=$$!; \
+  elif [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then echo "packages: the Go was not built and not run: this run only counts, and the Go counts nothing"; else echo "packages: the Go was not built and not run: no go found"; fi; ) > "$$work/go.out" 2>&1 & go=$$!; \
   ( if command -v rustc > /dev/null 2>&1; then \
     rd="$$work/rust"; mkdir "$$rd" "$$rd/all" "$$rd/five" "$$rd/drive" "$$rd/broken"; \
     ./ck text nums/runtime-rust.ck > "$$rd/form.rs"; \
@@ -857,7 +857,7 @@ define verify_packages
   echo "packages: an interface with holes (ground/holes-package.ck, one interface of a subject and an answer that three classes instance with their own kinds) written as$$ran, built and run: it answers $$want, and a class that gives the wrong kind of answer, a trait that asks a place more, and a changed answer are each found"; \
   fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
-  if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { tail -20 "$$work/base.out"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
+  if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
     mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
     b=0; ls -t "$(BASE_COUNTS)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(BASE_COUNTS)/$$f"))); [ $$b -le $(BASE_COUNTS_BYTES) ] || rm -f "$(BASE_COUNTS)/$$f"; done; fi; \
   while read -r name n what; do \
