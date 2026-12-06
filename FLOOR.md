@@ -3518,18 +3518,12 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
-- **The stage's own code without its asks, and a chooser for what is hot.** Inline reads in `base.op` (guarded by the
-  kind of the operands, falling back to the ask) took 16 percent of the clock and 17 of the instructions off the Java
-  render and 11 and 13 off the kind check in a scratch tree, and gave the reader no saving and the delivery flow
-  4 percent of its clock for 10 to 25 percent more walked steps (the route programs decline more). In the tree they
-  do not stand: a stage made with that change faulted `kind` in `check-header` (the stage compiles `base.op` with what
-  it calls, and a call into `emit.read-path` or through a held recipe came back with a result its caller does not
-  take), and the ground against the walker saw the lean answer differ on a recursive sum when the code was made inside
-  the stage. Nothing yet says which part is hot: the rows that exist (`ran`, `uses`, `steps`) see no time spent in code
-  per binding, only `fb.me.coded` for the whole run (about three lines of C and a field in the binding record), so
-  the hot part is named by whoever asks (`lean.on`), and the 200 ms of NODE-constant asks left in the Java render
-  need a slot a leaf can write. A call that is running when the form changes is not moved to the other: there are no
-  deopt maps.
+- **A chooser for what is hot, the NODE-constant asks and deopt maps.** Nothing yet says which part is hot: the rows
+  that exist (`ran`, `uses`, `steps`) see no time spent in code per binding, only `fb.me.coded` for the whole run (about
+  three lines of C and a field in the binding record), so the hot part is named by whoever asks (`lean.on`). The 200 ms
+  of NODE-constant asks left in the Java render need a slot a leaf can write. A call that is running when the form
+  changes is not moved to the other: there are no deopt maps. The stage's own code reads nodes inline now (below), but
+  the other asks of compiled code (the arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay.
 - **A text fed to the resident model, and a layer read back out.** Text becomes the model's token ids in Form
   (`model/bpe.ck`, `make resident-tokens`), but no turn of the resident worker is yet given a text's ids: its turns
   take the recipe's tokens. The worker reads back 4 bytes per stream, the token; the residual stream is held in
@@ -3835,9 +3829,37 @@ The same delivery and evidence boundaries now support these observed runs.
   answered in 0.06 s. Why the stage's code is slow: a count of what compiled code does beyond the answer showed the
   journal, the entry checks, the landing bookkeeping and the walked ledger at under 2 percent of a run each, and
   the asks for every node read at most of it (inline reads of the same flows in a scratch tree took the Java
-  render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that scratch change is
-  not in the tree (below). Not the stage's code made lean, not the entry checks stripped (nothing proves them
-  yet), not a chooser.
+  render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that change is in the
+  tree now (next entry). Not the entry checks stripped (nothing proves them yet), not a chooser.
+
+- **The stage's own code reads nodes inline, 2026-12-06.** `base.op` writes `count`, `byte`, `child`, `blueprint`,
+  `leaf`, `handle` and `at` as the read path (`emit.read-path`, `emit.handle`) with the ask kept beside it as the way
+  out of every guard, where each operand has the kind the operation takes (`base.mask` against `emit.mask`); an
+  operand of another kind, an index out of range, a leaf asked for a child and a byte past the end go to the ask as
+  before, which answers what the walker answers. Two causes found. The stage compiles `base.floor` from
+  `form/baseline.aarch64.ck` and `form/base.aarch64.ck` only, and `emit.read?`, `emit.read-path` and `emit.handle`
+  lived in `form/compile.aarch64.ck`: a stage made with a call to them faulted unbound (`emit.read?`, seen by running
+  `form/stage.aarch64.ck` in an empty folder; a scratch tree of the session before saw `kind`), and `check-header`
+  could not make its stage folder. They live in `form/baseline.aarch64.ck` now, which both files read; the seed
+  vouches for them there. The recursive sum that differed in a lean form made inside the stage was not seen again:
+  the lean-swap loop, run three times (the walker's start, the stage, and a tree whose guard on the operand kinds
+  was taken out), answered the walker's sum every time (`lean-bad` 0), so the cause of that answer is not found,
+  only that it does not stand with the names in the stage. How known: `ground/code-or-walker.ck` has a block that
+  runs 630 reads (count, blueprint, leaf, handle, at, count of a count, child, byte, a child read as a node, a read of
+  a read) over ten shapes (empty, int leaf, bytes leaf, empty bytes, a chain of 40, 300 wide, shared children, three
+  and two children, one child) and eleven indexes (negative, in range, at the end, past it, huge, a node, a text)
+  through `base.floor` against the walker, with 173 answers that are nodes and the rest nothing or a fault, none
+  different; code that ran for each of the eleven that must run (the one that reads a node as an index is
+  declined into the walker, as its kinds say); nodes made during the run (two reads of tuples made in code, a count
+  of a list of 5,000) and a planted recipe (`child x (i + 1)`) seen as different. A planted emitter (the read path
+  scaling the index by 8 instead of 4) made the seed fail to build and this ground answer `fault arg`, in a scratch
+  tree, not kept as a check. By `/usr/bin/time -l`, empty folders, the fourth run (the third where it compiled
+  earlier), `nums/kinds.ck` made: Java render 1.26 s and 28.8 G instructions to 0.51 s and 12.1 G (35.4 MB to 35.8 MB
+  peak, 40,936 steps walked in both); kind check 2.14 s and 44.7 G to 1.70 s and 38.1 G (61.2 to 61.6 MB, 20.03 M
+  steps in both); the reader over `form/compile.aarch64.ck` 0.44 s and 10.7 G to 0.38 s and 9.5 G, and over
+  `form/keep.ck` 0.02 s and 0.59 G both; the delivery flow 59.3 and 51.9 s to 58.9 and 49.6 s with 361 M steps walked
+  in both. The run that compiles took as long (Java 10.7 s to 8.9 s, kind check 9.1 s to 8.6 s). Not done: the asks of
+  arithmetic and `outcome` in the stage's code, the entry checks, a chooser.
 
 - **Div/mod const-fold on the heat crystallize lane, 2026-12-04 Asia/Makassar.** `opt.fold`
   evaluates `div` / `mod` when both sides fold to int leaves (`opt.const-div` /
