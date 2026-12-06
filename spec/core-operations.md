@@ -185,9 +185,20 @@ holds the operation's number.
 - `gathered` with no value says, as a number, where the gathering of answers stands; with one
   value it adds that value, if it is something. `list` with that number answers the list of
   what was added since. What code gathered and did not take is given back when it returns.
-- `note` writes the cell at once, and what the cell held is kept beside it until the code
-  answers, so code reads its own notes. When the code declines the cells are put back, since the
-  walker then runs the call again and writes the notes itself.
+- `note` and `hold` write the cell at once, and what the cell held is kept beside it, in the order
+  done, until the code answers, so code reads its own notes and holds. When the code declines the
+  cells, the bindings made and the rooms taken are put back, since the walker then runs the call
+  again and does them itself: what code did is done once. A call that answers writes the notes and
+  the holds as the walker would have, a hold on the cells' trail where a choice is open or the
+  function is suspended. A host call, a `file` that sends or writes, and an area written by `store`
+  or `cas` cannot be put back: code with a recipe to fall back on declines before the host call and
+  the file, and the walker does them.
+- 248 is a mark where a path code may leave begins (0: the answer is a number to give back), and
+  the path left (that number): the cells, the bindings and the rooms made since are put back as a fail
+  to the walker's choice point puts them back, and the notes stand. Code asks it at the next
+  alternative of a choice, the next integer of a range, the end of an `all` and the else of an `if`
+  whose condition marks, only where what is searched marks. Called by a leaf the walker runs for itself
+  it does nothing.
 - 249 answers the node of a blueprint and the parts after it, as `join` answers of their list, with
   no list made. A recipe that gathers two to five of its arguments only to join them (`(all (choice a b))`,
   its count needed, then joined) is compiled to this ask, where the walker makes the list.

@@ -742,6 +742,25 @@ Each line here is held by a program in `make check-full`, or names how it was se
   holds the rows of a recipe of too many arguments, of one that calls a host operation and of its caller, as compiled
   and as read from kept code.
 
+  **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
+  that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
+  answered nothing kept its mark where the walker undoes it (both asked of `ground/code-or-walker.ck`, which now holds
+  them against the walker). Now code journals its notes, holds, bindings and rooms in order (`bootstrap/ck.c`, ask 248,
+  `spec/core-operations.md`): a decline puts all of it back, a path left (next alternative, next integer, end of an
+  `all`, the else of an `if` whose condition marks) puts back what a fail does, and a call that stays writes them as
+  the walker would have. A host call and a `file` that sends or writes decline before they are done. So a search
+  (`all`, `first`, a choice, a range) or an `if` whose condition marks gets code (`marks-in-search` for it is gone),
+  unless it also calls a recipe that answers more than once, whose continuation would then mark: that still declines
+  `marks-in-search`. Not done, and by weight over `check-full` (steps walked in the recipes, one run, 2,286 recipes
+  unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
+  `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause:
+  a suspended function saves one frame, so it cannot call a handed-on callee from its continuation), and a `native`
+  in a search 150 M, which now declines as `native-op`. What a function that answers more than once needs: its
+  suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
+  choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
+  continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
+  can decline cleanly at any entry and where a path is left, but a frame running is not turned into the walker's.
+
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
   (`base.gathered`): the values are gathered, made a list and joined under `closed`, the node `close` makes.
