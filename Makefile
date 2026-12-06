@@ -153,6 +153,12 @@ ask: ck
 	@{ printf '%s\n' "$$Q"; if [ -n "$${IN:-}" ]; then cat "$$IN"; else $(NODE_FILES); fi; } | ./ck text nums/ask.ck > .ck-asked || \
 	  { printf 'not asked: '; sed 's/^fault //' .ck-asked | ./ck text lens/show-canonical.ck lens/all.ck; echo; rm -f .ck-asked; exit 1; }; cat .ck-asked; rm -f .ck-asked
 
+# make account shows what is claimed on the shared resource account (ACCOUNT, default /ck.account): bytes held,
+# GPU places held, and one row per claim (slot, owner pid, resource, amount, instant of the lease, 0 for standing).
+# It is read by a program in Form (ground/account-show.ck); fb does not show these rows.
+account: ck
+	@where=$$(mktemp); trap 'rm -f "$$where"' EXIT; printf '(seq (note "account" "%s") (note "rows" yes) (note "drop" %s))' "$${ACCOUNT:-/ck.account}" "$${DROP:-no}" | ./ck text lens/to-nodes.ck lens/all.ck > "$$where"; ./ck run ground/account-show.ck "$$where"
+
 # make save NAME=bare-reads Q='...' keeps a query under a name, as a row of nums/queries.ck; saved("bare-reads") asks it.
 save: ck
 	@: "$${NAME:?the name the query is kept under}"; printf '%s\n%s\n' "$$NAME" "$$Q" | ./ck text nums/save.ck > .ck-queries || { cat .ck-queries; rm -f .ck-queries; exit 1; }; \
@@ -340,6 +346,38 @@ check-image: seed-run
 	    ! $(call shown,$$name) > /dev/null 2>&1 || { echo "image: the substrate outlived its members"; exit 1; }; \
 	    echo "image: two ports that are members of one substrate replied, between them, byte for byte what one alone replies, also where a node lies in a lower lane than its part"; \
 	  fi; \
+	  got=$$(./ck run ground/account-claims.ck); \
+	  case "$$got" in 'node (#16 #33 [#4] '*) ;; *) echo "account: the claims of every kind of owner on every slot (empty, live, standing, expired, dead, recycled), answered by the real account, differ from a plain reference, or a planted wrong reference went unseen: $$got"; exit 1;; esac; \
+	  echo "account: every combination of claims, as held by the account and as counted by a plain reference, agree; each of three planted wrong references differs; empty, lifecycle, renewal, failure, expiry and capacity are pinned: $$got"; \
+	  account=/ck.account.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ./fb drop $$account > /dev/null 2>&1 || true; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	  arow() { printf '(seq (note "account" "%s") (note "marker" "%s/held") %s)' "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
+	  marked() { ticks=0; while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; }; \
+	  little() { h=$$1; r=; while [ -n "$$h" ]; do p=$${h%$${h#??}}; r=$$p$$r; h=$${h#??}; done; printf %s "$$r"; }; \
+	  number() { case "$$1" in *'[#4]'*) echo 0;; *) n=$${1#*'#4 '}; echo $$((0x$$(little $${n%%]*})));; esac; }; \
+	  arow see '(note "lease" 300000000)'; arow clock '(note "clock" yes)'; \
+	  arow weights '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" yes) (note "lease" 300000000))'; \
+	  arow sleeper '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" no) (note "lease" 300000000))'; \
+	  arow fill '(note "role" "fill")'; \
+	  seen() { ./ck run ground/account-show.ck "$$work/where-see"; }; \
+	  got=$$(seen); test "$$got" = 'node (#16 [#4] ^1 ^1)' || { echo "account: an account nobody has claimed from answers $$got"; exit 1; }; \
+	  ./ck run ground/account-worker.ck "$$work/where-weights" > "$$work/worker.out" 2>&1 & holder=$$!; marked; \
+	  got=$$(seen); test "$$got" = 'node (#16 [#4 0010] [#4 01] [#4 02])' || { echo "account: a worker alive does not hold its memory and the GPU of its turn, another process sees $$got"; exit 1; }; \
+	  sleep 1; got=$$(seen); test "$$got" = 'node (#16 [#4 0010] [#4 01] [#4 02])' || { echo "account: a worker that renews lost a claim after the lease ran out: $$got"; exit 1; }; \
+	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
+	  got=$$(seen); test "$$got" = 'node (#16 [#4] ^1 ^1)' || { echo "account: a worker killed left claims behind: $$got"; exit 1; }; \
+	  rm -f "$$work/held"; ./ck run ground/account-worker.ck "$$work/where-sleeper" > "$$work/worker.out" 2>&1 & holder=$$!; marked; sleep 1; \
+	  got=$$(seen); test "$$got" = 'node (#16 [#4 0010] [#4] [#4 01])' || { echo "account: a lease that is not renewed neither ran out for the GPU nor left the memory standing: $$got"; exit 1; }; \
+	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; rm -f "$$work/held"; \
+	  echo "account: another process sees a worker's memory and the GPU of its turn while it lives and renews, sees the GPU claim go when its lease runs out and everything go when it is killed, and an account nobody claimed from empty"; \
+	  race() { now=$$(./ck run ground/account-show.ck "$$work/where-clock"); now=$${now#*'#4 '}; now=$$((0x$$(little $${now%%]*}) + 1500000000)); \
+	    arow race$$1 "(seq (note \"role\" \"race\") (note \"start\" $$now) (note \"period\" 40000000) (note \"rounds\" 16) (note \"old\" $$1))"; \
+	    ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.a" 2>&1 & first=$$!; ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.b" 2>&1 & second=$$!; \
+	    wait $$first || true; wait $$second || true; a=$$(number "$$(cat "$$work/race.a")"); b=$$(number "$$(cat "$$work/race.b")"); won=$$(( (a ^ b) == 65535 && (a & b) == 0 )); none=$$(( (a | b) == 0 )); }; \
+	  rm -f "$$work/held"; ./ck run ground/account-worker.ck "$$work/where-fill" > "$$work/worker.out" 2>&1 & holder=$$!; marked; \
+	  race no; test "$$won" = 1 || { echo "account: with one place left on the GPU two processes asking at once, in 16 rounds, did not each round give it to exactly one: $$a $$b"; exit 1; }; \
+	  race yes; test "$$none" = 1 || { echo "account: the old rule (both take, both look, both give back) did not leave every round without a winner: $$a $$b"; exit 1; }; \
+	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
+	  echo "account: with one place left, two processes asking at the same instants in 16 rounds were given it, each round, to exactly one; the old rule (both take, both look, both give back) left every round without one"; \
 	  if [ "$$(uname -s)" = Darwin ] && xcrun -sdk macosx metal -v >/dev/null 2>&1; then \
 	    printf '(has-target metal-map64)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/target"; \
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \
@@ -1335,7 +1373,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask save
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save
 
 .PHONY: translate-local
 translate-local: ck

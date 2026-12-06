@@ -3560,13 +3560,40 @@ The same delivery and evidence boundaries now support these observed runs.
   including about 350 ms of process start: at 256 rows the processor 386, 410 and 558 ms for 1, 8 and 16 processes,
   Metal 420, 518 and 701, the chooser 391, 413 and 542; at 128256 rows the processor 494, 546 and 1228 ms, Metal 441, 579
   and 1113, the chooser 439, 569 and 1054 (so the chooser is close to the better fixed choice at each size, and not
-  better than it by more than the noise of that load, which spread single cells by 2x). What is not there: no regime was
-  found where another worker holding the GPU makes the processor win beyond the size crossing (six stand-ins for the
-  model worker at 38 ms a call against 25 alone left Metal at 44 ms against the processor's 186 at 128256 rows), so
-  the held-GPU rule is a fit rule from the capacity row (16 claims, from the many-process runs: at 16 processes of 128256 rows 4 cost 26 and 8 cost 5 percent more wall than 16), not a measured gain; the model worker does not take claims yet, so the account shows
-  only callers of `matvec.auto`; a call that fails with `fail` leaves its claim until its lease or its process ends; the
-  `top` mark of the claims is never lowered; two claimants racing at the capacity may both give back (the safe side is
-  the processor); and `fb` does not show the account's rows, only a Form program reads them.
+  better than it by more than the noise of that load, which spread single cells by 2x).
+  The resident model worker takes claims. Its key recipes `metal.mount`, `metal.advance` and `metal.retire`
+  (`host/metal-bind.ck`, put into the worker image by `ground/resident-inputs.ck`, since an image calls its keys by
+  static ids and a later rebinding does not reach them) hold the weights as a standing claim on bytes (no lease: it is
+  held for the life of the process, which `account.standing` proves by the owner word) and each turn as a leased claim
+  on one GPU place, renewed by the turn's end and given back, with the claim released if the turn faults. A killed worker
+  leaves nothing: another process sees its claims go. Observed with a real worker (the 3B model, `resident-replay`'s
+  image driven in a loop, a second process reading the account once a second): 2,259,399,944 bytes held while a model
+  was mounted and none between retire and the next mount, one GPU place held during each turn and none between turns,
+  nothing after the process ended; no scratch driver for that loop is kept. Held against the chooser in a second process
+  (`ground/matvec-pair.ck` on the shared account, six runs each, 32 calls of mixed sizes, every answer the reference's
+  bytes): with the worker alone, as with no worker, all 32 calls went to Metal; with 15 more places held by a stand-in
+  and the worker's turn the sixteenth, the split followed the worker's turns: 0 of 32 on Metal three times, 21, 31 and
+  32 once each, so the chosen path moved with real activity and the bytes did not. Wall of a whole run (process start
+  included, which is most of it) 1.07 to 1.09 s alone, 1.08 to 1.10 s with the worker, 1.00 to 1.14 s with the stand-in
+  and the worker: the leaf's time is not seen apart from the start in those numbers, so no gain or loss is claimed.
+  What stands for the account's own rules, each run against a plain reference or a second real process:
+  `ground/account-claims.ck` sets every combination of seven kinds of claim (empty, live fresh, live standing, live
+  expired, dead fresh, dead standing, recycled) on three slots and compares what is held and counted and where `top` ends with a plain count, and three
+  planted wrong counts differ; the `check-image` block has a stand-in worker (`ground/account-worker.ck`) alive,
+  renewing, not renewing past its lease, and killed; two processes asking at the same instants in 16 rounds for the one
+  place left, given to exactly one in each, against a planted old rule (both take, both look, both give back) that left
+  every round without one. A claim is admitted when the total fits, else it waits a little when the places taken before
+  it fit, else it gives back, so one of two racing claimants gets the place. A call that fails or faults releases its
+  claims (`account.settle`, `account.unwind`), and `top` is lowered when the highest slots are free. A range that does
+  not lie in the file (`matvec.fits`) is refused before any claim.
+  What is not there: no regime was found where another worker holding the GPU makes the processor win beyond the size
+  crossing (six stand-ins for the model worker at 38 ms a call against 25 alone left Metal at 44 ms against the
+  processor's 186 at 128256 rows), so the held-GPU rule is a fit rule from the capacity row (at 16 processes of 128256
+  rows 4 cost 26 and 8 cost 5 percent more wall than 16), not a measured gain; the worker holds a GPU place only inside
+  a turn, so an idle worker with its weights mounted shows bytes and no GPU claim; the loop that drove the real worker
+  is not a kept check (`resident-replay` needs the 3B file); a `fail` that leaves a recipe cannot be caught by a caller
+  that goes on in the same process (a fault can), so the release is made inside the guarded call, not after it; and `fb`
+  does not show the account's rows: `make account` (ground/account-show.ck, Form) prints them.
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
