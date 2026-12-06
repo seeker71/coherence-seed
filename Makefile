@@ -1087,9 +1087,9 @@ check-native: ck fb
 	  || { echo "model-offer: $$ogap"; exit 1; }; \
 	  echo "model-offer: hub 5.12.4 digest is identity and choice is position in offered table; known-rule via model.member; decide refuses outside offered and digest-as-target; offer-for leaves model.offer-last"; \
 	  sgap=$$(./ck run ground/model-step.ck 2>&1); \
-	  [ "$$sgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$sgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-step: $$sgap"; exit 1; }; \
-	  echo "model-step: hub 5.12.1-2 live scored projection owned as score-vocabulary/score-node-rows/gate-choose/ack-node; rows-live returns phases; known-phase via model.member; decide refuses parts/outside/gate/ack/text-address; step-for leaves model.step-last"; \
+	  echo "model-step: hub 5.12.1-2 Form scored projection runs: rows-live joins vocab+node scores; step-best picks offered row; step returns ack node (gate token/node); refuses text-address/digest-target/parts/gate/outside; step-for leaves model.step-last"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
