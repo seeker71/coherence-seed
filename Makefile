@@ -684,6 +684,7 @@ check-header: ck
 	@staged=$$(mktemp -d); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
 	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
+	  rm -rf .ck-header-stage; cp -R "$$staged" .ck-header-stage; \
 	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && \
 	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck, the ledger leaf ice/ledger.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck or ice/ledger.ck is not what the nodes write; run make header"; exit 1; }
@@ -707,7 +708,7 @@ check-header: ck
 	  { echo "header: the lens started through the stage ran no recipe as code ($${ran:-none} uses), or printed what the walker does not"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.kept.$$$$ > /dev/null 2>&1 || true' EXIT; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
-	  mkdir -m 700 "$$d/images"; printf 0 | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.ck"; CK_NO_BOOT=1 CK_IMAGES="$$d/images" ./ck run "$$d/zero.ck" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
+	  cp -R .ck-header-stage "$$d/images"; for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
 	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.kept.$$$$ > /dev/null 2>&1 || true; }; \
 	  r1=$$(run 1); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d"/digests-code/*-lens | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
@@ -737,10 +738,10 @@ check-header: ck
 	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && \
 	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1" || \
 	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not (stage folder:$$loop; ordinary folder:$$own)"; exit 1; }
-	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" .ck-header-stage' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
-	  mkdir -m 700 "$$d/images"; export CK_IMAGES="$$d/images"; CK_NO_BOOT=1 ./ck run "$$d/zero.run" $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck > /dev/null; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
+	  cp -R .ck-header-stage "$$d/images"; export CK_IMAGES="$$d/images"; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
 	  [ "$$got" = 'node [#4 04]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows (in a digests folder of its own, where the first default start writes the walker's kept leaves and the second is the one saved)" || \
 	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files of four)"; exit 1; }
 

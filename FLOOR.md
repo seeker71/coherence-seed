@@ -2086,6 +2086,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     processor; with it, the leaf written in each run by `check-header`, 83 s and 411 s on a quiet machine and 218 s and 792 s at a
     load of 13 to 15 from another builder, every target slower alike, `check-ice` too, which reads none of it; with the stage
     entered from the shared folder, 80 s and 377 s, `check-header` 15 s of the processor.
+  - *Where `check-header`'s seconds were, 2026-12-06.* A wrapper that logged each `./ck` of the recipe (scratch, not kept)
+    showed three starts that each made the stage's images afresh in an empty folder (`ground/add.ck` under the memory bound,
+    then the lens's kept-code block and the last block, `zero.ck` and `zero.run`): 10 to 26 s each by the clock, 17 s of the
+    processor alone at a load of 30, together about half of the target; the rest is some 115 small starts of 0.5 to 2.5 s.
+    The first folder is now copied once (`.ck-header-stage`, removed by the last block) into the two that began cold, and each
+    holds what it held. Interleaved with the plain recipe, three rounds each, fresh image folders, load 9 to 24: 79, 72, 68 s by
+    the clock (73, 70, 66 s of the processor) before, 55, 47, 55 (53, 46, 55) after. Not seen: which commit of the seven raised
+    the run (the machine had load 8 to 39 during this work, so no single commit's few seconds were told apart; a dearer stage
+    compile would show three times in the old recipe, once now), `check-ice` (28 to 33 s: 913 starts of 36 ms, 233 of them
+    `lens/to-canonical.ck` at 12 ms, no one start to cut) and `check-image`, not looked at inside.
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
