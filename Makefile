@@ -1106,9 +1106,9 @@ check-native: ck fb
 	  || { echo "model-step: $$sgap"; exit 1; }; \
 	  echo "model-step: hub 5.12.1-2 Form scored projection runs: rows-live joins vocab+node scores; step-best picks offered row; step returns ack node (gate token/node); refuses text-address/digest-target/parts/gate/outside; step-for leaves model.step-last"; \
 	  hgap=$$(./ck run ground/model-host-decode.ck 2>&1); \
-	  [ "$$hgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$hgap" = 'node (#16 [#4 10] [#4] #33)' ] \
 	  || { echo "model-host-decode: $$hgap"; exit 1; }; \
-	  echo "model-host-decode: Form host decode binds token ids + scores into model.step ack (offered table from ids/node-acks; host-scores stand-in until Metal); refuses text/digest/parts; host-decode-for leaves model.host-decode-last"; \
+	  echo "model-host-decode: Form host-decode package matches model.step over 16 boundary cases (empty/nonempty ids+nodes, score-length mismatch, every selected position); offered concat order; host-decode-for/last; covered=16 differing=0"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \

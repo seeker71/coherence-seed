@@ -4374,16 +4374,17 @@ The same delivery and evidence boundaries now support these observed runs.
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
 - **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 is partial — Form scored projection
-  runs; Form host decode binds token ids into `model.step`; Metal/GPU host decode and
+  runs; Form host decode (named package) feeds token ids into `model.step`; Metal/GPU host decode and
   first-experiment remain not-yet. `model/step.ck` executes the projection contract in Form:
   `model.rows-live` joins vocabulary and node-row scores; `model.step-best` picks the offered row
   (first on ties); `model.step-gate` names token vs node; `model.step` returns the chosen ack node
   (refuse text-address, digest-as-target, empty/mismatched parts, bad gate span, or outside
   offered); `model.step-for` leaves `model.step-last`. `ground/model-step.ck` pins join → choose →
-  ack and the refuse cases in `make check-native` (2026-12-06). `model/host-decode.ck` gives a turn
+  ack and the refuse cases in `make check-native` (2026-12-06). `model/host-decode.ck` is a named component package that gives a turn
   of that step token ids and host scores (and optional node acks): `model.host-offered`,
-  `model.host-scores`, `model.host-decode` / `model.host-decode-for` → `model.host-decode-last`;
-  `ground/model-host-decode.ck` pins ids → offered → step ack in `make check-native` (2026-12-06).
+  `model.host-scores`, `model.host-best`, `model.host-decode` / `model.host-decode-for` → `model.host-decode-last`;
+  `ground/model-host-decode.ck` compares it to `model.step` over empty/nonempty lists, score-length
+  mismatches and every selected position (covered/differing) in `make check-native` (2026-12-06).
   Resident GPU evidence still chooses by vocabulary token until the Metal host path fills scores
   into this Form decode. `model/member.ck` remains the catalogue-membership scan; decode, as-cell,
   rows and offer known-* calls use it. `model/step-gap.ck` names the remaining live gaps;
