@@ -36,7 +36,7 @@ the `>&2` and `echo` lines of the Makefile and its parts, and the forms), what e
 | Writer | What it is for | Where it stands |
 | --- | --- | --- |
 | `CK_READS`, `read_noted` | a verdict key: the files a target's processes read, which `make check-full` keys its reuse by (a plant that changes a file, or makes one appear, must change the verdict) | stays a file, since a verdict outlives the processes and is read by a shell; written once for each process as it ends, no longer once for each file |
-| `CK_WALKED`, `walked_noted` | a measurement of processes that are gone: the deep report's table, and the steps a target walked, from which the full run says whether it begins from the stage's images | stays a line for each process; every number of it but the processor and the program is now a row of the process's region (below) |
+| `CK_WALKED`, `walked_noted` | a measurement of processes that are gone: the deep report's table, and the steps a target walked, from which the full run says whether it begins from the stage's images | a row of the run's region, area `tallies`, written by the process that ends (`ice/tally.ck`, op 5 of `form/walked-ledger.ck`); `region("/name") area("tallies") {.group, .steps, ...}` asks it |
 | the chooser's runs, its steps, the claims and the saves (builder 48's scratch counters) | what a start did for what walked | rows of the member record: `chosen`, `choosing`, `claimed`, `imaged`, `unchosen`; `saved("start-counts")` |
 | the steps a process walked, `trodden` (a static of the C) | the last number of the `CK_WALKED` line | a row of the member record, `trodden`; `saved("walked-share")` ends with it |
 | two lines on stderr: a start not saved for want of memory to name its files, and a chooser answer that was no list | notices of a case the code does not take | gone: `taken` and `unchosen` say it where the region is asked |
@@ -55,19 +55,21 @@ and not for each file read: neither set 58.9 s and 9.20 s, both set 59.6 s and 9
 and 9.5 s, `CK_WALKED` alone 59.4 and 58.9 s and 9.25 and 9.20 s: the files cost 0.1 to 0.3 s of system time, which is inside the
 spread of the runs with neither (9.0 to 9.5 s). Few runs, so a difference under half a second is not a finding.
 
-The region is the place the rest of it goes. What the line of `CK_WALKED` carries is a row of the process's region but the processor
-the host took and the program's name (the member record's `trodden` joins the sums `saved("walked-share")` answers; over three
-starts of the lens the line and the region said the same seven numbers). What remains is the many processes of a target that are gone.
-A row of the run's region (`ground/run.ck`, `.ck-run`) written by each of them would need the process to join it, and builder 45
-measured what a Form ledger over a shared mapping costs a process: 8.9 M instructions for the library and 7.4 M for the attach,
-about 16 M where the line is three system calls, so 18 G instructions for the delivery flow where the file costs 1.5 s. It waits
-for a door that writes a row without a library: `shm_open`, `mmap` and an atomic add from compiled code, with a row area in
-`region/layout.ck`, and the door table made larger first (it has no free cell). A run of one process is asked of its region
-already (`make check-header` and the writer's checks of `ground/checks/packages.mk` do).
+`CK_WALKED` now names a published region (`CK_FB=/ck.name ./ck run ground/run.ck`), not a file. A process that ends has the compiled
+leaf `ice/tally.ck` open it (`shm_open`, `mmap`), claim a row with `cas` on the area's counter, and fill it: pid, process group (the
+lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The Makefile lanes ask those rows at
+the end of a run and rebuild the deep report's table and the `w.*` files from them. A process that never asks pays a `getenv`.
+Measured by `/usr/bin/time -l` on one warm start: a row costs +0.55 to +0.60 M instructions, where the file line cost 0.23 to
+0.40 M and the Form library 16 M. The delivery flow (1,111 processes), a fresh image folder each, interleaved, old tree and new, in two rounds at load 5 to 7
+(clock, seconds; old neither, new neither, old file, new row): 61.5, 67.3, 67.2, 72.7, then 62.0, 60.7, 60.6, 60.1. Four earlier
+rounds under heavier load went from 59 to 96 s and say nothing. The first of these rounds is slower throughout, the second shows the
+four within 2 s; so no slowdown is seen, and a difference under 2 s is not a finding. The rows and the old lines agree: 1,111 of each, 450.5 M and 450.6 M steps. The leaf is its
+own file so that a process without `CK_WALKED` does not load it. Not shown: that a warm start is 0.9 M instructions (1.3%) longer
+in this tree than in the one it came from, with the warm image 17.6 KB larger; the cause was not isolated.
 
 ## The bootstrap's size
 
-The target is `bootstrap/ck.c` under 2,000 lines; it is 3,053 (2026-12-06). That is a budget someone decided, the one size this page
+The target is `bootstrap/ck.c` under 2,000 lines; it is 3,047 (2026-12-07). That is a budget someone decided, the one size this page
 keeps: `make check-c` (run by `make check-bare`) counts the file and refuses a tree that holds more lines than the one it came from, so
 it moves only down. Everything else about the C is asked of the file: `wc -l`, `git log --numstat -- bootstrap/ck.c`. It grew from
 about 2,300 for the compiled path: What walked gets compiled (ac571cf, +130 lines, the walked ledger and the claim), What code marks
@@ -89,14 +91,13 @@ records. The plan, by area (lines of the file at 5b52ede, measured as said besid
 | code's journal, landing, apply | 215 | what code marks is a row of what it did | raw memory | after the door below |
 | file and structure operations | 147 | | raw memory | after the door below |
 | code and activations | 135 | | raw memory | after the door below |
-| walked ledger | 117, now about 100 | the file and rows of the ledger are a program in Form, `form/walked-ledger.ck`, run as the leaf `ice/ledger.ck`; the chooser (`form/walked.ck`) and the rule row | the choice of recipes stays in C: it reads the node tables, `from_bytes`, `bound` and `idof` | the leaf stands; the choice is next |
+| walked ledger | 117, now about 100 | the file and rows of the ledger are a program in Form, `form/walked-ledger.ck`, run as the leaf `ice/ledger.ck`; the chooser (`form/walked.ck`) and the rule row | the choice of recipes stays in C: it reads the node tables, `from_bytes`, `bound` and `idof` | the leaf stands, and `ice/tally.ck` (the row of a gone process) is beside it; the choice was assessed and stays: it builds nodes and runs the chooser, which compiled code cannot yet do |
 | the rest (command, digests, notice, numeric port, answer line, trust of writers, ask) | 549 | the answer line, the port's loop | | one by one |
 
 The door stands, with no line of C added for it. Compiled code reads and writes a raw address through a pseudo-area of the layout,
 `fb.memory-area` (`region/layout.ck`): the baseline compiles a load or a store of it from address zero, under `emit.under` only
 (`emit.area-base` in `form/baseline.aarch64.ck`, `emit.area?` in `form/compile.aarch64.ck`), with an alignment and a sign guard and no
-table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open` and `flock` are rows of `form/doors.ck`, which now holds
-all sixteen cells of the door table: another door needs a larger table first. The first user is the walked ledger: its file, its
+table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open`, `flock`, `shm_open`, `mmap`, `getpgrp` and `getrusage` are rows of `form/doors.ck`; the door table is 32 cells (`fb.doors`, 256 bytes) and 20 are used. The first user is the walked ledger: its file, its
 rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/ledger.ck` into `ice/ledger.ck` at `make header` and
 read, from beside the executable, when the ledger is first asked, so a process that never asks pays nothing for it. What the C
 keeps is the call (`ledger_call`), the choice of recipes (`walked_choose`, `walked_here`: they read the node tables) and the
@@ -3781,12 +3782,12 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
-- **The rows of processes that are gone, in a region, 2026-12-06.** The lines of `CK_WALKED` and `CK_READS` are still files
-  (see "What a process writes beside its region"): the many processes of a target end before anyone asks, a row written
-  into the run's region by each needs a door that does not exist (a row area, `shm_open` and `mmap` as door rows, and a larger
-  door table), and a Form program that joins the region costs 16 M instructions a process. `make check-header` still
-  reads `CK_WALKED` files for the steps of its runs (a region ask is half a second each); the packages check's two reads were
-  moved to the region. The unvouched landings builder 48 counted are rows now (`unvouched`, `unclean`, `moved`;
+- **The rows of processes that are gone, in a region, 2026-12-07.** `CK_WALKED` is a row of the run's region (see "What a process
+  writes beside its region"); `CK_READS` stays a file, since a verdict outlives the processes. Not there: a row on a host that is not
+  AArch64 or in a tree without `ice/tally.ck` (the call returns and no row is made); a key other than the process group, so
+  two runs in one group share rows; the deep report and `w.*` are made at the end of a run, not as it goes. One clause of
+  `emit.area?` in `form/compile.aarch64.ck` was relaxed to let `cas` stand outside tail position under `emit.under`: that file is
+  the other builder's, and the change is one clause. The unvouched landings builder 48 counted are rows now (`unvouched`, `unclean`, `moved`;
   `saved("start-trust")`), told apart from the other causes of `member.taken` (`read_seen`, a peek, the clock, a crash, a read under
   a choice), which are not. No ground program pins `chosen`, `claimed`, `imaged` or `unchosen`: they are
   increments, seen in a run of `lens/rows.ck` (`saved("start-counts")`: the first run walks and saves nothing, the second
