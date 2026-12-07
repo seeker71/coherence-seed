@@ -387,6 +387,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     so overflow silence of the removed adds is preserved; symbolic
     `((n+5)-(n+2))` is left alone. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcombsub`.
+    Builder 167 (Cursor, 2026-12-08): heat e-graph same-base mul combine.
+    `opt.combine-mul` rewrites `((n*k)*(n*m))` → the product of both factors
+    only when the shared base is an int leaf and both `const-mul`s (and the
+    outer product) stay int leaves, so overflow silence is preserved; symbolic
+    `((n*2)*(n*3))` is left alone. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcombmul`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5324,6 +5330,13 @@ The same delivery and evidence boundaries now support these observed runs.
   symbolic bases). How known: `ground/heat-opt-fold.ck` samebasesubc → 3,
   symbolic shape kept, apply/walk agree at `maxi`; `CK_FB=/ck.egcombsub`.
   Not code-leaf Form apply; not ELF. Darwin left alone.
+
+- **E-graph same-base mul combine, 2026-12-08 Asia/Makassar.** Builder 167:
+  `opt.combine-mul` rewrites `((n*k)*(n*m))` to the product of both factors
+  only when the shared base is an int leaf and both `const-mul`s (and the outer
+  product) stay int leaves. How known: `ground/heat-opt-fold.ck` samebasemulc →
+  294, symbolic shape kept as `mul`, apply/walk agree at `maxi`;
+  `CK_FB=/ck.egcombmul`. Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
