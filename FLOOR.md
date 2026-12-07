@@ -1083,6 +1083,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean-cause leftover not-yet (lean-sum-cause-unfound / stage-lean-diff-gone /
     guard-out-tree-agrees / cause-not-stage-names); emit refuses; `form.lean-cause`
     answers `lean-cause-gap-held`. Known by running: `ground/lean-cause-gap.ck` (17 meaning yeses).
+    Builder 248 (Cursor, 2026-12-08): lean-round gap. `form/lean-round.ck` owns FLOOR's
+    lean-round leftover not-yet (three-mov-at-back-edge / status-not-b-vs /
+    prime-built-each-round / lean-find-not-near-c); emit refuses; `form.lean-round`
+    answers `lean-round-gap-held`. Known by running: `ground/lean-round-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1109,6 +1113,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     each round. None is taken. The store's find, compiled plain, is 0.4275 G a pass over 137,800
     nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
     C's make (1,000 to 2,000), so no area has crossed.
+    Builder 248 (Cursor, 2026-12-08): `form/lean-round.ck` owns that gap as Form (`nums.load-search`):
+    parts name three-mov-at-back-edge / status-not-b-vs / prime-built-each-round /
+    lean-find-not-near-c; `lean-round-emit` refuses with `refuse-not-yet`; `form.lean-round`
+    answers `lean-round-gap-held`. Cutting back-edge movs, replacing the status dance with
+    `b.vs`, hoisting the lean prime, and bringing lean find near the C's make are not written.
+    Known by running: `ground/lean-round-gap.ck` (17 meaning yeses).
   - The tier the run chooses (the Claude builder 70, 2026-12-07; ck.c stays at 2,991). Where a hot part runs, asked of the
     region (`saved("walked")`: steps, uses, `ran`, `fell` of a binding; `saved("walked-share")` ends with the time inside code) and
     of the tallies a run leaves (`area("tallies")`, `CK_WALKED`), four flows in a fresh image folder, builds taken in turn
