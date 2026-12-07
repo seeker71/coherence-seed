@@ -667,6 +667,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     divisor is not int leaf 0. Heat pins `zerodiv` / `zeromod`; zero-divisor
     domain documented (raw faults, opt keeps). Darwin left alone. Known by
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egzdm`.
+    Builder 247 (Cursor, 2026-12-08): heat e-graph cancel same-base sub.
+    `opt.cancel-same-sub` rewrites `((n+k)-(n+m))` → `(k-m)` when `norm-add`
+    shares a base and `const-sub` of the offsets fits. Heat pins `samesub` /
+    `samesubL` / `samesubR` / `samesub0`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egss`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
