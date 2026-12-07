@@ -1487,6 +1487,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `generics-by-id-gap-held`. Known by running: `ground/generics-by-id-gap.ck` (17 meaning yeses).
     leading files so the start stays the same; the difference in instructions retired between three programs): 5 M rounds lean
     150.6 M with the start, then after `(lean.off ..)` 341 M more (68 a round), then after `(lean.use .. "lean")` 80 M more (16 a
+    Builder 356 (Cursor, 2026-12-08): unsigned-order gap. `form/unsigned-order.ck` owns FLOOR's
+    unsigned-order leftover not-yet (four-unsigned-order-share-nums-cmp / unsigned-order-1296-pairs-agree / compile-before-after-order-match / u64-two63-above-two63-minus-one); emit refuses; `form.unsigned-order`
+    answers `unsigned-order-gap-held`. Known by running: `ground/unsigned-order-gap.ck` (17 meaning yeses).
     round); the three answers are equal. The four flows with this row: delivery 841.5, 317.3 and 172.6 M steps (840.8, 316.4, 172.2 before), reader 26.379,
     22.011, 58.425 G (26.384, 22.010, 58.465), Java 189.835, 197.950, 12.139 G (189.838, 197.927, 12.144), kind check 162.964,
     203.587, 39.304 G (163.022, 203.464, 39.302): none moved beyond the spread. `ground/code-on-nodes.ck` pins `lean.pure?` on
@@ -4517,7 +4520,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **Unsigned ordering runs by id.** The four unsigned order relations in the generic runtime
   share one NUMS word comparison. On this host its result agreed with unsigned order on
   1,296 operand pairs before and after compilation. The image run also compared two unsigned
-  64-bit values and placed 2⁶³ above 2⁶³ − 1.
+  64-bit values and placed 2⁶³ above 2⁶³ − 1.    Builder 356 (Cursor, 2026-12-08): `form/unsigned-order.ck` owns that gap as Form (`nums.load-search`):
+    parts name four-unsigned-order-share-nums-cmp / unsigned-order-1296-pairs-agree / compile-before-after-order-match / u64-two63-above-two63-minus-one; `unsigned-order-emit` refuses with `refuse-not-yet`;
+    `form.unsigned-order` answers `unsigned-order-gap-held`. Lifting unsigned ordering run by id into Form beyond the resident-word hold is not written. Known by running:
+    `ground/unsigned-order-gap.ck` (17 meaning yeses).
+
 - **A cell can hold its bytes alone.** `take` makes a room in the region under a blueprint, and
   `load` and `store` read and change 1, 2, 4 or 8 of its bytes in place; the room's head names
   its blueprint and its last writer. Constructed object views share one room. Its fixed-width
