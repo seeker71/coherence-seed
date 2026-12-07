@@ -420,6 +420,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (left-const mul commutes first). Does not cancel bare `n/1` (factor-right pins).
     Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcdiv`.
+    Builder 181 (Cursor, 2026-12-08): heat e-graph cancel mul/mod same factor.
+    `opt.cancel-mod` rewrites `((n*k)%k)` → `0` when `k` is a positive int leaf
+    (left-const mul commutes first). Also `n%1` → `0`. Heat pins `cancelmod` /
+    `cancelmodL` / `modone`. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcmod`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
