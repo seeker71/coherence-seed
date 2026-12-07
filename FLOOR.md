@@ -510,6 +510,23 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
     stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
     emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
+  - The compiled find against the C's, by instructions retired per node (the Claude builder 74, 2026-12-07; ck.c stays at 2,991;
+    a scratch copy of ck.c timed `hash` and `found` over the settled table of the same 112,000-node image, 243 a node at 27 bytes
+    a node; one reading of it, the compiled tiers three or more). The stack emitter's `base.area?` took a load from a substrate area
+    (the settled index, the lanes, `shared-*`, the substrate head) to the host's `serve`, which boxes each int through `mki` and `mk`:
+    the chooser's tier of the find was about 39,500 a node and made two nodes a find. It now loads them inline (3,885 a node), and
+    `ground/code-on-nodes.ck` holds `area-shapes`, 14 shapes over those areas against the walker, pinned `(5376 0)`. `store.mixed8`,
+    eight unrolled steps of the hash with the prime in a `let`, is the word `store.leaf-hash` and `store.kid-hash` call: the hash of 32
+    bytes 916 to about 510 plain, 517 to about 360 lean, 966 to about 555 stack. Now a node costs: plain 2,452, lean 2,216, stack
+    3,654, that is 10, 9 and 15 times the C's. Not near 2x to 3x, so marks and commit stay in C. What would move it, from an
+    instruction trace of the stack tier's find of one node (3,000 instructions, 30 calls of 23 functions): a call costs 50 (34 of
+    prologue, 10 of epilogue), about half of it; a tiny accessor such as `store.own-cap` costs 67 and 22 of those is the constant sum
+    `144 + 3 * 48 + 40` done at run time with its overflow status, because `emit.placed` leaves a body of constants unfolded; an
+    area load is 18. Writing the accessors in by hand and folding the constants gave 2,849 stack, 1,894 lean, 2,131 plain, so a call
+    inliner and a constant fold in `emit.placed` are worth about a fifth to a quarter, and cutting the save of nine register pairs on
+    a call between kept functions is the next half. The lean hash loop is 16 instructions a byte where the C's is 4; a word-wise hash
+    would speed the C's up as well. Not built: the inliner, the fold, a slimmer prologue; lean takes no `store`, so marks and commit
+    cannot use it.
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
