@@ -1634,6 +1634,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `ts-runtime-gap-held`. Known by running: `ground/ts-runtime-gap.ck` (17 meaning yeses).
     one-cbnz-status-round; `claim-loop-emit` refuses with `refuse-not-yet`; `form.claim-loop`
     answers `claim-loop-gap-held`. Loop registers, hoisted prime and tighter branch are not
+    Builder 392 (Cursor, 2026-12-08): ts-siblings gap. `form/ts-siblings.ck` owns FLOOR's
+    ts-siblings leftover not-yet (module-import-from-siblings / runtime-brings-from-nodes / fourteen-modules-load-deno / deno-check-28-error-budget); emit refuses; `form.ts-siblings`
+    answers `ts-siblings-gap-held`. Known by running: `ground/ts-siblings-gap.ck` (17 meaning yeses).
     written. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
 Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the chooser's code, as
     `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
@@ -4994,6 +4997,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   is not imported, so `write.ts` keeps its `fill` and does not import the substitution's. All 14 modules load under
   deno (`import()` of each); before, seven of the twelve did not. The search projection runs its TypeScript on the same
   runtime. A fresh grader graded the TypeScript C- before this (`grade/README.md`).
+    Builder 392 (Cursor, 2026-12-08): `form/ts-siblings.ck` owns that gap as Form (`nums.load-search`):
+    parts name module-import-from-siblings / runtime-brings-from-nodes / fourteen-modules-load-deno / deno-check-28-error-budget; `ts-siblings-emit` refuses with `refuse-not-yet`;
+    `form.ts-siblings` answers `ts-siblings-gap-held`. Lifting TypeScript sibling module-import beyond the resident-word hold into Form is not written. Known by running:
+    `ground/ts-siblings-gap.ck` (17 meaning yeses).
+
 - **The encoder, the identifier alphabet and the name resolver, written in TypeScript and run by deno, answer what
   ours answer.** `ground/independent-encoder.ck` and `ground/independent-resolver.ck` write what our runtime answers:
   for the AArch64 encoder every instruction row with each field at its edges, one past them, every condition and the

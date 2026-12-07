@@ -1788,6 +1788,10 @@ check-native: ck fb
 	  [ "$$trgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ts-runtime gap: $$trgap"; exit 1; }; \
 	  echo "ts-runtime gap: form/ts-runtime.ck owns FLOOR ts-runtime leftover not-yet (runtime-writes-form-ts/deno-check-error-budget/any-kinds-counted-not-rising/seven-modules-fail-load); emit refuse-not-yet; ts-runtime-gap-held"; \
+	  tsgap=$$(./ck run ground/ts-siblings-gap.ck 2>&1); \
+	  [ "$$tsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ts-siblings gap: $$tsgap"; exit 1; }; \
+	  echo "ts-siblings gap: form/ts-siblings.ck owns FLOOR ts-siblings leftover not-yet (module-import-from-siblings/runtime-brings-from-nodes/fourteen-modules-load-deno/deno-check-28-error-budget); emit refuse-not-yet; ts-siblings-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
