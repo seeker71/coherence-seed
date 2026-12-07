@@ -1406,7 +1406,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. When such a function declines after an answer, what it marked since it began is put
  * back and the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many
  * are left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[6]; int64_t told; int64_t pc; Stood began; } Suspended;
@@ -1990,7 +1990,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     path_left((uint32_t)(a0 - 1)); return (Ret){ a0, 0 };
   }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
-  op &= 255; if (c > 6) c = 6;
+  if ((op & 255) == ASK_MKI) return (Ret){ mki(a0), 4 }; op &= 255; if (c > 6) c = 6;
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
     H g = cm >> 8 & 1 ? known(a0) : mki(a0);
