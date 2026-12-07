@@ -1472,6 +1472,10 @@ check-native: ck fb
 	  [ "$$dsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "decline-share gap: $$dsgap"; exit 1; }; \
 	  echo "decline-share gap: form/decline-share.ck owns FLOOR decline-share leftover not-yet (decline-walker-rerun/shared-call-extra-steps/java-decline-untraced/yield-block-stays-walked); emit refuse-not-yet; decline-share-gap-held"; \
+	  argap=$$(./ck run ground/adopt-rows-gap.ck 2>&1); \
+	  [ "$$argap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "adopt-rows gap: $$argap"; exit 1; }; \
+	  echo "adopt-rows gap: form/adopt-rows.ck owns FLOOR adopt-rows leftover not-yet (adopt-c-static/as-maker-c-static/forwarded-c-static/no-named-region-row); emit refuse-not-yet; adopt-rows-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

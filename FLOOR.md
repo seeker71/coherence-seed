@@ -146,6 +146,11 @@ same kind of path for each (a long path costs a start about a million), spread u
   note needs the descriptor's path; the leading libraries (35) are read as records before any node is made. The statics that keep
   `adopt`, `as_maker` and `forwarded` in C are not rows of the region: nothing reads them by name yet, and a row no program reads is
   kept for later.
+  Builder 234 (Cursor, 2026-12-08): `form/adopt-rows.ck` owns that gap as Form (`nums.load-search`):
+  parts name adopt-c-static / as-maker-c-static / forwarded-c-static / no-named-region-row;
+  `adopt-rows-emit` refuses with `refuse-not-yet`; `form.adopt-rows` answers `adopt-rows-gap-held`.
+  Region rows for those C statics, readable by name from Form, are not written. Known by running:
+  `ground/adopt-rows-gap.ck` (17 meaning yeses).
 
 What pile 3 lacks, named. Each of these is read from this page's own measurements, not new ones:
 
@@ -1013,6 +1018,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     decline-share leftover not-yet (decline-walker-rerun / shared-call-extra-steps /
     java-decline-untraced / yield-block-stays-walked); emit refuses; `form.decline-share`
     answers `decline-share-gap-held`. Known by running: `ground/decline-share-gap.ck` (17 meaning yeses).
+    Builder 234 (Cursor, 2026-12-08): adopt-rows gap. `form/adopt-rows.ck` owns FLOOR's
+    adopt-rows leftover not-yet (adopt-c-static / as-maker-c-static /
+    forwarded-c-static / no-named-region-row); emit refuses; `form.adopt-rows`
+    answers `adopt-rows-gap-held`. Known by running: `ground/adopt-rows-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1189,7 +1198,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     `forwarded` (about 60 lines) ran in none of the three flows (member flows not counted); what holds them is state that C keeps in
     statics (`nd`, `kids`, `bytes`, `ids`, `stab`, `sidt`, `lanes`, `ln`, `lb`, `LS`, `sub`, `shared`, the page marks `tbits`,
     `tbit[]`, `dense[]` that `forwarded`'s cell loop asks, `pend_now`, `pend_outer`, `pend_given`, `code_gathered`, `code_floor`,
-    `code_frozen`), not speed: a Form version has nothing to read them by until they are rows of the region. Nothing of this area
+    `code_frozen`), not speed: a Form version has nothing to read them by until they are rows of the region.
+    Builder 234 (Cursor, 2026-12-08): `form/adopt-rows.ck` owns that residual as Form (`nums.load-search`):
+    parts name adopt-c-static / as-maker-c-static / forwarded-c-static / no-named-region-row; emit refuses;
+    `form.adopt-rows` answers `adopt-rows-gap-held`. Known by running: `ground/adopt-rows-gap.ck` (17 meaning yeses).
+    Nothing of this area
     moved in this step; the C is 2,998 lines as before. What a next probe meets: the first `(compile f)` of a process answers
     nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
     call of a compiled recipe ran walked (73 M instructions a round of 4,096 elements, 17.8 k an element) so a loop measure needs
