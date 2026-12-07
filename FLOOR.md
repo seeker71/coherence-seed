@@ -1095,6 +1095,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     chooser-count leftover not-yet (starts-handoff-count-unread / no-sum-of-steps-apart /
     walked-choose-missing-arg / row-stays-at-5s); emit refuses; `form.chooser-count`
     answers `chooser-count-gap-held`. Known by running: `ground/chooser-count-gap.ck` (17 meaning yeses).
+    Builder 254 (Cursor, 2026-12-08): fail-hot gap. `form/fail-hot.ck` owns FLOOR's
+    fail-hot leftover not-yet (fail-give-back-stays-c / form-fail-path-2x-5x /
+    commit-waits-for-hash / entry-cost-matches-call); emit refuses; `form.fail-hot`
+    answers `fail-hot-gap-held`. Known by running: `ground/fail-hot-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1280,12 +1284,18 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     1,217,486 pushes and as many pops, `opening` 1,699,710, `cutto` 926,981, `rise` 330,930, `commit` 97 calls over 420,479 nodes,
     `adopt` none; in time the reclaims with nodes were 159 ms of 2.18 s (7.3 %, 122 ns a call), the empty ones 11 ms, `commit` 44 ms
     (2.0 %, 106 ns a node). The reader over `form/compile.aarch64.ck` (21.4 G): `reclaim` 3,010,162 (2,889,089 empty), `commit` 64
-    calls over 5,053 nodes. So: what is hot is the fail's giving back (`reclaim`, `rise`, `opening`, `cutto`, and in code
+    calls over 5,053 nodes.     So: what is hot is the fail's giving back (`reclaim`, `rise`, `opening`, `cutto`, and in code
     `give_since`, `code_holds`, `pend_asked`), millions a flow at about 100 ns each, where the compiled entry (a few dozen
     instructions by cell from C, 1,800 from walked code) is as large as the call; it stays C, and a Form version at 2x to 5x would
     cost the kind check 7 to 35 %. `commit` is called once per step but its cost is per node (hash, erase, a probe of the settled
     table): the compiled find is 3,075 instructions a node against the C's about 330 cycles for all of commit's work, +4 % of the
-    kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call. `adopt`, `as_maker` and
+    kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call.
+    Builder 254 (Cursor, 2026-12-08): `form/fail-hot.ck` owns that gap as Form (`nums.load-search`):
+    parts name fail-give-back-stays-c / form-fail-path-2x-5x / commit-waits-for-hash /
+    entry-cost-matches-call; `fail-hot-emit` refuses with `refuse-not-yet`; `form.fail-hot`
+    answers `fail-hot-gap-held`. Form fail give-back that beats C and freeing commit from the
+    hash wait are not written. Known by running: `ground/fail-hot-gap.ck` (17 meaning yeses).
+    `adopt`, `as_maker` and
     `forwarded` (about 60 lines) ran in none of the three flows (member flows not counted); what holds them is state that C keeps in
     statics (`nd`, `kids`, `bytes`, `ids`, `stab`, `sidt`, `lanes`, `ln`, `lb`, `LS`, `sub`, `shared`, the page marks `tbits`,
     `tbit[]`, `dense[]` that `forwarded`'s cell loop asks, `pend_now`, `pend_outer`, `pend_given`, `code_gathered`, `code_floor`,

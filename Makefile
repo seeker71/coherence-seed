@@ -1512,6 +1512,10 @@ check-native: ck fb
 	  [ "$$ccgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "chooser-count gap: $$ccgap"; exit 1; }; \
 	  echo "chooser-count gap: form/chooser-count.ck owns FLOOR chooser-count leftover not-yet (starts-handoff-count-unread/no-sum-of-steps-apart/walked-choose-missing-arg/row-stays-at-5s); emit refuse-not-yet; chooser-count-gap-held"; \
+	  fhgap=$$(./ck run ground/fail-hot-gap.ck 2>&1); \
+	  [ "$$fhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fail-hot gap: $$fhgap"; exit 1; }; \
+	  echo "fail-hot gap: form/fail-hot.ck owns FLOOR fail-hot leftover not-yet (fail-give-back-stays-c/form-fail-path-2x-5x/commit-waits-for-hash/entry-cost-matches-call); emit refuse-not-yet; fail-hot-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
