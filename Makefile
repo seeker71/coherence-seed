@@ -1556,6 +1556,10 @@ check-native: ck fb
 	  [ "$$rmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipe-ms gap: $$rmgap"; exit 1; }; \
 	  echo "recipe-ms gap: form/recipe-ms.ck owns FLOOR recipe-ms leftover not-yet (recipe-ms-first-guess-only/compile-run-costs-more/later-runs-hold-more-resident/delivery-folder-70mb-larger); emit refuse-not-yet; recipe-ms-gap-held"; \
+	  srgap=$$(./ck run ground/second-run-gap.ck 2>&1); \
+	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "second-run gap: $$srgap"; exit 1; }; \
+	  echo "second-run gap: form/second-run.ck owns FLOOR second-run leftover not-yet (second-run-holds-20mb/start-image-saved-second/host-footprint-below-walker/images-near-256mb-cap); emit refuse-not-yet; second-run-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
