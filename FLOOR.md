@@ -863,6 +863,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     kinds-reflect leftover not-yet (solver-reads-by-hand / entry-test-unread-reflect /
     value-fits-unread-reflect / blueprint-check-unread-reflect); emit refuses; `form.kinds-reflect`
     answers `kinds-reflect-gap-held`. Known by running: `ground/kinds-reflect-gap.ck` (17 meaning yeses).
+    Builder 194 (Cursor, 2026-12-08): native-key gap. `form/native-key.ck` owns FLOOR's
+    native-key leftover not-yet (key-by-native-missing / reattach-passes-fails /
+    source-ids-unstored / flows-walk-not-code); emit refuses; `form.native-key`
+    answers `native-key-gap-held`. Known by running: `ground/native-key-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2390,6 +2394,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`ground-files` 84 to 50). The real flows still walk what they walked:
   no process but `ground-files`'s runs code. Open, in order: the key by native code (re-attaching `form.passes` in the arm made the step of a given file
   fail: not found why) or by the ids of what the file was made from, stored in it and looked at again.
+    Builder 194 (Cursor, 2026-12-08): `form/native-key.ck` owns that gap as Form (`nums.load-search`):
+    parts name key-by-native-missing / reattach-passes-fails /
+    source-ids-unstored / flows-walk-not-code; `form.native-key-emit` refuses with
+    `refuse-not-yet`; `form.native-key` answers `native-key-gap-held`. Key by native
+    code, source ids in the file and arm reattach are not written. Known by running:
+    `ground/native-key-gap.ck` (17 meaning yeses).
   A full run on fresh keys, the same hour, in turn: with `b06db0a` 150 s and 454 s of the processor (the first run, which
   wrote that writer's stage), 140 s and 357 s (second); without it 139 s and 363 s, 143 s and 389 s. The commit costs the full run
   nothing; the 174 s seen with it was a loaded machine and caches not yet written.
