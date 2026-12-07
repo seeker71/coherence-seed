@@ -494,6 +494,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
     `neutral-store-gap-held`. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
+    Builder 109 (Cursor, 2026-12-07): vector-regs gap. `form/vector-regs.ck` owns FLOOR's
+    vector-registers not-yet (hand-written-vector-leaf / emit-floor-general-only /
+    no-matrix-alloc-class / stage6-gpu-no-class); emit refuses; `form.vector-regs` answers
+    `vector-regs-gap-held`. Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4514,7 +4518,11 @@ The same delivery and evidence boundaries now support these observed runs.
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
-  in yet. The encoding rows of `vec.does` and `a64.word` are what such a class would emit.
+  in yet. The encoding rows of `vec.does` and `a64.word` are what such a class would emit. Builder 109 (Cursor, 2026-12-07):
+  `form/vector-regs.ck` owns that gap as Form (`nums.load-search`): parts name hand-written-vector-leaf /
+  emit-floor-general-only / no-matrix-alloc-class / stage6-gpu-no-class; `vector-regs-emit` refuses with
+  `refuse-not-yet`; `form.vector-regs` answers `vector-regs-gap-held`. Vector/matrix alloc classes are not written.
+  Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
 
 - **The rest of the NUMS engine.** The catalogue, constructed cells, conversion between scalar
   layouts, typed method dispatch and specialization, a genetic population and two expression
