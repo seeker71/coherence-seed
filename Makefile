@@ -1084,9 +1084,9 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d766563746f72732d68656c64])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d696e7075742d726f77732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-vectors-held; Metal host-decode held as model/metal-decode.ck"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-input-rows-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
@@ -1115,6 +1115,10 @@ check-native: ck fb
 	  [ "$$vgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-vectors: $$vgap"; exit 1; }; \
 	  echo "model-vectors: hub 5.12.5 three derived vectors as component package (structural sketch, learned with leaf base case, lens); refuse digest-as-vector; cache key content+generator; vectors-held"; \
+	  igap=$$(./ck run ground/model-input.ck 2>&1); \
+	  [ "$$igap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-input: $$igap"; exit 1; }; \
+	  echo "model-input: hub 5.12.6 nodes enter as input rows (in-projected positions and attention key/value); chosen row replaces token at same width/cost; refuse digest-as-input and width mismatch; input-rows-held"; \
 	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
 	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-offer: $$ogap"; exit 1; }; \

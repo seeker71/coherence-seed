@@ -323,6 +323,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `model.vectors` answers `vectors-held`; `model.hub` answers `hub-5.12-vectors-held`. Known by
     running: `ground/model-vectors.ck` (35 meaning yeses, including leaf 42 and text) and
     `ground/model-node-gap.ck`.
+    Builder 78 (Cursor, 2026-12-07): hub 5.12.6 nodes enter as input rows. `model/input.ck` is a
+    named component package (`nums.load-search`) naming in-projected-positions and
+    attention-key-value; `input-project` maps a vector through an in-projector scale to width
+    positions; `input-kv` builds key and value rows; `input-next` puts a chosen node's row in
+    place of a token embedding when widths match (`same-cost-as-token` / `input-cost-same`),
+    else `refuse-width`; digest-as-input is refused; `model.input-rows` answers `input-rows-held`;
+    `model.hub` answers `hub-5.12-input-rows-held`. Known by running: `ground/model-input.ck`
+    (32 meaning yeses) and `ground/model-node-gap.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4738,14 +4746,15 @@ The same delivery and evidence boundaries now support these observed runs.
   `model.cell-snap-last`; `cell-detach` clears a hook; `cell-live` pins eleven cases (11/11)
   including refuse-preserves-attachment and consume-after-detach; `model.as-cell` answers
   `model-as-cell-live-held`. `model/step-gap.ck` names only `model.hub` as
-  `hub-5.12-vectors-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
+  `hub-5.12-input-rows-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
   the live path in `make check-native`. The four currencies of 5.12.13 are owned as Form:
   `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
   The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`.
   Computed rows of 5.12.3 are owned as Form: `model/computed.ck` calls a generator node on the
   subject node to build the row (`computed-rows-held`; `ground/model-computed.ck`).
   Three derived vectors of 5.12.5 are owned as Form: `model/vectors.ck` (`vectors-held`;
-  `ground/model-vectors.ck`). The
+  `ground/model-vectors.ck`). Nodes enter as input rows of 5.12.6 are owned as Form:
+  `model/input.ck` (`input-rows-held`; `ground/model-input.ck`). The
   offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
   Form step is held: `model.metal-fill-scores` copies GPU units into the int scores `model.host-decode`
   selects from; `model.metal-decode` / `model.metal-decode-for` compose that fill; `model.metal-host-decode`
