@@ -1548,6 +1548,10 @@ check-native: ck fb
 	  [ "$$skgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sources-key gap: $$skgap"; exit 1; }; \
 	  echo "sources-key gap: form/sources-key.ck owns FLOOR sources-key leftover not-yet (kept-name-is-sources-not-closure/doors-change-misses-unnamed/sources-omit-closure-file/sources-key-probe-unkept); emit refuse-not-yet; sources-key-gap-held"; \
+	  ssgap=$$(./ck run ground/suite-sweep-gap.ck 2>&1); \
+	  [ "$$ssgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "suite-sweep gap: $$ssgap"; exit 1; }; \
+	  echo "suite-sweep gap: form/suite-sweep.ck owns FLOOR suite-sweep leftover not-yet (c-leaf-sweep-scratch/suite-86-places-full/hundred-k-ops-unpinned/ledger-flows-agree-unheld); emit refuse-not-yet; suite-sweep-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
