@@ -1316,6 +1316,10 @@ check-native: ck fb
 	  [ "$$bpartsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bare-parts gap: $$bpartsgap"; exit 1; }; \
 	  echo "bare-parts gap: form/bare-parts.ck owns FLOOR bare-parts leftover not-yet (gap-parts-read-by-place/known-part-asks-same-without-number/no-blueprint-for-gap-parts/bare-count-moves-on-merge); emit refuse-not-yet; bare-parts-gap-held"; \
+	  pcompgap=$$(./ck run ground/page-compare-gap.ck 2>&1); \
+	  [ "$$pcompgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "page-compare gap: $$pcompgap"; exit 1; }; \
+	  echo "page-compare gap: form/page-compare.ck owns FLOOR page-compare leftover not-yet (page-compare-unmeasured/walked-step-too-costly/memcmp-door-untried/base-cannot-be-walked-per-step); emit refuse-not-yet; page-compare-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
