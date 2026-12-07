@@ -382,6 +382,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     four currencies and rules including fuse-not-dispatch; `rate-unit-decide` refuses unfused
     unit attach beside weight/wait caps; joins `model/kernels.ck` fuse; `model.rate` answers
     `rate-held`. Known by running: `ground/model-rate.ck` (39 meaning yeses).
+    Builder 86 (Cursor, 2026-12-07): member-channel gap. `share/channel.ck` owns FLOOR's channel
+    between members as not-yet Form (parts swap/share/rooms/inbox/bell/side-front; send/recv
+    refuse); `share.channel` answers `member-channel-gap-held`. Known by running:
+    `ground/member-channel-gap.ck` (27 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4873,7 +4877,11 @@ The same delivery and evidence boundaries now support these observed runs.
   names the same node in each, but nothing yet carries a handle from one to another: `swap`,
   `share`, shared rooms, the inbox served between steps, the bell and the side front are not
   built, and asking goes by records through `asked`. The numeric port does not answer by
-  handle.
+  handle. Builder 86 (Cursor, 2026-12-07): `share/channel.ck` owns that gap as Form
+  (`nums.load-search`): parts and rules name the missing carry path; `channel-send` /
+  `channel-recv` refuse with `refuse-not-yet`; `share.channel` answers
+  `member-channel-gap-held`. Live carry is not written. Known by running:
+  `ground/member-channel-gap.ck` (27 meaning yeses).
 - **Joining still has one function of C, and the exec re-cut does not remove it.** `adopt` remakes every node the
   start made alone in the substrate's lane, then forwards what the run holds. A member that enters an image has
   its packages as nodes made alone, saved in a region of its own, so the remake is what lets a warm image feed a
