@@ -1095,6 +1095,10 @@ check-native: ck fb
 	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 live cell path: holder repoint, consume applies scale/residual, snapshot reads attention-cache binding, refuse preserves attachment; cell-live 11/11; model.as-cell answers model-as-cell-live-held"; \
+	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
+	  [ "$$cegap" = 'node (#16 #33)' ] \
+	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval and walk.go floor-compile to code (quote/arg/self/data kinds); bootstrap still walks other kinds in C"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
