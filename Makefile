@@ -1576,6 +1576,10 @@ check-native: ck fb
 	  [ "$$begap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bound-end gap: $$begap"; exit 1; }; \
 	  echo "bound-end gap: form/bound-end.ck owns FLOOR bound-end leftover not-yet (bound-at-end-not-per-write/folder-can-stand-over-bound/killed-process-takes-none/equal-time-name-order); emit refuse-not-yet; bound-end-gap-held"; \
+	  sfgap=$$(./ck run ground/seed-facts-gap.ck 2>&1); \
+	  [ "$$sfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seed-facts gap: $$sfgap"; exit 1; }; \
+	  echo "seed-facts gap: form/seed-facts.ck owns FLOOR seed-facts leftover not-yet (seed-facts-not-image/image-155-vs-seed-234/rest-rereads-seed-node/facts-kept-in-c); emit refuse-not-yet; seed-facts-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
