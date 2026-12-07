@@ -270,9 +270,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Builder 72 (2026-12-07): surface `list` as floor data. Builder 65 built
     evaluated lists with serve 43 and disagreed with the walker; this cut routes
     `((blueprint x) = list)` through `emit.const` like `recipe`/`lazy`, so the
-    list node is the expression itself. Pins `{x | (list)}`, `{x | (list x)}`,
-    and `{x | (list x (x + 1))}` as `code` answering `(list)`, `(list $0)`,
-    `(list $0 ($0 + 1))` in `ground/code-on-nodes.ck`.
+    list node is the expression itself. `emit.moved-in`, `form.put`,
+    `emit.rebinds?`, `emit.searching?`, `emit.need` and `emit.spills?` treat
+    `list` as opaque with `quote`/`recipe`/`lazy`, so an inlined list-returning
+    helper keeps `(list $0)` instead of lifting the caller's arg index. Pins
+    `{x | (list)}`, `{x | (list x)}`, `{x | (list x (x + 1))}`, and inlined
+    `{a b | (#1212 b)}` (`#1212` = `{x | (list x)}`) as `code` answering
+    `(list)`, `(list $0)`, `(list $0 ($0 + 1))`, `(list $0)` in
+    `ground/code-on-nodes.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
