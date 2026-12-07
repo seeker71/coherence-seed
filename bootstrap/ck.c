@@ -2117,10 +2117,11 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   }
   int declined = 0, ready = 0;           /* the leaf left this eval to C; C did its step's preamble */
   for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb ? B(cb) : &nobody;
+  int from_eval = 0;                     /* leaf entered from M_EVAL: a positive answer is a step taken, not a popped frame */
   switch (W->mode) {
   case M_EVAL: {
     H door0 = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0;
-    if (!declined && door0 && door0 != seed_frame_door) goto leaf;  /* go-family held: try leaf first with busy */
+    if (!declined && door0 && door0 != seed_frame_door) { from_eval = 1; goto leaf; }  /* go-family held: try leaf first with busy */
     declined = 0; charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw) commit(); }        /* every choice is closed: what was made under one settles before */
     if (nafter && !ncp) {                 /* anything runs, and what was held back for that is done now */
@@ -2245,14 +2246,15 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     int busy_proto = door && door != seed_frame_door;   /* ice walk.ret wants k; go-lite/go want busy */
     int64_t arg[8] = { busy_proto ? (!ready && nn > sw) : (int64_t)W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };
     room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
-    left = ntk; ready = 0;                /* and answers 0, -1 for room, -2 less a status for a fault, or the frame it popped and left: */
+    left = ntk; ready = 0;                /* and answers 0, -1 for room, -2 less a status for a fault, 1 for an eval step taken, or the frame it popped and left: */
     if (!ret_fn || (r = host.call(ret_fn, arg)).k ||
-        (busy_proto ? (r.v < -2 - (int64_t)S_ZERO || (r.v > 0 && ((uint64_t)r.v >= fb->a[A_FRAMES].peak || fr[r.v].k != W->k)))
+        (busy_proto ? (r.v < -2 - (int64_t)S_ZERO || (!from_eval && r.v > 0 && ((uint64_t)r.v >= fb->a[A_FRAMES].peak || fr[r.v].k != W->k)))
                     : (r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))))
       die(busy_proto ? "the cell of frame holds no walker for this processor, or it answered no frame it popped"
                      : "the cell of frame holds no return for this processor, or it answered no frame it popped");
     if (busy_proto && r.v < -1) fault((Status)(-r.v - 2));
     if (r.v <= 0) { declined = !r.v && W->mode == M_EVAL; break; }
+    if (from_eval) break;                 /* Form took the eval step (walk.value); continue with the head it wrote */
     charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     f = fr[r.v];
     switch (f.t) {
