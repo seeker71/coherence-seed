@@ -1516,6 +1516,10 @@ check-native: ck fb
 	  [ "$$fhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fail-hot gap: $$fhgap"; exit 1; }; \
 	  echo "fail-hot gap: form/fail-hot.ck owns FLOOR fail-hot leftover not-yet (fail-give-back-stays-c/form-fail-path-2x-5x/commit-waits-for-hash/entry-cost-matches-call); emit refuse-not-yet; fail-hot-gap-held"; \
+	  lagap=$$(./ck run ground/leaf-ask-gap.ck 2>&1); \
+	  [ "$$lagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "leaf-ask gap: $$lagap"; exit 1; }; \
+	  echo "leaf-ask gap: form/leaf-ask.ck owns FLOOR leaf-ask leftover not-yet (leaf-asks-before-run-crashes/serve-unset-until-run/leaf-reborn-each-ledger-call/image-rest-drops-born-code); emit refuse-not-yet; leaf-ask-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
