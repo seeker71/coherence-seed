@@ -665,6 +665,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     class-with-holes leftover not-yet (class-with-holes-missing / function-with-holes-missing /
     query-package-unwritten / subject-dependent-step-open); emit refuses; `form.holes-class`
     answers `holes-class-gap-held`. Known by running: `ground/holes-class-gap.ck` (17 meaning yeses).
+    Builder 143 (Cursor, 2026-12-08): query-reflect gap. `form/query-reflect.ck` owns FLOOR's
+    query-walked leftover not-yet (query-walked-not-recipe / reflect-unread-by-tools /
+    form-no-folder-list / query-one-region-no-arith); emit refuses; `form.query-reflect`
+    answers `query-reflect-gap-held`. Known by running: `ground/query-reflect-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1664,6 +1668,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   tables of words and bytes have no rows, and a recording is no source. What the form took and what fell is asked
   as a cell (`cell('form.falls)`) and was not run against a compile. `saved("run")` read the rows of another
   full run while it went, by hand.
+
+    Builder 143 (Cursor, 2026-12-08): `form/query-reflect.ck` owns that gap as Form (`nums.load-search`):
+    parts name query-walked-not-recipe / reflect-unread-by-tools / form-no-folder-list /
+    query-one-region-no-arith; `query-reflect-emit` refuses with `refuse-not-yet`; `form.query-reflect`
+    answers `query-reflect-gap-held`. Query-as-recipe, reflect readers, folder list and multi-region
+    query arithmetic are not written. Known by running: `ground/query-reflect-gap.ck` (17 meaning yeses).
 
 **The walker**
 
