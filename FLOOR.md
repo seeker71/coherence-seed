@@ -142,15 +142,19 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     the frame places and the status of every subtraction (widths / `wsub` so a subtract that cannot overflow carries no status), none of
     which is a row of the emitter's data yet. Builder 59 (2026-12-07): `emit.sure-cmp?` takes a sure int equality or `lt` against a
     constant outside floor (`emit.constant?` on the right), so `emit.flags` / `cmp` replace the nine-word status dance for those
-    tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker (pin `(78 71 7 0 0)`). Hash-leaf instruction
+    tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker. Hash-leaf instruction
     deltas are for an AArch64 host (`/usr/bin/time -l`); this Linux x86_64 checkout verifies structure and bare reads only.
     Builder 60 (2026-12-07): small `add`/`sub` of a non-negative constant left omit the status dance (`addi`/`subi`);
     `store.mixed` / leaf-hash / kid-hash / `store.width` use `wadd`/`wsub` on the hot counters and offsets so those ops are
-    sure without overflow tracking. `ground/code-on-nodes.ck` pin `(83 76 7 0 0)`.
+    sure without overflow tracking.
     Builder 61 (2026-12-07): lets in registers when `(r + 1) < 25` — value at `r + 1`, spill, `mov` into `r` for the
     body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
     register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
-    `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
+    A let takes a register only where the value and the body fit above it, counted by `emit.need` (`emit.in-reg?`, the one
+    place `emit.letting` and `emit.after` both ask); before, any let below register 24 took one, and a recipe of three lets over
+    a call of four arguments left the call too few registers and the compile answered nothing (`store.content-of`,
+    `ground/region-describes-itself.ck`), which made the store's find walk: 11.8 G a pass over 137,800 nodes against 0.43 G
+    compiled (27 times), by `/usr/bin/time -l` in a warm image folder, three and one pass taken in turn.
     Builder 62 (2026-12-07): full width env — `emit.env` carries `widths`; `emit.bind` takes `narrow?`;
     `emit.widths-of` / `emit.narrow?` mint; `emit.math` wraps `add`/`sub`/`mul` as `wadd`/`wsub`/`wmul` when
     both sides are narrow. Spreads and constructors updated in `form/baseline.aarch64.ck`,
@@ -158,7 +162,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     had assumed six fields). `emit.narrow?` proves a range before dropping overflow checks: an int is
     narrow only when `0 ≤ x < 2^31`; loads only when width `< 4`; arithmetic does not propagate narrow
     through `add`/`sub`/`mul` (only `band`/`bor`/`bxor`). Boundary mul/add vs max int64 held in
-    `ground/code-on-nodes.ck` against the walker; pin `(91 84 7 0 0)`. Bare reads 641.
+    `ground/code-on-nodes.ck` against the walker. Bare reads 641. That file's last row of the immediate sweep now names the
+    shapes that decline (the indexes of its cases, `(91 (8 9 13 19 20 24 41 66 86 87 88 90) 0 0)`: the seven shifts and masks
+    whose count is outside 0 to 63 or whose operand may be a node, `(x = 0)` of an argument that may be a node, which needs floor, and the four products
+    and sums that overflow), where it held a count of those that compile that had never been what the substrate run gave: a
+    shape that stops compiling is then a new index, and the one the walker answers is seen by name.
     Hash-leaf instruction deltas need an AArch64 host; this Linux x86_64 checkout verifies structure only.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
