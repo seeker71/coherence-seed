@@ -1656,6 +1656,10 @@ check-native: ck fb
 	  [ "$$slgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "self-leaf gap: $$slgap"; exit 1; }; \
 	  echo "self-leaf gap: form/self-leaf.ck owns FLOOR self-leaf leftover not-yet (floor-compiles-floor-fixed-point/leaf-beside-seed-staged-image/aarch64-attaches-faster-form/x86-writes-nothing-floor-walks); emit refuse-not-yet; self-leaf-gap-held"; \
+	  wfgap=$$(./ck run ground/writer-file-gap.ck 2>&1); \
+	  [ "$$wfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "writer-file gap: $$wfgap"; exit 1; }; \
+	  echo "writer-file gap: form/writer-file.ck owns FLOOR writer-file leftover not-yet (base-writer-own-file/baseline-keeps-shared-emit/start-no-longer-keeps-writer/seed-plain-code-or-walker-read-it); emit refuse-not-yet; writer-file-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
