@@ -1308,6 +1308,10 @@ check-native: ck fb
 	  [ "$$concgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "choice-once gap: $$concgap"; exit 1; }; \
 	  echo "choice-once gap: form/choice-once.ck owns FLOOR choice-once leftover not-yet (multi-arm-choice-not-once-value/no-hand-each-answer-to-caller/root-multi-answer-declined/no-know-caller-asks-more); emit refuse-not-yet; choice-once-gap-held"; \
+	  rpricegap=$$(./ck run ground/recipe-price-gap.ck 2>&1); \
+	  [ "$$rpricegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipe-price gap: $$rpricegap"; exit 1; }; \
+	  echo "recipe-price gap: form/recipe-price.ck owns FLOOR recipe-price leftover not-yet (no-price-by-recipe-size/steps-per-node-unpriced/lean-repay-by-guess/tier-row-fixed-40m); emit refuse-not-yet; recipe-price-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
