@@ -841,6 +841,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     helper-pkg leftover not-yet (helpers-not-components / lexicon-rows-no-shape /
     word-entry-as-list-pair / mint-replace-uncomponented); emit refuses; `form.helper-pkg`
     answers `helper-pkg-gap-held`. Known by running: `ground/helper-pkg-gap.ck` (17 meaning yeses).
+    Builder 188 (Cursor, 2026-12-08): undecided gap. `form/undecided.ck` owns FLOOR's
+    undecided leftover not-yet (undecided-inventory-open / tools-fb-kg-undecided /
+    graph-axioms-undecided / meta-files-undecided); emit refuses; `form.undecided`
+    answers `undecided-gap-held`. Known by running: `ground/undecided-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1239,6 +1243,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   rows of kind `undecided` are the files not yet decided with whoever keeps them: the observer `tools/fb.c` and the
   graph's checker `tools/kg.c`, the graph's text `graph/*.kg`, `axioms/core-axioms.form`, `bootstrap/jit.entitlements`,
   `spec/feature-progress.xlsx`, `spec/licenses/Unicode-3.0.txt`, `.gitattributes` and `.gitignore`.
+    Builder 188 (Cursor, 2026-12-08): `form/undecided.ck` owns that gap as Form (`nums.load-search`):
+    parts name undecided-inventory-open / tools-fb-kg-undecided /
+    graph-axioms-undecided / meta-files-undecided; `undecided-emit` refuses with
+    `refuse-not-yet`; `form.undecided` answers `undecided-gap-held`. Decide undecided
+    rows, assign keepers, and clear undecided kind are not written. Known by running:
+    `ground/undecided-gap.ck` (17 meaning yeses).
 - **A builder's helper is a program in Form, or stays in the scratchpad.** What the scripts of `tools/kinds/` did is
   now done by nodes that the Makefile runs, each held by a planted case in the packages check. They are plain
   programs written through the lens, with their parts named by recipes; none is a component package yet, and the
