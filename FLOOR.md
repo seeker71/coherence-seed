@@ -689,6 +689,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `samemodL` / `samemod2`. Accepted domain shrink when the shared base is 0
     (raw faults; opt answers). Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsm`.
+    Builder 255 (Cursor, 2026-12-08): heat e-graph cancel same-coeff div.
+    `opt.cancel-same-coeff-div` rewrites `((a*k)/(b*k))` → `(a/b)` when both
+    sides are muls, `norm-mul` shares the coeff `k≠0`, and either bases cancel
+    exactly as ints or the rewrite is `(a/b)`. Heat pins `samecoeff` /
+    `samecoeff2` / `samecoeff3`. Accepted domain shrink when `k` is 0 (raw
+    faults; opt answers). Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsc`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
