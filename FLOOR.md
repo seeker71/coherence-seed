@@ -486,6 +486,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     everything-swappable not-yet (store-making-in-c / host-functions-in-c /
     continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
     `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
+    Builder 107 (Cursor, 2026-12-07): compiler-worth gap. `form/compiler-worth.ck` owns FLOOR's
+    compiler-worth-the-name not-yet (whole-or-not-at-all / no-mark-but-note /
+    no-held-recipe-call / no-search-as-if-cond); emit refuses; `form.compiler-worth` answers
+    `compiler-worth-gap-held`. Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4877,7 +4881,11 @@ The same delivery and evidence boundaries now support these observed runs.
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
-  emitter handles the seed and port, and the answer line runs through the walker.
+  emitter handles the seed and port, and the answer line runs through the walker. Builder 107 (Cursor, 2026-12-07):
+  `form/compiler-worth.ck` owns that gap as Form (`nums.load-search`): parts name whole-or-not-at-all /
+  no-mark-but-note / no-held-recipe-call / no-search-as-if-cond; `compiler-worth-emit` refuses with
+  `refuse-not-yet`; `form.compiler-worth` answers `compiler-worth-gap-held`. Those emitter limits remain.
+  Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
 - **Code on the running path.** No step gives a program's own recipes code and keeps it: a recipe is compiled only when
   a program asks (`compile`, `base.floor`, `fast`), and only the stage, its passes and the walker's two leaves and the digest
   are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
