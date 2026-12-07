@@ -338,6 +338,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     tree when `k = 0` (overflow) and never peels eq to `yes`. Code-leaf Form apply
     still declines under `emit.floor` (no `call`). Darwin left alone. Known by
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egflat`.
+    Builder 133 (Cursor, 2026-12-08): heat e-graph right-const mul flatten.
+    `opt.norm-mul` / `rebuild-mul` with multiplicative identity 1; egraph flattens
+    `((n*2)*3)` → `(n*6)` when product `k` is not 0 or 1; keeps `*0`/`*1` edges and
+    mul kind faults. Code-leaf still floor-blocked. Darwin left alone (B129–B132).
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmul`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5013,6 +5018,13 @@ The same delivery and evidence boundaries now support these observed runs.
   leftov overflow and kind pins hold. How known: `ground/heat-opt-fold.ck` chain
   shrink + meaning; `CK_FB=/ck.egflat`. Not left-const; not code-leaf Form apply;
   not ELF.
+
+- **E-graph right-const mul flatten, 2026-12-08 Asia/Makassar.** Builder 133:
+  `opt.norm-mul` uses factor identity 1; `opt.egraph` rebuilds right-const mul
+  chains when product `k ∉ {0,1}`. `((n*2)*3)` → `(n*6)` (nodes shrink; meaning
+  30); `*0`/`*1` kept so mulzero kind and identity edges hold. How known:
+  `ground/heat-opt-fold.ck` mulchain pins; `CK_FB=/ck.egmul`. Not distribute;
+  not left-const; not code-leaf Form apply; not ELF. Darwin B129–B132 left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
