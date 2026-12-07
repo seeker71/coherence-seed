@@ -1748,6 +1748,10 @@ check-native: ck fb
 	  [ "$$ccgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "compiler-cmp gap: $$ccgap"; exit 1; }; \
 	  echo "compiler-cmp gap: form/compiler-cmp.ck owns FLOOR compiler-cmp leftover not-yet (compile-package-records-lowerings/agreement-sweep-same-code-or-decline/quoted-mutual-unknown-same-note/specialized-templates-fewer-steps); emit refuse-not-yet; compiler-cmp-gap-held"; \
+	  lggap=$$(./ck run ground/lang-graph-gap.ck 2>&1); \
+	  [ "$$lggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lang-graph gap: $$lggap"; exit 1; }; \
+	  echo "lang-graph gap: form/lang-graph.ck owns FLOOR lang-graph leftover not-yet (go-bml-byte-literals-round-trip/frozen-nodes-preserve-composites/shared-children-kept/nums-portable-ground-holds); emit refuse-not-yet; lang-graph-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
