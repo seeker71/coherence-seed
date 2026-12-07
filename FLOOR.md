@@ -1137,6 +1137,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     sources-key leftover not-yet (kept-name-is-sources-not-closure / doors-change-misses-unnamed /
     sources-omit-closure-file / sources-key-probe-unkept); emit refuses; `form.sources-key`
     answers `sources-key-gap-held`. Known by running: `ground/sources-key-gap.ck` (17 meaning yeses).
+    Builder 272 (Cursor, 2026-12-08): suite-sweep gap. `form/suite-sweep.ck` owns FLOOR's
+    suite-sweep leftover not-yet (c-leaf-sweep-scratch / suite-86-places-full /
+    hundred-k-ops-unpinned / ledger-flows-agree-unheld); emit refuses; `form.suite-sweep`
+    answers `suite-sweep-gap-held`. Known by running: `ground/suite-sweep-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1447,6 +1451,12 @@ instructions and walk the same steps; the translation delivery flow took 58.2 an
 The ledger files the two leave are the same in the flows run side by side, and a sweep of the old C against the leaf
 (a hundred thousand operations over missing, empty, short and foreign files, a full table, and every width of count and step) found no
 difference; that sweep is a scratch program and is not kept, since the 86 places of the suite are in use.
+    Builder 272 (Cursor, 2026-12-08): `form/suite-sweep.ck` owns that gap as Form (`nums.load-search`):
+    parts name c-leaf-sweep-scratch / suite-86-places-full / hundred-k-ops-unpinned /
+    ledger-flows-agree-unheld; `suite-sweep-emit` refuses with `refuse-not-yet`; `form.suite-sweep`
+    answers `suite-sweep-gap-held`. Keeping the C-vs-leaf sweep, freeing a suite place, and
+    pinning ledger-flow agree are not written. Known by running: `ground/suite-sweep-gap.ck`
+    (17 meaning yeses).
 
 What each way of moving the ledger costs, measured with the door that stands (the shared mapping of `share/account.ck`, the
 account of 2144199) in a scratch folder, warm, `/usr/bin/time -l` instructions retired and peak resident, three runs each, the
