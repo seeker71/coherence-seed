@@ -833,6 +833,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     compile-walked leftover not-yet (compile-still-walked / return-leaf-still-walked /
     million-instr-per-code-byte / form-compile-not-as-code); emit refuses; `form.compile-walked`
     answers `compile-walked-gap-held`. Known by running: `ground/compile-walked-gap.ck` (17 meaning yeses).
+    Builder 184 (Cursor, 2026-12-08): see-compiler gap. `form/see-compiler.ck` owns FLOOR's
+    see-compiler leftover not-yet (lazy-misses-self-calls / first-binding-hides-second /
+    profile-looks-sparse / lazy-after-file-only); emit refuses; `form.see-compiler`
+    answers `see-compiler-gap-held`. Known by running: `ground/see-compiler-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4640,6 +4644,12 @@ Words are minted, a package is edited through its view and the rows are stored b
     (`form.reg-of` gave the allocator's steps and the length of its list, `emit.slot` the lookups); an argument is read with `(up (child $0 i))`;
     of two such bindings the first does not see the second beneath its `base`. `region/profile.ck`, run with `region/all.ck` as its start so that
     it is entered from an image, gives about ten looks a second on a compile, enough to name the recipes most time is spent in.
+    Builder 184 (Cursor, 2026-12-08): `form/see-compiler.ck` owns that gap as Form (`nums.load-search`):
+    parts name lazy-misses-self-calls / first-binding-hides-second /
+    profile-looks-sparse / lazy-after-file-only; `see-compiler-emit` refuses with
+    `refuse-not-yet`; `form.see-compiler` answers `see-compiler-gap-held`. See self-calls,
+    nested lazy bindings, and denser profile looks are not written. Known by running:
+    `ground/see-compiler-gap.ck` (17 meaning yeses).
     What the form took and what fell are rows: `(held form.falls)` is a list, newest first, of a row for each row of a leaf the form was asked
     for, the entry it is bound to and, when it fell, the cause: the innermost node the lowering could not take (`form.whynot`, the first noted
     since the row began), or an entry that says the row searches (`form.y-searches`), answers more than once (`form.y-many`), has more than
