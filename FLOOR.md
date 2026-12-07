@@ -294,6 +294,17 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `apply` still runs those. Otherwise `walk.kind` takes the step under the floor with
     the binding in hand. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`, `ground/compiled-eval.ck`.
+    Builder 115 (Cursor, 2026-12-07): amd64 `x64.address-run` unlock for growing `walk.go`.
+    The floor recipe still emits `jae+7` (`7307`) so the floor process stays healthy;
+    after `code_publish`, C rewrites each published address-run capacity site
+    (`cmp`/`jae+7`/`mov` with matching n-disp) to `7308` so a taken jump clears the
+    8-byte SIB reload — not a bare byte scan. Form cannot own that exec-only patch
+    yet (rewriting the leaf before hold poisons like emitting `7308` from the floor
+    source). With proper jumps, Form `walk.kind`'s arg load must use
+    `(off + (j * 2)) * 4` — an Argument is two words — or a larger `walk.go` drops
+    every other slot and restore-floor Form-faults. Residual: birth still patches
+    born code in C until Form can patch published executables. Known by running:
+    `form/walk.ck`, `ground/compiled-eval.ck`, and the `((one - 1) + 0)` lim tweak.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -3513,7 +3524,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, outside, and the args frame for other ops with children (`ground/compiled-eval.ck`);
   the frame cell holds `walk.go` (Builder 102); C's leaf-first call accepts an eval step taken (`from_eval`), and
   `walk.eval` looks up bindings as C does and takes real steps under the floor (still declines `step`/lazy for C's `apply`). `x64.floor` takes `walk.eval` and `walk.go` on amd64
-  (leaf/blueprint/byte and runtime area). What stands before the
+  (leaf/blueprint/byte and runtime area). Builder 115 keeps `address-run`'s leaf bytes at
+  `7307` and fixes published code to `7308` at birth so the floor process is not poisoned,
+  and Form arg loads use the two-word Argument stride so a larger `walk.go` can run under
+  the held frame. Form still lacks an exec-only post-publish patch. What stands before the
   compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: Form `walk.eval`
   applying `step`/lazy under the floor (still declines those for C's `apply`), a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
