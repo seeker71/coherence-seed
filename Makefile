@@ -1089,9 +1089,9 @@ check-native: ck fb
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
 	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-kernels-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
-	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
-	  echo "model-rate: hub 5.12.13 four currencies owned as caps (weight 1%, no added GPU wait, no added small dispatch) with branch priced as share of a step; decide/for leave model.rate-last"; \
+	  echo "model-rate: hub 5.12.13 four currencies with fuse-not-dispatch (unit attach requires fused kernel); refuse weight/wait/dispatch/unfused; rate-held"; \
 	  cgap=$$(./ck run ground/model-as-cell.ck 2>&1); \
 	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \

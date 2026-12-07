@@ -378,6 +378,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `model.metal-live-depth` answers `metal-live-depth-held`. Darwin live deepens to 4×2 matvec
     through Metal→fill→decode with framebuffer depth. Known by running:
     `ground/model-metal-live-depth.ck` (32 meaning yeses) and Darwin `ground/model-metal-live.ck`.
+    Builder 85 (Cursor, 2026-12-07): hub 5.12.13 rate fuse-not-dispatch. `model/rate.ck` owns the
+    four currencies and rules including fuse-not-dispatch; `rate-unit-decide` refuses unfused
+    unit attach beside weight/wait caps; joins `model/kernels.ck` fuse; `model.rate` answers
+    `rate-held`. Known by running: `ground/model-rate.ck` (39 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4795,8 +4799,9 @@ The same delivery and evidence boundaries now support these observed runs.
   including refuse-preserves-attachment and consume-after-detach; `model.as-cell` answers
   `model-as-cell-live-held`.   `model/step-gap.ck` names only `model.hub` as
   `hub-5.12-kernels-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
-  the live path in `make check-native`. The four currencies of 5.12.13 are owned as Form:
-  `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
+  the live path in `make check-native`.   The four currencies of 5.12.13 are owned as Form:
+  `model/rate.ck` (`rate-held`; fuse-not-dispatch via `rate-unit-decide` /
+  `ground/model-rate.ck`). The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
   The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`.
   Computed rows of 5.12.3 are owned as Form: `model/computed.ck` calls a generator node on the
   subject node to build the row (`computed-rows-held`; `ground/model-computed.ck`).
