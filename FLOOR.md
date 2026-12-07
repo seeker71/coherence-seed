@@ -1069,6 +1069,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     probe-meet leftover not-yet (first-compile-answers-nothing / native-compile-faults-kind /
     plain-call-ran-walked / warm-folder-find-rewalks); emit refuses; `form.probe-meet`
     answers `probe-meet-gap-held`. Known by running: `ground/probe-meet-gap.ck` (17 meaning yeses).
+    Builder 246 (Cursor, 2026-12-08): lean-cause gap. `form/lean-cause.ck` owns FLOOR's
+    lean-cause leftover not-yet (lean-sum-cause-unfound / stage-lean-diff-gone /
+    guard-out-tree-agrees / cause-not-stage-names); emit refuses; `form.lean-cause`
+    answers `lean-cause-gap-held`. Known by running: `ground/lean-cause-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -5908,6 +5912,7 @@ The same delivery and evidence boundaries now support these observed runs.
   the asks for every node read at most of it (inline reads of the same flows in a scratch tree took the Java
   render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that change is in the
   tree now (next entry). Not the entry checks stripped (nothing proves them yet), not a chooser.
+  Builder 121 already owns that stage residual via `form/stage-asks.ck` (restated here).
 
 - **The stage's own code reads nodes inline, 2026-12-06.** `base.op` writes `count`, `byte`, `child`, `blueprint`,
   `leaf`, `handle` and `at` as the read path (`emit.read-path`, `emit.handle`) with the ask kept beside it as the way
@@ -5921,7 +5926,11 @@ The same delivery and evidence boundaries now support these observed runs.
   vouches for them there. The recursive sum that differed in a lean form made inside the stage was not seen again:
   the lean-swap loop, run three times (the walker's start, the stage, and a tree whose guard on the operand kinds
   was taken out), answered the walker's sum every time (`lean-bad` 0), so the cause of that answer is not found,
-  only that it does not stand with the names in the stage. How known: `ground/code-or-walker.ck` has a block that
+  only that it does not stand with the names in the stage.
+  Builder 246 (Cursor, 2026-12-08): `form/lean-cause.ck` owns that gap as Form (`nums.load-search`):
+  parts name lean-sum-cause-unfound / stage-lean-diff-gone / guard-out-tree-agrees /
+  cause-not-stage-names; `lean-cause-emit` refuses with `refuse-not-yet`; `form.lean-cause`
+  answers `lean-cause-gap-held`. Naming and pinning the lean-sum cause is not written. How known: `ground/code-or-walker.ck` has a block that
   runs 630 reads (count, blueprint, leaf, handle, at, count of a count, child, byte, a child read as a node, a read of
   a read) over ten shapes (empty, int leaf, bytes leaf, empty bytes, a chain of 40, 300 wide, shared children, three
   and two children, one child) and eleven indexes (negative, in range, at the end, past it, huge, a node, a text)
