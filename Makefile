@@ -1356,6 +1356,10 @@ check-native: ck fb
 	  [ "$$bmlhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bml-heavier gap: $$bmlhgap"; exit 1; }; \
 	  echo "bml-heavier gap: form/bml-heavier.ck owns FLOOR bml-heavier leftover not-yet (bml-heavier-not-components/lens-helpers-uncomponented/loaders-not-registry-lookups/expect-token-unlifted); emit refuse-not-yet; bml-heavier-gap-held"; \
+	  kplacegap=$$(./ck run ground/kinds-place-gap.ck 2>&1); \
+	  [ "$$kplacegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kinds-place gap: $$kplacegap"; exit 1; }; \
+	  echo "kinds-place gap: form/kinds-place.ck owns FLOOR kinds-place leftover not-yet (kind-per-place-after-test-missing/noted-refusals-fb-show-missing/non-blueprint-if-test-kinds-open/kinds-refusals-unread-in-fb); emit refuse-not-yet; kinds-place-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
