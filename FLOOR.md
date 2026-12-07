@@ -1556,6 +1556,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `bml-cursor-gap-held`. Known by running: `ground/bml-cursor-gap.ck` (17 meaning yeses).
     gate-alone-at-2.4m-unrun; `lean-gate-emit` refuses with `refuse-not-yet`; `form.lean-gate`
     answers `lean-gate-gap-held`. Pinning the delivery blowup at 2.4 M, measuring the gate alone,
+    Builder 376 (Cursor, 2026-12-08): five-langs gap. `form/five-langs.ck` owns FLOOR's
+    five-langs leftover not-yet (write-projects-five-languages / writer-reads-back-bml / seed-runs-rebuilt-recipes / collection-init-free-calls-unread); emit refuses; `form.five-langs`
+    answers `five-langs-gap-held`. Known by running: `ground/five-langs-gap.ck` (17 meaning yeses).
     and lowering the row only with that flow in hand are not written. Known by running:
     `ground/lean-gate-gap.ck` (17 meaning yeses).
   - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
@@ -4695,7 +4698,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   ran the same cases. The encoder and compiler also project in all five
   languages. Reading those larger packages as syntax trees and executing a supported method are
   separate checks. For a linked projection, the writer follows referenced declarations to
-  determine whether each call can yield several answers. [Component views](spec/nums.md)
+  determine whether each call can yield several answers. [Component views](spec/nums.md)    Builder 376 (Cursor, 2026-12-08): `form/five-langs.ck` owns that gap as Form (`nums.load-search`):
+    parts name write-projects-five-languages / writer-reads-back-bml / seed-runs-rebuilt-recipes / collection-init-free-calls-unread; `five-langs-emit` refuses with `refuse-not-yet`;
+    `form.five-langs` answers `five-langs-gap-held`. Lifting five-language package projection beyond the resident-word hold into Form is not written. Known by running:
+    `ground/five-langs-gap.ck` (17 meaning yeses).
+
 - **Twelve packages read in five languages; the Java is compiled, with errors of its own.** `nums/write.ck`,
   `arm`, `compile`, `part`, `resolve`, `classes`, `bmf/items`, `bml-methods`, `bml-link`, `view-patterns`,
   `bml-alphabet` and `lens/identifier-model` are each written in Python, C#, TypeScript, Java and BML
