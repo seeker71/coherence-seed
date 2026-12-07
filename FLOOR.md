@@ -1524,6 +1524,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `one-leaf-gap-held`. Known by running: `ground/one-leaf-gap.ck` (17 meaning yeses).
         Builder 148 (Cursor, 2026-12-08): `form/lean-key.ck` owns that gap as Form (`nums.load-search`):
     parts name lean-kept-by-image-not-key / declined-root-not-retried / hot-lean-heat-unmeasured /
+    Builder 366 (Cursor, 2026-12-08): frames-agree gap. `form/frames-agree.ck` owns FLOOR's
+    frames-agree leftover not-yet (compiled-agrees-frames-37822 / ops-casts-edges-none-differ / machine-answers-or-declines / slot-value-one-recipe-both-sides); emit refuses; `form.frames-agree`
+    answers `frames-agree-gap-held`. Known by running: `ground/frames-agree-gap.ck` (17 meaning yeses).
     loop-carried-regs-missing; `lean-key-emit` refuses with `refuse-not-yet`; `form.lean-key`
     answers `lean-key-gap-held`. Lean-by-key, declined-root retry and post-attach heat are not
     written. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
@@ -4597,7 +4600,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a call; every cast between nine layouts by all five rules; and thirteen edges at the
   boundaries of a call. None differ. 30,269 compiled; the machine code answered 27,108 itself
   and declined the rest, where the hardware's answer would not be the runtime's. What a slot
-  holds for a value is one recipe on both sides.
+  holds for a value is one recipe on both sides.    Builder 366 (Cursor, 2026-12-08): `form/frames-agree.ck` owns that gap as Form (`nums.load-search`):
+    parts name compiled-agrees-frames-37822 / ops-casts-edges-none-differ / machine-answers-or-declines / slot-value-one-recipe-both-sides; `frames-agree-emit` refuses with `refuse-not-yet`;
+    `form.frames-agree` answers `frames-agree-gap-held`. Lifting compiled-code-answers-as-frames into Form beyond the resident-word hold is not written. Known by running:
+    `ground/frames-agree-gap.ck` (17 meaning yeses).
+
 - **The encoder is components, held to the one it replaced.** `nums/arm.ck` is a package of
   fields, formats, encodings, conditions and target facts, with the shared fields and formats
   named. The same sweep keeps the rows and recipe it replaced as its reference and runs every
