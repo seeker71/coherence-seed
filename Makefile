@@ -1464,6 +1464,10 @@ check-native: ck fb
 	  [ "$$sgategap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seal-gate gap: $$sgategap"; exit 1; }; \
 	  echo "seal-gate gap: form/seal-gate.ck owns FLOOR seal-gate leftover not-yet (seal-gate-load-flaky/seal-kept-write-by-time/gate-moves-with-load/check-native-seal-unpinned); emit refuse-not-yet; seal-gate-gap-held"; \
+	  wrgap=$$(./ck run ground/writer-reads-gap.ck 2>&1); \
+	  [ "$$wrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "writer-reads gap: $$wrgap"; exit 1; }; \
+	  echo "writer-reads gap: form/writer-reads.ck owns FLOOR writer-reads leftover not-yet (third-run-holds-more/code-resident-not-compile/nine-four-mb-over-walker/writer-back-untrimmed); emit refuse-not-yet; writer-reads-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
