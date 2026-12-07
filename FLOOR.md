@@ -968,6 +968,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     value-mark leftover not-yet (mark-fn-not-as-value / value-at-most-six-args /
     choice-arm-multi-call-cut / keep-value-roots-unmoved); emit refuses; `form.value-mark`
     answers `value-mark-gap-held`. Known by running: `ground/value-mark-gap.ck` (17 meaning yeses).
+    Builder 220 (Cursor, 2026-12-08): ref-answers gap. `form/ref-answers.ck` owns FLOOR's
+    ref-answers leftover not-yet (eight-pkgs-no-ref-answers / instructions-compile-unjudged /
+    part-classes-items-unjudged / bml-link-view-write-unjudged); emit refuses; `form.ref-answers`
+    answers `ref-answers-gap-held`. Known by running: `ground/ref-answers-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4043,7 +4047,14 @@ Words are minted, a package is edited through its view and the rows are stored b
   under deno and compares each answer byte for byte, ints past 2^53 read and written as `bigint`: 11,988 cases judged,
   11,988 the same, none refused, none differ. The same reference is run in Go and in Rust (the next bullets) and
   answered the same, 11,996 cases each. The other nine modules are imported and `bml-methods` is run only for `unquote`, `integer`, `charAt` and `digitValue`, in TypeScript, Go and Rust: `instructions`, `compile`, `part`, `classes`, `items`,
-  `bml-link`, `view-patterns` and `write` have no reference answers yet. Twenty-four wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
+  `bml-link`, `view-patterns` and `write` have no reference answers yet.
+    Builder 220 (Cursor, 2026-12-08): `form/ref-answers.ck` owns that gap as Form (`nums.load-search`):
+    parts name eight-pkgs-no-ref-answers / instructions-compile-unjudged /
+    part-classes-items-unjudged / bml-link-view-write-unjudged; `form.ref-answers-emit` refuses with
+    `refuse-not-yet`; `form.ref-answers` answers `ref-answers-gap-held`. Reference answers for
+    instructions/compile/part/classes/items/bml-link/view-patterns/write are not written.
+    Known by running: `ground/ref-answers-gap.ck` (17 meaning yeses).
+  Twenty-four wrong programs (an inclusive `range`, a floored `div`, an empty node iterator, an
   `equal` that is always yes, a boolean that counts 2, a `holds` that takes `no`, a list made a node, a text counted
   in characters, a `pack` that drops a byte, a part of another shape that answers nothing, an int past 2^53 made a
   float that has lost its digits, an off-by-one in the template slots) and four wrong references (a word, a predicate, a tree, a template answer) are each found, some by a crash of the
