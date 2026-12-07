@@ -999,6 +999,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     seal-gate leftover not-yet (seal-gate-load-flaky / seal-kept-write-by-time /
     gate-moves-with-load / check-native-seal-unpinned); emit refuses; `form.seal-gate`
     answers `seal-gate-gap-held`. Known by running: `ground/seal-gate-gap.ck` (17 meaning yeses).
+    Builder 230 (Cursor, 2026-12-08): writer-reads gap. `form/writer-reads.ck` owns FLOOR's
+    writer-reads leftover not-yet (third-run-holds-more / code-resident-not-compile /
+    nine-four-mb-over-walker / writer-back-untrimmed); emit refuses; `form.writer-reads`
+    answers `writer-reads-gap-held`. Known by running: `ground/writer-reads-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2388,6 +2392,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   8.9 s where 8.85, and the least bound that makes it is 24 MiB where 57.75. Open: writer-reads-back holds 9.4 MB more than the walker in its third run too, so that is what
   running its code holds, not compiling; it is not counted anew here.
 
+  Builder 230 (Cursor, 2026-12-08): `form/writer-reads.ck` owns that gap as Form (`nums.load-search`):
+  parts name third-run-holds-more / code-resident-not-compile / nine-four-mb-over-walker /
+  writer-back-untrimmed; `writer-reads-emit` refuses with `refuse-not-yet`; `form.writer-reads`
+  answers `writer-reads-gap-held`. Trimming writer-reads-back third-run resident to the walker is not written.
+  Known by running: `ground/writer-reads-gap.ck` (17 meaning yeses).
+
 - **A run's cost is in its region, by binding.** The walker counts, in each binding's record, the steps that began in its
   activations, the nodes they made and the times it was applied, and every 4,096th step gives each binding on the continuation
   those steps (`spec/framebuffer.md`, "Where a run spends its time"). `fb show` lists the heaviest, `fb cost NAME` all, and
@@ -2751,6 +2761,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   long as the walker's; a node counted in millions is that code, not a list (read from the kept regions of both builds).
   writer-reads-back is 6 MB more resident, holding fewer nodes; its sources, traced at 8561eb6, are the machine stack of
   the parser core as code, the notes code keeps until it answers and leaf bytes.
+  Builder 230 (Cursor, 2026-12-08): `form/writer-reads.ck` owns that residual as Form (`nums.load-search`):
+  parts name third-run-holds-more / code-resident-not-compile / nine-four-mb-over-walker /
+  writer-back-untrimmed; emit refuses; `form.writer-reads` answers `writer-reads-gap-held`.
+  Known by running: `ground/writer-reads-gap.ck` (17 meaning yeses).
 - **A second answer from code, 2026-12-05.** A recipe that answers more than once and makes no mark can be a root of
   `base.floor`: its function is written beside the others (`base.yield-fn`) and at each answer asks the bootstrap to keep its
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
