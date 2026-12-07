@@ -366,6 +366,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `opt.zero-sub` is a yes/no predicate; egraph rewrites `(n-n)` → `0` when both
     sides match, so `((n-n)+5)` → `5`. Code-leaf still floor-blocked. Darwin left
     alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egzsub`.
+    Builder 153 (Cursor, 2026-12-08): heat e-graph same-base add combine.
+    `opt.combine-add` rewrites `((n+k)+(n+m))` → `((n+n)+(k+m))` when both addends
+    are right-const and bases match, then double-add/mul flatten; `((n+2)+(n+3))`
+    → `(n*2)+5`. Code-leaf still floor-blocked. Darwin left alone. Known by
+    running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcomb`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5167,6 +5172,13 @@ The same delivery and evidence boundaries now support these observed runs.
   `((n-n)+5)` → `5`. How known: `ground/heat-opt-fold.ck` zerosub/zerosubadd
   meaning pins; `CK_FB=/ck.egzsub`. Not code-leaf Form apply; not ELF. Darwin
   left alone.
+
+- **E-graph same-base add combine, 2026-12-08 Asia/Makassar.** Builder 153:
+  `opt.combine-add` rewrites `((n+k)+(n+m))` to `((n+n)+(k+m))` when both sides
+  are right-const adds on the same base and `const-add` of the offsets stays an
+  int leaf; double-add then yields `(n*2)+(k+m)`. How known:
+  `ground/heat-opt-fold.ck` samebase meaning pins (15; mul factor 2, addend 5);
+  `CK_FB=/ck.egcomb`. Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
