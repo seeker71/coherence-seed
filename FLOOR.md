@@ -880,6 +880,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     stream-n leftover not-yet (no-read-n-bytes / urandom-via-head /
     stream-read-whole-only / frozen-refs-no-second-reader); emit refuses; `form.stream-n`
     answers `stream-n-gap-held`. Known by running: `ground/stream-n-gap.ck` (17 meaning yeses).
+    Builder 200 (Cursor, 2026-12-08): bml-memo gap. `form/bml-memo.ck` owns FLOOR's
+    bml-memo leftover not-yet (bml-parse-still-slow / rule-at-retries /
+    no-memo-bmf-rule-at / bmf-active-unheld); emit refuses; `form.bml-memo`
+    answers `bml-memo-gap-held`. Known by running: `ground/bml-memo-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3386,6 +3390,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   a file that is not stored records hung `ground/lens-round-trip.ck`; they fault, the round trip
   answers such a path, and `ground-files` plants one.
   What is open: the BML reader takes 20 s over the writer's BML (166 KB, all of it in `bml.parse`), twice, where it took 29 s before its lexer kept each token it read by pattern and place (`note`): the rest is the BMF rules trying again at a place, which a memo of `bmf.rule-at` would end once it holds with `bmf.active`, the guard that makes a rule's answers depend on the rules active at that place;
+    Builder 200 (Cursor, 2026-12-08): `form/bml-memo.ck` owns that gap as Form (`nums.load-search`):
+    parts name bml-parse-still-slow / rule-at-retries /
+    no-memo-bmf-rule-at / bmf-active-unheld; `form.bml-memo-emit` refuses with
+    `refuse-not-yet`; `form.bml-memo` answers `bml-memo-gap-held`. Memo of `bmf.rule-at`
+    held with `bmf.active` is not written. Known by running:
+    `ground/bml-memo-gap.ck` (17 meaning yeses).
   a member makes a node through the substrate's index, and the three programs that make the most
   take 152 s of the processor as members and 118 s together, each in a process alone (`ground/compiles-its-own.ck` 82 s of it), so the walked compiler, not the index, is most of it; the verdicts are kept for
   a target, not yet for one ground program or one render; a target stopped at its limit leaves
