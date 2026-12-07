@@ -616,6 +616,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     and boundary agree, coverage count 4. No bare `/1`→identity; no `(k+(n-m))`
     reassoc; offset cancel / cn-max still deferred. Darwin left alone. Known by
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsoa`.
+    Builder 229 (Cursor, 2026-12-08): heat e-graph add-of-sub.
+    `opt.add-of-sub` rewrites `(k+(n-m))` / `((n-m)+k)` → `((k-m)+n)` when `k`,`m`
+    are non-negative int leaves, `k≥m`, and `k-m` fits (keeps signed-MIN failure
+    domain). Heat pins `raddsub` / `laddsub`, refuses `aosnegk` / `aosnegm` /
+    `aoskltm` with apply agree and boundary agree, coverage count 4. No bare
+    `/1`→identity; offset cancel / cn-max still deferred. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egaos`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
