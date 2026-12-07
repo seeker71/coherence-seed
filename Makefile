@@ -1808,6 +1808,10 @@ check-native: ck fb
 	  [ "$$ltgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "layer-thunk gap: $$ltgap"; exit 1; }; \
 	  echo "layer-thunk gap: form/layer-thunk.ck owns FLOOR layer-thunk leftover not-yet (install-as-layer-thunk/three-langs-mark-run-seal/java-layer-faults-name/bml-block-no-by-name-row); emit refuse-not-yet; layer-thunk-gap-held"; \
+	  iegap=$$(./ck run ground/independent-evaluate-gap.ck 2>&1); \
+	  [ "$$iegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "independent-evaluate gap: $$iegap"; exit 1; }; \
+	  echo "independent-evaluate gap: form/independent-evaluate.ck owns FLOOR independent-evaluate leftover not-yet (evaluate-package-every-language/walker-machine-as-nodes/ts-go-rust-byte-for-byte/independent-deep-million-frames); emit refuse-not-yet; independent-evaluate-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
