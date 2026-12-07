@@ -1146,6 +1146,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     suite-sweep leftover not-yet (c-leaf-sweep-scratch / suite-86-places-full /
     hundred-k-ops-unpinned / ledger-flows-agree-unheld); emit refuses; `form.suite-sweep`
     answers `suite-sweep-gap-held`. Known by running: `ground/suite-sweep-gap.ck` (17 meaning yeses).
+    Builder 274 (Cursor, 2026-12-08): recipe-ms gap. `form/recipe-ms.ck` owns FLOOR's
+    recipe-ms leftover not-yet (recipe-ms-first-guess-only / compile-run-costs-more /
+    later-runs-hold-more-resident / delivery-folder-70mb-larger); emit refuses; `form.recipe-ms`
+    answers `recipe-ms-gap-held`. Known by running: `ground/recipe-ms-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2411,6 +2415,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     answers `kept-name-gap-held`. Pinning the kept-name probe, counting binds after start, giving
     substrate processes code, and retrying a declined leaf are not written. Known by running:
     `ground/kept-name-gap.ck` (17 meaning yeses).
+    Builder 274 (Cursor, 2026-12-08): `form/recipe-ms.ck` owns that gap as Form (`nums.load-search`):
+    parts name recipe-ms-first-guess-only / compile-run-costs-more / later-runs-hold-more-resident /
+    delivery-folder-70mb-larger; `recipe-ms-emit` refuses with `refuse-not-yet`; `form.recipe-ms`
+    answers `recipe-ms-gap-held`. Pinning the measured recipe ms, trimming compile-run cost, and
+    bounding folder growth are not written. Known by running: `ground/recipe-ms-gap.ck`
+    (17 meaning yeses).
 
   **Why a recipe got no code is data.** For every root the compiler gives none it notes a row, in the cell
   `base.declines`: the root, the cause (a row of `base.causes`), the operation or callee it stands at and the recipe
