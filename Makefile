@@ -1416,6 +1416,10 @@ check-native: ck fb
 	  [ "$$anyobjgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "any-object gap: $$anyobjgap"; exit 1; }; \
 	  echo "any-object gap: form/any-object.ck owns FLOOR any-object leftover not-yet (any-param-is-object/list-star-needs-receiver/index-param-not-lens/lexicon-no-part-kind); emit refuse-not-yet; any-object-gap-held"; \
+	  rregiongap=$$(./ck run ground/recipe-region-gap.ck 2>&1); \
+	  [ "$$rregiongap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipe-region gap: $$rregiongap"; exit 1; }; \
+	  echo "recipe-region gap: form/recipe-region.ck owns FLOOR recipe-region leftover not-yet (recipe-cost-unkept-region/swap-counts-uses-only/render-recipes-read-zero/no-price-in-framebuffer); emit refuse-not-yet; recipe-region-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
