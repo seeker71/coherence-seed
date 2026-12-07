@@ -1334,6 +1334,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `search-recur-gap-held`. Known by running: `ground/search-recur-gap.ck` (17 meaning yeses).
     Builder 248 (Cursor, 2026-12-08): `form/lean-round.ck` owns that gap as Form (`nums.load-search`):
     parts name three-mov-at-back-edge / status-not-b-vs / prime-built-each-round /
+    Builder 322 (Cursor, 2026-12-08): hand-each gap. `form/hand-each.ck` owns FLOOR's
+    hand-each leftover not-yet (push-fn-hands-each-to-block / pcall-passes-search-continuation / taken-when-not-in-place-or-long / marking-row-stays-declining-stub); emit refuses; `form.hand-each`
+    answers `hand-each-gap-held`. Known by running: `ground/hand-each-gap.ck` (17 meaning yeses).
     lean-find-not-near-c; `lean-round-emit` refuses with `refuse-not-yet`; `form.lean-round`
     answers `lean-round-gap-held`. Cutting back-edge movs, replacing the status dance with
     `b.vs`, hoisting the lean prime, and bringing lean find near the C's make are not written.
@@ -3731,6 +3734,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     in a row it reaches: `base.marking`, a fixed point over the rows' calls) stays the stub that declines, and a pushing
     row whose body still declines in the wide frame is written as that stub and noted under its name
     (`(join base.fn (tuple named))`).
+    Builder 322 (Cursor, 2026-12-08): `form/hand-each.ck` owns that gap as Form (`nums.load-search`):
+    parts name push-fn-hands-each-to-block / pcall-passes-search-continuation / taken-when-not-in-place-or-long / marking-row-stays-declining-stub; `hand-each-emit` refuses with `refuse-not-yet`;
+    `form.hand-each` answers `hand-each-gap-held`. Lifting `base.push-fn` / `base.pcall` / `base.marking` into live Form beyond this claim is not written. Known by running:
+    `ground/hand-each-gap.ck` (17 meaning yeses).
+
   - **The baseline compiles itself, and its leaf writes itself.** `(base.floor base.floor)` is a code leaf of 693,260 bytes
     (126 G to write, by the walker). Run natively, it writes the same bytes the walker's `base.floor` writes for fib (464), for a
     search (`(let s (a + b) (all (range 0 (band s 7))))`, 500) and for `base.floor` itself: the fixed point. Tried in a session: held in the seed for AArch64 only (in the cell of a key made of the ids of the seven files the
