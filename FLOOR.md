@@ -519,6 +519,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     rest-of-the-NUMS-engine not-yet (whole-package-bml / full-go-grammar /
     float-gpu-reductions / control-recipes-open); emit refuses; `form.rest-nums` answers
     `rest-nums-gap-held`. Known by running: `ground/rest-nums-gap.ck` (17 meaning yeses).
+    Builder 116 (Cursor, 2026-12-07): expect-meaning gap. `form/expect-meaning.ck` owns FLOOR's
+    expectations-of-meaning-only not-yet (compiled-code-sizes / definition-counts /
+    emitter-label-pins / clock-time-pins); emit refuses; `form.expect-meaning` answers
+    `expect-meaning-gap-held`. Known by running: `ground/expect-meaning-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4583,7 +4587,13 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/store-bounded-gap.ck` (17 meaning yeses).
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
-  of what the emitter compiles, step thresholds and two comparisons of clock time.
+  of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
+  (Cursor, 2026-12-07): `form/expect-meaning.ck` owns that gap as Form (`nums.load-search`): parts
+  name compiled-code-sizes / definition-counts / emitter-label-pins / clock-time-pins;
+  `expect-meaning-emit` refuses with `refuse-not-yet`; `form.expect-meaning` answers
+  `expect-meaning-gap-held`. Pins that hold only meaning (answer, agreement, invariant) are not
+  written over those moving values. Known by running: `ground/expect-meaning-gap.ck` (17 meaning
+  yeses).
 - **More of the warm start.** Only macOS has it: the executable's identity is its `LC_UUID`, which
   `region/rest.ck` reads from the mach header the loader holds in memory, and on Linux no build id
   is read, so every start there is cold. The Metal package, the Metal
