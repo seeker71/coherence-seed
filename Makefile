@@ -1196,6 +1196,10 @@ check-native: ck fb
 	  [ "$$cshortgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "chooser-short gap: $$cshortgap"; exit 1; }; \
 	  echo "chooser-short gap: form/chooser-short.ck owns FLOOR cpu-gpu-chooser-what-is-short not-yet (held-gpu-unmeasured/idle-no-gpu-claim/worker-loop-unkept/fail-release-inside); emit refuse-not-yet; chooser-short-gap-held"; \
+	  sasksgap=$$(./ck run ground/stage-asks-gap.ck 2>&1); \
+	  [ "$$sasksgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "stage-asks gap: $$sasksgap"; exit 1; }; \
+	  echo "stage-asks gap: form/stage-asks.ck owns FLOOR stage-own-code-reads-inline not-done (stage-arith-asks/stage-outcome-asks/stage-entry-checks/stage-chooser); emit refuse-not-yet; stage-asks-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

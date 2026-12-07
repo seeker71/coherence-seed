@@ -556,6 +556,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     cpu-gpu-chooser-what-is-short not-yet (held-gpu-unmeasured / idle-no-gpu-claim /
     worker-loop-unkept / fail-release-inside); emit refuses; `form.chooser-short` answers
     `chooser-short-gap-held`. Known by running: `ground/chooser-short-gap.ck` (17 meaning yeses).
+    Builder 121 (Cursor, 2026-12-08): stage-asks gap. `form/stage-asks.ck` owns FLOOR's
+    stage-own-code-reads-inline not-done (stage-arith-asks / stage-outcome-asks /
+    stage-entry-checks / stage-chooser); emit refuses; `form.stage-asks` answers
+    `stage-asks-gap-held`. Known by running: `ground/stage-asks-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4910,8 +4914,12 @@ The same delivery and evidence boundaries now support these observed runs.
   peak, 40,936 steps walked in both); kind check 2.14 s and 44.7 G to 1.70 s and 38.1 G (61.2 to 61.6 MB, 20.03 M
   steps in both); the reader over `form/compile.aarch64.ck` 0.44 s and 10.7 G to 0.38 s and 9.5 G, and over
   `form/keep.ck` 0.02 s and 0.59 G both; the delivery flow 59.3 and 51.9 s to 58.9 and 49.6 s with 361 M steps walked
-  in both. The run that compiles took as long (Java 10.7 s to 8.9 s, kind check 9.1 s to 8.6 s). Not done: the asks of
-  arithmetic and `outcome` in the stage's code, the entry checks, a chooser.
+  in both.   The run that compiles took as long (Java 10.7 s to 8.9 s, kind check 9.1 s to 8.6 s). Not done: the asks of
+  arithmetic and `outcome` in the stage's code, the entry checks, a chooser. Builder 121 (Cursor, 2026-12-08):
+  `form/stage-asks.ck` owns that gap as Form (`nums.load-search`): parts name stage-arith-asks /
+  stage-outcome-asks / stage-entry-checks / stage-chooser; `stage-asks-emit` refuses with `refuse-not-yet`;
+  `form.stage-asks` answers `stage-asks-gap-held`. Inline arith/outcome asks, entry checks and a chooser in
+  the stage are not written. Known by running: `ground/stage-asks-gap.ck` (17 meaning yeses).
 
 - **Div/mod const-fold on the heat crystallize lane, 2026-12-04 Asia/Makassar.** `opt.fold`
   evaluates `div` / `mod` when both sides fold to int leaves (`opt.const-div` /
