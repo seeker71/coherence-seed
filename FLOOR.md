@@ -367,6 +367,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     real-data accept; freeze to ice; offer without replacing real data or editing the base;
     `model.dreams` answers `dreams-held`; `model.hub` answers `hub-5.12-dreams-held`. Known by
     running: `ground/model-dreams.ck` (35 meaning yeses) and `ground/model-node-gap.ck`.
+    Builder 83 (Cursor, 2026-12-07): hub 5.12.14 kernels come from nodes. `model/kernels.ck` is a
+    named component package (`nums.load-search`): emit from nodes by the system's own emitter;
+    address by content id; attach regenerates the fused kernel it joins; `model.kernels` answers
+    `kernels-held`; `model.hub` answers `hub-5.12-kernels-held`. Known by running:
+    `ground/model-kernels.ck` (39 meaning yeses) and `ground/model-node-gap.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4782,8 +4787,8 @@ The same delivery and evidence boundaries now support these observed runs.
   residual at a hook; `cell-snapshot` reads the live binding at the snap's hook into
   `model.cell-snap-last`; `cell-detach` clears a hook; `cell-live` pins eleven cases (11/11)
   including refuse-preserves-attachment and consume-after-detach; `model.as-cell` answers
-  `model-as-cell-live-held`. `model/step-gap.ck` names only `model.hub` as
-  `hub-5.12-dreams-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
+  `model-as-cell-live-held`.   `model/step-gap.ck` names only `model.hub` as
+  `hub-5.12-kernels-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
   the live path in `make check-native`. The four currencies of 5.12.13 are owned as Form:
   `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
   The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`.
@@ -4796,8 +4801,9 @@ The same delivery and evidence boundaries now support these observed runs.
   Inline create of 5.12.7 is owned as Form: `model/create.ck` (`inline-create-held`;
   `ground/model-create.ck`). Variants as branches of one pass of 5.12.11 are owned as Form:
   `model/variants.ck` (`variants-held`; `ground/model-variants.ck`). Dreams mint candidates of
-  5.12.12 are owned as Form: `model/dreams.ck` (`dreams-held`; `ground/model-dreams.ck`). The
-  offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`.
+  5.12.12 are owned as Form: `model/dreams.ck` (`dreams-held`; `ground/model-dreams.ck`).
+  Kernels from nodes of 5.12.14 are owned as Form: `model/kernels.ck` (`kernels-held`;
+  `ground/model-kernels.ck`). The offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`.
   Metal/GPU host decode of the
   Form step is held: `model.metal-fill-scores` copies GPU units into the int scores `model.host-decode`
   selects from; `model.metal-decode` / `model.metal-decode-for` compose that fill; `model.metal-host-decode`
