@@ -4708,14 +4708,18 @@ The same delivery and evidence boundaries now support these observed runs.
   `model.unseen-last` for the framebuffer. Three synthetic trials pin 3/3 (unseen feature wins;
   shared list blueprint keeps `(list 42)` among distinct list candidates; token wins on higher
   vocab score); `model.unseen-node-choice` answers `unseen-node-choice-held`. `ground/model-node-gap.ck`
-  loads the package via `nums.load-search`. `model/step-gap.ck` names what remains live: `model.as-cell`
-  live-not-yet; `model.hub` is `hub-5.12-form-experiment-held`. `ground/model-node-gap.ck` pins
-  that tuple in `make check-native`. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
-  model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`. The
-  decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`. The
-  node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
-  offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
-  Form step remains not-yet.
+  loads the package via `nums.load-search`. `model/as-cell.ck` owns the live cell path of 6.1.28 /
+  5.12.9–5.12.10: known hook/snap, `cell-attach` repoints a hook to a known shape when meaning is
+  checked (else refuse-shape / refuse-unchecked / refuse-hook) and leaves `model.cell-attached` /
+  `model.cell-last`, `cell-snapshot` notes `model.cell-snap-last`, `cell-detach` clears the
+  attachment, and `cell-live` runs ten synthetic cases (10/10) into `model.cell-live-last`;
+  `model.as-cell` answers `model-as-cell-live-held`. `model/step-gap.ck` now names only
+  `model.hub` as `hub-5.12-form-experiment-held`. `ground/model-as-cell.ck` and
+  `ground/model-node-gap.ck` pin the live path in `make check-native`. The four currencies of
+  5.12.13 are owned as Form: `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as
+  Form: `model/decode.ck`. The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form:
+  `model/rows.ck`. The offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU
+  host decode of the Form step remains not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
