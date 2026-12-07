@@ -1672,6 +1672,10 @@ check-native: ck fb
 	  [ "$$ctgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "check-three gap: $$ctgap"; exit 1; }; \
 	  echo "check-three gap: form/check-three.ck owns FLOOR check-three leftover not-yet (bml-through-source-lens-runtime/packed-image-answers-by-id/live-recursion-addition-counter/check-full-deep-ground-and-budget); emit refuse-not-yet; check-three-gap-held"; \
+	  fdgap=$$(./ck run ground/full-deep-gap.ck 2>&1); \
+	  [ "$$fdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "full-deep gap: $$fdgap"; exit 1; }; \
+	  echo "full-deep gap: form/full-deep.ck owns FLOOR full-deep leftover not-yet (catalogue-rows-in-units-ck/full-vs-deep-lane-split/makefile-reads-unit-rows/held-back-groups-own-targets); emit refuse-not-yet; full-deep-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

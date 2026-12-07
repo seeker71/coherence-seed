@@ -1389,6 +1389,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `check-three-gap-held`. Known by running: `ground/check-three-gap.ck` (17 meaning yeses).
     run are in no binding); the Java render and the kind check hand over 257 and 184 recipes of which 17 and 14 walk 2.4 M steps or
     more, and none of the Java's and one of the kind check's (47 M) walks 40 M; the reader hands over 69, 4 of 2.4 M or more. The
+    Builder 334 (Cursor, 2026-12-08): full-deep gap. `form/full-deep.ck` owns FLOOR's
+    full-deep leftover not-yet (catalogue-rows-in-units-ck / full-vs-deep-lane-split / makefile-reads-unit-rows / held-back-groups-own-targets); emit refuses; `form.full-deep`
+    answers `full-deep-gap-held`. Known by running: `ground/full-deep-gap.ck` (17 meaning yeses).
     flows have no pure loop of that heat that the row takes (the kind check's 47 M row left its second run as it was). What the chooser compiles is not `form.*`: `keep.ck` reads `form/baseline.aarch64.ck` and
     `form/base.aarch64.ck`, and `base.floor` is the stack emitter, every value in a frame place (disassembled with
     `llvm-objdump` from the kept code file: 66 instructions a round of the hash loop). `emit.floor` and `lean.floor`, which are
@@ -4181,6 +4184,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `refuse-not-yet`; `form.recipe-region` answers `recipe-region-gap-held`. Recipe cost kept
     in the region and framebuffer price rows are not written. Known by running:
     `ground/recipe-region-gap.ck` (17 meaning yeses).
+    Builder 334 (Cursor, 2026-12-08): `form/full-deep.ck` owns that gap as Form (`nums.load-search`):
+    parts name catalogue-rows-in-units-ck / full-vs-deep-lane-split / makefile-reads-unit-rows / held-back-groups-own-targets; `full-deep-emit` refuses with `refuse-not-yet`;
+    `form.full-deep` answers `full-deep-gap-held`. Lifting the deep lane into the full run without the measured wall, and rewriting catalogue ownership beyond unit rows, is not written. Known by running:
+    `ground/full-deep-gap.ck` (17 meaning yeses).
+
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds, and so are the rooms its cell names, and no other room is kept for an answer that names it:
