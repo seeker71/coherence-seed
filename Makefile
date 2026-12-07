@@ -1104,6 +1104,10 @@ check-native: ck fb
 	  [ "$$s5gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "substrate-stage5 gap: $$s5gap"; exit 1; }; \
 	  echo "substrate-stage5 gap: share/stage5.ck owns FLOOR stage-5 not-yet (lane-reuse/index-grow/charge-give-back); emit refuse-not-yet; substrate-stage5-gap-held"; \
+	  srgap=$$(./ck run ground/second-reader-gap.ck 2>&1); \
+	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "second-reader gap: $$srgap"; exit 1; }; \
+	  echo "second-reader gap: form/second-reader.ck owns FLOOR second-reader/second-hand not-yet (6.1.30 encoding-reader/form-id-slow); emit refuse-not-yet; second-reader-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
