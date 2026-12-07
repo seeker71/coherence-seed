@@ -358,6 +358,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     leaves and the sum stays an int leaf; bare `(k+n)` stays left-const so leftov
     overflow keep holds. Code-leaf still floor-blocked. Darwin left alone. Known by
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcadd`.
+    Builder 149 (Cursor, 2026-12-08): heat e-graph double-add strength.
+    `opt.double-add` rewrites `(n+n)` → `(n*2)` so mul flatten can fire;
+    `((n+n)*3)` → `(n*6)`. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egdbl`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5127,6 +5131,12 @@ The same delivery and evidence boundaries now support these observed runs.
   int leaves and `const-add` of them stays an int leaf. Bare `(k+n)` is left alone
   so leftov overflow keep (`lov1 = 99`) still holds under `opt.apply`. How known:
   `ground/heat-opt-fold.ck` leftadd/leftaddchain meaning pins + leftov; `CK_FB=/ck.egcadd`.
+  Not code-leaf Form apply; not ELF. Darwin left alone.
+
+- **E-graph double-add strength, 2026-12-08 Asia/Makassar.** Builder 149:
+  `opt.double-add` rewrites `(n+n)` to `(n*2)` when both addends are the same node,
+  then mul flatten/distrib can fire (`((n+n)*3)` → `(n*6)`). How known:
+  `ground/heat-opt-fold.ck` addself/addselfmul meaning pins; `CK_FB=/ck.egdbl`.
   Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
