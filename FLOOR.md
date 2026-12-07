@@ -740,6 +740,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     choice-once leftover not-yet (multi-arm-choice-not-once-value / no-hand-each-answer-to-caller /
     root-multi-answer-declined / no-know-caller-asks-more); emit refuses; `form.choice-once`
     answers `choice-once-gap-held`. Known by running: `ground/choice-once-gap.ck` (17 meaning yeses).
+    Builder 160 (Cursor, 2026-12-08): recipe-price gap. `form/recipe-price.ck` owns FLOOR's
+    recipe-price leftover not-yet (no-price-by-recipe-size / steps-per-node-unpriced /
+    lean-repay-by-guess / tier-row-fixed-40m); emit refuses; `form.recipe-price`
+    answers `recipe-price-gap-held`. Known by running: `ground/recipe-price-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -849,6 +853,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
     stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
     emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
+    Builder 160 (Cursor, 2026-12-08): `form/recipe-price.ck` owns that gap as Form (`nums.load-search`):
+    parts name no-price-by-recipe-size / steps-per-node-unpriced / lean-repay-by-guess /
+    tier-row-fixed-40m; `recipe-price-emit` refuses with `refuse-not-yet`; `form.recipe-price`
+    answers `recipe-price-gap-held`. Price row by recipe size, steps-per-node price and
+    repay-from-price are not written. Known by running: `ground/recipe-price-gap.ck` (17 meaning yeses).
   - The compiled find against the C's, by instructions retired per node (the Claude builder 74, 2026-12-07; ck.c stays at 2,991;
     a scratch copy of ck.c timed `hash` and `found` over the settled table of the same 112,000-node image, 243 a node at 27 bytes
     a node; one reading of it, the compiled tiers three or more). The stack emitter's `base.area?` took a load from a substrate area
