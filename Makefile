@@ -1480,6 +1480,10 @@ check-native: ck fb
 	  [ "$$rhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "reader-held gap: $$rhgap"; exit 1; }; \
 	  echo "reader-held gap: form/reader-held.ck owns FLOOR reader-held leftover not-yet (form-reader-extra-held/fourteen-k-untraced/lens-comp-still-walked/nested-generator-walked); emit refuse-not-yet; reader-held-gap-held"; \
+	  crgap=$$(./ck run ground/clock-raw-gap.ck 2>&1); \
+	  [ "$$crgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "clock-raw gap: $$crgap"; exit 1; }; \
+	  echo "clock-raw gap: form/clock-raw.ck owns FLOOR clock-raw leftover not-yet (clock-uptime-raw-unapplied/host-clock-still-shown/sleep-meaning-unsettled/entry-sample-clock-cost); emit refuse-not-yet; clock-raw-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
