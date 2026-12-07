@@ -321,7 +321,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
     the loop-carried registers and `b.vs` of the notes above; a ground program that runs the claim against the walker over
     shapes (the sweep above is `lean.floor` against the walker, 4,224 cases; this path is held by the three runs above,
-    one answer).
+    one answer). Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
+    steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
+    the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
     taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
