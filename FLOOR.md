@@ -1129,6 +1129,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     unkept leftover not-yet (multi-blob-unit-keeps-nothing / unkept-note-only /
     share-first-blob-count / no-ground-holds-unkept); emit refuses; `form.unkept`
     answers `unkept-gap-held`. Known by running: `ground/unkept-gap.ck` (17 meaning yeses).
+    Builder 268 (Cursor, 2026-12-08): kept-name gap. `form/kept-name.ck` owns FLOOR's
+    kept-name leftover not-yet (kept-name-follows-compiler / binds-after-start-uncounted /
+    substrate-processes-no-code / declined-leaf-not-retried); emit refuses; `form.kept-name`
+    answers `kept-name-gap-held`. Known by running: `ground/kept-name-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2375,6 +2379,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   measured in the Java folder). A recipe the ledger hands over and `base.leaf` gives none is not tried again by a
   later compiler. That the
   kept code's name follows a changed compiler is known by the probe, and no ground program holds it.
+    Builder 268 (Cursor, 2026-12-08): `form/kept-name.ck` owns that gap as Form (`nums.load-search`):
+    parts name kept-name-follows-compiler / binds-after-start-uncounted / substrate-processes-no-code /
+    declined-leaf-not-retried; `kept-name-emit` refuses with `refuse-not-yet`; `form.kept-name`
+    answers `kept-name-gap-held`. Pinning the kept-name probe, counting binds after start, giving
+    substrate processes code, and retrying a declined leaf are not written. Known by running:
+    `ground/kept-name-gap.ck` (17 meaning yeses).
 
   **Why a recipe got no code is data.** For every root the compiler gives none it notes a row, in the cell
   `base.declines`: the root, the cause (a row of `base.causes`), the operation or callee it stands at and the recipe
