@@ -1488,6 +1488,10 @@ check-native: ck fb
 	  [ "$$hdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hand-drivers gap: $$hdgap"; exit 1; }; \
 	  echo "hand-drivers gap: form/hand-drivers.ck owns FLOOR hand-drivers leftover not-yet (five-drivers-by-hand/rust-go-driver-choice/encoder-alphabet-hand/resolver-sub-hand); emit refuse-not-yet; hand-drivers-gap-held"; \
+	  sfgap=$$(./ck run ground/store-find-gap.ck 2>&1); \
+	  [ "$$sfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "store-find gap: $$sfgap"; exit 1; }; \
+	  echo "store-find gap: form/store-find.ck owns FLOOR store-find leftover not-yet (find-twice-c-make/store-waits-emitter/hash-toward-c-unreached/const-out-of-loop-missing); emit refuse-not-yet; store-find-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
