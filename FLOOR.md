@@ -507,6 +507,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     no-piece-file-host-row / bootstrap-c-still-largest); emit refuses; `form.ledger-form` answers
     `walked-ledger-gap-held` (live `form/walked-ledger.ck` unchanged). Known by running:
     `ground/walked-ledger-gap.ck` (17 meaning yeses).
+    Builder 112 (Cursor, 2026-12-07): store-bounded gap. `form/store-bounded.ck` owns FLOOR's
+    store-bounded-by-live not-yet (no-choice-keeps-all / handle-across-fail /
+    allowance-spent-by-loop / live-bound-missing); emit refuses; `form.store-bounded` answers
+    `store-bounded-gap-held`. Known by running: `ground/store-bounded-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4559,7 +4563,11 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A store bounded by what is live.** A run with no choice open keeps every node it makes until
   a fail returns past it, so a loop that counts long enough can spend the run's allowance. A handle
   kept as a number across a fail back past where its node was made can name another node
-  afterwards.
+  afterwards. Builder 112 (Cursor, 2026-12-07): `form/store-bounded.ck` owns that gap as Form
+  (`nums.load-search`): parts name no-choice-keeps-all / handle-across-fail / allowance-spent-by-loop /
+  live-bound-missing; `store-bounded-emit` refuses with `refuse-not-yet`; `form.store-bounded` answers
+  `store-bounded-gap-held`. Live reclaim bounds are not written. Known by running:
+  `ground/store-bounded-gap.ck` (17 meaning yeses).
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time.
