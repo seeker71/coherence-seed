@@ -1084,9 +1084,9 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d696e6c696e652d6372656174652d68656c64])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d76617269616e74732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-inline-create-held; Metal host-decode held as model/metal-decode.ck"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-variants-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
@@ -1127,6 +1127,10 @@ check-native: ck fb
 	  [ "$$crgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-create: $$crgap"; exit 1; }; \
 	  echo "model-create: hub 5.12.7 inline create as component package (choose blueprint, fill under mask, freeze gas to ice); row added to offered without compile; refuse compile/mask/full/incomplete; inline-create-held"; \
+	  vgaptop=$$(./ck run ground/model-variants.ck 2>&1); \
+	  [ "$$vgaptop" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-variants: $$vgaptop"; exit 1; }; \
+	  echo "model-variants: hub 5.12.11 variants as branches of one pass (shared prefix, units after branch, commit keeps one); refuse empty branches / blind sum / outside; variants-held"; \
 	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
 	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-offer: $$ogap"; exit 1; }; \
