@@ -1472,6 +1472,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `decoder-27b-gap-held`. Known by running: `ground/decoder-27b-gap.ck` (17 meaning yeses).
     runs, the second claims; instructions retired): the chooser's own form 1,719.6 M for the claim that runs the 20 M rounds
     and 1,397.6, 1,397.7 and 1,397.8 M for the three after it (coded time of 5 M rounds 20.8 ms), the lean form 804.9 M and
+    Builder 352 (Cursor, 2026-12-08): word-sub gap. `form/word-sub.ck` owns FLOOR's
+    word-sub leftover not-yet (form-compiler-attached-252-bytes / fb-18-walker-steps-vs-5-compiled / same-result-id-at-overflow / signed-unsigned-eight-bit-callers); emit refuses; `form.word-sub`
+    answers `word-sub-gap-held`. Known by running: `ground/word-sub-gap.ck` (17 meaning yeses).
     394.3, 393.5 and 398.6 M (5.2 ms): the lean claim costs about 90 M more and the runs after it a quarter, and the answer is
     the same in every run. The swap back, from programs that stood on that image (scratch programs, one start, `form/lean.ck` stepped after the
     leading files so the start stays the same; the difference in instructions retired between three programs): 5 M rounds lean
@@ -4487,6 +4490,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   steps for the direct call and 5 after compilation, with the same result id at overflow.
   The image also ran that instance through a numeric token and through signed and unsigned
   eight-bit callers. Token input came from the example vocabulary.
+    Builder 352 (Cursor, 2026-12-08): `form/word-sub.ck` owns that gap as Form (`nums.load-search`):
+    parts name form-compiler-attached-252-bytes / fb-18-walker-steps-vs-5-compiled / same-result-id-at-overflow / signed-unsigned-eight-bit-callers; `word-sub-emit` refuses with `refuse-not-yet`;
+    `form.word-sub` answers `word-sub-gap-held`. Lifting the one-word signed/unsigned subtraction recipe into Form beyond the resident-word hold is not written. Known by running:
+    `ground/word-sub-gap.ck` (17 meaning yeses).
+
 - **Generic blueprints and recipes run by ID.** [The generic runtime](nums/generics.ck)
   installs a template declaration and its type arguments as a numeric application. A class
   constructor produces a value with that application as its blueprint. A recipe application

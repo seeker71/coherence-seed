@@ -1708,6 +1708,10 @@ check-native: ck fb
 	  [ "$$d27gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "decoder-27b gap: $$d27gap"; exit 1; }; \
 	  echo "decoder-27b gap: form/decoder-27b.ck owns FLOOR decoder-27b leftover not-yet (seed-state-across-streams-match/form-block-greedy-widths-match/flash-attn-scheduler-replay-cache/shared-prefix-cuts-metal-alloc); emit refuse-not-yet; decoder-27b-gap-held"; \
+	  wsgap=$$(./ck run ground/word-sub-gap.ck 2>&1); \
+	  [ "$$wsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "word-sub gap: $$wsgap"; exit 1; }; \
+	  echo "word-sub gap: form/word-sub.ck owns FLOOR word-sub leftover not-yet (form-compiler-attached-252-bytes/fb-18-walker-steps-vs-5-compiled/same-result-id-at-overflow/signed-unsigned-eight-bit-callers); emit refuse-not-yet; word-sub-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
