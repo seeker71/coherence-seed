@@ -1546,6 +1546,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `compiler-cmp-gap-held`. Known by running: `ground/compiler-cmp-gap.ck` (17 meaning yeses).
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
     the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
+    Builder 372 (Cursor, 2026-12-08): lang-graph gap. `form/lang-graph.ck` owns FLOOR's
+    lang-graph leftover not-yet (go-bml-byte-literals-round-trip / frozen-nodes-preserve-composites / shared-children-kept / nums-portable-ground-holds); emit refuses; `form.lang-graph`
+    answers `lang-graph-gap-held`. Known by running: `ground/lang-graph-gap.ck` (17 meaning yeses).
     Builder 250 (Cursor, 2026-12-08): `form/lean-gate.ck` owns that gap as Form (`nums.load-search`):
     parts name delivery-blowup-at-2.4m / no-lean-pure-gate-blowup / recover-same-blowup /
     gate-alone-at-2.4m-unrun; `lean-gate-emit` refuses with `refuse-not-yet`; `form.lean-gate`
@@ -4652,7 +4655,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `ground/compiler-cmp-gap.ck` (17 meaning yeses).
 
 - **A language can produce the graph.** Go and BML byte literals round-trip through frozen
-  nodes, preserving composite blueprints and shared children (`ground/nums-portable.ck`).
+  nodes, preserving composite blueprints and shared children (`ground/nums-portable.ck`).    Builder 372 (Cursor, 2026-12-08): `form/lang-graph.ck` owns that gap as Form (`nums.load-search`):
+    parts name go-bml-byte-literals-round-trip / frozen-nodes-preserve-composites / shared-children-kept / nums-portable-ground-holds; `lang-graph-emit` refuses with `refuse-not-yet`;
+    `form.lang-graph` answers `lang-graph-gap-held`. Lifting language-produces-graph beyond the resident-word hold into Form is not written. Known by running:
+    `ground/lang-graph-gap.ck` (17 meaning yeses).
+
 - **BML runs on a BMF character cursor.** In `ground/nums-lenses.ck` an alternative retries
   across an emoji and newline. Crossing a cut reports position 2, immediate stop reports 1,
   and a parameterized BMF list reads two words. The thesis expression `10 - 3 - 2` gives 9.
