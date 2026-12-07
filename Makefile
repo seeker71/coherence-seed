@@ -1636,6 +1636,10 @@ check-native: ck fb
 	  [ "$$fugap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fail-undo gap: $$fugap"; exit 1; }; \
 	  echo "fail-undo gap: form/fail-undo.ck owns FLOOR fail-undo leftover not-yet (fail-undo-not-written-in-search/marks-inside-first-all-declined/op-marks-store-hold-bind-host/if-test-not-counted-as-search); emit refuse-not-yet; fail-undo-gap-held"; \
+	  sagap=$$(./ck run ground/sixteen-args-gap.ck 2>&1); \
+	  [ "$$sagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sixteen-args gap: $$sagap"; exit 1; }; \
+	  echo "sixteen-args gap: form/sixteen-args.ck owns FLOOR sixteen-args leftover not-yet (walker-enters-six-at-most/stack-args-six-and-up/row-over-sixteen-not-made/prologue-copy-via-x17); emit refuse-not-yet; sixteen-args-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -1306,6 +1306,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `fail-undo-gap-held`. Known by running: `ground/fail-undo-gap.ck` (17 meaning yeses).
     nothing to change. What is left in a lean round, as the Claude builder 59 read it from
     the machine code (17 instructions where the C's is about 6; here a round of the probe above measured 14 to 17): three `mov`
+    Builder 316 (Cursor, 2026-12-08): sixteen-args gap. `form/sixteen-args.ck` owns FLOOR's
+    sixteen-args leftover not-yet (walker-enters-six-at-most / stack-args-six-and-up /
+    row-over-sixteen-not-made / prologue-copy-via-x17); emit refuses; `form.sixteen-args`
+    answers `sixteen-args-gap-held`. Known by running: `ground/sixteen-args-gap.ck` (17 meaning yeses).
     at the back edge, the status of `k - 1` (`subs`, `cset`, `orr`, `cbnz` where a `b.vs` would do) and the prime built again
     each round. None is taken. The store's find, compiled plain, is 0.4275 G a pass over 137,800
     nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
@@ -3664,6 +3668,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     a node past the sixth, a `let` over the seventh, a fail in a `first` and calls inside an `all`, and seventeen arguments left
     to the walker. Planted, each is told: the callee copying one word off, and the caller storing the last one word off. Found
     by running it: the copy through x16 lost the leaf's start, and a call inside such a row went to a wrong place.
+    Builder 316 (Cursor, 2026-12-08): `form/sixteen-args.ck` owns that gap as Form (`nums.load-search`):
+    parts name walker-enters-six-at-most / stack-args-six-and-up /
+    row-over-sixteen-not-made / prologue-copy-via-x17; `sixteen-args-emit` refuses with `refuse-not-yet`;
+    `form.sixteen-args` answers `sixteen-args-gap-held`. Lifting walker entry past six without losing the leaf
+    start, and making rows that read past sixteen, are not written. Known by running:
+    `ground/sixteen-args-gap.ck` (17 meaning yeses).
+
   - **Search is written in place, with no choice point.** The status register x26 holds a bit for each way a value can end: 1 the
     code declines, 2 the value is nothing, 4 it failed, 8 a `first` has its answer (a cut). Every op skips while any bit is set, so a
     fail or a cut needs no jump. `base.gen` writes the code for each answer of a node that answers more than once, followed by its
