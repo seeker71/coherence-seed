@@ -1669,6 +1669,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `independent-evaluate-gap-held`. Known by running: `ground/independent-evaluate-gap.ck` (17 meaning yeses).
     `walk` 99 (it still walks 20.8 M steps in its third run, with 2.08 M entries into code and 104 falls), `reclaim` 63. The
     claim run is the dear one: the Java render's second run is 198 G and 8.4 s, 2.3 s of them in code, the rest the walker
+    Builder 404 (Cursor, 2026-12-08): surface-word gap. `form/surface-word.ck` owns FLOOR's
+    surface-word leftover not-yet (surface-lazy-lowers-in-place / no-row-faults-at-once / surface-fits-and-headed / surfacearity-wrong-planted); emit refuses; `form.surface-word`
+    answers `surface-word-gap-held`. Known by running: `ground/surface-word-gap.ck` (17 meaning yeses).
     compiling (`walk`, `mk`, `bound`, `stands`). Instructions of three runs in a fresh folder, two rounds, the same to the digit
     between rounds (the tree at aeed85a, then this tree with Cursor's builders 69 to 71 in it): the Java render 189.870, 197.802,
     12.108 G to 188.684, 202.909, 12.087; the kind check 162.978, 203.336, 39.245 to 163.096, 208.660, 39.291; the reader 19.431,
@@ -5207,7 +5210,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   where a word has rows and none takes the node (`eval.surface-headed`). The reference holds four such programs and TypeScript,
   Go and Rust each get a wrong evaluator that takes a node of any number of places (`surfacearity`). The machine looks at the
   top-level places of a pattern only: a row whose pattern fails deeper than that (a nested shape) is still taken by it where the
-  walker's `lens.match` would not take it, and no program of the reference has such a row.
+  walker's `lens.match` would not take it, and no program of the reference has such a row.    Builder 404 (Cursor, 2026-12-08): `form/surface-word.ck` owns that gap as Form (`nums.load-search`):
+    parts name surface-lazy-lowers-in-place / no-row-faults-at-once / surface-fits-and-headed / surfacearity-wrong-planted; `surface-word-emit` refuses with `refuse-not-yet`;
+    `form.surface-word` answers `surface-word-gap-held`. Lifting the surface-word no-row fault hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/surface-word-gap.ck` (17 meaning yeses).
+
 - **Between the evaluator and the walker.** An entry with no binding faults `(list "unbound" e)` as the walker does, held against it in every language with a
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
