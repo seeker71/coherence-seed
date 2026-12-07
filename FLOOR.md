@@ -246,6 +246,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Pins a size-120 sibling call: floor under Form takes three rows with
     `form.fell` 0, and `#1211` of 0 and 1 agrees with the walker (1014, 1158).
     Bare choice taken as code in Builder 71; surface list as data taken as code in Builder 72.
+
+    Builder 81 (Cursor, 2026-12-07): Form `walk.kind` opens choice points for `choice` /
+    `all` / `outcome`, cuts bare, and pushes escape frames for `all`/`outcome`
+    (`walk.choice-open`, `walk.push-escape`, `walk.cutto`). `outside` stays in C.
+    Pin unchanged at `ground/compiled-eval.ck`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -3314,8 +3319,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
   with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
   words (`eval.data-entry`), not rows. Form `walk.eval` / `walk.go` in `form/walk-eval.ck` floor-compile to code for quote, arg, self, data,
-  let, seq, fail, cut (with a body), need, recover, layer, and the args frame for other ops with children (`ground/compiled-eval.ck`); the
-  bootstrap still evaluates choice, all, outcome, outside and a bare cut in C and keeps `walk.ret` in the frame cell. What stands before the
+  let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, and the args frame for other ops with children (`ground/compiled-eval.ck`);
+  `outside` still evaluates in C (`walk.again` / clearing OWN is not yet a floor leaf), and the bootstrap keeps `walk.ret` in the frame cell. What stands before the
   compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker: wiring `walk.go` into the frame cell on
   a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
