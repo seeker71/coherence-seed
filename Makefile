@@ -1784,6 +1784,10 @@ check-native: ck fb
 	  [ "$$kogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kind-observe gap: $$kogap"; exit 1; }; \
 	  echo "kind-observe gap: form/kind-observe.ck owns FLOOR kind-observe leftover not-yet (observe-rebinds-from-outside/note-arg-and-answer-kinds/owed-params-paid-in-run/methods-not-bound-by-name); emit refuse-not-yet; kind-observe-gap-held"; \
+	  trgap=$$(./ck run ground/ts-runtime-gap.ck 2>&1); \
+	  [ "$$trgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ts-runtime gap: $$trgap"; exit 1; }; \
+	  echo "ts-runtime gap: form/ts-runtime.ck owns FLOOR ts-runtime leftover not-yet (runtime-writes-form-ts/deno-check-error-budget/any-kinds-counted-not-rising/seven-modules-fail-load); emit refuse-not-yet; ts-runtime-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

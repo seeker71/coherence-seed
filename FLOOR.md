@@ -1624,6 +1624,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `kind-observe-gap-held`. Known by running: `ground/kind-observe-gap.ck` (17 meaning yeses).
     the status a round.     Builder 152 (Cursor, 2026-12-08): `form/claim-loop.ck` owns that gap as Form (`nums.load-search`):
     parts name loop-values-in-frame-places / arg-loaded-each-use / prime-built-each-round /
+    Builder 390 (Cursor, 2026-12-08): ts-runtime gap. `form/ts-runtime.ck` owns FLOOR's
+    ts-runtime leftover not-yet (runtime-writes-form-ts / deno-check-error-budget / any-kinds-counted-not-rising / seven-modules-fail-load); emit refuses; `form.ts-runtime`
+    answers `ts-runtime-gap-held`. Known by running: `ground/ts-runtime-gap.ck` (17 meaning yeses).
     one-cbnz-status-round; `claim-loop-emit` refuses with `refuse-not-yet`; `form.claim-loop`
     answers `claim-loop-gap-held`. Loop registers, hoisted prime and tighter branch are not
     written. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
@@ -4950,6 +4953,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   (24 errors), and `held`, `need`, `step` and `bind` carry a kind in `form/operations.ck` that the lens and the runtime
   read differently. Seven of the twelve do not load, since they name library functions no package defines
   (`bmf/items`, `part`, `classes`, `bml-link`, `bml-methods`, `view-patterns`, `write`); `compile` loads and is not run.
+    Builder 390 (Cursor, 2026-12-08): `form/ts-runtime.ck` owns that gap as Form (`nums.load-search`):
+    parts name runtime-writes-form-ts / deno-check-error-budget / any-kinds-counted-not-rising / seven-modules-fail-load; `ts-runtime-emit` refuses with `refuse-not-yet`;
+    `form.ts-runtime` answers `ts-runtime-gap-held`. Lifting the TypeScript runtime-from-nodes hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/ts-runtime-gap.ck` (17 meaning yeses).
+
 - **The TypeScript of the twelve runs against a runtime written from the nodes, and each module imports its siblings.**
   `nums/runtime-typescript.ck` writes `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck`
   (27 run and 27 fault, the six that wrap 64 bits among those that run now: `wadd`, `wsub`, `wmul`, `ult`, `udiv`, `umod`; the other 22 are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), eleven
