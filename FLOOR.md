@@ -218,6 +218,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     integer-node packing still uses `emit.serve 34`; surface `list` still declines
     (`join list` works). Linux x86_64 verifies `emit.floor` structure; native AArch64
     pins are `aapcs64`-only in `ground/expect.ck`. Bare reads stay with origin/main.
+    Builder 65 (2026-12-07): surface `list` ctor on the floor path. `emit.listing`
+    emits each arm into registers (same risky/as shape as `emit.gathered`) and
+    builds the node with serve 43; `emit.node-at` routes `(blueprint = list)` there.
+    Minted `emit.listing`. Pins empty, singleton and pair lists in
+    `ground/code-on-nodes.ck`. Join-list already held; int-node packing still
+    `emit.serve 34`; form non-inlined call → walk.ret still open.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
