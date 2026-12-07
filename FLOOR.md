@@ -628,6 +628,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     pins `divneg1` / `divneg1b` with kind agree and signed-MIN boundary agree.
     No bare `/1`→identity; offset cancel / cn-max still deferred. Darwin left
     alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egdn1`.
+    Builder 233 (Cursor, 2026-12-08): heat e-graph compound div-one.
+    `opt.div-one-compound` peels `(x/1)` → `x` when `x` is not an `arg` (bare
+    `n/1` kind stays). Heat pins `divoneneg` / `divoneadd1`; refuses bare
+    `divone`. No bare `/1`→identity on args; offset cancel / cn-max still
+    deferred. Darwin left alone. Known by running: `ground/heat-opt-fold.ck`
+    under `CK_FB=/ck.egd1c`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
