@@ -739,6 +739,15 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Chains with `factor-square` so `((n*n)+n)%n` → `0`. Heat pins `basemod` /
     `basemodL` / `basemodsq`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egbm`.
+    Builder 271 (Cursor, 2026-12-08): heat e-graph factor base.
+    `opt.factor-base` rewrites `(a*n)+n` / `n+(a*n)` / `(n*a)+n` / `n+(n*a)` →
+    `n*(a+1)` and `(a*n)-n` / `(n*a)-n` → `n*(a-1)` when the shared base is not
+    an int leaf (int `(n*k)+k` stays with `factor-coeff` / `factor-one`: a bare
+    int base rewrote into `k*(n+1)`, then `commute-mul`+`distrib-mul` undid it
+    and hung `heat-opt-fold`). Chains with `cancel-base-div` so
+    `(((n+1)*n)+n)/n` → `n+2`. Heat pins `factorbase` / `factorbaseL` /
+    `factorbasesub` / `factorbasediv`. Remint keeps `x64.address-run`. Darwin
+    left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfb`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
