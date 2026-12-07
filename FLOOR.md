@@ -344,6 +344,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     overflow is preserved — `((n*2)*3)` → `(n*6)`; negative factors and `*0`/`*1`
     stay. Code-leaf still floor-blocked. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmul` (meaning + overflow pins).
+    Builder 140 (Cursor, 2026-12-08): heat e-graph distribute mul over add/sub.
+    `opt.distrib-mul` with positive factor and addend only; `((n+1)*3)` → `(n*3)+3`.
+    Code-leaf still floor-blocked. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egdist`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5046,6 +5050,13 @@ The same delivery and evidence boundaries now support these observed runs.
   How known: `ground/heat-opt-fold.ck` meaning/overflow pins (not node-count);
   `CK_FB=/ck.egmul`. Not distribute; not left-const; not code-leaf Form apply;
   not ELF. Darwin gaps left alone.
+
+- **E-graph distribute mul over right-const add/sub, 2026-12-08 Asia/Makassar.** Builder 140:
+  `opt.distrib-mul` rewrites `((n+k)*f)` / `((n-k)*f)` to `(n*f)±(k*f)` only when
+  `0 < k` and `0 < f` (same overflow keep as mul flatten). Negative factors stay
+  as mul. How known: `ground/heat-opt-fold.ck` distrib meaning pins (add/factor 3,
+  meaning 18) and dneg keep; `CK_FB=/ck.egdist`. Not left-const; not code-leaf
+  Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
