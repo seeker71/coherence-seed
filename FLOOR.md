@@ -1121,6 +1121,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     ledger-kept leftover not-yet (ledger-call-stays-c / walked-choose-reads-node-tables /
     candidates-of-run-in-c / twelve-line-cut-did-not-hold); emit refuses; `form.ledger-kept`
     answers `ledger-kept-gap-held`. Known by running: `ground/ledger-kept-gap.ck` (17 meaning yeses).
+    Builder 264 (Cursor, 2026-12-08): suite-unrun gap. `form/suite-unrun.ck` owns FLOOR's
+    suite-unrun leftover not-yet (check-full-unrun / check-deep-unrun /
+    four-flows-commands-missing / builder-47-55-unrerun); emit refuses; `form.suite-unrun`
+    answers `suite-unrun-gap-held`. Known by running: `ground/suite-unrun-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1367,6 +1371,12 @@ A write of a Java package (`nums/instructions.ck` and `nums/lang-java.ck` throug
 folder, a probe and not one of the four flows) by the executable before and after, in turn, three rounds: 12.662, 8.369 and 1.527 G
 instructions before, 12.650, 8.365 and 1.525 G after, spread under 0.01 G, the same bytes out. `make check` passed (41 s). Not run:
 `make check-full`, `make check-deep`, and the four flows as builders 47 and 55 ran them (their commands are not in the tree).
+    Builder 264 (Cursor, 2026-12-08): `form/suite-unrun.ck` owns that gap as Form (`nums.load-search`):
+    parts name check-full-unrun / check-deep-unrun / four-flows-commands-missing /
+    builder-47-55-unrerun; `suite-unrun-emit` refuses with `refuse-not-yet`; `form.suite-unrun`
+    answers `suite-unrun-gap-held`. Rerunning check-full and check-deep, and restoring the
+    four-flow commands builders 47 and 55 used, are not written. Known by running:
+    `ground/suite-unrun-gap.ck` (17 meaning yeses).
     Builder 165 (Cursor, 2026-12-08): `form/area-entry.ck` owns that gap as Form (`nums.load-search`):
     parts name area-entry-unpassed / emitter-missing-for-area / entry-stands-unwired /
     cell-leaf-only-named; `area-entry-emit` refuses with `refuse-not-yet`;
