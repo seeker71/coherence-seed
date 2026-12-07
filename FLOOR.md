@@ -1664,6 +1664,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `layer-thunk-gap-held`. Known by running: `ground/layer-thunk-gap.ck` (17 meaning yeses).
     in the flows, by `sample` at 1 ms on the third run of a fresh folder (the worker thread): the Java render 87 of 278 samples in
     kept code, the rest `serve` 77, `mk` 62, `byid` 28, `reclaim` 15; the kind check 170 of 1,154 (15 %), `serve` 183, `mk` 139,
+    Builder 402 (Cursor, 2026-12-08): independent-evaluate gap. `form/independent-evaluate.ck` owns FLOOR's
+    independent-evaluate leftover not-yet (evaluate-package-every-language / walker-machine-as-nodes / ts-go-rust-byte-for-byte / independent-deep-million-frames); emit refuses; `form.independent-evaluate`
+    answers `independent-evaluate-gap-held`. Known by running: `ground/independent-evaluate-gap.ck` (17 meaning yeses).
     `walk` 99 (it still walks 20.8 M steps in its third run, with 2.08 M entries into code and 104 falls), `reclaim` 63. The
     claim run is the dear one: the Java render's second run is 198 G and 8.4 s, 2.3 s of them in code, the rest the walker
     compiling (`walk`, `mk`, `bound`, `stands`). Instructions of three runs in a fresh folder, two rounds, the same to the digit
@@ -5189,7 +5192,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   processor and is the one run in the checks given an allowance of its own: it stays out of the full run for that reason. Our engine does not run the evaluator on them (a million
   nodes of an evaluator on the walker are minutes). TypeScript runs them in 3.5, 4.4 and 1.2 seconds and Go in 14, 13 and 4 (the first holds 0.9 GB); Rust runs them in
   an optimised driver of its own (the others are not optimised), a part read through a name being read in place (`m.mode.clone()`) and the runtime's `index` and
-  `first` reading a list where it stands: a hundred thousand frames took 5.0 s, then 3.0 s.
+  `first` reading a list where it stands: a hundred thousand frames took 5.0 s, then 3.0 s.    Builder 402 (Cursor, 2026-12-08): `form/independent-evaluate.ck` owns that gap as Form (`nums.load-search`):
+    parts name evaluate-package-every-language / walker-machine-as-nodes / ts-go-rust-byte-for-byte / independent-deep-million-frames; `independent-evaluate-emit` refuses with `refuse-not-yet`;
+    `form.independent-evaluate` answers `independent-evaluate-gap-held`. Lifting the independent-evaluate hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/independent-evaluate-gap.ck` (17 meaning yeses).
+
 - **A surface word given a shape it has no row for faults at once.** The lens binds each surface word (`first`, `not`, `when`, `if`,
   `tuple`) as a lazy that lowers the node it is given and runs the lowering where it stands (`lens/lens.ck`, `lens.surface`). A node
   that no row of the word takes (`(first n 3)`, `(first)`, `(not no 3)`) lowered to itself, so the lazy ran it again under its own
