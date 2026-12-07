@@ -1632,6 +1632,10 @@ check-native: ck fb
 	  [ "$$elgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "empty-list gap: $$elgap"; exit 1; }; \
 	  echo "empty-list gap: form/empty-list.ck owns FLOOR empty-list leftover not-yet (form-cat-empty-joins-other/measured-14.154g-vs-14.159g/no-change-kept/empty-list-special-path-missing); emit refuse-not-yet; empty-list-gap-held"; \
+	  fugap=$$(./ck run ground/fail-undo-gap.ck 2>&1); \
+	  [ "$$fugap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fail-undo gap: $$fugap"; exit 1; }; \
+	  echo "fail-undo gap: form/fail-undo.ck owns FLOOR fail-undo leftover not-yet (fail-undo-not-written-in-search/marks-inside-first-all-declined/op-marks-store-hold-bind-host/if-test-not-counted-as-search); emit refuse-not-yet; fail-undo-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
