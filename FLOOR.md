@@ -1022,6 +1022,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     adopt-rows leftover not-yet (adopt-c-static / as-maker-c-static /
     forwarded-c-static / no-named-region-row); emit refuses; `form.adopt-rows`
     answers `adopt-rows-gap-held`. Known by running: `ground/adopt-rows-gap.ck` (17 meaning yeses).
+    Builder 236 (Cursor, 2026-12-08): reader-held gap. `form/reader-held.ck` owns FLOOR's
+    reader-held leftover not-yet (form-reader-extra-held / fourteen-k-untraced /
+    lens-comp-still-walked / nested-generator-walked); emit refuses; `form.reader-held`
+    answers `reader-held-gap-held`. Known by running: `ground/reader-held-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2873,6 +2877,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   file takes 4.1 s at 66 MB where 4.1 s at 89 MB and the walker 19.2 s at 88 MB.
   Walked still: the reading side (`lens.comp`, `lens.node`: they reach `lens.brace`, which recovers), most of the 44 M of
   a warm run; and a walker's own call of a generator that calls another one.
+  Builder 236 (Cursor, 2026-12-08): `form/reader-held.ck` owns that gap as Form (`nums.load-search`):
+  parts name form-reader-extra-held / fourteen-k-untraced / lens-comp-still-walked /
+  nested-generator-walked; `reader-held-emit` refuses with `refuse-not-yet`; `form.reader-held`
+  answers `reader-held-gap-held`. Tracing the Form reader's extra held nodes and coding
+  `lens.comp` / nested generator calls are not written. Known by running:
+  `ground/reader-held-gap.ck` (17 meaning yeses).
 - **A stage folder of the compiler is made under 128 MiB, 2026-12-05.** `check-header` makes one in an empty image folder under
   `STAGE_BYTES` (`CK_NO_BOOT=1`, `ground/add.ck` with `form/stage.aarch64.ck` and `form/passes.aarch64.ck`), with the 65,520 KiB
   machine stack of the full run, and builds the seed through it. The machine stack is charged to `CK_MEMORY_BYTES`: the least bound
