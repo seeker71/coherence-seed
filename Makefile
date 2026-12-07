@@ -1640,6 +1640,10 @@ check-native: ck fb
 	  [ "$$sagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sixteen-args gap: $$sagap"; exit 1; }; \
 	  echo "sixteen-args gap: form/sixteen-args.ck owns FLOOR sixteen-args leftover not-yet (walker-enters-six-at-most/stack-args-six-and-up/row-over-sixteen-not-made/prologue-copy-via-x17); emit refuse-not-yet; sixteen-args-gap-held"; \
+	  spgap=$$(./ck run ground/search-place-gap.ck 2>&1); \
+	  [ "$$spgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "search-place gap: $$spgap"; exit 1; }; \
+	  echo "search-place gap: form/search-place.ck owns FLOOR search-place leftover not-yet (status-bits-in-x26/ops-skip-while-any-bit/gen-inline-multi-answer-row/non-inline-hands-each-to-block); emit refuse-not-yet; search-place-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
