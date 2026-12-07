@@ -603,6 +603,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     what-stands-before compiled-eval not-yet (seed-rebuild-budget-open / records-lists-not-compiled /
     host-ops-not-in-package / six-ops-not-runtime-calls); emit refuses; `form.eval-ready` answers
     `eval-ready-gap-held`. Known by running: `ground/eval-ready-gap.ck` (18 meaning yeses).
+    Builder 128 (Cursor, 2026-12-08): runtime-open gap. `form/runtime-open.ck` owns FLOOR's
+    independent-runtimes leftover not-yet (nothing-fn-missing / nested-nothing-not-offer /
+    eight-packages-no-ref / not-compared-shapes); emit refuses; `form.runtime-open` answers
+    `runtime-open-gap-held`. Known by running: `ground/runtime-open-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3627,6 +3631,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   build but have no reference answers yet. Not compared: `hold`, map equality, `blueprint` of a recipe or an instance, `integer` past 2^53 in TypeScript.
   Rust: a part of a class is read from a clone, and Python, Java and C# have no `write.offer` row. No fresh grader has read the
   Go made from the nodes or the Rust, nor the TypeScript after its imports; the table in `grade/` holds the earlier grades.
+  Builder 128 (Cursor, 2026-12-08): `form/runtime-open.ck` owns that gap as Form (`nums.load-search`):
+  parts name nothing-fn-missing / nested-nothing-not-offer / eight-packages-no-ref /
+  not-compared-shapes; `runtime-open-emit` refuses with `refuse-not-yet`; `form.runtime-open`
+  answers `runtime-open-gap-held`. Runtime answers-nothing, nested-nothing-as-offer and package
+  reference answers are not written. Known by running: `ground/runtime-open-gap.ck` (17 meaning yeses).
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed
