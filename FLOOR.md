@@ -712,6 +712,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     when a coeff product is 0). Identity `(n*n)` declined. Heat pins `samemul` /
     `samemul2` / `samemul1`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsmm`.
+    Builder 261 (Cursor, 2026-12-08): heat e-graph cancel square div.
+    `opt.cancel-square-div` rewrites `(n*n)/n` → `n` and `((n*n)*k)/n` → `(n*k)`
+    (int `k`; refuse divisor 0). Chains with `combine-same-mul` so
+    `((n*2)*(n*3))/n` → `(n*6)`. Heat pins `sqdiv` / `sqdivk` / `sqdivsm`.
+    Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under
+    `CK_FB=/ck.egsqd`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
