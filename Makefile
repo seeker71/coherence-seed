@@ -1732,6 +1732,10 @@ check-native: ck fb
 	  [ "$$fmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fn-machine gap: $$fmgap"; exit 1; }; \
 	  echo "fn-machine gap: form/fn-machine.ck owns FLOOR fn-machine leftover not-yet (first-call-asks-compiler-aarch64/knowledge-as-rows-templates-casts/params-locals-unboxed-registers/decline-or-fault-leaves-frames); emit refuse-not-yet; fn-machine-gap-held"; \
+	  olgap=$$(./ck run ground/one-leaf-gap.ck 2>&1); \
+	  [ "$$olgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "one-leaf gap: $$olgap"; exit 1; }; \
+	  echo "one-leaf gap: form/one-leaf.ck owns FLOOR one-leaf leftover not-yet (decl-compiles-with-callees/call-is-branch-between-decls/mutual-entries-stay-machine-code/redecl-forces-recompile-next-call); emit refuse-not-yet; one-leaf-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

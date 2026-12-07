@@ -1513,6 +1513,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `fn-machine-gap-held`. Known by running: `ground/fn-machine-gap.ck` (17 meaning yeses).
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
     the loop-carried registers and `b.vs` of the notes above (the claim's own sweep against the walker is in the next bullet).
+    Builder 364 (Cursor, 2026-12-08): one-leaf gap. `form/one-leaf.ck` owns FLOOR's
+    one-leaf leftover not-yet (decl-compiles-with-callees / call-is-branch-between-decls / mutual-entries-stay-machine-code / redecl-forces-recompile-next-call); emit refuses; `form.one-leaf`
+    answers `one-leaf-gap-held`. Known by running: `ground/one-leaf-gap.ck` (17 meaning yeses).
         Builder 148 (Cursor, 2026-12-08): `form/lean-key.ck` owns that gap as Form (`nums.load-search`):
     parts name lean-kept-by-image-not-key / declined-root-not-retried / hot-lean-heat-unmeasured /
     loop-carried-regs-missing; `lean-key-emit` refuses with `refuse-not-yet`; `form.lean-key`
@@ -4576,7 +4579,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   other through declared entries stay in machine code, and a new declaration of an entry makes
   the leaves compiled before it compile again at their next call. The area under x² by a
   million rectangles, a call of a second declaration each, took about 1 ms on this M4 beyond
-  loading and compiling; a thousand took 159 ms on frames, with the same answer.
+  loading and compiling; a thousand took 159 ms on frames, with the same answer.    Builder 364 (Cursor, 2026-12-08): `form/one-leaf.ck` owns that gap as Form (`nums.load-search`):
+    parts name decl-compiles-with-callees / call-is-branch-between-decls / mutual-entries-stay-machine-code / redecl-forces-recompile-next-call; `one-leaf-emit` refuses with `refuse-not-yet`;
+    `form.one-leaf` answers `one-leaf-gap-held`. Lifting function-and-callees-as-one-leaf into Form beyond the resident-word hold is not written. Known by running:
+    `ground/one-leaf-gap.ck` (17 meaning yeses).
+
 - **Compiled code answers as frames do.** `ground/nums-compiled-agrees.ck` runs 37,822 cases
   as machine code and on frames all the way down: every class, int and Bool among them, as
   result and as parameter over six shapes; each kind of value passed to each class; literal
