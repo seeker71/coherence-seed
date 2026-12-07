@@ -1106,7 +1106,7 @@ check-native: ck fb
 	  xgap=$$(./ck run ground/model-computed.ck 2>&1); \
 	  [ "$$xgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-computed: $$xgap"; exit 1; }; \
-	  echo "model-computed: hub 5.12.3 rows computed by a generator node (not trained per-node); only in/out projectors named; compute-row is deterministic; compute-fresh refuses train-per-node and answers a just-made mark; computed-rows-held"; \
+	  echo "model-computed: hub 5.12.3 rows computed by calling a generator node on the subject node (not trained per-node); only in/out projectors named; two generators differ; compute-fresh refuses train-per-node and rows a just-made node; computed-rows-held"; \
 	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
 	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-offer: $$ogap"; exit 1; }; \

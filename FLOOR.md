@@ -309,10 +309,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (16 boundary cases, 0 differing) and on Darwin `ground/model-metal-live.ck` (Metal matvec → fill →
     `feature`, framebuffer outcome).
     Builder 76 (Cursor, 2026-12-07): hub 5.12.3 computed rows. `model/computed.ck` owns that a node row is
-    computed by a generator (not trained per node); only the in/out projectors are named as trained;
-    `compute-row` / `compute-fresh` give a just-made mark a row at once and refuse train-per-node;
-    `model.computed-rows` answers `computed-rows-held`; `model.hub` answers `hub-5.12-computed-rows-held`.
-    Known by running: `ground/model-computed.ck` (28 meaning yeses) and `ground/model-node-gap.ck`.
+    computed by calling a generator node on the subject node (not trained per node); only the in/out
+    projectors are named as trained; `compute-row` / `compute-fresh` call `(call g n)`, row a just-made
+    node at once, and refuse train-per-node; `model.computed-rows` answers `computed-rows-held`;
+    `model.hub` answers `hub-5.12-computed-rows-held`. Known by running: `ground/model-computed.ck`
+    (28 meaning yeses: two generators on real list nodes, agreement with hand rows) and
+    `ground/model-node-gap.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4730,8 +4732,8 @@ The same delivery and evidence boundaries now support these observed runs.
   the live path in `make check-native`. The four currencies of 5.12.13 are owned as Form:
   `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
   The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`.
-  Computed rows of 5.12.3 are owned as Form: `model/computed.ck` (`computed-rows-held`;
-  `ground/model-computed.ck`). The
+  Computed rows of 5.12.3 are owned as Form: `model/computed.ck` calls a generator node on the
+  subject node to build the row (`computed-rows-held`; `ground/model-computed.ck`). The
   offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
   Form step is held: `model.metal-fill-scores` copies GPU units into the int scores `model.host-decode`
   selects from; `model.metal-decode` / `model.metal-decode-for` compose that fill; `model.metal-host-decode`
