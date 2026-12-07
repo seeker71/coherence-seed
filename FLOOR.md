@@ -424,6 +424,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     host-accounting not-yet (independent-headroom / foreign-host-alloc / observer-four-bytes); emit refuses;
     `host.accounting` answers `host-accounting-gap-held`. Known by running:
     `ground/host-accounting-gap.ck` (26 meaning yeses).
+    Builder 96 (Cursor, 2026-12-07): stack-limit gap. `host/stack-limit.ck` owns FLOOR's
+    stack limit above default not-yet (default-8mib / deep-recurse-decline / catalogue-ulimit); emit refuses;
+    `host.stack-limit` answers `stack-limit-gap-held`. Known by running:
+    `ground/stack-limit-gap.ck` (24 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4983,7 +4987,10 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A stack limit above the default.** The case of `ground/code-on-nodes.ck` that recurses a
   hundred thousand deep in machine code declines under the 8 MiB stack limit this session's shell
   gave, at 01db529 as well, and then differs from its expectation; the catalogue was run under
-  `ulimit -s 65520`.
+  `ulimit -s 65520`. Builder 96 (Cursor, 2026-12-07): `host/stack-limit.ck` owns that gap as Form
+  (`nums.load-search`): parts name default-8mib / deep-recurse-decline / catalogue-ulimit; `stack-limit-emit` refuses with
+  `refuse-not-yet`; `host.stack-limit` answers `stack-limit-gap-held`. A raised default is not
+  written. Known by running: `ground/stack-limit-gap.ck` (24 meaning yeses).
 - **A second reader** of the encoding, and a second hand to review any claim (6.1.30). The
   encoding in form was written by the hand that wrote the page; nodes are still made by the
   bootstrap's store, and the id in form is too slow to be the one in daily use. Builder 92 (Cursor, 2026-12-07): `form/second-reader.ck` owns that gap as Form
