@@ -1424,6 +1424,10 @@ check-native: ck fb
 	  [ "$$eshapegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "eval-shape gap: $$eshapegap"; exit 1; }; \
 	  echo "eval-shape gap: form/eval-shape.ck owns FLOOR eval-shape leftover not-yet (eval-not-in-compiled/jit-eval-no-land/need-regs-emitter-shape/need-kinds-table-shape); emit refuse-not-yet; eval-shape-gap-held"; \
+	  rleavesgap=$$(./ck run ground/region-leaves-gap.ck 2>&1); \
+	  [ "$$rleavesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "region-leaves gap: $$rleavesgap"; exit 1; }; \
+	  echo "region-leaves gap: form/region-leaves.ck owns FLOOR region-leaves leftover not-yet (seeddiff-c-replaced-partial/leaves-cover-gaps-unlisted/walker-leaf-macro-gone/compiler-not-built-crossref); emit refuse-not-yet; region-leaves-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
