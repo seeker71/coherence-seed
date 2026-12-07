@@ -578,6 +578,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (const-add must fit). Heat pins `radd` / `radd2`. No `/1` peel (kind). No exact
     `opt.nodes` pins. Offset cancel / cn-max still deferred. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egaddright`.
+    Builder 217 (Cursor, 2026-12-08): heat e-graph add-of-neg.
+    `opt.add-of-neg` rewrites `(k+(0-n))` / `((0-n)+k)` → `(k-n)` when `k` is a
+    non-negative int leaf (keeps signed-MIN failure domain). Heat pins `addofneg` /
+    `addofnegL` plus boundary agree at signed MIN. No `/1` peel; no `(k+(n-m))`
+    reassoc. No exact `opt.nodes` pins. Offset cancel / cn-max still deferred.
+    Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egaon`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
