@@ -845,6 +845,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     undecided leftover not-yet (undecided-inventory-open / tools-fb-kg-undecided /
     graph-axioms-undecided / meta-files-undecided); emit refuses; `form.undecided`
     answers `undecided-gap-held`. Known by running: `ground/undecided-gap.ck` (17 meaning yeses).
+    Builder 190 (Cursor, 2026-12-08): kinds-aside gap. `form/kinds-aside.ck` owns FLOOR's
+    kinds-aside leftover not-yet (kinds-answer-not-stored / kinds-beside-tree /
+    held-back-packages-alone / kinds-rows-ephemeral); emit refuses; `form.kinds-aside`
+    answers `kinds-aside-gap-held`. Known by running: `ground/kinds-aside-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1269,6 +1273,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).
   - `make kinds` asks the solver for the kind rows, which are an answer beside the tree and not a stored file, and
     `make held-back-packages` runs the packages check alone.
+    Builder 190 (Cursor, 2026-12-08): `form/kinds-aside.ck` owns that gap as Form (`nums.load-search`):
+    parts name kinds-answer-not-stored / kinds-beside-tree /
+    held-back-packages-alone / kinds-rows-ephemeral; `kinds-aside-emit` refuses with
+    `refuse-not-yet`; `form.kinds-aside` answers `kinds-aside-gap-held`. Store kinds answer,
+    kinds as file row, and held-back with suite are not written. Known by running:
+    `ground/kinds-aside-gap.ck` (17 meaning yeses).
   - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
     lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe,
     since Form has no three-way merge of lines yet and no row to start a program and wait for it.
