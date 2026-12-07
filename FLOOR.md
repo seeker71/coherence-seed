@@ -829,6 +829,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     form-old leftover not-yet (form-old-still-stands / old-emitter-templates-stand /
     emit-star-node-templates-remain / form-old-note-path-open); emit refuses; `form.form-old`
     answers `form-old-gap-held`. Known by running: `ground/form-old-gap.ck` (17 meaning yeses).
+    Builder 182 (Cursor, 2026-12-08): compile-walked gap. `form/compile-walked.ck` owns FLOOR's
+    compile-walked leftover not-yet (compile-still-walked / return-leaf-still-walked /
+    million-instr-per-code-byte / form-compile-not-as-code); emit refuses; `form.compile-walked`
+    answers `compile-walked-gap-held`. Known by running: `ground/compile-walked-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4624,6 +4628,12 @@ Words are minted, a package is edited through its view and the rows are stored b
     20,425, one item of a search by `choice` over a list about 4,400 and 14,000. The compile is still walked: the return's leaf takes 19 G on the
     seed's return, about a million instructions for each byte of code it makes. `check-header` plants its change of the baseline in the `mul` row (the operands of `smulh` exchanged), which the seed
     and the form's leaf both hold; the access check it changed before is in no row the form's leaf uses, so the leaf did not move and the check failed.
+    Builder 182 (Cursor, 2026-12-08): `form/compile-walked.ck` owns that gap as Form (`nums.load-search`):
+    parts name compile-still-walked / return-leaf-still-walked /
+    million-instr-per-code-byte / form-compile-not-as-code; `compile-walked-emit` refuses with
+    `refuse-not-yet`; `form.compile-walked` answers `compile-walked-gap-held`. Compile form as
+    code, pin compile-byte cost, and lower return-leaf walk are not written. Known by running:
+    `ground/compile-walked-gap.ck` (17 meaning yeses).
   - Seeing the compiler: a diagnostic is a `lazy` bound from outside over one of the compiler's recipes after its file is read, which notes what
     it counts and hands the node on with `(base $0)`; the notes are read when the compile is done, and nothing is built or patched. It sees the
     calls of the recipe from other recipes and not the recipe's calls of itself, so it goes over a recipe that is called once a step
