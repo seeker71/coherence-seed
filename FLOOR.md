@@ -4708,12 +4708,19 @@ The same delivery and evidence boundaries now support these observed runs.
   `model.unseen-last` for the framebuffer. Three synthetic trials pin 3/3 (unseen feature wins;
   shared list blueprint keeps `(list 42)` among distinct list candidates; token wins on higher
   vocab score); `model.unseen-node-choice` answers `unseen-node-choice-held`. `ground/model-node-gap.ck`
-  loads the package via `nums.load-search`. `model/step-gap.ck` names what remains live: `model.as-cell`
-  live-not-yet; `model.hub` is `hub-5.12-form-experiment-held`. `ground/model-node-gap.ck` pins
-  that tuple in `make check-native`. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
-  model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`. The
-  decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`. The
-  node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
+  loads the package via `nums.load-search`. `model/as-cell.ck` owns the live cell path of 6.1.28 /
+  5.12.9–5.12.10 as a holder the model consumes: `cell-holder` / `cell-repoint` /
+  `cell-lookup`; `cell-attach` takes holder, shape, hook, capability and checked meaning, returns
+  the repointed holder on accept (else the same holder), notes `model.cell-attached` only on
+  accept, and leaves refusals in `model.cell-last`; `cell-consume` applies a bound scale or
+  residual at a hook; `cell-snapshot` reads the live binding at the snap's hook into
+  `model.cell-snap-last`; `cell-detach` clears a hook; `cell-live` pins eleven cases (11/11)
+  including refuse-preserves-attachment and consume-after-detach; `model.as-cell` answers
+  `model-as-cell-live-held`. `model/step-gap.ck` names only `model.hub` as
+  `hub-5.12-form-experiment-held`. `ground/model-as-cell.ck` and `ground/model-node-gap.ck` pin
+  the live path in `make check-native`. The four currencies of 5.12.13 are owned as Form:
+  `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
+  The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
   offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
   Form step remains not-yet.
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
