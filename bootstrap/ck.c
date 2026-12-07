@@ -2102,12 +2102,12 @@ static int part(H s, H *t) {
     s = KID(s, 0); k++; }
   *t = s; return stands(s, DEEP) ? k : -1;
 }
-static H ret_door; static void *ret_fn;   /* the leaf of the cell of frame, born */
+static H ret_door, seed_frame_door; static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint32_t top = ~COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
-  ret_door = 0; ret_fn = NULL; W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
+  ret_door = 0; ret_fn = NULL; seed_frame_door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
   nfr = nlink = nact = 1; nargp = ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: code_dropped(); coding = making = 0; ntk = left; unjournal(0); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
@@ -2115,9 +2115,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     unjournal(0); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
-  for (nhand = 0;; W->step++, nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb ? B(cb) : &nobody; charged->steps++; if (!(W->step & (UNDER - 1))) under_all();
+  int declined = 0, ready = 0;           /* the leaf left this eval to C; C did its step's preamble */
+  for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb ? B(cb) : &nobody;
   switch (W->mode) {
   case M_EVAL: {
+    H door0 = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0;
+    if (!declined && door0 && door0 != seed_frame_door) goto leaf;  /* go-family held: try leaf first with busy */
+    declined = 0; charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw) commit(); }        /* every choice is closed: what was made under one settles before */
     if (nafter && !ncp) {                 /* anything runs, and what was held back for that is done now */
       H q = due(); W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 1); W->x = q; W->env = W->one = 0; W->cut = 0;
@@ -2228,20 +2232,28 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     }
     break; }
   case M_RET: {
-    if (!W->k) {
+    if (!W->k) { charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
       if (W->v && nafter) {               /* the run ends with an answer: its choices are closed, and what waited is done */
         ncp = 0; H q = due(); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
       if (W->v) W->reason = 0; else if (!W->reason) W->reason = notice(S_NO_ANSWER);
       W->outcome = W->v ? 'n' : '0'; W->mode = M_DONE; return;
     }
-    H door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; Ret r;   /* the leaf the seed holds in the cell of frame returns: it pops */
-    if (door != ret_door) { void *fn = door && local_code(door) ? birth(door) : NULL; ret_fn = fn; ret_door = door; }   /* frames while it */
-    int64_t arg[8] = { W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
-    left = ntk;                           /* can, and answers 0, or the frame it popped and left to what follows: */
-    if (!ret_fn || (r = host.call(ret_fn, arg)).k || r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))
-      die("the cell of frame holds no return for this processor, or it answered no frame it popped");
-    if (!r.v) break;
+    leaf: {
+    H door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; Ret r;   /* the leaf the seed holds in the cell of frame evaluates and */
+    if (door != ret_door) { void *fn = door && local_code(door) ? birth(door) : NULL; ret_fn = fn; ret_door = door; }   /* returns while it can */
+    int busy_proto = door && door != seed_frame_door;   /* ice walk.ret wants k; go-lite/go want busy */
+    int64_t arg[8] = { busy_proto ? (!ready && nn > sw) : (int64_t)W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };
+    room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
+    left = ntk; ready = 0;                /* and answers 0, -1 for room, -2 less a status for a fault, or the frame it popped and left: */
+    if (!ret_fn || (r = host.call(ret_fn, arg)).k ||
+        (busy_proto ? (r.v < -2 - (int64_t)S_ZERO || (r.v > 0 && ((uint64_t)r.v >= fb->a[A_FRAMES].peak || fr[r.v].k != W->k)))
+                    : (r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))))
+      die(busy_proto ? "the cell of frame holds no walker for this processor, or it answered no frame it popped"
+                     : "the cell of frame holds no return for this processor, or it answered no frame it popped");
+    if (busy_proto && r.v < -1) fault((Status)(-r.v - 2));
+    if (r.v <= 0) { declined = !r.v && W->mode == M_EVAL; break; }
+    charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     f = fr[r.v];
     switch (f.t) {
     case F_CUT: cutto(f.cut); break;
@@ -2333,8 +2345,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       base(op, a, c, f.env, f.node); break; }
     default: die("the cell of frame left a frame it takes itself");
     }
-    break; }
-  case M_FAILED: {
+    } break; }
+  case M_FAILED: { charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     if (!ncp) { if (!W->reason) W->reason = notice(S_NO_PATH); W->v = 0; W->outcome = '0'; W->mode = M_DONE; return; }
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     void *fn = cell_leaf(E(CHOICE_POINT)); Ret r;
@@ -2364,7 +2376,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     W->x = KID(q->node, q->i); W->cut = ncp - 1; W->mode = M_EVAL;
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; rise(q); }
     break; }
-  case M_FAULT: {
+  case M_FAULT: { charged->steps++; W->step++; if (!(W->step & (UNDER - 1))) under_all();
     uint32_t j = W->k;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
