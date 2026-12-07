@@ -744,6 +744,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     recipe-price leftover not-yet (no-price-by-recipe-size / steps-per-node-unpriced /
     lean-repay-by-guess / tier-row-fixed-40m); emit refuses; `form.recipe-price`
     answers `recipe-price-gap-held`. Known by running: `ground/recipe-price-gap.ck` (17 meaning yeses).
+    Builder 161 (Cursor, 2026-12-08): bare-parts gap. `form/bare-parts.ck` owns FLOOR's
+    bare-parts leftover not-yet (gap-parts-read-by-place / known-part-asks-same-without-number /
+    no-blueprint-for-gap-parts / bare-count-moves-on-merge); emit refuses; `form.bare-parts`
+    answers `bare-parts-gap-held`. Known by running: `ground/bare-parts-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1188,6 +1192,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     read their rows by place. `make check-bare` counts against origin/main, so each merge of that kind
     moves the number for the next tree. Not done: naming those parts by a blueprint; where a gap file asks
     the list for the place of a name, `known-part` asks the same without the number.
+    Builder 161 (Cursor, 2026-12-08): `form/bare-parts.ck` owns that gap as Form (`nums.load-search`):
+    parts name gap-parts-read-by-place / known-part-asks-same-without-number /
+    no-blueprint-for-gap-parts / bare-count-moves-on-merge; `bare-parts-emit` refuses with
+    `refuse-not-yet`; `form.bare-parts` answers `bare-parts-gap-held`. Naming gap parts by
+    blueprint, known-part without place and bare-stable-across-gaps are not written. Known by
+    running: `ground/bare-parts-gap.ck` (17 meaning yeses).
   - *The compilers' numbers*, `JAVA_ERRORS`, `TS_ERRORS`, `TS_ANY`, `RUST_ERRORS` and `RUST_CLONES` in
     `ground/checks/packages.mk`, and after them the counts the last run left on the machine. Each count (javac,
     deno, `any`, rustc, clones, and the kinds' conflicts and fields without a proof) is asked in the same run of
