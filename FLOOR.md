@@ -1688,6 +1688,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `between-evaluator-gap-held`. Known by running: `ground/between-evaluator-gap.ck` (17 meaning yeses).
     12.108 G to 188.684, 202.909, 12.087; the kind check 162.978, 203.336, 39.245 to 163.096, 208.660, 39.291; the reader 19.431,
     18.254, 52.509 to 19.446, 18.268, 52.400. The third run did not move beyond 0.2 %; the claim run costs 2 to 3 % more, which
+    Builder 408 (Cursor, 2026-12-08): fresh-grader gap. `form/fresh-grader.ck` owns FLOOR's
+    fresh-grader leftover not-yet (fresh-grader-unread / write-offer-langs-missing / rust-part-from-clone / grade-table-stale); emit refuses; `form.fresh-grader`
+    answers `fresh-grader-gap-held`. Known by running: `ground/fresh-grader-gap.ck` (17 meaning yeses).
     is the compiler compiling itself (its source is 2.8 % larger). So a better form in kept code reaches a third of a run at
     most in these flows; where the time goes is the runtime's own operations and the compile walked. The row of the lean
     tier stays at 40 M steps: against this default lean saves 6.5 instructions a round of the hash loop, 3.3 a step where it
@@ -5281,7 +5284,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   parts name nothing-fn-missing / nested-nothing-not-offer / eight-packages-no-ref /
   not-compared-shapes; `runtime-open-emit` refuses with `refuse-not-yet`; `form.runtime-open`
   answers `runtime-open-gap-held`. Runtime answers-nothing, nested-nothing-as-offer and package
-  reference answers are not written. Known by running: `ground/runtime-open-gap.ck` (17 meaning yeses).
+  reference answers are not written. Known by running: `ground/runtime-open-gap.ck` (17 meaning yeses).    Builder 408 (Cursor, 2026-12-08): `form/fresh-grader.ck` owns that gap as Form (`nums.load-search`):
+    parts name fresh-grader-unread / write-offer-langs-missing / rust-part-from-clone / grade-table-stale; `fresh-grader-emit` refuses with `refuse-not-yet`;
+    `form.fresh-grader` answers `fresh-grader-gap-held`. Lifting a fresh grader pass, write.offer rows for Python/Java/C#, and a non-clone part read beyond the runtime-open hold into Form is not written. Known by running:
+    `ground/fresh-grader-gap.ck` (17 meaning yeses).
+
 - **Five views of the identifier alphabet run.** Java, C#, TypeScript and Python executed
   the projected predicates. The BML view parsed with Seed's grammar and its declarations
   ran after reading the view. All five agreed with Seed on 266 inputs, including the signed

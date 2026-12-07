@@ -1820,6 +1820,10 @@ check-native: ck fb
 	  [ "$$begap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "between-evaluator gap: $$begap"; exit 1; }; \
 	  echo "between-evaluator gap: form/between-evaluator.ck owns FLOOR between-evaluator leftover not-yet (unbound-faults-as-walker/kind-entry-by-coordinate/data-entry-ladder-not-rows/planted-wrong-reason-langs); emit refuse-not-yet; between-evaluator-gap-held"; \
+	  fggap=$$(./ck run ground/fresh-grader-gap.ck 2>&1); \
+	  [ "$$fggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fresh-grader gap: $$fggap"; exit 1; }; \
+	  echo "fresh-grader gap: form/fresh-grader.ck owns FLOOR fresh-grader leftover not-yet (fresh-grader-unread/write-offer-langs-missing/rust-part-from-clone/grade-table-stale); emit refuse-not-yet; fresh-grader-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
