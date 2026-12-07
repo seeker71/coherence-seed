@@ -654,7 +654,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     mid-call-code-exchange leftover not-yet (mid-call-code-exchange-missing / running-frame-not-walker /
     marks-journal-suspend-open / continuation-marks-undone-missing); emit refuses; `form.mid-call`
     answers `mid-call-gap-held`. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
-  - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
+    Builder 141 (Cursor, 2026-12-08): form-middle gap. `form/form-middle.ck` owns FLOOR's
+    nodes-words-form leftover not-yet (nodes-words-form-missing / values-not-in-registers /
+    check-not-per-run / widths-unmodeled); emit refuses; `form.form-middle` answers
+    `form-middle-gap-held`. Known by running: `ground/form-middle-gap.ck` (17 meaning yeses).
+      - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
     blob (no `take`, `store` or `cas` in any row of it), the old emitter takes what it declines, and a failed check ends in a
@@ -4209,6 +4213,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     every choice of branch through the words before and after. Compiling costs about a quarter more of the seed's build
     and, for a row of thousands of words, more than twice what the same emitter took before. Not built: the form
     between nodes and words that the passes need (values in registers, a check per run, widths); this pass works on the words.
+    Builder 141 (Cursor, 2026-12-08): `form/form-middle.ck` owns that gap as Form (`nums.load-search`):
+    parts name nodes-words-form-missing / values-not-in-registers / check-not-per-run /
+    widths-unmodeled; `form-middle-emit` refuses with `refuse-not-yet`; `form.form-middle`
+    answers `form-middle-gap-held`. Form between nodes and words, values in registers and
+    per-run check widths are not written. Known by running: `ground/form-middle-gap.ck`
+    (17 meaning yeses).
   - The form: floor rows of lets, arithmetic, head places and area loads and stores (`walk.push` is one) are lowered to
     ops with one value each (`form.low`), their last uses are words the allocator reads (`form.fill-rows`, `form.alloc`, x19 to
     x25), the accesses of one area off one index are one checked `span` (sign, alignment of the widest access, bound once,

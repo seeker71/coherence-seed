@@ -1264,6 +1264,10 @@ check-native: ck fb
 	  [ "$$midgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "mid-call gap: $$midgap"; exit 1; }; \
 	  echo "mid-call gap: form/mid-call.ck owns FLOOR mid-call-code-exchange leftover not-yet (mid-call-code-exchange-missing/running-frame-not-walker/marks-journal-suspend-open/continuation-marks-undone-missing); emit refuse-not-yet; mid-call-gap-held"; \
+	  fmidgap=$$(./ck run ground/form-middle-gap.ck 2>&1); \
+	  [ "$$fmidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "form-middle gap: $$fmidgap"; exit 1; }; \
+	  echo "form-middle gap: form/form-middle.ck owns FLOOR nodes-words-form leftover not-yet (nodes-words-form-missing/values-not-in-registers/check-not-per-run/widths-unmodeled); emit refuse-not-yet; form-middle-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
