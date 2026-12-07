@@ -105,15 +105,16 @@ same kind of path for each (a long path costs a start about a million), spread u
   as Form beside `owned-dir` in `region/rest.ck`, which already makes and checks the digests' folder the same way, took a start from
   64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of
   `region/rest.ck` took 1.0 M (about 55 instructions a byte of file read and made into nodes at each start). So `kept_open`
-  stays in C, and `region/rest.ck` stays as it was but for 2.7 KB (recipe 2, the handle; +0.07 M, 0.1 %).
+  stays in C. `region/rest.ck` grew 3.6 KB (recipe 2, the handle); a warm start takes 0.05 to 0.11 M more for it (64.49 M to 64.55-64.60 M, 0.1 %): that is the one cost this change puts on a process that asks nothing, left because the alternative was 5 more bare reads. Names for those reads defined at the top of the file cost another 0.2 M at each start, so they are bound inside the recipe that is called.
 - Moved: the bound of a folder (`h_folder_bound`, `Kept`, a member of `Host`, 16 lines of C) is `region/trim.ck`, Form read and
   walked only by a process that wrote a digest or kept code, when that process ends (`kept_trimmed`); it calls the host by the
   function addresses recipe 2 of `region/rest.ck` makes into a handle, as `region/rest.ck` does, so it needs no door row. It
-  takes away the files used longest ago by the rule the C had, a pass of the folder for each file taken. A walk cannot run inside
+  takes away the files used longest ago by the rule the C had, a pass of the folder for each file taken. Flows warm, old and new
+  in turn: the reader 22.014 G both, the Java render 5.656 G both. A walk cannot run inside
   the run that wrote (`run` is not re-entered), so the bound is taken at the end and not after each write: a folder can stand
   over its bound while a long run writes, and a process killed before it ends takes none (the next that writes does). Against the
   old C (a scratch executable with the code folder held to 100 bytes, files with distinct times, a hidden file, a folder, a
-  link, files of 0 bytes, 0 to 3 writes): 180 cases, see the report, no difference in the files left; files of equal time are
+  link, files of 0 bytes, 0 to 3 writes): 210 cases over seven seeds, the bound took files away in 191 of them, no difference in the files left; files of equal time are
   taken in name order where the C's `qsort` took them in no order. The digests' bound ran the same way over eight digests held to
   100 bytes (3 files left in each).
 - Unified: `kept_slurp` read a file to the text as `h_file_kept` does; it asks `h_file_kept` now. `h_file_write` wrote its loop as
