@@ -623,6 +623,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     held-back leaf-compare leftover not-yet (x86-calling-leaves-missing / host-constants-not-rows /
     compare-macos-aarch64-only / multi-span-copy-missing); emit refuses; `form.held-leaves` answers
     `held-leaves-gap-held`. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).
+    Builder 134 (Cursor, 2026-12-08): seed-meta gap. `form/seed-meta.ck` owns FLOOR's
+    seed-not-declared-blueprints leftover not-yet (seed-not-declared-blueprints / sow-reads-by-place /
+    rest-facts-by-position / meta-blueprint-unused); emit refuses; `form.seed-meta` answers
+    `seed-meta-gap-held`. Known by running: `ground/seed-meta-gap.ck` (17 meaning yeses).
+    Builder 133 reserved for Linux heat mul flatten.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4317,6 +4322,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `form/seed.ck` build instances, have `sow` and `seed_node` test the blueprint in place of `list` (the places of the parts stay 0, 1, 2..), change what `region/rest.ck`
     reads, and check at the build that every node of the seed has a declared blueprint and parts of the kinds it says, with a planted node of an undeclared blueprint and a fact
     stored as bytes that make the build fail. It is the first user of the meta blueprint of `spec/kinds.md`; none of it is built.
+    Builder 134 (Cursor, 2026-12-08): `form/seed-meta.ck` owns that gap as Form (`nums.load-search`):
+    parts name seed-not-declared-blueprints / sow-reads-by-place / rest-facts-by-position /
+    meta-blueprint-unused; `seed-meta-emit` refuses with `refuse-not-yet`; `form.seed-meta`
+    answers `seed-meta-gap-held`. Declared seed blueprints, sow blueprint tests and build kind
+    checks are not written. Known by running: `ground/seed-meta-gap.ck` (17 meaning yeses).
   - `lens/words.ck` of main lost the baseline's words once (a3a452d); a merge of it in text (`./ck text lens/to-words.ck`, `git merge-file`, `lens/to-nodes.ck`) keeps them.
 - **SHA-256 of an id runs in Form the seed carries; the C has none.** `form/digest.ck` compiles the
   hash by `emit.floor` into the cell of `id`. The message lies in the text (the C copies one that
