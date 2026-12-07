@@ -1318,6 +1318,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `sixteen-args-gap-held`. Known by running: `ground/sixteen-args-gap.ck` (17 meaning yeses).
     at the back edge, the status of `k - 1` (`subs`, `cset`, `orr`, `cbnz` where a `b.vs` would do) and the prime built again
     each round. None is taken. The store's find, compiled plain, is 0.4275 G a pass over 137,800
+    Builder 318 (Cursor, 2026-12-08): search-place gap. `form/search-place.ck` owns FLOOR's
+    search-place leftover not-yet (status-bits-in-x26 / ops-skip-while-any-bit / gen-inline-multi-answer-row / non-inline-hands-each-to-block); emit refuses; `form.search-place`
+    answers `search-place-gap-held`. Known by running: `ground/search-place-gap.ck` (17 meaning yeses).
     nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
     C's make (1,000 to 2,000), so no area has crossed.
     Builder 248 (Cursor, 2026-12-08): `form/lean-round.ck` owns that gap as Form (`nums.load-search`):
@@ -3693,6 +3696,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     takes its slot when the status is 8 and fails when the search ends with no answer. A call of a row that answers more than once,
     like `emit.each`, is written in place: its arguments become `let`s at free places and its body, moved there, is searched (`base.gen-inline`);
     where the row cannot be written in place, it is called as a function that hands each answer to a block (below).
+    Builder 318 (Cursor, 2026-12-08): `form/search-place.ck` owns that gap as Form (`nums.load-search`):
+    parts name status-bits-in-x26 / ops-skip-while-any-bit / gen-inline-multi-answer-row / non-inline-hands-each-to-block; `search-place-emit` refuses with `refuse-not-yet`;
+    `form.search-place` answers `search-place-gap-held`. Lifting search that still needs a choice point, or a multi-answer row that cannot be written in place, into live Form beyond this claim is not written. Known by running:
+    `ground/search-place-gap.ck` (17 meaning yeses).
+
   - **A row that searches and calls itself is a loop over its calls still to be made, with no choice point**
     (`base.gen-recur`). Their arguments wait in the area `pending`; the loop takes the first, binds its arguments, and
     searches the body once: an answer of the body's own goes to the continuation, a call of the row itself is put aside
