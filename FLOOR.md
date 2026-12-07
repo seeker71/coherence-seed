@@ -341,11 +341,57 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     that did not claim itself attaches the chooser's form of the same recipe, and a root the compiler declines is tried again
     by no one (it stays in the chooser's form); a heat that tells a hot lean form from a cold one once code runs (the ledger
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
-    the loop-carried registers and `b.vs` of the notes above; a ground program that runs the claim against the walker over
-    shapes (the sweep above is `lean.floor` against the walker, 4,224 cases; this path is held by the three runs above,
-    one answer). Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
+    the loop-carried registers and `b.vs` of the notes above (the claim's own sweep against the walker is in the next bullet).
+    Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
     the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
+  - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
+    of the hash loop (`#2001`) was 66 instructions a round and is 26 now (20 M rounds, the same answer: 1,393.8 M to 525.8 M
+    instructions, 85 ms to 20 ms in code; the lean form 15 to 16, the plain `(compile x)` 22.7, so a plain tier between them
+    has no row). Four places in `form/base.aarch64.ck`, the stack emitter: `base.math` computes a second operand that is flat
+    (`base.flat?`: an int, an argument, or arithmetic of those with registers to spare) straight into the next register, where
+    it spilled the first operand to a frame place and loaded it back; a shift or a mask by a constant and `wadd`/`wsub` of a
+    constant under 4,096 are one instruction (`base.imm`, `emit.immediate`); `base.test` of a comparison of two atoms is a
+    compare and a set (`base.compare?`), where it merged the status in 14; `base.call` keeps flat arguments in registers up to
+    the call or the tail jump (`base.values-in`, `base.keeps-in`, `base.passes-in`, fewer than seven). Not done: a loop's
+    values stay in frame places across rounds (an argument is loaded at each use), the prime is built each round, one `cbnz` of
+    the status a round. Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the chooser's code, as
+    `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
+    shift by 63, by 64 and by an argument, a mask that is no run of ones, a chain deeper than the registers, swapped and
+    permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
+    each over 8 x 8 x 6 inputs: 10,368 and 4,224 cases, 0 differ (917 and 480 decline and the walker answers); `lean-sweep` over
+    the 27: 9,984 cases, 0 differ. Planted: two argument places of the tail call swapped in `base.keeps-in` gave 168 and 488
+    differing cases (that file needs `make header` first: a file the seed does not vouch for declines every case). What it is worth
+    in the flows, by `sample` at 1 ms on the third run of a fresh folder (the worker thread): the Java render 87 of 278 samples in
+    kept code, the rest `serve` 77, `mk` 62, `byid` 28, `reclaim` 15; the kind check 170 of 1,154 (15 %), `serve` 183, `mk` 139,
+    `walk` 99 (it still walks 20.8 M steps in its third run, with 2.08 M entries into code and 104 falls), `reclaim` 63. The
+    claim run is the dear one: the Java render's second run is 198 G and 8.4 s, 2.3 s of them in code, the rest the walker
+    compiling (`walk`, `mk`, `bound`, `stands`). Instructions of three runs in a fresh folder, two rounds, the same to the digit
+    between rounds (the tree at aeed85a, then this tree with Cursor's builders 69 to 71 in it): the Java render 189.870, 197.802,
+    12.108 G to 188.684, 202.909, 12.087; the kind check 162.978, 203.336, 39.245 to 163.096, 208.660, 39.291; the reader 19.431,
+    18.254, 52.509 to 19.446, 18.268, 52.400. The third run did not move beyond 0.2 %; the claim run costs 2 to 3 % more, which
+    is the compiler compiling itself (its source is 2.8 % larger). So a better form in kept code reaches a third of a run at
+    most in these flows; where the time goes is the runtime's own operations and the compile walked. The row of the lean
+    tier stays at 40 M steps: against this default lean saves 6.5 instructions a round of the hash loop, 3.3 a step where it
+    saved 25, a lean attempt costs 90 M on the hash and 0.42 G on the Java's recipes, so it repays after 27 M and 127 M steps of
+    later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
+    stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
+    emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16). Main was red when this
+    was written, from Cursor's builder 71 (bare multi-arm choice, `emit.many?`): the stack emitter declined to compile
+    itself (`choice-as-value` at `emit.based`), so `make header` and `check-header` failed on 58c465e and the seed could not
+    be written (still so on 52416f5, after Cursor's builder 72); `form/baseline.aarch64.ck` here reads the old `emit.many?` while the note
+    `emit.stack` is set (`base.floor` sets it) and its new one otherwise, which restores the stage and the header. Four ground
+    programs still differ on this tree and on main with the header written: `compiles-a-recipe`, `code-searches`,
+    `code-hands-answers` and `code-or-walker` (its 37th answer, `(list 2 3 4)` of the generators run as code, is `differs`).
+    With `emit.many?` as before Cursor's builder 71 `code-or-walker` passes, so the change is where it comes from; the path by
+    which its reading leaks into those programs is not found. A second try, the old reading by default and the new one only
+    under a note set around `emit.made`, left the same four. Not pinned or fixed here; the full revert of that one line keeps
+    all of ground but the two bare-choice pins.
+  - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
+    one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
+    times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
+    `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
+    reads is possible (the ledger leaf already reads rows); it was not tried.
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
     taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
