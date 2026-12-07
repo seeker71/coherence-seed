@@ -1292,6 +1292,10 @@ check-native: ck fb
 	  [ "$$wchoosegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "walk-choose gap: $$wchoosegap"; exit 1; }; \
 	  echo "walk-choose gap: form/walk-choose.ck owns FLOOR walk-choose leftover not-yet (no-choose-from-walks/counts-not-across-processes/lone-run-no-end-handoff/thin-spread-under-1m); emit refuse-not-yet; walk-choose-gap-held"; \
+	  cloopgap=$$(./ck run ground/claim-loop-gap.ck 2>&1); \
+	  [ "$$cloopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "claim-loop gap: $$cloopgap"; exit 1; }; \
+	  echo "claim-loop gap: form/claim-loop.ck owns FLOOR claim-loop leftover not-yet (loop-values-in-frame-places/arg-loaded-each-use/prime-built-each-round/one-cbnz-status-round); emit refuse-not-yet; claim-loop-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
