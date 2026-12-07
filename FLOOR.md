@@ -1400,6 +1400,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `full-deep-gap-held`. Known by running: `ground/full-deep-gap.ck` (17 meaning yeses).
     flows have no pure loop of that heat that the row takes (the kind check's 47 M row left its second run as it was). What the chooser compiles is not `form.*`: `keep.ck` reads `form/baseline.aarch64.ck` and
     `form/base.aarch64.ck`, and `base.floor` is the stack emitter, every value in a frame place (disassembled with
+    Builder 336 (Cursor, 2026-12-08): fail-undoes gap. `form/fail-undoes.ck` owns FLOOR's
+    fail-undoes leftover not-yet (fail-puts-back-cells-bindings-rooms / give-back-nodes-rooms-since / note-kept-with-what-it-holds / after-call-never-if-fail-past); emit refuses; `form.fail-undoes`
+    answers `fail-undoes-gap-held`. Known by running: `ground/fail-undoes-gap.ck` (17 meaning yeses).
     `llvm-objdump` from the kept code file: 66 instructions a round of the hash loop). `emit.floor` and `lean.floor`, which are
     `form.*`, take 16.2 and 16.0 and the plain `(compile x)` 22.7 (two round counts, 1 M and 3 M, the difference over 2 M; the
     instructions of a run, each three times). So `(note emit.lean yes)` around `keep.ck` changed nothing (1,393.1 and 1,393.4 M for
@@ -4204,6 +4207,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`ground/independent-evaluate.ck`, list `undoing`, holds it against the walker); the Go and Rust
   loop over answers, `all` and `layer` of generated code are written for it. A call held back with `after` is made when every choice open at the time is
   closed, and never if a fail returns past it.
+    Builder 336 (Cursor, 2026-12-08): `form/fail-undoes.ck` owns that gap as Form (`nums.load-search`):
+    parts name fail-puts-back-cells-bindings-rooms / give-back-nodes-rooms-since / note-kept-with-what-it-holds / after-call-never-if-fail-past; `fail-undoes-emit` refuses with `refuse-not-yet`;
+    `form.fail-undoes` answers `fail-undoes-gap-held`. Lifting fail undo of cells/bindings/rooms into Form beyond the independent-evaluate hold, and `after` calls that survive a fail past them, is not written. Known by running:
+    `ground/fail-undoes-gap.ck` (17 meaning yeses).
+
 - **A return and a fail give back the walker's own.** A fail carries no answer, so what the
   failed path last answered is not kept: a room taken and failed over is given back, where it
   stayed when the take was the last thing answered. A return to a frame gives back the frames
