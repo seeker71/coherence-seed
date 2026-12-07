@@ -178,6 +178,22 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     still under the pre-cut size. `rooms` shapes include `(wadd (load 12 p 8) (load 12 (p + 8) 8))`
     with `t12 - 8` so the last-word pair is walked and natively compared. Bare reads stay 641.
     The optimizing form already had `form.spans`; this cut is the template emitter.
+  - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
+    over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
+    `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
+    blob (no `take`, `store` or `cas` in any row of it), the old emitter takes what it declines, and a failed check ends in a
+    decline (status bit 0, `form.build`'s stub) so the walker redoes the call. Every stencil row is three-operand (`emit.fill`
+    takes the destination and both operands), a shift or a mask by a constant is one instruction in `form.*` as it is in the
+    old emitter, and an add or a subtract of a small constant there carries no `mov`. It is held by `ground/code-on-nodes.ck`
+    (`lean-sweep`: 4,224 cases over 11 shapes of loops, immediates, loads of three areas and spans, of which 960 decline and the
+    walker answers them, and 0 differ) and by the `imms` block of `ground/rooms.ck` (shift and mask by 22 constants: the walker,
+    the form and the old emitter agree). Instructions retired by `/usr/bin/time -l`, a warm image folder, 20,000 and 100,000
+    rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
+    21 to 23 an iteration compiled plain and 14 to 17 compiled lean; the lean compile costs about 20 M instructions more
+    (walked), so it repays after about 2.5 M rounds of that loop. Nothing in the heat code calls `lean.floor`: a process that
+    asks for nothing pays for the larger compiler only, which a start that compiles the compiler feels as 128 M on the reader
+    over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
+    (171.53 G to 171.34 G), fresh image folders, builds taken in turn.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
