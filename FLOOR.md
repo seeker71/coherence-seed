@@ -950,6 +950,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     choice-across leftover not-yet (choice-point-across-call / frame-cells-unkept /
     choice-not-kept-over-call / call-drops-choice-point); emit refuses; `form.choice-across`
     answers `choice-across-gap-held`. Known by running: `ground/choice-across-gap.ck` (17 meaning yeses).
+    Builder 214 (Cursor, 2026-12-08): nothing-class gap. `form/nothing-class.ck` owns FLOOR's
+    nothing-class leftover not-yet (nothing-in-last-place / seq-all-nothing-unreasoned /
+    emit-form-fail-unhandled / walk-kept-nothing-arm); emit refuses; `form.nothing-class`
+    answers `nothing-class-gap-held`. Known by running: `ground/nothing-class-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3206,6 +3210,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     (and with it the reason such a nothing leaves for a later fail, when the code answers), a fail of the emit or form compilers'
     code, a fault the walker names (`arg`, `not-a-recipe`), and `walk.kept?`,
     whose `if` takes the other arm on a nothing a `let` bound.
+    Builder 214 (Cursor, 2026-12-08): `form/nothing-class.ck` owns that gap as Form (`nums.load-search`):
+    parts name nothing-in-last-place / seq-all-nothing-unreasoned /
+    emit-form-fail-unhandled / walk-kept-nothing-arm; `form.nothing-class-emit` refuses with
+    `refuse-not-yet`; `form.nothing-class` answers `nothing-class-gap-held`. Nothing-in last place,
+    seq/all nothing with reason, emit/form fail, and walk.kept on a let-bound nothing are not written.
+    Known by running: `ground/nothing-class-gap.ck` (17 meaning yeses).
   - **What a fail would have to undo is not written in a search.** Inside a `first` or an `all`, an operation that marks
     (`op.marks`: a store, `hold`, `bind`, a host call) and a call of a row whose body, or a body it calls, marks are declined, since a
     fail in the walker gives them back and the code would not. A test of an `if` is not counted as a search: a mark in it stays, as before.
