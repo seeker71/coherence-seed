@@ -1140,6 +1140,10 @@ check-native: ck fb
 	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \
 	  echo "home-lens gap: form/home-lens.ck owns FLOOR home-lens not-yet (brackets-between-two/no-character-patterns/no-precedence/home-lens-syntax-open); emit refuse-not-yet; home-lens-gap-held"; \
+	  feverygap=$$(./ck run ground/form-everywhere-gap.ck 2>&1); \
+	  [ "$$feverygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "form-everywhere gap: $$feverygap"; exit 1; }; \
+	  echo "form-everywhere gap: form/everywhere.ck owns FLOOR form-everywhere not-yet (bootstrap-still-c/recorder-graph-checker-c/makefile-drives-checks/graph-docs-axioms-text); emit refuse-not-yet; form-everywhere-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
