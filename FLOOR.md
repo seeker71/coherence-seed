@@ -193,7 +193,18 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (walked), so it repays after about 2.5 M rounds of that loop. Nothing in the heat code calls `lean.floor`: a process that
     asks for nothing pays for the larger compiler only, which a start that compiles the compiler feels as 128 M on the reader
     over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
-    (171.53 G to 171.34 G), fresh image folders, builds taken in turn.
+    (171.53 G to 171.34 G), fresh image folders, builds taken in turn. Tried and not kept: `(note emit.lean yes)` and `no` around
+    the `form/keep.ck` step of `attach` in `form/walked.ck`, so every compile the heat chooses is lean. The Java render and the
+    reader moved by 0.02 % (171.389 to 171.421 G, 28.021 to 28.030 G; two runs each), and a walked hash loop of 2,000,000 rounds
+    with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round): in one process the
+    chooser attached nothing, so the flows measured do not reach it, and nothing is known of what it would do where it does.
+    What stands ready is that one note; what it needs is a flow whose later runs attach (the ledger of an earlier run), and the
+    repay of the lean compile in the chooser's own steps. What is left in a lean round, as the Claude builder 59 read it from
+    the machine code (17 instructions where the C's is about 6; here a round of the probe above measured 14 to 17): three `mov`
+    at the back edge, the status of `k - 1` (`subs`, `cset`, `orr`, `cbnz` where a `b.vs` would do) and the prime built again
+    each round. None is taken, since nothing runs lean yet. The store's find, compiled plain, is 0.4275 G a pass over 137,800
+    nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
+    C's make (1,000 to 2,000), so no area has crossed.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
