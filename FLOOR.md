@@ -770,6 +770,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     area-entry leftover not-yet (area-entry-unpassed / emitter-missing-for-area /
     entry-stands-unwired / cell-leaf-only-named); emit refuses; `form.area-entry`
     answers `area-entry-gap-held`. Known by running: `ground/area-entry-gap.ck` (17 meaning yeses).
+    Builder 166 (Cursor, 2026-12-08): region-process gap. `form/region-process.ck` owns FLOOR's
+    region-process leftover not-yet (no-region-per-target-process / first-diff-answer-missing /
+    image-entry-unrowed / lane-stop-go-by-rows-missing); emit refuses; `form.region-process`
+    answers `region-process-gap-held`. Known by running: `ground/region-process-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3139,6 +3143,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     region for each process of a target (`CK_FB` names one region, and a target starts many
     processes), the first differing answer and whether a process entered an image in the row,
     and a lane that stops or goes on by the rows.
+    Builder 166 (Cursor, 2026-12-08): `form/region-process.ck` owns that gap as Form (`nums.load-search`):
+    parts name no-region-per-target-process / first-diff-answer-missing / image-entry-unrowed /
+    lane-stop-go-by-rows-missing; `region-process-emit` refuses with `refuse-not-yet`;
+    `form.region-process` answers `region-process-gap-held`. Region per target process, first-diff
+    and image rows, and lane-acts-on-rows are not written. Known by running:
+    `ground/region-process-gap.ck` (17 meaning yeses).
   - *An agent's processes are scheduled below an application's.* A process started from an
     agent's shell has no role, and what `make` starts keeps none: with the cores held, the long
     recursion took 14.0 s by the clock for 3.7 s of the processor, and 3.7 s under

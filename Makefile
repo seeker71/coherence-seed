@@ -1332,6 +1332,10 @@ check-native: ck fb
 	  [ "$$aentrygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "area-entry gap: $$aentrygap"; exit 1; }; \
 	  echo "area-entry gap: form/area-entry.ck owns FLOOR area-entry leftover not-yet (area-entry-unpassed/emitter-missing-for-area/entry-stands-unwired/cell-leaf-only-named); emit refuse-not-yet; area-entry-gap-held"; \
+	  rprocgap=$$(./ck run ground/region-process-gap.ck 2>&1); \
+	  [ "$$rprocgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "region-process gap: $$rprocgap"; exit 1; }; \
+	  echo "region-process gap: form/region-process.ck owns FLOOR region-process leftover not-yet (no-region-per-target-process/first-diff-answer-missing/image-entry-unrowed/lane-stop-go-by-rows-missing); emit refuse-not-yet; region-process-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
