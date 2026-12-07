@@ -1664,6 +1664,10 @@ check-native: ck fb
 	  [ "$$psgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "process-seen gap: $$psgap"; exit 1; }; \
 	  echo "process-seen gap: form/process-seen.ck owns FLOOR process-seen leftover not-yet (every-ck-writes-ck-seen-row/fb-list-shows-live-processes/publish-every-region-taken-back/check-live-holds-fb-list-cost); emit refuse-not-yet; process-seen-gap-held"; \
+	  svgap=$$(./ck run ground/stand-value-gap.ck 2>&1); \
+	  [ "$$svgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "stand-value gap: $$svgap"; exit 1; }; \
+	  echo "stand-value gap: form/stand-value.ck owns FLOOR stand-value leftover not-yet (self-answering-no-own-step/value-ops-four-deep-in-parent/if-test-stands-opens-no-choice/nothing-binding-walked-as-before); emit refuse-not-yet; stand-value-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -1373,6 +1373,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `process-seen-gap-held`. Known by running: `ground/process-seen-gap.ck` (17 meaning yeses).
     of the tallies a run leaves (`area("tallies")`, `CK_WALKED`), four flows in a fresh image folder, builds taken in turn
     (steps and instructions are the same to the digit for a tree; clocks moved with other sessions): the delivery flow walks 841,
+    Builder 330 (Cursor, 2026-12-08): stand-value gap. `form/stand-value.ck` owns FLOOR's
+    stand-value leftover not-yet (self-answering-no-own-step / value-ops-four-deep-in-parent / if-test-stands-opens-no-choice / nothing-binding-walked-as-before); emit refuses; `form.stand-value`
+    answers `stand-value-gap-held`. Known by running: `ground/stand-value-gap.ck` (17 meaning yeses).
     316 and 172 M steps in its three runs and its steps sit in the programs, not in a few recipes (`translation/route-replay.ck`,
     155 processes, 102 M of the first run and 37 M of the third; `ground/route-receipt.ck`, 100 M and 25 M; 43 M of the third
     run are in no binding); the Java render and the kind check hand over 257 and 184 recipes of which 17 and 14 walk 2.4 M steps or
@@ -3948,6 +3951,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   20 steps, now 3,516 and 2, a call of `fib` 8,493 and 22, now 4,735 and 3; the seed build 9.53 G, now 7.00 G;
   `ground/compiles-its-own.ck` 904.8 G, now 657.3 G. `ck.c` is 2,209 lines from 2,098, of which 21 are the rows of the processes seen. Also in the measure: code that asks
   `at` of a handle is answered without a number being made for it (6.4 M asks of the cold start).
+    Builder 330 (Cursor, 2026-12-08): `form/stand-value.ck` owns that gap as Form (`nums.load-search`):
+    parts name self-answering-no-own-step / value-ops-four-deep-in-parent / if-test-stands-opens-no-choice / nothing-binding-walked-as-before; `stand-value-emit` refuses with `refuse-not-yet`;
+    `form.stand-value` answers `stand-value-gap-held`. Lifting stand-valuing past four deep, and further cuts of walk cost without changing leaf bytes, beyond this claim is not written. Known by running:
+    `ground/stand-value-gap.ck` (17 meaning yeses).
+
 - **`make check` runs three flows.** A BML expression passes through the source lens and the
   runtime. A standalone process receives a packed image and answers requests by id. A live
   recursion accepts an addition counter from another process and finishes with the expected answer.
