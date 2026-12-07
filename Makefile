@@ -1272,6 +1272,10 @@ check-native: ck fb
 	  [ "$$hclassgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "holes-class gap: $$hclassgap"; exit 1; }; \
 	  echo "holes-class gap: form/holes-class.ck owns FLOOR class-with-holes leftover not-yet (class-with-holes-missing/function-with-holes-missing/query-package-unwritten/subject-dependent-step-open); emit refuse-not-yet; holes-class-gap-held"; \
+	  qrefgap=$$(./ck run ground/query-reflect-gap.ck 2>&1); \
+	  [ "$$qrefgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "query-reflect gap: $$qrefgap"; exit 1; }; \
+	  echo "query-reflect gap: form/query-reflect.ck owns FLOOR query-walked leftover not-yet (query-walked-not-recipe/reflect-unread-by-tools/form-no-folder-list/query-one-region-no-arith); emit refuse-not-yet; query-reflect-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
