@@ -315,12 +315,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `model.hub` answers `hub-5.12-computed-rows-held`. Known by running: `ground/model-computed.ck`
     (28 meaning yeses: two generators on real list nodes, agreement with hand rows) and
     `ground/model-node-gap.ck`.
-    Builder 77 (Cursor, 2026-12-07): hub 5.12.5 three derived vectors. `model/vectors.ck` names
-    structural-sketch / learned-embedding / lens-embedding; vectors are derived never identity
-    (`refuse-digest-vector`); sketch from name-free count+blueprint; learned adds child structure;
-    lens adds attached-name count; cache key is content+generator; `model.vectors` answers
-    `vectors-held`; `model.hub` answers `hub-5.12-vectors-held`. Known by running:
-    `ground/model-vectors.ck` (34 meaning yeses) and `ground/model-node-gap.ck`.
+    Builder 77 (Cursor, 2026-12-07): hub 5.12.5 three derived vectors. `model/vectors.ck` is a
+    named component package (`nums.load-search`) naming structural-sketch / learned-embedding /
+    lens-embedding; vectors are derived never identity (`refuse-digest-vector`); sketch from
+    name-free count+blueprint; learned adds child structure on lists and uses a leaf base case
+    (int/text do not take `child`); lens adds attached-name count; cache key is content+generator;
+    `model.vectors` answers `vectors-held`; `model.hub` answers `hub-5.12-vectors-held`. Known by
+    running: `ground/model-vectors.ck` (35 meaning yeses, including leaf 42 and text) and
+    `ground/model-node-gap.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
