@@ -1420,6 +1420,10 @@ check-native: ck fb
 	  [ "$$rregiongap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipe-region gap: $$rregiongap"; exit 1; }; \
 	  echo "recipe-region gap: form/recipe-region.ck owns FLOOR recipe-region leftover not-yet (recipe-cost-unkept-region/swap-counts-uses-only/render-recipes-read-zero/no-price-in-framebuffer); emit refuse-not-yet; recipe-region-gap-held"; \
+	  eshapegap=$$(./ck run ground/eval-shape-gap.ck 2>&1); \
+	  [ "$$eshapegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "eval-shape gap: $$eshapegap"; exit 1; }; \
+	  echo "eval-shape gap: form/eval-shape.ck owns FLOOR eval-shape leftover not-yet (eval-not-in-compiled/jit-eval-no-land/need-regs-emitter-shape/need-kinds-table-shape); emit refuse-not-yet; eval-shape-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

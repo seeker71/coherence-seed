@@ -926,6 +926,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     recipe-region leftover not-yet (recipe-cost-unkept-region / swap-counts-uses-only /
     render-recipes-read-zero / no-price-in-framebuffer); emit refuses; `form.recipe-region`
     answers `recipe-region-gap-held`. Known by running: `ground/recipe-region-gap.ck` (17 meaning yeses).
+    Builder 208 (Cursor, 2026-12-08): eval-shape gap. `form/eval-shape.ck` owns FLOOR's
+    eval-shape leftover not-yet (eval-not-in-compiled / jit-eval-no-land /
+    need-regs-emitter-shape / need-kinds-table-shape); emit refuses; `form.eval-shape`
+    answers `eval-shape-gap-held`. Known by running: `ground/eval-shape-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4655,6 +4659,12 @@ Words are minted, a package is edited through its view and the rows are stored b
     C's eval steps 1,825, C around the returns about 1,600. Not built: `eval` in compiled code; on `claude/jit` it
     takes 13,050 a round and does not land, and what reaches the C's cost is another shape of the emitter (values in
     registers, a check proven once per run of accesses, a table of kinds), not more peepholes of the template.
+    Builder 208 (Cursor, 2026-12-08): `form/eval-shape.ck` owns that gap as Form (`nums.load-search`):
+    parts name eval-not-in-compiled / jit-eval-no-land /
+    need-regs-emitter-shape / need-kinds-table-shape; `form.eval-shape-emit` refuses with
+    `refuse-not-yet`; `form.eval-shape` answers `eval-shape-gap-held`. Eval in compiled code
+    that lands with regs/check/kinds shape is not written. Known by running:
+    `ground/eval-shape-gap.ck` (17 meaning yeses).
   - The emitter's rows pass through `emit.lowered` before they are packed: each slow path (the `serve` of an area,
     room or node read, which the emitter starts with a `hint #127` marker) is moved after the row's last word and the
     jump over it is dropped, so the fast path falls through and the slow path jumps back; every branch and `adr` is
