@@ -371,6 +371,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     are right-const and bases match, then double-add/mul flatten; `((n+2)+(n+3))`
     → `(n*2)+5`. Code-leaf still floor-blocked. Darwin left alone. Known by
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcomb`.
+    Builder 155 (Cursor, 2026-12-08): heat e-graph factor common mul.
+    `opt.factor-mul` rewrites `((n*k)+(n*m))` → `(n*(k+m))` when both factors are
+    positive int leaves on the same base; `((n*2)+(n*3))` → `(n*5)`. Code-leaf
+    still floor-blocked. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfac`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5179,6 +5184,13 @@ The same delivery and evidence boundaries now support these observed runs.
   int leaf; double-add then yields `(n*2)+(k+m)`. How known:
   `ground/heat-opt-fold.ck` samebase meaning pins (15; mul factor 2, addend 5);
   `CK_FB=/ck.egcomb`. Not code-leaf Form apply; not ELF. Darwin left alone.
+
+- **E-graph factor common mul, 2026-12-08 Asia/Makassar.** Builder 155:
+  `opt.factor-mul` rewrites `((n*k)+(n*m))` to `(n*(k+m))` when both muls share
+  the same left base, both right factors are positive int leaves, and
+  `const-add` of the factors stays a positive int leaf. How known:
+  `ground/heat-opt-fold.ck` factormul meaning pins (25; factor 5); `CK_FB=/ck.egfac`.
+  Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
