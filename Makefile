@@ -1500,6 +1500,10 @@ check-native: ck fb
 	  [ "$$lcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lean-cause gap: $$lcgap"; exit 1; }; \
 	  echo "lean-cause gap: form/lean-cause.ck owns FLOOR lean-cause leftover not-yet (lean-sum-cause-unfound/stage-lean-diff-gone/guard-out-tree-agrees/cause-not-stage-names); emit refuse-not-yet; lean-cause-gap-held"; \
+	  lrgap=$$(./ck run ground/lean-round-gap.ck 2>&1); \
+	  [ "$$lrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lean-round gap: $$lrgap"; exit 1; }; \
+	  echo "lean-round gap: form/lean-round.ck owns FLOOR lean-round leftover not-yet (three-mov-at-back-edge/status-not-b-vs/prime-built-each-round/lean-find-not-near-c); emit refuse-not-yet; lean-round-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
