@@ -1740,6 +1740,10 @@ check-native: ck fb
 	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "frames-agree gap: $$fagap"; exit 1; }; \
 	  echo "frames-agree gap: form/frames-agree.ck owns FLOOR frames-agree leftover not-yet (compiled-agrees-frames-37822/ops-casts-edges-none-differ/machine-answers-or-declines/slot-value-one-recipe-both-sides); emit refuse-not-yet; frames-agree-gap-held"; \
+	  ecgap=$$(./ck run ground/encoder-cmp-gap.ck 2>&1); \
+	  [ "$$ecgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "encoder-cmp gap: $$ecgap"; exit 1; }; \
+	  echo "encoder-cmp gap: form/encoder-cmp.ck owns FLOOR encoder-cmp leftover not-yet (arm-package-fields-formats-encodings/sweep-edges-conditions-operands/encodings-same-refuse-fault-agree/kept-under-encoding-and-instruction); emit refuse-not-yet; encoder-cmp-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -1529,6 +1529,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `frames-agree-gap-held`. Known by running: `ground/frames-agree-gap.ck` (17 meaning yeses).
     loop-carried-regs-missing; `lean-key-emit` refuses with `refuse-not-yet`; `form.lean-key`
     answers `lean-key-gap-held`. Lean-by-key, declined-root retry and post-attach heat are not
+    Builder 368 (Cursor, 2026-12-08): encoder-cmp gap. `form/encoder-cmp.ck` owns FLOOR's
+    encoder-cmp leftover not-yet (arm-package-fields-formats-encodings / sweep-edges-conditions-operands / encodings-same-refuse-fault-agree / kept-under-encoding-and-instruction); emit refuses; `form.encoder-cmp`
+    answers `encoder-cmp-gap-held`. Known by running: `ground/encoder-cmp-gap.ck` (17 meaning yeses).
     written. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
 Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
@@ -4616,7 +4619,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   instruction: the sweep asks for 44,877 encodings of 343 instructions. The sweep as it stood
   before the change takes 919.8 million walker steps on the rows and recipe, 900.2 million on
   the package and 976.4 million on the package keeping no words; under `/usr/bin/time -l`, five
-  interleaved runs of each took 8.13, 8.00 and 8.42 s of CPU.
+  interleaved runs of each took 8.13, 8.00 and 8.42 s of CPU.    Builder 368 (Cursor, 2026-12-08): `form/encoder-cmp.ck` owns that gap as Form (`nums.load-search`):
+    parts name arm-package-fields-formats-encodings / sweep-edges-conditions-operands / encodings-same-refuse-fault-agree / kept-under-encoding-and-instruction; `encoder-cmp-emit` refuses with `refuse-not-yet`;
+    `form.encoder-cmp` answers `encoder-cmp-gap-held`. Lifting the encoder-as-components hold into Form beyond the resident-word hold is not written. Known by running:
+    `ground/encoder-cmp-gap.ck` (17 meaning yeses).
+
 - **The compiler is components, held to the one it replaced.** `nums/compile.ck` is a package of
   a compilation's records, a lowering for each kind of node, families of values, an operation
   for each operator, crossings between families and the forms a callee takes, over rows that
