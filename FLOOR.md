@@ -407,6 +407,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     stage-5 not-yet (lane-reuse / index-grow / charge-give-back); emit refuses;
     `share.stage5` answers `substrate-stage5-gap-held`. Known by running:
     `ground/substrate-stage5-gap.ck` (28 meaning yeses).
+    Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
+    second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
+    `form.second-reader` answers `second-reader-gap-held`. Known by running:
+    `ground/second-reader-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4951,7 +4955,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `ulimit -s 65520`.
 - **A second reader** of the encoding, and a second hand to review any claim (6.1.30). The
   encoding in form was written by the hand that wrote the page; nodes are still made by the
-  bootstrap's store, and the id in form is too slow to be the one in daily use.
+  bootstrap's store, and the id in form is too slow to be the one in daily use. Builder 92 (Cursor, 2026-12-07): `form/second-reader.ck` owns that gap as Form
+  (`nums.load-search`): parts name second-hand / encoding-reader / form-id-slow; `second-reader-emit` refuses with
+  `refuse-not-yet`; `form.second-reader` answers `second-reader-gap-held`. A second reader is not
+  written. Known by running: `ground/second-reader-gap.ck` (26 meaning yeses).
 - **An answer to what a node's id is.** SHA-256 was chosen without being asked for (6.1.31).
 - **Limits of host accounting.** Each process samples headroom independently. The allowance
   covers runtime-managed pages. Foreign code can allocate memory through the host. The
