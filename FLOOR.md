@@ -478,6 +478,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     home-lens not-yet (brackets-between-two / no-character-patterns / no-precedence /
     home-lens-syntax-open for 6.1.17); emit refuses; `form.home-lens` answers
     `home-lens-gap-held`. Known by running: `ground/home-lens-gap.ck` (17 meaning yeses).
+    Builder 105 (Cursor, 2026-12-07): form-everywhere gap. `form/everywhere.ck` owns FLOOR's
+    form-everywhere not-yet (bootstrap-still-c / recorder-graph-checker-c /
+    makefile-drives-checks / graph-docs-axioms-text); emit refuses; `form.everywhere` answers
+    `form-everywhere-gap-held`. Known by running: `ground/form-everywhere-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4888,6 +4892,11 @@ The same delivery and evidence boundaries now support these observed runs.
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
   include the bootstrap with its generated header, the recorder and graph checker, and the
   Makefile that drives the cross-process checks. The graph, documentation and axioms are text.
+  Builder 105 (Cursor, 2026-12-07): `form/everywhere.ck` owns that gap as Form (`nums.load-search`):
+  parts name bootstrap-still-c / recorder-graph-checker-c / makefile-drives-checks /
+  graph-docs-axioms-text; `everywhere-emit` refuses with `refuse-not-yet`; `form.everywhere` answers
+  `form-everywhere-gap-held`. Those host and page surfaces remain outside Form nodes. Known by
+  running: `ground/form-everywhere-gap.ck` (17 meaning yeses).
 - **More of objects.** Attributes are not built, and the activation does not carry the reference: a
   method is handed it. Builder 98 (Cursor, 2026-12-07): `form/more-objects.ck` owns that gap as Form
   (`nums.load-search`): parts name attributes-not-built / activation-no-reference; `more-objects-emit` refuses with
