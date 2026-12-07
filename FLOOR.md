@@ -142,15 +142,19 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     the frame places and the status of every subtraction (widths / `wsub` so a subtract that cannot overflow carries no status), none of
     which is a row of the emitter's data yet. Builder 59 (2026-12-07): `emit.sure-cmp?` takes a sure int equality or `lt` against a
     constant outside floor (`emit.constant?` on the right), so `emit.flags` / `cmp` replace the nine-word status dance for those
-    tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker (pin `(78 71 7 0 0)`). Hash-leaf instruction
+    tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker. Hash-leaf instruction
     deltas are for an AArch64 host (`/usr/bin/time -l`); this Linux x86_64 checkout verifies structure and bare reads only.
     Builder 60 (2026-12-07): small `add`/`sub` of a non-negative constant left omit the status dance (`addi`/`subi`);
     `store.mixed` / leaf-hash / kid-hash / `store.width` use `wadd`/`wsub` on the hot counters and offsets so those ops are
-    sure without overflow tracking. `ground/code-on-nodes.ck` pin `(83 76 7 0 0)`.
+    sure without overflow tracking.
     Builder 61 (2026-12-07): lets in registers when `(r + 1) < 25` — value at `r + 1`, spill, `mov` into `r` for the
     body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
     register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
-    `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
+    A let takes a register only where the value and the body fit above it, counted by `emit.need` (`emit.in-reg?`, the one
+    place `emit.letting` and `emit.after` both ask); before, any let below register 24 took one, and a recipe of three lets over
+    a call of four arguments left the call too few registers and the compile answered nothing (`store.content-of`,
+    `ground/region-describes-itself.ck`), which made the store's find walk: 11.8 G a pass over 137,800 nodes against 0.43 G
+    compiled (27 times), by `/usr/bin/time -l` in a warm image folder, three and one pass taken in turn.
     Builder 62 (2026-12-07): full width env — `emit.env` carries `widths`; `emit.bind` takes `narrow?`;
     `emit.widths-of` / `emit.narrow?` mint; `emit.math` wraps `add`/`sub`/`mul` as `wadd`/`wsub`/`wmul` when
     both sides are narrow. Spreads and constructors updated in `form/baseline.aarch64.ck`,
@@ -158,7 +162,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     had assumed six fields). `emit.narrow?` proves a range before dropping overflow checks: an int is
     narrow only when `0 ≤ x < 2^31`; loads only when width `< 4`; arithmetic does not propagate narrow
     through `add`/`sub`/`mul` (only `band`/`bor`/`bxor`). Boundary mul/add vs max int64 held in
-    `ground/code-on-nodes.ck` against the walker; pin `(91 84 7 0 0)`. Bare reads 641.
+    `ground/code-on-nodes.ck` against the walker. Bare reads 641. That file's last row of the immediate sweep now names the
+    shapes that decline (the indexes of its cases, `(91 (8 9 13 19 20 24 41 66 86 87 88 90) 0 0)`: the seven shifts and masks
+    whose count is outside 0 to 63 or whose operand may be a node, `(x = 0)` of an argument that may be a node, which needs floor, and the four products
+    and sums that overflow), where it held a count of those that compile that had never been what the substrate run gave: a
+    shape that stops compiling is then a new index, and the one the walker answers is seen by name.
     Hash-leaf instruction deltas need an AArch64 host; this Linux x86_64 checkout verifies structure only.
     Builder 63 (2026-12-07): spans — one check per access run off one base on the template path
     (`form.old` / `emit.fn`). `emit.span-place` / `emit.span-const` / `emit.span-of` scan the row
@@ -3875,6 +3883,13 @@ running compiled code against frames all the way down).
   (`tone/currents.ck`). With the directions learned from every other topic, most anchors land at their own direction,
   and the target names how many land and which do not; it also gives the directions' cosines to each other, which say
   which currents the model holds close. [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
+- **The currents are held against the model's whole dictionary, on the GPU from Form.** `make tone-spectrum` runs the
+  resident image's logits stage and row lookup alone with vectors of its own: each way's direction, against the plain
+  telling, scores every word, the eight it pulls most are its seeds, and their rows are taken apart into principal axes
+  named by the words at their two ends. It holds first that the highest word for an anchor state is the model's next
+  token and that the rows it reads agree with the logits stage, and it sets each way's stability with a topic left out
+  beside the same with the ways turned round, so the target says which currents stand apart from chance on these
+  anchors and which do not. [The currents against the dictionary](spec/tone.md#the-currents-held-against-the-dictionary)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -3959,7 +3974,11 @@ The same delivery and evidence boundaries now support these observed runs.
   that takes many positions at once. The stance and the currents read from the states (`make tone-states`, `make tone-currents`) stand on
   anchors written in one session, in English, by one author. No person has said where a text sits. Their bands are not
   read (directions on no band, not twelve bands), the rewording is not yet chosen by them (`tone.prefer` still reads
-  phrases), and the reader is a words program, not yet a component package. The anchors' states are made again on every
+  phrases), and the reader is a words program, not yet a component package. The dictionary's answer (`make
+  tone-spectrum`) is what the model expects next after a way of telling, not where a word carries a current; its seeds
+  hold pieces of words and words of other languages, its first axis follows how frequent a word is, two axes of equal
+  share are fixed only as their plane, and eight seeds and eight axes are the stage's lane count, not a choice made
+  from the data. The anchors' states are made again on every
   call, so most of a call's turns re-read the anchors; their states kept beside the anchors' digest would leave only
   the text's own turns. A word's state is read as its own text, a prefix of the line through the end of that word, so a
   line of n words takes n texts where a readback at every turn of one text would take one; a line with no spaces, as in

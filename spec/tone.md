@@ -103,6 +103,41 @@ is: a topic they have not seen is read by what was learned from the rest. It is 
 the anchors were written in one session by one author, in English. Their bands are not read, and `tone.prefer` does
 not yet choose a rewording by them (graph node 6.1.32).
 
+## The currents held against the dictionary
+
+`make tone-spectrum` takes the names of the currents as hints and asks the model's own word matrix what follows them.
+The model ties its words: one matrix, `token_embd` (128,256 rows of 3,072 values, Q6_K in the GGUF), makes a token's
+first state and scores every word from the normed final state. `tone/spectrum.ck` runs the resident image's two stages
+that read it, llama.cpp's matrix-vector product that makes the logits and its row lookup, alone on the GPU from Form,
+with vectors of its own; it finds them in the manifest by the buffers they read and write. Before anything is read it
+holds two things: the highest word for each of the first anchor states is the token the model chose next, and the rows
+the lookup reads give a direction the same pull the logits stage gave it.
+
+The first way of the anchors is the reference (in `tone/currents.ck`, the plain telling). Each other way's direction is
+the mean, over topics, of its anchor's state less the reference anchor's state of the same topic. Sent through the
+logits stage, a direction gives every word of the vocabulary its pull: how much more the model expects to say that word
+next after a sentence told that way. It is what follows a current, not a word that carries it. Of the whole lowercase
+words of the vocabulary (a token that is a space and three or more letters a to z, so a piece of a word can pass), the
+eight each direction pulls most are its seeds.
+
+Whether a way's seeds belong to the way and not to the sentences that happen to tell it is asked of the anchors
+themselves: each topic is left out in turn and the seeds learned again, and the answer gives, in thousandths, how many
+come back. The same is done with the ways turned round within each topic (topic t's labels moved by t times the
+turning, for every turning short of a full one), which keeps every topic telling each label once but breaks which way
+is which. A way whose seeds come back more often than under every turning stands on these anchors; one that a turning
+matches does not.
+
+The seeds' rows of the word matrix, less their mean row and each scaled to length one, are then taken apart into their
+principal axes: twelve vectors iterated together and kept at right angles until they settle, the first eight given. For
+each axis the answer gives its share of the seeds' variance, its correlation with the word's place in the vocabulary
+(a lower place is a more frequent word), the seeds that load most and least with the ways that chose them, and the words
+of the whole dictionary whose rows have the largest and smallest dot with it. Last comes each seed word's row: the ways
+that chose it and its loading on each axis. The axes describe how the seed words lie in the word matrix: families of
+one word, frequency and part of speech. They are not measures of the currents: a seed is chosen by its way, so an axis
+gathering one way's seeds follows that way by construction, and two axes of equal share are fixed only as the plane
+they span. The arithmetic is integers: states in 1/1024, rows and axes in 2^-20. Eight seeds and eight axes are the
+stage's lane count, one dispatch each.
+
 ## How it is known
 
 The rows are authored: a spectrum is a reading offered by whoever wrote the row, not a measurement of how a

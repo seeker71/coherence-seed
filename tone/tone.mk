@@ -28,6 +28,23 @@ tone-states: ck seed-run
 tone-currents: ck seed-run
 	@$(call TONE_READ,tone/currents.ck)
 
+# The anchors' directions held against the model's whole dictionary (tone/spectrum.ck), the names of the currents taken
+# as hints only. Each way's direction, against the first way of the anchors, scores every word of the vocabulary through
+# the logits stage of the resident image: what the model expects next after a sentence told that way. The words each
+# pulls most are its seeds, and how many come back with each topic left out is set beside the same with the ways turned
+# round in each topic. The seeds' rows of the word matrix are read on the GPU and taken apart into principal axes, each
+# with its correlation with the word's place in the vocabulary and the words of the dictionary at its two ends. First,
+# that the dictionary's highest word for the first anchor states is the model's own next token, and that the rows read
+# agree with the logits stage. TONE_ANCHORS names the anchors; RESIDENT_MANIFEST and RESIDENT_GGUF as for resident-states.
+.PHONY: tone-spectrum
+TONE_ANCHORS ?= tone/currents.ck
+tone-spectrum: ck seed-run
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; : > "$$work/reply"; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
+	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(TONE_ANCHORS) < "$$work/reply" > "$$work/texts"; \
+	  $(RESIDENT_TEXT_STATES); \
+	  ./ck text tone/spectrum.ck < "$$work/states" 3<$(TONE_ANCHORS) 4<"$$RESIDENT_MANIFEST" 6<"$$work/path" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+
 # The same feedback with the instruction around it and the text after it, ready for any model or person.
 tone-request: ck
 	@./ck text tone/request.ck
