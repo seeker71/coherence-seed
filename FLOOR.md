@@ -594,6 +594,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Form-apply leftover not-yet (code-leaf-declines-to-c / exec-only-post-publish-missing /
     birth-patches-in-c / published-rewrite-poisons); emit refuses; `form.code-leaves` answers
     `code-leaves-gap-held`. Known by running: `ground/code-leaves-gap.ck` (17 meaning yeses).
+    Builder 126 (Cursor, 2026-12-08): eval-ready gap. `form/eval-ready.ck` owns FLOOR's
+    what-stands-before compiled-eval not-yet (seed-rebuild-budget-open / records-lists-not-compiled /
+    host-ops-not-in-package / six-ops-not-runtime-calls); emit refuses; `form.eval-ready` answers
+    `eval-ready-gap-held`. Known by running: `ground/eval-ready-gap.ck` (18 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3602,6 +3606,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   place (`(let x (1 / 0) (outcome x))` answers `no-answer`, not `zero`) and where a call is given one as an argument, so neither is in the reference. A tail call
   is a call: it counts an activation, as the walker's do until a fail or a return gives them back, so a tail recursion past `eval.budget` turns faults where the
   walker's may go on. The six operations the packages call (`step`, `layer`, `bound`, `close`, `bind`, `take`) are not yet calls of it in the runtimes.
+  Builder 126 (Cursor, 2026-12-08): `form/eval-ready.ck` owns that gap as Form (`nums.load-search`):
+  parts name seed-rebuild-budget-open / records-lists-not-compiled / host-ops-not-in-package /
+  six-ops-not-runtime-calls; `eval-ready-emit` refuses with `refuse-not-yet`; `form.eval-ready`
+  answers `eval-ready-gap-held`. Seed-within-budget, compile of records/lists, package host ops
+  and runtime six-ops calls are not written. Known by running: `ground/eval-ready-gap.ck`
+  (18 meaning yeses).
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
   `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,

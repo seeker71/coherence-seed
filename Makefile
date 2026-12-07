@@ -1216,6 +1216,10 @@ check-native: ck fb
 	  [ "$$cleafgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "code-leaves gap: $$cleafgap"; exit 1; }; \
 	  echo "code-leaves gap: form/code-leaves.ck owns FLOOR Form-apply leftover not-yet (code-leaf-declines-to-c/exec-only-post-publish-missing/birth-patches-in-c/published-rewrite-poisons); emit refuse-not-yet; code-leaves-gap-held"; \
+	  ereadygap=$$(./ck run ground/eval-ready-gap.ck 2>&1); \
+	  [ "$$ereadygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "eval-ready gap: $$ereadygap"; exit 1; }; \
+	  echo "eval-ready gap: form/eval-ready.ck owns FLOOR what-stands-before compiled-eval not-yet (seed-rebuild-budget-open/records-lists-not-compiled/host-ops-not-in-package/six-ops-not-runtime-calls); emit refuse-not-yet; eval-ready-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
