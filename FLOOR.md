@@ -393,6 +393,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     outer product) stay int leaves, so overflow silence is preserved; symbolic
     `((n*2)*(n*3))` is left alone. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcombmul`.
+    Builder 171 (Cursor, 2026-12-08): heat e-graph factor bare same-base as one.
+    `opt.factor-one` rewrites `((n*k)+n)` / `(n+(n*k))` → `(n*(k+1))` and
+    `((n*k)-n)` → `(n*(k-1))` when the shared base matches, the coefficient is a
+    positive int leaf, and `const-add`/`const-sub` stays a positive int leaf.
+    Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfone`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5357,6 +5363,13 @@ The same delivery and evidence boundaries now support these observed runs.
   product) stay int leaves. How known: `ground/heat-opt-fold.ck` samebasemulc →
   294, symbolic shape kept as `mul`, apply/walk agree at `maxi`;
   `CK_FB=/ck.egcombmul`. Not code-leaf Form apply; not ELF. Darwin left alone.
+
+- **E-graph factor bare same-base as one, 2026-12-08 Asia/Makassar.** Builder 171:
+  `opt.factor-one` rewrites `((n*k)+n)` / `(n+(n*k))` to `(n*(k+1))` and
+  `((n*k)-n)` to `(n*(k-1))` when coefficients stay positive int leaves. How
+  known: `ground/heat-opt-fold.ck` factorone/factoroneL → 15 (factor 3),
+  factoronesub → 20 (factor 4); `CK_FB=/ck.egfone`. Not code-leaf Form apply;
+  not ELF. Darwin left alone (#150 B170 route-real).
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
