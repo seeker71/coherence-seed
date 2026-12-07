@@ -1400,6 +1400,10 @@ check-native: ck fb
 	  [ "$$lrootgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lane-roots gap: $$lrootgap"; exit 1; }; \
 	  echo "lane-roots gap: form/lane-roots.ck owns FLOOR lane-roots leftover not-yet (delivery-nums-unkept/delivery-write-unkept/delivery-route-unkept/form-roots-walked-scan); emit refuse-not-yet; lane-roots-gap-held"; \
+	  streangap=$$(./ck run ground/stream-n-gap.ck 2>&1); \
+	  [ "$$streangap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "stream-n gap: $$streangap"; exit 1; }; \
+	  echo "stream-n gap: form/stream-n.ck owns FLOOR stream-n leftover not-yet (no-read-n-bytes/urandom-via-head/stream-read-whole-only/frozen-refs-no-second-reader); emit refuse-not-yet; stream-n-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
