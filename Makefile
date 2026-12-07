@@ -1260,6 +1260,10 @@ check-native: ck fb
 	  [ "$$eqhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "eq-handle gap: $$eqhgap"; exit 1; }; \
 	  echo "eq-handle gap: form/eq-handle.ck owns FLOOR cross-kind-eq leftover not-yet (cross-kind-eq-bootstrap/non-node-handle-bootstrap/planted-gates-untold/head-store-guard-untested); emit refuse-not-yet; eq-handle-gap-held"; \
+	  midgap=$$(./ck run ground/mid-call-gap.ck 2>&1); \
+	  [ "$$midgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "mid-call gap: $$midgap"; exit 1; }; \
+	  echo "mid-call gap: form/mid-call.ck owns FLOOR mid-call-code-exchange leftover not-yet (mid-call-code-exchange-missing/running-frame-not-walker/marks-journal-suspend-open/continuation-marks-undone-missing); emit refuse-not-yet; mid-call-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
