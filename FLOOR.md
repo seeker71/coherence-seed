@@ -1060,6 +1060,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     store-find leftover not-yet (find-twice-c-make / store-waits-emitter /
     hash-toward-c-unreached / const-out-of-loop-missing); emit refuses; `form.store-find`
     answers `store-find-gap-held`. Known by running: `ground/store-find-gap.ck` (17 meaning yeses).
+    Builder 244 (Cursor, 2026-12-08): probe-meet gap. `form/probe-meet.ck` owns FLOOR's
+    probe-meet leftover not-yet (first-compile-answers-nothing / native-compile-faults-kind /
+    plain-call-ran-walked / warm-folder-find-rewalks); emit refuses; `form.probe-meet`
+    answers `probe-meet-gap-held`. Known by running: `ground/probe-meet-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1246,6 +1250,12 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     call of a compiled recipe ran walked (73 M instructions a round of 4,096 elements, 17.8 k an element) so a loop measure needs
     `CK_NO_BOOT` or a fresh image folder; a warm folder moved the find loop from compiled (324 M a pass) to walked (75 G a pass)
     between runs of one probe.
+    Builder 244 (Cursor, 2026-12-08): `form/probe-meet.ck` owns that gap as Form (`nums.load-search`):
+    parts name first-compile-answers-nothing / native-compile-faults-kind / plain-call-ran-walked /
+    warm-folder-find-rewalks; `probe-meet-emit` refuses with `refuse-not-yet`; `form.probe-meet`
+    answers `probe-meet-gap-held`. First-compile answer, native-compile kind, and keeping
+    compiled finds under a warm folder are not written. Known by running:
+    `ground/probe-meet-gap.ck` (17 meaning yeses).
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.

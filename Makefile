@@ -1492,6 +1492,10 @@ check-native: ck fb
 	  [ "$$sfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store-find gap: $$sfgap"; exit 1; }; \
 	  echo "store-find gap: form/store-find.ck owns FLOOR store-find leftover not-yet (find-twice-c-make/store-waits-emitter/hash-toward-c-unreached/const-out-of-loop-missing); emit refuse-not-yet; store-find-gap-held"; \
+	  pmgap=$$(./ck run ground/probe-meet-gap.ck 2>&1); \
+	  [ "$$pmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "probe-meet gap: $$pmgap"; exit 1; }; \
+	  echo "probe-meet gap: form/probe-meet.ck owns FLOOR probe-meet leftover not-yet (first-compile-answers-nothing/native-compile-faults-kind/plain-call-ran-walked/warm-folder-find-rewalks); emit refuse-not-yet; probe-meet-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
