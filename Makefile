@@ -1532,6 +1532,10 @@ check-native: ck fb
 	  [ "$$lkgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ledger-kept gap: $$lkgap"; exit 1; }; \
 	  echo "ledger-kept gap: form/ledger-kept.ck owns FLOOR ledger-kept leftover not-yet (ledger-call-stays-c/walked-choose-reads-node-tables/candidates-of-run-in-c/twelve-line-cut-did-not-hold); emit refuse-not-yet; ledger-kept-gap-held"; \
+	  sugap=$$(./ck run ground/suite-unrun-gap.ck 2>&1); \
+	  [ "$$sugap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "suite-unrun gap: $$sugap"; exit 1; }; \
+	  echo "suite-unrun gap: form/suite-unrun.ck owns FLOOR suite-unrun leftover not-yet (check-full-unrun/check-deep-unrun/four-flows-commands-missing/builder-47-55-unrerun); emit refuse-not-yet; suite-unrun-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
