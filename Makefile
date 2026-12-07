@@ -1792,6 +1792,10 @@ check-native: ck fb
 	  [ "$$tsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ts-siblings gap: $$tsgap"; exit 1; }; \
 	  echo "ts-siblings gap: form/ts-siblings.ck owns FLOOR ts-siblings leftover not-yet (module-import-from-siblings/runtime-brings-from-nodes/fourteen-modules-load-deno/deno-check-28-error-budget); emit refuse-not-yet; ts-siblings-gap-held"; \
+	  tegap=$$(./ck run ground/ts-encoder-gap.ck 2>&1); \
+	  [ "$$tegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ts-encoder gap: $$tegap"; exit 1; }; \
+	  echo "ts-encoder gap: form/ts-encoder.ck owns FLOOR ts-encoder leftover not-yet (independent-encoder-resolver-agree/alphabet-edges-and-scalars/11988-cases-none-differ/nine-modules-no-ref-answers); emit refuse-not-yet; ts-encoder-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
