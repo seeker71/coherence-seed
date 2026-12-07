@@ -147,6 +147,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Builder 60 (2026-12-07): small `add`/`sub` of a non-negative constant left omit the status dance (`addi`/`subi`);
     `store.mixed` / leaf-hash / kid-hash / `store.width` use `wadd`/`wsub` on the hot counters and offsets so those ops are
     sure without overflow tracking. `ground/code-on-nodes.ck` pin `(83 76 7 0 0)`.
+    Builder 61 (2026-12-07): lets in registers when `(r + 1) < 25` — value at `r + 1`, spill, `mov` into `r` for the
+    body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
+    register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
+    `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
