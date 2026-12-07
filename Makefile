@@ -1312,6 +1312,10 @@ check-native: ck fb
 	  [ "$$rpricegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipe-price gap: $$rpricegap"; exit 1; }; \
 	  echo "recipe-price gap: form/recipe-price.ck owns FLOOR recipe-price leftover not-yet (no-price-by-recipe-size/steps-per-node-unpriced/lean-repay-by-guess/tier-row-fixed-40m); emit refuse-not-yet; recipe-price-gap-held"; \
+	  bpartsgap=$$(./ck run ground/bare-parts-gap.ck 2>&1); \
+	  [ "$$bpartsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bare-parts gap: $$bpartsgap"; exit 1; }; \
+	  echo "bare-parts gap: form/bare-parts.ck owns FLOOR bare-parts leftover not-yet (gap-parts-read-by-place/known-part-asks-same-without-number/no-blueprint-for-gap-parts/bare-count-moves-on-merge); emit refuse-not-yet; bare-parts-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
