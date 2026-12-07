@@ -1084,9 +1084,9 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d636f6d70757465642d726f77732d68656c64])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d766563746f72732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-computed-rows-held; Metal host-decode held as model/metal-decode.ck"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-vectors-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
@@ -1107,6 +1107,10 @@ check-native: ck fb
 	  [ "$$xgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-computed: $$xgap"; exit 1; }; \
 	  echo "model-computed: hub 5.12.3 rows computed by calling a generator node on the subject node (not trained per-node); only in/out projectors named; two generators differ; compute-fresh refuses train-per-node and rows a just-made node; computed-rows-held"; \
+	  vgap=$$(./ck run ground/model-vectors.ck 2>&1); \
+	  [ "$$vgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-vectors: $$vgap"; exit 1; }; \
+	  echo "model-vectors: hub 5.12.5 three derived vectors as component package (structural sketch, learned with leaf base case, lens); refuse digest-as-vector; cache key content+generator; vectors-held"; \
 	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
 	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-offer: $$ogap"; exit 1; }; \
