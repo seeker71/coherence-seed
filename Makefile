@@ -1452,6 +1452,10 @@ check-native: ck fb
 	  [ "$$unprgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "unproven gap: $$unprgap"; exit 1; }; \
 	  echo "unproven gap: form/unproven.ck owns FLOOR unproven leftover not-yet (hold-not-compared/class-map-equal-unproven/recipe-instance-blueprint-unproven/takeone-nested-offer-partial); emit refuse-not-yet; unproven-gap-held"; \
+	  cwitgap=$$(./ck run ground/checkout-witness-gap.ck 2>&1); \
+	  [ "$$cwitgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "checkout-witness gap: $$cwitgap"; exit 1; }; \
+	  echo "checkout-witness gap: form/checkout-witness.ck owns FLOOR checkout-witness leftover not-yet (witness-entry-loses-image/maker-move-drops-checkout/cold-start-after-witness-loss/check-ice-witness-unheld); emit refuse-not-yet; checkout-witness-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
