@@ -190,6 +190,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
   per step or per fail and are in the same case. What would move the hash toward the C's is what `.kit/jit/next.md` names first
   (widths, so a shift by a constant and a subtract that cannot overflow carry no status; lets and loop arguments in registers) and
   a constant kept in a register out of the loop. The entry from walked code, 1,800, is about one walked step.
+  Builder 242 (Cursor, 2026-12-08): `form/store-find.ck` owns that gap as Form (`nums.load-search`):
+  parts name find-twice-c-make / store-waits-emitter / hash-toward-c-unreached /
+  const-out-of-loop-missing; `store-find-emit` refuses with `refuse-not-yet`; `form.store-find`
+  answers `store-find-gap-held`. Closing find to the C's make with emitter leaf rows and a
+  hoisted loop constant is not written. Known by running: `ground/store-find-gap.ck` (17 meaning yeses).
   - What the emitter does now, builder 58 (2026-12-07), instructions retired by `/usr/bin/time -l`, the difference of two counts of
     rounds over the rounds between, old and new executable taken in turn in a warm image folder, four rounds each: a shift by a
     constant 0 to 63 is one `lsl` or `lsr` and a `band` by 2^k-1 (k 1 to 62) one `and` (`emit.immediate?`, `emit.immediate`; a
@@ -201,7 +206,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     G to 24.262 G in a fresh image folder each, so a start that compiles the compiler pays about 50 M for its larger source and these
     flows do not use enough of the hash to win it back. The store's find is still twice the C's make; what is left in the leaf is
     the frame places and the status of every subtraction (widths / `wsub` so a subtract that cannot overflow carries no status), none of
-    which is a row of the emitter's data yet. Builder 59 (2026-12-07): `emit.sure-cmp?` takes a sure int equality or `lt` against a
+    which is a row of the emitter's data yet.
+    Builder 242 (Cursor, 2026-12-08): `form/store-find.ck` owns that residual as Form (`nums.load-search`):
+    parts name find-twice-c-make / store-waits-emitter / hash-toward-c-unreached /
+    const-out-of-loop-missing; emit refuses; `form.store-find` answers `store-find-gap-held`.
+    Known by running: `ground/store-find-gap.ck` (17 meaning yeses).
+    Builder 59 (2026-12-07): `emit.sure-cmp?` takes a sure int equality or `lt` against a
     constant outside floor (`emit.constant?` on the right), so `emit.flags` / `cmp` replace the nine-word status dance for those
     tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker. Hash-leaf instruction
     deltas are for an AArch64 host (`/usr/bin/time -l`); this Linux x86_64 checkout verifies structure and bare reads only.
@@ -1039,6 +1049,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     hand-drivers leftover not-yet (five-drivers-by-hand / rust-go-driver-choice /
     encoder-alphabet-hand / resolver-sub-hand); emit refuses; `form.hand-drivers`
     answers `hand-drivers-gap-held`. Known by running: `ground/hand-drivers-gap.ck` (17 meaning yeses).
+    Builder 242 (Cursor, 2026-12-08): store-find gap. `form/store-find.ck` owns FLOOR's
+    store-find leftover not-yet (find-twice-c-make / store-waits-emitter /
+    hash-toward-c-unreached / const-out-of-loop-missing); emit refuses; `form.store-find`
+    answers `store-find-gap-held`. Known by running: `ground/store-find-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
