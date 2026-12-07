@@ -1796,6 +1796,10 @@ check-native: ck fb
 	  [ "$$tegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ts-encoder gap: $$tegap"; exit 1; }; \
 	  echo "ts-encoder gap: form/ts-encoder.ck owns FLOOR ts-encoder leftover not-yet (independent-encoder-resolver-agree/alphabet-edges-and-scalars/11988-cases-none-differ/nine-modules-no-ref-answers); emit refuse-not-yet; ts-encoder-gap-held"; \
+	  grgap=$$(./ck run ground/go-runtime-gap.ck 2>&1); \
+	  [ "$$grgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "go-runtime gap: $$grgap"; exit 1; }; \
+	  echo "go-runtime gap: form/go-runtime.ck owns FLOOR go-runtime leftover not-yet (lang-go-rows-and-runtime-prefix/runtime-go-writes-form-go/11996-cases-none-differ/wrong-programs-found-build-clean); emit refuse-not-yet; go-runtime-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
