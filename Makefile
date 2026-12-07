@@ -1376,6 +1376,10 @@ check-native: ck fb
 	  [ "$$seecgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "see-compiler gap: $$seecgap"; exit 1; }; \
 	  echo "see-compiler gap: form/see-compiler.ck owns FLOOR see-compiler leftover not-yet (lazy-misses-self-calls/first-binding-hides-second/profile-looks-sparse/lazy-after-file-only); emit refuse-not-yet; see-compiler-gap-held"; \
+	  hpkggap=$$(./ck run ground/helper-pkg-gap.ck 2>&1); \
+	  [ "$$hpkggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "helper-pkg gap: $$hpkggap"; exit 1; }; \
+	  echo "helper-pkg gap: form/helper-pkg.ck owns FLOOR helper-pkg leftover not-yet (helpers-not-components/lexicon-rows-no-shape/word-entry-as-list-pair/mint-replace-uncomponented); emit refuse-not-yet; helper-pkg-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
