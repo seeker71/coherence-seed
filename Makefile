@@ -1564,6 +1564,10 @@ check-native: ck fb
 	  [ "$$pdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "peer-door gap: $$pdgap"; exit 1; }; \
 	  echo "peer-door gap: form/peer-door.ck owns FLOOR peer-door leftover not-yet (peer-door-not-moved/door-rows-unadded/kept-open-stays-c/delivery-reader-unmeasured); emit refuse-not-yet; peer-door-gap-held"; \
+	  wlgap=$$(./ck run ground/warm-longer-gap.ck 2>&1); \
+	  [ "$$wlgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "warm-longer gap: $$wlgap"; exit 1; }; \
+	  echo "warm-longer gap: form/warm-longer.ck owns FLOOR warm-longer leftover not-yet (warm-start-0.9m-longer/warm-image-17kb-larger/cause-not-isolated/row-vs-file-cost-known); emit refuse-not-yet; warm-longer-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
