@@ -1551,6 +1551,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `lang-graph-gap-held`. Known by running: `ground/lang-graph-gap.ck` (17 meaning yeses).
     Builder 250 (Cursor, 2026-12-08): `form/lean-gate.ck` owns that gap as Form (`nums.load-search`):
     parts name delivery-blowup-at-2.4m / no-lean-pure-gate-blowup / recover-same-blowup /
+    Builder 374 (Cursor, 2026-12-08): bml-cursor gap. `form/bml-cursor.ck` owns FLOOR's
+    bml-cursor leftover not-yet (alt-retries-emoji-newline / cut-pos-2-stop-pos-1 / thesis-vs-form-bml-subtract / angelic-bml-trees-round-trip); emit refuses; `form.bml-cursor`
+    answers `bml-cursor-gap-held`. Known by running: `ground/bml-cursor-gap.ck` (17 meaning yeses).
     gate-alone-at-2.4m-unrun; `lean-gate-emit` refuses with `refuse-not-yet`; `form.lean-gate`
     answers `lean-gate-gap-held`. Pinning the delivery blowup at 2.4 M, measuring the gate alone,
     and lowering the row only with that flow in hand are not written. Known by running:
@@ -4674,7 +4677,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   alternatives in an isolated matcher made the sweep report the two answers in reverse order.
   In `ground/bml-captures.ck`, a BML expression grammar captures the operators in
   `12*3/4` under one numeric label and the digits of each term under an anonymous label.
-  Renaming the tags produces identical linked rules.
+  Renaming the tags produces identical linked rules.    Builder 374 (Cursor, 2026-12-08): `form/bml-cursor.ck` owns that gap as Form (`nums.load-search`):
+    parts name alt-retries-emoji-newline / cut-pos-2-stop-pos-1 / thesis-vs-form-bml-subtract / angelic-bml-trees-round-trip; `bml-cursor-emit` refuses with `refuse-not-yet`;
+    `form.bml-cursor` answers `bml-cursor-gap-held`. Lifting BML-on-BMF-cursor beyond the resident-word hold into Form is not written. Known by running:
+    `ground/bml-cursor-gap.ck` (17 meaning yeses).
+
 - **A package reads in five languages.** `nums/write.ck` is written as components and writes
   itself, from the same nodes, as Python, C#, TypeScript, Java and BML: generators, LINQ and
   `function*` for searches in the first three, `Stream` with `flatMap` in Java, Form's own
