@@ -1340,6 +1340,10 @@ check-native: ck fb
 	  [ "$$etrustgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "env-trust gap: $$etrustgap"; exit 1; }; \
 	  echo "env-trust gap: form/env-trust.ck owns FLOOR env-trust leftover not-yet (env-put-row-holds-given-value/start-can-call-with-chosen-value/chosen-cell-marked-clean/trust-follows-read-not-call-why); emit refuse-not-yet; env-trust-gap-held"; \
+	  arolegap=$$(./ck run ground/app-role-gap.ck 2>&1); \
+	  [ "$$arolegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "app-role gap: $$arolegap"; exit 1; }; \
+	  echo "app-role gap: form/app-role.ck owns FLOOR app-role leftover not-yet (ck-no-boot-role-unlifted/seed-run-role-unlifted/check-tools-role-unlifted/prior-thread-role-unmoved); emit refuse-not-yet; app-role-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
