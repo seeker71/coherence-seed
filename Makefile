@@ -1120,6 +1120,10 @@ check-native: ck fb
 	  [ "$$slgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "stack-limit gap: $$slgap"; exit 1; }; \
 	  echo "stack-limit gap: host/stack-limit.ck owns FLOOR stack-limit-above-default not-yet (default-8mib/deep-recurse-decline/catalogue-ulimit); emit refuse-not-yet; stack-limit-gap-held"; \
+	  mohgap=$$(./ck run ground/more-of-host-gap.ck 2>&1); \
+	  [ "$$mohgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "more-of-host gap: $$mohgap"; exit 1; }; \
+	  echo "more-of-host gap: host/more.ck owns FLOOR more-of-the-host not-yet (aapcs64-only/multi-word-struct/sockets-procs-signals); emit refuse-not-yet; more-of-host-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

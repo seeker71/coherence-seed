@@ -428,6 +428,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     stack limit above default not-yet (default-8mib / deep-recurse-decline / catalogue-ulimit); emit refuses;
     `host.stack-limit` answers `stack-limit-gap-held`. Known by running:
     `ground/stack-limit-gap.ck` (24 meaning yeses).
+    Builder 97 (Cursor, 2026-12-07): more-of-host gap. `host/more.ck` owns FLOOR's
+    more-of-the-host not-yet (aapcs64-only / multi-word-struct / sockets-procs-signals); emit refuses;
+    `host.more` answers `more-of-host-gap-held`. Known by running:
+    `ground/more-of-host-gap.ck` (28 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4906,7 +4910,10 @@ The same delivery and evidence boundaries now support these observed runs.
   its device and pipeline anew each time, as the C did. The compiler does not yet emit a row
   as moves and a call for a row of a program that is walked; code reaches such a row only through
   `native` of a door leaf (a floor leaf's own door call is the next entry). A door is
-  taken outside a search only, since resolving the address calls the host. The 64 cells are
+  taken outside a search only, since resolving the address calls the host. Builder 97 (Cursor, 2026-12-07): `host/more.ck` owns that gap as Form
+  (`nums.load-search`): parts name aapcs64-only / multi-word-struct / sockets-procs-signals; `more-emit` refuses with
+  `refuse-not-yet`; `host.more` answers `more-of-host-gap-held`. Those host rows are not
+  written. Known by running: `ground/more-of-host-gap.ck` (28 meaning yeses). The 64 cells are
   never given back: a row past them goes through the berth.
 - **A floor leaf calls libSystem itself.** In `emit.floor` code, `(host.call (host.function-named
   "NAME") (tuple a b ...))` is the arguments in place, `ldr x16, [x28, #cell]`, `blr x16` and the
