@@ -3282,8 +3282,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   planted wrong reason; an entry of package 1 (a `b.*` kind) answers itself by its coordinate, as in the walker (`eval.kind-entry`): the
   reference says each entry its programs name with its number, each runtime keeps it (`numbered`), and `count` and `byte` of an entry read it,
   with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
-  words (`eval.data-entry`), not rows. What stands before the compiler compiles `nums/evaluate.ck` and the bootstrap runs it in place
-  of the C walker: the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
+  words (`eval.data-entry`), not rows. Form `walk.eval` / `walk.go` in `form/walk-eval.ck` floor-compile to code for quote, arg, self and data
+  (`ground/compiled-eval.ck`); the bootstrap still evaluates other kinds in C and keeps `walk.ret` in the frame cell. What stands before the
+  compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker: wiring `walk.go` into the frame cell on
+  a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
   `not`) run in it only when a program binds them, and the programs of its reference are written in core forms. The reason of a nothing is compared through
   `outcome`, and a let keeps it (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in
