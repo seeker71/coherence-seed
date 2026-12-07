@@ -1444,6 +1444,10 @@ check-native: ck fb
 	  [ "$$vmarkgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "value-mark gap: $$vmarkgap"; exit 1; }; \
 	  echo "value-mark gap: form/value-mark.ck owns FLOOR value-mark leftover not-yet (mark-fn-not-as-value/value-at-most-six-args/choice-arm-multi-call-cut/keep-value-roots-unmoved); emit refuse-not-yet; value-mark-gap-held"; \
+	  ransgap=$$(./ck run ground/ref-answers-gap.ck 2>&1); \
+	  [ "$$ransgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ref-answers gap: $$ransgap"; exit 1; }; \
+	  echo "ref-answers gap: form/ref-answers.ck owns FLOOR ref-answers leftover not-yet (eight-pkgs-no-ref-answers/instructions-compile-unjudged/part-classes-items-unjudged/bml-link-view-write-unjudged); emit refuse-not-yet; ref-answers-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
