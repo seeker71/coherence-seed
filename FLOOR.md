@@ -640,6 +640,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     start-not-seed-run-port leftover not-yet (start-not-seed-run-port / seed-leaves-walk-slower /
     substrate-member-joins-after); emit refuses; `form.seed-run-start` answers
     `seed-run-start-gap-held`. Known by running: `ground/seed-run-start-gap.ck` (16 meaning yeses).
+    Builder 138 (Cursor, 2026-12-08): eq-handle gap. `form/eq-handle.ck` owns FLOOR's
+    cross-kind-eq leftover not-yet (cross-kind-eq-bootstrap / non-node-handle-bootstrap /
+    planted-gates-untold / head-store-guard-untested); emit refuses; `form.eq-handle` answers
+    `eq-handle-gap-held`. Known by running: `ground/eq-handle-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4344,6 +4348,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     compare are not written. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).
   - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
     gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
+    Builder 138 (Cursor, 2026-12-08): `form/eq-handle.ck` owns that gap as Form (`nums.load-search`):
+    parts name cross-kind-eq-bootstrap / non-node-handle-bootstrap / planted-gates-untold /
+    head-store-guard-untested; `eq-handle-emit` refuses with `refuse-not-yet`; `form.eq-handle`
+    answers `eq-handle-gap-held`. Telling cross-kind eq and non-node handle through code-or-walker
+    and testing the head-store guard are not written. Known by running: `ground/eq-handle-gap.ck`
+    (17 meaning yeses).
   - The seed's nodes are not instances of declared blueprints: `ice/seed.ck` is one list of the layout version, the layout facts (a list of integer nodes read by
     position: `[#4 e806]` is the integer 1768, not a byte string) and rows `(cell leaf)` read by position; `sow` reads them by place, and `region/rest.ck` is told
     the facts by position. To make them named: declare `seed`, a fact (name and number) and a leaf (cell and code) as blueprints with their parts in `region/layout.ck`, have
