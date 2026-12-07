@@ -597,6 +597,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     with apply agree and boundary agree, coverage count 4. No `/1` peel; no `(k-(n+m))`
     reassoc. No exact `opt.nodes` pins. Offset cancel / cn-max still deferred. Darwin
     left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsos`.
+    Builder 223 (Cursor, 2026-12-08): heat e-graph mul-parent div-one.
+    `opt.div-one` peels `(x/1)` under mul so bare `n/1` kind stays. Heat pins
+    `divonemul`; updates `factorright` → `(n*6)` and `factorrightsub` → `0`.
+    Add-parent `/1` still nested. No bare `/1`→identity; offset cancel / cn-max
+    still deferred. Darwin left alone. Known by running: `ground/heat-opt-fold.ck`
+    under `CK_FB=/ck.egd1`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
