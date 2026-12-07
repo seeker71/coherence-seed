@@ -1541,6 +1541,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `encoder-cmp-gap-held`. Known by running: `ground/encoder-cmp-gap.ck` (17 meaning yeses).
     written. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
 Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
+    Builder 370 (Cursor, 2026-12-08): compiler-cmp gap. `form/compiler-cmp.ck` owns FLOOR's
+    compiler-cmp leftover not-yet (compile-package-records-lowerings / agreement-sweep-same-code-or-decline / quoted-mutual-unknown-same-note / specialized-templates-fewer-steps); emit refuses; `form.compiler-cmp`
+    answers `compiler-cmp-gap-held`. Known by running: `ground/compiler-cmp-gap.ck` (17 meaning yeses).
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
     the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
     Builder 250 (Cursor, 2026-12-08): `form/lean-gate.ck` owns that gap as Form (`nums.load-search`):
@@ -4643,7 +4646,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   instruction with no role left is kept as its word, and the search runtime checks a record's
   fields in the recipe that builds it, not in a second one. The sweep takes 934.0 million steps
   where it took 940.6 million; under `/usr/bin/time -l`, five interleaved runs of each took 8.29
-  and 8.34 s of CPU on average.
+  and 8.34 s of CPU on average.    Builder 370 (Cursor, 2026-12-08): `form/compiler-cmp.ck` owns that gap as Form (`nums.load-search`):
+    parts name compile-package-records-lowerings / agreement-sweep-same-code-or-decline / quoted-mutual-unknown-same-note / specialized-templates-fewer-steps; `compiler-cmp-emit` refuses with `refuse-not-yet`;
+    `form.compiler-cmp` answers `compiler-cmp-gap-held`. Lifting the compiler-as-components hold into Form beyond the resident-word hold is not written. Known by running:
+    `ground/compiler-cmp-gap.ck` (17 meaning yeses).
+
 - **A language can produce the graph.** Go and BML byte literals round-trip through frozen
   nodes, preserving composite blueprints and shared children (`ground/nums-portable.ck`).
 - **BML runs on a BMF character cursor.** In `ground/nums-lenses.ck` an alternative retries
