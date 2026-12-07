@@ -1284,6 +1284,10 @@ check-native: ck fb
 	  [ "$$kreasongap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kinds-reason gap: $$kreasongap"; exit 1; }; \
 	  echo "kinds-reason gap: form/kinds-reason.ck owns FLOOR kinds-reason leftover not-yet (any-reason-unprinted/record-per-shape-missing/search-expression-ladder-open/result-kind-follows-arg-missing); emit refuse-not-yet; kinds-reason-gap-held"; \
+	  lkeygap=$$(./ck run ground/lean-key-gap.ck 2>&1); \
+	  [ "$$lkeygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lean-key gap: $$lkeygap"; exit 1; }; \
+	  echo "lean-key gap: form/lean-key.ck owns FLOOR lean-key leftover not-yet (lean-kept-by-image-not-key/declined-root-not-retried/hot-lean-heat-unmeasured/loop-carried-regs-missing); emit refuse-not-yet; lean-key-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
