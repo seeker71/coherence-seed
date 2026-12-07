@@ -1508,6 +1508,10 @@ check-native: ck fb
 	  [ "$$lggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lean-gate gap: $$lggap"; exit 1; }; \
 	  echo "lean-gate gap: form/lean-gate.ck owns FLOOR lean-gate leftover not-yet (delivery-blowup-at-2.4m/no-lean-pure-gate-blowup/recover-same-blowup/gate-alone-at-2.4m-unrun); emit refuse-not-yet; lean-gate-gap-held"; \
+	  ccgap=$$(./ck run ground/chooser-count-gap.ck 2>&1); \
+	  [ "$$ccgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "chooser-count gap: $$ccgap"; exit 1; }; \
+	  echo "chooser-count gap: form/chooser-count.ck owns FLOOR chooser-count leftover not-yet (starts-handoff-count-unread/no-sum-of-steps-apart/walked-choose-missing-arg/row-stays-at-5s); emit refuse-not-yet; chooser-count-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
