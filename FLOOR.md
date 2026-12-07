@@ -330,6 +330,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Pin unchanged at `ground/compiled-eval.ck` (#33). Known by running:
     `form/walk.ck` under `CK_FB=/ck.uses`, `ground/add.ck` under `CK_IMAGES`,
     `ground/compiled-eval.ck`.
+    Builder 125 (Cursor, 2026-12-08): code-leaves gap owns the remaining Form-apply
+    not-yet (code leaf still declines to C; exec-only post-publish patch missing).
+    `form/code-leaves.ck` / `ground/code-leaves-gap.ck`; remint keeps `x64.address-run`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -587,6 +590,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     check-ends-what-it-starts leftover not-yet (trap-lost-on-guard-kill / leftover-ck-scratch /
     region-ck-run-deferred / kill-skips-exit-trap); emit refuses; `form.check-ends` answers
     `check-ends-gap-held`. Known by running: `ground/check-ends-gap.ck` (17 meaning yeses).
+    Builder 125 (Cursor, 2026-12-08): code-leaves gap. `form/code-leaves.ck` owns FLOOR's
+    Form-apply leftover not-yet (code-leaf-declines-to-c / exec-only-post-publish-missing /
+    birth-patches-in-c / published-rewrite-poisons); emit refuses; `form.code-leaves` answers
+    `code-leaves-gap-held`. Known by running: `ground/code-leaves-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3581,7 +3588,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `7307` and fixes published code to `7308` at birth so the floor process is not poisoned,
   and Form arg loads use the two-word Argument stride so a larger `walk.go` can run under
   the held frame. Form still lacks an exec-only post-publish patch; Form apply counts
-  uses++ (Builder 123). Code leaves still decline to C's `apply`. What stands before the
+  uses++ (Builder 123). Code leaves still decline to C's `apply`. Builder 125 (Cursor,
+  2026-12-08): `form/code-leaves.ck` owns that gap as Form (`nums.load-search`): parts name
+  code-leaf-declines-to-c / exec-only-post-publish-missing / birth-patches-in-c /
+  published-rewrite-poisons; `code-leaves-emit` refuses with `refuse-not-yet`;
+  `form.code-leaves` answers `code-leaves-gap-held`. Form apply of a code leaf and an
+  exec-only post-publish patch are not written. Known by running: `ground/code-leaves-gap.ck`
+  (17 meaning yeses). What stands before the
   compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
   `not`) run in it only when a program binds them, and the programs of its reference are written in core forms. The reason of a nothing is compared through
