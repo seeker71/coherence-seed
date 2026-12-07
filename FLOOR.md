@@ -699,7 +699,6 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean-key leftover not-yet (lean-kept-by-image-not-key / declined-root-not-retried /
     hot-lean-heat-unmeasured / loop-carried-regs-missing); emit refuses; `form.lean-key`
     answers `lean-key-gap-held`. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
-    Builder 149 reserved for Linux heat double-add (#129).
     Builder 150 (Cursor, 2026-12-08): walk-choose gap. `form/walk-choose.ck` owns FLOOR's
     walk-choose leftover not-yet (no-choose-from-walks / counts-not-across-processes /
     lone-run-no-end-handoff / thin-spread-under-1m); emit refuses; `form.walk-choose`
