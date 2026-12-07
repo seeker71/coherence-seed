@@ -1616,6 +1616,10 @@ check-native: ck fb
 	  [ "$$rwgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "room-words gap: $$rwgap"; exit 1; }; \
 	  echo "room-words gap: form/room-words.ck owns FLOOR room-words leftover not-yet (room-words-by-offset/eight-bytes-each-prelude/words-by-name-no-cost-missing/text-in-compiler-nodes); emit refuse-not-yet; room-words-gap-held"; \
+	  dfgap=$$(./ck run ground/digest-first-gap.ck 2>&1); \
+	  [ "$$dfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "digest-first gap: $$dfgap"; exit 1; }; \
+	  echo "digest-first gap: form/digest-first.ck owns FLOOR digest-first leftover not-yet (every-run-asks-digest/plain-leaf-3x-slower/leave-compile-out-costs-later/first-ask-compile-in-start); emit refuse-not-yet; digest-first-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
