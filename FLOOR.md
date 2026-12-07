@@ -129,6 +129,18 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
   per step or per fail and are in the same case. What would move the hash toward the C's is what `.kit/jit/next.md` names first
   (widths, so a shift by a constant and a subtract that cannot overflow carry no status; lets and loop arguments in registers) and
   a constant kept in a register out of the loop. The entry from walked code, 1,800, is about one walked step.
+  - What the emitter does now, builder 58 (2026-12-07), instructions retired by `/usr/bin/time -l`, the difference of two counts of
+    rounds over the rounds between, old and new executable taken in turn in a warm image folder, four rounds each: a shift by a
+    constant 0 to 63 is one `lsl` or `lsr` and a `band` by 2^k-1 (k 1 to 62) one `and` (`emit.immediate?`, `emit.immediate`; a
+    shift count outside 0 to 63 and any other mask take the old row, status and all), and a constant is built from the chunks that
+    are not the padding, by `movz` or by `movn` whichever leaves fewer (`emit.constant`, which `emit.number` and the lean tier's
+    `form.num` both call). The hash of 32 bytes (four `store.mixed` of 8 steps in a compiled loop) went from 1,432 to 1,208 (1,206
+    to 1,209 over four rounds; the old 1,432 to 1,433), 45 to 38 a byte; the find of every node of a warm image (105,525 nodes, one
+    pass) from 347.5 M to 324.5 M, 3,293 to 3,075 a node (spread 1.3 M); the Java render 12.649 G to 12.702 G and the reader 24.212
+    G to 24.262 G in a fresh image folder each, so a start that compiles the compiler pays about 50 M for its larger source and these
+    flows do not use enough of the hash to win it back. The store's find is still twice the C's make; what is left in the leaf is
+    the frame places, the status of every subtraction and the equality of an argument with a constant (nine words where `cmp` and a
+    branch would do, since only floor mode knows an argument is not nothing), none of which is a row of the emitter's data yet.
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
