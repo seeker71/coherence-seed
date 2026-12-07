@@ -1107,6 +1107,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     folder-again leftover not-yet (folder-claim-again-missing / group-not-claim-count /
     delivery-unhelped-at-5s / reader-still-compiles); emit refuses; `form.folder-again`
     answers `folder-again-gap-held`. Known by running: `ground/folder-again-gap.ck` (17 meaning yeses).
+    Builder 260 (Cursor, 2026-12-08): layout-cause gap. `form/layout-cause.ck` owns FLOOR's
+    layout-cause leftover not-yet (layout-1.4m-cause-unisolated / larger-layout-likely /
+    four-flows-not-run / c-step-unmoved); emit refuses; `form.layout-cause`
+    answers `layout-cause-gap-held`. Known by running: `ground/layout-cause-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1368,6 +1372,12 @@ word unlike its name), `make check` passed, and a second run of `(1 + 2)` in a f
 and 3,461.7 M with the new (`/usr/bin/time -l`, three runs each, taken in turn, spread under 0.02 M), 0.04 % more. The cause of the
 1.4 M was not isolated; the larger layout file is the likely one, since no step of the C moved. The four flows were not run, since no
 step they take moved; `make check-full` and `make check-deep` were not run either.
+Builder 260 (Cursor, 2026-12-08): `form/layout-cause.ck` owns that gap as Form (`nums.load-search`):
+parts name layout-1.4m-cause-unisolated / larger-layout-likely / four-flows-not-run /
+c-step-unmoved; `layout-cause-emit` refuses with `refuse-not-yet`; `form.layout-cause`
+answers `layout-cause-gap-held`. Isolating the layout delta, rerunning the four flows, and
+pinning that no C step moved are not written. Known by running:
+`ground/layout-cause-gap.ck` (17 meaning yeses).
 
 The plan by area at 5b52ede, which this table replaces, said the same in other words; what it measured stays true: no large area
 moves without a slowdown (builder 43), and the compiled path's entry cost is why.

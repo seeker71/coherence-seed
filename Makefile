@@ -1524,6 +1524,10 @@ check-native: ck fb
 	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "folder-again gap: $$fagap"; exit 1; }; \
 	  echo "folder-again gap: form/folder-again.ck owns FLOOR folder-again leftover not-yet (folder-claim-again-missing/group-not-claim-count/delivery-unhelped-at-5s/reader-still-compiles); emit refuse-not-yet; folder-again-gap-held"; \
+	  lcgap2=$$(./ck run ground/layout-cause-gap.ck 2>&1); \
+	  [ "$$lcgap2" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "layout-cause gap: $$lcgap2"; exit 1; }; \
+	  echo "layout-cause gap: form/layout-cause.ck owns FLOOR layout-cause leftover not-yet (layout-1.4m-cause-unisolated/larger-layout-likely/four-flows-not-run/c-step-unmoved); emit refuse-not-yet; layout-cause-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
