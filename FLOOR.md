@@ -1427,6 +1427,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `walkers-own-gap-held`. Known by running: `ground/walkers-own-gap.ck` (17 meaning yeses).
     instructions of a run, each three times). So `(note emit.lean yes)` around `keep.ck` changed nothing (1,393.1 and 1,393.4 M for
     20 M rounds), and builder 61's null result was the chooser never reaching `form.*`. Now `attach` in `form/walked.ck`, after
+    Builder 340 (Cursor, 2026-12-08): returns-past gap. `form/returns-past.ck` owns FLOOR's
+    returns-past leftover not-yet (nodes-since-choice-go-on-fail / no-fail-undoes-holds-move-down / gives-back-ck-ends-standing / give-back-costs-two-to-four); emit refuses; `form.returns-past`
+    answers `returns-past-gap-held`. Known by running: `ground/returns-past-gap.ck` (17 meaning yeses).
     `keep.ck` has attached the code of a group, takes the roots whose steps in the ledger are over the row `walked.lean-heat`
     and whose recipe holds no `take`, `store` or `cas` (`lean.pure?`, `form/lean.ck`, a new word), and for each, alone and
     under `recover`, calls `lean.on` with the form `keep.ck` made as the full form: the lean form is made once, installed in the
@@ -4255,6 +4258,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   million nodes in forty thousand outcomes and ends with a note from a failed branch, an all's
   answers, an outcome's answer and a kept node's own id standing. Giving back costs 2 to 4
   percent of the time.
+    Builder 340 (Cursor, 2026-12-08): `form/returns-past.ck` owns that gap as Form (`nums.load-search`):
+    parts name nodes-since-choice-go-on-fail / no-fail-undoes-holds-move-down / gives-back-ck-ends-standing / give-back-costs-two-to-four; `returns-past-emit` refuses with `refuse-not-yet`;
+    `form.returns-past` answers `returns-past-gap-held`. Lifting fail give-back of nodes since a choice point into Form beyond the gives-back ground hold is not written. Known by running:
+    `ground/returns-past-gap.ck` (17 meaning yeses).
+
 - **The numeric port is Form.** `ice/port.ck` beside the executable is one recipe, built by
   `form/port.ck` (`make header`) as `form/print.ck` is: the recipe, and beside it the leaves the
   emitter made of `read`, `write`, `calloc`, `free` and `ck_freeze` as door calls, of `node`
