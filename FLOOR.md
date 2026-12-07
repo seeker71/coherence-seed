@@ -1422,6 +1422,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `fail-undoes-gap-held`. Known by running: `ground/fail-undoes-gap.ck` (17 meaning yeses).
     `llvm-objdump` from the kept code file: 66 instructions a round of the hash loop). `emit.floor` and `lean.floor`, which are
     `form.*`, take 16.2 and 16.0 and the plain `(compile x)` 22.7 (two round counts, 1 M and 3 M, the difference over 2 M; the
+    Builder 338 (Cursor, 2026-12-08): walkers-own gap. `form/walkers-own.ck` owns FLOOR's
+    walkers-own leftover not-yet (fail-keeps-no-last-answer / room-failed-over-given-back / return-gives-frames-above-links / trails-empty-no-choice-open); emit refuses; `form.walkers-own`
+    answers `walkers-own-gap-held`. Known by running: `ground/walkers-own-gap.ck` (17 meaning yeses).
     instructions of a run, each three times). So `(note emit.lean yes)` around `keep.ck` changed nothing (1,393.1 and 1,393.4 M for
     20 M rounds), and builder 61's null result was the chooser never reaching `form.*`. Now `attach` in `form/walked.ck`, after
     `keep.ck` has attached the code of a group, takes the roots whose steps in the ledger are over the row `walked.lean-heat`
@@ -4239,6 +4242,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the region; `ground/metal-holds.ck` holds it for the maps. The deepest case of
   `ground/code-on-nodes.ck` needs the stack `make` gives: run from a shell with an 8 MB stack
   it declines, on main as here.
+    Builder 338 (Cursor, 2026-12-08): `form/walkers-own.ck` owns that gap as Form (`nums.load-search`):
+    parts name fail-keeps-no-last-answer / room-failed-over-given-back / return-gives-frames-above-links / trails-empty-no-choice-open; `walkers-own-emit` refuses with `refuse-not-yet`;
+    `form.walkers-own` answers `walkers-own-gap-held`. Lifting return/fail give-back of the walker's frames and links into Form beyond the metal-holds maps hold is not written. Known by running:
+    `ground/walkers-own-gap.ck` (17 meaning yeses).
+
 - **A fail gives back what it returns past.** As a backtracking machine gives back its heap,
   every node made since a choice point goes when a fail returns to it, except what no fail
   undoes and what that holds, which moves down in the order it was made, its id with it. The
