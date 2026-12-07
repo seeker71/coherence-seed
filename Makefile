@@ -1668,6 +1668,10 @@ check-native: ck fb
 	  [ "$$svgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "stand-value gap: $$svgap"; exit 1; }; \
 	  echo "stand-value gap: form/stand-value.ck owns FLOOR stand-value leftover not-yet (self-answering-no-own-step/value-ops-four-deep-in-parent/if-test-stands-opens-no-choice/nothing-binding-walked-as-before); emit refuse-not-yet; stand-value-gap-held"; \
+	  ctgap=$$(./ck run ground/check-three-gap.ck 2>&1); \
+	  [ "$$ctgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "check-three gap: $$ctgap"; exit 1; }; \
+	  echo "check-three gap: form/check-three.ck owns FLOOR check-three leftover not-yet (bml-through-source-lens-runtime/packed-image-answers-by-id/live-recursion-addition-counter/check-full-deep-ground-and-budget); emit refuse-not-yet; check-three-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
