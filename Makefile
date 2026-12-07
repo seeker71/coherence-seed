@@ -1132,6 +1132,10 @@ check-native: ck fb
 	  [ "$$thsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "threads gap: $$thsgap"; exit 1; }; \
 	  echo "threads gap: host/threads.ck owns FLOOR threads not-yet (one-walker-one-thread/pthread-doors-absent/host-fault-ends-process/concurrency-unit-open); emit refuse-not-yet; threads-gap-held"; \
+	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
+	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
+	  echo "running-path gap: form/running-path.ck owns FLOOR code-on-the-running-path not-yet (recipe-compile-on-ask/image-keeps-stage-only/walker-runs-real-flows/declines-by-class); emit refuse-not-yet; running-path-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
