@@ -1776,6 +1776,10 @@ check-native: ck fb
 	  [ "$$cwgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "closed-world gap: $$cwgap"; exit 1; }; \
 	  echo "closed-world gap: form/closed-world.ck owns FLOOR closed-world leftover not-yet (eighty-packages-closed-scope/declared-params-proved-by-calls/every-field-has-reason-row/conflicts-twenty-four-stored); emit refuse-not-yet; closed-world-gap-held"; \
+	  eggap=$$(./ck run ground/entry-guard-gap.ck 2>&1); \
+	  [ "$$eggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "entry-guard gap: $$eggap"; exit 1; }; \
+	  echo "entry-guard gap: form/entry-guard.ck owns FLOOR entry-guard leftover not-yet (entry-guard-wraps-functions/entry-tests-before-body/result-check-at-answer/surprise-go-on-notes); emit refuse-not-yet; entry-guard-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
