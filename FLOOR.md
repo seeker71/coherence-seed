@@ -155,7 +155,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `emit.widths-of` / `emit.narrow?` mint; `emit.math` wraps `add`/`sub`/`mul` as `wadd`/`wsub`/`wmul` when
     both sides are narrow. Spreads and constructors updated in `form/baseline.aarch64.ck`,
     `form/compile.aarch64.ck`, and `form/base.aarch64.ck` (including positional `free`/`within` reads that
-    had assumed six fields). `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`; bare reads 641.
+    had assumed six fields). `emit.narrow?` proves a range before dropping overflow checks: an int is
+    narrow only when `0 ≤ x < 2^31`; loads only when width `< 4`; arithmetic does not propagate narrow
+    through `add`/`sub`/`mul` (only `band`/`bor`/`bxor`). Boundary mul/add vs max int64 held in
+    `ground/code-on-nodes.ck` against the walker; pin `(91 84 7 0 0)`. Bare reads 641.
     Hash-leaf instruction deltas need an AArch64 host; this Linux x86_64 checkout verifies structure only.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
