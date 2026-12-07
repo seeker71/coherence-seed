@@ -1220,6 +1220,10 @@ check-native: ck fb
 	  [ "$$ereadygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "eval-ready gap: $$ereadygap"; exit 1; }; \
 	  echo "eval-ready gap: form/eval-ready.ck owns FLOOR what-stands-before compiled-eval not-yet (seed-rebuild-budget-open/records-lists-not-compiled/host-ops-not-in-package/six-ops-not-runtime-calls); emit refuse-not-yet; eval-ready-gap-held"; \
+	  ropengap=$$(./ck run ground/runtime-open-gap.ck 2>&1); \
+	  [ "$$ropengap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "runtime-open gap: $$ropengap"; exit 1; }; \
+	  echo "runtime-open gap: form/runtime-open.ck owns FLOOR independent-runtimes leftover not-yet (nothing-fn-missing/nested-nothing-not-offer/eight-packages-no-ref/not-compared-shapes); emit refuse-not-yet; runtime-open-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
