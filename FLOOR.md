@@ -1659,6 +1659,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `rust-runtime-gap-held`. Known by running: `ground/rust-runtime-gap.ck` (17 meaning yeses).
     the 27: 9,984 cases, 0 differ. Planted: two argument places of the tail call swapped in `base.keeps-in` gave 168 and 488
     differing cases (that file needs `make header` first: a file the seed does not vouch for declines every case). What it is worth
+    Builder 400 (Cursor, 2026-12-08): layer-thunk gap. `form/layer-thunk.ck` owns FLOOR's
+    layer-thunk leftover not-yet (install-as-layer-thunk / three-langs-mark-run-seal / java-layer-faults-name / bml-block-no-by-name-row); emit refuses; `form.layer-thunk`
+    answers `layer-thunk-gap-held`. Known by running: `ground/layer-thunk-gap.ck` (17 meaning yeses).
     in the flows, by `sample` at 1 ms on the third run of a fresh folder (the worker thread): the Java render 87 of 278 samples in
     kept code, the rest `serve` 77, `mk` 62, `byid` 28, `reclaim` 15; the kind check 170 of 1,154 (15 %), `serve` 183, `mk` 139,
     `walk` 99 (it still walks 20.8 M steps in its third run, with 2.08 M entries into code and 104 falls), `reclaim` 63. The
@@ -5151,7 +5154,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   `layer(|| ..)` in Rust (these three run it: mark the bindings, run the thunk, seal), `layer(() -> ..)` in Java, `Layer(() => ..)` in C# and `layer(lambda: ..)` in Python,
   so what the block binds is bound inside the layer and not before it. Java's `Runtime.layer(Supplier<?>)` faults with its name: that runtime is the numeric
   port's bindings and holds no registered bindings to seal, and nothing runs Java (javac only counts its errors). C# and Python have no runtime in the tree that
-  runs a package. BML still writes `layer({ .. })`; whether a BML block argument is taken by name is not established here, so it has no row.
+  runs a package. BML still writes `layer({ .. })`; whether a BML block argument is taken by name is not established here, so it has no row.    Builder 400 (Cursor, 2026-12-08): `form/layer-thunk.ck` owns that gap as Form (`nums.load-search`):
+    parts name install-as-layer-thunk / three-langs-mark-run-seal / java-layer-faults-name / bml-block-no-by-name-row; `layer-thunk-emit` refuses with `refuse-not-yet`;
+    `form.layer-thunk` answers `layer-thunk-gap-held`. Lifting the layer-as-thunk hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/layer-thunk-gap.ck` (17 meaning yeses).
+
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
   `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold`, `held` and `note`; a `lazy` binding, given the node itself
