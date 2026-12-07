@@ -1536,6 +1536,10 @@ check-native: ck fb
 	  [ "$$sugap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "suite-unrun gap: $$sugap"; exit 1; }; \
 	  echo "suite-unrun gap: form/suite-unrun.ck owns FLOOR suite-unrun leftover not-yet (check-full-unrun/check-deep-unrun/four-flows-commands-missing/builder-47-55-unrerun); emit refuse-not-yet; suite-unrun-gap-held"; \
+	  ukgap=$$(./ck run ground/unkept-gap.ck 2>&1); \
+	  [ "$$ukgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "unkept gap: $$ukgap"; exit 1; }; \
+	  echo "unkept gap: form/unkept.ck owns FLOOR unkept leftover not-yet (multi-blob-unit-keeps-nothing/unkept-note-only/share-first-blob-count/no-ground-holds-unkept); emit refuse-not-yet; unkept-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
