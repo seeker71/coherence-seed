@@ -1228,6 +1228,10 @@ check-native: ck fb
 	  [ "$$roomsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "rooms-open gap: $$roomsgap"; exit 1; }; \
 	  echo "rooms-open gap: form/rooms-open.ck owns FLOOR what-next-builder-takes-up not-yet (search-rows-not-built/arity-over-six/multi-span-area-access/form-fell-unmeasured); emit refuse-not-yet; rooms-open-gap-held"; \
+	  lrestgap=$$(./ck run ground/lean-rest-gap.ck 2>&1); \
+	  [ "$$lrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lean-rest gap: $$lrestgap"; exit 1; }; \
+	  echo "lean-rest gap: form/lean-rest.ck owns FLOOR lean inliner/fold/prologue not-yet (inliner-not-built/const-fold-not-built/slimmer-prologue-missing/lean-no-store); emit refuse-not-yet; lean-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

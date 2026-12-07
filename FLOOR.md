@@ -611,6 +611,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     what-next-builder-takes-up not-yet (search-rows-not-built / arity-over-six /
     multi-span-area-access / form-fell-unmeasured); emit refuses; `form.rooms-open` answers
     `rooms-open-gap-held`. Known by running: `ground/rooms-open-gap.ck` (18 meaning yeses).
+    Builder 130 (Cursor, 2026-12-08): lean-rest gap. `form/lean-rest.ck` owns FLOOR's
+    lean inliner/fold/prologue not-yet (inliner-not-built / const-fold-not-built /
+    slimmer-prologue-missing / lean-no-store); emit refuses; `form.lean-rest` answers
+    `lean-rest-gap-held`. Known by running: `ground/lean-rest-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -726,7 +730,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     inliner and a constant fold in `emit.placed` are worth about a fifth to a quarter, and cutting the save of nine register pairs on
     a call between kept functions is the next half. The lean hash loop is 16 instructions a byte where the C's is 4; a word-wise hash
     would speed the C's up as well. Not built: the inliner, the fold, a slimmer prologue; lean takes no `store`, so marks and commit
-    cannot use it.
+    cannot use it. Builder 130 (Cursor, 2026-12-08): `form/lean-rest.ck` owns that gap as Form
+    (`nums.load-search`): parts name inliner-not-built / const-fold-not-built /
+    slimmer-prologue-missing / lean-no-store; `lean-rest-emit` refuses with `refuse-not-yet`;
+    `form.lean-rest` answers `lean-rest-gap-held`. Inline accessors, fold of placed constants and
+    a slimmer kept prologue are not written. Known by running: `ground/lean-rest-gap.ck`
+    (17 meaning yeses).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
