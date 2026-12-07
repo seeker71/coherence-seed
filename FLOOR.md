@@ -98,9 +98,29 @@ same kind of path for each (a long path costs a start about a million), spread u
   not run. The table has 32 cells and 20 used; it would not have had to grow.
 - Looking the doors up when code is first born that is not the seed's own cells (frame, choice point, id) does not help: a warm
   start of `(1 + 2)` already births other code (the ledger's leaf), so all 29 are looked up there too (counted with a print in a
-  scratch copy). It was tried and not kept. What would help every start is no lookup at all: the addresses of the doors as a table
-  `make header` writes from `form/doors.ck` into `bootstrap/fb.h`, which needs the host's own names (`clock_gettime_nsec_np` is not
-  on Linux); not started.
+  scratch copy). It was tried and not kept. A second try by builder 63 (2026-12-07), filling a cell where the first code is born by
+  scanning the born nodes for the seed's names, cost 0.37 M more, and went back to the eager fill.
+- A table of door addresses written by `make header` cannot be: an address is the process's, moved by the loader's slide at each
+  start, so a table of absolute addresses is wrong in the next process; a table of offsets from a symbol still needs that symbol
+  found. What a start pays, builder 63 measured on a toy C program under the same kind of path: the loader binds each function a
+  program names at every start, about 40,000 instructions each on macOS (imports of `ck`, as `dyld` reads them), and `dlsym` with
+  `RTLD_DEFAULT` takes about 26,000 a name where `RTLD_NEXT` (or a handle) takes 10,000 to 12,000.
+- Built from that, with no C line added: `bootstrap/fb.h` (written by `region/header.ck`) holds, under `CK_LATE` and `__APPLE__`
+  only, 39 function-like macros (`socket`, `connect`, `mkdir`, `lstat`, `kill`, `sigaction`, `pthread_create`, `vm_copy` and the
+  rest of the host's functions that `ck.c` names once or twice) that call the function through a static pointer found by
+  `dlsym(RTLD_NEXT, name)` at its first call, and `die` with the name when the host lacks it (a missing platform function fails
+  there, where it is called, and not at the load of every program). `h_symbol` asks `RTLD_NEXT` first and `RTLD_DEFAULT` after, so
+  the seed's door rows are found at 11,000 and not 26,000. A warm start of `(1 + 2)` goes from 67.76-67.80 M to 66.14-66.16 M
+  (-1.63 M, 2.4 %, spread under 0.03 M; the tree at 46219a5 with and without this change, copies under one kind of path, in
+  turn). Flows, warm, in turn (a start's saving is in each): the Java render 1.5339 G, 1.5331 G before and 1.5324 G, 1.5319 G after
+  (-1.3 to -1.4 M); the lens's words view of a file 9.8472 G before and 9.8493 G after (+2 M, inside its own spread of 2 M, a flow
+  that ends by a different path); the kind check 174.32 G and 203.17 G before, 174.41 G and 203.21 G after (+0.04 to +0.09 G on
+  runs whose two pairs differ from each other by 29 G, so nothing is read of it). Not measured apart: the delivery flow and the
+  reader, beyond what `make check-full` runs. `make check-c` reads `bootstrap/ck.c` as 2,991 lines, as many as before.
+- Not moved, and why: the peer door (`h_peer`, 43 lines) is run by a program that asks for a peer, not by every start, but its
+  functions are the few the macros now make free; the door rows `opendir`, `readdir`, `utimensat`, `atexit`, `memcmp`, `munmap`
+  were not added, because a row still costs the 11,000 of its lookup at every start and nothing in Form calls them; each of the
+  piles 2's pieces is every start's work (above), so they stay in C with that reason.
 - A policy walked at every start costs as well: the kept-code folder's own check (`kept_open`: mkdir, lstat, uid and mode) written
   as Form beside `owned-dir` in `region/rest.ck`, which already makes and checks the digests' folder the same way, took a start from
   64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of

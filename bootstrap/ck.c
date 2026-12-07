@@ -45,6 +45,7 @@
 #include <dlfcn.h>
 #include <signal.h>
 #include <setjmp.h>
+#define CK_LATE   /* fb.h names the functions a start seldom calls, which are looked up when called */
 #include "fb.h"
 #ifdef __APPLE__
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
@@ -70,7 +71,6 @@ static void put(int fd, const char *s) { if (!send_fd(fd, (const uint8_t *)s, st
 static void die(const char *m) { put(2, "ck: "); put(2, m); put(2, "\n"); exit(2); }
 #ifndef NUMERIC_PORT
 static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n"); }
-
 #endif
 
 /* Every process stands in /ck.seen, a row each with the name its region is published under or none (spec/framebuffer.md, "The processes
@@ -177,7 +177,8 @@ static void *h_dlsym(void *handle, const char *name) {
 static void *h_symbol(const char *name) {
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
-  return dlsym(RTLD_DEFAULT, name);
+  void *found = dlsym(RTLD_NEXT, name);   /* the libraries after this program: 11,000 instructions a name where the default scope takes 26,000 */
+  return found ? found : dlsym(RTLD_DEFAULT, name);
 }
 static void h_guard(void (*on)(int), void *stack, size_t n) {
   stack_t ss; struct sigaction sa; memset(&sa, 0, sizeof sa); memset(&ss, 0, sizeof ss);
@@ -219,8 +220,7 @@ static uint64_t h_memory(void) {
 /* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (a file given as the input is
  * named as itself), or the path asked for and a question mark. A verdict is keyed by them. They are written once, as the process ends. */
 static char reads_buf[1 << 16]; static size_t reads_len;
-static void append_to(const char *to, const void *b, size_t n) { int fd = open(to, O_WRONLY | O_APPEND | O_CREAT, 0600); if (fd >= 0) { if (write(fd, b, n) < 0) {} close(fd); } }
-static void reads_flush(void) { if (reads_len) append_to(getenv("CK_READS"), reads_buf, reads_len); reads_len = 0; }
+static void reads_flush(void) { int fd = reads_len ? open(getenv("CK_READS"), O_WRONLY | O_APPEND | O_CREAT, 0600) : -1; if (fd >= 0) { if (write(fd, reads_buf, reads_len) < 0) {} close(fd); } reads_len = 0; }
 static void read_noted(int fd, const char *path) {
   const char *to = getenv("CK_READS"); char real[PATH_MAX + 8] = "", line[2 * PATH_MAX + 16]; if (!to) return;
 #ifdef __APPLE__
