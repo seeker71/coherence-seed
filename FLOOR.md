@@ -170,6 +170,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     scratch build with `CLOCK_UPTIME_RAW` in `h_clock` took 258 instructions and 20 ns of the 1,800 and 75 (4,115 to 3,858 and
     187 to 167 ns, three runs each, spread under 0.1 %). It is not applied: `(clock)` shows the host's clock to programs, and what it
     means across a sleep would change with it.
+    Builder 238 (Cursor, 2026-12-08): `form/clock-raw.ck` owns that gap as Form (`nums.load-search`):
+    parts name clock-uptime-raw-unapplied / host-clock-still-shown / sleep-meaning-unsettled /
+    entry-sample-clock-cost; `clock-raw-emit` refuses with `refuse-not-yet`; `form.clock-raw`
+    answers `clock-raw-gap-held`. Applying `CLOCK_UPTIME_RAW` with settled sleep meaning is not written.
+    Known by running: `ground/clock-raw-gap.ck` (17 meaning yeses).
   - In a start with no code attached (`CK_NO_BOOT=1`, so no claim moves the loop, and the same to the digit twice) a find
     from a walked loop is 22,335 instructions a round: 7,970 the loop alone, about 10,200 the entry (the glue of `native` is walked
     there), about 4,200 the find. The 20,000 this page kept was that round, whose find is a fifth of it.
@@ -1026,6 +1031,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     reader-held leftover not-yet (form-reader-extra-held / fourteen-k-untraced /
     lens-comp-still-walked / nested-generator-walked); emit refuses; `form.reader-held`
     answers `reader-held-gap-held`. Known by running: `ground/reader-held-gap.ck` (17 meaning yeses).
+    Builder 238 (Cursor, 2026-12-08): clock-raw gap. `form/clock-raw.ck` owns FLOOR's
+    clock-raw leftover not-yet (clock-uptime-raw-unapplied / host-clock-still-shown /
+    sleep-meaning-unsettled / entry-sample-clock-cost); emit refuses; `form.clock-raw`
+    answers `clock-raw-gap-held`. Known by running: `ground/clock-raw-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
