@@ -1712,6 +1712,10 @@ check-native: ck fb
 	  [ "$$wsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "word-sub gap: $$wsgap"; exit 1; }; \
 	  echo "word-sub gap: form/word-sub.ck owns FLOOR word-sub leftover not-yet (form-compiler-attached-252-bytes/fb-18-walker-steps-vs-5-compiled/same-result-id-at-overflow/signed-unsigned-eight-bit-callers); emit refuse-not-yet; word-sub-gap-held"; \
+	  gbidgap=$$(./ck run ground/generics-by-id-gap.ck 2>&1); \
+	  [ "$$gbidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "generics-by-id gap: $$gbidgap"; exit 1; }; \
+	  echo "generics-by-id gap: form/generics-by-id.ck owns FLOOR generics-by-id leftover not-yet (template-decl-type-args-numeric-app/class-ctor-blueprint-application/recipe-application-called-by-id/typed-cell-nested-mutual-loop); emit refuse-not-yet; generics-by-id-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -1482,6 +1482,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `word-sub-gap-held`. Known by running: `ground/word-sub-gap.ck` (17 meaning yeses).
     394.3, 393.5 and 398.6 M (5.2 ms): the lean claim costs about 90 M more and the runs after it a quarter, and the answer is
     the same in every run. The swap back, from programs that stood on that image (scratch programs, one start, `form/lean.ck` stepped after the
+    Builder 354 (Cursor, 2026-12-08): generics-by-id gap. `form/generics-by-id.ck` owns FLOOR's
+    generics-by-id leftover not-yet (template-decl-type-args-numeric-app / class-ctor-blueprint-application / recipe-application-called-by-id / typed-cell-nested-mutual-loop); emit refuses; `form.generics-by-id`
+    answers `generics-by-id-gap-held`. Known by running: `ground/generics-by-id-gap.ck` (17 meaning yeses).
     leading files so the start stays the same; the difference in instructions retired between three programs): 5 M rounds lean
     150.6 M with the start, then after `(lean.off ..)` 341 M more (68 a round), then after `(lean.use .. "lean")` 80 M more (16 a
     round); the three answers are equal. The four flows with this row: delivery 841.5, 317.3 and 172.6 M steps (840.8, 316.4, 172.2 before), reader 26.379,
@@ -4505,7 +4508,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   constructor produces a value with that application as its blueprint. A recipe application
   can be called directly by ID. The same mechanism handles a typed cell, nested templates,
   mutually referring declarations and a procedural loop. [The type ground](ground/nums-types.ck)
-  compares the constructed values, call results, restored cell and template faults.
+  compares the constructed values, call results, restored cell and template faults.    Builder 354 (Cursor, 2026-12-08): `form/generics-by-id.ck` owns that gap as Form (`nums.load-search`):
+    parts name template-decl-type-args-numeric-app / class-ctor-blueprint-application / recipe-application-called-by-id / typed-cell-nested-mutual-loop; `generics-by-id-emit` refuses with `refuse-not-yet`;
+    `form.generics-by-id` answers `generics-by-id-gap-held`. Lifting generic blueprints and recipes run by ID into Form beyond the resident-word hold is not written. Known by running:
+    `ground/generics-by-id-gap.ck` (17 meaning yeses).
+
 
 - **Unsigned ordering runs by id.** The four unsigned order relations in the generic runtime
   share one NUMS word comparison. On this host its result agreed with unsigned order on
