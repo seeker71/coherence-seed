@@ -756,6 +756,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     walked-leave leftover not-yet (walked-choose-not-left / walked-over-form-slower /
     no-measured-delivery-beside / choice-could-leave-not-tried); emit refuses; `form.walked-leave`
     answers `walked-leave-gap-held`. Known by running: `ground/walked-leave-gap.ck` (17 meaning yeses).
+    Builder 164 (Cursor, 2026-12-08): write-guard gap. `form/write-guard.ck` owns FLOOR's
+    write-guard leftover not-yet (write-guard-refused-wrong / foreign-moved-at-kept-write /
+    credit-library-steps-untried / raise-fewest-with-credit-untried); emit refuses; `form.write-guard`
+    answers `write-guard-gap-held`. Known by running: `ground/write-guard-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1124,6 +1128,12 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
   tries it. The chooser's runs and its saves for the whole flow are not totalled: they are rows of each process's region, which goes with
   the process, and the flow's table above counts files in the image folder in their place; a process asked while it is held open says
   its own (`saved("start-counts")`, `saved("start-trust")`).
+    Builder 164 (Cursor, 2026-12-08): `form/write-guard.ck` owns that gap as Form (`nums.load-search`):
+    parts name write-guard-refused-wrong / foreign-moved-at-kept-write / credit-library-steps-untried /
+    raise-fewest-with-credit-untried; `write-guard-emit` refuses with `refuse-not-yet`;
+    `form.write-guard` answers `write-guard-gap-held`. Clean-writer kept files, credit of library-defined
+    steps and raise-fewest-with-credit are not written. Known by running:
+    `ground/write-guard-gap.ck` (17 meaning yeses).
 
 When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
 number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
