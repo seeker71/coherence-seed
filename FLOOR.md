@@ -333,6 +333,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Builder 125 (Cursor, 2026-12-08): code-leaves gap owns the remaining Form-apply
     not-yet (code leaf still declines to C; exec-only post-publish patch missing).
     `form/code-leaves.ck` / `ground/code-leaves-gap.ck`; remint keeps `x64.address-run`.
+    Builder 127 (Cursor, 2026-12-08): heat e-graph right-const flatten (non-identity).
+    `opt.egraph` rebuilds right-const add/sub when normalized `k ≠ 0`; keeps the
+    tree when `k = 0` (overflow) and never peels eq to `yes`. Code-leaf Form apply
+    still declines under `emit.floor` (no `call`). Darwin left alone. Known by
+    running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egflat`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -4910,7 +4915,12 @@ The same delivery and evidence boundaries now support these observed runs.
   `yes` — that drops overflow and kind faults (`(n+1)-1`, `(n+1)=(n+1)` on text).
   Algebraic if-peel stays in `opt.cfg-peel` only when the const offset is non-zero and
   the then-arm uses the arg base; cancel/eqself/max/text agreements pinned in ground.
-  Not a general e-graph; not ELF.
+  Builder 127 (Cursor, 2026-12-08): `opt.egraph` again flattens right-const add/sub
+  chains when the normalized offset is non-zero (`rebuild-add`); identity cancel
+  (`k = 0`) and eq→yes stay out. `((n+1)+2)` shrinks under egraph; cancel/eqself/
+  leftov overflow and kind pins hold. How known: `ground/heat-opt-fold.ck` chain
+  shrink + meaning; `CK_FB=/ck.egflat`. Not left-const; not code-leaf Form apply;
+  not ELF.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
