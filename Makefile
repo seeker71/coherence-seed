@@ -1092,6 +1092,10 @@ check-native: ck fb
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
 	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuse-not-yet; host-call-leaf-gap-held"; \
+	  argap=$$(./ck run ground/adopt-remake-gap.ck 2>&1); \
+	  [ "$$argap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "adopt-remake gap: $$argap"; exit 1; }; \
+	  echo "adopt-remake gap: share/adopt-remake.ck owns FLOOR adopt remake-as-leaf not-yet (lane-tables/forward-held/warm-image-feed); emit refuse-not-yet; adopt-remake-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
