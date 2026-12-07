@@ -1253,7 +1253,7 @@ check-native: ck fb
 	  || { echo "eval-compiled gap: $$ecompgap"; exit 1; }; \
 	  echo "eval-compiled gap: form/eval-compiled.ck owns FLOOR eval-not-compiled leftover not-yet (eval-not-compiled/walker-steps-still-c/returns-c-overhead/compiled-walker-c-not-removed); emit refuse-not-yet; eval-compiled-gap-held"; \
 	  srsgap=$$(./ck run ground/seed-run-start-gap.ck 2>&1); \
-	  [ "$$srsgap" = 'node (#15 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$srsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-run-start gap: $$srsgap"; exit 1; }; \
 	  echo "seed-run-start gap: form/seed-run-start.ck owns FLOOR start-not-seed-run-port leftover not-yet (start-not-seed-run-port/seed-leaves-walk-slower/substrate-member-joins-after); emit refuse-not-yet; seed-run-start-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
