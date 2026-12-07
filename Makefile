@@ -1504,6 +1504,10 @@ check-native: ck fb
 	  [ "$$lrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lean-round gap: $$lrgap"; exit 1; }; \
 	  echo "lean-round gap: form/lean-round.ck owns FLOOR lean-round leftover not-yet (three-mov-at-back-edge/status-not-b-vs/prime-built-each-round/lean-find-not-near-c); emit refuse-not-yet; lean-round-gap-held"; \
+	  lggap=$$(./ck run ground/lean-gate-gap.ck 2>&1); \
+	  [ "$$lggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lean-gate gap: $$lggap"; exit 1; }; \
+	  echo "lean-gate gap: form/lean-gate.ck owns FLOOR lean-gate leftover not-yet (delivery-blowup-at-2.4m/no-lean-pure-gate-blowup/recover-same-blowup/gate-alone-at-2.4m-unrun); emit refuse-not-yet; lean-gate-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
