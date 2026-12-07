@@ -954,6 +954,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     nothing-class leftover not-yet (nothing-in-last-place / seq-all-nothing-unreasoned /
     emit-form-fail-unhandled / walk-kept-nothing-arm); emit refuses; `form.nothing-class`
     answers `nothing-class-gap-held`. Known by running: `ground/nothing-class-gap.ck` (17 meaning yeses).
+    Builder 216 (Cursor, 2026-12-08): self-literal gap. `form/self-literal.ck` owns FLOOR's
+    self-literal leftover not-yet (literal-calls-self-unlifted / emit-lifts-keeps-call /
+    self-literal-not-as-lets / inplace-self-refused); emit refuses; `form.self-literal`
+    answers `self-literal-gap-held`. Known by running: `ground/self-literal-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3228,6 +3232,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   those means something else once the body stands in the caller's activation. A literal that calls itself is not written in place:
   on that attempt it stays a call of a function of its own (`emit.lifts?`). An `op.spread` of a recipe written in place is the
   same, with a check that the node has as many parts as the recipe reads (fewer declines: the walker faults `arg`).
+    Builder 216 (Cursor, 2026-12-08): `form/self-literal.ck` owns that gap as Form (`nums.load-search`):
+    parts name literal-calls-self-unlifted / emit-lifts-keeps-call /
+    self-literal-not-as-lets / inplace-self-refused; `form.self-literal-emit` refuses with
+    `refuse-not-yet`; `form.self-literal` answers `self-literal-gap-held`. A self-calling
+    literal written in place as lets is not written. Known by running:
+    `ground/self-literal-gap.ck` (17 meaning yeses).
   - Held: `ground/code-or-walker.ck` runs 89 shapes over 49 pairs of values through `base.floor` against the walker and pins which
     are code: 78 are, two rows that search and call themselves, the two that a loop refuses (a search around the call, a call
     before its own answers) and two rows that call each other, now each a list row, one of those under a `first` and inside a
