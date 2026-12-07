@@ -1644,6 +1644,10 @@ check-native: ck fb
 	  [ "$$spgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "search-place gap: $$spgap"; exit 1; }; \
 	  echo "search-place gap: form/search-place.ck owns FLOOR search-place leftover not-yet (status-bits-in-x26/ops-skip-while-any-bit/gen-inline-multi-answer-row/non-inline-hands-each-to-block); emit refuse-not-yet; search-place-gap-held"; \
+	  srgap=$$(./ck run ground/search-recur-gap.ck 2>&1); \
+	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "search-recur gap: $$srgap"; exit 1; }; \
+	  echo "search-recur gap: form/search-recur.ck owns FLOOR search-recur leftover not-yet (pending-holds-self-call-args/body-answer-to-continuation/self-call-pushed-aside/rec-class-keeps-walker-order); emit refuse-not-yet; search-recur-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

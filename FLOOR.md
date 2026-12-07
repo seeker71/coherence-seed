@@ -1323,6 +1323,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `search-place-gap-held`. Known by running: `ground/search-place-gap.ck` (17 meaning yeses).
     nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
     C's make (1,000 to 2,000), so no area has crossed.
+    Builder 320 (Cursor, 2026-12-08): search-recur gap. `form/search-recur.ck` owns FLOOR's
+    search-recur leftover not-yet (pending-holds-self-call-args / body-answer-to-continuation / self-call-pushed-aside / rec-class-keeps-walker-order); emit refuses; `form.search-recur`
+    answers `search-recur-gap-held`. Known by running: `ground/search-recur-gap.ck` (17 meaning yeses).
     Builder 248 (Cursor, 2026-12-08): `form/lean-round.ck` owns that gap as Form (`nums.load-search`):
     parts name three-mov-at-back-edge / status-not-b-vs / prime-built-each-round /
     lean-find-not-near-c; `lean-round-emit` refuses with `refuse-not-yet`; `form.lean-round`
@@ -3708,6 +3711,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     order. That keeps the walker's order when, in one activation, no answer of the body's own can come after a call
     (`base.rec-class`): an `if` may choose one or the other, and a `choice` may give its own answers and then calls
     (`(choice x (self (x - 1)))`, `emit.calls-in`) but not a call and then its own (`(choice (self (x - 1)) x)`).
+    Builder 320 (Cursor, 2026-12-08): `form/search-recur.ck` owns that gap as Form (`nums.load-search`):
+    parts name pending-holds-self-call-args / body-answer-to-continuation / self-call-pushed-aside / rec-class-keeps-walker-order; `search-recur-emit` refuses with `refuse-not-yet`;
+    `form.search-recur` answers `search-recur-gap-held`. Lifting `base.gen-recur` / `base.gen-push` / `base.rec-class` into live Form beyond this claim is not written. Known by running:
+    `ground/search-recur-gap.ck` (17 meaning yeses).
+
   - **A row that answers more than once and makes no mark can be a function that hands each answer to a block of its
     caller** (`base.push-fn`, `base.fn`). A call of it in a search passes the search's continuation as that block
     (`base.pcall`, `base.block`), so a recursion through other rows, or one that gives its own answers after its calls,
