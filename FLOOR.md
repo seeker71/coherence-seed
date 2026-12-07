@@ -268,21 +268,71 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     the form and the old emitter agree). Instructions retired by `/usr/bin/time -l`, a warm image folder, 20,000 and 100,000
     rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
     21 to 23 an iteration compiled plain and 14 to 17 compiled lean; the lean compile costs about 20 M instructions more
-    (walked), so it repays after about 2.5 M rounds of that loop. Nothing in the heat code calls `lean.floor`: a process that
-    asks for nothing pays for the larger compiler only, which a start that compiles the compiler feels as 128 M on the reader
+    (walked), so it repays after about 2.5 M rounds of that loop. A process that asks for nothing pays for the larger compiler
+    only, which a start that compiles the compiler feels as 128 M on the reader
     over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
     (171.53 G to 171.34 G), fresh image folders, builds taken in turn. Tried and not kept: `(note emit.lean yes)` and `no` around
     the `form/keep.ck` step of `attach` in `form/walked.ck`, so every compile the heat chooses is lean. The Java render and the
     reader moved by 0.02 % (171.389 to 171.421 G, 28.021 to 28.030 G; two runs each), and a walked hash loop of 2,000,000 rounds
-    with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round): in one process the
-    chooser attached nothing, so the flows measured do not reach it, and nothing is known of what it would do where it does.
-    What stands ready is that one note; what it needs is a flow whose later runs attach (the ledger of an earlier run), and the
-    repay of the lean compile in the chooser's own steps. What is left in a lean round, as the Claude builder 59 read it from
+    with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round). Why that was so, and
+    what the chooser does now, is the next bullet (builder 70): the chooser's compile is not `form.*` at all, so the note had
+    nothing to change. What is left in a lean round, as the Claude builder 59 read it from
     the machine code (17 instructions where the C's is about 6; here a round of the probe above measured 14 to 17): three `mov`
     at the back edge, the status of `k - 1` (`subs`, `cset`, `orr`, `cbnz` where a `b.vs` would do) and the prime built again
-    each round. None is taken, since nothing runs lean yet. The store's find, compiled plain, is 0.4275 G a pass over 137,800
+    each round. None is taken. The store's find, compiled plain, is 0.4275 G a pass over 137,800
     nodes (3,100 a node; the same as the stop-gap of 21 within 1 %), and 2,330 lean by the builder 59's count: not yet near the
     C's make (1,000 to 2,000), so no area has crossed.
+  - The tier the run chooses (the Claude builder 70, 2026-12-07; ck.c stays at 2,991). Where a hot part runs, asked of the
+    region (`saved("walked")`: steps, uses, `ran`, `fell` of a binding; `saved("walked-share")` ends with the time inside code) and
+    of the tallies a run leaves (`area("tallies")`, `CK_WALKED`), four flows in a fresh image folder, builds taken in turn
+    (steps and instructions are the same to the digit for a tree; clocks moved with other sessions): the delivery flow walks 841,
+    316 and 172 M steps in its three runs and its steps sit in the programs, not in a few recipes (`translation/route-replay.ck`,
+    155 processes, 102 M of the first run and 37 M of the third; `ground/route-receipt.ck`, 100 M and 25 M; 43 M of the third
+    run are in no binding); the Java render and the kind check hand over 257 and 184 recipes of which 17 and 14 walk 2.4 M steps or
+    more, and none of the Java's and one of the kind check's (47 M) walks 40 M; the reader hands over 69, 4 of 2.4 M or more. The
+    flows have no pure loop of that heat that the row takes (the kind check's 47 M row left its second run as it was). What the chooser compiles is not `form.*`: `keep.ck` reads `form/baseline.aarch64.ck` and
+    `form/base.aarch64.ck`, and `base.floor` is the stack emitter, every value in a frame place (disassembled with
+    `llvm-objdump` from the kept code file: 66 instructions a round of the hash loop). `emit.floor` and `lean.floor`, which are
+    `form.*`, take 16.2 and 16.0 and the plain `(compile x)` 22.7 (two round counts, 1 M and 3 M, the difference over 2 M; the
+    instructions of a run, each three times). So `(note emit.lean yes)` around `keep.ck` changed nothing (1,393.1 and 1,393.4 M for
+    20 M rounds), and builder 61's null result was the chooser never reaching `form.*`. Now `attach` in `form/walked.ck`, after
+    `keep.ck` has attached the code of a group, takes the roots whose steps in the ledger are over the row `walked.lean-heat`
+    and whose recipe holds no `take`, `store` or `cas` (`lean.pure?`, `form/lean.ck`, a new word), and for each, alone and
+    under `recover`, calls `lean.on` with the form `keep.ck` made as the full form: the lean form is made once, installed in the
+    start's own binding and so carried by the start's image (`entered` and `imaged` of `saved("start-counts")` say it), and the
+    full form stays in the notes (`lean.form`), so the request for it comes back with `(lean.off roots)` or `(lean.use roots "full")`.
+    A call that runs ends in the form it began in. The row is 40,000,000 steps, decided as: the hash loop (`#2001`, two walker
+    steps a round, 4,670 instructions a step) takes 66 instructions a round in the chooser's code and 15 in the lean code, so a
+    step of heat that comes again costs 33 and 7.5, 25 saved; a lean attempt costs 0.42 G on the Java render's recipes (the row at
+    2.4 M steps, 17 attempts, +7.2 G and +9.6 M steps in the second run, third run the same, none of them repaid), so it repays
+    after about 17 M steps, and the row is twice that. A claim at 40 M steps of heat (the hash loop, 20 M rounds a run, two
+    runs, the second claims; instructions retired): the chooser's own form 1,719.6 M for the claim that runs the 20 M rounds
+    and 1,397.6, 1,397.7 and 1,397.8 M for the three after it (coded time of 5 M rounds 20.8 ms), the lean form 804.9 M and
+    394.3, 393.5 and 398.6 M (5.2 ms): the lean claim costs about 90 M more and the runs after it a quarter, and the answer is
+    the same in every run. The swap back, from programs that stood on that image (scratch programs, one start, `form/lean.ck` stepped after the
+    leading files so the start stays the same; the difference in instructions retired between three programs): 5 M rounds lean
+    150.6 M with the start, then after `(lean.off ..)` 341 M more (68 a round), then after `(lean.use .. "lean")` 80 M more (16 a
+    round); the three answers are equal. The four flows with this row: delivery 841.5, 317.3 and 172.6 M steps (840.8, 316.4, 172.2 before), reader 26.379,
+    22.011, 58.425 G (26.384, 22.010, 58.465), Java 189.835, 197.950, 12.139 G (189.838, 197.927, 12.144), kind check 162.964,
+    203.587, 39.304 G (163.022, 203.464, 39.302): none moved beyond the spread. `ground/code-on-nodes.ck` pins `lean.pure?` on
+    four recipes (yes yes no no). What is not there: the lean form is kept by the start's image and not by key, so a start
+    that did not claim itself attaches the chooser's form of the same recipe, and a root the compiler declines is tried again
+    by no one (it stays in the chooser's form); a heat that tells a hot lean form from a cold one once code runs (the ledger
+    counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
+    the loop-carried registers and `b.vs` of the notes above; a ground program that runs the claim against the walker over
+    shapes (the sweep above is `lean.floor` against the walker, 4,224 cases; this path is held by the three runs above,
+    one answer).
+  - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
+    taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
+    in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
+    against 59, 41, 37) and the reader's third run 162.6 G and 209.9 M steps in place of 58.5 G and 71.8 M, once (the reader's
+    ledger holds 51.5 M steps, 2.06 s at 40 ns); at 2.5 s the reader, Java and kind check are unchanged and the delivery flow
+    walks 996, 189 and 143 M (the compiler is compiled at the 446th process, after the heat has gone to later chooser runs: +155 M
+    in the first run, which is the run `make check-full` makes). The reader's whole ledger at its claim (51.5 M steps, 2.06 s) is
+    as much as the delivery flow's processes had walked by the 55th of them (51.8 M), so no sum of steps tells them
+    apart; a count of the starts that have handed over (21 in the delivery flow, 1 in the reader) would, and the ledger holds it
+    but the chooser is not given it (one more number in the call `walked_choose` makes, an edit of lines that are there). That is a decision for Urs and the
+    next builder; the row stays at 5 s on the claim's own heat.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
