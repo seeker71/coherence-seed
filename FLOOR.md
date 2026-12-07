@@ -238,15 +238,16 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `ground/compiles-a-recipe.ck` also saw `{a b | (choice a b)}` compile where it pins a refusal; and `(list x)` compiled
     to the evaluated list `(list 7)` where the walker answers the expression `(list $0)`: surface `list` is data to the
     walker, not a constructor, so a floor path that builds it differs in meaning, not in speed. What `ground/expect.ck` holds
-    for those five shapes now is that they answer as the walker does (`walker`), so the day a bare choice compiles right the
-    pin says so. What a bare choice needs is not found: the frame size is chosen by `emit.searches?`, which counts a `first`
-    but not a bare choice (making it count one did not stop the crash); read `emit.fn` and the alternatives' slots next.
+    for those five shapes now is that they answer as the walker does (`walker`) until Builder 71, which takes the two bare
+    multi-arm value choices as `code`. What blocked 64/65: `emit.many?` treated every multi-arm choice as searching, so
+    `emit.made` dropped the row before `emit.alts` could run; Builder 71 fixes that and routes the bare choice in
+    `emit.node-at`.
     Builder 66 (2026-12-07): Form non-inlined call. `form.inlines?` matches
     `emit.inlines?` (decline past size 63), so a callee such as `walk.args`
     (118) is a real `form.k-call` with `form.saved` lives instead of an inline.
     Pins a size-120 sibling call: floor under Form takes three rows with
     `form.fell` 0, and `#1211` of 0 and 1 agrees with the walker (1014, 1158).
-    Bare choice and surface list stay out (builders 64/65 taken out).
+    Bare choice taken as code in Builder 71; surface list stays out (builder 65 taken out).
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -260,6 +261,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `emit.floor` of each body takes every gathered row (`form.fell` 0; took 13
     and 7). `form/walk.ck` faults if either leaf falls any row to the old
     emitter. Pins both floor tuples in `ground/code-on-nodes.ck`.
+    Builder 71 (2026-12-07): bare multi-arm `choice` as a floor value. `emit.many?`
+    no longer marks every multi-arm choice as searching — only when an arm
+    searches — so a value choice is not rejected by `emit.made`. `emit.node-at`
+    routes a bare non-`if` choice through `emit.firsts` (cut-wrapped) into the
+    existing `emit.alts` path. Pins `(choice (x + 1) (x + 2))` and
+    `(choice (when (0 < x) x) 0)` as `code` in `ground/code-on-nodes.ck`.
+    Surface `list` stays out.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
