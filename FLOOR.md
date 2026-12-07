@@ -1035,6 +1035,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     clock-raw leftover not-yet (clock-uptime-raw-unapplied / host-clock-still-shown /
     sleep-meaning-unsettled / entry-sample-clock-cost); emit refuses; `form.clock-raw`
     answers `clock-raw-gap-held`. Known by running: `ground/clock-raw-gap.ck` (17 meaning yeses).
+    Builder 240 (Cursor, 2026-12-08): hand-drivers gap. `form/hand-drivers.ck` owns FLOOR's
+    hand-drivers leftover not-yet (five-drivers-by-hand / rust-go-driver-choice /
+    encoder-alphabet-hand / resolver-sub-hand); emit refuses; `form.hand-drivers`
+    answers `hand-drivers-gap-held`. Known by running: `ground/hand-drivers-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2068,6 +2072,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `nums/compilers-apart.ck` stay too: which packages are not held to the compilers, and why. Still kept by hand
   in the check: the five whose Rust and Go the drivers run (the encoder, the alphabet and its model, the resolver,
   the substitution), a choice of what is run, not a copy.
+  Builder 240 (Cursor, 2026-12-08): `form/hand-drivers.ck` owns that gap as Form (`nums.load-search`):
+  parts name five-drivers-by-hand / rust-go-driver-choice / encoder-alphabet-hand /
+  resolver-sub-hand; `hand-drivers-emit` refuses with `refuse-not-yet`; `form.hand-drivers`
+  answers `hand-drivers-gap-held`. Deriving the driver set from rows instead of a hand choice is not written.
+  Known by running: `ground/hand-drivers-gap.ck` (17 meaning yeses).
 - **What asking showed.** Each was an answer that surprised, seen in the run:
   - A list of the node files kept by hand, `ground/files.ck`, lacked 45 node files of the tree, and the count of
     bare reads read that list: eleven of the files it lacked hold half of them (`region/rest.ck` and
