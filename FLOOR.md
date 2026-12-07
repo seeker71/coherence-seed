@@ -178,6 +178,15 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     still under the pre-cut size. `rooms` shapes include `(wadd (load 12 p 8) (load 12 (p + 8) 8))`
     with `t12 - 8` so the last-word pair is walked and natively compared. Bare reads stay 641.
     The optimizing form already had `form.spans`; this cut is the template emitter.
+    Builder 64 (2026-12-07): emitter leaf choice — bare multi-arm `choice` as a floor
+    value (first success, same as `call`). `emit.made` under `emit.under` keeps a row
+    marked many; `emit.node-at` routes non-`if` choice through `emit.firsts`, which takes
+    the choice itself when it is not wrapped in `first`/`cut`. Pins in
+    `ground/code-on-nodes.ck`: `(choice (x + 1) (x + 2))` and
+    `(choice (when (0 < x) x) 0)`. Eq/lt/first-choice and sibling call already held;
+    integer-node packing still uses `emit.serve 34`; surface `list` still declines
+    (`join list` works). Linux x86_64 verifies `emit.floor` structure; native AArch64
+    pins are `aapcs64`-only in `ground/expect.ck`. Bare reads stay with origin/main.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
