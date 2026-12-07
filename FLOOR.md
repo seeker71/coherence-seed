@@ -410,6 +410,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Returned bare (no re-egraph) so distrib cannot undo; leftdist/distrib NF is mul.
     Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfcoeff`.
+    Builder 177 (Cursor, 2026-12-08): heat e-graph cancel add base from sub.
+    `opt.cancel-add` rewrites `((n+k)-n)` / `((k+n)-k)` → the other addend when
+    the subtracted side matches the add's left. Offset cancel `((n+k)-k)` left to
+    norm (overflow cn-max kept). Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcancel`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
