@@ -425,6 +425,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (left-const mul commutes first). Also `n%1` → `0`. Heat pins `cancelmod` /
     `cancelmodL` / `modone`. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcmod`.
+    Builder 183 (Cursor, 2026-12-08): heat fold/e-graph mul-one and add-zero.
+    Fold strips `*1`. E-graph add strips bare `(0+x)` and rebuilds when the
+    normalized addend is 0; mul rebuilds when the factor is 1. Fold does not strip
+    `*0` (keeps mulzero fault-on-bad-arg). Sub-arm still keeps `k=0` (offset /
+    cn-max). Heat pins `mulone` / `onemul` / `nestedcm`. Code-leaf still
+    floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egident`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -1543,14 +1550,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     openssl's), `key-public.ck` and `key-sign.ck` call libsodium through the door `host/ed25519.ck` opens for the verifier (`malloc`, `crypto_sign_ed25519_seed_keypair`, `crypto_sign_ed25519_detached`, `write`),
     held against the three vectors of RFC 8032 in every run and against `openssl` and `openssl base64` in the deep run where it stands. The one thing that is not Form's is the random seed: `head -c 32 /dev/urandom`,
     since `(file path)` reads a stream whole and Form has no read of N bytes from one (a door the bootstrap would need). The route's frozen references (replies, frames, Unicode, the order of `route.unique`) are rows of what
-    jq said and have no second reader;
-    Builder 198 (Cursor, 2026-12-08): `form/stream-n.ck` owns that gap as Form (`nums.load-search`):
-    parts name no-read-n-bytes / urandom-via-head /
-    stream-read-whole-only / frozen-refs-no-second-reader; `form.stream-n-emit` refuses with
-    `refuse-not-yet`; `form.stream-n` answers `stream-n-gap-held`. Bootstrap door for N bytes,
-    Form stream read-n and a second reader for frozen refs are not written. Known by running:
-    `ground/stream-n-gap.ck` (17 meaning yeses).
- the digests, hexes, base64 and keys have `shasum`, `od`, `base64` and `openssl` in the checks that run where the tool is. `check-full`, fresh keys, load 4 to 8, alternating trees: 103 to 108 s and 324 to 344 s of the processor with these changes, 103 to 109 s and 327 to 332 s without (a pair run at a load of 20 gave 191 and 149 s; the difference there was the load and the 5 s of the processor that the first form of `check-live`'s new cases cost, now 1.4 s); `check-deep` 468 s. `openssl rand` became `head -c 32 /dev/urandom` and Ed25519 goes through the libsodium host door.
+    jq said and have no second reader; the digests, hexes, base64 and keys have `shasum`, `od`, `base64` and `openssl` in the checks that run where the tool is. `check-full`, fresh keys, load 4 to 8, alternating trees: 103 to 108 s and 324 to 344 s of the processor with these changes, 103 to 109 s and 327 to 332 s without (a pair run at a load of 20 gave 191 and 149 s; the difference there was the load and the 5 s of the processor that the first form of `check-live`'s new cases cost, now 1.4 s); `check-deep` 468 s. `openssl rand` became `head -c 32 /dev/urandom` and Ed25519 goes through the libsodium host door.
   - *Policies 2 to 12 replay in one Form process.* `translate-route-replay` and `translate-route-verify` run
     `translation/route-replay.ck`, which reads the receipt with `json.read` and, for a receipt of another
     policy, answers nothing (`route.elsewhere`) and the recipe refuses it. Which policies, readings, repairs and
