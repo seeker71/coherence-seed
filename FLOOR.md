@@ -1091,6 +1091,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean-gate leftover not-yet (delivery-blowup-at-2.4m / no-lean-pure-gate-blowup /
     recover-same-blowup / gate-alone-at-2.4m-unrun); emit refuses; `form.lean-gate`
     answers `lean-gate-gap-held`. Known by running: `ground/lean-gate-gap.ck` (17 meaning yeses).
+    Builder 252 (Cursor, 2026-12-08): chooser-count gap. `form/chooser-count.ck` owns FLOOR's
+    chooser-count leftover not-yet (starts-handoff-count-unread / no-sum-of-steps-apart /
+    walked-choose-missing-arg / row-stays-at-5s); emit refuses; `form.chooser-count`
+    answers `chooser-count-gap-held`. Known by running: `ground/chooser-count-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1259,6 +1263,12 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     apart; a count of the starts that have handed over (21 in the delivery flow, 1 in the reader) would, and the ledger holds it
     but the chooser is not given it (one more number in the call `walked_choose` makes, an edit of lines that are there). That is a decision for Urs and the
     next builder; the row stays at 5 s on the claim's own heat.
+    Builder 252 (Cursor, 2026-12-08): `form/chooser-count.ck` owns that gap as Form (`nums.load-search`):
+    parts name starts-handoff-count-unread / no-sum-of-steps-apart / walked-choose-missing-arg /
+    row-stays-at-5s; `chooser-count-emit` refuses with `refuse-not-yet`; `form.chooser-count`
+    answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
+    the row with that flow apart are not written. Known by running:
+    `ground/chooser-count-gap.ck` (17 meaning yeses).
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
