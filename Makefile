@@ -1608,6 +1608,10 @@ check-native: ck fb
 	  [ "$$dlgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "digest-leaf gap: $$dlgap"; exit 1; }; \
 	  echo "digest-leaf gap: form/digest-leaf.ck owns FLOOR digest-leaf leftover not-yet (digest-main-leaf-28388/every-access-recomputes-base/base-only-through-seq-let/sha256-instr-leaf-reference); emit refuse-not-yet; digest-leaf-gap-held"; \
+	  rogap=$$(./ck run ground/recipes-one-gap.ck 2>&1); \
+	  [ "$$rogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipes-one gap: $$rogap"; exit 1; }; \
+	  echo "recipes-one gap: form/recipes-one.ck owns FLOOR recipes-one leftover not-yet (nine-readers-first-4pct/emit-in-14pct-fewer-steps/passes-not-code-form-falls/form-integers-before-compiled); emit refuse-not-yet; recipes-one-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
