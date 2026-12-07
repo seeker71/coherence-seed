@@ -517,6 +517,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     sub. Offset cancel / cn-max still deferred. Code-leaf still floor-blocked. Darwin
     left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmulneg`.
+    Builder 207 (Cursor, 2026-12-08): heat e-graph add-arm add-neg after rebuild.
+    When norm-add on an add yields a negative int leaf (e.g. `((n-3)+1)` → `(n+-2)`),
+    run `opt.add-neg` on the rebuilt form so it becomes `(n-2)`. Heat pin `subadd`.
+    Offset cancel / cn-max still deferred. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egaddnegtail`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
