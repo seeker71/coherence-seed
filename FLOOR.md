@@ -151,6 +151,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
     register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
     `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
+    Builder 62 (2026-12-07): full width env — `emit.env` carries `widths`; `emit.bind` takes `narrow?`;
+    `emit.widths-of` / `emit.narrow?` mint; `emit.math` wraps `add`/`sub`/`mul` as `wadd`/`wsub`/`wmul` when
+    both sides are narrow. Spreads and constructors updated in `form/baseline.aarch64.ck`,
+    `form/compile.aarch64.ck`, and `form/base.aarch64.ck` (including positional `free`/`within` reads that
+    had assumed six fields). `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`; bare reads 641.
+    Hash-leaf instruction deltas need an AArch64 host; this Linux x86_64 checkout verifies structure only.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
