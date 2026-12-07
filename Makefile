@@ -1296,6 +1296,10 @@ check-native: ck fb
 	  [ "$$cloopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "claim-loop gap: $$cloopgap"; exit 1; }; \
 	  echo "claim-loop gap: form/claim-loop.ck owns FLOOR claim-loop leftover not-yet (loop-values-in-frame-places/arg-loaded-each-use/prime-built-each-round/one-cbnz-status-round); emit refuse-not-yet; claim-loop-gap-held"; \
+	  pyieldgap=$$(./ck run ground/pcall-yield-gap.ck 2>&1); \
+	  [ "$$pyieldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "pcall-yield gap: $$pyieldgap"; exit 1; }; \
+	  echo "pcall-yield gap: form/pcall-yield.ck owns FLOOR pcall-in-yield leftover not-yet (yield-calls-other-generator/kept-write-refuses-two-blobs/not-on-main-cost-regress/no-ground-pcall-against-walker); emit refuse-not-yet; pcall-yield-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
