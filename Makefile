@@ -1288,6 +1288,10 @@ check-native: ck fb
 	  [ "$$lkeygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lean-key gap: $$lkeygap"; exit 1; }; \
 	  echo "lean-key gap: form/lean-key.ck owns FLOOR lean-key leftover not-yet (lean-kept-by-image-not-key/declined-root-not-retried/hot-lean-heat-unmeasured/loop-carried-regs-missing); emit refuse-not-yet; lean-key-gap-held"; \
+	  wchoosegap=$$(./ck run ground/walk-choose-gap.ck 2>&1); \
+	  [ "$$wchoosegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "walk-choose gap: $$wchoosegap"; exit 1; }; \
+	  echo "walk-choose gap: form/walk-choose.ck owns FLOOR walk-choose leftover not-yet (no-choose-from-walks/counts-not-across-processes/lone-run-no-end-handoff/thin-spread-under-1m); emit refuse-not-yet; walk-choose-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
