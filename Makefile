@@ -1268,6 +1268,10 @@ check-native: ck fb
 	  [ "$$fmidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "form-middle gap: $$fmidgap"; exit 1; }; \
 	  echo "form-middle gap: form/form-middle.ck owns FLOOR nodes-words-form leftover not-yet (nodes-words-form-missing/values-not-in-registers/check-not-per-run/widths-unmodeled); emit refuse-not-yet; form-middle-gap-held"; \
+	  hclassgap=$$(./ck run ground/holes-class-gap.ck 2>&1); \
+	  [ "$$hclassgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "holes-class gap: $$hclassgap"; exit 1; }; \
+	  echo "holes-class gap: form/holes-class.ck owns FLOOR class-with-holes leftover not-yet (class-with-holes-missing/function-with-holes-missing/query-package-unwritten/subject-dependent-step-open); emit refuse-not-yet; holes-class-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -637,7 +637,6 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     seed-not-declared-blueprints leftover not-yet (seed-not-declared-blueprints / sow-reads-by-place /
     rest-facts-by-position / meta-blueprint-unused); emit refuses; `form.seed-meta` answers
     `seed-meta-gap-held`. Known by running: `ground/seed-meta-gap.ck` (17 meaning yeses).
-    Builder 140 reserved for Linux next heat cut.
     Builder 135 (Cursor, 2026-12-08): falls-kept gap. `form/falls-kept.ck` owns FLOOR's
     kept-region form.falls leftover not-yet (kept-region-falls-unread / leaf-decline-causes-missing /
     born-code-fields-missing / catalogue-fell-unpinned); emit refuses; `form.falls-kept` answers
@@ -662,6 +661,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     nodes-words-form leftover not-yet (nodes-words-form-missing / values-not-in-registers /
     check-not-per-run / widths-unmodeled); emit refuses; `form.form-middle` answers
     `form-middle-gap-held`. Known by running: `ground/form-middle-gap.ck` (17 meaning yeses).
+    Builder 142 (Cursor, 2026-12-08): holes-class gap. `form/holes-class.ck` owns FLOOR's
+    class-with-holes leftover not-yet (class-with-holes-missing / function-with-holes-missing /
+    query-package-unwritten / subject-dependent-step-open); emit refuses; `form.holes-class`
+    answers `holes-class-gap-held`. Known by running: `ground/holes-class-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1649,6 +1652,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (`(write.names holes.step no (list "subject" "answer") (list))`), as the names of a function's places are. Each
   language that has generics writes it; none is left out. A class with holes of its own, a function with holes, and the
   query package itself written in a language (it has no row in `nums/packages.ck`) are not built.
+    Builder 142 (Cursor, 2026-12-08): `form/holes-class.ck` owns that gap as Form (`nums.load-search`):
+    parts name class-with-holes-missing / function-with-holes-missing / query-package-unwritten /
+    subject-dependent-step-open; `holes-class-emit` refuses with `refuse-not-yet`; `form.holes-class`
+    answers `holes-class-gap-held`. Class/function with holes and a written query package are not
+    written. Known by running: `ground/holes-class-gap.ck` (17 meaning yeses).
   A query is walked, not made into one recipe. The lens, the kind solver, the writers and the
   observer do not read through reflect yet, and a recipe says only its parameters, result and arity. Form has no
   program that lists a folder, so the files of the tree come to a query from the Makefile's `find`. No variables and no
