@@ -1432,6 +1432,10 @@ check-native: ck fb
 	  [ "$$cacrossgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "choice-across gap: $$cacrossgap"; exit 1; }; \
 	  echo "choice-across gap: form/choice-across.ck owns FLOOR choice-across leftover not-yet (choice-point-across-call/frame-cells-unkept/choice-not-kept-over-call/call-drops-choice-point); emit refuse-not-yet; choice-across-gap-held"; \
+	  nclassgap=$$(./ck run ground/nothing-class-gap.ck 2>&1); \
+	  [ "$$nclassgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "nothing-class gap: $$nclassgap"; exit 1; }; \
+	  echo "nothing-class gap: form/nothing-class.ck owns FLOOR nothing-class leftover not-yet (nothing-in-last-place/seq-all-nothing-unreasoned/emit-form-fail-unhandled/walk-kept-nothing-arm); emit refuse-not-yet; nothing-class-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
