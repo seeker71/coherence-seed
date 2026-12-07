@@ -1812,6 +1812,10 @@ check-native: ck fb
 	  [ "$$iegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "independent-evaluate gap: $$iegap"; exit 1; }; \
 	  echo "independent-evaluate gap: form/independent-evaluate.ck owns FLOOR independent-evaluate leftover not-yet (evaluate-package-every-language/walker-machine-as-nodes/ts-go-rust-byte-for-byte/independent-deep-million-frames); emit refuse-not-yet; independent-evaluate-gap-held"; \
+	  swgap=$$(./ck run ground/surface-word-gap.ck 2>&1); \
+	  [ "$$swgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "surface-word gap: $$swgap"; exit 1; }; \
+	  echo "surface-word gap: form/surface-word.ck owns FLOOR surface-word leftover not-yet (surface-lazy-lowers-in-place/no-row-faults-at-once/surface-fits-and-headed/surfacearity-wrong-planted); emit refuse-not-yet; surface-word-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
