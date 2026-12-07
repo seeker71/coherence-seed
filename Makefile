@@ -1720,6 +1720,10 @@ check-native: ck fb
 	  [ "$$uogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "unsigned-order gap: $$uogap"; exit 1; }; \
 	  echo "unsigned-order gap: form/unsigned-order.ck owns FLOOR unsigned-order leftover not-yet (four-unsigned-order-share-nums-cmp/unsigned-order-1296-pairs-agree/compile-before-after-order-match/u64-two63-above-two63-minus-one); emit refuse-not-yet; unsigned-order-gap-held"; \
+	  cbgap=$$(./ck run ground/cell-bytes-gap.ck 2>&1); \
+	  [ "$$cbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "cell-bytes gap: $$cbgap"; exit 1; }; \
+	  echo "cell-bytes gap: form/cell-bytes.ck owns FLOOR cell-bytes leftover not-yet (take-room-under-blueprint/load-store-width-1-2-4-8/room-head-names-blueprint-writer/fixed-width-survives-failed-write); emit refuse-not-yet; cell-bytes-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
