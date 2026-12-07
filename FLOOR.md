@@ -784,6 +784,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     env-trust leftover not-yet (env-put-row-holds-given-value / start-can-call-with-chosen-value /
     chosen-cell-marked-clean / trust-follows-read-not-call-why); emit refuses; `form.env-trust`
     answers `env-trust-gap-held`. Known by running: `ground/env-trust-gap.ck` (17 meaning yeses).
+    Builder 169 (Cursor, 2026-12-08): app-role gap. `form/app-role.ck` owns FLOOR's
+    app-role leftover not-yet (ck-no-boot-role-unlifted / seed-run-role-unlifted /
+    check-tools-role-unlifted / prior-thread-role-unmoved); emit refuses; `form.app-role`
+    answers `app-role-gap-held`. Known by running: `ground/app-role-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3175,6 +3179,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     alone does not move a thread made before it. That run took 3.7 s. The Makefile sets it on
     macOS. Not lifted: a run with `CK_NO_BOOT`, `seed-run`, and the other tools a
     check starts.
+    Builder 169 (Cursor, 2026-12-08): `form/app-role.ck` owns that gap as Form (`nums.load-search`):
+    parts name ck-no-boot-role-unlifted / seed-run-role-unlifted / check-tools-role-unlifted /
+    prior-thread-role-unmoved; `app-role-emit` refuses with `refuse-not-yet`;
+    `form.app-role` answers `app-role-gap-held`. Lift CK_NO_BOOT, seed-run and check-tool
+    application roles are not written. Known by running:
+    `ground/app-role-gap.ck` (17 meaning yeses).
   Before these steps the run took about fifty minutes.
   Where the fifty minutes were, as one core's seconds measured here:
   `ground/lens-round-trip.ck` 918 and `ground/encoding-in-form.ck`, which ran it again inside
