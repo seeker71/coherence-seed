@@ -1288,6 +1288,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `ret-stages-gap-held`. Known by running: `ground/ret-stages-gap.ck` (17 meaning yeses).
     over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
     (171.53 G to 171.34 G), fresh image folders, builds taken in turn. Tried and not kept: `(note emit.lean yes)` and `no` around
+    Builder 310 (Cursor, 2026-12-08): layout-rounds gap. `form/layout-rounds.ck` owns FLOOR's
+    layout-rounds leftover not-yet (settle-14-rounds-163-rows / row-changes-return-restore-digest /
+    second-settle-none-or-one / callee-changed-only-92-rows); emit refuses; `form.layout-rounds`
+    answers `layout-rounds-gap-held`. Known by running: `ground/layout-rounds-gap.ck` (17 meaning yeses).
     the `form/keep.ck` step of `attach` in `form/walked.ck`, so every compile the heat chooses is lean. The Java render and the
     reader moved by 0.02 % (171.389 to 171.421 G, 28.021 to 28.030 G; two runs each), and a walked hash loop of 2,000,000 rounds
     with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round). Why that was so, and
@@ -3493,6 +3497,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
     return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
     computed only rows whose callees changed would compute about 92: built since (the rooms, below), and worth 0.64 M steps.
+    Builder 310 (Cursor, 2026-12-08): `form/layout-rounds.ck` owns that gap as Form (`nums.load-search`):
+    parts name settle-14-rounds-163-rows / row-changes-return-restore-digest /
+    second-settle-none-or-one / callee-changed-only-92-rows; `layout-rounds-emit` refuses with `refuse-not-yet`;
+    `form.layout-rounds` answers `layout-rounds-gap-held`. Pinning the callee-changed-only settle gain as Form
+    beyond the rooms path is not written. Known by running:
+    `ground/layout-rounds-gap.ck` (17 meaning yeses).
+
 - **The kinds of the form's operations are rows.** `form.kinds` in `form/compile.aarch64.ck` holds a row for each of the 22 kinds: whether
   an op of that kind defines a value, is pure, is an access, and which part is its first and its second source. Each row is noted under
   its kind when the file is read, `form.facts` reads it with one `held` and faults on a kind with no row, and `form.defs?`, `form.pure?`,

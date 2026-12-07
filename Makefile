@@ -1624,6 +1624,10 @@ check-native: ck fb
 	  [ "$$rsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ret-stages gap: $$rsgap"; exit 1; }; \
 	  echo "ret-stages gap: form/ret-stages.ck owns FLOOR ret-stages leftover not-yet (walk-ret-4.79m-steps/plain-leaf-6.06g/form-compile-805-instr-step/nothing-gained-two-stages); emit refuse-not-yet; ret-stages-gap-held"; \
+	  lrgap=$$(./ck run ground/layout-rounds-gap.ck 2>&1); \
+	  [ "$$lrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "layout-rounds gap: $$lrgap"; exit 1; }; \
+	  echo "layout-rounds gap: form/layout-rounds.ck owns FLOOR layout-rounds leftover not-yet (settle-14-rounds-163-rows/row-changes-return-restore-digest/second-settle-none-or-one/callee-changed-only-92-rows); emit refuse-not-yet; layout-rounds-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
