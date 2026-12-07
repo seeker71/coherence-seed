@@ -238,10 +238,8 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `ground/compiles-a-recipe.ck` also saw `{a b | (choice a b)}` compile where it pins a refusal; and `(list x)` compiled
     to the evaluated list `(list 7)` where the walker answers the expression `(list $0)`: surface `list` is data to the
     walker, not a constructor, so a floor path that builds it differs in meaning, not in speed. What `ground/expect.ck` holds
-    for those five shapes now is that they answer as the walker does (`walker`) until Builder 71, which takes the two bare
-    multi-arm value choices as `code`. What blocked 64/65: `emit.many?` treated every multi-arm choice as searching, so
-    `emit.made` dropped the row before `emit.alts` could run; Builder 71 fixes that and routes the bare choice in
-    `emit.node-at`.
+    for those five shapes now is that they answer as the walker does (`walker`): the two bare multi-arm value choices are
+    `walker` again after Builder 73 (below); the surface `list` shapes are `code` since Builder 72.
     Builder 66 (2026-12-07): Form non-inlined call. `form.inlines?` matches
     `emit.inlines?` (decline past size 63), so a callee such as `walk.args`
     (118) is a real `form.k-call` with `form.saved` lives instead of an inline.
@@ -261,12 +259,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `emit.floor` of each body takes every gathered row (`form.fell` 0; took 13
     and 7). `form/walk.ck` faults if either leaf falls any row to the old
     emitter. Pins both floor tuples in `ground/code-on-nodes.ck`.
-    Builder 71 (2026-12-07): bare multi-arm `choice` as a floor value. `emit.many?`
-    no longer marks every multi-arm choice as searching — only when an arm
-    searches — so a value choice is not rejected by `emit.made`. `emit.node-at`
-    routes a bare non-`if` choice through `emit.firsts` (cut-wrapped) into the
-    existing `emit.alts` path. Pins `(choice (x + 1) (x + 2))` and
-    `(choice (when (0 < x) x) 0)` as `code` in `ground/code-on-nodes.ck`.
+    Builder 71 (Cursor, 2026-12-07): bare multi-arm `choice` as a floor value. `emit.many?`
+    stopped marking every multi-arm choice as searching, and `emit.node-at` routed a bare non-`if` choice through
+    `emit.firsts` (cut-wrapped) into `emit.alts`. Builder 73 took the `emit.many?` half out (below); the `emit.node-at`
+    route stays and is the one that compiles a one-armed `choice` as a value (`{x | (choice (x + 1))}`, pinned `code`).
     Builder 72 (2026-12-07): surface `list` as floor data. Builder 65 built
     evaluated lists with serve 43 and disagreed with the walker; this cut routes
     `((blueprint x) = list)` through `emit.const` like `recipe`/`lazy`, so the
@@ -278,6 +274,29 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `{a b | (#1212 b)}` (`#1212` = `{x | (list x)}`) as `code` answering
     `(list)`, `(list $0)`, `(list $0 ($0 + 1))`, `(list $0)` in
     `ground/code-on-nodes.ck`.
+    Builder 73 (Claude, 2026-12-07): a recipe that can answer more than once stays with the walker, as it did before
+    Builder 71 (Cursor). Known by running: with Cursor's `emit.many?` (a multi-arm bare `choice` is searching only when an arm
+    is), `{x | (choice (x + 1) (x + 2))}` compiled as `code`, and then `(all (call f 1))` answered `(2)` where the walker
+    answers `(2 3)`: compiling attaches code to the recipe, so every later caller that asks for the answers loses all but
+    the first. The four programs of the red main (`compiles-a-recipe`, `code-searches`, `code-hands-answers`,
+    `code-or-walker`) are that one difference seen from callers that ask (`(all (g x))` of a generator `g` run as code); they
+    differ at b8f3c30 itself, the first commit of #43, not at a later one, and pass at 4423087, the commit before (each run
+    alone in a fresh image folder). `form/baseline.aarch64.ck` reads `emit.many?` as before (any multi-arm bare `choice` is
+    searching), `emit.stack` and its note in `base.floor` are gone, the stack emitter compiles itself again and `make
+    header` writes the seed. What `code` the two shapes had is `walker` in `ground/expect.ck`, and what is held is the
+    meaning: `try-all` and `compile-kept` in `ground/code-on-nodes.ck` ask for all the answers of a recipe before and after
+    `(compile f)` over 13 shapes (a bare choice as the root, as a callee under `all`, `count`, `first`, one-armed, recursive)
+    and 384 argument triples each, 4,992 cases: 0 differ, and some run as code. Run against b8f3c30 the same program counts
+    1,638 of the 4,992 that differ. The claim path is held by `claim-sweep` (Builder 71, below):
+    its pins are now the cases and how many differ (`(10368 0)`, `(4224 0)`), no longer how many decline (917 and 480: in
+    `ground-together`, where a process is entered from the image of its start, `base.floor` answers an int where a cold
+    member gets code, `native` refuses it with `(fault kind)`, and all 10,368 cases were `differs`; the number of declines is
+    what each run makes of the shape, not what it means, and the sweep now counts a non-code answer as a decline). So in
+    `ground-together` `claim-sweep` is vacuous and in `ground-isolated` it runs the code; why a warm `base.floor` answers an
+    int is not found. The change to `emit.many?` showed in `compile-kept` and not in `claim-sweep` (the stack emitter declines
+    a bare multi-arm choice; Builder 71 names `choice-as-value` at `emit.based`). Not there: a multi-arm bare `choice` as a
+    value that code answers once. It would need code that hands each answer to its caller for a root (a root that answers more
+    than once is declined), or a way to know no caller asks for more; neither is built.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -359,7 +378,7 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
     shift by 63, by 64 and by an argument, a mask that is no run of ones, a chain deeper than the registers, swapped and
     permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
-    each over 8 x 8 x 6 inputs: 10,368 and 4,224 cases, 0 differ (917 and 480 decline and the walker answers); `lean-sweep` over
+    each over 8 x 8 x 6 inputs: 10,368 and 4,224 cases, 0 differ (the shapes that decline are answered by the walker); `lean-sweep` over
     the 27: 9,984 cases, 0 differ. Planted: two argument places of the tail call swapped in `base.keeps-in` gave 168 and 488
     differing cases (that file needs `make header` first: a file the seed does not vouch for declines every case). What it is worth
     in the flows, by `sample` at 1 ms on the third run of a fresh folder (the worker thread): the Java render 87 of 278 samples in
@@ -376,17 +395,7 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     saved 25, a lean attempt costs 90 M on the hash and 0.42 G on the Java's recipes, so it repays after 27 M and 127 M steps of
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
     stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
-    emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16). Main was red when this
-    was written, from Cursor's builder 71 (bare multi-arm choice, `emit.many?`): the stack emitter declined to compile
-    itself (`choice-as-value` at `emit.based`), so `make header` and `check-header` failed on 58c465e and the seed could not
-    be written (still so on 52416f5, after Cursor's builder 72); `form/baseline.aarch64.ck` here reads the old `emit.many?` while the note
-    `emit.stack` is set (`base.floor` sets it) and its new one otherwise, which restores the stage and the header. Four ground
-    programs still differ on this tree and on main with the header written: `compiles-a-recipe`, `code-searches`,
-    `code-hands-answers` and `code-or-walker` (its 37th answer, `(list 2 3 4)` of the generators run as code, is `differs`).
-    With `emit.many?` as before Cursor's builder 71 `code-or-walker` passes, so the change is where it comes from; the path by
-    which its reading leaks into those programs is not found. A second try, the old reading by default and the new one only
-    under a note set around `emit.made`, left the same four. Not pinned or fixed here; the full revert of that one line keeps
-    all of ground but the two bare-choice pins.
+    emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
