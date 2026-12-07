@@ -1660,6 +1660,10 @@ check-native: ck fb
 	  [ "$$wfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "writer-file gap: $$wfgap"; exit 1; }; \
 	  echo "writer-file gap: form/writer-file.ck owns FLOOR writer-file leftover not-yet (base-writer-own-file/baseline-keeps-shared-emit/start-no-longer-keeps-writer/seed-plain-code-or-walker-read-it); emit refuse-not-yet; writer-file-gap-held"; \
+	  psgap=$$(./ck run ground/process-seen-gap.ck 2>&1); \
+	  [ "$$psgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "process-seen gap: $$psgap"; exit 1; }; \
+	  echo "process-seen gap: form/process-seen.ck owns FLOOR process-seen leftover not-yet (every-ck-writes-ck-seen-row/fb-list-shows-live-processes/publish-every-region-taken-back/check-live-holds-fb-list-cost); emit refuse-not-yet; process-seen-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
