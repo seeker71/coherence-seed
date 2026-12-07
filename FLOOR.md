@@ -1644,6 +1644,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `ts-encoder-gap-held`. Known by running: `ground/ts-encoder-gap.ck` (17 meaning yeses).
     `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
     shift by 63, by 64 and by an argument, a mask that is no run of ones, a chain deeper than the registers, swapped and
+    Builder 396 (Cursor, 2026-12-08): go-runtime gap. `form/go-runtime.ck` owns FLOOR's
+    go-runtime leftover not-yet (lang-go-rows-and-runtime-prefix / runtime-go-writes-form-go / 11996-cases-none-differ / wrong-programs-found-build-clean); emit refuses; `form.go-runtime`
+    answers `go-runtime-gap-held`. Known by running: `ground/go-runtime-gap.ck` (17 meaning yeses).
     permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
     each over 8 x 8 x 6 inputs: 10,368 and 4,224 cases, 0 differ (the shapes that decline are answered by the walker); `lean-sweep` over
     the 27: 9,984 cases, 0 differ. Planted: two argument places of the tail call swapped in `base.keeps-in` gave 168 and 488
@@ -5095,6 +5098,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   case), so a word that two packages spell alike is named apart (`bml.item` is now `bml.tree-item`, `write.fill` is `write.fill-parts`); the package clause is the class name (`package Arm`, where a
   last segment of the package name would give `arm`); `part`, `bml-link` and `bml-methods` link `substitution`, which they call. `bml-methods` builds in Go and its four functions are judged; the other
   eight packages that stay with no reference answers are `instructions`, `compile`, `part`, `classes`, `items`, `bml-link`, `view-patterns` and `write`.
+    Builder 396 (Cursor, 2026-12-08): `form/go-runtime.ck` owns that gap as Form (`nums.load-search`):
+    parts name lang-go-rows-and-runtime-prefix / runtime-go-writes-form-go / 11996-cases-none-differ / wrong-programs-found-build-clean; `go-runtime-emit` refuses with `refuse-not-yet`;
+    `form.go-runtime` answers `go-runtime-gap-held`. Lifting the Go runtime-from-nodes hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/go-runtime-gap.ck` (17 meaning yeses).
+
 - **The Rust of five packages runs against a runtime written from the nodes, and answers what ours answers.** `nums/lang-rust.ck` is
   rows only, with rows a lens may add where the shared ones cannot serve: `write.read` (a name a package holds is read as a clone,
   `x.clone()`, so no name is moved twice; a binder, the name of a local in its declaration, its `for` or its closure, is its name and
