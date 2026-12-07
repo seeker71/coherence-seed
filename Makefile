@@ -1604,6 +1604,10 @@ check-native: ck fb
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "slot-rows gap: $$srgap"; exit 1; }; \
 	  echo "slot-rows gap: form/slot-rows.ck owns FLOOR slot-rows leftover not-yet (slot-memo-per-program-entry/index-per-program-memory-cost/shared-list-cross-member-kind-fault/note-shared-holds-numbers-only); emit refuse-not-yet; slot-rows-gap-held"; \
+	  dlgap=$$(./ck run ground/digest-leaf-gap.ck 2>&1); \
+	  [ "$$dlgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "digest-leaf gap: $$dlgap"; exit 1; }; \
+	  echo "digest-leaf gap: form/digest-leaf.ck owns FLOOR digest-leaf leftover not-yet (digest-main-leaf-28388/every-access-recomputes-base/base-only-through-seq-let/sha256-instr-leaf-reference); emit refuse-not-yet; digest-leaf-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

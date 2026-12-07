@@ -1251,6 +1251,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `slot-rows-gap-held`. Known by running: `ground/slot-rows-gap.ck` (17 meaning yeses).
     decline (status bit 0, `form.build`'s stub) so the walker redoes the call. Every stencil row is three-operand (`emit.fill`
     takes the destination and both operands), a shift or a mask by a constant is one instruction in `form.*` as it is in the
+    Builder 300 (Cursor, 2026-12-08): digest-leaf gap. `form/digest-leaf.ck` owns FLOOR's
+    digest-leaf leftover not-yet (digest-main-leaf-28388 / every-access-recomputes-base /
+    base-only-through-seq-let / sha256-instr-leaf-reference); emit refuses; `form.digest-leaf`
+    answers `digest-leaf-gap-held`. Known by running: `ground/digest-leaf-gap.ck` (17 meaning yeses).
     old emitter, and an add or a subtract of a small constant there carries no `mov`. It is held by `ground/code-on-nodes.ck`
     (`lean-sweep`: 4,224 cases over 11 shapes of loops, immediates, loads of three areas and spans, of which 960 decline and the
     walker answers them, and 0 differ) and by the `imms` block of `ground/rooms.ck` (shift and mask by 22 constants: the walker,
@@ -3417,6 +3421,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     compute their area's base again: the base is kept only through a `seq` or a `let` whose parts are clean, and the digest's
     accesses sit inside operands, loops and inlined ladders. On AArch64 the leaf of the SHA-256 instructions takes its place
     at run time; this one is the reference it is held against, and the leaf of a processor without them.
+    Builder 300 (Cursor, 2026-12-08): `form/digest-leaf.ck` owns that gap as Form (`nums.load-search`):
+    parts name digest-main-leaf-28388 / every-access-recomputes-base /
+    base-only-through-seq-let / sha256-instr-leaf-reference; `digest-leaf-emit` refuses with `refuse-not-yet`;
+    `form.digest-leaf` answers `digest-leaf-gap-held`. Keeping the area base across digest accesses and
+    pinning the form leaf against the seed leaf are not written. Known by running:
+    `ground/digest-leaf-gap.ck` (17 meaning yeses).
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
     such `all`s took it, the leaves were the same bytes, the cold start 14.65 G (3.8% less) and the seed build 6.89 G (1.6% less). Not taken:
     it is C added where C is to come out.
