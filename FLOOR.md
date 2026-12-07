@@ -443,6 +443,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     holds. Zero factors left alone. Heat pins `neg2` / `neg3` / `negmix`.
     Offset cancel still deferred. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsign`.
+    Builder 189 (Cursor, 2026-12-08): heat e-graph reduce mul/div by divisor.
+    `opt.reduce-div` rewrites `((n*k)/d)` → `(n*(k/d))` when `k` and `d` are
+    positive int leaves and `d` divides `k` exactly (`const-mul` check). Same-factor
+    cancel still `opt.cancel-div`. Heat pins `divreduce` / `divreduceL`. Offset
+    cancel still deferred. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrediv`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
