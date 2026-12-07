@@ -1508,6 +1508,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `floats-one-gap-held`. Known by running: `ground/floats-one-gap.ck` (17 meaning yeses).
     that did not claim itself attaches the chooser's form of the same recipe, and a root the compiler declines is tried again
     by no one (it stays in the chooser's form); a heat that tells a hot lean form from a cold one once code runs (the ledger
+    Builder 362 (Cursor, 2026-12-08): fn-machine gap. `form/fn-machine.ck` owns FLOOR's
+    fn-machine leftover not-yet (first-call-asks-compiler-aarch64 / knowledge-as-rows-templates-casts / params-locals-unboxed-registers / decline-or-fault-leaves-frames); emit refuses; `form.fn-machine`
+    answers `fn-machine-gap-held`. Known by running: `ground/fn-machine-gap.ck` (17 meaning yeses).
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
     the loop-carried registers and `b.vs` of the notes above (the claim's own sweep against the walker is in the next bullet).
         Builder 148 (Cursor, 2026-12-08): `form/lean-key.ck` owns that gap as Form (`nums.load-search`):
@@ -4563,7 +4566,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   answer nothing, the code declines and the call runs on frames; a construct the compiler does
   not take, or a fault while compiling, leaves the function on frames with a note of it. fib
   to 30 took 3.6 ms with its compiling, and Newton's root of 2 and a harmonic sum in binary32
-  gave the frames' own bits (`ground/nums-compiled.ck`).
+  gave the frames' own bits (`ground/nums-compiled.ck`).    Builder 362 (Cursor, 2026-12-08): `form/fn-machine.ck` owns that gap as Form (`nums.load-search`):
+    parts name first-call-asks-compiler-aarch64 / knowledge-as-rows-templates-casts / params-locals-unboxed-registers / decline-or-fault-leaves-frames; `fn-machine-emit` refuses with `refuse-not-yet`;
+    `form.fn-machine` answers `fn-machine-gap-held`. Lifting declared-function-to-machine-code-on-call into Form beyond the resident-word hold is not written. Known by running:
+    `ground/fn-machine-gap.ck` (17 meaning yeses).
+
 - **A function and what it calls are one leaf.** A declaration compiles together with every
   declaration it calls, and a call is a branch between them; two declarations that call each
   other through declared entries stay in machine code, and a new declaration of an entry makes
