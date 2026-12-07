@@ -1375,6 +1375,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `ground/merge-lines-gap.ck` (17 meaning yeses).
   - `region/leaves.ck` does what `tools/seeddiff.c` did, from inside the run and through the host's rows ("Not built", under the compiler, says what it covers and what
     it does not). The macro by which the C tool put itself between the walker and its leaves is gone from `bootstrap/ck.c`, 2,098 lines from 2,101.
+    Builder 210 (Cursor, 2026-12-08): `form/region-leaves.ck` owns that gap as Form (`nums.load-search`):
+    parts name seeddiff-c-replaced-partial / leaves-cover-gaps-unlisted /
+    walker-leaf-macro-gone / compiler-not-built-crossref; `form.region-leaves-emit` refuses with
+    `refuse-not-yet`; `form.region-leaves` answers `region-leaves-gap-held`. Listed cover of
+    leaves vs seeddiff and compiler cover rows are not written. Known by running:
+    `ground/region-leaves-gap.ck` (17 meaning yeses).
 
 **Asking the nodes**
 
