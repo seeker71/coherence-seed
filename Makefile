@@ -1588,6 +1588,10 @@ check-native: ck fb
 	  [ "$$sogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "shape-off gap: $$sogap"; exit 1; }; \
 	  echo "shape-off gap: form/shape-off.ck owns FLOOR shape-off leftover not-yet (second-shape-232-vs-231/stage-leaf-off-by-one/spread-if-arm-declines/eleven-still-decline); emit refuse-not-yet; shape-off-gap-held"; \
+	  cogap=$$(./ck run ground/c-out-gap.ck 2>&1); \
+	  [ "$$cogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "c-out gap: $$cogap"; exit 1; }; \
+	  echo "c-out gap: form/c-out.ck owns FLOOR c-out leftover not-yet (all-choice-one-step-c/c-where-c-to-come-out/cold-start-3.8pct-less/seed-build-1.6pct-less); emit refuse-not-yet; c-out-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

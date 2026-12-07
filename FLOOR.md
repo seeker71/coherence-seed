@@ -1223,6 +1223,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     shape-off leftover not-yet (second-shape-232-vs-231 / stage-leaf-off-by-one /
     spread-if-arm-declines / eleven-still-decline); emit refuses; `form.shape-off`
     answers `shape-off-gap-held`. Known by running: `ground/shape-off-gap.ck` (17 meaning yeses).
+    Builder 292 (Cursor, 2026-12-08): c-out gap. `form/c-out.ck` owns FLOOR's
+    c-out leftover not-yet (all-choice-one-step-c / c-where-c-to-come-out /
+    cold-start-3.8pct-less / seed-build-1.6pct-less); emit refuses; `form.c-out`
+    answers `c-out-gap-held`. Known by running: `ground/c-out-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3386,6 +3390,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *An `all` over a `choice` whose options all stand, valued in one step* (seven lines of C in the walker): 184 thousand of 238 thousand
     such `all`s took it, the leaves were the same bytes, the cold start 14.65 G (3.8% less) and the seed build 6.89 G (1.6% less). Not taken:
     it is C added where C is to come out.
+    Builder 292 (Cursor, 2026-12-08): `form/c-out.ck` owns that gap as Form (`nums.load-search`):
+    parts name all-choice-one-step-c / c-where-c-to-come-out / cold-start-3.8pct-less /
+    seed-build-1.6pct-less; `c-out-emit` refuses with `refuse-not-yet`; `form.c-out`
+    answers `c-out-gap-held`. Lifting the all-choice one-step into Form, dropping the walker C,
+    and pinning the cold/seed gains are not written. Known by running: `ground/c-out-gap.ck`
+    (17 meaning yeses).
   - *The digest's leaf on first ask.* Every run asks the digest: 64 times (3 KB) to enter its image, 3,031 times (266 KB) for one read
     through the lens, 10,497 times (979 KB) to show the compiler in words. The plain leaf is about three times slower, so leaving the
     compile out of the start would cost every later run more than the start saves.
