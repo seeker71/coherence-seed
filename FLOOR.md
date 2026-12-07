@@ -1368,6 +1368,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `writer-file-gap-held`. Known by running: `ground/writer-file-gap.ck` (17 meaning yeses).
   - The tier the run chooses (the Claude builder 70, 2026-12-07; ck.c stays at 2,991). Where a hot part runs, asked of the
     region (`saved("walked")`: steps, uses, `ran`, `fell` of a binding; `saved("walked-share")` ends with the time inside code) and
+    Builder 328 (Cursor, 2026-12-08): process-seen gap. `form/process-seen.ck` owns FLOOR's
+    process-seen leftover not-yet (every-ck-writes-ck-seen-row / fb-list-shows-live-processes / publish-every-region-taken-back / check-live-holds-fb-list-cost); emit refuses; `form.process-seen`
+    answers `process-seen-gap-held`. Known by running: `ground/process-seen-gap.ck` (17 meaning yeses).
     of the tallies a run leaves (`area("tallies")`, `CK_WALKED`), four flows in a fresh image folder, builds taken in turn
     (steps and instructions are the same to the digit for a tree; clocks moved with other sessions): the delivery flow walks 841,
     316 and 172 M steps in its three runs and its steps sit in the programs, not in a few recipes (`translation/route-replay.ck`,
@@ -3926,6 +3929,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   published and one not. `check-live` holds it: while its long run goes, `fb list` must show the run among the processes seen and
   `fb cost` its cost rows. `fb list` reads each process in a process of its own, so a region that cannot be read ends only its own
   lines (read in `tools/fb.c`, not planted).
+    Builder 328 (Cursor, 2026-12-08): `form/process-seen.ck` owns that gap as Form (`nums.load-search`):
+    parts name every-ck-writes-ck-seen-row / fb-list-shows-live-processes / publish-every-region-taken-back / check-live-holds-fb-list-cost; `process-seen-emit` refuses with `refuse-not-yet`;
+    `form.process-seen` answers `process-seen-gap-held`. Lifting planted `tools/fb.c` reads into Form, and publishing every region by default without the measured start cost, beyond this claim is not written. Known by running:
+    `ground/process-seen-gap.ck` (17 meaning yeses).
+
 - **A node that stands is valued where it stands.** A node that answers itself (data, a quote, an argument, `self`) or is an
   operation that only makes a value from values, on such nodes four deep, takes no step, frame, link or return of its own:
   the walker values it in the step of the node it is part of. So a node whose parts all stand runs in one step; a `let` of
