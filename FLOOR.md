@@ -437,6 +437,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `-1` (left-const via commute). Heat pins `negneg` / `negnegL` / `negnegR`.
     Offset cancel still deferred (cn-max). Code-leaf still floor-blocked. Darwin
     left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egneg`.
+    Builder 187 (Cursor, 2026-12-08): heat e-graph signed mul flatten.
+    `opt.norm-mul` multiplies int-leaf factors of either sign (not only `k>0`),
+    so `((n*-2)*-2)` → `(n*4)` and `((n*-2)*3)` → `(n*-6)` when `const-mul`
+    holds. Zero factors left alone. Heat pins `neg2` / `neg3` / `negmix`.
+    Offset cancel still deferred. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsign`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
