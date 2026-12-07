@@ -532,6 +532,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     on the sub arm when one addend is an int leaf. Heat pins `negadd` / `negaddL`.
     Offset cancel / cn-max still deferred. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egnegadd`.
+    Builder 213 (Cursor, 2026-12-08): heat e-graph sub-of-neg.
+    `opt.sub-of-neg` rewrites `(k-(0-n))` → `(k+n)` on the sub arm (after neg-add).
+    Does not reassociate `(k+(n-m))` (overflow domain preserved). Heat pins `sofneg` /
+    `sofneg5` plus boundary agree for sofneg at signed MIN and for nested `addsub`.
+    No exact `opt.nodes` pins. Offset cancel / cn-max still deferred. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsofneg`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
