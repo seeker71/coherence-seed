@@ -584,6 +584,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `addofnegL` plus boundary agree at signed MIN. No `/1` peel; no `(k+(n-m))`
     reassoc. No exact `opt.nodes` pins. Offset cancel / cn-max still deferred.
     Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egaon`.
+    Builder 219 (Cursor, 2026-12-08): heat e-graph sub-right const flatten.
+    `opt.sub-right` rewrites `((k-n)-m)` → `((k-m)-n)` when `k`,`m` are int leaves,
+    `k-m` fits, `k≥0` and `k≥m` (keeps signed-MIN failure domain). Heat pins
+    `ksubn` / `ksubn2` plus boundary agree at signed MIN. No `/1` peel; no unsafe
+    add-sub reassoc. No exact `opt.nodes` pins. Offset cancel / cn-max still deferred.
+    Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsubright`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
