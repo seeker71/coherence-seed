@@ -1084,9 +1084,9 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6d61736b2d68656c64])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d696e6c696e652d6372656174652d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-mask-held; Metal host-decode held as model/metal-decode.ck"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-inline-create-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
@@ -1123,6 +1123,10 @@ check-native: ck fb
 	  [ "$$kgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-mask: $$kgap"; exit 1; }; \
 	  echo "model-mask: hub 5.12.8 mask from grammar as component package (lens rows + expected blueprint); allow by blueprint not identity; apply removes cannot-stand; CPU host; refuse outside lens / identity-mask; mask-from-grammar-held"; \
+	  crgap=$$(./ck run ground/model-create.ck 2>&1); \
+	  [ "$$crgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-create: $$crgap"; exit 1; }; \
+	  echo "model-create: hub 5.12.7 inline create as component package (choose blueprint, fill under mask, freeze gas to ice); row added to offered without compile; refuse compile/mask/full/incomplete; inline-create-held"; \
 	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
 	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-offer: $$ogap"; exit 1; }; \
