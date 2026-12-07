@@ -1728,6 +1728,10 @@ check-native: ck fb
 	  [ "$$fogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "floats-one gap: $$fogap"; exit 1; }; \
 	  echo "floats-one gap: form/floats-one.ck owns FLOOR floats-one leftover not-yet (float-ops-from-sign-sig-power/round-nearest-even-by-encoder/sweep-match-hardware-bit-for-bit/bfloat-e5m2-e4m3-round-back); emit refuse-not-yet; floats-one-gap-held"; \
+	  fmgap=$$(./ck run ground/fn-machine-gap.ck 2>&1); \
+	  [ "$$fmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fn-machine gap: $$fmgap"; exit 1; }; \
+	  echo "fn-machine gap: form/fn-machine.ck owns FLOOR fn-machine leftover not-yet (first-call-asks-compiler-aarch64/knowledge-as-rows-templates-casts/params-locals-unboxed-registers/decline-or-fault-leaves-frames); emit refuse-not-yet; fn-machine-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
