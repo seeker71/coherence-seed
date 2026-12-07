@@ -644,6 +644,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     cross-kind-eq leftover not-yet (cross-kind-eq-bootstrap / non-node-handle-bootstrap /
     planted-gates-untold / head-store-guard-untested); emit refuses; `form.eq-handle` answers
     `eq-handle-gap-held`. Known by running: `ground/eq-handle-gap.ck` (17 meaning yeses).
+    Builder 139 (Cursor, 2026-12-08): mid-call gap. `form/mid-call.ck` owns FLOOR's
+    mid-call-code-exchange leftover not-yet (mid-call-code-exchange-missing / running-frame-not-walker /
+    marks-journal-suspend-open / continuation-marks-undone-missing); emit refuses; `form.mid-call`
+    answers `mid-call-gap-held`. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1732,6 +1736,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
   can decline cleanly at any entry and where a path is left, but a frame running is not turned into the walker's.
+    Builder 139 (Cursor, 2026-12-08): `form/mid-call.ck` owns that gap as Form (`nums.load-search`):
+    parts name mid-call-code-exchange-missing / running-frame-not-walker / marks-journal-suspend-open /
+    continuation-marks-undone-missing; `mid-call-emit` refuses with `refuse-not-yet`; `form.mid-call`
+    answers `mid-call-gap-held`. Mid-call code exchange, frame-to-walker and suspend marks journal
+    are not written. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
 
   **`pcall-in-yield` is closed on a branch, not in the tree (builder 46).** Where it comes from: a generator root's
   yield form calls another generator that is not inlined (`json.emit` calls `json.emit-text`; so do `json.emit-pretty`
