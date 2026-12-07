@@ -542,6 +542,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     area-larger-than-reservation not-yet (text-area-1gib / asked-area-256mib /
     full-despite-allowance / layout-cap-hard); emit refuses; `form.area-limit` answers
     `area-limit-gap-held`. Known by running: `ground/area-limit-gap.ck` (17 meaning yeses).
+    Builder 120 (Cursor, 2026-12-08): chooser-short gap. `form/chooser-short.ck` owns FLOOR's
+    cpu-gpu-chooser-what-is-short not-yet (held-gpu-unmeasured / idle-no-gpu-claim /
+    worker-loop-unkept / fail-release-inside); emit refuses; `form.chooser-short` answers
+    `chooser-short-gap-held`. Known by running: `ground/chooser-short-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4573,7 +4577,12 @@ The same delivery and evidence boundaries now support these observed runs.
   a turn, so an idle worker with its weights mounted shows bytes and no GPU claim; the loop that drove the real worker
   is not a kept check (`resident-replay` needs the 3B file); a `fail` that leaves a recipe cannot be caught by a caller
   that goes on in the same process (a fault can), so the release is made inside the guarded call, not after it; and `fb`
-  does not show the account's rows: `make account` (ground/account-show.ck, Form) prints them.
+  does not show the account's rows: `make account` (ground/account-show.ck, Form) prints them. Builder 120
+  (Cursor, 2026-12-08): `form/chooser-short.ck` owns that gap as Form (`nums.load-search`): parts name
+  held-gpu-unmeasured / idle-no-gpu-claim / worker-loop-unkept / fail-release-inside; `chooser-short-emit`
+  refuses with `refuse-not-yet`; `form.chooser-short` answers `chooser-short-gap-held`. Measured held-GPU
+  gain, a kept worker-loop check and fail caught after the call are not written. Known by running:
+  `ground/chooser-short-gap.ck` (17 meaning yeses).
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
