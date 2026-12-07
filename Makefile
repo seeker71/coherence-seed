@@ -1496,6 +1496,10 @@ check-native: ck fb
 	  [ "$$pmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "probe-meet gap: $$pmgap"; exit 1; }; \
 	  echo "probe-meet gap: form/probe-meet.ck owns FLOOR probe-meet leftover not-yet (first-compile-answers-nothing/native-compile-faults-kind/plain-call-ran-walked/warm-folder-find-rewalks); emit refuse-not-yet; probe-meet-gap-held"; \
+	  lcgap=$$(./ck run ground/lean-cause-gap.ck 2>&1); \
+	  [ "$$lcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lean-cause gap: $$lcgap"; exit 1; }; \
+	  echo "lean-cause gap: form/lean-cause.ck owns FLOOR lean-cause leftover not-yet (lean-sum-cause-unfound/stage-lean-diff-gone/guard-out-tree-agrees/cause-not-stage-names); emit refuse-not-yet; lean-cause-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
