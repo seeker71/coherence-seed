@@ -577,9 +577,9 @@ static uint8_t *load(const char *path, size_t *len) {      /* a file read straig
 /* The leaf the seed holds in the cell of id (form/digest.ck) hashes in the text: it is given the message's place, its
  * length and a scratch of 480 bytes, and leaves the digest first in it. A message lying elsewhere is copied there first. */
 static int local_code(H leaf); static void *birth(H leaf);
+static void *cell_leaf(H cell) { H door = USED(A_CELLS, cell) ? held[cell] : 0; return door && local_code(door) ? birth(door) : NULL; }   /* what the seed holds in a cell is a leaf the walker calls straight, host.call and no landing */
 static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
-  H door = USED(A_CELLS, E(ID)) ? held[E(ID)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL;
-  if (!fn) die("the cell of id holds no digest for this processor");
+  void *fn = cell_leaf(E(ID)); if (!fn) die("the cell of id holds no digest for this processor");
   size_t at = msg >= text ? (size_t)(msg - text) : ~(size_t)0; int in = at <= ntext && len <= ntext - at;
   if (!in && (at < fb->a[A_TEXT].cap || len > text_limit())) die("a message to hash lies in the text beyond what it uses, or is larger than the text");
   uint64_t mark = ntext; uint8_t *w = talloc(480 + (in ? 0 : len));
@@ -601,8 +601,7 @@ static int kept_name(char *to, const uint64_t says[5]) {
     (unsigned long long)says[2], (unsigned long long)says[3], (unsigned long long)says[4]) < PATH_MAX; }
 static void kept_note(const uint64_t says[5], const uint8_t d[32]) { memcpy(kept_says[nkept % 16], says, 5 * 8); memcpy(kept_digest[nkept % 16], d, 32); nkept++; }
 static int sha256_file(const char *path, uint8_t out[32]) {
-  H door = USED(A_CELLS, E(ID)) ? held[E(ID)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL;
-  if (!fn) die("the cell of id holds no digest for this processor");
+  void *fn = cell_leaf(E(ID)); if (!fn) die("the cell of id holds no digest for this processor");
   uint64_t says[5], first[5], at = 0, mark = ntext; uint8_t *w = talloc(480 + PIECE), *m = w + 480; int64_t got; char name[PATH_MAX];
   do {
     if ((got = host.file_piece(path, at, m, PIECE, says)) < 0) { ntext = mark; return 0; }
@@ -2357,7 +2356,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case M_FAILED: {
     if (!ncp) { if (!W->reason) W->reason = notice(S_NO_PATH); W->v = 0; W->outcome = '0'; W->mode = M_DONE; return; }
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
-    H door = USED(A_CELLS, E(CHOICE_POINT)) ? held[E(CHOICE_POINT)] : 0; void *fn = door && local_code(door) ? birth(door) : NULL; Ret r;
+    void *fn = cell_leaf(E(CHOICE_POINT)); Ret r;
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */

@@ -69,7 +69,7 @@ in this tree than in the one it came from, with the warm image 17.6 KB larger; t
 
 ## The bootstrap's size
 
-`bootstrap/ck.c` is 2,999 lines (2026-12-07, `wc -l`). There is no size it is meant to reach: a count of lines is not what the
+`bootstrap/ck.c` is 2,998 lines (2026-12-07, `wc -l`). There is no size it is meant to reach: a count of lines is not what the
 cut is for. C keeps what Form cannot start without, and the doors; C that is there for convenience, or because the compiled path
 could not yet do the thing, is to go, by making the compiled path able. `make check-c` (run by `make check-bare`) keeps one
 direction: a tree holds no more lines than the tree it came from, so it moves only down. Everything else about the C is asked of
@@ -98,13 +98,37 @@ by being asked only when `CK_WALKED` is set. That cost, and not the lines, is wh
 
 What pile 3 lacks, named. Each of these is read from this page's own measurements, not new ones:
 
-- A cheap entry from the walker into compiled code, and compiled callers, are what hold the store in C. A compiled find
-  (`form/store.ck`) and a compiled make (`store.joined`) exist and agree with the C over `ground/region-describes-itself.ck`; a
-  find from walked code costs about 20,000 instructions for a 32-byte leaf where the C's make costs 1,000 to 2,000, of which
-  about 1,100 are the walker's call of code and about 57 each call inside it; a make from walked code 2,700 to 5,200 against 400
-  to 2,400 for the C's `join`. Nothing in the store waits for a faster loop: it waits for the call to be cheap or to have no
-  walker above it. This is the one addition that several areas share (the store, the marks a fail makes, the journal and the
-  landing are each called by the walker once per step or per fail), and it is the compiler's and the stage's to build, not a door.
+- The entry from the walker into compiled code is not what holds the store in C; the baseline's cost for each operation is.
+  A compiled find (`form/store.ck`) and a compiled make (`store.joined`) exist and agree with the C over
+  `ground/region-describes-itself.ck`. Measured by builder 56 (2026-12-07) as instructions retired by `/usr/bin/time -l`, a warm image
+  folder, the difference of two counts of rounds divided by the rounds between, the answers looked at; the probes are words in a
+  scratch folder and are not kept:
+  - Where the walker is C it already calls code by a cell: the leaf the seed holds in the cell of frame (every return), of
+    choice-point (every fail) and of id (every digest) is born once and called by `host.call`, an indirect call with eight
+    registers and no landing; `cell_leaf` is that entry, and `ledger_call` enters the ledger's and the tally's leaves the same way.
+    The call itself is a few dozen instructions by reading `h_call`; it was not measured apart.
+  - From walked code (the `native` operation, or a binding's faster form) the entry is `apply`, `execute_code`, `landed`, `called`.
+    A leaf that is one load, entered once a round of `(all (let i (range 0 N) ..))`, takes 4,070 to 4,115 instructions and 187 ns
+    a round where the same round with the answer in place of the call takes 2,296 to 2,328 and 113 ns: the entry is about 1,800
+    instructions and 75 ns. A `sample` of it put about half its time in the two reads of the clock `called` makes for `coded`. A
+    scratch build with `CLOCK_UPTIME_RAW` in `h_clock` took 258 instructions and 20 ns of the 1,800 and 75 (4,115 to 3,858 and
+    187 to 167 ns, three runs each, spread under 0.1 %). It is not applied: `(clock)` shows the host's clock to programs, and what it
+    means across a sleep would change with it.
+  - In a start with no code attached (`CK_NO_BOOT=1`, so no claim moves the loop, and the same to the digit twice) a find
+    from a walked loop is 22,335 instructions a round: 7,970 the loop alone, about 10,200 the entry (the glue of `native` is walked
+    there), about 4,200 the find. The 20,000 this page kept was that round, whose find is a fifth of it.
+  - The find called from compiled code in a compiled loop, so with no walker, is 3,634 instructions for a 32-byte leaf (3,600 to
+    3,800 over four pairs), and its hash is 2,155 of them: 67 instructions a byte where the C's `hash` is a load, an xor and a
+    multiply, about 4 a byte. The baseline's leaf for `store.mixed` (180 instructions, read with `llvm-objdump` from a scratch
+    assembly of its bytes) takes about 42 a byte: arguments and the loop's places kept in the frame, the prime made again by four
+    instructions each time, a check of the shift count against 63 and of the subtraction though both are constants, and the status
+    words. Eight steps written out in the source (a copy of `form/store.ck` whose `store.mixed` takes `k = 8` unrolled) took the
+    hash from 2,155 to 1,625, a quarter.
+  So the store waits for the emitter and not for the call: a compiled find at 3,600 where the C's make costs 1,000 to 2,000 would
+  make every node the walker makes dearer, and the four flows would pay it. The marks, the journal and the landing are called once
+  per step or per fail and are in the same case. What would move the hash toward the C's is what `.kit/jit/next.md` names first
+  (widths, so a shift by a constant and a subtract that cannot overflow carry no status; lets and loop arguments in registers) and
+  a constant kept in a register out of the loop. The entry from walked code, 1,800, is about one walked step.
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
@@ -117,7 +141,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
   105 microseconds in C and was measured at 0.7 to 2.5 milliseconds a row as a Form program (builder 43), so only the choice
   could leave, and it would leave with a measured delivery flow beside it. Not tried.
 
-What this step did: the statuses (`S_OK` to `S_ZERO`, and the word of each) were 46 lines of C, a table of facts. They are rows of
+No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
+is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
+A write of a Java package (`nums/instructions.ck` and `nums/lang-java.ck` through `nums/write-text.ck`, three runs in a fresh image
+folder, a probe and not one of the four flows) by the executable before and after, in turn, three rounds: 12.662, 8.369 and 1.527 G
+instructions before, 12.650, 8.365 and 1.525 G after, spread under 0.01 G, the same bytes out. `make check` passed (41 s). Not run:
+`make check-full`, `make check-deep`, and the four flows as builders 47 and 55 ran them (their commands are not in the tree).
+
+What this step did (builder 55): the statuses (`S_OK` to `S_ZERO`, and the word of each) were 46 lines of C, a table of facts. They are rows of
 `region/layout.ck` now (`fb.statuses`, minted as a word), `region/header.ck` writes the enum and `FB_STATUS_NAMES` into
 `bootstrap/fb.h`, and the C has one line for the words and one for the word of `S_OK`, which says nothing: `ck.c` 3,047 to
 2,999. The numbers and the words are the same as before (the order was read from the old rows, 45 of 45 with only `S_OK`'s empty
@@ -3297,7 +3328,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   its first slot, each planted, made cases differ. A find from walked code costs about 20,000
   instructions for a 32-byte leaf where the C's make costs 1,000 to 2,000 (`.kit/jit/r4/idc.sh`:
   2,000 and 4,000 finds less the loop alone; runs vary); of a find, about 1,100 are the walker's
-  call of code and about 57 each call inside it, and so the C's make stays the store.
+  call of code and about 57 each call inside it, and so the C's make stays the store. (Taken apart again, with the walker above and
+  without it, in "The bootstrap's size": the call of code is 1,800 and the find 3,600, of which 2,155 are the hash.)
 - **A node is made in Form as code, and only as code.** `store.joined` makes what `join` makes:
   it finds the content by the list's own children, and only to make it copies them past the
   children's count and writes the record past the node count, and then writes the children's
