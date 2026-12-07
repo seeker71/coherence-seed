@@ -1280,6 +1280,10 @@ check-native: ck fb
 	  [ "$$pclosgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "port-closure gap: $$pclosgap"; exit 1; }; \
 	  echo "port-closure gap: form/port-closure.ck owns FLOOR port-closure leftover not-yet (closure-listing-missing/hold-mark-leaves-uncompiled/marks-need-handle-room/request-no-choice-c-runs); emit refuse-not-yet; port-closure-gap-held"; \
+	  kreasongap=$$(./ck run ground/kinds-reason-gap.ck 2>&1); \
+	  [ "$$kreasongap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kinds-reason gap: $$kreasongap"; exit 1; }; \
+	  echo "kinds-reason gap: form/kinds-reason.ck owns FLOOR kinds-reason leftover not-yet (any-reason-unprinted/record-per-shape-missing/search-expression-ladder-open/result-kind-follows-arg-missing); emit refuse-not-yet; kinds-reason-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
