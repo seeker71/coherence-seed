@@ -1688,6 +1688,10 @@ check-native: ck fb
 	  [ "$$rpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "returns-past gap: $$rpgap"; exit 1; }; \
 	  echo "returns-past gap: form/returns-past.ck owns FLOOR returns-past leftover not-yet (nodes-since-choice-go-on-fail/no-fail-undoes-holds-move-down/gives-back-ck-ends-standing/give-back-costs-two-to-four); emit refuse-not-yet; returns-past-gap-held"; \
+	  ebgap=$$(./ck run ground/engine-by-id-gap.ck 2>&1); \
+	  [ "$$ebgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "engine-by-id gap: $$ebgap"; exit 1; }; \
+	  echo "engine-by-id gap: form/engine-by-id.ck owns FLOOR engine-by-id leftover not-yet (seed-run-accepts-recipe-arg-ids/packed-image-zero-text-leaves/cell-round-trip-by-id/musl-linux-same-39-replies); emit refuse-not-yet; engine-by-id-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

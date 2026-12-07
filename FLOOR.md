@@ -1442,6 +1442,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `returns-past-gap-held`. Known by running: `ground/returns-past-gap.ck` (17 meaning yeses).
     `keep.ck` has attached the code of a group, takes the roots whose steps in the ledger are over the row `walked.lean-heat`
     and whose recipe holds no `take`, `store` or `cas` (`lean.pure?`, `form/lean.ck`, a new word), and for each, alone and
+    Builder 342 (Cursor, 2026-12-08): engine-by-id gap. `form/engine-by-id.ck` owns FLOOR's
+    engine-by-id leftover not-yet (seed-run-accepts-recipe-arg-ids / packed-image-zero-text-leaves / cell-round-trip-by-id / musl-linux-same-39-replies); emit refuses; `form.engine-by-id`
+    answers `engine-by-id-gap-held`. Known by running: `ground/engine-by-id-gap.ck` (17 meaning yeses).
     under `recover`, calls `lean.on` with the form `keep.ck` made as the full form: the lean form is made once, installed in the
     start's own binding and so carried by the start's image (`entered` and `imaged` of `saved("start-counts")` say it), and the
     full form stays in the notes (`lean.form`), so the request for it comes back with `(lean.off roots)` or `(lean.use roots "full")`.
@@ -4320,6 +4323,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   through a method by ID. A counted sum over signed integers runs through frames and direct
   machine code on both. Signed 8-, 16-, 32- and 64-bit loops agree with frames, including
   narrowing overflow. Calls and floating-point procedure bodies on x86-64 use frames. [Backend interface and coverage](spec/nums.md#execution-and-specialization)
+    Builder 342 (Cursor, 2026-12-08): `form/engine-by-id.ck` owns that gap as Form (`nums.load-search`):
+    parts name seed-run-accepts-recipe-arg-ids / packed-image-zero-text-leaves / cell-round-trip-by-id / musl-linux-same-39-replies; `engine-by-id-emit` refuses with `refuse-not-yet`;
+    `form.engine-by-id` answers `engine-by-id-gap-held`. Lifting seed-run's by-id engine path into Form beyond the packed-image hold is not written. Known by running:
+    `ground/engine-by-id-gap.ck` (17 meaning yeses).
+
 - **Metal runs by ID.** The image comparison runs the
   65-lane word map directly, through an attached Form recipe under an open choice, and
   through two dependent stages. All three answers agree with NUMS frames. A fault while
