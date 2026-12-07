@@ -353,6 +353,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     factor; `((2*n)*3)` → `(n*6)`, `(3*(n+1))` → `(n*3)+3`. Negative left factors
     commute then stay mul. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcomm`.
+    Builder 146 (Cursor, 2026-12-08): heat e-graph flatten left-const add chains.
+    `opt.commute-add` rewrites `((k+n)+m)` → `(n+(k+m))` when both addends are int
+    leaves and the sum stays an int leaf; bare `(k+n)` stays left-const so leftov
+    overflow keep holds. Code-leaf still floor-blocked. Darwin left alone. Known by
+    running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcadd`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5108,6 +5113,13 @@ The same delivery and evidence boundaries now support these observed runs.
   How known: `ground/heat-opt-fold.ck` leftmul/leftchain/leftdist meaning pins and
   leftneg keep; `CK_FB=/ck.egcomm`. Not code-leaf Form apply; not ELF. Darwin
   left alone.
+
+- **E-graph flatten left-const add chains, 2026-12-08 Asia/Makassar.** Builder 146:
+  `opt.commute-add` rewrites `((k+n)+m)` to `(n+(k+m))` when both outer addends are
+  int leaves and `const-add` of them stays an int leaf. Bare `(k+n)` is left alone
+  so leftov overflow keep (`lov1 = 99`) still holds under `opt.apply`. How known:
+  `ground/heat-opt-fold.ck` leftadd/leftaddchain meaning pins + leftov; `CK_FB=/ck.egcadd`.
+  Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
