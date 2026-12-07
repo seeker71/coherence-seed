@@ -1436,6 +1436,10 @@ check-native: ck fb
 	  [ "$$nclassgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "nothing-class gap: $$nclassgap"; exit 1; }; \
 	  echo "nothing-class gap: form/nothing-class.ck owns FLOOR nothing-class leftover not-yet (nothing-in-last-place/seq-all-nothing-unreasoned/emit-form-fail-unhandled/walk-kept-nothing-arm); emit refuse-not-yet; nothing-class-gap-held"; \
+	  slitegap=$$(./ck run ground/self-literal-gap.ck 2>&1); \
+	  [ "$$slitegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "self-literal gap: $$slitegap"; exit 1; }; \
+	  echo "self-literal gap: form/self-literal.ck owns FLOOR self-literal leftover not-yet (literal-calls-self-unlifted/emit-lifts-keeps-call/self-literal-not-as-lets/inplace-self-refused); emit refuse-not-yet; self-literal-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
