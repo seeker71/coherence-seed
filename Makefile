@@ -1276,6 +1276,10 @@ check-native: ck fb
 	  [ "$$qrefgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "query-reflect gap: $$qrefgap"; exit 1; }; \
 	  echo "query-reflect gap: form/query-reflect.ck owns FLOOR query-walked leftover not-yet (query-walked-not-recipe/reflect-unread-by-tools/form-no-folder-list/query-one-region-no-arith); emit refuse-not-yet; query-reflect-gap-held"; \
+	  pclosgap=$$(./ck run ground/port-closure-gap.ck 2>&1); \
+	  [ "$$pclosgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "port-closure gap: $$pclosgap"; exit 1; }; \
+	  echo "port-closure gap: form/port-closure.ck owns FLOOR port-closure leftover not-yet (closure-listing-missing/hold-mark-leaves-uncompiled/marks-need-handle-room/request-no-choice-c-runs); emit refuse-not-yet; port-closure-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
