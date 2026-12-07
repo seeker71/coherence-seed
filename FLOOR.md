@@ -637,7 +637,6 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     seed-not-declared-blueprints leftover not-yet (seed-not-declared-blueprints / sow-reads-by-place /
     rest-facts-by-position / meta-blueprint-unused); emit refuses; `form.seed-meta` answers
     `seed-meta-gap-held`. Known by running: `ground/seed-meta-gap.ck` (17 meaning yeses).
-    Builder 140 reserved for Linux next heat cut.
     Builder 135 (Cursor, 2026-12-08): falls-kept gap. `form/falls-kept.ck` owns FLOOR's
     kept-region form.falls leftover not-yet (kept-region-falls-unread / leaf-decline-causes-missing /
     born-code-fields-missing / catalogue-fell-unpinned); emit refuses; `form.falls-kept` answers
