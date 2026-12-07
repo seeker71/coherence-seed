@@ -703,6 +703,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     walk-choose leftover not-yet (no-choose-from-walks / counts-not-across-processes /
     lone-run-no-end-handoff / thin-spread-under-1m); emit refuses; `form.walk-choose`
     answers `walk-choose-gap-held`. Known by running: `ground/walk-choose-gap.ck` (17 meaning yeses).
+    Builder 152 (Cursor, 2026-12-08): claim-loop gap. `form/claim-loop.ck` owns FLOOR's
+    claim-loop leftover not-yet (loop-values-in-frame-places / arg-loaded-each-use /
+    prime-built-each-round / one-cbnz-status-round); emit refuses; `form.claim-loop`
+    answers `claim-loop-gap-held`. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -785,7 +789,12 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     compare and a set (`base.compare?`), where it merged the status in 14; `base.call` keeps flat arguments in registers up to
     the call or the tail jump (`base.values-in`, `base.keeps-in`, `base.passes-in`, fewer than seven). Not done: a loop's
     values stay in frame places across rounds (an argument is loaded at each use), the prime is built each round, one `cbnz` of
-    the status a round. Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the chooser's code, as
+    the status a round.     Builder 152 (Cursor, 2026-12-08): `form/claim-loop.ck` owns that gap as Form (`nums.load-search`):
+    parts name loop-values-in-frame-places / arg-loaded-each-use / prime-built-each-round /
+    one-cbnz-status-round; `claim-loop-emit` refuses with `refuse-not-yet`; `form.claim-loop`
+    answers `claim-loop-gap-held`. Loop registers, hoisted prime and tighter branch are not
+    written. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
+Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the chooser's code, as
     `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
     shift by 63, by 64 and by an argument, a mask that is no run of ones, a chain deeper than the registers, swapped and
     permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
