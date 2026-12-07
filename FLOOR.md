@@ -683,7 +683,6 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     port-closure leftover not-yet (closure-listing-missing / hold-mark-leaves-uncompiled /
     marks-need-handle-room / request-no-choice-c-runs); emit refuses; `form.port-closure`
     answers `port-closure-gap-held`. Known by running: `ground/port-closure-gap.ck` (17 meaning yeses).
-    Builder 146 reserved for Linux heat commute-add (#126).
     Builder 147 (Cursor, 2026-12-08): kinds-reason gap. `form/kinds-reason.ck` owns FLOOR's
     kinds-reason leftover not-yet (any-reason-unprinted / record-per-shape-missing /
     search-expression-ladder-open / result-kind-follows-arg-missing); emit refuses; `form.kinds-reason`
