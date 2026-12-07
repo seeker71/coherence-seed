@@ -1396,6 +1396,10 @@ check-native: ck fb
 	  [ "$$nkeygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "native-key gap: $$nkeygap"; exit 1; }; \
 	  echo "native-key gap: form/native-key.ck owns FLOOR native-key leftover not-yet (key-by-native-missing/reattach-passes-fails/source-ids-unstored/flows-walk-not-code); emit refuse-not-yet; native-key-gap-held"; \
+	  lrootgap=$$(./ck run ground/lane-roots-gap.ck 2>&1); \
+	  [ "$$lrootgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "lane-roots gap: $$lrootgap"; exit 1; }; \
+	  echo "lane-roots gap: form/lane-roots.ck owns FLOOR lane-roots leftover not-yet (delivery-nums-unkept/delivery-write-unkept/delivery-route-unkept/form-roots-walked-scan); emit refuse-not-yet; lane-roots-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
