@@ -149,6 +149,11 @@ same kind of path for each (a long path costs a start about a million), spread u
   link, files of 0 bytes, 0 to 3 writes): 210 cases over seven seeds, the bound took files away in 191 of them, no difference in the files left; files of equal time are
   taken in name order where the C's `qsort` took them in no order. The digests' bound ran the same way over eight digests held to
   100 bytes (3 files left in each).
+  Builder 284 (Cursor, 2026-12-08): `form/bound-end.ck` owns that gap as Form (`nums.load-search`):
+  parts name bound-at-end-not-per-write / folder-can-stand-over-bound / killed-process-takes-none /
+  equal-time-name-order; `bound-end-emit` refuses with `refuse-not-yet`; `form.bound-end`
+  answers `bound-end-gap-held`. Trimming during a write, pinning killed-process trim, and settling
+  equal-time order are not written. Known by running: `ground/bound-end-gap.ck` (17 meaning yeses).
 - Unified: `kept_slurp` read a file to the text as `h_file_kept` does; it asks `h_file_kept` now. `h_file_write` wrote its loop as
   `send_fd` does, and the pieces of `h_file_piece` and `h_file_kept` are one `pread_all`.
 - The seed's `facts` the C keeps (`seed_facts`) are not the image's after an image is entered (155 with 2 children where the seed's
@@ -1184,6 +1189,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     start-c leftover not-yet (ck-seen-stays-c / ck-reads-stays-c /
     leading-libs-stays-c / kill-ftruncate-extra-cost); emit refuses; `form.start-c`
     answers `start-c-gap-held`. Known by running: `ground/start-c-gap.ck` (17 meaning yeses).
+    Builder 284 (Cursor, 2026-12-08): bound-end gap. `form/bound-end.ck` owns FLOOR's
+    bound-end leftover not-yet (bound-at-end-not-per-write / folder-can-stand-over-bound /
+    killed-process-takes-none / equal-time-name-order); emit refuses; `form.bound-end`
+    answers `bound-end-gap-held`. Known by running: `ground/bound-end-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
