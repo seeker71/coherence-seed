@@ -424,13 +424,14 @@ check-image: seed-run
 	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: the account was not left empty and dropped: $$got"; exit 1;; esac; \
-	    printf '\000\064\000\070\000\074\000\100' > "$$work/metal-decode-matrix.bin"; \
+	    printf '\000\064\000\000\000\070\000\000\000\074\000\000\000\100\000\000' > "$$work/metal-decode-matrix.bin"; \
 	    printf '(seq (note "matrix" "%s"))' "$$work/metal-decode-matrix.bin" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/metal-decode-where"; \
 	    got=$$(CK_FB=/ck.metaldecode.$$$$ ./ck run ground/model-metal-live.ck "$$work/metal-decode-where" < "$$work/matvec.metallib"); \
 	    out=$$(./fb show /ck.metaldecode.$$$$ 2>/dev/null | grep '^outcome'); ./fb drop /ck.metaldecode.$$$$ >/dev/null 2>&1 || true; \
-	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33)') ;; *) echo "metal-host-decode live: $$got"; exit 1;; esac; \
-	    echo "$$out" | grep -q 'feature' || { echo "metal-host-decode live: FB outcome missing feature ($$out)"; exit 1; }; \
-	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped; Metal fill→host-decode selected feature with framebuffer outcome: $$got"; \
+	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33 [#2 6d6574616c2d6c6976652d64657074682d68656c64])') ;; *) echo "metal-live-depth live: $$got"; exit 1;; esac; \
+	    echo "$$out" | grep -q 'feature' || { echo "metal-live-depth live: FB outcome missing feature ($$out)"; exit 1; }; \
+	    echo "$$out" | grep -q 'metal-live-depth-held' || { echo "metal-live-depth live: FB outcome missing depth ($$out)"; exit 1; }; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
@@ -1154,6 +1155,10 @@ check-native: ck fb
 	  [ "$$mgpu" = 'node (#16 [#4 10] [#4] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] #33)' ] \
 	  || { echo "model-metal-decode: $$mgpu"; exit 1; }; \
 	  echo "model-host-decode: Form host-decode package matches model.step over 16 boundary cases; Metal fill→host-decode agrees on the same 16 (covered=16 differing=0) and answers metal-host-decode-held"; \
+	  mldgap=$$(./ck run ground/model-metal-live-depth.ck 2>&1); \
+	  [ "$$mldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-metal-live-depth: $$mldgap"; exit 1; }; \
+	  echo "model-metal-live-depth: Metal live depth Form package (4x2 planted, fuse-before-dispatch, gpu-cpu-agree, framebuffer outcome); refuse shallow/unfused/disagree; metal-live-depth-held"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \

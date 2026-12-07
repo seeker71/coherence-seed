@@ -372,6 +372,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     address by content id; attach regenerates the fused kernel it joins; `model.kernels` answers
     `kernels-held`; `model.hub` answers `hub-5.12-kernels-held`. Known by running:
     `ground/model-kernels.ck` (39 meaning yeses) and `ground/model-node-gap.ck`.
+    Builder 84 (Cursor, 2026-12-07): Metal live depth. `model/metal-live.ck` owns planted matvec,
+    GPU/CPU agree, decode select, and fuse-before-dispatch (joins 5.12.13 no-small-dispatch with
+    5.12.14 regenerate-on-join); refuses shallow (<4 rows or <2 cols), unfused, and disagree;
+    `model.metal-live-depth` answers `metal-live-depth-held`. Darwin live deepens to 4×2 matvec
+    through Metal→fill→decode with framebuffer depth. Known by running:
+    `ground/model-metal-live-depth.ck` (32 meaning yeses) and Darwin `ground/model-metal-live.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4808,9 +4814,11 @@ The same delivery and evidence boundaries now support these observed runs.
   Form step is held: `model.metal-fill-scores` copies GPU units into the int scores `model.host-decode`
   selects from; `model.metal-decode` / `model.metal-decode-for` compose that fill; `model.metal-host-decode`
   answers `metal-host-decode-held`. `ground/model-metal-decode.ck` pins fill→decode agreement over the
-  same 16 boundary cases as host-decode (covered 16, differing 0). On Darwin, `ground/model-metal-live.ck`
-  runs `matvec.gpu` for a planted 4×1 matrix, fills scores, and selects `feature` through metal-decode,
-  with the outcome observed in the framebuffer (`model.metal-live-last`).
+  same 16 boundary cases as host-decode (covered 16, differing 0).   On Darwin, `ground/model-metal-live.ck`
+  runs `matvec.gpu` for a planted 4×2 matrix, requires a fused kernel before dispatch, fills scores,
+  and selects `feature` through metal-decode, with depth held in the framebuffer
+  (`model.metal-live-last`; `metal-live-depth-held`). Form package `model/metal-live.ck` owns that
+  depth contract (`ground/model-metal-live-depth.ck`).
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
