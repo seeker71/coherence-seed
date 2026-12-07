@@ -619,6 +619,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     folder-level rule leftover not-yet (folder-rule-not-built / walked-choose-hunk-out /
     row-per-folder-unread / four-programs-ungreen); emit refuses; `form.folder-rule` answers
     `folder-rule-gap-held`. Known by running: `ground/folder-rule-gap.ck` (17 meaning yeses).
+    Builder 132 (Cursor, 2026-12-08): held-leaves gap. `form/held-leaves.ck` owns FLOOR's
+    held-back leaf-compare leftover not-yet (x86-calling-leaves-missing / host-constants-not-rows /
+    compare-macos-aarch64-only / multi-span-copy-missing); emit refuses; `form.held-leaves` answers
+    `held-leaves-gap-held`. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4300,6 +4304,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     copy; only the answer of a leaf is compared, a leaf that declines is told as a difference. Not built: the two calling leaves for x86-64, and the host's constants as
     rows (the default handle of `dlsym` and the flags of a private map are macOS's, written as named parts of the program), so the comparison runs on macOS on AArch64
     and says so elsewhere; a row of the host that copies several spans in one call, which would make a copy one state exactly.
+    Builder 132 (Cursor, 2026-12-08): `form/held-leaves.ck` owns that gap as Form (`nums.load-search`):
+    parts name x86-calling-leaves-missing / host-constants-not-rows / compare-macos-aarch64-only /
+    multi-span-copy-missing; `held-leaves-emit` refuses with `refuse-not-yet`; `form.held-leaves`
+    answers `held-leaves-gap-held`. X86 call leaves, host constants as rows and a portable leaf
+    compare are not written. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).
   - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
     gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
   - The seed's nodes are not instances of declared blueprints: `ice/seed.ck` is one list of the layout version, the layout facts (a list of integer nodes read by
