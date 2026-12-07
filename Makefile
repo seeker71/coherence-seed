@@ -1676,6 +1676,10 @@ check-native: ck fb
 	  [ "$$fdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "full-deep gap: $$fdgap"; exit 1; }; \
 	  echo "full-deep gap: form/full-deep.ck owns FLOOR full-deep leftover not-yet (catalogue-rows-in-units-ck/full-vs-deep-lane-split/makefile-reads-unit-rows/held-back-groups-own-targets); emit refuse-not-yet; full-deep-gap-held"; \
+	  fugap2=$$(./ck run ground/fail-undoes-gap.ck 2>&1); \
+	  [ "$$fugap2" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fail-undoes gap: $$fugap2"; exit 1; }; \
+	  echo "fail-undoes gap: form/fail-undoes.ck owns FLOOR fail-undoes leftover not-yet (fail-puts-back-cells-bindings-rooms/give-back-nodes-rooms-since/note-kept-with-what-it-holds/after-call-never-if-fail-past); emit refuse-not-yet; fail-undoes-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
