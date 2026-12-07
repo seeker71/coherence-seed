@@ -1264,6 +1264,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `digest-leaf-gap-held`. Known by running: `ground/digest-leaf-gap.ck` (17 meaning yeses).
     old emitter, and an add or a subtract of a small constant there carries no `mov`. It is held by `ground/code-on-nodes.ck`
     (`lean-sweep`: 4,224 cases over 11 shapes of loops, immediates, loads of three areas and spans, of which 960 decline and the
+    Builder 302 (Cursor, 2026-12-08): recipes-one gap. `form/recipes-one.ck` owns FLOOR's
+    recipes-one leftover not-yet (nine-readers-first-4pct / emit-in-14pct-fewer-steps /
+    passes-not-code-form-falls / form-integers-before-compiled); emit refuses; `form.recipes-one`
+    answers `recipes-one-gap-held`. Known by running: `ground/recipes-one-gap.ck` (17 meaning yeses).
     walker answers them, and 0 differ) and by the `imms` block of `ground/rooms.ck` (shift and mask by 22 constants: the walker,
     the form and the old emitter agree). Instructions retired by `/usr/bin/time -l`, a warm image folder, 20,000 and 100,000
     rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
@@ -3453,6 +3457,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     or entry as a value, on `held` and `hold` under a joined key, and on every record maker, since `tuple` is an `all` over a `choice` and
     so a row that searches; the old emitter takes many of the readers but not `form.op` (eight parts, where `serve` gathers six), `hold`,
     or the fill, alloc and scan passes. So the form as integers in an area comes before the compiler compiled.
+    Builder 302 (Cursor, 2026-12-08): `form/recipes-one.ck` owns that gap as Form (`nums.load-search`):
+    parts name nine-readers-first-4pct / emit-in-14pct-fewer-steps /
+    passes-not-code-form-falls / form-integers-before-compiled; `recipes-one-emit` refuses with `refuse-not-yet`;
+    `form.recipes-one` answers `recipes-one-gap-held`. Compiling the form passes as code and lifting
+    form.op/hold before the compiler is compiled are not written. Known by running:
+    `ground/recipes-one-gap.ck` (17 meaning yeses).
   - *Joining an empty list answers the other list* in `form.cat`: no change (14.154 G against 14.159 G).
   - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
     return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
