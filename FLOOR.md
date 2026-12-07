@@ -1609,6 +1609,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `closed-world-gap-held`. Known by running: `ground/closed-world-gap.ck` (17 meaning yeses).
     constant under 4,096 are one instruction (`base.imm`, `emit.immediate`); `base.test` of a comparison of two atoms is a
     compare and a set (`base.compare?`), where it merged the status in 14; `base.call` keeps flat arguments in registers up to
+    Builder 386 (Cursor, 2026-12-08): entry-guard gap. `form/entry-guard.ck` owns FLOOR's
+    entry-guard leftover not-yet (entry-guard-wraps-functions / entry-tests-before-body / result-check-at-answer / surprise-go-on-notes); emit refuses; `form.entry-guard`
+    answers `entry-guard-gap-held`. Known by running: `ground/entry-guard-gap.ck` (17 meaning yeses).
     the call or the tail jump (`base.values-in`, `base.keeps-in`, `base.passes-in`, fewer than seven). Not done: a loop's
     values stay in frame places across rounds (an argument is loaded at each use), the prime is built each round, one `cbnz` of
     the status a round.     Builder 152 (Cursor, 2026-12-08): `form/claim-loop.ck` owns that gap as Form (`nums.load-search`):
@@ -4896,6 +4899,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     `refuse-not-yet`; `form.kinds-place` answers `kinds-place-gap-held`. Kind-per-place after non-blueprint
     tests and noted refusals in fb show are not written. Known by running:
     `ground/kinds-place-gap.ck` (17 meaning yeses).
+    Builder 386 (Cursor, 2026-12-08): `form/entry-guard.ck` owns that gap as Form (`nums.load-search`):
+    parts name entry-guard-wraps-functions / entry-tests-before-body / result-check-at-answer / surprise-go-on-notes; `entry-guard-emit` refuses with `refuse-not-yet`;
+    `form.entry-guard` answers `entry-guard-gap-held`. Lifting entry-guard kind checks beyond the resident-word hold into Form is not written. Known by running:
+    `ground/entry-guard-gap.ck` (17 meaning yeses).
+
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
   its last part, the functions of the packages named are rebound from outside to a recipe that notes the kind of each
   argument and answer and calls the original, and afterwards the originals are back and the table is the answer
