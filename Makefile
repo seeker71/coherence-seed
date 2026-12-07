@@ -1224,6 +1224,10 @@ check-native: ck fb
 	  [ "$$ropengap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "runtime-open gap: $$ropengap"; exit 1; }; \
 	  echo "runtime-open gap: form/runtime-open.ck owns FLOOR independent-runtimes leftover not-yet (nothing-fn-missing/nested-nothing-not-offer/eight-packages-no-ref/not-compared-shapes); emit refuse-not-yet; runtime-open-gap-held"; \
+	  roomsgap=$$(./ck run ground/rooms-open-gap.ck 2>&1); \
+	  [ "$$roomsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "rooms-open gap: $$roomsgap"; exit 1; }; \
+	  echo "rooms-open gap: form/rooms-open.ck owns FLOOR what-next-builder-takes-up not-yet (search-rows-not-built/arity-over-six/multi-span-area-access/form-fell-unmeasured); emit refuse-not-yet; rooms-open-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

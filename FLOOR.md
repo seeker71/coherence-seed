@@ -607,6 +607,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     independent-runtimes leftover not-yet (nothing-fn-missing / nested-nothing-not-offer /
     eight-packages-no-ref / not-compared-shapes); emit refuses; `form.runtime-open` answers
     `runtime-open-gap-held`. Known by running: `ground/runtime-open-gap.ck` (17 meaning yeses).
+    Builder 129 (Cursor, 2026-12-08): rooms-open gap. `form/rooms-open.ck` owns FLOOR's
+    what-next-builder-takes-up not-yet (search-rows-not-built / arity-over-six /
+    multi-span-area-access / form-fell-unmeasured); emit refuses; `form.rooms-open` answers
+    `rooms-open-gap-held`. Known by running: `ground/rooms-open-gap.ck` (18 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4194,7 +4198,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and `handle` (the number a handle is) are stencils of a few words each, the rows of `emit.does`, over operands kept in frame slots; with them the seed was 87,342 bytes
   against 86,230 for the emitted one, an image of 2.3 MB is read in 1.4 s against 0.47 s (42 s before the stencils), and the bytes are the same.
   `all`, `choice` and the like are the optimizing compiler's.
-- **Not built: what the next builder takes up.** The seed is the baseline's and every run compiles the walker's leaves again at its start
+- **Not built: what the next builder takes up.** Builder 129 (Cursor, 2026-12-08):
+  `form/rooms-open.ck` owns that gap as Form (`nums.load-search`): parts name search-rows-not-built /
+  arity-over-six / multi-span-area-access / form-fell-unmeasured; `rooms-open-emit` refuses with
+  `refuse-not-yet`; `form.rooms-open` answers `rooms-open-gap-held`. Search multi-answer rows,
+  arity past six, span area groups and a pinned form.fell are not written. Known by running:
+  `ground/rooms-open-gap.ck` (18 meaning yeses). The seed is the baseline's and every run compiles the walker's leaves again at its start
   (about 2.4 s the first time, 10 ms from the image after); the rest of the plan of `.kit/compiler/brief.md` is not made.
   - The form takes every row of the walker's leaves and of the digest: over `walk.ret`, `walk.restore` and `digest.main` `form.fell` is 0 (13, 7 and 16 rows
     taken; before, 5, 6 and 12 of them fell to the old emitter). What it gained: a test of any value (a node that is not `no`, a number that
