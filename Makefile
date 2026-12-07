@@ -1540,6 +1540,10 @@ check-native: ck fb
 	  [ "$$ukgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "unkept gap: $$ukgap"; exit 1; }; \
 	  echo "unkept gap: form/unkept.ck owns FLOOR unkept leftover not-yet (multi-blob-unit-keeps-nothing/unkept-note-only/share-first-blob-count/no-ground-holds-unkept); emit refuse-not-yet; unkept-gap-held"; \
+	  kngap=$$(./ck run ground/kept-name-gap.ck 2>&1); \
+	  [ "$$kngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kept-name gap: $$kngap"; exit 1; }; \
+	  echo "kept-name gap: form/kept-name.ck owns FLOOR kept-name leftover not-yet (kept-name-follows-compiler/binds-after-start-uncounted/substrate-processes-no-code/declined-leaf-not-retried); emit refuse-not-yet; kept-name-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
