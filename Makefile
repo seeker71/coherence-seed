@@ -1240,6 +1240,10 @@ check-native: ck fb
 	  [ "$$hleafgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "held-leaves gap: $$hleafgap"; exit 1; }; \
 	  echo "held-leaves gap: form/held-leaves.ck owns FLOOR held-back leaf-compare leftover not-yet (x86-calling-leaves-missing/host-constants-not-rows/compare-macos-aarch64-only/multi-span-copy-missing); emit refuse-not-yet; held-leaves-gap-held"; \
+	  smetagap=$$(./ck run ground/seed-meta-gap.ck 2>&1); \
+	  [ "$$smetagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seed-meta gap: $$smetagap"; exit 1; }; \
+	  echo "seed-meta gap: form/seed-meta.ck owns FLOOR seed-not-declared-blueprints leftover not-yet (seed-not-declared-blueprints/sow-reads-by-place/rest-facts-by-position/meta-blueprint-unused); emit refuse-not-yet; seed-meta-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
