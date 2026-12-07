@@ -1648,6 +1648,10 @@ check-native: ck fb
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "search-recur gap: $$srgap"; exit 1; }; \
 	  echo "search-recur gap: form/search-recur.ck owns FLOOR search-recur leftover not-yet (pending-holds-self-call-args/body-answer-to-continuation/self-call-pushed-aside/rec-class-keeps-walker-order); emit refuse-not-yet; search-recur-gap-held"; \
+	  hegap=$$(./ck run ground/hand-each-gap.ck 2>&1); \
+	  [ "$$hegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "hand-each gap: $$hegap"; exit 1; }; \
+	  echo "hand-each gap: form/hand-each.ck owns FLOOR hand-each leftover not-yet (push-fn-hands-each-to-block/pcall-passes-search-continuation/taken-when-not-in-place-or-long/marking-row-stays-declining-stub); emit refuse-not-yet; hand-each-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
