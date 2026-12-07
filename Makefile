@@ -1336,6 +1336,10 @@ check-native: ck fb
 	  [ "$$rprocgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "region-process gap: $$rprocgap"; exit 1; }; \
 	  echo "region-process gap: form/region-process.ck owns FLOOR region-process leftover not-yet (no-region-per-target-process/first-diff-answer-missing/image-entry-unrowed/lane-stop-go-by-rows-missing); emit refuse-not-yet; region-process-gap-held"; \
+	  etrustgap=$$(./ck run ground/env-trust-gap.ck 2>&1); \
+	  [ "$$etrustgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "env-trust gap: $$etrustgap"; exit 1; }; \
+	  echo "env-trust gap: form/env-trust.ck owns FLOOR env-trust leftover not-yet (env-put-row-holds-given-value/start-can-call-with-chosen-value/chosen-cell-marked-clean/trust-follows-read-not-call-why); emit refuse-not-yet; env-trust-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
