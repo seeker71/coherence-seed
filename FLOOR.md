@@ -458,6 +458,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     threads not-yet (one-walker-one-thread / pthread-doors-absent / host-fault-ends-process /
     concurrency-unit-open); emit refuses; `host.threads` answers `threads-gap-held`. Known by
     running: `ground/threads-gap.ck` (24 meaning yeses).
+    Builder 101 (Cursor, 2026-12-07): running-path gap. `form/running-path.ck` owns FLOOR's
+    code-on-the-running-path not-yet (recipe-compile-on-ask / image-keeps-stage-only /
+    walker-runs-real-flows / declines-by-class); emit refuses; `form.running-path` answers
+    `running-path-gap-held`. Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4851,10 +4855,13 @@ The same delivery and evidence boundaries now support these observed runs.
   are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
   of the real flows (`saved("walked-share")`, under "The walker"). One leaf for a list of recipes, entered by function, makes
   the lens's compile 3.34 G against the 4.2 G a warm run saves, and every target of `make check-full` makes its starts in a
-  folder of its own. Not there: a start that keeps that code which a program reading the lens as it runs does not make
+  folder of its own. Builder 101 (Cursor, 2026-12-07): `form/running-path.ck` owns that gap as Form
+  (`nums.load-search`): parts name recipe-compile-on-ask / image-keeps-stage-only / walker-runs-real-flows /
+  declines-by-class; `running-path-emit` refuses with `refuse-not-yet`; `form.running-path` answers
+  `running-path-gap-held`. Not there: a start that keeps that code which a program reading the lens as it runs does not make
   again, a bind that leaves a binding holding code as it is when it binds the same recipe again, a profile kept by content
   that names the recipes to compile, and the declines by class (a recipe that answers more than once outside a gathering
-  caller).
+  caller). Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
