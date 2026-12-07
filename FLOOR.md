@@ -432,6 +432,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     a bare multi-arm choice; Builder 71 names `choice-as-value` at `emit.based`). Not there: a multi-arm bare `choice` as a
     value that code answers once. It would need code that hands each answer to its caller for a root (a root that answers more
     than once is declined), or a way to know no caller asks for more; neither is built.
+    Builder 158 (Cursor, 2026-12-08): `form/choice-once.ck` owns that gap as Form (`nums.load-search`):
+    parts name multi-arm-choice-not-once-value / no-hand-each-answer-to-caller /
+    root-multi-answer-declined / no-know-caller-asks-more; `choice-once-emit` refuses with
+    `refuse-not-yet`; `form.choice-once` answers `choice-once-gap-held`. Hand-each-answer,
+    know-no-more-asked and once-value-from-choice are not written. Known by running:
+    `ground/choice-once-gap.ck` (17 meaning yeses).
     Builder 74 (Cursor, 2026-12-07): inline mki. Hot int→node no longer trampolines through `emit.serve` /
     `ASK_MKI` (247). `emit.mki` loads `fb.mki-at` and `blr`s the bootstrap `mki` leaf; `Head` carries that
     pointer after `Member` (`fb.mki` / FB_VERSION 46) so Machine and area places stay put and Darwin STAGE
@@ -730,6 +736,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     op-words leftover not-yet (op-words-ladder-not-row / load-store-seven-name-spread /
     four-baseline-rows-spread / width-via-child-index); emit refuses; `form.op-words`
     answers `op-words-gap-held`. Known by running: `ground/op-words-gap.ck` (17 meaning yeses).
+    Builder 158 (Cursor, 2026-12-08): choice-once gap. `form/choice-once.ck` owns FLOOR's
+    choice-once leftover not-yet (multi-arm-choice-not-once-value / no-hand-each-answer-to-caller /
+    root-multi-answer-declined / no-know-caller-asks-more); emit refuses; `form.choice-once`
+    answers `choice-once-gap-held`. Known by running: `ground/choice-once-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
