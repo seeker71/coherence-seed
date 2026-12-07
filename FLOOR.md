@@ -1087,6 +1087,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean-round leftover not-yet (three-mov-at-back-edge / status-not-b-vs /
     prime-built-each-round / lean-find-not-near-c); emit refuses; `form.lean-round`
     answers `lean-round-gap-held`. Known by running: `ground/lean-round-gap.ck` (17 meaning yeses).
+    Builder 250 (Cursor, 2026-12-08): lean-gate gap. `form/lean-gate.ck` owns FLOOR's
+    lean-gate leftover not-yet (delivery-blowup-at-2.4m / no-lean-pure-gate-blowup /
+    recover-same-blowup / gate-alone-at-2.4m-unrun); emit refuses; `form.lean-gate`
+    answers `lean-gate-gap-held`. Known by running: `ground/lean-gate-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1165,6 +1169,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
 Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
     the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
+    Builder 250 (Cursor, 2026-12-08): `form/lean-gate.ck` owns that gap as Form (`nums.load-search`):
+    parts name delivery-blowup-at-2.4m / no-lean-pure-gate-blowup / recover-same-blowup /
+    gate-alone-at-2.4m-unrun; `lean-gate-emit` refuses with `refuse-not-yet`; `form.lean-gate`
+    answers `lean-gate-gap-held`. Pinning the delivery blowup at 2.4 M, measuring the gate alone,
+    and lowering the row only with that flow in hand are not written. Known by running:
+    `ground/lean-gate-gap.ck` (17 meaning yeses).
   - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
     of the hash loop (`#2001`) was 66 instructions a round and is 26 now (20 M rounds, the same answer: 1,393.8 M to 525.8 M
     instructions, 85 ms to 20 ms in code; the lean form 15 to 16, the plain `(compile x)` 22.7, so a plain tier between them
