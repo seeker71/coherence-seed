@@ -420,6 +420,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     node-id not-yet (6.1.31; sha-256-unasked / digest-or-coordinate); emit refuses;
     `form.node-id` answers `node-id-gap-held`. Known by running:
     `ground/node-id-gap.ck` (26 meaning yeses).
+    Builder 95 (Cursor, 2026-12-07): host-accounting gap. `host/accounting.ck` owns FLOOR's
+    host-accounting not-yet (independent-headroom / foreign-host-alloc / observer-four-bytes); emit refuses;
+    `host.accounting` answers `host-accounting-gap-held`. Known by running:
+    `ground/host-accounting-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4993,7 +4997,10 @@ The same delivery and evidence boundaries now support these observed runs.
 - **Limits of host accounting.** Each process samples headroom independently. The allowance
   covers runtime-managed pages. Foreign code can allocate memory through the host. The
   observer's request count uses four bytes of the eight in the layout; the walker keeps
-  the high four at zero.
+  the high four at zero. Builder 95 (Cursor, 2026-12-07): `host/accounting.ck` owns that gap as Form
+  (`nums.load-search`): parts name independent-headroom / foreign-host-alloc / observer-four-bytes; `accounting-emit` refuses with
+  `refuse-not-yet`; `host.accounting` answers `host-accounting-gap-held`. Shared headroom and foreign cover are not
+  written. Known by running: `ground/host-accounting-gap.ck` (26 meaning yeses).
 
 
 ## Guidance

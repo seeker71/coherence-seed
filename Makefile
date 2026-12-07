@@ -1112,6 +1112,10 @@ check-native: ck fb
 	  [ "$$nidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "node-id gap: $$nidgap"; exit 1; }; \
 	  echo "node-id gap: form/node-id.ck owns FLOOR node-id not-yet (6.1.31 sha-256-unasked/digest-or-coordinate); emit refuse-not-yet; node-id-gap-held"; \
+	  hagap=$$(./ck run ground/host-accounting-gap.ck 2>&1); \
+	  [ "$$hagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "host-accounting gap: $$hagap"; exit 1; }; \
+	  echo "host-accounting gap: host/accounting.ck owns FLOOR host-accounting not-yet (independent-headroom/foreign-host-alloc/observer-four-bytes); emit refuse-not-yet; host-accounting-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
