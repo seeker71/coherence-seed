@@ -1462,6 +1462,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `metal-batch-gap-held`. Known by running: `ground/metal-batch-gap.ck` (17 meaning yeses).
     steps a round, 4,670 instructions a step) takes 66 instructions a round in the chooser's code and 15 in the lean code, so a
     step of heat that comes again costs 33 and 7.5, 25 saved; a lean attempt costs 0.42 G on the Java render's recipes (the row at
+    Builder 348 (Cursor, 2026-12-08): matvec-pair gap. `form/matvec-pair.ck` owns FLOOR's
+    matvec-pair leftover not-yet (matvec-rows-f16-times-f32 / dual-bind-leaf-and-metal / matvec-use-selects-gpu-or-base / matvec-pair-holds-both-vs-ref); emit refuses; `form.matvec-pair`
+    answers `matvec-pair-gap-held`. Known by running: `ground/matvec-pair-gap.ck` (17 meaning yeses).
     2.4 M steps, 17 attempts, +7.2 G and +9.6 M steps in the second run, third run the same, none of them repaid), so it repays
     after about 17 M steps, and the row is twice that. A claim at 40 M steps of heat (the hash loop, 20 M rounds a run, two
     runs, the second claims; instructions retired): the chooser's own form 1,719.6 M for the claim that runs the 20 M rounds
@@ -4431,6 +4434,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   same kernel both ways, outside the check). A kernel built with fast math and contraction on, and the leaf with
   its `fmul` and `fadd` made one `fmadd`, each differ from the reference at some of the cases, and the check
   requires that. The kernel is built by the check with `-fno-fast-math -ffp-contract=off`.
+    Builder 348 (Cursor, 2026-12-08): `form/matvec-pair.ck` owns that gap as Form (`nums.load-search`):
+    parts name matvec-rows-f16-times-f32 / dual-bind-leaf-and-metal / matvec-use-selects-gpu-or-base / matvec-pair-holds-both-vs-ref; `matvec-pair-emit` refuses with `refuse-not-yet`;
+    `form.matvec-pair` answers `matvec-pair-gap-held`. Lifting the dual matvec leaf/Metal binding into Form beyond the matvec-pair ground hold is not written. Known by running:
+    `ground/matvec-pair-gap.ck` (17 meaning yeses).
+
 - **The full 27B decoder runs by ID on Metal.**
   Seed carried state across two positions in all 48 recurrent layers at one and eight
   streams. Attention and state matched byte for byte. At eight streams all 497 packed

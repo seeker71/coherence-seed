@@ -1700,6 +1700,10 @@ check-native: ck fb
 	  [ "$$mtbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "metal-batch gap: $$mtbgap"; exit 1; }; \
 	  echo "metal-batch gap: form/metal-batch.ck owns FLOOR metal-batch leftover not-yet (views-byte-offsets-stage-grids/batch-fills-argmax-match-cpu/page-mapped-weights-q-projections/resident-plan-streams-by-id); emit refuse-not-yet; metal-batch-gap-held"; \
+	  mvpgap=$$(./ck run ground/matvec-pair-gap.ck 2>&1); \
+	  [ "$$mvpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "matvec-pair gap: $$mvpgap"; exit 1; }; \
+	  echo "matvec-pair gap: form/matvec-pair.ck owns FLOOR matvec-pair leftover not-yet (matvec-rows-f16-times-f32/dual-bind-leaf-and-metal/matvec-use-selects-gpu-or-base/matvec-pair-holds-both-vs-ref); emit refuse-not-yet; matvec-pair-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
