@@ -699,6 +699,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean-key leftover not-yet (lean-kept-by-image-not-key / declined-root-not-retried /
     hot-lean-heat-unmeasured / loop-carried-regs-missing); emit refuses; `form.lean-key`
     answers `lean-key-gap-held`. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
+    Builder 150 (Cursor, 2026-12-08): walk-choose gap. `form/walk-choose.ck` owns FLOOR's
+    walk-choose leftover not-yet (no-choose-from-walks / counts-not-across-processes /
+    lone-run-no-end-handoff / thin-spread-under-1m); emit refuses; `form.walk-choose`
+    answers `walk-choose-gap-held`. Known by running: `ground/walk-choose-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4069,6 +4073,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   counts could be handed over. A family compiles cheaply in a folder with the stage (`rd.` 0.6 G instructions and 44 KB kept,
   `inbox.` 2.5 G and 88 KB, `nums.` 14.9 G and 524 KB, on `participant/local.ck`), and walked starts repeat: `op.spread` 179 M,
   `nums.fill-with` 90 M. A folder without the stage can compile nothing for less than it walks.
+    Builder 150 (Cursor, 2026-12-08): `form/walk-choose.ck` owns that gap as Form (`nums.load-search`):
+    parts name no-choose-from-walks / counts-not-across-processes / lone-run-no-end-handoff /
+    thin-spread-under-1m; `walk-choose-emit` refuses with `refuse-not-yet`; `form.walk-choose`
+    answers `walk-choose-gap-held`. Compile-from-walks choice and cross-process count handoff are not
+    written. Known by running: `ground/walk-choose-gap.ck` (17 meaning yeses).
 - **Code reads the head at places the layout's rows give.** `make header` writes them as numbers
   into `region/places.ck`; the emitter's call of `serve`, its stack check, the step leaf and the
   room operations take them there, and the machine's `pcount` and `unused` left the layout
