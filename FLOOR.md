@@ -934,6 +934,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     region-leaves leftover not-yet (seeddiff-c-replaced-partial / leaves-cover-gaps-unlisted /
     walker-leaf-macro-gone / compiler-not-built-crossref); emit refuses; `form.region-leaves`
     answers `region-leaves-gap-held`. Known by running: `ground/region-leaves-gap.ck` (17 meaning yeses).
+    Builder 212 (Cursor, 2026-12-08): choice-across gap. `form/choice-across.ck` owns FLOOR's
+    choice-across leftover not-yet (choice-point-across-call / frame-cells-unkept /
+    choice-not-kept-over-call / call-drops-choice-point); emit refuses; `form.choice-across`
+    answers `choice-across-gap-held`. Known by running: `ground/choice-across-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3219,7 +3223,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the slot a hole reads one place off, the shapes that search are no longer code; with a fail that leaves a `choice` in place of
     trying its next option, the answers differ; with a list row's parts read from 1, or from the slot past the list, or a pushed
     `if` with its arms swapped, they differ (the last two on 419 and 235 pairs). Not taken yet: a choice point kept across a call (`choice-point`
-    and `frame` cells). A leaf gathers as many rows as
+    and `frame` cells).
+    Builder 212 (Cursor, 2026-12-08): `form/choice-across.ck` owns that gap as Form (`nums.load-search`):
+    parts name choice-point-across-call / frame-cells-unkept /
+    choice-not-kept-over-call / call-drops-choice-point; `form.choice-across-emit` refuses with
+    `refuse-not-yet`; `form.choice-across` answers `choice-across-gap-held`. Choice point kept
+    across a call with frame cells is not written. Known by running:
+    `ground/choice-across-gap.ck` (17 meaning yeses).
+    A leaf gathers as many rows as
     its calls reach, up to 1,023 (`emit.rows-most`: a call reaches its row's place in the table by one `add` of 12 bits); the outside
     check's mask covers handles 1 to 128 and needs no more, since a row assumes only operations, whose handles are below 128 (`emit.ops`
     takes no entry; asked, `wmul` is 121); the cold start never met the old cap of 49 (10.378 G against 10.382 G with it).
