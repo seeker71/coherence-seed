@@ -1344,6 +1344,10 @@ check-native: ck fb
 	  [ "$$arolegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "app-role gap: $$arolegap"; exit 1; }; \
 	  echo "app-role gap: form/app-role.ck owns FLOOR app-role leftover not-yet (ck-no-boot-role-unlifted/seed-run-role-unlifted/check-tools-role-unlifted/prior-thread-role-unmoved); emit refuse-not-yet; app-role-gap-held"; \
+	  rrealgap=$$(./ck run ground/route-real-gap.ck 2>&1); \
+	  [ "$$rrealgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "route-real gap: $$rrealgap"; exit 1; }; \
+	  echo "route-real gap: form/route-real.ck owns FLOOR route-real leftover not-yet (route-real-27b-unrun/real-student-unrun/weight-digest-unused-by-route/piece-hash-unused-by-route); emit refuse-not-yet; route-real-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
