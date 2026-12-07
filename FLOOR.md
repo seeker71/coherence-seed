@@ -3775,6 +3775,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   there is no precondition or typed exception at a public entry. No word of `lens/words.ck` is written twice
   (`saved("words-twice")`), and a package with no row in `nums/packages.ck` faults in a language that
   names its package (the Java).
+    Builder 204 (Cursor, 2026-12-08): `form/any-object.ck` owns that gap as Form (`nums.load-search`):
+    parts name any-param-is-object / list-star-needs-receiver /
+    index-param-not-lens / lexicon-no-part-kind; `form.any-object-emit` refuses with
+    `refuse-not-yet`; `form.any-object` answers `any-object-gap-held`. Kind any as Node,
+    lens index-param typing and lexicon part kinds are not written. Known by running:
+    `ground/any-object-gap.ck` (17 meaning yeses).
 - **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
   parameters, and `nums/kinds.ck` stores each kind that is tighter than the declared one as a row beside the node

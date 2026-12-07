@@ -1412,6 +1412,10 @@ check-native: ck fb
 	  [ "$$vgraingap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "verdict-grain gap: $$vgraingap"; exit 1; }; \
 	  echo "verdict-grain gap: form/verdict-grain.ck owns FLOOR verdict-grain leftover not-yet (verdicts-target-only/no-program-verdict/no-render-verdict/limit-leaves-scratch); emit refuse-not-yet; verdict-grain-gap-held"; \
+	  anyobjgap=$$(./ck run ground/any-object-gap.ck 2>&1); \
+	  [ "$$anyobjgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "any-object gap: $$anyobjgap"; exit 1; }; \
+	  echo "any-object gap: form/any-object.ck owns FLOOR any-object leftover not-yet (any-param-is-object/list-star-needs-receiver/index-param-not-lens/lexicon-no-part-kind); emit refuse-not-yet; any-object-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
