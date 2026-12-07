@@ -1384,6 +1384,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `stand-value-gap-held`. Known by running: `ground/stand-value-gap.ck` (17 meaning yeses).
     316 and 172 M steps in its three runs and its steps sit in the programs, not in a few recipes (`translation/route-replay.ck`,
     155 processes, 102 M of the first run and 37 M of the third; `ground/route-receipt.ck`, 100 M and 25 M; 43 M of the third
+    Builder 332 (Cursor, 2026-12-08): check-three gap. `form/check-three.ck` owns FLOOR's
+    check-three leftover not-yet (bml-through-source-lens-runtime / packed-image-answers-by-id / live-recursion-addition-counter / check-full-deep-ground-and-budget); emit refuses; `form.check-three`
+    answers `check-three-gap-held`. Known by running: `ground/check-three-gap.ck` (17 meaning yeses).
     run are in no binding); the Java render and the kind check hand over 257 and 184 recipes of which 17 and 14 walk 2.4 M steps or
     more, and none of the Java's and one of the kind check's (47 M) walks 40 M; the reader hands over 69, 4 of 2.4 M or more. The
     flows have no pure loop of that heat that the row takes (the kind check's 47 M row left its second run as it was). What the chooser compiles is not `form.*`: `keep.ck` reads `form/baseline.aarch64.ck` and
@@ -3968,6 +3971,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `make check-full` and `make check-deep` between them also run the applicable ground programs separately and together (77 on AArch64), compare the
   generated header and check encoding, freeze and thaw, hardened native execution, framebuffer
   replay, deferred writes and the budget for bare numeric reads.
+    Builder 332 (Cursor, 2026-12-08): `form/check-three.ck` owns that gap as Form (`nums.load-search`):
+    parts name bml-through-source-lens-runtime / packed-image-answers-by-id / live-recursion-addition-counter / check-full-deep-ground-and-budget; `check-three-emit` refuses with `refuse-not-yet`;
+    `form.check-three` answers `check-three-gap-held`. Lifting more than three end-to-end flows into `make check`, and folding check-full/deep ground into Form beyond this claim, is not written. Known by running:
+    `ground/check-three-gap.ck` (17 meaning yeses).
+
 - **The full run has 213 seconds and a deep run beside it.** The catalogue is 30 targets, rows of
   the node `ground/units.ck`: each row its lane, whether the full run runs it or leaves it to the
   deep run, its seconds of the processor as last measured, its name and what it covers. Each flow
