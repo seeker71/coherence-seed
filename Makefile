@@ -1192,6 +1192,10 @@ check-native: ck fb
 	  [ "$$areagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "area-limit gap: $$areagap"; exit 1; }; \
 	  echo "area-limit gap: form/area-limit.ck owns FLOOR area-larger-than-reservation not-yet (text-area-1gib/asked-area-256mib/full-despite-allowance/layout-cap-hard); emit refuse-not-yet; area-limit-gap-held"; \
+	  cshortgap=$$(./ck run ground/chooser-short-gap.ck 2>&1); \
+	  [ "$$cshortgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "chooser-short gap: $$cshortgap"; exit 1; }; \
+	  echo "chooser-short gap: form/chooser-short.ck owns FLOOR cpu-gpu-chooser-what-is-short not-yet (held-gpu-unmeasured/idle-no-gpu-claim/worker-loop-unkept/fail-release-inside); emit refuse-not-yet; chooser-short-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
