@@ -482,6 +482,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     form-everywhere not-yet (bootstrap-still-c / recorder-graph-checker-c /
     makefile-drives-checks / graph-docs-axioms-text); emit refuses; `form.everywhere` answers
     `form-everywhere-gap-held`. Known by running: `ground/form-everywhere-gap.ck` (17 meaning yeses).
+    Builder 106 (Cursor, 2026-12-07): everything-swappable gap. `form/swappable.ck` owns FLOOR's
+    everything-swappable not-yet (store-making-in-c / host-functions-in-c /
+    continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
+    `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4859,7 +4863,11 @@ The same delivery and evidence boundaries now support these observed runs.
 
 - **Everything swappable** (path: graph node 7.21). The store's own making of nodes, the host
   functions, and what carries a run between nodes, the continuation, the choice points and the
-  undo, are C with no binding.
+  undo, are C with no binding. Builder 106 (Cursor, 2026-12-07): `form/swappable.ck` owns that gap as Form
+  (`nums.load-search`): parts name store-making-in-c / host-functions-in-c / continuation-in-c /
+  choice-undo-in-c; `swappable-emit` refuses with `refuse-not-yet`; `form.swappable` answers
+  `everything-swappable-gap-held`. Those C surfaces remain without Form bindings. Known by
+  running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
 - **A compiler worth the name.** The emitter compiles a definition whole or not at all: numbers,
   nodes, tests, lets, searches, notes, and calls among definitions compiled together. It
   compiles no mark but a note, no call of a recipe held as a value, no search as the condition
