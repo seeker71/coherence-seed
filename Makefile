@@ -1088,6 +1088,10 @@ check-native: ck fb
 	  [ "$$chgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "member-channel gap: $$chgap"; exit 1; }; \
 	  echo "member-channel gap: share/channel.ck owns FLOOR channel-between-members not-yet (swap/share/rooms/inbox/bell/side-front); send/recv refuse-not-yet; member-channel-gap-held"; \
+	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
+	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
+	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuse-not-yet; host-call-leaf-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
