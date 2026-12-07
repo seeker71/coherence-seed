@@ -811,6 +811,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     bml-heavier leftover not-yet (bml-heavier-not-components / lens-helpers-uncomponented /
     loaders-not-registry-lookups / expect-token-unlifted); emit refuses; `form.bml-heavier`
     answers `bml-heavier-gap-held`. Known by running: `ground/bml-heavier-gap.ck` (17 meaning yeses).
+    Builder 176 (Cursor, 2026-12-08): kinds-place gap. `form/kinds-place.ck` owns FLOOR's
+    kinds-place leftover not-yet (kind-per-place-after-test-missing / noted-refusals-fb-show-missing /
+    non-blueprint-if-test-kinds-open / kinds-refusals-unread-in-fb); emit refuses; `form.kinds-place`
+    answers `kinds-place-gap-held`. Known by running: `ground/kinds-place-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3701,6 +3705,12 @@ Words are minted, a package is edited through its view and the rows are stored b
   what the solver answers from the nodes and is meant to be asked, not stored ([`spec/kinds.md`](spec/kinds.md)).
   Not there: a result kind that follows an argument, a kind per place after a test other than the blueprint test of an `r.if-else` or `r.if` (`spec/kinds.md`), a record per shape in the
   languages, the reason printed beside an `any`, the noted refusals shown by `fb show`.
+    Builder 176 (Cursor, 2026-12-08): `form/kinds-place.ck` owns that gap as Form (`nums.load-search`):
+    parts name kind-per-place-after-test-missing / noted-refusals-fb-show-missing /
+    non-blueprint-if-test-kinds-open / kinds-refusals-unread-in-fb; `kinds-place-emit` refuses with
+    `refuse-not-yet`; `form.kinds-place` answers `kinds-place-gap-held`. Kind-per-place after non-blueprint
+    tests and noted refusals in fb show are not written. Known by running:
+    `ground/kinds-place-gap.ck` (17 meaning yeses).
 - **What a function is really given can be watched.** `nums/kind-observing.ck` rewrites any program so that, before
   its last part, the functions of the packages named are rebound from outside to a recipe that notes the kind of each
   argument and answer and calls the original, and afterwards the originals are back and the table is the answer
