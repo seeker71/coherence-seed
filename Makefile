@@ -1248,6 +1248,10 @@ check-native: ck fb
 	  [ "$$fkeptgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "falls-kept gap: $$fkeptgap"; exit 1; }; \
 	  echo "falls-kept gap: form/falls-kept.ck owns FLOOR kept-region form.falls leftover not-yet (kept-region-falls-unread/leaf-decline-causes-missing/born-code-fields-missing/catalogue-fell-unpinned); emit refuse-not-yet; falls-kept-gap-held"; \
+	  ecompgap=$$(./ck run ground/eval-compiled-gap.ck 2>&1); \
+	  [ "$$ecompgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "eval-compiled gap: $$ecompgap"; exit 1; }; \
+	  echo "eval-compiled gap: form/eval-compiled.ck owns FLOOR eval-not-compiled leftover not-yet (eval-not-compiled/walker-steps-still-c/returns-c-overhead/compiled-walker-c-not-removed); emit refuse-not-yet; eval-compiled-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
