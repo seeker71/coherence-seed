@@ -1716,6 +1716,10 @@ check-native: ck fb
 	  [ "$$gbidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "generics-by-id gap: $$gbidgap"; exit 1; }; \
 	  echo "generics-by-id gap: form/generics-by-id.ck owns FLOOR generics-by-id leftover not-yet (template-decl-type-args-numeric-app/class-ctor-blueprint-application/recipe-application-called-by-id/typed-cell-nested-mutual-loop); emit refuse-not-yet; generics-by-id-gap-held"; \
+	  uogap=$$(./ck run ground/unsigned-order-gap.ck 2>&1); \
+	  [ "$$uogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "unsigned-order gap: $$uogap"; exit 1; }; \
+	  echo "unsigned-order gap: form/unsigned-order.ck owns FLOOR unsigned-order leftover not-yet (four-unsigned-order-share-nums-cmp/unsigned-order-1296-pairs-agree/compile-before-after-order-match/u64-two63-above-two63-minus-one); emit refuse-not-yet; unsigned-order-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
