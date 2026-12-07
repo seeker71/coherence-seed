@@ -1204,6 +1204,10 @@ check-native: ck fb
 	  [ "$$mlayergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "middle-layer gap: $$mlayergap"; exit 1; }; \
 	  echo "middle-layer gap: form/middle-layer.ck owns FLOOR middle-layer-read-back not-yet (middle-residual-unread/worker-no-new-text/multi-pos-turn-missing/stance-unconfirmed); emit refuse-not-yet; middle-layer-gap-held"; \
+	  tconfgap=$$(./ck run ground/tone-confirm-gap.ck 2>&1); \
+	  [ "$$tconfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "tone-confirm gap: $$tconfgap"; exit 1; }; \
+	  echo "tone-confirm gap: form/tone-confirm.ck owns FLOOR tone-reading-anyone-has-confirmed not-yet (corpus-unmarked/spectra-one-session/second-reword-unread/prefer-unconfirmed); emit refuse-not-yet; tone-confirm-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
