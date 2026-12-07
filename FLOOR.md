@@ -348,6 +348,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `opt.distrib-mul` with positive factor and addend only; `((n+1)*3)` → `(n*3)+3`.
     Code-leaf still floor-blocked. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egdist`.
+    Builder 144 (Cursor, 2026-12-08): heat e-graph commute left-const mul.
+    `opt.commute-mul` turns `(k*n)` into `(n*k)` so flatten/distrib see a right
+    factor; `((2*n)*3)` → `(n*6)`, `(3*(n+1))` → `(n*3)+3`. Negative left factors
+    commute then stay mul. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcomm`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5075,6 +5080,15 @@ The same delivery and evidence boundaries now support these observed runs.
   as mul. How known: `ground/heat-opt-fold.ck` distrib meaning pins (add/factor 3,
   meaning 18) and dneg keep; `CK_FB=/ck.egdist`. Not left-const; not code-leaf
   Form apply; not ELF. Darwin left alone.
+
+- **E-graph commute left-const mul, 2026-12-08 Asia/Makassar.** Builder 144:
+  `opt.commute-mul` rewrites `(k*n)` to `(n*k)` when the left child is an int leaf
+  and the right is not, so `opt.norm-mul` / `opt.distrib-mul` can fire on the
+  right-const form. Positive left chains flatten (`((2*n)*3)` → `(n*6)`); left
+  distribute `(3*(n+1))` → `(n*3)+3`; negative left factors commute then stay mul.
+  How known: `ground/heat-opt-fold.ck` leftmul/leftchain/leftdist meaning pins and
+  leftneg keep; `CK_FB=/ck.egcomm`. Not code-leaf Form apply; not ELF. Darwin
+  left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
