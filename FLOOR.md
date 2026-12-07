@@ -498,6 +498,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     vector-registers not-yet (hand-written-vector-leaf / emit-floor-general-only /
     no-matrix-alloc-class / stage6-gpu-no-class); emit refuses; `form.vector-regs` answers
     `vector-regs-gap-held`. Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
+    Builder 110 (Cursor, 2026-12-07): hot-chooser gap. `form/hot-chooser.ck` owns FLOOR's
+    hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
+    node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
+    `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4428,6 +4432,10 @@ The same delivery and evidence boundaries now support these observed runs.
   of NODE-constant asks left in the Java render need a slot a leaf can write. A call that is running when the form
   changes is not moved to the other: there are no deopt maps. The stage's own code reads nodes inline now (below), but
   the other asks of compiled code (the arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay.
+  Builder 110 (Cursor, 2026-12-07): `form/hot-chooser.ck` owns that gap as Form (`nums.load-search`): parts name
+  no-per-binding-time / lean-on-names-hot / node-constant-slot-missing / no-deopt-maps; `hot-chooser-emit` refuses with
+  `refuse-not-yet`; `form.hot-chooser` answers `hot-chooser-gap-held`. Heat chooser, leaf slot and deopt maps are not
+  written. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
 - **A middle layer read back, a text given to a running worker, and a stance reading anyone has confirmed.** The final
   state is read (`make resident-states`); a middle layer's residual is not: allocation 255 holds it and every layer
   reuses it within a turn, so it would be read by a copy into a buffer of its own after that layer's add. A text's
