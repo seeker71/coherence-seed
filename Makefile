@@ -1456,6 +1456,10 @@ check-native: ck fb
 	  [ "$$cwitgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "checkout-witness gap: $$cwitgap"; exit 1; }; \
 	  echo "checkout-witness gap: form/checkout-witness.ck owns FLOOR checkout-witness leftover not-yet (witness-entry-loses-image/maker-move-drops-checkout/cold-start-after-witness-loss/check-ice-witness-unheld); emit refuse-not-yet; checkout-witness-gap-held"; \
+	  caimgap=$$(./ck run ground/cold-aim-gap.ck 2>&1); \
+	  [ "$$caimgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "cold-aim gap: $$caimgap"; exit 1; }; \
+	  echo "cold-aim gap: form/cold-aim.ck owns FLOOR cold-aim leftover not-yet (cold-start-aim-unreached/digest-dominates-save/first-part-save-removed/hasher-cost-unlowered); emit refuse-not-yet; cold-aim-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
