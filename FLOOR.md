@@ -386,6 +386,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     between members as not-yet Form (parts swap/share/rooms/inbox/bell/side-front; send/recv
     refuse); `share.channel` answers `member-channel-gap-held`. Known by running:
     `ground/member-channel-gap.ck` (27 meaning yeses).
+    Builder 87 (Cursor, 2026-12-07): host.call-as-leaf gap. `host/call-leaf.ck` owns FLOOR's
+    host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuses;
+    `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
+    `ground/host-call-leaf-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4872,7 +4876,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `host.call` of `getpid` costs 63,500 instructions more than the loop alone (83,800 against
   20,300), and a call from a leaf 60 with its loop. Not built: `host.call` itself as a leaf, rows
   with a text, float or varying slot (`open`, `mmap`, the texts of the berth), a door call in a
-  leaf that searches.
+  leaf that searches. Builder 87 (Cursor, 2026-12-07): `host/call-leaf.ck` owns that gap as Form
+  (`nums.load-search`): parts name the missing leaf path; `call-leaf-emit` refuses with
+  `refuse-not-yet`; `host.call-leaf` answers `host-call-leaf-gap-held`. The leaf itself is not
+  written. Known by running: `ground/host-call-leaf-gap.ck` (26 meaning yeses).
 - **A channel between members.** Members of a named substrate share settled nodes, and a handle
   names the same node in each, but nothing yet carries a handle from one to another: `swap`,
   `share`, shared rooms, the inbox served between steps, the bell and the side front are not
