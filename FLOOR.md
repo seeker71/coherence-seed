@@ -151,6 +151,32 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
     register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
     `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
+  - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
+    start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
+    runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
+    cost inside them, so read them to one digit). The Java render (`nums/write-text.ck` over `nums/instructions.ck` and
+    `nums/lang-java.ck`, 1.55 G instructions): `reclaim` 211,277 calls, 202,241 of them with no node made since the mark and 9,036
+    with some (21,756 nodes since, 3,058 kept); `commit` 71 calls over 845 nodes; `adopt`, `forwarded`, `give_since`, `pend_asked`
+    none. The kind check (`nums/kind-check.ck` over the file list of `KIND_FILES`, 39.1 G): `reclaim` 2,966,936 (1,664,497 empty,
+    1,302,439 with nodes: 3.37 M nodes since the mark, 1.85 M kept), `give_since` 1,223,163, `code_holds` 2,384,078, `pend_asked`
+    1,217,486 pushes and as many pops, `opening` 1,699,710, `cutto` 926,981, `rise` 330,930, `commit` 97 calls over 420,479 nodes,
+    `adopt` none; in time the reclaims with nodes were 159 ms of 2.18 s (7.3 %, 122 ns a call), the empty ones 11 ms, `commit` 44 ms
+    (2.0 %, 106 ns a node). The reader over `form/compile.aarch64.ck` (21.4 G): `reclaim` 3,010,162 (2,889,089 empty), `commit` 64
+    calls over 5,053 nodes. So: what is hot is the fail's giving back (`reclaim`, `rise`, `opening`, `cutto`, and in code
+    `give_since`, `code_holds`, `pend_asked`), millions a flow at about 100 ns each, where the compiled entry (a few dozen
+    instructions by cell from C, 1,800 from walked code) is as large as the call; it stays C, and a Form version at 2x to 5x would
+    cost the kind check 7 to 35 %. `commit` is called once per step but its cost is per node (hash, erase, a probe of the settled
+    table): the compiled find is 3,075 instructions a node against the C's about 330 cycles for all of commit's work, +4 % of the
+    kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call. `adopt`, `as_maker` and
+    `forwarded` (about 60 lines) ran in none of the three flows (member flows not counted); what holds them is state that C keeps in
+    statics (`nd`, `kids`, `bytes`, `ids`, `stab`, `sidt`, `lanes`, `ln`, `lb`, `LS`, `sub`, `shared`, the page marks `tbits`,
+    `tbit[]`, `dense[]` that `forwarded`'s cell loop asks, `pend_now`, `pend_outer`, `pend_given`, `code_gathered`, `code_floor`,
+    `code_frozen`), not speed: a Form version has nothing to read them by until they are rows of the region. Nothing of this area
+    moved in this step; the C is 2,998 lines as before. What a next probe meets: the first `(compile f)` of a process answers
+    nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
+    call of a compiled recipe ran walked (73 M instructions a round of 4,096 elements, 17.8 k an element) so a loop measure needs
+    `CK_NO_BOOT` or a fresh image folder; a warm folder moved the find loop from compiled (324 M a pass) to walked (75 G a pass)
+    between runs of one probe.
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
