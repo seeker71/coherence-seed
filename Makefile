@@ -424,7 +424,13 @@ check-image: seed-run
 	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: the account was not left empty and dropped: $$got"; exit 1;; esac; \
-	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped: $$got"; \
+	    printf '\000\064\000\070\000\074\000\100' > "$$work/metal-decode-matrix.bin"; \
+	    printf '(seq (note "matrix" "%s"))' "$$work/metal-decode-matrix.bin" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/metal-decode-where"; \
+	    got=$$(CK_FB=/ck.metaldecode.$$$$ ./ck run ground/model-metal-live.ck "$$work/metal-decode-where" < "$$work/matvec.metallib"); \
+	    out=$$(./fb show /ck.metaldecode.$$$$ 2>/dev/null | grep '^outcome'); ./fb drop /ck.metaldecode.$$$$ >/dev/null 2>&1 || true; \
+	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] #33)') ;; *) echo "metal-host-decode live: $$got"; exit 1;; esac; \
+	    echo "$$out" | grep -q 'feature' || { echo "metal-host-decode live: FB outcome missing feature ($$out)"; exit 1; }; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped; Metal fill→host-decode selected feature with framebuffer outcome: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
@@ -1080,7 +1086,7 @@ check-native: ck fb
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d666f726d2d6578706572696d656e742d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-form-experiment-held; Metal host-decode still not-yet"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-form-experiment-held; Metal host-decode held as model/metal-decode.ck"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
@@ -1108,7 +1114,10 @@ check-native: ck fb
 	  hgap=$$(./ck run ground/model-host-decode.ck 2>&1); \
 	  [ "$$hgap" = 'node (#16 [#4 10] [#4] #33)' ] \
 	  || { echo "model-host-decode: $$hgap"; exit 1; }; \
-	  echo "model-host-decode: Form host-decode package matches model.step over 16 boundary cases (empty/nonempty ids+nodes, score-length mismatch, every selected position); offered concat order; host-decode-for/last; covered=16 differing=0"; \
+	  mgpu=$$(./ck run ground/model-metal-decode.ck 2>&1); \
+	  [ "$$mgpu" = 'node (#16 [#4 10] [#4] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] #33)' ] \
+	  || { echo "model-metal-decode: $$mgpu"; exit 1; }; \
+	  echo "model-host-decode: Form host-decode package matches model.step over 16 boundary cases; Metal fill→host-decode agrees on the same 16 (covered=16 differing=0) and answers metal-host-decode-held"; \
 	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
