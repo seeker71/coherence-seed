@@ -315,6 +315,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `x64.address-run`. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`,
     `ground/compiled-eval.ck`.
+    Builder 121 (Cursor, 2026-12-08): Form apply for `lazy` under the floor.
+    `walk.goes` enters a lazy composite with the unevaluated node and `sees_of`,
+    and keeps the caller's cut (C: only non-lazy apply with a node resets cut to
+    `ncp`). Code leaves still decline to C. Uses++ still omitted. Remint keeps
+    `x64.address-run`. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
+    running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`,
+    `ground/compiled-eval.ck`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -3546,8 +3553,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, outside, and the args frame for other ops with children (`ground/compiled-eval.ck`);
   the frame cell holds `walk.go` (Builder 102); C's leaf-first call accepts an eval step taken (`from_eval`), and
   `walk.eval` looks up bindings as C does and takes real steps under the floor, including Form
-  apply of composite `step` (`walk.goes` with `sees_of`, Builder 119; lazy and code leaves
-  still decline to C's `apply`). `x64.floor` takes `walk.eval` and `walk.go` on amd64
+  apply of composite `step` and `lazy` (`walk.goes` with `sees_of`, Builder 119/121; code
+  leaves still decline to C's `apply`; lazy keeps the caller's cut). `x64.floor` takes
+  `walk.eval` and `walk.go` on amd64
   (leaf/blueprint/byte and runtime area); `emit.floor` still installs them on AArch64.
   Builder 115 keeps `address-run`'s leaf bytes at
   `7307` and fixes published code to `7308` at birth so the floor process is not poisoned,
