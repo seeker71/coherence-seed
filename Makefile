@@ -1380,6 +1380,10 @@ check-native: ck fb
 	  [ "$$hpkggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "helper-pkg gap: $$hpkggap"; exit 1; }; \
 	  echo "helper-pkg gap: form/helper-pkg.ck owns FLOOR helper-pkg leftover not-yet (helpers-not-components/lexicon-rows-no-shape/word-entry-as-list-pair/mint-replace-uncomponented); emit refuse-not-yet; helper-pkg-gap-held"; \
+	  undgap=$$(./ck run ground/undecided-gap.ck 2>&1); \
+	  [ "$$undgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "undecided gap: $$undgap"; exit 1; }; \
+	  echo "undecided gap: form/undecided.ck owns FLOOR undecided leftover not-yet (undecided-inventory-open/tools-fb-kg-undecided/graph-axioms-undecided/meta-files-undecided); emit refuse-not-yet; undecided-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
