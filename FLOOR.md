@@ -432,6 +432,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     more-of-the-host not-yet (aapcs64-only / multi-word-struct / sockets-procs-signals); emit refuses;
     `host.more` answers `more-of-host-gap-held`. Known by running:
     `ground/more-of-host-gap.ck` (28 meaning yeses).
+    Builder 98 (Cursor, 2026-12-07): more-of-objects gap. `form/more-objects.ck` owns FLOOR's
+    more-of-objects not-yet (attributes-not-built / activation-no-reference); emit refuses;
+    `form.more-objects` answers `more-of-objects-gap-held`. Known by running:
+    `ground/more-of-objects-gap.ck` (22 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4828,7 +4832,10 @@ The same delivery and evidence boundaries now support these observed runs.
   include the bootstrap with its generated header, the recorder and graph checker, and the
   Makefile that drives the cross-process checks. The graph, documentation and axioms are text.
 - **More of objects.** Attributes are not built, and the activation does not carry the reference: a
-  method is handed it.
+  method is handed it. Builder 98 (Cursor, 2026-12-07): `form/more-objects.ck` owns that gap as Form
+  (`nums.load-search`): parts name attributes-not-built / activation-no-reference; `more-objects-emit` refuses with
+  `refuse-not-yet`; `form.more-objects` answers `more-of-objects-gap-held`. Attributes and activation refs are not
+  written. Known by running: `ground/more-of-objects-gap.ck` (22 meaning yeses).
 - **Threads.** One walker runs on one thread. A fault on a thread the host made ends the process
   with a message and does not enter the walker: provoked once by hand, with a leaf as the entry
   of `pthread_create`. `host/thread.ck` / `ground/thread-gap.ck` (2026-11-30) hold that the seed

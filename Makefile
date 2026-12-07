@@ -1124,6 +1124,10 @@ check-native: ck fb
 	  [ "$$mohgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "more-of-host gap: $$mohgap"; exit 1; }; \
 	  echo "more-of-host gap: host/more.ck owns FLOOR more-of-the-host not-yet (aapcs64-only/multi-word-struct/sockets-procs-signals); emit refuse-not-yet; more-of-host-gap-held"; \
+	  moogap=$$(./ck run ground/more-of-objects-gap.ck 2>&1); \
+	  [ "$$moogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
+	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
