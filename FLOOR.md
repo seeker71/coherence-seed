@@ -906,6 +906,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     verdict-grain leftover not-yet (verdicts-target-only / no-program-verdict /
     no-render-verdict / limit-leaves-scratch); emit refuses; `form.verdict-grain`
     answers `verdict-grain-gap-held`. Known by running: `ground/verdict-grain-gap.ck` (17 meaning yeses).
+    Builder 204 (Cursor, 2026-12-08): any-object gap. `form/any-object.ck` owns FLOOR's
+    any-object leftover not-yet (any-param-is-object / list-star-needs-receiver /
+    index-param-not-lens / lexicon-no-part-kind); emit refuses; `form.any-object`
+    answers `any-object-gap-held`. Known by running: `ground/any-object-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
