@@ -256,6 +256,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     const leaves still use `(handle x)`. Node→int still uses serve 34/geti.
     Pins `(tuple x)`, `(tuple (x + 1))`, `(count (tuple x))` in
     `ground/code-on-nodes.ck`.
+    Builder 69 (2026-12-07): `walk.ret` / `walk.restore` whole under Form.
+    `emit.floor` of each body takes every gathered row (`form.fell` 0; took 13
+    and 7). `form/walk.ck` faults if either leaf falls any row to the old
+    emitter. Pins both floor tuples in `ground/code-on-nodes.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
