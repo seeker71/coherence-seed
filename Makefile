@@ -1428,6 +1428,10 @@ check-native: ck fb
 	  [ "$$rleavesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "region-leaves gap: $$rleavesgap"; exit 1; }; \
 	  echo "region-leaves gap: form/region-leaves.ck owns FLOOR region-leaves leftover not-yet (seeddiff-c-replaced-partial/leaves-cover-gaps-unlisted/walker-leaf-macro-gone/compiler-not-built-crossref); emit refuse-not-yet; region-leaves-gap-held"; \
+	  cacrossgap=$$(./ck run ground/choice-across-gap.ck 2>&1); \
+	  [ "$$cacrossgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "choice-across gap: $$cacrossgap"; exit 1; }; \
+	  echo "choice-across gap: form/choice-across.ck owns FLOOR choice-across leftover not-yet (choice-point-across-call/frame-cells-unkept/choice-not-kept-over-call/call-drops-choice-point); emit refuse-not-yet; choice-across-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
