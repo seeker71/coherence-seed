@@ -1219,6 +1219,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     rest-cost leftover not-yet (rest-grew-3.6kb-handle / warm-start-pays-handle /
     asks-nothing-pays-rest / top-names-cost-0.2m); emit refuses; `form.rest-cost`
     answers `rest-cost-gap-held`. Known by running: `ground/rest-cost-gap.ck` (17 meaning yeses).
+    Builder 290 (Cursor, 2026-12-08): shape-off gap. `form/shape-off.ck` owns FLOOR's
+    shape-off leftover not-yet (second-shape-232-vs-231 / stage-leaf-off-by-one /
+    spread-if-arm-declines / eleven-still-decline); emit refuses; `form.shape-off`
+    answers `shape-off-gap-held`. Known by running: `ground/shape-off-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3337,6 +3341,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     as here; `emit.bad?` declines there. As passes the three cost the stage 0.9 G and the cold add start nothing (5.430 G and 5.433
     G), so they are not among the passes. The census by `/usr/bin/time -l`: 139 G on main, 197 G here, as more is written.
     Not looked into: `code-or-walker`'s second shape declines 232 times walked and 231 through the stage's leaf, on main too.
+    Builder 290 (Cursor, 2026-12-08): `form/shape-off.ck` owns that gap as Form (`nums.load-search`):
+    parts name second-shape-232-vs-231 / stage-leaf-off-by-one / spread-if-arm-declines /
+    eleven-still-decline; `shape-off-emit` refuses with `refuse-not-yet`; `form.shape-off`
+    answers `shape-off-gap-held`. Pinning the second-shape count, compiling spread-in-if, and
+    closing the eleven remaining declines are not written. Known by running:
+    `ground/shape-off-gap.ck` (17 meaning yeses).
   - *Images share the stage, 2026-12-01.* A start that entered an image saves the pages that differ from it, its base (or that
     one's base, so an image has one at most), and its check names the base and keeps the base's head, extent table and extents;
     an entry compares the base's head and table with those bytes and the bootstrap maps the base's extents, then the image's (a

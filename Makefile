@@ -1584,6 +1584,10 @@ check-native: ck fb
 	  [ "$$rcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "rest-cost gap: $$rcgap"; exit 1; }; \
 	  echo "rest-cost gap: form/rest-cost.ck owns FLOOR rest-cost leftover not-yet (rest-grew-3.6kb-handle/warm-start-pays-handle/asks-nothing-pays-rest/top-names-cost-0.2m); emit refuse-not-yet; rest-cost-gap-held"; \
+	  sogap=$$(./ck run ground/shape-off-gap.ck 2>&1); \
+	  [ "$$sogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "shape-off gap: $$sogap"; exit 1; }; \
+	  echo "shape-off gap: form/shape-off.ck owns FLOOR shape-off leftover not-yet (second-shape-232-vs-231/stage-leaf-off-by-one/spread-if-arm-declines/eleven-still-decline); emit refuse-not-yet; shape-off-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
