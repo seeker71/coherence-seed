@@ -209,21 +209,18 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     still under the pre-cut size. `rooms` shapes include `(wadd (load 12 p 8) (load 12 (p + 8) 8))`
     with `t12 - 8` so the last-word pair is walked and natively compared. Bare reads stay 641.
     The optimizing form already had `form.spans`; this cut is the template emitter.
-    Builder 64 (2026-12-07): emitter leaf choice — bare multi-arm `choice` as a floor
-    value (first success, same as `call`). `emit.made` under `emit.under` keeps a row
-    marked many; `emit.node-at` routes non-`if` choice through `emit.firsts`, which takes
-    the choice itself when it is not wrapped in `first`/`cut`. Pins in
-    `ground/code-on-nodes.ck`: `(choice (x + 1) (x + 2))` and
-    `(choice (when (0 < x) x) 0)`. Eq/lt/first-choice and sibling call already held;
-    integer-node packing still uses `emit.serve 34`; surface `list` still declines
-    (`join list` works). Linux x86_64 verifies `emit.floor` structure; native AArch64
-    pins are `aapcs64`-only in `ground/expect.ck`. Bare reads stay with origin/main.
-    Builder 65 (2026-12-07): surface `list` ctor on the floor path. `emit.listing`
-    emits each arm into registers (same risky/as shape as `emit.gathered`) and
-    builds the node with serve 43; `emit.node-at` routes `(blueprint = list)` there.
-    Minted `emit.listing`. Pins empty, singleton and pair lists in
-    `ground/code-on-nodes.ck`. Join-list already held; int-node packing still
-    `emit.serve 34`; form non-inlined call → walk.ret still open.
+    Builder 64 and 65 (Cursor, 2026-12-07; a bare multi-arm `choice` as a floor value, then the surface `list` constructor, in
+    `form/compile.aarch64.ck`) are taken out again by the Claude builder 63, because running them on AArch64 showed what a
+    Linux x86_64 checkout could not: their pins were `aapcs64` rows and no machine that ran them judged them. Known by running
+    the shapes through `(compile f)` and then `(call f a)` (`ground/code-on-nodes.ck`, and a probe of eight bare choices,
+    alone and as members of the substrate): each bare `choice` compiled and then answered `(fault crash)` instead of the
+    walker's first answer (`{x | (choice 7 8)}`, `(choice (x + 1) y)`, `(1 + (choice x y))` all the same), so
+    `ground/compiles-a-recipe.ck` also saw `{a b | (choice a b)}` compile where it pins a refusal; and `(list x)` compiled
+    to the evaluated list `(list 7)` where the walker answers the expression `(list $0)`: surface `list` is data to the
+    walker, not a constructor, so a floor path that builds it differs in meaning, not in speed. What `ground/expect.ck` holds
+    for those five shapes now is that they answer as the walker does (`walker`), so the day a bare choice compiles right the
+    pin says so. What a bare choice needs is not found: the frame size is chosen by `emit.searches?`, which counts a `first`
+    but not a bare choice (making it count one did not stop the crash); read `emit.fn` and the alternatives' slots next.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
