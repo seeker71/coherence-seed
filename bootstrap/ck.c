@@ -113,7 +113,7 @@ typedef struct {
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
   int64_t (*folder_bound)(const char *, uint64_t most);   /* a folder's files held to most bytes, those used longest ago taken away */
 } Host;
-static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
+static int64_t h_clock(void) { return (int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW); }   /* mach_absolute_time in nanoseconds: CLOCK_MONOTONIC is dearer in every entry of code (called reads it twice) */
 static void *h_region(const char *name, uint64_t n) {
   if (!name) {
     int flags = MAP_SHARED | MAP_ANON;
