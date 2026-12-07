@@ -674,7 +674,6 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     query-walked leftover not-yet (query-walked-not-recipe / reflect-unread-by-tools /
     form-no-folder-list / query-one-region-no-arith); emit refuses; `form.query-reflect`
     answers `query-reflect-gap-held`. Known by running: `ground/query-reflect-gap.ck` (17 meaning yeses).
-    Builder 144 reserved for Linux heat commute-mul (#123).
     Builder 145 (Cursor, 2026-12-08): port-closure gap. `form/port-closure.ck` owns FLOOR's
     port-closure leftover not-yet (closure-listing-missing / hold-mark-leaves-uncompiled /
     marks-need-handle-room / request-no-choice-c-runs); emit refuses; `form.port-closure`
