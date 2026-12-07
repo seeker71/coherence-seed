@@ -603,6 +603,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Add-parent `/1` still nested. No bare `/1`→identity; offset cancel / cn-max
     still deferred. Darwin left alone. Known by running: `ground/heat-opt-fold.ck`
     under `CK_FB=/ck.egd1`.
+    Builder 225 (Cursor, 2026-12-08): heat e-graph add/sub-parent div-one.
+    `opt.div-one` peels `(x/1)` under add and sub as well as mul; bare `n/1` kind
+    stays. Heat pins `divoneadd` / `divoneaddl` / `divonesub` / `divonesubr` with
+    kind agree on add. No bare `/1`→identity; offset cancel / cn-max still
+    deferred. Darwin left alone. Known by running: `ground/heat-opt-fold.ck`
+    under `CK_FB=/ck.egd1a`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
