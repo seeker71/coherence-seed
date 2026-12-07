@@ -1328,6 +1328,10 @@ check-native: ck fb
 	  [ "$$wguardgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "write-guard gap: $$wguardgap"; exit 1; }; \
 	  echo "write-guard gap: form/write-guard.ck owns FLOOR write-guard leftover not-yet (write-guard-refused-wrong/foreign-moved-at-kept-write/credit-library-steps-untried/raise-fewest-with-credit-untried); emit refuse-not-yet; write-guard-gap-held"; \
+	  aentrygap=$$(./ck run ground/area-entry-gap.ck 2>&1); \
+	  [ "$$aentrygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "area-entry gap: $$aentrygap"; exit 1; }; \
+	  echo "area-entry gap: form/area-entry.ck owns FLOOR area-entry leftover not-yet (area-entry-unpassed/emitter-missing-for-area/entry-stands-unwired/cell-leaf-only-named); emit refuse-not-yet; area-entry-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
