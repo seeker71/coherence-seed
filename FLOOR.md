@@ -1492,6 +1492,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `unsigned-order-gap-held`. Known by running: `ground/unsigned-order-gap.ck` (17 meaning yeses).
     round); the three answers are equal. The four flows with this row: delivery 841.5, 317.3 and 172.6 M steps (840.8, 316.4, 172.2 before), reader 26.379,
     22.011, 58.425 G (26.384, 22.010, 58.465), Java 189.835, 197.950, 12.139 G (189.838, 197.927, 12.144), kind check 162.964,
+    Builder 358 (Cursor, 2026-12-08): cell-bytes gap. `form/cell-bytes.ck` owns FLOOR's
+    cell-bytes leftover not-yet (take-room-under-blueprint / load-store-width-1-2-4-8 / room-head-names-blueprint-writer / fixed-width-survives-failed-write); emit refuses; `form.cell-bytes`
+    answers `cell-bytes-gap-held`. Known by running: `ground/cell-bytes-gap.ck` (17 meaning yeses).
     203.587, 39.304 G (163.022, 203.464, 39.302): none moved beyond the spread. `ground/code-on-nodes.ck` pins `lean.pure?` on
     four recipes (yes yes no no). What is not there: the lean form is kept by the start's image and not by key, so a start
     that did not claim itself attaches the chooser's form of the same recipe, and a root the compiler declines is tried again
@@ -4528,7 +4531,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **A cell can hold its bytes alone.** `take` makes a room in the region under a blueprint, and
   `load` and `store` read and change 1, 2, 4 or 8 of its bytes in place; the room's head names
   its blueprint and its last writer. Constructed object views share one room. Its fixed-width
-  fields survive a failed write with their previous bits (`ground/rooms.ck`, `ground/nums-cells.ck`).
+  fields survive a failed write with their previous bits (`ground/rooms.ck`, `ground/nums-cells.ck`).    Builder 358 (Cursor, 2026-12-08): `form/cell-bytes.ck` owns that gap as Form (`nums.load-search`):
+    parts name take-room-under-blueprint / load-store-width-1-2-4-8 / room-head-names-blueprint-writer / fixed-width-survives-failed-write; `cell-bytes-emit` refuses with `refuse-not-yet`;
+    `form.cell-bytes` answers `cell-bytes-gap-held`. Lifting a cell that holds its bytes alone into Form beyond the resident-word hold is not written. Known by running:
+    `ground/cell-bytes-gap.ck` (17 meaning yeses).
+
 - **Floats are one recipe.** Sum, difference, product, quotient and comparison of every float
   layout are computed exactly from sign, significand and power, and rounded to nearest even by
   the layout's own encoder. A sweep run in the session over zeros, subnormals, the largest
