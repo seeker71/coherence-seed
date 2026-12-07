@@ -1780,6 +1780,10 @@ check-native: ck fb
 	  [ "$$eggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "entry-guard gap: $$eggap"; exit 1; }; \
 	  echo "entry-guard gap: form/entry-guard.ck owns FLOOR entry-guard leftover not-yet (entry-guard-wraps-functions/entry-tests-before-body/result-check-at-answer/surprise-go-on-notes); emit refuse-not-yet; entry-guard-gap-held"; \
+	  kogap=$$(./ck run ground/kind-observe-gap.ck 2>&1); \
+	  [ "$$kogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kind-observe gap: $$kogap"; exit 1; }; \
+	  echo "kind-observe gap: form/kind-observe.ck owns FLOOR kind-observe leftover not-yet (observe-rebinds-from-outside/note-arg-and-answer-kinds/owed-params-paid-in-run/methods-not-bound-by-name); emit refuse-not-yet; kind-observe-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

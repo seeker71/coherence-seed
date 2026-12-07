@@ -1614,6 +1614,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `entry-guard-gap-held`. Known by running: `ground/entry-guard-gap.ck` (17 meaning yeses).
     the call or the tail jump (`base.values-in`, `base.keeps-in`, `base.passes-in`, fewer than seven). Not done: a loop's
     values stay in frame places across rounds (an argument is loaded at each use), the prime is built each round, one `cbnz` of
+    Builder 388 (Cursor, 2026-12-08): kind-observe gap. `form/kind-observe.ck` owns FLOOR's
+    kind-observe leftover not-yet (observe-rebinds-from-outside / note-arg-and-answer-kinds / owed-params-paid-in-run / methods-not-bound-by-name); emit refuses; `form.kind-observe`
+    answers `kind-observe-gap-held`. Known by running: `ground/kind-observe-gap.ck` (17 meaning yeses).
     the status a round.     Builder 152 (Cursor, 2026-12-08): `form/claim-loop.ck` owns that gap as Form (`nums.load-search`):
     parts name loop-values-in-frame-places / arg-loaded-each-use / prime-built-each-round /
     one-cbnz-status-round; `claim-loop-emit` refuses with `refuse-not-yet`; `form.claim-loop`
@@ -4916,6 +4919,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   outside at once (`outside` in `region/layout.ck`), so a package of more functions is watched in passes; the
   framebuffer named that limit, as the fault `full` at the `bind`. A method is found in a table and not bound by
   name, so the wrappers do not see it.
+    Builder 388 (Cursor, 2026-12-08): `form/kind-observe.ck` owns that gap as Form (`nums.load-search`):
+    parts name observe-rebinds-from-outside / note-arg-and-answer-kinds / owed-params-paid-in-run / methods-not-bound-by-name; `kind-observe-emit` refuses with `refuse-not-yet`;
+    `form.kind-observe` answers `kind-observe-gap-held`. Lifting kind-observe watching beyond the resident-word hold into Form is not written. Known by running:
+    `ground/kind-observe-gap.ck` (17 meaning yeses).
+
 - **The TypeScript of the twelve runs against a runtime written from the nodes.** `nums/runtime-typescript.ck` writes
   `form.ts`: a function for 54 of the 76 engine operations of `form/operations.ck` (21 run and 33 fault; the other 22
   are the language's own, `add`, `sub`, `lt`, `eq`, `seq`, `choice`, ...), and the part names of every lens shape of
