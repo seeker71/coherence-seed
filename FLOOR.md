@@ -1700,6 +1700,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `fresh-grader-gap-held`. Known by running: `ground/fresh-grader-gap.ck` (17 meaning yeses).
     is the compiler compiling itself (its source is 2.8 % larger). So a better form in kept code reaches a third of a run at
     most in these flows; where the time goes is the runtime's own operations and the compile walked. The row of the lean
+    Builder 410 (Cursor, 2026-12-08): compiler-brief gap. `form/compiler-brief.ck` owns FLOOR's
+    compiler-brief leftover not-yet (brief-plan-rest-unmade / seed-recompile-leaves-each-start / cold-first-compile-2-4s / warm-image-after-10ms); emit refuses; `form.compiler-brief`
+    answers `compiler-brief-gap-held`. Known by running: `ground/compiler-brief-gap.ck` (17 meaning yeses).
     tier stays at 40 M steps: against this default lean saves 6.5 instructions a round of the hash loop, 3.3 a step where it
     saved 25, a lean attempt costs 90 M on the hash and 0.42 G on the Java's recipes, so it repays after 27 M and 127 M steps of
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
@@ -5907,7 +5910,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     emit-star-node-templates-remain / form-old-note-path-open; `form-old-emit` refuses with
     `refuse-not-yet`; `form.form-old` answers `form-old-gap-held`. Retire form.old, drop
     emit.* templates, and form-only lowering are not written. Known by running:
-    `ground/form-old-gap.ck` (17 meaning yeses).
+    `ground/form-old-gap.ck` (17 meaning yeses).    Builder 410 (Cursor, 2026-12-08): `form/compiler-brief.ck` owns that gap as Form (`nums.load-search`):
+    parts name brief-plan-rest-unmade / seed-recompile-leaves-each-start / cold-first-compile-2-4s / warm-image-after-10ms; `compiler-brief-emit` refuses with `refuse-not-yet`;
+    `form.compiler-brief` answers `compiler-brief-gap-held`. Lifting the rest of the compiler brief plan and keeping seed leaves across starts beyond the rooms-open hold into Form is not written. Known by running:
+    `ground/compiler-brief-gap.ck` (17 meaning yeses).
+
   - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,438
     instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
     at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the

@@ -1824,6 +1824,10 @@ check-native: ck fb
 	  [ "$$fggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fresh-grader gap: $$fggap"; exit 1; }; \
 	  echo "fresh-grader gap: form/fresh-grader.ck owns FLOOR fresh-grader leftover not-yet (fresh-grader-unread/write-offer-langs-missing/rust-part-from-clone/grade-table-stale); emit refuse-not-yet; fresh-grader-gap-held"; \
+	  cbgap=$$(./ck run ground/compiler-brief-gap.ck 2>&1); \
+	  [ "$$cbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "compiler-brief gap: $$cbgap"; exit 1; }; \
+	  echo "compiler-brief gap: form/compiler-brief.ck owns FLOOR compiler-brief leftover not-yet (brief-plan-rest-unmade/seed-recompile-leaves-each-start/cold-first-compile-2-4s/warm-image-after-10ms); emit refuse-not-yet; compiler-brief-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
