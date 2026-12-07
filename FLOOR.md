@@ -381,6 +381,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     positive int leaves, `m < k`, and the difference stays a positive int leaf;
     `((n*5)-(n*2))` → `(n*3)`. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfsub`.
+    Builder 159 (Cursor, 2026-12-08): heat e-graph same-base sub combine.
+    `opt.combine-sub` rewrites `((n+k)-(n+m))` → `(k-m)` only when the shared
+    base is an int leaf and both `const-add`s and `const-sub` stay int leaves,
+    so overflow silence of the removed adds is preserved; symbolic
+    `((n+5)-(n+2))` is left alone. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcombsub`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5291,6 +5297,13 @@ The same delivery and evidence boundaries now support these observed runs.
   `const-sub` stays a positive int leaf. How known: `ground/heat-opt-fold.ck`
   factorsub meaning pins (15; factor 3); `CK_FB=/ck.egfsub`. Not code-leaf Form
   apply; not ELF. Darwin left alone.
+
+- **E-graph same-base sub combine, 2026-12-08 Asia/Makassar.** Builder 159:
+  `opt.combine-sub` rewrites `((n+k)-(n+m))` to `(k-m)` only when the shared
+  base is an int leaf and both `const-add`s succeed (overflow silence kept on
+  symbolic bases). How known: `ground/heat-opt-fold.ck` samebasesubc → 3,
+  symbolic shape kept, apply/walk agree at `maxi`; `CK_FB=/ck.egcombsub`.
+  Not code-leaf Form apply; not ELF. Darwin left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
