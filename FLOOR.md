@@ -674,6 +674,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     query-walked leftover not-yet (query-walked-not-recipe / reflect-unread-by-tools /
     form-no-folder-list / query-one-region-no-arith); emit refuses; `form.query-reflect`
     answers `query-reflect-gap-held`. Known by running: `ground/query-reflect-gap.ck` (17 meaning yeses).
+    Builder 145 (Cursor, 2026-12-08): port-closure gap. `form/port-closure.ck` owns FLOOR's
+    port-closure leftover not-yet (closure-listing-missing / hold-mark-leaves-uncompiled /
+    marks-need-handle-room / request-no-choice-c-runs); emit refuses; `form.port-closure`
+    answers `port-closure-gap-held`. Known by running: `ground/port-closure-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3117,6 +3121,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   beyond the reply, so the marks would be a table of handles in a room, as the printer's are.
   Not built either: running a request from Form with no choice open (`walk` is not re-entered), so
   C still runs each one.
+    Builder 145 (Cursor, 2026-12-08): `form/port-closure.ck` owns that gap as Form (`nums.load-search`):
+    parts name closure-listing-missing / hold-mark-leaves-uncompiled / marks-need-handle-room /
+    request-no-choice-c-runs; `port-closure-emit` refuses with `refuse-not-yet`; `form.port-closure`
+    answers `port-closure-gap-held`. Closure listing in Form and request-without-choice are not
+    written. Known by running: `ground/port-closure-gap.ck` (17 meaning yeses).
 - **The engine runs by id.** `seed-run` loads a numeric image and accepts recipe and argument
   ids. Its packed image contains zero text leaves. One process constructed a cell and stored
   and read back 42 using its ID. An image packed on Apple silicon compiled a scalar recipe by ID
