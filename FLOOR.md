@@ -640,6 +640,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `cmplt` / `cmpltF` / `cmpltraw` / `eqself` / `cmpeqdiff`. Offset cancel /
     cn-max still deferred. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcmp`.
+    Builder 237 (Cursor, 2026-12-08): heat e-graph offset cancel.
+    Sub-arm `opt.egraph` rebuilds through `opt.rebuild-add` when `norm-add`
+    offset is 0, so `((n+k)-k)` / nested chains peel to the base (add-arm
+    already did). Heat pins `cancel` / `cnflat`; cn-max/cn-x document the
+    accepted domain shrink (raw faults, opt keeps). Darwin left alone. Known
+    by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egoff`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
