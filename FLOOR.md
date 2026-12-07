@@ -395,6 +395,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuses;
     `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
     `ground/host-call-leaf-gap.ck` (26 meaning yeses).
+    Builder 89 (Cursor, 2026-12-07): adopt-remake gap. `share/adopt-remake.ck` owns FLOOR's
+    adopt remake-as-leaf not-yet (lane-tables / forward-held / warm-image-feed); emit refuses;
+    `share.adopt-remake` answers `adopt-remake-gap-held`. Known by running:
+    `ground/adopt-remake-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4899,7 +4903,10 @@ The same delivery and evidence boundaries now support these observed runs.
   its packages as nodes made alone, saved in a region of its own, so the remake is what lets a warm image feed a
   member (113 M instructions a start, against 675 M cold); a second start that mapped the substrate
   before it ran would have to load the packages cold, and the image's pages would map over the shared tables. The
-  forwarding is the code a fail's giving back runs too. Not built: the remake as a leaf over the lane's tables.
+  forwarding is the code a fail's giving back runs too. Not built: the remake as a leaf over the lane's tables. Builder 89 (Cursor, 2026-12-07): `share/adopt-remake.ck` owns that gap as Form
+  (`nums.load-search`): parts name the missing remake path; `adopt-remake-emit` refuses with
+  `refuse-not-yet`; `share.adopt-remake` answers `adopt-remake-gap-held`. The remake leaf itself is not
+  written. Known by running: `ground/adopt-remake-gap.ck` (26 meaning yeses).
 - **More of the substrate.** A lane is never used again, so a named substrate has 255 members
   after its maker in its life, and the next to come is refused; its indexes never grow, and a
   member's first thousands of nodes touch nearly every page of them; what a lane charged is never
