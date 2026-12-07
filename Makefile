@@ -1360,6 +1360,10 @@ check-native: ck fb
 	  [ "$$kplacegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kinds-place gap: $$kplacegap"; exit 1; }; \
 	  echo "kinds-place gap: form/kinds-place.ck owns FLOOR kinds-place leftover not-yet (kind-per-place-after-test-missing/noted-refusals-fb-show-missing/non-blueprint-if-test-kinds-open/kinds-refusals-unread-in-fb); emit refuse-not-yet; kinds-place-gap-held"; \
+	  rfallsgap=$$(./ck run ground/rooms-falls-gap.ck 2>&1); \
+	  [ "$$rfallsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "rooms-falls gap: $$rfallsgap"; exit 1; }; \
+	  echo "rooms-falls gap: form/rooms-falls.ck owns FLOOR rooms-falls leftover not-yet (older-shapes-still-fall/falls-not-looked-at/fail-inside-test-declines/unwritable-row-not-fault); emit refuse-not-yet; rooms-falls-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
