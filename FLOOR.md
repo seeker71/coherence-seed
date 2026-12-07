@@ -362,6 +362,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `opt.double-add` rewrites `(n+n)` → `(n*2)` so mul flatten can fire;
     `((n+n)*3)` → `(n*6)`. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egdbl`.
+    Builder 151 (Cursor, 2026-12-08): heat e-graph zero-sub cancel.
+    `opt.zero-sub` is a yes/no predicate; egraph rewrites `(n-n)` → `0` when both
+    sides match, so `((n-n)+5)` → `5`. Code-leaf still floor-blocked. Darwin left
+    alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egzsub`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5138,6 +5142,13 @@ The same delivery and evidence boundaries now support these observed runs.
   then mul flatten/distrib can fire (`((n+n)*3)` → `(n*6)`). How known:
   `ground/heat-opt-fold.ck` addself/addselfmul meaning pins; `CK_FB=/ck.egdbl`.
   Not code-leaf Form apply; not ELF. Darwin left alone.
+
+- **E-graph zero-sub cancel, 2026-12-08 Asia/Makassar.** Builder 151:
+  `opt.zero-sub` answers yes when a sub's parts are the same node; `opt.egraph`
+  then rewrites that sub to `0` (predicate, so `0` is not a falsy miss).
+  `((n-n)+5)` → `5`. How known: `ground/heat-opt-fold.ck` zerosub/zerosubadd
+  meaning pins; `CK_FB=/ck.egzsub`. Not code-leaf Form apply; not ELF. Darwin
+  left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
