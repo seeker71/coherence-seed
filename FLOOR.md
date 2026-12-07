@@ -760,6 +760,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     write-guard leftover not-yet (write-guard-refused-wrong / foreign-moved-at-kept-write /
     credit-library-steps-untried / raise-fewest-with-credit-untried); emit refuses; `form.write-guard`
     answers `write-guard-gap-held`. Known by running: `ground/write-guard-gap.ck` (17 meaning yeses).
+    Builder 165 (Cursor, 2026-12-08): area-entry gap. `form/area-entry.ck` owns FLOOR's
+    area-entry leftover not-yet (area-entry-unpassed / emitter-missing-for-area /
+    entry-stands-unwired / cell-leaf-only-named); emit refuses; `form.area-entry`
+    answers `area-entry-gap-held`. Known by running: `ground/area-entry-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -972,6 +976,12 @@ A write of a Java package (`nums/instructions.ck` and `nums/lang-java.ck` throug
 folder, a probe and not one of the four flows) by the executable before and after, in turn, three rounds: 12.662, 8.369 and 1.527 G
 instructions before, 12.650, 8.365 and 1.525 G after, spread under 0.01 G, the same bytes out. `make check` passed (41 s). Not run:
 `make check-full`, `make check-deep`, and the four flows as builders 47 and 55 ran them (their commands are not in the tree).
+    Builder 165 (Cursor, 2026-12-08): `form/area-entry.ck` owns that gap as Form (`nums.load-search`):
+    parts name area-entry-unpassed / emitter-missing-for-area / entry-stands-unwired /
+    cell-leaf-only-named; `area-entry-emit` refuses with `refuse-not-yet`;
+    `form.area-entry` answers `area-entry-gap-held`. Emit area through entry, wire cell-leaf
+    entry and measure area-entry path are not written. Known by running:
+    `ground/area-entry-gap.ck` (17 meaning yeses).
 
 What this step did (builder 55): the statuses (`S_OK` to `S_ZERO`, and the word of each) were 46 lines of C, a table of facts. They are rows of
 `region/layout.ck` now (`fb.statuses`, minted as a word), `region/header.ck` writes the enum and `FB_STATUS_NAMES` into
