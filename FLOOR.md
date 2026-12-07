@@ -1125,6 +1125,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     suite-unrun leftover not-yet (check-full-unrun / check-deep-unrun /
     four-flows-commands-missing / builder-47-55-unrerun); emit refuses; `form.suite-unrun`
     answers `suite-unrun-gap-held`. Known by running: `ground/suite-unrun-gap.ck` (17 meaning yeses).
+    Builder 266 (Cursor, 2026-12-08): unkept gap. `form/unkept.ck` owns FLOOR's
+    unkept leftover not-yet (multi-blob-unit-keeps-nothing / unkept-note-only /
+    share-first-blob-count / no-ground-holds-unkept); emit refuses; `form.unkept`
+    answers `unkept-gap-held`. Known by running: `ground/unkept-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1573,6 +1577,11 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
 When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
 number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
 before it said nothing; no ground program holds it).
+    Builder 266 (Cursor, 2026-12-08): `form/unkept.ck` owns that gap as Form (`nums.load-search`):
+    parts name multi-blob-unit-keeps-nothing / unkept-note-only / share-first-blob-count /
+    no-ground-holds-unkept; `unkept-emit` refuses with `refuse-not-yet`; `form.unkept`
+    answers `unkept-gap-held`. Pinning `base.unkept` in ground, keeping across blobs, and
+    holding the probe are not written. Known by running: `ground/unkept-gap.ck` (17 meaning yeses).
 
 Each line here is held by a program in `make check-full`, or names how it was seen.
 
