@@ -404,6 +404,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `((n*k)-(m*k))` → `((n-m)*k)` when both right factors are the same positive
     int leaf. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfright`.
+    Builder 175 (Cursor, 2026-12-08): heat e-graph factor bare same coeff.
+    `opt.factor-coeff` rewrites `((n*k)+k)` / `(k+(n*k))` → `((n+1)*k)` and
+    `((n*k)-k)` → `((n-1)*k)` when the shared coefficient is a positive int leaf.
+    Returned bare (no re-egraph) so distrib cannot undo; leftdist/distrib NF is mul.
+    Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfcoeff`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5422,6 +5428,14 @@ The same delivery and evidence boundaries now support these observed runs.
   int leaf. How known: `ground/heat-opt-fold.ck` factorright → 30 (factor 3),
   factorrightsub → 0 (factor 5); `CK_FB=/ck.egfright`. Not code-leaf Form
   apply; not ELF. Darwin left alone.
+
+- **E-graph factor bare same coeff, 2026-12-08 Asia/Makassar.** Builder 175:
+  `opt.factor-coeff` rewrites `((n*k)+k)` / `(k+(n*k))` to `((n+1)*k)` and
+  `((n*k)-k)` to `((n-1)*k)` when the coefficient is a positive int leaf; result
+  returned without re-egraph so distrib cannot undo. leftdist/distrib shape pins
+  retargeted to mul NF. How known: `ground/heat-opt-fold.ck` factorcoeff/L → 18
+  (factor 3), factorcoeffsub → 12 (factor 3); `CK_FB=/ck.egfcoeff`. Not
+  code-leaf Form apply; not ELF. Darwin left alone (#155 B176 kinds-place).
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
