@@ -721,6 +721,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     pcall-in-yield leftover not-yet (yield-calls-other-generator / kept-write-refuses-two-blobs /
     not-on-main-cost-regress / no-ground-pcall-against-walker); emit refuses; `form.pcall-yield`
     answers `pcall-yield-gap-held`. Known by running: `ground/pcall-yield-gap.ck` (17 meaning yeses).
+    Builder 157 (Cursor, 2026-12-08): op-words gap. `form/op-words.ck` owns FLOOR's
+    op-words leftover not-yet (op-words-ladder-not-row / load-store-seven-name-spread /
+    four-baseline-rows-spread / width-via-child-index); emit refuses; `form.op-words`
+    answers `op-words-gap-held`. Known by running: `ground/op-words-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2743,6 +2747,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   instead of the ladder in `form.words`; four rows in the baseline that reach a part of a `load` or a `store` by
   spreading it over a recipe of seven names. `emit.width` reads the width of a `load`, `store` or `cas` as a field of its
   blueprint, `(child x 2 load)`, and faults on any other node.
+    Builder 157 (Cursor, 2026-12-08): `form/op-words.ck` owns that gap as Form (`nums.load-search`):
+    parts name op-words-ladder-not-row / load-store-seven-name-spread / four-baseline-rows-spread /
+    width-via-child-index; `op-words-emit` refuses with `refuse-not-yet`; `form.op-words`
+    answers `op-words-gap-held`. Op words by kind row, named load/store parts and width from
+    blueprint are not written. Known by running: `ground/op-words-gap.ck` (17 meaning yeses).
 - **An instruction is a row of numbers, and encoding is arithmetic.** Each row of `emit.does` (`form/baseline.aarch64.ck`) is an
   operation and its `a64.word`s: the instruction's word with every constant operand already in it (a `cset`'s condition, a
   `cmp`'s immediate, the fixed registers 16, 17 and 26), and for each register field its shift, its width and which operand

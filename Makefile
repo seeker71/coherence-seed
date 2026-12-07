@@ -1300,6 +1300,10 @@ check-native: ck fb
 	  [ "$$pyieldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "pcall-yield gap: $$pyieldgap"; exit 1; }; \
 	  echo "pcall-yield gap: form/pcall-yield.ck owns FLOOR pcall-in-yield leftover not-yet (yield-calls-other-generator/kept-write-refuses-two-blobs/not-on-main-cost-regress/no-ground-pcall-against-walker); emit refuse-not-yet; pcall-yield-gap-held"; \
+	  owordsgap=$$(./ck run ground/op-words-gap.ck 2>&1); \
+	  [ "$$owordsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "op-words gap: $$owordsgap"; exit 1; }; \
+	  echo "op-words gap: form/op-words.ck owns FLOOR op-words leftover not-yet (op-words-ladder-not-row/load-store-seven-name-spread/four-baseline-rows-spread/width-via-child-index); emit refuse-not-yet; op-words-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
