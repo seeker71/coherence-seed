@@ -1270,6 +1270,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `recipes-one-gap-held`. Known by running: `ground/recipes-one-gap.ck` (17 meaning yeses).
     walker answers them, and 0 differ) and by the `imms` block of `ground/rooms.ck` (shift and mask by 22 constants: the walker,
     the form and the old emitter agree). Instructions retired by `/usr/bin/time -l`, a warm image folder, 20,000 and 100,000
+    Builder 304 (Cursor, 2026-12-08): room-words gap. `form/room-words.ck` owns FLOOR's
+    room-words leftover not-yet (room-words-by-offset / eight-bytes-each-prelude /
+    words-by-name-no-cost-missing / text-in-compiler-nodes); emit refuses; `form.room-words`
+    answers `room-words-gap-held`. Known by running: `ground/room-words-gap.ck` (17 meaning yeses).
     rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
     21 to 23 an iteration compiled plain and 14 to 17 compiled lean; the lean compile costs about 20 M instructions more
     (walked), so it repays after about 2.5 M rounds of that loop. A process that asks for nothing pays for the larger compiler
@@ -3498,6 +3502,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   as a list of texts they stood in the compiler's own nodes, and `ground/nums-resolved.ck` answered that the image holding the
   compiler was no longer free of text. The passes read the words by their offsets, eight bytes each, which is prelude until a
   room's words can be read by name at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
+    Builder 304 (Cursor, 2026-12-08): `form/room-words.ck` owns that gap as Form (`nums.load-search`):
+    parts name room-words-by-offset / eight-bytes-each-prelude /
+    words-by-name-no-cost-missing / text-in-compiler-nodes; `room-words-emit` refuses with `refuse-not-yet`;
+    `form.room-words` answers `room-words-gap-held`. Reading room words by name at no cost and keeping the
+    compiler image free of text are not written. Known by running:
+    `ground/room-words-gap.ck` (17 meaning yeses).
   `form.pc`, `form.lp`), the dedupe made every op again with its sources replaced, the scan made the list of live values again at
   every op, and the allocator answered a plan node for each. Now `form.dedupe` writes which value a pure op is the same as and
   leaves that op out of the list, and `form.fill-rows` reads each op's sources through that word, once, into its place; the passes

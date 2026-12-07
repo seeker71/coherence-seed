@@ -1612,6 +1612,10 @@ check-native: ck fb
 	  [ "$$rogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipes-one gap: $$rogap"; exit 1; }; \
 	  echo "recipes-one gap: form/recipes-one.ck owns FLOOR recipes-one leftover not-yet (nine-readers-first-4pct/emit-in-14pct-fewer-steps/passes-not-code-form-falls/form-integers-before-compiled); emit refuse-not-yet; recipes-one-gap-held"; \
+	  rwgap=$$(./ck run ground/room-words-gap.ck 2>&1); \
+	  [ "$$rwgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "room-words gap: $$rwgap"; exit 1; }; \
+	  echo "room-words gap: form/room-words.ck owns FLOOR room-words leftover not-yet (room-words-by-offset/eight-bytes-each-prelude/words-by-name-no-cost-missing/text-in-compiler-nodes); emit refuse-not-yet; room-words-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
