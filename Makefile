@@ -1304,6 +1304,10 @@ check-native: ck fb
 	  [ "$$owordsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "op-words gap: $$owordsgap"; exit 1; }; \
 	  echo "op-words gap: form/op-words.ck owns FLOOR op-words leftover not-yet (op-words-ladder-not-row/load-store-seven-name-spread/four-baseline-rows-spread/width-via-child-index); emit refuse-not-yet; op-words-gap-held"; \
+	  concgap=$$(./ck run ground/choice-once-gap.ck 2>&1); \
+	  [ "$$concgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "choice-once gap: $$concgap"; exit 1; }; \
+	  echo "choice-once gap: form/choice-once.ck owns FLOOR choice-once leftover not-yet (multi-arm-choice-not-once-value/no-hand-each-answer-to-caller/root-multi-answer-declined/no-know-caller-asks-more); emit refuse-not-yet; choice-once-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
