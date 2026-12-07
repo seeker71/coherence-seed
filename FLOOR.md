@@ -628,6 +628,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     rest-facts-by-position / meta-blueprint-unused); emit refuses; `form.seed-meta` answers
     `seed-meta-gap-held`. Known by running: `ground/seed-meta-gap.ck` (17 meaning yeses).
     Builder 133 reserved for Linux heat mul flatten.
+    Builder 135 (Cursor, 2026-12-08): falls-kept gap. `form/falls-kept.ck` owns FLOOR's
+    kept-region form.falls leftover not-yet (kept-region-falls-unread / leaf-decline-causes-missing /
+    born-code-fields-missing / catalogue-fell-unpinned); emit refuses; `form.falls-kept` answers
+    `falls-kept-gap-held`. Known by running: `ground/falls-kept-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4292,6 +4296,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     for `walk.ret` alone, accesses that are not one span. Not built: a reader of these rows in a region that is kept after its run (the cells
     of another region are not read by `region/region.ck`); the entries into a leaf, its declines and their causes while it runs, which need
     fields in the record of born code and a count where C calls it; no check pins that nothing falls over the catalogue.
+    Builder 135 (Cursor, 2026-12-08): `form/falls-kept.ck` owns that gap as Form (`nums.load-search`):
+    parts name kept-region-falls-unread / leaf-decline-causes-missing / born-code-fields-missing /
+    catalogue-fell-unpinned; `falls-kept-emit` refuses with `refuse-not-yet`; `form.falls-kept`
+    answers `falls-kept-gap-held`. A kept-region falls reader, leaf decline cause fields and a
+    catalogue fell pin are not written. Known by running: `ground/falls-kept-gap.ck` (17 meaning yeses).
   - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,438 instructions). `ck.c` is 2,098 lines; the C that the compiled walker will replace is not removed.
   - The start is not made by the seed-run port, which walks with the seed's own leaves, right and a few times slower. A member of a substrate makes or enters
     the start and joins after it.

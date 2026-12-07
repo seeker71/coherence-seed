@@ -1244,6 +1244,10 @@ check-native: ck fb
 	  [ "$$smetagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-meta gap: $$smetagap"; exit 1; }; \
 	  echo "seed-meta gap: form/seed-meta.ck owns FLOOR seed-not-declared-blueprints leftover not-yet (seed-not-declared-blueprints/sow-reads-by-place/rest-facts-by-position/meta-blueprint-unused); emit refuse-not-yet; seed-meta-gap-held"; \
+	  fkeptgap=$$(./ck run ground/falls-kept-gap.ck 2>&1); \
+	  [ "$$fkeptgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "falls-kept gap: $$fkeptgap"; exit 1; }; \
+	  echo "falls-kept gap: form/falls-kept.ck owns FLOOR kept-region form.falls leftover not-yet (kept-region-falls-unread/leaf-decline-causes-missing/born-code-fields-missing/catalogue-fell-unpinned); emit refuse-not-yet; falls-kept-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
