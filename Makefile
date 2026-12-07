@@ -1144,6 +1144,10 @@ check-native: ck fb
 	  [ "$$feverygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "form-everywhere gap: $$feverygap"; exit 1; }; \
 	  echo "form-everywhere gap: form/everywhere.ck owns FLOOR form-everywhere not-yet (bootstrap-still-c/recorder-graph-checker-c/makefile-drives-checks/graph-docs-axioms-text); emit refuse-not-yet; form-everywhere-gap-held"; \
+	  swapgap=$$(./ck run ground/everything-swappable-gap.ck 2>&1); \
+	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
+	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
