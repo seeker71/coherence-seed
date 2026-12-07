@@ -1457,6 +1457,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `metal-by-id-gap-held`. Known by running: `ground/metal-by-id-gap.ck` (17 meaning yeses).
     full form stays in the notes (`lean.form`), so the request for it comes back with `(lean.off roots)` or `(lean.use roots "full")`.
     A call that runs ends in the form it began in. The row is 40,000,000 steps, decided as: the hash loop (`#2001`, two walker
+    Builder 346 (Cursor, 2026-12-08): metal-batch gap. `form/metal-batch.ck` owns FLOOR's
+    metal-batch leftover not-yet (views-byte-offsets-stage-grids / batch-fills-argmax-match-cpu / page-mapped-weights-q-projections / resident-plan-streams-by-id); emit refuses; `form.metal-batch`
+    answers `metal-batch-gap-held`. Known by running: `ground/metal-batch-gap.ck` (17 meaning yeses).
     steps a round, 4,670 instructions a step) takes 66 instructions a round in the chooser's code and 15 in the lean code, so a
     step of heat that comes again costs 33 and 7.5, 25 saved; a lean attempt costs 0.42 G on the Java render's recipes (the row at
     2.4 M steps, 17 attempts, +7.2 G and +9.6 M steps in the second run, third run the same, none of them repaid), so it repays
@@ -4404,6 +4407,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   add/argmax calls and their next decode used two command buffers. Their eight
   replies were byte-identical to the nine-buffer scalar run.
   [Recipe tokens and live variants](spec/nums.md#recipe-tokens-and-live-variants)
+    Builder 346 (Cursor, 2026-12-08): `form/metal-batch.ck` owns that gap as Form (`nums.load-search`):
+    parts name views-byte-offsets-stage-grids / batch-fills-argmax-match-cpu / page-mapped-weights-q-projections / resident-plan-streams-by-id; `metal-batch-emit` refuses with `refuse-not-yet`;
+    `form.metal-batch` answers `metal-batch-gap-held`. Lifting compiled Metal batch libraries into Form beyond the numeric-batch hold is not written. Known by running:
+    `ground/metal-batch-gap.ck` (17 meaning yeses).
+
 - **One operation with a processor implementation and a Metal one.** `matvec.rows`
   (`host/matvec.ck`) gives the rows of a Float16 matrix, read from a file at an offset, times a Float32
   vector, each row summed over its columns in order with no fused multiply-add. It is bound twice: the

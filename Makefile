@@ -1696,6 +1696,10 @@ check-native: ck fb
 	  [ "$$mbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "metal-by-id gap: $$mbgap"; exit 1; }; \
 	  echo "metal-by-id gap: form/metal-by-id.ck owns FLOOR metal-by-id leftover not-yet (sixty-five-lane-word-map-direct/attached-form-under-open-choice/two-dependent-stages-agree/fault-binding-releases-encoder); emit refuse-not-yet; metal-by-id-gap-held"; \
+	  mtbgap=$$(./ck run ground/metal-batch-gap.ck 2>&1); \
+	  [ "$$mtbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "metal-batch gap: $$mtbgap"; exit 1; }; \
+	  echo "metal-batch gap: form/metal-batch.ck owns FLOOR metal-batch leftover not-yet (views-byte-offsets-stage-grids/batch-fills-argmax-match-cpu/page-mapped-weights-q-projections/resident-plan-streams-by-id); emit refuse-not-yet; metal-batch-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
