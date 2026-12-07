@@ -1397,7 +1397,7 @@ check-native: ck fb
 	      || { echo "heat-opt: fold pin moved ($$heatopt)"; exit 1; }; \
 	    echo "$$out" | grep -q 'cfg' || { echo "heat-opt: framebuffer outcome missing cfg evidence ($$out)"; exit 1; }; \
 	    [ "$${ostep:-0}" -gt 0 ] || { echo "heat-opt: framebuffer left no step row"; exit 1; }; \
-	    echo "heat-opt: fold→egraph(flatten add/sub/mul + distrib +/−)×k>0→unbox→unroll→reg→cfg; div/mod; left-const overflow keep; zero/kind kept; FB $$ostep steps"; ); \
+	    echo "heat-opt: fold→egraph(flatten add/sub/mul + commute left-const + distrib +/−)×k>0→unbox→unroll→reg→cfg; div/mod; left-const overflow keep; zero/kind kept; FB $$ostep steps"; ); \
 	  ( name=/ck.heatcare.$$$$; asker=/ck.heatcare.asker.$$$$; \
 	    answers=$$(mktemp "$$PWD/.ck-heatcare.XXXXXX"); CK_MEMORY_BYTES=268435456 CK_FB=$$name ./ck run ground/heat-care.ck > "$$answers" 2>&1 & run=$$!; \
 	    trap 'kill -9 $$run 2> /dev/null || :; ./fb drop '$$name' > /dev/null 2>&1 || :; rm -f "'$$answers'"' EXIT; $(up); \
