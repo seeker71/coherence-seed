@@ -1208,6 +1208,10 @@ check-native: ck fb
 	  [ "$$tconfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "tone-confirm gap: $$tconfgap"; exit 1; }; \
 	  echo "tone-confirm gap: form/tone-confirm.ck owns FLOOR tone-reading-anyone-has-confirmed not-yet (corpus-unmarked/spectra-one-session/second-reword-unread/prefer-unconfirmed); emit refuse-not-yet; tone-confirm-gap-held"; \
+	  cendgap=$$(./ck run ground/check-ends-gap.ck 2>&1); \
+	  [ "$$cendgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "check-ends gap: $$cendgap"; exit 1; }; \
+	  echo "check-ends gap: form/check-ends.ck owns FLOOR check-ends-what-it-starts leftover not-yet (trap-lost-on-guard-kill/leftover-ck-scratch/region-ck-run-deferred/kill-skips-exit-trap); emit refuse-not-yet; check-ends-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

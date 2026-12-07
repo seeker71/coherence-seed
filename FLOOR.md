@@ -583,6 +583,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     tone-reading-anyone-has-confirmed not-yet (corpus-unmarked / spectra-one-session /
     second-reword-unread / prefer-unconfirmed); emit refuses; `form.tone-confirm` answers
     `tone-confirm-gap-held`. Known by running: `ground/tone-confirm-gap.ck` (17 meaning yeses).
+    Builder 124 (Cursor, 2026-12-08): check-ends gap. `form/check-ends.ck` owns FLOOR's
+    check-ends-what-it-starts leftover not-yet (trap-lost-on-guard-kill / leftover-ck-scratch /
+    region-ck-run-deferred / kill-skips-exit-trap); emit refuses; `form.check-ends` answers
+    `check-ends-gap-held`. Known by running: `ground/check-ends-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4751,9 +4755,14 @@ The same delivery and evidence boundaries now support these observed runs.
   that is a job of the run's shell is waited for with the lanes, and the run never ends), and with its whole group killed, and
   then its shell alone, neither the target's process nor the folder is left (without the guard it fails). Seen 2026-12-05 on `make check-full`
   itself, killed 20 to 40 s into its targets: nothing of its processes or its folder 3 s after a kill of its group, and 15 s
-  after a kill of its shell alone. Left: what a target's own exit trap would have taken, since the guard kills outright (the
+  after a kill of its shell alone.   Left: what a target's own exit trap would have taken, since the guard kills outright (the
   one group kill that looked left two ignored files in the tree, `.ck-places.run` and `.ck-printer.run`), and the region
-  named in `.ck-run`, which the next run drops.
+  named in `.ck-run`, which the next run drops. Builder 124 (Cursor, 2026-12-08): `form/check-ends.ck`
+  owns that gap as Form (`nums.load-search`): parts name trap-lost-on-guard-kill / leftover-ck-scratch /
+  region-ck-run-deferred / kill-skips-exit-trap; `check-ends-emit` refuses with `refuse-not-yet`;
+  `form.check-ends` answers `check-ends-gap-held`. Soft end that preserves traps, scratch scrub on kill
+  and dropping the region with the guard are not written. Known by running: `ground/check-ends-gap.ck`
+  (17 meaning yeses).
 - **Content-keyed start leaves on Linux (no whole-region image), 2026-12-03 Asia/Makassar.** Default
   start's walk/digest leaves are kept beside the digests as `ck:kept/…-start`. `form/start-keep.ck`
   is a named component package (resolved through `nums/resolve.ck`, names beside the nodes); walk and
