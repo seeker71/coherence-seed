@@ -1552,6 +1552,10 @@ check-native: ck fb
 	  [ "$$ssgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "suite-sweep gap: $$ssgap"; exit 1; }; \
 	  echo "suite-sweep gap: form/suite-sweep.ck owns FLOOR suite-sweep leftover not-yet (c-leaf-sweep-scratch/suite-86-places-full/hundred-k-ops-unpinned/ledger-flows-agree-unheld); emit refuse-not-yet; suite-sweep-gap-held"; \
+	  rmgap=$$(./ck run ground/recipe-ms-gap.ck 2>&1); \
+	  [ "$$rmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipe-ms gap: $$rmgap"; exit 1; }; \
+	  echo "recipe-ms gap: form/recipe-ms.ck owns FLOOR recipe-ms leftover not-yet (recipe-ms-first-guess-only/compile-run-costs-more/later-runs-hold-more-resident/delivery-folder-70mb-larger); emit refuse-not-yet; recipe-ms-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
