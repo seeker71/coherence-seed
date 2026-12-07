@@ -511,6 +511,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     store-bounded-by-live not-yet (no-choice-keeps-all / handle-across-fail /
     allowance-spent-by-loop / live-bound-missing); emit refuses; `form.store-bounded` answers
     `store-bounded-gap-held`. Known by running: `ground/store-bounded-gap.ck` (17 meaning yeses).
+    Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
+    more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
+    code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
+    `warm-start-gap-held`. Known by running: `ground/warm-start-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4578,7 +4582,11 @@ The same delivery and evidence boundaries now support these observed runs.
   start; the opening itself is not saved, so a warm Metal image start still asks the device (839 M
   instructions and 29.7 ms against 1,360 M and 51.7 ms cold). A start that runs any code is cold,
   compiled code too: nothing yet tells code the compiler made, which reads only what it is given,
-  from code that reads anything. The layout facts an image is checked against (offsets, sizes, counts: the
+  from code that reads anything. Builder 113 (Cursor, 2026-12-07): `form/warm-start.ck` owns that gap as Form
+  (`nums.load-search`): parts name linux-no-build-id / metal-opening-not-saved / code-start-always-cold /
+  rest-not-component; `warm-start-emit` refuses with `refuse-not-yet`; `form.warm-start` answers
+  `warm-start-gap-held`. Linux warm identity, saved openings and compiler-code distinction are not written.
+  Known by running: `ground/warm-start-gap.ck` (17 meaning yeses). The layout facts an image is checked against (offsets, sizes, counts: the
   first 28 of a row `fb.facts` of the layout nodes) are the second part of the seed `ice/seed.ck`; `region/rest.ck`
   fills in what this process decides (the share, the places of the text, the rooms and the stack, the allowance)
   from the head, and reads the identity itself, which costs a start 2.6 M instructions more (warm 54.8 M
