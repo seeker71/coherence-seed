@@ -1282,6 +1282,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `digest-first-gap-held`. Known by running: `ground/digest-first-gap.ck` (17 meaning yeses).
     (walked), so it repays after about 2.5 M rounds of that loop. A process that asks for nothing pays for the larger compiler
     only, which a start that compiles the compiler feels as 128 M on the reader
+    Builder 308 (Cursor, 2026-12-08): ret-stages gap. `form/ret-stages.ck` owns FLOOR's
+    ret-stages leftover not-yet (walk-ret-4.79m-steps / plain-leaf-6.06g /
+    form-compile-805-instr-step / nothing-gained-two-stages); emit refuses; `form.ret-stages`
+    answers `ret-stages-gap-held`. Known by running: `ground/ret-stages-gap.ck` (17 meaning yeses).
     over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
     (171.53 G to 171.34 G), fresh image folders, builds taken in turn. Tried and not kept: `(note emit.lean yes)` and `no` around
     the `form/keep.ck` step of `attach` in `form/walked.ck`, so every compile the heat chooses is lean. The Java render and the
@@ -3467,6 +3471,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
   - *The return compiled in two stages.* The old emitter's `walk.ret` takes 4.79 M steps and 6.06 G under the plain leaf, as much as the
     form's, and the form's compile under it runs at 805 instructions a step: nothing gained.
+    Builder 308 (Cursor, 2026-12-08): `form/ret-stages.ck` owns that gap as Form (`nums.load-search`):
+    parts name walk-ret-4.79m-steps / plain-leaf-6.06g /
+    form-compile-805-instr-step / nothing-gained-two-stages; `ret-stages-emit` refuses with `refuse-not-yet`;
+    `form.ret-stages` answers `ret-stages-gap-held`. Compiling the return as one stage so the form's compile
+    under it gains instructions per step is not written. Known by running:
+    `ground/ret-stages-gap.ck` (17 meaning yeses).
+
   - *The compiler's own recipes compiled one at a time.* Nine small readers compiled first cost 4.36 G and left the next compile 4% shorter;
     `emit.in?` alone, 14% fewer steps. The passes themselves do not become code: `(held form.falls)` says the form falls on a quoted list
     or entry as a value, on `held` and `hold` under a joined key, and on every record maker, since `tuple` is an `all` over a `choice` and
