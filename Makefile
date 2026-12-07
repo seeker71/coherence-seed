@@ -1156,6 +1156,10 @@ check-native: ck fb
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
 	  echo "neutral-store gap: form/neutral-store.ck owns FLOOR neutral-store not-yet (bare-number-part-reads/hand-numbered-lexicon/lowered-core-storage/emitter-lens-reader-programs); emit refuse-not-yet; neutral-store-gap-held"; \
+	  vregsgap=$$(./ck run ground/vector-regs-gap.ck 2>&1); \
+	  [ "$$vregsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
+	  echo "vector-regs gap: form/vector-regs.ck owns FLOOR vector-registers not-yet (hand-written-vector-leaf/emit-floor-general-only/no-matrix-alloc-class/stage6-gpu-no-class); emit refuse-not-yet; vector-regs-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
