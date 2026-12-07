@@ -1364,6 +1364,10 @@ check-native: ck fb
 	  [ "$$rfallsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "rooms-falls gap: $$rfallsgap"; exit 1; }; \
 	  echo "rooms-falls gap: form/rooms-falls.ck owns FLOOR rooms-falls leftover not-yet (older-shapes-still-fall/falls-not-looked-at/fail-inside-test-declines/unwritable-row-not-fault); emit refuse-not-yet; rooms-falls-gap-held"; \
+	  foldgap=$$(./ck run ground/form-old-gap.ck 2>&1); \
+	  [ "$$foldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "form-old gap: $$foldgap"; exit 1; }; \
+	  echo "form-old gap: form/form-old.ck owns FLOOR form-old leftover not-yet (form-old-still-stands/old-emitter-templates-stand/emit-star-node-templates-remain/form-old-note-path-open); emit refuse-not-yet; form-old-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
