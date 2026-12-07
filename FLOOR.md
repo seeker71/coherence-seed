@@ -1447,6 +1447,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `engine-by-id-gap-held`. Known by running: `ground/engine-by-id-gap.ck` (17 meaning yeses).
     under `recover`, calls `lean.on` with the form `keep.ck` made as the full form: the lean form is made once, installed in the
     start's own binding and so carried by the start's image (`entered` and `imaged` of `saved("start-counts")` say it), and the
+    Builder 344 (Cursor, 2026-12-08): metal-by-id gap. `form/metal-by-id.ck` owns FLOOR's
+    metal-by-id leftover not-yet (sixty-five-lane-word-map-direct / attached-form-under-open-choice / two-dependent-stages-agree / fault-binding-releases-encoder); emit refuses; `form.metal-by-id`
+    answers `metal-by-id-gap-held`. Known by running: `ground/metal-by-id-gap.ck` (17 meaning yeses).
     full form stays in the notes (`lean.form`), so the request for it comes back with `(lean.off roots)` or `(lean.use roots "full")`.
     A call that runs ends in the form it began in. The row is 40,000,000 steps, decided as: the hash loop (`#2001`, two walker
     steps a round, 4,670 instructions a step) takes 66 instructions a round in the chooser's code and 15 in the lean code, so a
@@ -4333,6 +4336,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   through two dependent stages. All three answers agree with NUMS frames. A fault while
   binding an encoder's buffer releases the encoder and permits the next map. Both runtime
   executables link only libSystem.
+    Builder 344 (Cursor, 2026-12-08): `form/metal-by-id.ck` owns that gap as Form (`nums.load-search`):
+    parts name sixty-five-lane-word-map-direct / attached-form-under-open-choice / two-dependent-stages-agree / fault-binding-releases-encoder; `metal-by-id-emit` refuses with `refuse-not-yet`;
+    `form.metal-by-id` answers `metal-by-id-gap-held`. Lifting Metal-by-id image comparison into Form beyond the NUMS-frames hold is not written. Known by running:
+    `ground/metal-by-id-gap.ck` (17 meaning yeses).
+
 - **Compiled Metal libraries run through a numeric batch.** Views carry byte offsets.
   Stages choose thread or threadgroup grids, constants, dynamic threadgroup memory and
   concurrent buffer barriers. The old kernel's float and quantized fills and Llama argmax
