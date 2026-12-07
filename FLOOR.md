@@ -1300,6 +1300,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `empty-list-gap-held`. Known by running: `ground/empty-list-gap.ck` (17 meaning yeses).
     with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round). Why that was so, and
     what the chooser does now, is the next bullet (builder 70): the chooser's compile is not `form.*` at all, so the note had
+    Builder 314 (Cursor, 2026-12-08): fail-undo gap. `form/fail-undo.ck` owns FLOOR's
+    fail-undo leftover not-yet (fail-undo-not-written-in-search / marks-inside-first-all-declined /
+    op-marks-store-hold-bind-host / if-test-not-counted-as-search); emit refuses; `form.fail-undo`
+    answers `fail-undo-gap-held`. Known by running: `ground/fail-undo-gap.ck` (17 meaning yeses).
     nothing to change. What is left in a lean round, as the Claude builder 59 read it from
     the machine code (17 instructions where the C's is about 6; here a round of the probe above measured 14 to 17): three `mov`
     at the back edge, the status of `k - 1` (`subs`, `cset`, `orr`, `cbnz` where a `b.vs` would do) and the prime built again
@@ -3775,6 +3779,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - **What a fail would have to undo is not written in a search.** Inside a `first` or an `all`, an operation that marks
     (`op.marks`: a store, `hold`, `bind`, a host call) and a call of a row whose body, or a body it calls, marks are declined, since a
     fail in the walker gives them back and the code would not. A test of an `if` is not counted as a search: a mark in it stays, as before.
+    Builder 314 (Cursor, 2026-12-08): `form/fail-undo.ck` owns that gap as Form (`nums.load-search`):
+    parts name fail-undo-not-written-in-search / marks-inside-first-all-declined /
+    op-marks-store-hold-bind-host / if-test-not-counted-as-search; `fail-undo-emit` refuses with `refuse-not-yet`;
+    `form.fail-undo` answers `fail-undo-gap-held`. Writing fail undo so marks inside first/all can stand in code
+    as the walker gives them back is not written. Known by running:
+    `ground/fail-undo-gap.ck` (17 meaning yeses).
+
   - A `call` whose first part is a recipe written in place, or a quoted one, is taken as lets: when a
   leaf is not made, `base.made` makes it once more with each such call written as a `let` for each value, at places past every
   place its row names, and the recipe's body moved to those places (`emit.plainer`, `emit.as-lets`; the walker's rule for a `let`
