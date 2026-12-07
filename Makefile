@@ -1600,6 +1600,10 @@ check-native: ck fb
 	  [ "$$kogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kind-open gap: $$kogap"; exit 1; }; \
 	  echo "kind-open gap: form/kind-open.ck owns FLOOR kind-open leftover not-yet (other-readers-named-lens/six-moved-below-shapes/part0-compiled-next-kind-fault/move-or-naming-unfound); emit refuse-not-yet; kind-open-gap-held"; \
+	  srgap=$$(./ck run ground/slot-rows-gap.ck 2>&1); \
+	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "slot-rows gap: $$srgap"; exit 1; }; \
+	  echo "slot-rows gap: form/slot-rows.ck owns FLOOR slot-rows leftover not-yet (slot-memo-per-program-entry/index-per-program-memory-cost/shared-list-cross-member-kind-fault/note-shared-holds-numbers-only); emit refuse-not-yet; slot-rows-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -1245,6 +1245,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `kind-open-gap-held`. Known by running: `ground/kind-open-gap.ck` (17 meaning yeses).
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
     blob (no `take`, `store` or `cas` in any row of it), the old emitter takes what it declines, and a failed check ends in a
+    Builder 298 (Cursor, 2026-12-08): slot-rows gap. `form/slot-rows.ck` owns FLOOR's
+    slot-rows leftover not-yet (slot-memo-per-program-entry / index-per-program-memory-cost /
+    shared-list-cross-member-kind-fault / note-shared-holds-numbers-only); emit refuses; `form.slot-rows`
+    answers `slot-rows-gap-held`. Known by running: `ground/slot-rows-gap.ck` (17 meaning yeses).
     decline (status bit 0, `form.build`'s stub) so the walker redoes the call. Every stencil row is three-operand (`emit.fill`
     takes the destination and both operands), a shift or a mask by a constant is one instruction in `form.*` as it is in the
     old emitter, and an add or a subtract of a small constant there carries no `mov`. It is held by `ground/code-on-nodes.ck`
@@ -3402,6 +3406,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     37.9 MB at most against 27.5 MB; the names noted once as a list shared between programs ran in 86.3 G at 27.7 MB, but a
     held list is a node of one member's lane: `ground/rooms.ck` among the members of one substrate faulted `kind` reading
     another member's list. A note shared by members holds numbers.
+    Builder 298 (Cursor, 2026-12-08): `form/slot-rows.ck` owns that gap as Form (`nums.load-search`):
+    parts name slot-memo-per-program-entry / index-per-program-memory-cost /
+    shared-list-cross-member-kind-fault / note-shared-holds-numbers-only; `slot-rows-emit` refuses with `refuse-not-yet`;
+    `form.slot-rows` answers `slot-rows-gap-held`. Sharing emit.slot rows across members without a kind fault,
+    and pinning the memory-vs-stage tradeoff, are not written. Known by running:
+    `ground/slot-rows-gap.ck` (17 meaning yeses).
   - *The form compiler's leaf of the digest at run time.* What `emit.floor` makes of `digest.main` (28,388 bytes) hashes 64 MB
     in 33.6 G and 1.0 s, the seed's leaf of `base.floor` in 76.5 G and 3.5 s. In it all 114 loads and stores of the text
     compute their area's base again: the base is kept only through a `seq` or a `let` whose parts are clean, and the digest's
