@@ -515,6 +515,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
     `warm-start-gap-held`. Known by running: `ground/warm-start-gap.ck` (17 meaning yeses).
+    Builder 114 (Cursor, 2026-12-07): rest-of-NUMS gap. `form/rest-nums.ck` owns FLOOR's
+    rest-of-the-NUMS-engine not-yet (whole-package-bml / full-go-grammar /
+    float-gpu-reductions / control-recipes-open); emit refuses; `form.rest-nums` answers
+    `rest-nums-gap-held`. Known by running: `ground/rest-nums-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4557,7 +4561,12 @@ The same delivery and evidence boundaries now support these observed runs.
   the recipes for switch, foreach, try, defer and go are open. Members and objects run neither on frames nor in compiled
   code, and the compiler takes no more than six parameters at a call from outside and eight
   between declarations. A function the compiler refuses keeps a note of the construct no rule
-  takes; refused for another reason, it notes only that it was refused. The ground programs and supported
+  takes; refused for another reason, it notes only that it was refused. Builder 114 (Cursor, 2026-12-07):
+  `form/rest-nums.ck` owns that gap as Form (`nums.load-search`): parts name whole-package-bml /
+  full-go-grammar / float-gpu-reductions / control-recipes-open; `rest-nums-emit` refuses with
+  `refuse-not-yet`; `form.rest-nums` answers `rest-nums-gap-held`. Whole-package BML, full Go,
+  GPU float reductions, control recipes, members on frames and arity beyond the limits are not
+  written. Known by running: `ground/rest-nums-gap.ck` (17 meaning yeses). The ground programs and supported
   layouts are listed in [the engine specification](spec/nums.md).
   Component code is slow where it reads a part: a member is a checked access and a method call
   looks up the receiver's key, so an encoding the package has not kept costs about 1,660 walker
