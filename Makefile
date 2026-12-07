@@ -1652,6 +1652,10 @@ check-native: ck fb
 	  [ "$$hegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hand-each gap: $$hegap"; exit 1; }; \
 	  echo "hand-each gap: form/hand-each.ck owns FLOOR hand-each leftover not-yet (push-fn-hands-each-to-block/pcall-passes-search-continuation/taken-when-not-in-place-or-long/marking-row-stays-declining-stub); emit refuse-not-yet; hand-each-gap-held"; \
+	  slgap=$$(./ck run ground/self-leaf-gap.ck 2>&1); \
+	  [ "$$slgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "self-leaf gap: $$slgap"; exit 1; }; \
+	  echo "self-leaf gap: form/self-leaf.ck owns FLOOR self-leaf leftover not-yet (floor-compiles-floor-fixed-point/leaf-beside-seed-staged-image/aarch64-attaches-faster-form/x86-writes-nothing-floor-walks); emit refuse-not-yet; self-leaf-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
