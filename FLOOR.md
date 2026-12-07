@@ -1103,6 +1103,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     leaf-ask leftover not-yet (leaf-asks-before-run-crashes / serve-unset-until-run /
     leaf-reborn-each-ledger-call / image-rest-drops-born-code); emit refuses; `form.leaf-ask`
     answers `leaf-ask-gap-held`. Known by running: `ground/leaf-ask-gap.ck` (17 meaning yeses).
+    Builder 258 (Cursor, 2026-12-08): folder-again gap. `form/folder-again.ck` owns FLOOR's
+    folder-again leftover not-yet (folder-claim-again-missing / group-not-claim-count /
+    delivery-unhelped-at-5s / reader-still-compiles); emit refuses; `form.folder-again`
+    answers `folder-again-gap-held`. Known by running: `ground/folder-again-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1464,6 +1468,12 @@ a tree, clocks moved with the load of other sessions). Two causes and a rule tha
   The row stays at 5 s, so the reader, Java and kind check are where they were and the delivery flow is not helped. A rule that sees a
   folder claim again and again is not there: heat times the ledger's `group` plus one against the row was tried and the reader still compiled,
   so `group` is already above 0 at the reader's claim (it is not a count of claims).
+  Builder 258 (Cursor, 2026-12-08): `form/folder-again.ck` owns that gap as Form (`nums.load-search`):
+  parts name folder-claim-again-missing / group-not-claim-count / delivery-unhelped-at-5s /
+  reader-still-compiles; `folder-again-emit` refuses with `refuse-not-yet`; `form.folder-again`
+  answers `folder-again-gap-held`. Seeing folder claims again, counting claims not group, and
+  deciding the row so delivery and reader part are not written. Known by running:
+  `ground/folder-again-gap.ck` (17 meaning yeses).
 - Where the old attempts went wrong, for the next reader: with the old key and the stage on the claim's recipes only, 979, 312, 160 M
   (chooser 410, 103, 1 M: the first claim compiles the compiler for 190 M and the one after it saves a little); with the old key and the stage
   on the groups attached again as well, 1,309, 627, 148 M (chooser 751 and 471 M): a lookup of 20 M steps for each group of each claim. The

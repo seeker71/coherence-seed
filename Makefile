@@ -1520,6 +1520,10 @@ check-native: ck fb
 	  [ "$$lagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "leaf-ask gap: $$lagap"; exit 1; }; \
 	  echo "leaf-ask gap: form/leaf-ask.ck owns FLOOR leaf-ask leftover not-yet (leaf-asks-before-run-crashes/serve-unset-until-run/leaf-reborn-each-ledger-call/image-rest-drops-born-code); emit refuse-not-yet; leaf-ask-gap-held"; \
+	  fagap=$$(./ck run ground/folder-again-gap.ck 2>&1); \
+	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "folder-again gap: $$fagap"; exit 1; }; \
+	  echo "folder-again gap: form/folder-again.ck owns FLOOR folder-again leftover not-yet (folder-claim-again-missing/group-not-claim-count/delivery-unhelped-at-5s/reader-still-compiles); emit refuse-not-yet; folder-again-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
