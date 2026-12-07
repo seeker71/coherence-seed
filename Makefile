@@ -1580,6 +1580,10 @@ check-native: ck fb
 	  [ "$$sfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-facts gap: $$sfgap"; exit 1; }; \
 	  echo "seed-facts gap: form/seed-facts.ck owns FLOOR seed-facts leftover not-yet (seed-facts-not-image/image-155-vs-seed-234/rest-rereads-seed-node/facts-kept-in-c); emit refuse-not-yet; seed-facts-gap-held"; \
+	  rcgap=$$(./ck run ground/rest-cost-gap.ck 2>&1); \
+	  [ "$$rcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "rest-cost gap: $$rcgap"; exit 1; }; \
+	  echo "rest-cost gap: form/rest-cost.ck owns FLOOR rest-cost leftover not-yet (rest-grew-3.6kb-handle/warm-start-pays-handle/asks-nothing-pays-rest/top-names-cost-0.2m); emit refuse-not-yet; rest-cost-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
