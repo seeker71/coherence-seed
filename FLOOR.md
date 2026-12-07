@@ -304,6 +304,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     (`a64.tbnz` when not sort) is 16, not 18: `emit.mki` is two instructions shorter than `emit.serve 247`.
     Pins stay the walker agreements in `ground/code-on-nodes.ck` (lean-same / claim-sweep), including
     int→node shapes that used to ask 247.
+    Builder 75 (Cursor, 2026-12-07): Metal/GPU host decode. `model/metal-decode.ck` fills GPU score units
+    into Form `model.host-decode` (`metal-host-decode-held`). Known by running: `ground/model-metal-decode.ck`
+    (16 boundary cases, 0 differing) and on Darwin `ground/model-metal-live.ck` (Metal matvec → fill →
+    `feature`, framebuffer outcome).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4689,8 +4693,8 @@ The same delivery and evidence boundaries now support these observed runs.
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
 - **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 Form path holds the scored projection,
-  host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode remains
-  not-yet. `model/step.ck` executes the projection contract in Form:
+  host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode fills
+  scores into Form (`model/metal-decode.ck`, Builder 75). `model/step.ck` executes the projection contract in Form:
   `model.rows-live` joins vocabulary and node-row scores; `model.step-best` picks the offered row
   (first on ties); `model.step-gate` names token vs node; `model.step` returns the chosen ack node
   (refuse text-address, digest-as-target, empty/mismatched parts, bad gate span, or outside
@@ -4722,7 +4726,12 @@ The same delivery and evidence boundaries now support these observed runs.
   `model/rate.ck`. The decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`.
   The node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
   offer-address rule of 5.12.4 is owned as Form: `model/offer.ck`. Metal/GPU host decode of the
-  Form step remains not-yet.
+  Form step is held: `model.metal-fill-scores` copies GPU units into the int scores `model.host-decode`
+  selects from; `model.metal-decode` / `model.metal-decode-for` compose that fill; `model.metal-host-decode`
+  answers `metal-host-decode-held`. `ground/model-metal-decode.ck` pins fill→decode agreement over the
+  same 16 boundary cases as host-decode (covered 16, differing 0). On Darwin, `ground/model-metal-live.ck`
+  runs `matvec.gpu` for a planted 4×1 matrix, fills scores, and selects `feature` through metal-decode,
+  with the outcome observed in the framebuffer (`model.metal-live-last`).
 - **More of the host.** Rows and leaves exist for `aapcs64` only; on any other target
   `ground/host-refused.ck` does not apply. A structure passed by value in more than two words,
   the indirect-result register (its place is in the berth, no row uses it), sockets, processes
