@@ -930,6 +930,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     eval-shape leftover not-yet (eval-not-in-compiled / jit-eval-no-land /
     need-regs-emitter-shape / need-kinds-table-shape); emit refuses; `form.eval-shape`
     answers `eval-shape-gap-held`. Known by running: `ground/eval-shape-gap.ck` (17 meaning yeses).
+    Builder 210 (Cursor, 2026-12-08): region-leaves gap. `form/region-leaves.ck` owns FLOOR's
+    region-leaves leftover not-yet (seeddiff-c-replaced-partial / leaves-cover-gaps-unlisted /
+    walker-leaf-macro-gone / compiler-not-built-crossref); emit refuses; `form.region-leaves`
+    answers `region-leaves-gap-held`. Known by running: `ground/region-leaves-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
