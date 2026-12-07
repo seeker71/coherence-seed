@@ -1148,6 +1148,10 @@ check-native: ck fb
 	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
 	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
+	  cworthgap=$$(./ck run ground/compiler-worth-gap.ck 2>&1); \
+	  [ "$$cworthgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "compiler-worth gap: $$cworthgap"; exit 1; }; \
+	  echo "compiler-worth gap: form/compiler-worth.ck owns FLOOR compiler-worth-the-name not-yet (whole-or-not-at-all/no-mark-but-note/no-held-recipe-call/no-search-as-if-cond); emit refuse-not-yet; compiler-worth-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
