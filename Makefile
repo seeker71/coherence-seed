@@ -1440,6 +1440,10 @@ check-native: ck fb
 	  [ "$$slitegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "self-literal gap: $$slitegap"; exit 1; }; \
 	  echo "self-literal gap: form/self-literal.ck owns FLOOR self-literal leftover not-yet (literal-calls-self-unlifted/emit-lifts-keeps-call/self-literal-not-as-lets/inplace-self-refused); emit refuse-not-yet; self-literal-gap-held"; \
+	  vmarkgap=$$(./ck run ground/value-mark-gap.ck 2>&1); \
+	  [ "$$vmarkgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "value-mark gap: $$vmarkgap"; exit 1; }; \
+	  echo "value-mark gap: form/value-mark.ck owns FLOOR value-mark leftover not-yet (mark-fn-not-as-value/value-at-most-six-args/choice-arm-multi-call-cut/keep-value-roots-unmoved); emit refuse-not-yet; value-mark-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

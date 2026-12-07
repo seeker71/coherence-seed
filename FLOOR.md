@@ -964,6 +964,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     self-literal leftover not-yet (literal-calls-self-unlifted / emit-lifts-keeps-call /
     self-literal-not-as-lets / inplace-self-refused); emit refuses; `form.self-literal`
     answers `self-literal-gap-held`. Known by running: `ground/self-literal-gap.ck` (17 meaning yeses).
+    Builder 218 (Cursor, 2026-12-08): value-mark gap. `form/value-mark.ck` owns FLOOR's
+    value-mark leftover not-yet (mark-fn-not-as-value / value-at-most-six-args /
+    choice-arm-multi-call-cut / keep-value-roots-unmoved); emit refuses; `form.value-mark`
+    answers `value-mark-gap-held`. Known by running: `ground/value-mark-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2731,7 +2735,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   notes in a cell it reads, walked and as code. Open: a function that makes a mark (a `note`, `hold` or `store`) is not
   written this way; a value takes at most six arguments; a choice arm that holds both a call answering more than once and a
   cut after it stays walked, as it did before; `form/keep.ck` attaches code to bindings and puts the note on the roots written
-  `(form.value r)`. `ground/code-or-walker.ck` also holds a node built through ask 249 against the walker over 70 cases of
+  `(form.value r)`.
+    Builder 218 (Cursor, 2026-12-08): `form/value-mark.ck` owns that gap as Form (`nums.load-search`):
+    parts name mark-fn-not-as-value / value-at-most-six-args /
+    choice-arm-multi-call-cut / keep-value-roots-unmoved; `form.value-mark-emit` refuses with
+    `refuse-not-yet`; `form.value-mark` answers `value-mark-gap-held`. Mark functions as
+    value/pcall, more than six value args, and coded choice-arm-with-cut are not written.
+    Known by running: `ground/value-mark-gap.ck` (17 meaning yeses).
+  `ground/code-or-walker.ck` also holds a node built through ask 249 against the walker over 70 cases of
   many answers, nested backtracking and forced declines (a part and a blueprint that are nothing or no node, too many parts
   for it): the answers are the walker's, code makes the nodes the walker makes, and the list the walker makes on the way is
   not made.
