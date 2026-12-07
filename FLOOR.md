@@ -1576,6 +1576,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `twelve-pkgs-gap-held`. Known by running: `ground/twelve-pkgs-gap.ck` (17 meaning yeses).
   - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
     of the hash loop (`#2001`) was 66 instructions a round and is 26 now (20 M rounds, the same answer: 1,393.8 M to 525.8 M
+    Builder 380 (Cursor, 2026-12-08): kind-prove gap. `form/kind-prove.ck` owns FLOOR's
+    kind-prove leftover not-yet (kind-infer-from-literals-ops / kinds-stored-tighter-rows / write-text-applies-before-writer / kind-check-plants-refused); emit refuses; `form.kind-prove`
+    answers `kind-prove-gap-held`. Known by running: `ground/kind-prove-gap.ck` (17 meaning yeses).
     instructions, 85 ms to 20 ms in code; the lean form 15 to 16, the plain `(compile x)` 22.7, so a plain tier between them
     has no row). Four places in `form/base.aarch64.ck`, the stack emitter: `base.math` computes a second operand that is flat
     (`base.flat?`: an int, an argument, or arithmetic of those with registers to spare) straight into the next register, where
@@ -4784,7 +4787,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   (212 rows; 46 when the scope was twelve packages). `nums/write-text.ck` applies the rows before the writer sees a
   package, so every language writes them. A declared kind is a claim, not a premise: a first version that built on
   declared parameter kinds was falsified by a run. `nums/kind-check.ck` re-infers and compares;
-  `ground/checks/packages.mk` plants faults in a copy with a scope of four, each refused ([`spec/kinds.md`](spec/kinds.md)).
+  `ground/checks/packages.mk` plants faults in a copy with a scope of four, each refused ([`spec/kinds.md`](spec/kinds.md)).    Builder 380 (Cursor, 2026-12-08): `form/kind-prove.ck` owns that gap as Form (`nums.load-search`):
+    parts name kind-infer-from-literals-ops / kinds-stored-tighter-rows / write-text-applies-before-writer / kind-check-plants-refused; `kind-prove-emit` refuses with `refuse-not-yet`;
+    `form.kind-prove` answers `kind-prove-gap-held`. Lifting kind-prove-and-check beyond the resident-word hold into Form is not written. Known by running:
+    `ground/kind-prove-gap.ck` (17 meaning yeses).
+
 - **A blueprint says what it is made of, and every composite of the packages is held to it.** `nums/blueprints.ck`
   declares the meta blueprint, `b.object`, as an instance of itself: a blueprint is named by its `r.type` and lists its
   parts in order as `b.member`, each with its kind (a leaf kind, a declared shape, `(list K)`, `(b.variadic K)` for an

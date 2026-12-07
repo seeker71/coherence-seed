@@ -1764,6 +1764,10 @@ check-native: ck fb
 	  [ "$$tpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "twelve-pkgs gap: $$tpgap"; exit 1; }; \
 	  echo "twelve-pkgs gap: form/twelve-pkgs.ck owns FLOOR twelve-pkgs leftover not-yet (twelve-pkgs-write-five-langs/java-errors-no-more-than-prior/named-params-refuse-unnamed/docs-refuse-undocumented); emit refuse-not-yet; twelve-pkgs-gap-held"; \
+	  kpgap=$$(./ck run ground/kind-prove-gap.ck 2>&1); \
+	  [ "$$kpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kind-prove gap: $$kpgap"; exit 1; }; \
+	  echo "kind-prove gap: form/kind-prove.ck owns FLOOR kind-prove leftover not-yet (kind-infer-from-literals-ops/kinds-stored-tighter-rows/write-text-applies-before-writer/kind-check-plants-refused); emit refuse-not-yet; kind-prove-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
