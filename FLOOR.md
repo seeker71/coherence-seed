@@ -269,6 +269,19 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     on amd64. Frame still holds `walk.go-lite` until that leaf is held under boot. Pin
     at `ground/compiled-eval.ck` asks `x64.floor` of both on amd64.
 
+    Builder 75 (Claude, 2026-12-07), what that protocol met on AArch64, known by running. The frame
+    cell holds `walk.go-lite` there too (`form/walk.ck`): with `walk.go` held, C's leaf-first call enters
+    `walk.eval` from the first eval of the start, and the start faults at `emit.floor` of `walk.restore`
+    (`not bound: form/walk.ck`). One cause is in the C and was seen: the leaf answers 1 (`walk.value`) for an
+    eval step it took, and the C reads a positive answer as a popped frame (`fr[r.v].k != W->k`, the
+    "holds no walker" die); a one-line change in the leaf block that tells an eval entry from a return
+    entry moved the die to the fault above, so more than that line is wrong, and I did not find the rest.
+    `ground/compiled-eval.ck` holds (`walk.go` answers its cases); what no case reaches is the compiler
+    walking under it. `walk.go` stays bound in `form/walk-eval.ck`, and `walk.go-lite` gives the same
+    returns that ran from #64 to #68. A leaf entered with `busy` below 0 declines (`walk.go`, `walk.go-lite`):
+    `region/leaves.ck` births the seed's leaf with `(native seed-return -1)`, since `native` hands the leaf
+    the live region and the leaf now reads its `k` and mode there. The leaves' comparison sets the mode of
+    both region copies to ret before each return.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -855,6 +868,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     this tree's engine, of the node files of origin/main (`git archive`), and refuses a tree that holds more. Seen:
     as many against origin/main, refused against an older commit that held 19 fewer, and where git names no such
     commit the count is said and held against nothing. `saved("bare-reads-by-file")` says where they are.
+    Seen by running, Builder 75: the count rose by about a third after 7768cfe, and the rise is Cursor's
+    tests: each `ground/*-gap.ck` reads its list of parts and rules by place (`(child parts 0)`, about eight a
+    file) beside `known-part` and `known-rule` rows that already hold each name, and the `ground/model-*.ck` files
+    read their rows by place. `make check-bare` counts against origin/main, so each merge of that kind
+    moves the number for the next tree. Not done: naming those parts by a blueprint; where a gap file asks
+    the list for the place of a name, `known-part` asks the same without the number.
   - *The compilers' numbers*, `JAVA_ERRORS`, `TS_ERRORS`, `TS_ANY`, `RUST_ERRORS` and `RUST_CLONES` in
     `ground/checks/packages.mk`, and after them the counts the last run left on the machine. Each count (javac,
     deno, `any`, rustc, clones, and the kinds' conflicts and fields without a proof) is asked in the same run of
@@ -3419,7 +3438,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
   words (`eval.data-entry`), not rows. Form `walk.eval` / `walk.go` in `form/walk-eval.ck` floor-compile to code for quote, arg, self, data,
   let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, outside, and the args frame for other ops with children (`ground/compiled-eval.ck`);
-  the frame cell holds `walk.go-lite` on amd64 (ret-only; eval stays in C) and `walk.go` on aarch64; after the frame leaf replaces ice's,
+  the frame cell holds `walk.go-lite` (ret-only; eval stays in C; `walk.go` on aarch64 does not yet start, see Builder 75 above); after the frame leaf replaces ice's,
   C tries that leaf before each eval with busy and a 0 declines to C. `x64.floor` takes `walk.eval` and `walk.go` on amd64
   (leaf/blueprint/byte and runtime area). What stands before the
   compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: holding full `walk.go`
