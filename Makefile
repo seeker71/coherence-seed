@@ -1212,6 +1212,10 @@ check-native: ck fb
 	  [ "$$cendgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "check-ends gap: $$cendgap"; exit 1; }; \
 	  echo "check-ends gap: form/check-ends.ck owns FLOOR check-ends-what-it-starts leftover not-yet (trap-lost-on-guard-kill/leftover-ck-scratch/region-ck-run-deferred/kill-skips-exit-trap); emit refuse-not-yet; check-ends-gap-held"; \
+	  cleafgap=$$(./ck run ground/code-leaves-gap.ck 2>&1); \
+	  [ "$$cleafgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "code-leaves gap: $$cleafgap"; exit 1; }; \
+	  echo "code-leaves gap: form/code-leaves.ck owns FLOOR Form-apply leftover not-yet (code-leaf-declines-to-c/exec-only-post-publish-missing/birth-patches-in-c/published-rewrite-poisons); emit refuse-not-yet; code-leaves-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
