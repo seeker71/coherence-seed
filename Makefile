@@ -1404,6 +1404,10 @@ check-native: ck fb
 	  [ "$$streangap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "stream-n gap: $$streangap"; exit 1; }; \
 	  echo "stream-n gap: form/stream-n.ck owns FLOOR stream-n leftover not-yet (no-read-n-bytes/urandom-via-head/stream-read-whole-only/frozen-refs-no-second-reader); emit refuse-not-yet; stream-n-gap-held"; \
+	  bmlmemogap=$$(./ck run ground/bml-memo-gap.ck 2>&1); \
+	  [ "$$bmlmemogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bml-memo gap: $$bmlmemogap"; exit 1; }; \
+	  echo "bml-memo gap: form/bml-memo.ck owns FLOOR bml-memo leftover not-yet (bml-parse-still-slow/rule-at-retries/no-memo-bmf-rule-at/bmf-active-unheld); emit refuse-not-yet; bml-memo-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
