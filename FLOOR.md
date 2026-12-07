@@ -1111,6 +1111,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     layout-cause leftover not-yet (layout-1.4m-cause-unisolated / larger-layout-likely /
     four-flows-not-run / c-step-unmoved); emit refuses; `form.layout-cause`
     answers `layout-cause-gap-held`. Known by running: `ground/layout-cause-gap.ck` (17 meaning yeses).
+    Builder 262 (Cursor, 2026-12-08): ledger-kept gap. `form/ledger-kept.ck` owns FLOOR's
+    ledger-kept leftover not-yet (ledger-call-stays-c / walked-choose-reads-node-tables /
+    candidates-of-run-in-c / twelve-line-cut-did-not-hold); emit refuses; `form.ledger-kept`
+    answers `ledger-kept-gap-held`. Known by running: `ground/ledger-kept-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1390,7 +1394,13 @@ rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/led
 read, from beside the executable, when the ledger is first asked, so a process that never asks pays nothing for it. What the C
 keeps is the call (`ledger_call`), the choice of recipes (`walked_choose`, `walked_here`: they read the node tables) and the
 candidates of the run. The count of 117 lines to about twelve did not hold: the choice cannot leave with the file, and the call of
-the leaf and the candidates are lines too; the block is 11 lines shorter.     What a leaf that asks needs: `W->serve` is set by the
+the leaf and the candidates are lines too; the block is 11 lines shorter.
+    Builder 262 (Cursor, 2026-12-08): `form/ledger-kept.ck` owns that gap as Form (`nums.load-search`):
+    parts name ledger-call-stays-c / walked-choose-reads-node-tables / candidates-of-run-in-c /
+    twelve-line-cut-did-not-hold; `ledger-kept-emit` refuses with `refuse-not-yet`; `form.ledger-kept`
+    answers `ledger-kept-gap-held`. Moving `ledger_call` to Form, leaving choose with the file, and
+    Form run candidates are not written. Known by running: `ground/ledger-kept-gap.ck` (17 meaning yeses).
+    What a leaf that asks needs: `W->serve` is set by the
 first `run()`, so a leaf that asks (`ult`, `udiv`, `shl`) before any run crashes; and a leaf is born again at each call of
 `ledger_call`, because a part of the start at rest lets the code born so far go (`image_rest`) and the next birth reuses the
 place: a pointer kept from the first call ran the seed's code over its own, which showed as the leaf declining on warm starts
