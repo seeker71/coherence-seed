@@ -774,6 +774,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     region-process leftover not-yet (no-region-per-target-process / first-diff-answer-missing /
     image-entry-unrowed / lane-stop-go-by-rows-missing); emit refuses; `form.region-process`
     answers `region-process-gap-held`. Known by running: `ground/region-process-gap.ck` (17 meaning yeses).
+    Builder 168 (Cursor, 2026-12-08): env-trust gap. `form/env-trust.ck` owns FLOOR's
+    env-trust leftover not-yet (env-put-row-holds-given-value / start-can-call-with-chosen-value /
+    chosen-cell-marked-clean / trust-follows-read-not-call-why); emit refuses; `form.env-trust`
+    answers `env-trust-gap-held`. Known by running: `ground/env-trust-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2652,6 +2656,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     through it cold 5.255 G and 5.263 G, warm 51.08 M and 51.03 M, region cold 7.22 G and 7.24 G, four images saved each. Open,
     not tried: a writer's row that holds a value it is given (`form.env-put`) can be called by a start with a value it chose,
     and that cell is clean; trust follows what the writer read, not why its row was called.
+    Builder 168 (Cursor, 2026-12-08): `form/env-trust.ck` owns that gap as Form (`nums.load-search`):
+    parts name env-put-row-holds-given-value / start-can-call-with-chosen-value / chosen-cell-marked-clean /
+    trust-follows-read-not-call-why; `env-trust-emit` refuses with `refuse-not-yet`;
+    `form.env-trust` answers `env-trust-gap-held`. Trust-why-called, refuse-clean-on-start-chosen and
+    bind-env-put-to-writer-read are not written. Known by running:
+    `ground/env-trust-gap.ck` (17 meaning yeses).
   - *A spread that answers more than once, 2026-12-01.* `emit.run-write`, `emit.run-check`, `emit.run-swap` and
     `emit.swap-check` spread their argument into a recipe whose body is a `choice` of the words they write. `emit.many?` looked
     no further than the recipe, so such a row was taken to answer once and `base.special` declined its `choice`. A spread now
