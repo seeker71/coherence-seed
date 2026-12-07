@@ -340,9 +340,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egflat`.
     Builder 133 (Cursor, 2026-12-08): heat e-graph right-const mul flatten.
     `opt.norm-mul` / `rebuild-mul` with multiplicative identity 1; egraph flattens
-    `((n*2)*3)` → `(n*6)` when product `k` is not 0 or 1; keeps `*0`/`*1` edges and
-    mul kind faults. Code-leaf still floor-blocked. Darwin left alone (B129–B132).
-    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmul`.
+    only when every factor is positive (`0 < k` and `0 < f`) so intermediate signed
+    overflow is preserved — `((n*2)*3)` → `(n*6)`; negative factors and `*0`/`*1`
+    stay. Code-leaf still floor-blocked. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmul` (meaning + overflow pins).
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -5020,11 +5021,12 @@ The same delivery and evidence boundaries now support these observed runs.
   not ELF.
 
 - **E-graph right-const mul flatten, 2026-12-08 Asia/Makassar.** Builder 133:
-  `opt.norm-mul` uses factor identity 1; `opt.egraph` rebuilds right-const mul
-  chains when product `k ∉ {0,1}`. `((n*2)*3)` → `(n*6)` (nodes shrink; meaning
-  30); `*0`/`*1` kept so mulzero kind and identity edges hold. How known:
-  `ground/heat-opt-fold.ck` mulchain pins; `CK_FB=/ck.egmul`. Not distribute;
-  not left-const; not code-leaf Form apply; not ELF. Darwin B129–B132 left alone.
+  `opt.norm-mul` folds right-const mul only while factors stay positive, so
+  `((n*2)*-1)` at `0x4000000000000000` still faults after `opt.apply`. Positive
+  chains flatten: `((n*2)*3)` → `(n*6)` (blueprint mul, factor 6, meaning 30).
+  How known: `ground/heat-opt-fold.ck` meaning/overflow pins (not node-count);
+  `CK_FB=/ck.egmul`. Not distribute; not left-const; not code-leaf Form apply;
+  not ELF. Darwin gaps left alone.
 
 - **Linux Live FB ask without Apple snapshot / whole-region image, 2026-12-03 Asia/Makassar.**
   Cold `./ck text region/ask.ck region/all.ck` failed with `not bound: region/all.ck` because
