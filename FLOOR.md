@@ -168,6 +168,16 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     and sums that overflow), where it held a count of those that compile that had never been what the substrate run gave: a
     shape that stops compiling is then a new index, and the one the walker answers is seen by name.
     Hash-leaf instruction deltas need an AArch64 host; this Linux x86_64 checkout verifies structure only.
+    Builder 63 (2026-12-07): spans — one check per access run off one base on the template path
+    (`form.old` / `emit.fn`). `emit.span-place` / `emit.span-const` / `emit.span-of` scan the row
+    body; the first access at `lo` widens `tst`/`addi` to `maxw` and `hi-lo+maxw`. Span-ok is
+    held in x17 at runtime (`movz` 0 before the widened check, 1 only after it passes; serve clears
+    it). Later covered loads `cbz x17` to their own serve so a widened check that fell back still
+    keeps per-load bounds. Compile-time note `emit.checked` still names the covered set and clears
+    on stores and non-keeper nodes. Form.old 2-load floor code 138 words vs 142 before; 3-load
+    still under the pre-cut size. `rooms` shapes include `(wadd (load 12 p 8) (load 12 (p + 8) 8))`
+    with `t12 - 8` so the last-word pair is walked and natively compared. Bare reads stay 641.
+    The optimizing form already had `form.spans`; this cut is the template emitter.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
