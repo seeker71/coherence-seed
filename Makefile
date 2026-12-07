@@ -1168,6 +1168,10 @@ check-native: ck fb
 	  [ "$$wledgergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "walked-ledger gap: $$wledgergap"; exit 1; }; \
 	  echo "walked-ledger gap: form/ledger-form.ck owns FLOOR walked-ledger-in-Form not-yet (ledger-rows-under-lock/form-file-store-too-slow/no-piece-file-host-row/bootstrap-c-still-largest); emit refuse-not-yet; walked-ledger-gap-held"; \
+	  sboundgap=$$(./ck run ground/store-bounded-gap.ck 2>&1); \
+	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \
+	  echo "store-bounded gap: form/store-bounded.ck owns FLOOR store-bounded-by-live not-yet (no-choice-keeps-all/handle-across-fail/allowance-spent-by-loop/live-bound-missing); emit refuse-not-yet; store-bounded-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
