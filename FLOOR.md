@@ -788,6 +788,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     app-role leftover not-yet (ck-no-boot-role-unlifted / seed-run-role-unlifted /
     check-tools-role-unlifted / prior-thread-role-unmoved); emit refuses; `form.app-role`
     answers `app-role-gap-held`. Known by running: `ground/app-role-gap.ck` (17 meaning yeses).
+    Builder 170 (Cursor, 2026-12-08): route-real gap. `form/route-real.ck` owns FLOOR's
+    route-real leftover not-yet (route-real-27b-unrun / real-student-unrun /
+    weight-digest-unused-by-route / piece-hash-unused-by-route); emit refuses; `form.route-real`
+    answers `route-real-gap-held`. Known by running: `ground/route-real-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1585,6 +1589,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the server's socket by them, since `file` reads into the text, 1 GiB, and the weights are 16.8 GB;
     `(id path file)` now hashes a file in pieces of 1 MiB (entry 78), about 62 MB a second, against
     openssl's 7 s for the weights: the route does not use it yet. Next, the scene and linked readings.
+    Builder 170 (Cursor, 2026-12-08): `form/route-real.ck` owns that gap as Form (`nums.load-search`):
+    parts name route-real-27b-unrun / real-student-unrun / weight-digest-unused-by-route /
+    piece-hash-unused-by-route; `route-real-emit` refuses with `refuse-not-yet`;
+    `form.route-real` answers `route-real-gap-held`. Run against real 27B and student, and
+    piece-hash for weights, are not written. Known by running:
+    `ground/route-real-gap.ck` (17 meaning yeses).
   - *A character's class is rows, of Unicode 16.0.0.* The general category of every code point, 0 to
     10FFFF, is a row `(unicode.range first last category)` of `translation/unicode-categories.ck`, one a
     run of one category, the gaps of UnicodeData.txt written `Cn`; White_Space, which jq's `\s` reads, is
