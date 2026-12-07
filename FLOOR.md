@@ -490,6 +490,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     compiler-worth-the-name not-yet (whole-or-not-at-all / no-mark-but-note /
     no-held-recipe-call / no-search-as-if-cond); emit refuses; `form.compiler-worth` answers
     `compiler-worth-gap-held`. Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
+    Builder 108 (Cursor, 2026-12-07): neutral-store gap. `form/neutral-store.ck` owns FLOOR's
+    neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
+    lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
+    `neutral-store-gap-held`. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4863,7 +4867,11 @@ The same delivery and evidence boundaries now support these observed runs.
   beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
   still an entry numbered by hand in one lexicon, not its content. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
-  reader are still programs and not rows.
+  reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
+  owns that gap as Form (`nums.load-search`): parts name bare-number-part-reads /
+  hand-numbered-lexicon / lowered-core-storage / emitter-lens-reader-programs; `neutral-store-emit`
+  refuses with `refuse-not-yet`; `form.neutral-store` answers `neutral-store-gap-held`. Those store
+  surfaces remain outside neutral meaning. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
 
 - **Everything swappable** (path: graph node 7.21). The store's own making of nodes, the host
   functions, and what carries a run between nodes, the continuation, the choice points and the
