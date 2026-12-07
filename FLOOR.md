@@ -144,6 +144,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     constant outside floor (`emit.constant?` on the right), so `emit.flags` / `cmp` replace the nine-word status dance for those
     tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker (pin `(78 71 7 0 0)`). Hash-leaf instruction
     deltas are for an AArch64 host (`/usr/bin/time -l`); this Linux x86_64 checkout verifies structure and bare reads only.
+    Builder 60 (2026-12-07): small `add`/`sub` of a non-negative constant left omit the status dance (`addi`/`subi`);
+    `store.mixed` / leaf-hash / kid-hash / `store.width` use `wadd`/`wsub` on the hot counters and offsets so those ops are
+    sure without overflow tracking. `ground/code-on-nodes.ck` pin `(83 76 7 0 0)`.
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
