@@ -66,6 +66,12 @@ rounds under heavier load went from 59 to 96 s and say nothing. The first of the
 four within 2 s; so no slowdown is seen, and a difference under 2 s is not a finding. The rows and the old lines agree: 1,111 of each, 450.5 M and 450.6 M steps. The leaf is its
 own file so that a process without `CK_WALKED` does not load it. Not shown: that a warm start is 0.9 M instructions (1.3%) longer
 in this tree than in the one it came from, with the warm image 17.6 KB larger; the cause was not isolated.
+  Builder 280 (Cursor, 2026-12-08): `form/warm-longer.ck` owns that gap as Form (`nums.load-search`):
+  parts name warm-start-0.9m-longer / warm-image-17kb-larger / cause-not-isolated /
+  row-vs-file-cost-known; `warm-longer-emit` refuses with `refuse-not-yet`; `form.warm-longer`
+  answers `warm-longer-gap-held`. Isolating the warm-start delta, pinning image growth, and
+  holding the row-vs-file cost are not written. Known by running: `ground/warm-longer-gap.ck`
+  (17 meaning yeses).
 
 ## The bootstrap's size
 
@@ -1164,6 +1170,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     peer-door leftover not-yet (peer-door-not-moved / door-rows-unadded /
     kept-open-stays-c / delivery-reader-unmeasured); emit refuses; `form.peer-door`
     answers `peer-door-gap-held`. Known by running: `ground/peer-door-gap.ck` (17 meaning yeses).
+    Builder 280 (Cursor, 2026-12-08): warm-longer gap. `form/warm-longer.ck` owns FLOOR's
+    warm-longer leftover not-yet (warm-start-0.9m-longer / warm-image-17kb-larger /
+    cause-not-isolated / row-vs-file-cost-known); emit refuses; `form.warm-longer`
+    answers `warm-longer-gap-held`. Known by running: `ground/warm-longer-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
