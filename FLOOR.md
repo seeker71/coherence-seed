@@ -1133,6 +1133,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     kept-name leftover not-yet (kept-name-follows-compiler / binds-after-start-uncounted /
     substrate-processes-no-code / declined-leaf-not-retried); emit refuses; `form.kept-name`
     answers `kept-name-gap-held`. Known by running: `ground/kept-name-gap.ck` (17 meaning yeses).
+    Builder 270 (Cursor, 2026-12-08): sources-key gap. `form/sources-key.ck` owns FLOOR's
+    sources-key leftover not-yet (kept-name-is-sources-not-closure / doors-change-misses-unnamed /
+    sources-omit-closure-file / sources-key-probe-unkept); emit refuses; `form.sources-key`
+    answers `sources-key-gap-held`. Known by running: `ground/sources-key-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2334,7 +2338,14 @@ Each line here is held by a program in `make check-full`, or names how it was se
   name left it out, seen by a probe on a copy of the tree, and a file the closure draws from that `base.sources` does not list
   would be missed now (the closure was the same under three different starts; no program pins it, since the suite has no free place:
   a program of five answers, the key is the sources', it differs from the closure's, the closure is the same after the lens and the
-  reader are stepped, the key is the same twice, a one-root key differs, ran in 0.6 s and answered yes five times, and is not kept). The processes of a substrate
+  reader are stepped, the key is the same twice, a one-root key differs, ran in 0.6 s and answered yes five times, and is not kept).
+    Builder 270 (Cursor, 2026-12-08): `form/sources-key.ck` owns that gap as Form (`nums.load-search`):
+    parts name kept-name-is-sources-not-closure / doors-change-misses-unnamed /
+    sources-omit-closure-file / sources-key-probe-unkept; `sources-key-emit` refuses with
+    `refuse-not-yet`; `form.sources-key` answers `sources-key-gap-held`. Naming by closure hash,
+    listing every closure file, and pinning the sources-key probe are not written. Known by running:
+    `ground/sources-key-gap.ck` (17 meaning yeses).
+  The processes of a substrate
   (`CK_SHARE`) compile nothing, since code compiled in a member's start moves what the substrate adopts. Why no stage:
   making one takes 9.0 s and 5.4 MB, and a start that holds it saves an image about 7 MB larger. `check-header` holds
   both folders against the walker over the canonical reader, with four prints it refuses.
