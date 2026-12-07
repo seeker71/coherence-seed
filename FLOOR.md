@@ -151,6 +151,45 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     body (body at `r + 1`), with `emit.let-k` / `emit.let-r` notes so `emit.argument` reads as `mov` from the home
     register instead of a frame slot; `emit.after` matches the register path. Kept lets keep their prior shape.
     `ground/code-on-nodes.ck` pin unchanged `(83 76 7 0 0)`. Seed restored (was empty after builder 60 on main).
+  - What the hot tier does now (the Claude builder numbered 59 who made `form/lean.ck` use the form, 2026-12-07; another session's note
+    above carries the same number), instructions retired by `/usr/bin/time -l`, the difference of two counts of rounds over the
+    rounds between, origin/main 2c0ea64 and this tree not lean and lean taken in turn, three rounds each, fresh image folders:
+    `(compile x)` still takes the old emitter, and the hash of 32 bytes it makes is 925 to 950 on origin/main and 917 to 931 here
+    (spread 1.5 %; a start that compiles the compiler pays about 0.3 M more for the larger source). `lean.floor`
+    (`form/lean.ck`, the tier chosen by heat; nothing in the heat code calls it yet) now sets `emit.lean`, and the
+    register-allocating compiler (`form.*`, which was floor mode only) takes every row of a blob that has no `take`, `store` or
+    `cas` in it, and the old emitter takes what it declines. In that mode a failed check ends in a decline (status bit 0), so the
+    walker redoes the call: pure rows only, which is why the gate is the whole blob. The hash of 32 bytes is 513 to 524, about 16 a
+    byte against 29. The find of every node of a warm image (105,900 nodes, four passes): in a tree on 57dc71e 2,697 plain and 2,303 lean; on 2c0ea64
+    (lets in registers) `(compile store.content-of)` answers nothing, because a let kept in a register leaves the call that
+    follows it too few registers and the compile fails with no way back to the frame places (a recipe of three lets over a call of
+    four arguments does it; `ground/region-describes-itself.ck` showed it), so the find is walked at about 5.7 G a pass, 22 times
+    the compiled one. A limit of 21 for where a let may take a register, in both places that decide it (`emit.letting` and the
+    third-operand row), compiles it again: 2,733 plain and 2,330 lean here. The limit is a stop-gap and not the cause: the
+    register path should fall back to the frame places when its body does not fit (a first try of that changed what the printer
+    compiles to and was not kept). `make check-full` still shows one ground difference at 2c0ea64 and here: `ground/code-on-nodes.ck`'s pin `(83 76 7 0 0)`
+    reads `(83 75 7 0 0)` in the substrate run, with lets in registers off as well, so one shape that compiled at 57dc71e does not
+    now; which one is not found (the same file run alone gives 75 on both trees).
+    The compile of the lean
+    tier is dearer: a start that compiles one hash blob and its loop that way took about 107 M instructions more than the old
+    emitter (walked, since the compiler is not compiled yet), which the hash repays after about 270,000 rounds of 32 bytes
+    (8.6 M bytes), so it belongs to a tier chosen by
+    heat and not to `(compile x)`. A shift or a mask by a constant is one instruction and an add or a subtract of a small constant
+    carries no `mov`; every row of the emitter's stencils is three-operand now (`emit.fill` takes the destination and both
+    operands), so `d = a op b` needs no copy first. Also in floor mode: the same, 25 to 16 words a step of `store.mixed`.
+    The loop is in registers already (read with `llvm-objdump`, `form.*` linear scan over x19 to x25, x2 to x5, x8, x9): a round
+    of the hash is 17 instructions, no load and no store, where the C's is about 6. What stays in the 17: three `mov` at the back
+    edge (a loop-carried value is computed in a fresh register and copied; a preference for the register of the value it
+    replaces would remove them), the status of `k - 1` (`subs`, `cset vs`, `orr`, `cbnz`, where a `b.vs` to the decline would do),
+    and the prime built again each round (`mov`, `movk`; a constant hoisted out of the loop). Measured and not done.
+    Against the old emitter the lean path is checked by `ground/code-on-nodes.ck` (4,224 cases over 11 shapes: loops, immediates,
+    loads of three areas, spans; 960 declined and answered by the walker, 0 differ) and by the `imms` block of `ground/rooms.ck`
+    (shift and mask by 22 constants, the walker, the form and the old emitter agreeing). Planted faults were seen by the sweep in
+    five places of the lean path (a shift taken for the other, the stub's bit, the operand copied from the wrong register, a
+    subtraction as an add, a load of an area one too many); one plant on the mask (the second argument of `emit.low-ones` made 2 for 1) changed no answer, and has not been
+    shown to be an equivalent change; the rooms run the floor mode and not the lean one. The find still is above the C's make
+    (1,000 to 2,000), so no area was carried across; the rows of the find the form declines (a `take`'s neighbours) go to the old
+    emitter, and what stands ready is the hoisted constant, the back-edge preference and the `b.vs`.
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
