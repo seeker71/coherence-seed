@@ -1800,6 +1800,10 @@ check-native: ck fb
 	  [ "$$grgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "go-runtime gap: $$grgap"; exit 1; }; \
 	  echo "go-runtime gap: form/go-runtime.ck owns FLOOR go-runtime leftover not-yet (lang-go-rows-and-runtime-prefix/runtime-go-writes-form-go/11996-cases-none-differ/wrong-programs-found-build-clean); emit refuse-not-yet; go-runtime-gap-held"; \
+	  rrgap=$$(./ck run ground/rust-runtime-gap.ck 2>&1); \
+	  [ "$$rrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "rust-runtime gap: $$rrgap"; exit 1; }; \
+	  echo "rust-runtime gap: form/rust-runtime.ck owns FLOOR rust-runtime leftover not-yet (lang-rust-rows-and-runtime-prefix/runtime-rust-writes-form-rs/11996-cases-none-differ/wrong-programs-found-build-clean); emit refuse-not-yet; rust-runtime-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

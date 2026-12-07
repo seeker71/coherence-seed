@@ -1654,6 +1654,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `go-runtime-gap-held`. Known by running: `ground/go-runtime-gap.ck` (17 meaning yeses).
     permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
     each over 8 x 8 x 6 inputs: 10,368 and 4,224 cases, 0 differ (the shapes that decline are answered by the walker); `lean-sweep` over
+    Builder 398 (Cursor, 2026-12-08): rust-runtime gap. `form/rust-runtime.ck` owns FLOOR's
+    rust-runtime leftover not-yet (lang-rust-rows-and-runtime-prefix / runtime-rust-writes-form-rs / 11996-cases-none-differ / wrong-programs-found-build-clean); emit refuses; `form.rust-runtime`
+    answers `rust-runtime-gap-held`. Known by running: `ground/rust-runtime-gap.ck` (17 meaning yeses).
     the 27: 9,984 cases, 0 differ. Planted: two argument places of the tail call swapped in `base.keeps-in` gave 168 and 488
     differing cases (that file needs `make header` first: a file the seed does not vouch for declines every case). What it is worth
     in the flows, by `sample` at 1 ms on the third run of a fresh folder (the worker thread): the Java render 87 of 278 samples in
@@ -5139,7 +5142,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   the nodes give a kind are read back as it (`write.for-typed`, `write.subscript-typed`, `write.select-typed`, `form::as_`); an operation or a recipe of the numeric port that this runtime does not run is a function of the
   arity its calls have (a row of `nums/runtime-rust.ck` for the recipes), and `close` takes its parts as a list; `call` is `form::call_of!`. A part of a class is read from a clone of it (`self.clone().width`), which a
   borrow would not need and no row says; a list is a `Val` whatever element kind the nodes say, and only a function that answers
-  more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.
+  more than once is a `Vec`. `arm`, `bml-alphabet` and `identifier-model` print their classes' methods in one macro call, where each had its own.    Builder 398 (Cursor, 2026-12-08): `form/rust-runtime.ck` owns that gap as Form (`nums.load-search`):
+    parts name lang-rust-rows-and-runtime-prefix / runtime-rust-writes-form-rs / 11996-cases-none-differ / wrong-programs-found-build-clean; `rust-runtime-emit` refuses with `refuse-not-yet`;
+    `form.rust-runtime` answers `rust-runtime-gap-held`. Lifting the Rust runtime-from-nodes hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/rust-runtime-gap.ck` (17 meaning yeses).
+
 - **A `layer` is a thunk in every written language but BML.** `part.install` is written `layer(() => ..)` in TypeScript, `form.Layer(func() any { .. })` in Go,
   `layer(|| ..)` in Rust (these three run it: mark the bindings, run the thunk, seal), `layer(() -> ..)` in Java, `Layer(() => ..)` in C# and `layer(lambda: ..)` in Python,
   so what the block binds is bound inside the layer and not before it. Java's `Runtime.layer(Supplier<?>)` faults with its name: that runtime is the numeric
