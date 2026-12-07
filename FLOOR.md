@@ -672,6 +672,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     shares a base and `const-sub` of the offsets fits. Heat pins `samesub` /
     `samesubL` / `samesubR` / `samesub0`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egss`.
+    Builder 249 (Cursor, 2026-12-08): heat e-graph combine same-base add.
+    `opt.combine-same-add` rewrites `((n+k)+(n+m))` → `((n*2)+(k+m))` when
+    `norm-add` shares a base and `const-add` of the offsets fits. Heat pins
+    `sameadd` / `sameadd2` / `sameadd0`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsa`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
