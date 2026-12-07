@@ -1078,9 +1078,9 @@ check-native: ck fb
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 [#2 756e7365656e2d6e6f64652d63686f6963652d6f70656e] [#2 6d6f64656c2d61732d63656c6c2d6c6976652d6e6f742d796574] [#2 6875622d352e31322d7061727469616c])' ] \
+	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6d6f64656c2d61732d63656c6c2d6c6976652d6e6f742d796574] [#2 6875622d352e31322d666f726d2d6578706572696d656e742d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: first-experiment not run; unseen-node-choice open; as-cell interface owned (live-not-yet); hub 5.12 partial; step/rows-live owned by model/step.ck; Form host-decode owned by model/host-decode.ck (Metal still not-yet)"; \
+	  echo "model-node gap: first-experiment Form/FB held (3/3 synthetic unseen+mask+token trials; notes model.experiment-last/unseen-last); unseen-node-choice-held; as-cell live-not-yet; hub-5.12-form-experiment-held; Metal host-decode still not-yet"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
