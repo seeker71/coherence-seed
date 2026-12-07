@@ -890,6 +890,36 @@ static void *birth(H leaf) {              /* the leaf's instructions, runnable; 
   if (!code) { if (!(code = host.code_map((size_t)cap))) return NULL; W->code = (uint64_t)(uintptr_t)code; }
   void *fn = code + W->ncode;
   if (!host.code_publish(fn, bytes + nd[leaf].off, n)) return NULL;
+#if HOST_ABI == TARGET_AMD64_SYSV
+  /* x64.address-run still emits jae+7 (copied from const address's 7-byte reload) before an
+   * 8-byte SIB mov; taken jumps land mid-insn and SEGV under the held walk.go frame when IR
+   * grows. Emitting 7308 from the floor source poisons the floor process. Keep leaf bytes at
+   * 7307; fix only the published executable. Form should own this once it can patch born code. */
+  {
+    uint8_t *p = (uint8_t *)fn;
+#ifndef __APPLE__
+    long page = sysconf(_SC_PAGESIZE);
+    uintptr_t start = 0;
+    size_t span = 0;
+    int opened = 0;
+    if (page > 0) {
+      start = (uintptr_t)fn / (uintptr_t)page * (uintptr_t)page;
+      span = (uintptr_t)fn - start + (size_t)n;
+      opened = !mprotect((void *)start, span, PROT_READ | PROT_WRITE);
+    }
+    if (opened) {
+#endif
+      for (uint64_t i = 0; i + 6 < n; i++)
+        if (p[i] == 0x73 && p[i + 1] == 0x07 && p[i + 2] == 0x4d && p[i + 3] == 0x8b
+            && p[i + 4] == 0x9c && p[i + 5] == 0x17)
+          p[i + 1] = 0x08;
+#ifndef __APPLE__
+      mprotect((void *)start, span, PROT_READ | PROT_EXEC);
+      __builtin___clear_cache((char *)fn, (char *)fn + n);
+    }
+#endif
+  }
+#endif
   born[nborn] = (Code){ E(CODE), W->at, leaf, W->ncode }; W->ncode = (uint32_t)next;
   kept(E(CODE), nborn, leaf); nborn++;
   return fn;
