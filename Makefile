@@ -1572,6 +1572,10 @@ check-native: ck fb
 	  [ "$$scgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "start-c gap: $$scgap"; exit 1; }; \
 	  echo "start-c gap: form/start-c.ck owns FLOOR start-c leftover not-yet (ck-seen-stays-c/ck-reads-stays-c/leading-libs-stays-c/kill-ftruncate-extra-cost); emit refuse-not-yet; start-c-gap-held"; \
+	  begap=$$(./ck run ground/bound-end-gap.ck 2>&1); \
+	  [ "$$begap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bound-end gap: $$begap"; exit 1; }; \
+	  echo "bound-end gap: form/bound-end.ck owns FLOOR bound-end leftover not-yet (bound-at-end-not-per-write/folder-can-stand-over-bound/killed-process-takes-none/equal-time-name-order); emit refuse-not-yet; bound-end-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
