@@ -651,6 +651,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Heat pins `divone` / `dobare-hit`; do1/do2 document kind-domain shrink
     (raw faults, opt keeps). Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egd1b`.
+    Builder 241 (Cursor, 2026-12-08): heat e-graph cancel self div/mod.
+    `opt.cancel-div` / `opt.cancel-mod` rewrite `(x/x)` → `1` and `(x%x)` → `0`
+    when parts are the same node (int leaf 0 kept). Heat pins `divself` /
+    `divselfadd` / `modself`; zero-domain documented (raw faults, opt keeps).
+    Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under
+    `CK_FB=/ck.egself`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
