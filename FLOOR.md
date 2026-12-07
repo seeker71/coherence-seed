@@ -467,6 +467,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `modreduceNL` / `modreduceMix` / `cancelmodN` / `cancelmodNL`. Offset cancel still
     deferred. Code-leaf still floor-blocked. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsmod`.
+    Builder 197 (Cursor, 2026-12-08): heat e-graph nested mod reduce.
+    `opt.reduce-mod-nest` rewrites `((n%m)%k)` → `(n%k)` when `m` and `k` are
+    non-zero int leaves and `k` divides `m` (`const-mod`). Idempotent `m=k`
+    included. Heat pins `modid` / `modnest` / `modnestL`. Offset cancel still
+    deferred. Code-leaf still floor-blocked. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egmnest`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
