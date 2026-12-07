@@ -1684,6 +1684,10 @@ check-native: ck fb
 	  [ "$$wogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "walkers-own gap: $$wogap"; exit 1; }; \
 	  echo "walkers-own gap: form/walkers-own.ck owns FLOOR walkers-own leftover not-yet (fail-keeps-no-last-answer/room-failed-over-given-back/return-gives-frames-above-links/trails-empty-no-choice-open); emit refuse-not-yet; walkers-own-gap-held"; \
+	  rpgap=$$(./ck run ground/returns-past-gap.ck 2>&1); \
+	  [ "$$rpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "returns-past gap: $$rpgap"; exit 1; }; \
+	  echo "returns-past gap: form/returns-past.ck owns FLOOR returns-past leftover not-yet (nodes-since-choice-go-on-fail/no-fail-undoes-holds-move-down/gives-back-ck-ends-standing/give-back-costs-two-to-four); emit refuse-not-yet; returns-past-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
