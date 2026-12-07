@@ -1128,6 +1128,10 @@ check-native: ck fb
 	  [ "$$moogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
 	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
+	  thsgap=$$(./ck run ground/threads-gap.ck 2>&1); \
+	  [ "$$thsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "threads gap: $$thsgap"; exit 1; }; \
+	  echo "threads gap: host/threads.ck owns FLOOR threads not-yet (one-walker-one-thread/pthread-doors-absent/host-fault-ends-process/concurrency-unit-open); emit refuse-not-yet; threads-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

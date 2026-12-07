@@ -454,6 +454,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     more-of-objects not-yet (attributes-not-built / activation-no-reference); emit refuses;
     `form.more-objects` answers `more-of-objects-gap-held`. Known by running:
     `ground/more-of-objects-gap.ck` (22 meaning yeses).
+    Builder 100 (Cursor, 2026-12-07): threads gap. `host/threads.ck` owns FLOOR's
+    threads not-yet (one-walker-one-thread / pthread-doors-absent / host-fault-ends-process /
+    concurrency-unit-open); emit refuses; `host.threads` answers `threads-gap-held`. Known by
+    running: `ground/threads-gap.ck` (24 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4867,8 +4871,11 @@ The same delivery and evidence boundaries now support these observed runs.
   door table has no `pthread_create` or `pthread_join`, that start and join refuse with
   `thread-start-not-yet`, and that the concurrency unit (graph 6.1.12) and host-thread fault path
   remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
-  door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
-  enters the walker are not written.
+  door-row count) so the maintained catalogue stays within 86. Builder 100 (Cursor, 2026-12-07):
+  `host/threads.ck` owns that gap as Form (`nums.load-search`): parts name one-walker-one-thread /
+  pthread-doors-absent / host-fault-ends-process / concurrency-unit-open; `threads-emit` refuses with
+  `refuse-not-yet`; `host.threads` answers `threads-gap-held`. Live start/join and a fault that
+  enters the walker are not written. Known by running: `ground/threads-gap.ck` (24 meaning yeses).
 - **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 Form path holds the scored projection,
   host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode fills
   scores into Form (`model/metal-decode.ck`, Builder 75). `model/step.ck` executes the projection contract in Form:
