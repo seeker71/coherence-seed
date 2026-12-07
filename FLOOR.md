@@ -977,6 +977,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     ref-answers leftover not-yet (eight-pkgs-no-ref-answers / instructions-compile-unjudged /
     part-classes-items-unjudged / bml-link-view-write-unjudged); emit refuses; `form.ref-answers`
     answers `ref-answers-gap-held`. Known by running: `ground/ref-answers-gap.ck` (17 meaning yeses).
+    Builder 222 (Cursor, 2026-12-08): unproven gap. `form/unproven.ck` owns FLOOR's
+    unproven leftover not-yet (hold-not-compared / class-map-equal-unproven /
+    recipe-instance-blueprint-unproven / takeone-nested-offer-partial); emit refuses; `form.unproven`
+    answers `unproven-gap-held`. Known by running: `ground/unproven-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4068,6 +4072,12 @@ Words are minted, a package is edited through its view and the rows are stored b
   five callback traces of the search projection; a call of an operation that answers nothing inside the arguments of another call (`need(div(a, 0))`) is not an offer of its own and is not compared (in Go it panics `Failed`); the two sides share the nodes of the three packages, so a wrong row
   of the encoder would be on both (no assembler is asked); `add`, `sub` and `mul` are the language's operators and
   not exact past 2^53.
+    Builder 222 (Cursor, 2026-12-08): `form/unproven.ck` owns that gap as Form (`nums.load-search`):
+    parts name hold-not-compared / class-map-equal-unproven /
+    recipe-instance-blueprint-unproven / takeone-nested-offer-partial; `form.unproven-emit` refuses with
+    `refuse-not-yet`; `form.unproven` answers `unproven-gap-held`. Hold, class-map equal, recipe/instance
+    blueprint compare, and nested nothing-offer / takeOne coverage are not written.
+    Known by running: `ground/unproven-gap.ck` (17 meaning yeses).
 - **The Go of five packages runs against a runtime written from the nodes, and answers what ours answers.** `nums/lang-go.ck` is
   rows only, with rows a lens may add where the shared ones cannot serve: `write.class-close`, `write.function-close`,
   `write.many-close` and `write.receiver-type` (the end of a class, of a function, of one that answers more than once, and a

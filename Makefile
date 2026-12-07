@@ -1448,6 +1448,10 @@ check-native: ck fb
 	  [ "$$ransgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "ref-answers gap: $$ransgap"; exit 1; }; \
 	  echo "ref-answers gap: form/ref-answers.ck owns FLOOR ref-answers leftover not-yet (eight-pkgs-no-ref-answers/instructions-compile-unjudged/part-classes-items-unjudged/bml-link-view-write-unjudged); emit refuse-not-yet; ref-answers-gap-held"; \
+	  unprgap=$$(./ck run ground/unproven-gap.ck 2>&1); \
+	  [ "$$unprgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "unproven gap: $$unprgap"; exit 1; }; \
+	  echo "unproven gap: form/unproven.ck owns FLOOR unproven leftover not-yet (hold-not-compared/class-map-equal-unproven/recipe-instance-blueprint-unproven/takeone-nested-offer-partial); emit refuse-not-yet; unproven-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
