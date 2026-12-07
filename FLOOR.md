@@ -523,6 +523,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     expectations-of-meaning-only not-yet (compiled-code-sizes / definition-counts /
     emitter-label-pins / clock-time-pins); emit refuses; `form.expect-meaning` answers
     `expect-meaning-gap-held`. Known by running: `ground/expect-meaning-gap.ck` (17 meaning yeses).
+    Builder 117 (Cursor, 2026-12-07): gone-rows gap. `form/gone-rows.ck` owns FLOOR's
+    rows-of-processes-that-are-gone not-yet (non-aarch64-no-row / no-tally-tree /
+    group-key-shared / report-at-end-only); emit refuses; `form.gone-rows` answers
+    `gone-rows-gap-held`. Known by running: `ground/gone-rows-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4422,7 +4426,11 @@ The same delivery and evidence boundaries now support these observed runs.
 - **The rows of processes that are gone, in a region, 2026-12-07.** `CK_WALKED` is a row of the run's region (see "What a process
   writes beside its region"); `CK_READS` stays a file, since a verdict outlives the processes. Not there: a row on a host that is not
   AArch64 or in a tree without `ice/tally.ck` (the call returns and no row is made); a key other than the process group, so
-  two runs in one group share rows; the deep report and `w.*` are made at the end of a run, not as it goes. One clause of
+  two runs in one group share rows; the deep report and `w.*` are made at the end of a run, not as it goes. Builder 117
+  (Cursor, 2026-12-07): `form/gone-rows.ck` owns that gap as Form (`nums.load-search`): parts name non-aarch64-no-row /
+  no-tally-tree / group-key-shared / report-at-end-only; `gone-rows-emit` refuses with `refuse-not-yet`; `form.gone-rows`
+  answers `gone-rows-gap-held`. Host-wide tally, run-unique keys and a live deep report are not written. Known by running:
+  `ground/gone-rows-gap.ck` (17 meaning yeses). One clause of
   `emit.area?` in `form/compile.aarch64.ck` was relaxed to let `cas` stand outside tail position under `emit.under`: that file is
   the other builder's, and the change is one clause. The unvouched landings builder 48 counted are rows now (`unvouched`, `unclean`, `moved`;
   `saved("start-trust")`), told apart from the other causes of `member.taken` (`read_seen`, a peek, the clock, a crash, a read under

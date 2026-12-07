@@ -1184,6 +1184,10 @@ check-native: ck fb
 	  [ "$$emeangap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "expect-meaning gap: $$emeangap"; exit 1; }; \
 	  echo "expect-meaning gap: form/expect-meaning.ck owns FLOOR expectations-of-meaning-only not-yet (compiled-code-sizes/definition-counts/emitter-label-pins/clock-time-pins); emit refuse-not-yet; expect-meaning-gap-held"; \
+	  growsgap=$$(./ck run ground/gone-rows-gap.ck 2>&1); \
+	  [ "$$growsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "gone-rows gap: $$growsgap"; exit 1; }; \
+	  echo "gone-rows gap: form/gone-rows.ck owns FLOOR rows-of-processes-that-are-gone not-yet (non-aarch64-no-row/no-tally-tree/group-key-shared/report-at-end-only); emit refuse-not-yet; gone-rows-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
