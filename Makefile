@@ -1098,7 +1098,7 @@ check-native: ck fb
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
 	  [ "$$cegap" = 'node (#16 #33)' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval and walk.go floor-compile to code (quote/arg/self/data kinds); bootstrap still walks other kinds in C"; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval and walk.go floor-compile to code (quote/arg/self/data plus let/seq/fail/cut/need/recover/layer/args); choice/all/outcome/outside/bare-cut stay in C"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
