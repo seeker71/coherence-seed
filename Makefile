@@ -1620,6 +1620,10 @@ check-native: ck fb
 	  [ "$$dfgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "digest-first gap: $$dfgap"; exit 1; }; \
 	  echo "digest-first gap: form/digest-first.ck owns FLOOR digest-first leftover not-yet (every-run-asks-digest/plain-leaf-3x-slower/leave-compile-out-costs-later/first-ask-compile-in-start); emit refuse-not-yet; digest-first-gap-held"; \
+	  rsgap=$$(./ck run ground/ret-stages-gap.ck 2>&1); \
+	  [ "$$rsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ret-stages gap: $$rsgap"; exit 1; }; \
+	  echo "ret-stages gap: form/ret-stages.ck owns FLOOR ret-stages leftover not-yet (walk-ret-4.79m-steps/plain-leaf-6.06g/form-compile-805-instr-step/nothing-gained-two-stages); emit refuse-not-yet; ret-stages-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
