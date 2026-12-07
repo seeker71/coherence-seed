@@ -1108,6 +1108,10 @@ check-native: ck fb
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "second-reader gap: $$srgap"; exit 1; }; \
 	  echo "second-reader gap: form/second-reader.ck owns FLOOR second-reader/second-hand not-yet (6.1.30 encoding-reader/form-id-slow); emit refuse-not-yet; second-reader-gap-held"; \
+	  nidgap=$$(./ck run ground/node-id-gap.ck 2>&1); \
+	  [ "$$nidgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "node-id gap: $$nidgap"; exit 1; }; \
+	  echo "node-id gap: form/node-id.ck owns FLOOR node-id not-yet (6.1.31 sha-256-unasked/digest-or-coordinate); emit refuse-not-yet; node-id-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

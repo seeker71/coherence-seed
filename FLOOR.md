@@ -416,6 +416,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
     `ground/second-reader-gap.ck` (26 meaning yeses).
+    Builder 94 (Cursor, 2026-12-07): node-id gap. `form/node-id.ck` owns FLOOR's
+    node-id not-yet (6.1.31; sha-256-unasked / digest-or-coordinate); emit refuses;
+    `form.node-id` answers `node-id-gap-held`. Known by running:
+    `ground/node-id-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4982,7 +4986,10 @@ The same delivery and evidence boundaries now support these observed runs.
   (`nums.load-search`): parts name second-hand / encoding-reader / form-id-slow; `second-reader-emit` refuses with
   `refuse-not-yet`; `form.second-reader` answers `second-reader-gap-held`. A second reader is not
   written. Known by running: `ground/second-reader-gap.ck` (26 meaning yeses).
-- **An answer to what a node's id is.** SHA-256 was chosen without being asked for (6.1.31).
+- **An answer to what a node's id is.** SHA-256 was chosen without being asked for (6.1.31). Builder 94 (Cursor, 2026-12-07): `form/node-id.ck` owns that gap as Form
+  (`nums.load-search`): parts name sha-256-unasked / digest-or-coordinate / who-asked; `node-id-emit` refuses with
+  `refuse-not-yet`; `form.node-id` answers `node-id-gap-held`. An answered id shape is not
+  written. Known by running: `ground/node-id-gap.ck` (26 meaning yeses).
 - **Limits of host accounting.** Each process samples headroom independently. The allowance
   covers runtime-managed pages. Foreign code can allocate memory through the host. The
   observer's request count uses four bytes of the eight in the layout; the walker keeps
