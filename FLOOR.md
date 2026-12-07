@@ -1346,6 +1346,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `hand-each-gap-held`. Known by running: `ground/hand-each-gap.ck` (17 meaning yeses).
     lean-find-not-near-c; `lean-round-emit` refuses with `refuse-not-yet`; `form.lean-round`
     answers `lean-round-gap-held`. Cutting back-edge movs, replacing the status dance with
+    Builder 324 (Cursor, 2026-12-08): self-leaf gap. `form/self-leaf.ck` owns FLOOR's
+    self-leaf leftover not-yet (floor-compiles-floor-fixed-point / leaf-beside-seed-staged-image / aarch64-attaches-faster-form / x86-writes-nothing-floor-walks); emit refuses; `form.self-leaf`
+    answers `self-leaf-gap-held`. Known by running: `ground/self-leaf-gap.ck` (17 meaning yeses).
     `b.vs`, hoisting the lean prime, and bringing lean find near the C's make are not written.
     Known by running: `ground/lean-round-gap.ck` (17 meaning yeses).
   - The tier the run chooses (the Claude builder 70, 2026-12-07; ck.c stays at 2,991). Where a hot part runs, asked of the
@@ -3804,6 +3807,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     10.528 G and 10.533 G instructions against 10.433 G and 10.433 G, 15.8 MB and an image of 4,980 KB in all four; the seed
     87,342 bytes and 86,638, its build 7.29 G and 7.23 G. A decline of the code where the walker answers is a
     disagreement, and `code-or-walker` says each with its count (below); these moved none of it.
+    Builder 324 (Cursor, 2026-12-08): `form/self-leaf.ck` owns that gap as Form (`nums.load-search`):
+    parts name floor-compiles-floor-fixed-point / leaf-beside-seed-staged-image / aarch64-attaches-faster-form / x86-writes-nothing-floor-walks; `self-leaf-emit` refuses with `refuse-not-yet`;
+    `form.self-leaf` answers `self-leaf-gap-held`. Lifting an x86-64 self-written `base.floor` leaf, and keeping the staged leaf out of every cold start's default image, into live Form beyond this claim is not written. Known by running:
+    `ground/self-leaf-gap.ck` (17 meaning yeses).
+
   - **A nothing is told from a fail only where it is the value.** A `need` makes a nothing of its value a fail, `all` leaves it out
     and `first` answers it, but only when its value is `base.strict?`: every nothing inside would reach it, as through operations
     that read or build and the last part of a `seq` whose other parts cannot be nothing. Otherwise a nothing there declines, since the
