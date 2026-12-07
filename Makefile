@@ -1476,6 +1476,10 @@ check-native: ck fb
 	  [ "$$argap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "adopt-rows gap: $$argap"; exit 1; }; \
 	  echo "adopt-rows gap: form/adopt-rows.ck owns FLOOR adopt-rows leftover not-yet (adopt-c-static/as-maker-c-static/forwarded-c-static/no-named-region-row); emit refuse-not-yet; adopt-rows-gap-held"; \
+	  rhgap=$$(./ck run ground/reader-held-gap.ck 2>&1); \
+	  [ "$$rhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "reader-held gap: $$rhgap"; exit 1; }; \
+	  echo "reader-held gap: form/reader-held.ck owns FLOOR reader-held leftover not-yet (form-reader-extra-held/fourteen-k-untraced/lens-comp-still-walked/nested-generator-walked); emit refuse-not-yet; reader-held-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
