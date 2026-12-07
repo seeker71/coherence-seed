@@ -729,6 +729,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `((n*n)-n)` → `(n*(n-1))`. Heat pins `factorsquare` / `factorsquareL` /
     `factorsquaresub`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfsq`.
+    Builder 267 (Cursor, 2026-12-08): heat e-graph cancel base div.
+    `opt.cancel-base-div` rewrites `(n*a)/n` / `(a*n)/n` → `a` (refuse divisor 0).
+    Chains with `factor-square` so `((n*n)+n)/n` → `(n+1)`. Heat pins `basediv` /
+    `basedivL` / `basedivsq`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egbd`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
