@@ -1816,6 +1816,10 @@ check-native: ck fb
 	  [ "$$swgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "surface-word gap: $$swgap"; exit 1; }; \
 	  echo "surface-word gap: form/surface-word.ck owns FLOOR surface-word leftover not-yet (surface-lazy-lowers-in-place/no-row-faults-at-once/surface-fits-and-headed/surfacearity-wrong-planted); emit refuse-not-yet; surface-word-gap-held"; \
+	  begap=$$(./ck run ground/between-evaluator-gap.ck 2>&1); \
+	  [ "$$begap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "between-evaluator gap: $$begap"; exit 1; }; \
+	  echo "between-evaluator gap: form/between-evaluator.ck owns FLOOR between-evaluator leftover not-yet (unbound-faults-as-walker/kind-entry-by-coordinate/data-entry-ladder-not-rows/planted-wrong-reason-langs); emit refuse-not-yet; between-evaluator-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

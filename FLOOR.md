@@ -1674,6 +1674,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `surface-word-gap-held`. Known by running: `ground/surface-word-gap.ck` (17 meaning yeses).
     compiling (`walk`, `mk`, `bound`, `stands`). Instructions of three runs in a fresh folder, two rounds, the same to the digit
     between rounds (the tree at aeed85a, then this tree with Cursor's builders 69 to 71 in it): the Java render 189.870, 197.802,
+    Builder 406 (Cursor, 2026-12-08): between-evaluator gap. `form/between-evaluator.ck` owns FLOOR's
+    between-evaluator leftover not-yet (unbound-faults-as-walker / kind-entry-by-coordinate / data-entry-ladder-not-rows / planted-wrong-reason-langs); emit refuses; `form.between-evaluator`
+    answers `between-evaluator-gap-held`. Known by running: `ground/between-evaluator-gap.ck` (17 meaning yeses).
     12.108 G to 188.684, 202.909, 12.087; the kind check 162.978, 203.336, 39.245 to 163.096, 208.660, 39.291; the reader 19.431,
     18.254, 52.509 to 19.446, 18.268, 52.400. The third run did not move beyond 0.2 %; the claim run costs 2 to 3 % more, which
     is the compiler compiling itself (its source is 2.8 % larger). So a better form in kept code reaches a third of a run at
@@ -5250,7 +5253,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   six-ops-not-runtime-calls; `eval-ready-emit` refuses with `refuse-not-yet`; `form.eval-ready`
   answers `eval-ready-gap-held`. Seed-within-budget, compile of records/lists, package host ops
   and runtime six-ops calls are not written. Known by running: `ground/eval-ready-gap.ck`
-  (18 meaning yeses).
+  (18 meaning yeses).    Builder 406 (Cursor, 2026-12-08): `form/between-evaluator.ck` owns that gap as Form (`nums.load-search`):
+    parts name unbound-faults-as-walker / kind-entry-by-coordinate / data-entry-ladder-not-rows / planted-wrong-reason-langs; `between-evaluator-emit` refuses with `refuse-not-yet`;
+    `form.between-evaluator` answers `between-evaluator-gap-held`. Lifting the between-evaluator unbound/kind/data hold beyond the resident walker hold into Form is not written. Known by running:
+    `ground/between-evaluator-gap.ck` (17 meaning yeses).
+
 - **Open in the independent runtimes, for the next builder.** No runtime has a function that answers nothing; what it does not run faults with its
   own name. TypeScript: 17 recipes of the numeric port (`searchFunction`, `searchPlace`, `loadSearch`, `readTree`, `showArchive`, `emit`, `lower`,
   `scopeLocal`, `invocationPath`, `show`, `indexRules`, `functionLocals`, `baseInterfaces`, `barePattern`, `invocationType`, `up`) and 27 engine operations (`step`, `layer`, `handle`, `at`, `node`, `peek`, `id`, `encode`, `decode`, `read`, `file`, `bound`,
