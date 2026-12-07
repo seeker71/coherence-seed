@@ -296,10 +296,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`, `ground/compiled-eval.ck`.
     Builder 115 (Cursor, 2026-12-07): amd64 `x64.address-run` unlock for growing `walk.go`.
     The floor recipe still emits `jae+7` (`7307`) so the floor process stays healthy;
-    after `code_publish`, C rewrites each published `73 07 4d 8b 9c 17` site to `7308`
-    so a taken capacity jump clears the 8-byte SIB reload. Form cannot own that
-    exec-only patch yet (rewriting the leaf before hold poisons like emitting `7308`
-    from the floor source). With proper jumps, Form `walk.kind`'s arg load must use
+    after `code_publish`, C rewrites each published address-run capacity site
+    (`cmp`/`jae+7`/`mov` with matching n-disp) to `7308` so a taken jump clears the
+    8-byte SIB reload — not a bare byte scan. Form cannot own that exec-only patch
+    yet (rewriting the leaf before hold poisons like emitting `7308` from the floor
+    source). With proper jumps, Form `walk.kind`'s arg load must use
     `(off + (j * 2)) * 4` — an Argument is two words — or a larger `walk.go` drops
     every other slot and restore-floor Form-faults. Residual: birth still patches
     born code in C until Form can patch published executables. Known by running:

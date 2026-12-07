@@ -894,7 +894,9 @@ static void *birth(H leaf) {              /* the leaf's instructions, runnable; 
   /* x64.address-run still emits jae+7 (copied from const address's 7-byte reload) before an
    * 8-byte SIB mov; taken jumps land mid-insn and SEGV under the held walk.go frame when IR
    * grows. Emitting 7308 from the floor source poisons the floor process. Keep leaf bytes at
-   * 7307; fix only the published executable. Form should own this once it can patch born code. */
+   * 7307; fix only published address-run sites: cmp r11,[r15+rdx+n] / jae+7 / mov r11,[r15+rdx+n]
+   * with the same disp32 — not a bare 7307 scan (that can hit immediates). Form should own this
+   * once it can patch born code by recorded fixup. */
   {
     uint8_t *p = (uint8_t *)fn;
 #ifndef __APPLE__
@@ -909,10 +911,14 @@ static void *birth(H leaf) {              /* the leaf's instructions, runnable; 
     }
     if (opened) {
 #endif
-      for (uint64_t i = 0; i + 6 < n; i++)
-        if (p[i] == 0x73 && p[i + 1] == 0x07 && p[i + 2] == 0x4d && p[i + 3] == 0x8b
-            && p[i + 4] == 0x9c && p[i + 5] == 0x17)
-          p[i + 1] = 0x08;
+      /* 4d3b9c17 disp32 / 7307 / 4d8b9c17 disp32 — 18 bytes; jae at offset +8 */
+      for (uint64_t i = 0; i + 18 <= n; i++)
+        if (p[i] == 0x4d && p[i + 1] == 0x3b && p[i + 2] == 0x9c && p[i + 3] == 0x17
+            && p[i + 8] == 0x73 && p[i + 9] == 0x07
+            && p[i + 10] == 0x4d && p[i + 11] == 0x8b && p[i + 12] == 0x9c && p[i + 13] == 0x17
+            && p[i + 4] == p[i + 14] && p[i + 5] == p[i + 15]
+            && p[i + 6] == p[i + 16] && p[i + 7] == p[i + 17])
+          p[i + 9] = 0x08;
 #ifndef __APPLE__
       mprotect((void *)start, span, PROT_READ | PROT_EXEC);
       __builtin___clear_cache((char *)fn, (char *)fn + n);
