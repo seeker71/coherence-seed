@@ -1372,6 +1372,10 @@ check-native: ck fb
 	  [ "$$cwalkgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "compile-walked gap: $$cwalkgap"; exit 1; }; \
 	  echo "compile-walked gap: form/compile-walked.ck owns FLOOR compile-walked leftover not-yet (compile-still-walked/return-leaf-still-walked/million-instr-per-code-byte/form-compile-not-as-code); emit refuse-not-yet; compile-walked-gap-held"; \
+	  seecgap=$$(./ck run ground/see-compiler-gap.ck 2>&1); \
+	  [ "$$seecgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "see-compiler gap: $$seecgap"; exit 1; }; \
+	  echo "see-compiler gap: form/see-compiler.ck owns FLOOR see-compiler leftover not-yet (lazy-misses-self-calls/first-binding-hides-second/profile-looks-sparse/lazy-after-file-only); emit refuse-not-yet; see-compiler-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
