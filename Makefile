@@ -1752,6 +1752,10 @@ check-native: ck fb
 	  [ "$$lggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lang-graph gap: $$lggap"; exit 1; }; \
 	  echo "lang-graph gap: form/lang-graph.ck owns FLOOR lang-graph leftover not-yet (go-bml-byte-literals-round-trip/frozen-nodes-preserve-composites/shared-children-kept/nums-portable-ground-holds); emit refuse-not-yet; lang-graph-gap-held"; \
+	  bcgap=$$(./ck run ground/bml-cursor-gap.ck 2>&1); \
+	  [ "$$bcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bml-cursor gap: $$bcgap"; exit 1; }; \
+	  echo "bml-cursor gap: form/bml-cursor.ck owns FLOOR bml-cursor leftover not-yet (alt-retries-emoji-newline/cut-pos-2-stop-pos-1/thesis-vs-form-bml-subtract/angelic-bml-trees-round-trip); emit refuse-not-yet; bml-cursor-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
