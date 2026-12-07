@@ -4474,9 +4474,9 @@ The same delivery and evidence boundaries now support these observed runs.
   remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
   door-row count) so the maintained catalogue stays within 86. Live start/join and a fault that
   enters the walker are not written.
-- **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 is partial — Form scored projection
-  runs; Form host decode (named package) feeds token ids into `model.step`; Metal/GPU host decode and
-  first-experiment remain not-yet. `model/step.ck` executes the projection contract in Form:
+- **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 Form path holds the scored projection,
+  host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode remains
+  not-yet. `model/step.ck` executes the projection contract in Form:
   `model.rows-live` joins vocabulary and node-row scores; `model.step-best` picks the offered row
   (first on ties); `model.step-gate` names token vs node; `model.step` returns the chosen ack node
   (refuse text-address, digest-as-target, empty/mismatched parts, bad gate span, or outside
@@ -4488,10 +4488,15 @@ The same delivery and evidence boundaries now support these observed runs.
   mismatches and every selected position (covered/differing) in `make check-native` (2026-12-06).
   Resident GPU evidence still chooses by vocabulary token until the Metal host path fills scores
   into this Form decode. `model/member.ck` remains the catalogue-membership scan; decode, as-cell,
-  rows and offer known-* calls use it. `model/step-gap.ck` names the remaining live gaps;
-  `ground/model-node-gap.ck` pins them: first-experiment refuses as not-run; unseen-node-choice
-  (6.1.26) stays open; `model.as-cell` names live-not-yet (interface owned); `model.hub` names
-  hub-5.12-partial. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
+  rows and offer known-* calls use it. `model/unseen.ck` is a named component package (`form.model` /
+  Unseen) for the Form first experiment (5.12.15 / 6.1.26): mask node rows by blueprint/kind
+  (not identity), choose through an in-package step ladder, and leave `model.experiment-last` /
+  `model.unseen-last` for the framebuffer. Three synthetic trials pin 3/3 (unseen feature wins;
+  shared list blueprint keeps `(list 42)` among distinct list candidates; token wins on higher
+  vocab score); `model.unseen-node-choice` answers `unseen-node-choice-held`. `ground/model-node-gap.ck`
+  loads the package via `nums.load-search`. `model/step-gap.ck` names what remains live: `model.as-cell`
+  live-not-yet; `model.hub` is `hub-5.12-form-experiment-held`. `ground/model-node-gap.ck` pins
+  that tuple in `make check-native`. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
   model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`. The
   decode-step acknowledgment of 5.12.1 is owned as Form: `model/decode.ck`. The
   node-rows-beside-vocabulary interface of 5.12.2 is owned as Form: `model/rows.ck`. The
