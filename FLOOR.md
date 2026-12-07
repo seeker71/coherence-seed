@@ -706,6 +706,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Accepted domain shrink when `k≤0` or no-progress norm (raw kept; opt declines).
     Same no-progress guard on `opt.cancel-same-coeff-div`. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egscm`.
+    Builder 259 (Cursor, 2026-12-08): heat e-graph combine same-base mul.
+    `opt.combine-same-mul` rewrites `((n*k)*(n*m))` → `((n*n)*(k*m))` when
+    `norm-mul` shares base `n` and int coeffs multiply without overflow (or `0`
+    when a coeff product is 0). Identity `(n*n)` declined. Heat pins `samemul` /
+    `samemul2` / `samemul1`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egsmm`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
