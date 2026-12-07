@@ -4477,11 +4477,13 @@ The same delivery and evidence boundaries now support these observed runs.
   mismatches and every selected position (covered/differing) in `make check-native` (2026-12-06).
   Resident GPU evidence still chooses by vocabulary token until the Metal host path fills scores
   into this Form decode. `model/member.ck` remains the catalogue-membership scan; decode, as-cell,
-  rows and offer known-* calls use it.   `model/unseen.ck` runs the Form first experiment (5.12.15 / 6.1.26): mask node rows by kind,
-  choose through `model.step` / `rows-live`, and leave `model.experiment-last` / `model.unseen-last`
-  for the framebuffer. Three synthetic trials pin 3/3 (unseen feature wins; blueprint mask keeps
-  recipe; token wins on higher vocab score); `model.unseen-node-choice` answers
-  `unseen-node-choice-held`. `model/step-gap.ck` names what remains live: `model.as-cell`
+  rows and offer known-* calls use it. `model/unseen.ck` is a named component package (`form.model` /
+  Unseen) for the Form first experiment (5.12.15 / 6.1.26): mask node rows by blueprint/kind
+  (not identity), choose through an in-package step ladder, and leave `model.experiment-last` /
+  `model.unseen-last` for the framebuffer. Three synthetic trials pin 3/3 (unseen feature wins;
+  shared list blueprint keeps `(list 42)` among distinct list candidates; token wins on higher
+  vocab score); `model.unseen-node-choice` answers `unseen-node-choice-held`. `ground/model-node-gap.ck`
+  loads the package via `nums.load-search`. `model/step-gap.ck` names what remains live: `model.as-cell`
   live-not-yet; `model.hub` is `hub-5.12-form-experiment-held`. `ground/model-node-gap.ck` pins
   that tuple in `make check-native`. The four currencies of 5.12.13 are owned as Form: `model/rate.ck`. The
   model-as-cell interface of 6.1.28 / 5.12.9–5.12.10 is owned as Form: `model/as-cell.ck`. The

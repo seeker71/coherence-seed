@@ -1080,7 +1080,7 @@ check-native: ck fb
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6d6f64656c2d61732d63656c6c2d6c6976652d6e6f742d796574] [#2 6875622d352e31322d666f726d2d6578706572696d656e742d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: first-experiment Form/FB held (3/3 synthetic unseen+mask+token trials; notes model.experiment-last/unseen-last); unseen-node-choice-held; as-cell live-not-yet; hub-5.12-form-experiment-held; Metal host-decode still not-yet"; \
+	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3 synthetic unseen+blueprint-mask+token trials; notes model.experiment-last/unseen-last); unseen-node-choice-held; as-cell live-not-yet; hub-5.12-form-experiment-held; Metal host-decode still not-yet"; \
 	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
 	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-rate: $$rgap"; exit 1; }; \
