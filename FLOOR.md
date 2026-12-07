@@ -297,6 +297,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     a bare multi-arm choice; Builder 71 names `choice-as-value` at `emit.based`). Not there: a multi-arm bare `choice` as a
     value that code answers once. It would need code that hands each answer to its caller for a root (a root that answers more
     than once is declined), or a way to know no caller asks for more; neither is built.
+    Builder 74 (Cursor, 2026-12-07): inline mki. Hot int→node no longer trampolines through `emit.serve` /
+    `ASK_MKI` (247). `emit.mki` loads `fb.mki-at` and `blr`s the bootstrap `mki` leaf; `Head` carries that
+    pointer after `Member` (`fb.mki` / FB_VERSION 46) so Machine and area places stay put and Darwin STAGE
+    can vouch. `emit.as` and the sorted coerce path call `emit.mki`. The `emit.firsts` capture skip
+    (`a64.tbnz` when not sort) is 16, not 18: `emit.mki` is two instructions shorter than `emit.serve 247`.
+    Pins stay the walker agreements in `ground/code-on-nodes.ck` (lean-same / claim-sweep), including
+    int→node shapes that used to ask 247.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
