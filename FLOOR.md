@@ -748,6 +748,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     bare-parts leftover not-yet (gap-parts-read-by-place / known-part-asks-same-without-number /
     no-blueprint-for-gap-parts / bare-count-moves-on-merge); emit refuses; `form.bare-parts`
     answers `bare-parts-gap-held`. Known by running: `ground/bare-parts-gap.ck` (17 meaning yeses).
+    Builder 162 (Cursor, 2026-12-08): page-compare gap. `form/page-compare.ck` owns FLOOR's
+    page-compare leftover not-yet (page-compare-unmeasured / walked-step-too-costly /
+    memcmp-door-untried / base-cannot-be-walked-per-step); emit refuses; `form.page-compare`
+    answers `page-compare-gap-held`. Known by running: `ground/page-compare-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -936,6 +940,12 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
 - Images at rest copy and compare pages by the megabyte. The baseline compiles word loads and stores over `fb.memory-area`, and
   `memcmp`, `memcpy` and `mmap` can be doors; whether a compiled page compare is as fast as the C's `memcmp` has not been
   measured, and it is the first thing to measure before writing the first line of it.
+    Builder 162 (Cursor, 2026-12-08): `form/page-compare.ck` owns that gap as Form (`nums.load-search`):
+    parts name page-compare-unmeasured / walked-step-too-costly / memcmp-door-untried /
+    base-cannot-be-walked-per-step; `page-compare-emit` refuses with `refuse-not-yet`;
+    `form.page-compare` answers `page-compare-gap-held`. Measure-first, compile page compare and
+    walk-not-base-per-step are not written. Known by running: `ground/page-compare-gap.ck`
+    (17 meaning yeses).
 - The walked ledger's choice (`walked_choose`, `walked_here`, about 40 lines) is not waiting on speed: it runs once a start is due,
   and Form already has `DECODE`, `BOUND`, `ID` and a call from the C into a recipe of `region/rest.ck` (`rest_call`). It stays
   for now since `walked_over`, which runs at the end of every process that has the rule and reads `bd[]` as the choice does, is
