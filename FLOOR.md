@@ -282,6 +282,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `region/leaves.ck` births the seed's leaf with `(native seed-return -1)`, since `native` hands the leaf
     the live region and the leaf now reads its `k` and mode there. The leaves' comparison sets the mode of
     both region copies to ret before each return.
+    Builder 102 (Cursor, 2026-12-07): frame cell holds `walk.go` under boot. C's leaf-first
+    path treats a positive answer from an eval entry as a step taken (`from_eval`), not a
+    popped frame — Builder 75's die. `walk.eval` declines every busy eval (`{| 0}`) so the
+    compiler still walks in C; `walk.kind` stays for the next cut (binding lookup like C's
+    `bound`/`step` loop, then Form takes real steps under the floor). Pin unchanged at
+    `ground/compiled-eval.ck` (#33). Known by running: `form/walk.ck`, `ground/add.ck` under
+    `CK_IMAGES`, `ground/compiled-eval.ck`.
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -3446,11 +3453,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   with a wrong kind and an entry that does not keep its number planted in each language. The bootstrap's own data entries are still a ladder of
   words (`eval.data-entry`), not rows. Form `walk.eval` / `walk.go` in `form/walk-eval.ck` floor-compile to code for quote, arg, self, data,
   let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, outside, and the args frame for other ops with children (`ground/compiled-eval.ck`);
-  the frame cell holds `walk.go-lite` (ret-only; eval stays in C; `walk.go` on aarch64 does not yet start, see Builder 75 above); after the frame leaf replaces ice's,
-  C tries that leaf before each eval with busy and a 0 declines to C. `x64.floor` takes `walk.eval` and `walk.go` on amd64
+  the frame cell holds `walk.go` (Builder 102); C's leaf-first call accepts an eval step taken (`from_eval`), and
+  `walk.eval` declines so C finishes the step until Form does binding lookup. `x64.floor` takes `walk.eval` and `walk.go` on amd64
   (leaf/blueprint/byte and runtime area). What stands before the
-  compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: holding full `walk.go`
-  as the amd64 frame leaf under boot (still `walk.go-lite` there), a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
+  compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: Form `walk.eval`
+  looking up bindings as C does and taking real steps under the floor (still declines every kind), a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
   `not`) run in it only when a program binds them, and the programs of its reference are written in core forms. The reason of a nothing is compared through
   `outcome`, and a let keeps it (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in
