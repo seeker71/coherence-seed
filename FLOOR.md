@@ -1276,6 +1276,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `room-words-gap-held`. Known by running: `ground/room-words-gap.ck` (17 meaning yeses).
     rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
     21 to 23 an iteration compiled plain and 14 to 17 compiled lean; the lean compile costs about 20 M instructions more
+    Builder 306 (Cursor, 2026-12-08): digest-first gap. `form/digest-first.ck` owns FLOOR's
+    digest-first leftover not-yet (every-run-asks-digest / plain-leaf-3x-slower /
+    leave-compile-out-costs-later / first-ask-compile-in-start); emit refuses; `form.digest-first`
+    answers `digest-first-gap-held`. Known by running: `ground/digest-first-gap.ck` (17 meaning yeses).
     (walked), so it repays after about 2.5 M rounds of that loop. A process that asks for nothing pays for the larger compiler
     only, which a start that compiles the compiler feels as 128 M on the reader
     over `form/compile.aarch64.ck` (27.646 G to 27.774 G, 0.46 %, two runs each within 0.01 %) and none on the Java render
@@ -3454,6 +3458,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
   - *The digest's leaf on first ask.* Every run asks the digest: 64 times (3 KB) to enter its image, 3,031 times (266 KB) for one read
     through the lens, 10,497 times (979 KB) to show the compiler in words. The plain leaf is about three times slower, so leaving the
     compile out of the start would cost every later run more than the start saves.
+    Builder 306 (Cursor, 2026-12-08): `form/digest-first.ck` owns that gap as Form (`nums.load-search`):
+    parts name every-run-asks-digest / plain-leaf-3x-slower /
+    leave-compile-out-costs-later / first-ask-compile-in-start; `digest-first-emit` refuses with `refuse-not-yet`;
+    `form.digest-first` answers `digest-first-gap-held`. Keeping the digest leaf on first ask and compiling it
+    in the start so later runs do not pay the plain leaf are not written. Known by running:
+    `ground/digest-first-gap.ck` (17 meaning yeses).
+
   - *The return compiled in two stages.* The old emitter's `walk.ret` takes 4.79 M steps and 6.06 G under the plain leaf, as much as the
     form's, and the form's compile under it runs at 805 instructions a step: nothing gained.
   - *The compiler's own recipes compiled one at a time.* Nine small readers compiled first cost 4.36 G and left the next compile 4% shorter;
