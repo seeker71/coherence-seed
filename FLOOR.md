@@ -163,6 +163,12 @@ same kind of path for each (a long path costs a start about a million), spread u
   `adopt-rows-emit` refuses with `refuse-not-yet`; `form.adopt-rows` answers `adopt-rows-gap-held`.
   Region rows for those C statics, readable by name from Form, are not written. Known by running:
   `ground/adopt-rows-gap.ck` (17 meaning yeses).
+  Builder 282 (Cursor, 2026-12-08): `form/start-c.ck` owns that gap as Form (`nums.load-search`):
+  parts name ck-seen-stays-c / ck-reads-stays-c / leading-libs-stays-c /
+  kill-ftruncate-extra-cost; `start-c-emit` refuses with `refuse-not-yet`; `form.start-c`
+  answers `start-c-gap-held`. Moving `/ck.seen` after the region exists, path notes without
+  getenv, and leading libraries after the first node are not written. Known by running:
+  `ground/start-c-gap.ck` (17 meaning yeses).
 
 What pile 3 lacks, named. Each of these is read from this page's own measurements, not new ones:
 
@@ -1174,6 +1180,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     warm-longer leftover not-yet (warm-start-0.9m-longer / warm-image-17kb-larger /
     cause-not-isolated / row-vs-file-cost-known); emit refuses; `form.warm-longer`
     answers `warm-longer-gap-held`. Known by running: `ground/warm-longer-gap.ck` (17 meaning yeses).
+    Builder 282 (Cursor, 2026-12-08): start-c gap. `form/start-c.ck` owns FLOOR's
+    start-c leftover not-yet (ck-seen-stays-c / ck-reads-stays-c /
+    leading-libs-stays-c / kill-ftruncate-extra-cost); emit refuses; `form.start-c`
+    answers `start-c-gap-held`. Known by running: `ground/start-c-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a

@@ -1568,6 +1568,10 @@ check-native: ck fb
 	  [ "$$wlgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "warm-longer gap: $$wlgap"; exit 1; }; \
 	  echo "warm-longer gap: form/warm-longer.ck owns FLOOR warm-longer leftover not-yet (warm-start-0.9m-longer/warm-image-17kb-larger/cause-not-isolated/row-vs-file-cost-known); emit refuse-not-yet; warm-longer-gap-held"; \
+	  scgap=$$(./ck run ground/start-c-gap.ck 2>&1); \
+	  [ "$$scgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "start-c gap: $$scgap"; exit 1; }; \
+	  echo "start-c gap: form/start-c.ck owns FLOOR start-c leftover not-yet (ck-seen-stays-c/ck-reads-stays-c/leading-libs-stays-c/kill-ftruncate-extra-cost); emit refuse-not-yet; start-c-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
