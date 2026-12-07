@@ -571,6 +571,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     middle-layer-read-back not-yet (middle-residual-unread / worker-no-new-text /
     multi-pos-turn-missing / stance-unconfirmed); emit refuses; `form.middle-layer` answers
     `middle-layer-gap-held`. Known by running: `ground/middle-layer-gap.ck` (17 meaning yeses).
+    Builder 123 (Cursor, 2026-12-08): tone-confirm gap. `form/tone-confirm.ck` owns FLOOR's
+    tone-reading-anyone-has-confirmed not-yet (corpus-unmarked / spectra-one-session /
+    second-reword-unread / prefer-unconfirmed); emit refuses; `form.tone-confirm` answers
+    `tone-confirm-gap-held`. Known by running: `ground/tone-confirm-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4553,7 +4557,12 @@ The same delivery and evidence boundaries now support these observed runs.
 
 - **A tone reading anyone has confirmed.** The spectra of `tone/rows.ck` and the corpus's gold were written in one
   session, and no person has marked the corpus. `make tone-turn` has run once on the machine that holds the weights;
-  the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32).
+  the second reading of a rewording (`tone.prefer` as it now stands) has not (graph node 6.1.32). Builder 123
+  (Cursor, 2026-12-08): `form/tone-confirm.ck` owns that gap as Form (`nums.load-search`): parts name
+  corpus-unmarked / spectra-one-session / second-reword-unread / prefer-unconfirmed; `tone-confirm-emit`
+  refuses with `refuse-not-yet`; `form.tone-confirm` answers `tone-confirm-gap-held`. Person-marked corpus,
+  a second reword reading and prefer-from-stance are not written. Known by running:
+  `ground/tone-confirm-gap.ck` (17 meaning yeses).
 - **A part that chooses CPU or GPU while it runs, across processes: what stands and what is short.** One operation
   (`matvec.rows`) has two implementations (`host/matvec.ck`) and the row `matvec.use` binds one of them; the row value
   `matvec.auto` hands the call to a chooser (`host/matvec-choose.ck`). The account is a named shared mapping
