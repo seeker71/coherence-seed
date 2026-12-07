@@ -683,11 +683,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     port-closure leftover not-yet (closure-listing-missing / hold-mark-leaves-uncompiled /
     marks-need-handle-room / request-no-choice-c-runs); emit refuses; `form.port-closure`
     answers `port-closure-gap-held`. Known by running: `ground/port-closure-gap.ck` (17 meaning yeses).
-    Builder 146 reserved for Linux heat commute-add (#126).
     Builder 147 (Cursor, 2026-12-08): kinds-reason gap. `form/kinds-reason.ck` owns FLOOR's
     kinds-reason leftover not-yet (any-reason-unprinted / record-per-shape-missing /
     search-expression-ladder-open / result-kind-follows-arg-missing); emit refuses; `form.kinds-reason`
     answers `kinds-reason-gap-held`. Known by running: `ground/kinds-reason-gap.ck` (17 meaning yeses).
+    Builder 148 (Cursor, 2026-12-08): lean-key gap. `form/lean-key.ck` owns FLOOR's
+    lean-key leftover not-yet (lean-kept-by-image-not-key / declined-root-not-retried /
+    hot-lean-heat-unmeasured / loop-carried-regs-missing); emit refuses; `form.lean-key`
+    answers `lean-key-gap-held`. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -752,7 +755,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     by no one (it stays in the chooser's form); a heat that tells a hot lean form from a cold one once code runs (the ledger
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
     the loop-carried registers and `b.vs` of the notes above (the claim's own sweep against the walker is in the next bullet).
-    Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
+        Builder 148 (Cursor, 2026-12-08): `form/lean-key.ck` owns that gap as Form (`nums.load-search`):
+    parts name lean-kept-by-image-not-key / declined-root-not-retried / hot-lean-heat-unmeasured /
+    loop-carried-regs-missing; `lean-key-emit` refuses with `refuse-not-yet`; `form.lean-key`
+    answers `lean-key-gap-held`. Lean-by-key, declined-root retry and post-attach heat are not
+    written. Known by running: `ground/lean-key-gap.ck` (17 meaning yeses).
+Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the delivery flow's first run walked 2,073 M
     steps and 97 s (841 M and 59 s), the same with `recover` around each root, and it went away with the gate and the 40 M row;
     the gate alone at 2.4 M was not run on that flow, so lower the row only with that flow in hand.
   - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
