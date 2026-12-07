@@ -428,7 +428,7 @@ check-image: seed-run
 	    printf '(seq (note "matrix" "%s"))' "$$work/metal-decode-matrix.bin" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/metal-decode-where"; \
 	    got=$$(CK_FB=/ck.metaldecode.$$$$ ./ck run ground/model-metal-live.ck "$$work/metal-decode-where" < "$$work/matvec.metallib"); \
 	    out=$$(./fb show /ck.metaldecode.$$$$ 2>/dev/null | grep '^outcome'); ./fb drop /ck.metaldecode.$$$$ >/dev/null 2>&1 || true; \
-	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] #33)') ;; *) echo "metal-host-decode live: $$got"; exit 1;; esac; \
+	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33)') ;; *) echo "metal-host-decode live: $$got"; exit 1;; esac; \
 	    echo "$$out" | grep -q 'feature' || { echo "metal-host-decode live: FB outcome missing feature ($$out)"; exit 1; }; \
 	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, and the account was dropped; Metal fill→host-decode selected feature with framebuffer outcome: $$got"; \
 	  fi
