@@ -469,6 +469,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     code-on-the-running-path not-yet (recipe-compile-on-ask / image-keeps-stage-only /
     walker-runs-real-flows / declines-by-class); emit refuses; `form.running-path` answers
     `running-path-gap-held`. Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
+    Builder 103 (Cursor, 2026-12-07): home-lens gap. `form/home-lens.ck` owns FLOOR's
+    home-lens not-yet (brackets-between-two / no-character-patterns / no-precedence /
+    home-lens-syntax-open for 6.1.17); emit refuses; `form.home-lens` answers
+    `home-lens-gap-held`. Known by running: `ground/home-lens-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4871,6 +4875,11 @@ The same delivery and evidence boundaries now support these observed runs.
   caller). Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
+  Builder 103 (Cursor, 2026-12-07): `form/home-lens.ck` owns that gap as Form (`nums.load-search`):
+  parts name brackets-between-two / no-character-patterns / no-precedence / home-lens-syntax-open
+  (6.1.17); `home-lens-emit` refuses with `refuse-not-yet`; `form.home-lens` answers
+  `home-lens-gap-held`. Patterns, precedence and printable templates are not written. Known by
+  running: `ground/home-lens-gap.ck` (17 meaning yeses).
 - **Form everywhere.** Form source and its names are stored as records. The remaining host sources
   include the bootstrap with its generated header, the recorder and graph checker, and the
   Makefile that drives the cross-process checks. The graph, documentation and axioms are text.

@@ -1136,6 +1136,10 @@ check-native: ck fb
 	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
 	  echo "running-path gap: form/running-path.ck owns FLOOR code-on-the-running-path not-yet (recipe-compile-on-ask/image-keeps-stage-only/walker-runs-real-flows/declines-by-class); emit refuse-not-yet; running-path-gap-held"; \
+	  hlensgap=$$(./ck run ground/home-lens-gap.ck 2>&1); \
+	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \
+	  echo "home-lens gap: form/home-lens.ck owns FLOOR home-lens not-yet (brackets-between-two/no-character-patterns/no-precedence/home-lens-syntax-open); emit refuse-not-yet; home-lens-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
