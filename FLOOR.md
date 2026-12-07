@@ -230,8 +230,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
-    ints still pack through serve 34. Pins `(tuple 7)`, `(tuple 7 x)` and
-    `(count (tuple 7))` in `ground/code-on-nodes.ck`.
+    ints still packed through serve 34 until Builder 68.
+    Builder 68 (2026-12-07): runtime int→node without serve 34. `emit.as` and the
+    Form coerce path ask C through `ASK_MKI` (247) instead of `QUOTE` (34);
+    const leaves still use `(handle x)`. Node→int still uses serve 34/geti.
+    Pins `(tuple x)`, `(tuple (x + 1))`, `(count (tuple x))` in
+    `ground/code-on-nodes.ck`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
