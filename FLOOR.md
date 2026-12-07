@@ -1467,6 +1467,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `matvec-pair-gap-held`. Known by running: `ground/matvec-pair-gap.ck` (17 meaning yeses).
     2.4 M steps, 17 attempts, +7.2 G and +9.6 M steps in the second run, third run the same, none of them repaid), so it repays
     after about 17 M steps, and the row is twice that. A claim at 40 M steps of heat (the hash loop, 20 M rounds a run, two
+    Builder 350 (Cursor, 2026-12-08): decoder-27b gap. `form/decoder-27b.ck` owns FLOOR's
+    decoder-27b leftover not-yet (seed-state-across-streams-match / form-block-greedy-widths-match / flash-attn-scheduler-replay-cache / shared-prefix-cuts-metal-alloc); emit refuses; `form.decoder-27b`
+    answers `decoder-27b-gap-held`. Known by running: `ground/decoder-27b-gap.ck` (17 meaning yeses).
     runs, the second claims; instructions retired): the chooser's own form 1,719.6 M for the claim that runs the 20 M rounds
     and 1,397.6, 1,397.7 and 1,397.8 M for the three after it (coded time of 5 M rounds 20.8 ms), the lean form 804.9 M and
     394.3, 393.5 and 398.6 M (5.2 ms): the lean claim costs about 90 M more and the runs after it a quarter, and the answer is
@@ -4474,6 +4477,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   All 8,704 token IDs matched llama.cpp, and both layouts produced identical
   hidden states and KV readbacks at two positions.
   [Recurrent and packed projection replay](spec/nums.md#qwen-recurrent-decode)
+    Builder 350 (Cursor, 2026-12-08): `form/decoder-27b.ck` owns that gap as Form (`nums.load-search`):
+    parts name seed-state-across-streams-match / form-block-greedy-widths-match / flash-attn-scheduler-replay-cache / shared-prefix-cuts-metal-alloc; `decoder-27b-emit` refuses with `refuse-not-yet`;
+    `form.decoder-27b` answers `decoder-27b-gap-held`. Lifting the full 27B Metal decode-by-id path into Form beyond the resident-station hold is not written. Known by running:
+    `ground/decoder-27b-gap.ck` (17 meaning yeses).
+
 - **One word recipe serves signed and unsigned subtraction.** On this host the Form compiler
   attached 252 bytes of code to the resident word instance. The framebuffer showed 18 walker
   steps for the direct call and 5 after compilation, with the same result id at overflow.
