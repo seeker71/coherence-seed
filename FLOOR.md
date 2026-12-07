@@ -916,6 +916,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     any-object leftover not-yet (any-param-is-object / list-star-needs-receiver /
     index-param-not-lens / lexicon-no-part-kind); emit refuses; `form.any-object`
     answers `any-object-gap-held`. Known by running: `ground/any-object-gap.ck` (17 meaning yeses).
+    Builder 206 (Cursor, 2026-12-08): recipe-region gap. `form/recipe-region.ck` owns FLOOR's
+    recipe-region leftover not-yet (recipe-cost-unkept-region / swap-counts-uses-only /
+    render-recipes-read-zero / no-price-in-framebuffer); emit refuses; `form.recipe-region`
+    answers `recipe-region-gap-held`. Known by running: `ground/recipe-region-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3433,6 +3437,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `refuse-not-yet`; `form.verdict-grain` answers `verdict-grain-gap-held`. Verdicts per
     ground program or render, and clearing scratch on limit, are not written. Known by running:
     `ground/verdict-grain-gap.ck` (17 meaning yeses).
+    Builder 206 (Cursor, 2026-12-08): `form/recipe-region.ck` owns that gap as Form (`nums.load-search`):
+    parts name recipe-cost-unkept-region / swap-counts-uses-only /
+    render-recipes-read-zero / no-price-in-framebuffer; `form.recipe-region-emit` refuses with
+    `refuse-not-yet`; `form.recipe-region` answers `recipe-region-gap-held`. Recipe cost kept
+    in the region and framebuffer price rows are not written. Known by running:
+    `ground/recipe-region-gap.ck` (17 meaning yeses).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds, and so are the rooms its cell names, and no other room is kept for an answer that names it:
