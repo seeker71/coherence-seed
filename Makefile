@@ -1736,6 +1736,10 @@ check-native: ck fb
 	  [ "$$olgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "one-leaf gap: $$olgap"; exit 1; }; \
 	  echo "one-leaf gap: form/one-leaf.ck owns FLOOR one-leaf leftover not-yet (decl-compiles-with-callees/call-is-branch-between-decls/mutual-entries-stay-machine-code/redecl-forces-recompile-next-call); emit refuse-not-yet; one-leaf-gap-held"; \
+	  fagap=$$(./ck run ground/frames-agree-gap.ck 2>&1); \
+	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "frames-agree gap: $$fagap"; exit 1; }; \
+	  echo "frames-agree gap: form/frames-agree.ck owns FLOOR frames-agree leftover not-yet (compiled-agrees-frames-37822/ops-casts-edges-none-differ/machine-answers-or-declines/slot-value-one-recipe-both-sides); emit refuse-not-yet; frames-agree-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
