@@ -69,7 +69,7 @@ in this tree than in the one it came from, with the warm image 17.6 KB larger; t
 
 ## The bootstrap's size
 
-`bootstrap/ck.c` is 2,998 lines (2026-12-07, `wc -l`). There is no size it is meant to reach: a count of lines is not what the
+`bootstrap/ck.c` is 2,991 lines (2026-12-07, `wc -l`; 2,998 before builder 62). There is no size it is meant to reach: a count of lines is not what the
 cut is for. C keeps what Form cannot start without, and the doors; C that is there for convenience, or because the compiled path
 could not yet do the thing, is to go, by making the compiled path able. `make check-c` (run by `make check-bare`) keeps one
 direction: a tree holds no more lines than the tree it came from, so it moves only down. Everything else about the C is asked of
@@ -88,13 +88,43 @@ to the nearest ten and judged, not measured, so a line moving from one pile to a
 | 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept-code folder, its name check and its read and write (`kept_open`, `kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them, about 88); the program's leading libraries (`leading_steps`, `program_node`, about 35) |
 | 3. waiting on the JIT | about 1,370 | the store's tables: `rule`, `utf8_ok`, `hash`, `found`, `make`, `publish`, `regrow`, `idmake`, `index_id`, `setid`, `idof`, `cbytes`, `from_bytes` (about 195); the memory accounting of `room`, `further`, `fits_growth`, `charge` (about 85); marks, reclaim, commit, adopt, `forwarded`, the calls not made yet, `code_holds` (1025-1418, about 390, with the trust of writers: `vouches`, `clean`, `wrote`); suspension, the journal and landing (1419-1595, about 175); rooms, the words of an area, arithmetic and the bit operations of `base` (about 115); images at rest, their snapshot, load and save (2483-2700, about 280); the walked ledger's choice and ends (`walked_over`, `walked_choose`, `walked_here`, about 95) |
 
-What pile 2 holds that is here for convenience, and why none of it went in this step: each is a policy over a door that exists
-(`open`, `read`, `write`, `unlink`, `getpid`, `flock`, `shm_open`, `mmap`, `getpgrp`, `getrusage` and ten more are rows of
-`form/doors.ck`), and moving one needs the doors it would call (`opendir`, `readdir`, `lstat`, `utimensat`, `kill`, `ftruncate`,
-`atexit`, `memcmp` and `munmap` are not rows yet) and a
-reader that runs where the C runs now, before the program, with the process that asks nothing paying nothing more. The `/ck.seen`
-row is written by every start, so a leaf for it would be loaded by every start: that is what the tally leaf (`ice/tally.ck`) avoided
-by being asked only when `CK_WALKED` is set. That cost, and not the lines, is what keeps it here.
+What pile 2 holds that is here for convenience, as builder 62 (2026-12-07) found it by running. Every number is instructions retired
+by `/usr/bin/time -l` for `(1 + 2)` from a warm image folder, old and new executable taken in turn, a copy of the tree under the
+same kind of path for each (a long path costs a start about a million), spread under 0.1 M:
+- A door costs every start. The seed's door rows are looked up by name at each start (`host.symbol`, `dlsym`): nine rows added to
+  `form/doors.ck` (kill, ftruncate, opendir, readdir, closedir, lstat, utimensat, mkdir, geteuid) took a warm start from 64.52 M to
+  64.78 M, about 25,000 an unused door. The 20 that stand cost about 0.5 M of a 64.5 M start. I took the nine out again: a leaf
+  over them (`ice/keep.ck` beside the ledger's) would have made every start pay 0.25 M to dissolve a part of C that a start does
+  not run. The table has 32 cells and 20 used; it would not have had to grow.
+- Looking the doors up when code is first born that is not the seed's own cells (frame, choice point, id) does not help: a warm
+  start of `(1 + 2)` already births other code (the ledger's leaf), so all 29 are looked up there too (counted with a print in a
+  scratch copy). It was tried and not kept. What would help every start is no lookup at all: the addresses of the doors as a table
+  `make header` writes from `form/doors.ck` into `bootstrap/fb.h`, which needs the host's own names (`clock_gettime_nsec_np` is not
+  on Linux); not started.
+- A policy walked at every start costs as well: the kept-code folder's own check (`kept_open`: mkdir, lstat, uid and mode) written
+  as Form beside `owned-dir` in `region/rest.ck`, which already makes and checks the digests' folder the same way, took a start from
+  64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of
+  `region/rest.ck` took 1.0 M (about 55 instructions a byte of file read and made into nodes at each start). So `kept_open`
+  stays in C, and `region/rest.ck` stays as it was but for 2.7 KB (recipe 2, the handle; +0.07 M, 0.1 %).
+- Moved: the bound of a folder (`h_folder_bound`, `Kept`, a member of `Host`, 16 lines of C) is `region/trim.ck`, Form read and
+  walked only by a process that wrote a digest or kept code, when that process ends (`kept_trimmed`); it calls the host by the
+  function addresses recipe 2 of `region/rest.ck` makes into a handle, as `region/rest.ck` does, so it needs no door row. It
+  takes away the files used longest ago by the rule the C had, a pass of the folder for each file taken. A walk cannot run inside
+  the run that wrote (`run` is not re-entered), so the bound is taken at the end and not after each write: a folder can stand
+  over its bound while a long run writes, and a process killed before it ends takes none (the next that writes does). Against the
+  old C (a scratch executable with the code folder held to 100 bytes, files with distinct times, a hidden file, a folder, a
+  link, files of 0 bytes, 0 to 3 writes): 180 cases, see the report, no difference in the files left; files of equal time are
+  taken in name order where the C's `qsort` took them in no order. The digests' bound ran the same way over eight digests held to
+  100 bytes (3 files left in each).
+- Unified: `kept_slurp` read a file to the text as `h_file_kept` does; it asks `h_file_kept` now. `h_file_write` wrote its loop as
+  `send_fd` does, and the pieces of `h_file_piece` and `h_file_kept` are one `pread_all`.
+- The seed's `facts` the C keeps (`seed_facts`) are not the image's after an image is entered (155 with 2 children where the seed's
+  stand at 234 with 34): a recipe of `region/rest.ck` called at the end is given the seed read again (`seed_node`).
+- Not moved, with what keeps it: `/ck.seen` (21 lines) is written before the region exists and by every start, so a leaf is
+  every start's, and it needs `kill` and `ftruncate`, 50,000 more; `CK_READS` (16) is asked by `getenv` for each read and its
+  note needs the descriptor's path; the leading libraries (35) are read as records before any node is made. The statics that keep
+  `adopt`, `as_maker` and `forwarded` in C are not rows of the region: nothing reads them by name yet, and a row no program reads is
+  kept for later.
 
 What pile 3 lacks, named. Each of these is read from this page's own measurements, not new ones:
 

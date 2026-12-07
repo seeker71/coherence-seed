@@ -111,7 +111,6 @@ typedef struct {
   int64_t (*file_piece)(const char *, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]);   /* n bytes of a file from at, and what
                                                    stat says of it: device, inode, size, and its times of change and of status to the nanosecond */
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
-  int64_t (*folder_bound)(const char *, uint64_t most);   /* a folder's files held to most bytes, those used longest ago taken away */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 static void *h_region(const char *name, uint64_t n) {
@@ -277,12 +276,7 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
 static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
   char part[PATH_MAX]; if (snprintf(part, sizeof part, "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
   int fd = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) return -1;
-  for (uint64_t put = 0; put < n;) {
-    ssize_t k = write(fd, b + put, (size_t)(n - put));
-    if (k < 0 && errno == EINTR) continue;
-    if (k <= 0) { close(fd); unlink(part); return -1; }
-    put += (uint64_t)k;
-  }
+  if (!send_fd(fd, b, n)) { close(fd); unlink(part); return -1; }
   if (close(fd) || rename(part, path)) { unlink(part); return -1; }
   return (int64_t)n;
 }
@@ -308,6 +302,11 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
   }
   *written = n; close(fd); return result;
 }
+static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, uint64_t at) {   /* up to n bytes from at, as many as the file has */
+  uint64_t got = 0;
+  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  return got;
+}
 /* A file read in pieces stays open from its first piece to its last: one open for a file of any size. */
 static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]) {
   static int fd = -1; struct stat st; uint64_t got = 0;
@@ -316,33 +315,17 @@ static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t
   struct timespec m = STAMP(st, m), c = STAMP(st, c);
   says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
   says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
-  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  got = pread_all(fd, to, n, at);
   if (at + got >= says[2]) { close(fd); fd = -1; }
   return (int64_t)got;
 }
 static int h_file_kept(const char *path, uint8_t *to, uint64_t n) {
   int fd = open(path, O_RDONLY); struct stat st; uint64_t got = 0;
   if (fd < 0) return 0;
-  if (!fstat(fd, &st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size == n)
-    while (got < n) { ssize_t k = read(fd, to + got, (size_t)(n - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  if (!fstat(fd, &st) && S_ISREG(st.st_mode) && (uint64_t)st.st_size == n) got = pread_all(fd, to, n, 0);
   int ok = got == n && !futimens(fd, NULL); close(fd); return ok;
 }
-typedef struct { int64_t used; uint64_t n; char name[256]; } Kept;
-static int kept_order(const void *a, const void *b) { int64_t x = ((const Kept *)a)->used, y = ((const Kept *)b)->used; return (x > y) - (x < y); }
-static int64_t h_folder_bound(const char *dir, uint64_t most) {   /* answers the bytes it took away, -1 if it could not look */
-  DIR *d = opendir(dir); struct dirent *e; struct stat st; Kept *k = NULL; size_t n = 0, cap = 0; uint64_t total = 0; int64_t gone = 0; char at[PATH_MAX];
-  if (!d) return -1;
-  while ((e = readdir(d))) {
-    if (e->d_name[0] == '.' || strlen(e->d_name) >= sizeof k->name || snprintf(at, sizeof at, "%s/%s", dir, e->d_name) >= (int)sizeof at || lstat(at, &st) || !S_ISREG(st.st_mode)) continue;
-    if (n == cap) { Kept *m = realloc(k, (cap = cap ? 2 * cap : 64) * sizeof *k); if (!m) break; k = m; }
-    k[n].used = (int64_t)STAMP(st, m).tv_sec * 1000000000 + STAMP(st, m).tv_nsec;
-    k[n].n = (uint64_t)st.st_size; strcpy(k[n].name, e->d_name); total += k[n++].n; }
-  closedir(d);
-  if (total > most) qsort(k, n, sizeof *k, kept_order);
-  for (size_t i = 0; total > most && i < n; i++) { snprintf(at, sizeof at, "%s/%s", dir, k[i].name); if (!unlink(at)) { total -= k[i].n; gone += (int64_t)k[i].n; } }
-  free(k); return gone;
-}
-static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory, h_file_piece, h_file_kept, h_folder_bound };
+static Host host = { h_region, h_code_map, h_code_publish, h_file_read, h_exchange, h_file_write, h_call, h_clock, h_symbol, h_guard, h_memory, h_file_piece, h_file_kept };
 
 /* ---- the framebuffer: the one region, and where each table lies in it (fb.h) --------
  * These pointers are set once and never move. Every count is a field of the region. */
@@ -595,7 +578,7 @@ static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
  * away those used longest ago, so a file is read once a machine while it stands as it was. */
 #define PIECE (1u << 20)
 static uint64_t kept_says[16][5]; static uint8_t kept_digest[16][32]; static unsigned nkept;
-static char kept_at[PATH_MAX]; static uint64_t kept_most;
+static char kept_at[PATH_MAX]; static uint64_t kept_most; static unsigned kept_due;   /* the folders written to since the start: 1 the digests, 2 the code */
 static int kept_name(char *to, const uint64_t says[5]) {
   return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at, (unsigned long long)says[0], (unsigned long long)says[1],
     (unsigned long long)says[2], (unsigned long long)says[3], (unsigned long long)says[4]) < PATH_MAX; }
@@ -617,7 +600,7 @@ static int sha256_file(const char *path, uint8_t out[32]) {
   } while (1);
   if (at != says[2]) { ntext = mark; return 0; }
   memcpy(out, w, 32); kept_note(says, out);
-  if (kept_name(name, says) && host.file_write(name, out, 32) == 32) host.folder_bound(kept_at, kept_most);
+  if (kept_name(name, says) && host.file_write(name, out, 32) == 32) kept_due |= 1;
   ntext = mark; return 1;
 }
 
@@ -1644,15 +1627,13 @@ static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 t
   if (!kept_open()) return -1;
   return snprintf(out, PATH_MAX, "%s/%s", kept_code, n) < PATH_MAX ? 1 : -1;
 }
-static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds; its size, or -1 */
-  int fd = open(path, O_RDONLY); struct stat st; uint64_t got = 0;
-  if (fd < 0) return -1;
-  if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size + 16 > text_limit() - ntext) { close(fd); return -1; }
+static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds, and marked used: its size, or -1 */
+  struct stat st;
+  if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size + 16 > text_limit() - ntext) return -1;
   uint64_t size = (uint64_t)st.st_size; room(A_TEXT, ntext + size + 16);
-  while (got < size) { ssize_t k = read(fd, text + ntext + got, (size_t)(size - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
-  close(fd); if (got != size) return -1;
-  if (ntext + got > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + got;
-  utimensat(AT_FDCWD, path, NULL, 0); return (int64_t)got;
+  if (!h_file_kept(path, text + ntext, size)) return -1;
+  if (ntext + size > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + size;
+  return (int64_t)size;
 }
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
@@ -1671,7 +1652,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
       if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
       else if (kept > 0) put = host.file_write(kp, bytes + nd[l].off, nd[l].n);
       ntext = m;
-      if (put >= 0) { host.folder_bound(kept_code, kept_code_most); W->v = E(YES); } else { W->v = 0; W->reason = notice(S_NO_FILE); }
+      if (put >= 0) { kept_due |= 2; W->v = E(YES); } else { W->v = 0; W->reason = notice(S_NO_FILE); }
       return; }
     int64_t put = host.file_write(s, bytes + nd[l].off, nd[l].n); ntext = m; read_seen(0, 0, 0, 0, 0);
     if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
@@ -2561,7 +2542,7 @@ static H rest_read;
 static H rest_load(void) {
   size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
-  return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 2 ? W->v : 0;
+  return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
 }
 static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, called with a: its answer, or nothing */
   Status why; H q[8]; if (!v || n > 7) return 0;
@@ -2570,6 +2551,18 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   run(mk(1, E(CALL), q, n + 1, &why));
   if (W->outcome == 'f') { H r = W->reason; put(2, "region/rest.ck faulted: "); if (r && !nd[r].comp) send_fd(2, bytes + nd[r].off, nd[r].n); put(2, "\n"); }   /* a mistake of the saver is seen, not taken for no image */
   return W->outcome == 'n' ? W->v : 0;
+}
+/* A folder written to is held to its bytes when the process ends, by taking away the files used longest ago: region/trim.ck, read only then and
+ * walked, is given the handle recipe 2 of region/rest.ck makes. (Taken at each write it would run a walk inside the run that wrote.) */
+static void kept_trimmed(void) {
+  char path[PATH_MAX]; size_t len; Status why;
+  if (!kept_due || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
+  Machine m = *W; seed_node(); H v = rest_load(), h = v ? rest_call(v, 2, &seed_facts, 1) : 0, t = h ? read_nodes(load(path, &len), len, &why) : 0;   /* the seed's facts again: an image entered has its own nodes */
+  if (t) run(t);
+  t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
+  if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
+  if (t && (kept_due & 2) && kept_code_ok > 0) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
+  kept_due = 0; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
@@ -2978,7 +2971,7 @@ static void *on_region(void *p) {
 #ifndef NUMERIC_PORT
   walked_over();
 #endif
-  leaving(); walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
+  kept_trimmed(); leaving(); walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
 }
 int main(int argc, char **argv) {
   Start s = { argc, argv, 2 }; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
