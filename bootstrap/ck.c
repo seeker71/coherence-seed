@@ -648,56 +648,9 @@ static int utf8_ok(const uint8_t *s, size_t n) {
   }
   return 1;
 }
+/* The statuses are rows of region/layout.ck (fb.statuses), made into fb.h: a number for each, S_OK the first, and its word. */
+typedef int Status;
 /* spec/node-encoding.md sections 4 and 5: the rule a node with this blueprint breaks, or NULL. */
-#define STATUS_ROWS(X) \
-  X(S_OK, 0, "") \
-  X(S_ARG, 1, "arg") \
-  X(S_ARITY, 2, "arity") \
-  X(S_CHILD_LENGTH, 3, "child-length") \
-  X(S_COMPOSITE_ONLY, 4, "composite-only") \
-  X(S_CRASH, 5, "crash") \
-  X(S_DECLINED, 6, "declined") \
-  X(S_EMPTY, 7, "empty") \
-  X(S_FAULT, 8, "fault") \
-  X(S_FORWARD, 9, "forward") \
-  X(S_FULL, 10, "full") \
-  X(S_ID, 11, "id") \
-  X(S_IMAGE, 12, "image") \
-  X(S_IRREVERSIBLE, 13, "irreversible") \
-  X(S_KEPT, 14, "kept") \
-  X(S_KIND, 15, "kind") \
-  X(S_LEAF_ONLY, 16, "leaf-only") \
-  X(S_MINIMAL, 17, "minimal") \
-  X(S_NAN, 18, "nan") \
-  X(S_NO_ANSWER, 19, "no-answer") \
-  X(S_NO_FILE, 20, "no-file") \
-  X(S_NO_NATIVE, 21, "no-native") \
-  X(S_NO_NODE, 22, "no-node") \
-  X(S_NO_PATH, 23, "no-path") \
-  X(S_NO_RECIPE, 24, "no-recipe") \
-  X(S_NO_REGION, 25, "no-region") \
-  X(S_NO_SYMBOL, 26, "no-symbol") \
-  X(S_NODE, 27, "node") \
-  X(S_NOT_A_RECIPE, 28, "not-a-recipe") \
-  X(S_NOT_CANONICAL, 29, "not-canonical") \
-  X(S_NOTHING, 30, "nothing") \
-  X(S_NOTHING_BLUEPRINT, 31, "nothing-blueprint") \
-  X(S_NOTHING_CHILD, 32, "nothing-child") \
-  X(S_NOTHING_IN, 33, "nothing-in") \
-  X(S_ORDINAL, 34, "ordinal") \
-  X(S_RANGE, 35, "range") \
-  X(S_ROOT, 36, "root") \
-  X(S_SHORT, 37, "short") \
-  X(S_SYNTAX, 38, "syntax") \
-  X(S_TRAILING, 39, "trailing") \
-  X(S_UNBOUND, 40, "unbound") \
-  X(S_UNKNOWN, 41, "unknown") \
-  X(S_UTF8, 42, "utf8") \
-  X(S_WIDTH, 43, "width") \
-  X(S_ZERO, 44, "zero")
-#define STATUS_VALUE(key, value, label) key = value,
-typedef enum { STATUS_ROWS(STATUS_VALUE) } Status;
-#undef STATUS_VALUE
 #ifdef NUMERIC_PORT
 #define numeric_io 1
 #define NUMERIC_PORT_FLAG 1
@@ -2452,13 +2405,12 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #ifndef NUMERIC_PORT
-#define STATUS_LABEL(key, value, label) [key] = label,
-static const char *const status_words[] = { STATUS_ROWS(STATUS_LABEL) };
-#undef STATUS_LABEL
+static const char *const status_words[] = { FB_STATUS_NAMES };
+#define SAYS(s) ((s) ? status_words[s] : "")   /* S_OK says nothing */
 #endif
 static H notice(Status status) {
 #ifndef NUMERIC_PORT
-  if (!numeric_io) return txt(status_words[status]);
+  if (!numeric_io) return txt(SAYS(status));
 #endif
   uint8_t ordinal[8] = { (uint8_t)status, 0, 0, 0, 3, 0, 2, 16 }; Status why;
   return mk(0, ROOT, ordinal, sizeof ordinal, &why);
@@ -2467,7 +2419,7 @@ static H notice(Status status) {
 static H file_node(const char *path) {      /* a node file: its records */
   size_t len; Status why; uint8_t *b = load(path, &len);
   H x = read_nodes(b, len, &why);
-  if (!x) { say("refused ", status_words[why]); exit(1); }
+  if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
 /* A program that begins with `(step (read (file "p")))` begins by reading its libraries, and a run that reads them again each time
@@ -2504,7 +2456,7 @@ static H program_node(const char *path) {                  /* the program, less 
   H x = file_node(path); if (!program_skip) return x;
   uint64_t n = nd[x].n - (uint64_t)program_skip; H *rest = talloc(n * sizeof *rest); Status why;
   for (uint64_t i = 0; i < n; i++) rest[i] = KID(x, (uint64_t)program_skip + i);
-  if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", status_words[why]); exit(1); }
+  if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", SAYS(why)); exit(1); }
   return x;
 }
 #endif
