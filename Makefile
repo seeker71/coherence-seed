@@ -1236,6 +1236,10 @@ check-native: ck fb
 	  [ "$$frulegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "folder-rule gap: $$frulegap"; exit 1; }; \
 	  echo "folder-rule gap: form/folder-rule.ck owns FLOOR folder-level rule leftover not-yet (folder-rule-not-built/walked-choose-hunk-out/row-per-folder-unread/four-programs-ungreen); emit refuse-not-yet; folder-rule-gap-held"; \
+	  hleafgap=$$(./ck run ground/held-leaves-gap.ck 2>&1); \
+	  [ "$$hleafgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "held-leaves gap: $$hleafgap"; exit 1; }; \
+	  echo "held-leaves gap: form/held-leaves.ck owns FLOOR held-back leaf-compare leftover not-yet (x86-calling-leaves-missing/host-constants-not-rows/compare-macos-aarch64-only/multi-span-copy-missing); emit refuse-not-yet; held-leaves-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
