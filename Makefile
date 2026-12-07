@@ -1123,7 +1123,7 @@ check-native: ck fb
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
 	  [ "$$cegap" = 'node (#16 #33)' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go/walk.go-lite floor-compile; frame holds go-lite (amd64) or walk.go (aarch64) (quote/arg/self/data plus let/seq/fail/cut/need/recover/layer/choice/all/outcome/outside/args)"; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go/walk.go-lite floor-compile; frame holds go-lite (amd64) or walk.go (aarch64); leaf-first busy after ice leaf replaced (quote/arg/self/data plus let/seq/fail/cut/need/recover/layer/choice/all/outcome/outside/args)"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
