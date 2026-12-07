@@ -403,6 +403,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
     `host.door-room` answers `door-room-gap-held`. Known by running:
     `ground/door-room-gap.ck` (26 meaning yeses).
+    Builder 91 (Cursor, 2026-12-07): substrate stage-5 gap. `share/stage5.ck` owns FLOOR's
+    stage-5 not-yet (lane-reuse / index-grow / charge-give-back); emit refuses;
+    `share.stage5` answers `substrate-stage5-gap-held`. Known by running:
+    `ground/substrate-stage5-gap.ck` (28 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4915,7 +4919,10 @@ The same delivery and evidence boundaries now support these observed runs.
   after its maker in its life, and the next to come is refused; its indexes never grow, and a
   member's first thousands of nodes touch nearly every page of them; what a lane charged is never
   given back, so one member can use up the allowance for all that come after. These three are the
-  design's stage 5. A process becomes a member only where the host's package has rows: macOS on
+  design's stage 5. Builder 91 (Cursor, 2026-12-07): `share/stage5.ck` owns that gap as Form
+  (`nums.load-search`): parts name lane-reuse / index-grow / charge-give-back; `stage5-emit` refuses with
+  `refuse-not-yet`; `share.stage5` answers `substrate-stage5-gap-held`. Stage 5 itself is not
+  written. Known by running: `ground/substrate-stage5-gap.ck` (28 meaning yeses). A process becomes a member only where the host's package has rows: macOS on
   Apple silicon. A member the host kills outright does not leave; its row and, if it was the
   last, the name stay until the next process looks. A member that leaves a full substrate takes
   about a page above the allowance to do it.

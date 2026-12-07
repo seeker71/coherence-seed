@@ -1100,6 +1100,10 @@ check-native: ck fb
 	  [ "$$drgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "door-room gap: $$drgap"; exit 1; }; \
 	  echo "door-room gap: host/door-room.ck owns FLOOR dispatch address-in-nodes not-yet (door-room/map-new-address/keep-out-of-nodes); emit refuse-not-yet; door-room-gap-held"; \
+	  s5gap=$$(./ck run ground/substrate-stage5-gap.ck 2>&1); \
+	  [ "$$s5gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "substrate-stage5 gap: $$s5gap"; exit 1; }; \
+	  echo "substrate-stage5 gap: share/stage5.ck owns FLOOR stage-5 not-yet (lane-reuse/index-grow/charge-give-back); emit refuse-not-yet; substrate-stage5-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
