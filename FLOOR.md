@@ -399,6 +399,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     adopt remake-as-leaf not-yet (lane-tables / forward-held / warm-image-feed); emit refuses;
     `share.adopt-remake` answers `adopt-remake-gap-held`. Known by running:
     `ground/adopt-remake-gap.ck` (26 meaning yeses).
+    Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
+    dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
+    `host.door-room` answers `door-room-gap-held`. Known by running:
+    `ground/door-room-gap.ck` (26 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4930,7 +4934,10 @@ The same delivery and evidence boundaries now support these observed runs.
   address it had not met. `ground/metal-holds.ck` holds main's expectation, that twice the maps
   leave what half as many do, and beside it that what they leave are numbers only; the first
   failed one run in twenty here. Keeping addresses in the door's room and out of the nodes is
-  not built.
+  not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
+  (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
+  `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
+  Known by running: `ground/door-room-gap.ck` (26 meaning yeses).
 - **A stack limit above the default.** The case of `ground/code-on-nodes.ck` that recurses a
   hundred thousand deep in machine code declines under the 8 MiB stack limit this session's shell
   gave, at 01db529 as well, and then differs from its expectation; the catalogue was run under
