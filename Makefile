@@ -1460,6 +1460,10 @@ check-native: ck fb
 	  [ "$$caimgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "cold-aim gap: $$caimgap"; exit 1; }; \
 	  echo "cold-aim gap: form/cold-aim.ck owns FLOOR cold-aim leftover not-yet (cold-start-aim-unreached/digest-dominates-save/first-part-save-removed/hasher-cost-unlowered); emit refuse-not-yet; cold-aim-gap-held"; \
+	  sgategap=$$(./ck run ground/seal-gate-gap.ck 2>&1); \
+	  [ "$$sgategap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seal-gate gap: $$sgategap"; exit 1; }; \
+	  echo "seal-gate gap: form/seal-gate.ck owns FLOOR seal-gate leftover not-yet (seal-gate-load-flaky/seal-kept-write-by-time/gate-moves-with-load/check-native-seal-unpinned); emit refuse-not-yet; seal-gate-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

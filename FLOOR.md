@@ -995,6 +995,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     cold-aim leftover not-yet (cold-start-aim-unreached / digest-dominates-save /
     first-part-save-removed / hasher-cost-unlowered); emit refuses; `form.cold-aim`
     answers `cold-aim-gap-held`. Known by running: `ground/cold-aim-gap.ck` (17 meaning yeses).
+    Builder 228 (Cursor, 2026-12-08): seal-gate gap. `form/seal-gate.ck` owns FLOOR's
+    seal-gate leftover not-yet (seal-gate-load-flaky / seal-kept-write-by-time /
+    gate-moves-with-load / check-native-seal-unpinned); emit refuses; `form.seal-gate`
+    answers `seal-gate-gap-held`. Known by running: `ground/seal-gate-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -2328,6 +2332,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   commit, it took 380 s with the change and 381 s without. Open: in one of those runs `check-native`'s seal gate also
   failed and passed alone right after; `ground/seal-kept-write.ck` stores or skips by which of two times it measures is
   shorter, so what the gate reads moves with the load.
+
+  Builder 228 (Cursor, 2026-12-08): `form/seal-gate.ck` owns that gap as Form (`nums.load-search`):
+  parts name seal-gate-load-flaky / seal-kept-write-by-time / gate-moves-with-load /
+  check-native-seal-unpinned; `seal-gate-emit` refuses with `refuse-not-yet`; `form.seal-gate`
+  answers `seal-gate-gap-held`. A load-independent seal pin is not written. Known by running:
+  `ground/seal-gate-gap.ck` (17 meaning yeses).
 
 - **The compiler stays code while it compiles a function that yields, 2026-12-05.** `base.made-of` spreads the words of such a
   function through `op.spread` over an argument that answers more than once. `base.gen` wrote a spread of a recipe written in
@@ -5871,6 +5881,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `start.kept-seal` on miss. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
   absence, and comparison agreement — in `make check-native` with FB outcome carrying both costs.
   Start-keep warm≪cold still holds (load wins for walk/digest leaves). Not ELF images; not CFG.
+  Builder 228 (Cursor, 2026-12-08): `form/seal-gate.ck` owns the remaining load-flaky seal-gate residual
+  as Form (`nums.load-search`): parts name seal-gate-load-flaky / seal-kept-write-by-time /
+  gate-moves-with-load / check-native-seal-unpinned; emit refuses; `form.seal-gate` answers
+  `seal-gate-gap-held`. Known by running: `ground/seal-gate-gap.ck` (17 meaning yeses).
 - **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
   reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
   activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
