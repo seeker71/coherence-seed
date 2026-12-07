@@ -825,6 +825,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     rooms-falls leftover not-yet (older-shapes-still-fall / falls-not-looked-at /
     fail-inside-test-declines / unwritable-row-not-fault); emit refuses; `form.rooms-falls`
     answers `rooms-falls-gap-held`. Known by running: `ground/rooms-falls-gap.ck` (17 meaning yeses).
+    Builder 180 (Cursor, 2026-12-08): form-old gap. `form/form-old.ck` owns FLOOR's
+    form-old leftover not-yet (form-old-still-stands / old-emitter-templates-stand /
+    emit-star-node-templates-remain / form-old-note-path-open); emit refuses; `form.form-old`
+    answers `form-old-gap-held`. Known by running: `ground/form-old-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4587,6 +4591,12 @@ Words are minted, a package is edited through its view and the rows are stored b
     `form.rooms-falls` answers `rooms-falls-gap-held`. Look at form.falls, fail-inside-test
     as walker, and unwritable-row-as-fault are not written. Known by running:
     `ground/rooms-falls-gap.ck` (17 meaning yeses).
+    Builder 180 (Cursor, 2026-12-08): `form/form-old.ck` owns that gap as Form (`nums.load-search`):
+    parts name form-old-still-stands / old-emitter-templates-stand /
+    emit-star-node-templates-remain / form-old-note-path-open; `form-old-emit` refuses with
+    `refuse-not-yet`; `form.form-old` answers `form-old-gap-held`. Retire form.old, drop
+    emit.* templates, and form-only lowering are not written. Known by running:
+    `ground/form-old-gap.ck` (17 meaning yeses).
   - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,438
     instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
     at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the
