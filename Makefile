@@ -1352,6 +1352,10 @@ check-native: ck fb
 	  [ "$$mlinesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "merge-lines gap: $$mlinesgap"; exit 1; }; \
 	  echo "merge-lines gap: form/merge-lines.ck owns FLOOR merge-lines leftover not-yet (three-way-merge-of-lines-missing/no-row-to-start-and-wait/merge-nodes-uses-git-merge-file/form-join-texts-unwritten); emit refuse-not-yet; merge-lines-gap-held"; \
+	  bmlhgap=$$(./ck run ground/bml-heavier-gap.ck 2>&1); \
+	  [ "$$bmlhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bml-heavier gap: $$bmlhgap"; exit 1; }; \
+	  echo "bml-heavier gap: form/bml-heavier.ck owns FLOOR bml-heavier leftover not-yet (bml-heavier-not-components/lens-helpers-uncomponented/loaders-not-registry-lookups/expect-token-unlifted); emit refuse-not-yet; bml-heavier-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -807,6 +807,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     merge-lines leftover not-yet (three-way-merge-of-lines-missing / no-row-to-start-and-wait /
     merge-nodes-uses-git-merge-file / form-join-texts-unwritten); emit refuses; `form.merge-lines`
     answers `merge-lines-gap-held`. Known by running: `ground/merge-lines-gap.ck` (17 meaning yeses).
+    Builder 174 (Cursor, 2026-12-08): bml-heavier gap. `form/bml-heavier.ck` owns FLOOR's
+    bml-heavier leftover not-yet (bml-heavier-not-components / lens-helpers-uncomponented /
+    loaders-not-registry-lookups / expect-token-unlifted); emit refuses; `form.bml-heavier`
+    answers `bml-heavier-gap-held`. Known by running: `ground/bml-heavier-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3663,6 +3667,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `bml.invocation-*`, `bml.show`, `lens.emit`), the lens helpers `lens.ch`, `lens.digit?`, `lens.hexval` and
   `nums.expect-token`, and the loaders as lookups in a registry of rendered functions. Three rows of `nums/names.ck`
   name functions the lexicon has no word for.
+    Builder 174 (Cursor, 2026-12-08): `form/bml-heavier.ck` owns that gap as Form (`nums.load-search`):
+    parts name bml-heavier-not-components / lens-helpers-uncomponented /
+    loaders-not-registry-lookups / expect-token-unlifted; `bml-heavier-emit` refuses with
+    `refuse-not-yet`; `form.bml-heavier` answers `bml-heavier-gap-held`. Lift BML/lens helpers
+    as components and loaders-as-registry are not written. Known by running:
+    `ground/bml-heavier-gap.ck` (17 meaning yeses).
       Builder 147 (Cursor, 2026-12-08): `form/kinds-reason.ck` owns that gap as Form (`nums.load-search`):
     parts name any-reason-unprinted / record-per-shape-missing / search-expression-ladder-open /
     result-kind-follows-arg-missing; `kinds-reason-emit` refuses with `refuse-not-yet`; `form.kinds-reason`
