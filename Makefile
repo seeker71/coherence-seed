@@ -1628,6 +1628,10 @@ check-native: ck fb
 	  [ "$$lrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "layout-rounds gap: $$lrgap"; exit 1; }; \
 	  echo "layout-rounds gap: form/layout-rounds.ck owns FLOOR layout-rounds leftover not-yet (settle-14-rounds-163-rows/row-changes-return-restore-digest/second-settle-none-or-one/callee-changed-only-92-rows); emit refuse-not-yet; layout-rounds-gap-held"; \
+	  elgap=$$(./ck run ground/empty-list-gap.ck 2>&1); \
+	  [ "$$elgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "empty-list gap: $$elgap"; exit 1; }; \
+	  echo "empty-list gap: form/empty-list.ck owns FLOOR empty-list leftover not-yet (form-cat-empty-joins-other/measured-14.154g-vs-14.159g/no-change-kept/empty-list-special-path-missing); emit refuse-not-yet; empty-list-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

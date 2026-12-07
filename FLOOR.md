@@ -1294,6 +1294,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `layout-rounds-gap-held`. Known by running: `ground/layout-rounds-gap.ck` (17 meaning yeses).
     the `form/keep.ck` step of `attach` in `form/walked.ck`, so every compile the heat chooses is lean. The Java render and the
     reader moved by 0.02 % (171.389 to 171.421 G, 28.021 to 28.030 G; two runs each), and a walked hash loop of 2,000,000 rounds
+    Builder 312 (Cursor, 2026-12-08): empty-list gap. `form/empty-list.ck` owns FLOOR's
+    empty-list leftover not-yet (form-cat-empty-joins-other / measured-14.154g-vs-14.159g /
+    no-change-kept / empty-list-special-path-missing); emit refuses; `form.empty-list`
+    answers `empty-list-gap-held`. Known by running: `ground/empty-list-gap.ck` (17 meaning yeses).
     with no compile asked for stayed walked in three runs, 18.0 G both ways (9,000 instructions a round). Why that was so, and
     what the chooser does now, is the next bullet (builder 70): the chooser's compile is not `form.*` at all, so the note had
     nothing to change. What is left in a lean round, as the Claude builder 59 read it from
@@ -3494,6 +3498,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     form.op/hold before the compiler is compiled are not written. Known by running:
     `ground/recipes-one-gap.ck` (17 meaning yeses).
   - *Joining an empty list answers the other list* in `form.cat`: no change (14.154 G against 14.159 G).
+    Builder 312 (Cursor, 2026-12-08): `form/empty-list.ck` owns that gap as Form (`nums.load-search`):
+    parts name form-cat-empty-joins-other / measured-14.154g-vs-14.159g /
+    no-change-kept / empty-list-special-path-missing; `empty-list-emit` refuses with `refuse-not-yet`;
+    `form.empty-list` answers `empty-list-gap-held`. A special form.cat path for empty that gains instructions
+    is not written. Known by running:
+    `ground/empty-list-gap.ck` (17 meaning yeses).
+
   - *Layout rounds.* `emit.settle` runs 14 rounds over the three leaves and computes 163 rows; a row changes in 12, 3, 0 rounds of the
     return, 7, 1, 0 of the restore and 16, 1, 1, 0 of the digest, and the second settle of each changes none or one. A round that
     computed only rows whose callees changed would compute about 92: built since (the rooms, below), and worth 0.64 M steps.
