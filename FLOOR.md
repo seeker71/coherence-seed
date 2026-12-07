@@ -1581,6 +1581,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `kind-prove-gap-held`. Known by running: `ground/kind-prove-gap.ck` (17 meaning yeses).
     instructions, 85 ms to 20 ms in code; the lean form 15 to 16, the plain `(compile x)` 22.7, so a plain tier between them
     has no row). Four places in `form/base.aarch64.ck`, the stack emitter: `base.math` computes a second operand that is flat
+    Builder 382 (Cursor, 2026-12-08): blueprints gap. `form/blueprints.ck` owns FLOOR's
+    blueprints leftover not-yet (meta-blueprint-b-object-self / members-with-kinds-lists / blueprint-check-28035-none-differ / computed-blueprint-unchecked-at-make); emit refuses; `form.blueprints`
+    answers `blueprints-gap-held`. Known by running: `ground/blueprints-gap.ck` (17 meaning yeses).
     (`base.flat?`: an int, an argument, or arithmetic of those with registers to spare) straight into the next register, where
     it spilled the first operand to a frame place and loaded it back; a shift or a mask by a constant and `wadd`/`wsub` of a
     constant under 4,096 are one instruction (`base.imm`, `emit.immediate`); `base.test` of a comparison of two atoms is a
@@ -4802,7 +4805,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   each composite of the 81 files of the scope against its blueprint: 28,035 composites of a declared blueprint, none
   differing, known by running it; eight planted faults are refused, three of them changes of the blueprints
   themselves. It reads stored nodes and the `r.make`s the solver sees; a composite a program builds with a computed
-  blueprint is not checked where it is made.
+  blueprint is not checked where it is made.    Builder 382 (Cursor, 2026-12-08): `form/blueprints.ck` owns that gap as Form (`nums.load-search`):
+    parts name meta-blueprint-b-object-self / members-with-kinds-lists / blueprint-check-28035-none-differ / computed-blueprint-unchecked-at-make; `blueprints-emit` refuses with `refuse-not-yet`;
+    `form.blueprints` answers `blueprints-gap-held`. Lifting blueprint-hold beyond the resident-word hold into Form is not written. Known by running:
+    `ground/blueprints-gap.ck` (17 meaning yeses).
+
 - **The packages are a closed world to the solver, and every field has its reason.** The scope is the 80 component
   packages outside `ground/` and the blueprints. With every stored file read as a possible caller
   (the Makefile lists them at each run), a declared parameter kind of a function nothing outside names is a premise for as long as

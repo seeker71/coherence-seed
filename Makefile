@@ -1768,6 +1768,10 @@ check-native: ck fb
 	  [ "$$kpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kind-prove gap: $$kpgap"; exit 1; }; \
 	  echo "kind-prove gap: form/kind-prove.ck owns FLOOR kind-prove leftover not-yet (kind-infer-from-literals-ops/kinds-stored-tighter-rows/write-text-applies-before-writer/kind-check-plants-refused); emit refuse-not-yet; kind-prove-gap-held"; \
+	  bpgap=$$(./ck run ground/blueprints-gap.ck 2>&1); \
+	  [ "$$bpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "blueprints gap: $$bpgap"; exit 1; }; \
+	  echo "blueprints gap: form/blueprints.ck owns FLOOR blueprints leftover not-yet (meta-blueprint-b-object-self/members-with-kinds-lists/blueprint-check-28035-none-differ/computed-blueprint-unchecked-at-make); emit refuse-not-yet; blueprints-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
