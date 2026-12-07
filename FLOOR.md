@@ -752,6 +752,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     page-compare leftover not-yet (page-compare-unmeasured / walked-step-too-costly /
     memcmp-door-untried / base-cannot-be-walked-per-step); emit refuses; `form.page-compare`
     answers `page-compare-gap-held`. Known by running: `ground/page-compare-gap.ck` (17 meaning yeses).
+    Builder 163 (Cursor, 2026-12-08): walked-leave gap. `form/walked-leave.ck` owns FLOOR's
+    walked-leave leftover not-yet (walked-choose-not-left / walked-over-form-slower /
+    no-measured-delivery-beside / choice-could-leave-not-tried); emit refuses; `form.walked-leave`
+    answers `walked-leave-gap-held`. Known by running: `ground/walked-leave-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -951,6 +955,12 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   for now since `walked_over`, which runs at the end of every process that has the rule and reads `bd[]` as the choice does, is
   105 microseconds in C and was measured at 0.7 to 2.5 milliseconds a row as a Form program (builder 43), so only the choice
   could leave, and it would leave with a measured delivery flow beside it. Not tried.
+    Builder 163 (Cursor, 2026-12-08): `form/walked-leave.ck` owns that gap as Form (`nums.load-search`):
+    parts name walked-choose-not-left / walked-over-form-slower / no-measured-delivery-beside /
+    choice-could-leave-not-tried; `walked-leave-emit` refuses with `refuse-not-yet`;
+    `form.walked-leave` answers `walked-leave-gap-held`. Leave choice to Form, measure delivery
+    beside and walked-over kept in C are not written. Known by running:
+    `ground/walked-leave-gap.ck` (17 meaning yeses).
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).

@@ -1320,6 +1320,10 @@ check-native: ck fb
 	  [ "$$pcompgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "page-compare gap: $$pcompgap"; exit 1; }; \
 	  echo "page-compare gap: form/page-compare.ck owns FLOOR page-compare leftover not-yet (page-compare-unmeasured/walked-step-too-costly/memcmp-door-untried/base-cannot-be-walked-per-step); emit refuse-not-yet; page-compare-gap-held"; \
+	  wleavegap=$$(./ck run ground/walked-leave-gap.ck 2>&1); \
+	  [ "$$wleavegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "walked-leave gap: $$wleavegap"; exit 1; }; \
+	  echo "walked-leave gap: form/walked-leave.ck owns FLOOR walked-leave leftover not-yet (walked-choose-not-left/walked-over-form-slower/no-measured-delivery-beside/choice-could-leave-not-tried); emit refuse-not-yet; walked-leave-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
