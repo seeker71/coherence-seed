@@ -636,6 +636,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     eval-not-compiled leftover not-yet (eval-not-compiled / walker-steps-still-c /
     returns-c-overhead / compiled-walker-c-not-removed); emit refuses; `form.eval-compiled` answers
     `eval-compiled-gap-held`. Known by running: `ground/eval-compiled-gap.ck` (17 meaning yeses).
+    Builder 137 (Cursor, 2026-12-08): seed-run-start gap. `form/seed-run-start.ck` owns FLOOR's
+    start-not-seed-run-port leftover not-yet (start-not-seed-run-port / seed-leaves-walk-slower /
+    substrate-member-joins-after); emit refuses; `form.seed-run-start` answers
+    `seed-run-start-gap-held`. Known by running: `ground/seed-run-start-gap.ck` (16 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4314,6 +4318,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     (17 meaning yeses).
   - The start is not made by the seed-run port, which walks with the seed's own leaves, right and a few times slower. A member of a substrate makes or enters
     the start and joins after it.
+    Builder 137 (Cursor, 2026-12-08): `form/seed-run-start.ck` owns that gap as Form (`nums.load-search`):
+    parts name start-not-seed-run-port / seed-leaves-walk-slower / substrate-member-joins-after;
+    `seed-run-start-emit` refuses with `refuse-not-yet`; `form.seed-run-start` answers
+    `seed-run-start-gap-held`. Seed-run making the start, seed leaves at speed and substrate start
+    join are not written. Known by running: `ground/seed-run-start-gap.ck` (16 meaning yeses).
   - `region/leaves.ck`, a program in Form, compares the walker's two leaves, the seed's and the one the run holds, with nothing added to the bootstrap. It runs a program
     with `add` and `fail` bound to a sampler. At each addition (before it and after it has its answer) and each fail, the sampler copies the head, the substrate's head and
     every area but the stack, each up to its count and some way on, into two private maps, and then walks both copies down: the return of the frame the head names, on
