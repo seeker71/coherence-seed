@@ -502,6 +502,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
     node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
     `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
+    Builder 111 (Cursor, 2026-12-07): walked-ledger gap. `form/walked-ledger.ck` owns FLOOR's
+    walked-ledger-in-Form not-yet (ledger-rows-under-lock / form-file-store-too-slow /
+    no-piece-file-host-row / bootstrap-c-still-largest); emit refuses; `form.walked-ledger` answers
+    `walked-ledger-gap-held`. Known by running: `ground/walked-ledger-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4410,7 +4414,11 @@ The same delivery and evidence boundaries now support these observed runs.
   chooses, walks 4,036 steps in the chooser and saves an image, later ones enter it).
 - **The walked ledger in Form, and any other large part of the bootstrap's C, 2026-12-06.** A look for the largest part
   of `bootstrap/ck.c` that Form could carry without slowing a flow found none; the C was cut only where it said a thing
-  twice (the time stamps of a file, one reader of four bytes), the same machine code but for one operand order.
+  twice (the time stamps of a file, one reader of four bytes), the same machine code but for one operand order. Builder 111
+  (Cursor, 2026-12-07): `form/walked-ledger.ck` owns that gap as Form (`nums.load-search`): parts name
+  ledger-rows-under-lock / form-file-store-too-slow / no-piece-file-host-row / bootstrap-c-still-largest;
+  `walked-ledger-emit` refuses with `refuse-not-yet`; `form.walked-ledger` answers `walked-ledger-gap-held`. The ledger
+  work stays in C until a peer-cost host row exists. Known by running: `ground/walked-ledger-gap.ck` (17 meaning yeses).
   By area (lines of the file): host doors 295, the walker 343, marks, reclaim and commit 344, the store 286, images at
   rest 223, base operations 222, code's journal and landing 215, regions and memory 196, structure and file operations 147,
   code and activations 135, the walked ledger 117, the rest (command, digests, notice, numeric port, answer line, trust of
