@@ -1167,7 +1167,7 @@ check-native: ck fb
 	  wledgergap=$$(./ck run ground/walked-ledger-gap.ck 2>&1); \
 	  [ "$$wledgergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "walked-ledger gap: $$wledgergap"; exit 1; }; \
-	  echo "walked-ledger gap: form/walked-ledger.ck owns FLOOR walked-ledger-in-Form not-yet (ledger-rows-under-lock/form-file-store-too-slow/no-piece-file-host-row/bootstrap-c-still-largest); emit refuse-not-yet; walked-ledger-gap-held"; \
+	  echo "walked-ledger gap: form/ledger-form.ck owns FLOOR walked-ledger-in-Form not-yet (ledger-rows-under-lock/form-file-store-too-slow/no-piece-file-host-row/bootstrap-c-still-largest); emit refuse-not-yet; walked-ledger-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

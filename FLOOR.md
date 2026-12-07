@@ -502,10 +502,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
     node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
     `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
-    Builder 111 (Cursor, 2026-12-07): walked-ledger gap. `form/walked-ledger.ck` owns FLOOR's
+    Builder 111 (Cursor, 2026-12-07): walked-ledger gap. `form/ledger-form.ck` owns FLOOR's
     walked-ledger-in-Form not-yet (ledger-rows-under-lock / form-file-store-too-slow /
-    no-piece-file-host-row / bootstrap-c-still-largest); emit refuses; `form.walked-ledger` answers
-    `walked-ledger-gap-held`. Known by running: `ground/walked-ledger-gap.ck` (17 meaning yeses).
+    no-piece-file-host-row / bootstrap-c-still-largest); emit refuses; `form.ledger-form` answers
+    `walked-ledger-gap-held` (live `form/walked-ledger.ck` unchanged). Known by running:
+    `ground/walked-ledger-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
