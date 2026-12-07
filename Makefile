@@ -1468,6 +1468,10 @@ check-native: ck fb
 	  [ "$$wrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "writer-reads gap: $$wrgap"; exit 1; }; \
 	  echo "writer-reads gap: form/writer-reads.ck owns FLOOR writer-reads leftover not-yet (third-run-holds-more/code-resident-not-compile/nine-four-mb-over-walker/writer-back-untrimmed); emit refuse-not-yet; writer-reads-gap-held"; \
+	  dsgap=$$(./ck run ground/decline-share-gap.ck 2>&1); \
+	  [ "$$dsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "decline-share gap: $$dsgap"; exit 1; }; \
+	  echo "decline-share gap: form/decline-share.ck owns FLOOR decline-share leftover not-yet (decline-walker-rerun/shared-call-extra-steps/java-decline-untraced/yield-block-stays-walked); emit refuse-not-yet; decline-share-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

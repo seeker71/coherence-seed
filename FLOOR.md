@@ -1003,6 +1003,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     writer-reads leftover not-yet (third-run-holds-more / code-resident-not-compile /
     nine-four-mb-over-walker / writer-back-untrimmed); emit refuses; `form.writer-reads`
     answers `writer-reads-gap-held`. Known by running: `ground/writer-reads-gap.ck` (17 meaning yeses).
+    Builder 232 (Cursor, 2026-12-08): decline-share gap. `form/decline-share.ck` owns FLOOR's
+    decline-share leftover not-yet (decline-walker-rerun / shared-call-extra-steps /
+    java-decline-untraced / yield-block-stays-walked); emit refuses; `form.decline-share`
+    answers `decline-share-gap-held`. Known by running: `ground/decline-share-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1971,6 +1975,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
     image used longest ago going over the cap, and the replacement. Open: a checkout that entered
     another's image by its witness loses it when the maker moves on, and starts cold once.
+    Builder 224 already owns this witness-entry residual via `form/checkout-witness.ck` (restated here).
   - *A file is hashed once a start.* A start of several parts saves after each, and the region is put back
     after each save, so the id of every file was made again at every part. The builder now keeps, beside
     each file the start read and beside `region/rest.ck`, a cell outside the region (33 bytes: the id and
@@ -2753,6 +2758,13 @@ Each line here is held by a program in `make check-full`, or names how it was se
     without declining more often: with `base.long` at 1,500 the Java render walked 15.4 M. Which decline starts it in the
     Java render is not traced.
   - A root that answers more than once and needs a block under its suspended function stays walked.
+
+  Builder 232 (Cursor, 2026-12-08): `form/decline-share.ck` owns that gap as Form (`nums.load-search`):
+  parts name decline-walker-rerun / shared-call-extra-steps / java-decline-untraced /
+  yield-block-stays-walked; `decline-share-emit` refuses with `refuse-not-yet`; `form.decline-share`
+  answers `decline-share-gap-held`. Tracing the Java decline start, keeping shared calls without
+  extra walked steps, and coding yield roots that need a block are not written. Known by running:
+  `ground/decline-share-gap.ck` (17 meaning yeses).
 
   **What code still holds over the walker, by source.** A process that enters the stage's image holds 37 thousand nodes where
   the walker's start holds 20 thousand (`ground/add.ck`, 5.0 MB resident where 4.2). The Java render is 6 MB more resident
