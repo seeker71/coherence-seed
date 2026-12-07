@@ -1232,6 +1232,10 @@ check-native: ck fb
 	  [ "$$lrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "lean-rest gap: $$lrestgap"; exit 1; }; \
 	  echo "lean-rest gap: form/lean-rest.ck owns FLOOR lean inliner/fold/prologue not-yet (inliner-not-built/const-fold-not-built/slimmer-prologue-missing/lean-no-store); emit refuse-not-yet; lean-rest-gap-held"; \
+	  frulegap=$$(./ck run ground/folder-rule-gap.ck 2>&1); \
+	  [ "$$frulegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "folder-rule gap: $$frulegap"; exit 1; }; \
+	  echo "folder-rule gap: form/folder-rule.ck owns FLOOR folder-level rule leftover not-yet (folder-rule-not-built/walked-choose-hunk-out/row-per-folder-unread/four-programs-ungreen); emit refuse-not-yet; folder-rule-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

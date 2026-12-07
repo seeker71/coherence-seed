@@ -615,6 +615,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     lean inliner/fold/prologue not-yet (inliner-not-built / const-fold-not-built /
     slimmer-prologue-missing / lean-no-store); emit refuses; `form.lean-rest` answers
     `lean-rest-gap-held`. Known by running: `ground/lean-rest-gap.ck` (17 meaning yeses).
+    Builder 131 (Cursor, 2026-12-08): folder-rule gap. `form/folder-rule.ck` owns FLOOR's
+    folder-level rule leftover not-yet (folder-rule-not-built / walked-choose-hunk-out /
+    row-per-folder-unread / four-programs-ungreen); emit refuses; `form.folder-rule` answers
+    `folder-rule-gap-held`. Known by running: `ground/folder-rule-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -740,7 +744,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
     `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
-    reads is possible (the ledger leaf already reads rows); it was not tried.
+    reads is possible (the ledger leaf already reads rows); it was not tried. Builder 131 (Cursor, 2026-12-08):
+    `form/folder-rule.ck` owns that gap as Form (`nums.load-search`): parts name folder-rule-not-built /
+    walked-choose-hunk-out / row-per-folder-unread / four-programs-ungreen; `folder-rule-emit` refuses with
+    `refuse-not-yet`; `form.folder-rule` answers `folder-rule-gap-held`. Folder-row read, choose hunk in and
+    programs-green-first are not written. Known by running: `ground/folder-rule-gap.ck` (17 meaning yeses).
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
     taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
