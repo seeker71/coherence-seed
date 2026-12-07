@@ -1188,6 +1188,10 @@ check-native: ck fb
 	  [ "$$growsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "gone-rows gap: $$growsgap"; exit 1; }; \
 	  echo "gone-rows gap: form/gone-rows.ck owns FLOOR rows-of-processes-that-are-gone not-yet (non-aarch64-no-row/no-tally-tree/group-key-shared/report-at-end-only); emit refuse-not-yet; gone-rows-gap-held"; \
+	  areagap=$$(./ck run ground/area-limit-gap.ck 2>&1); \
+	  [ "$$areagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "area-limit gap: $$areagap"; exit 1; }; \
+	  echo "area-limit gap: form/area-limit.ck owns FLOOR area-larger-than-reservation not-yet (text-area-1gib/asked-area-256mib/full-despite-allowance/layout-cap-hard); emit refuse-not-yet; area-limit-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
