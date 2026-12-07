@@ -1756,6 +1756,10 @@ check-native: ck fb
 	  [ "$$bcgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bml-cursor gap: $$bcgap"; exit 1; }; \
 	  echo "bml-cursor gap: form/bml-cursor.ck owns FLOOR bml-cursor leftover not-yet (alt-retries-emoji-newline/cut-pos-2-stop-pos-1/thesis-vs-form-bml-subtract/angelic-bml-trees-round-trip); emit refuse-not-yet; bml-cursor-gap-held"; \
+	  flgap=$$(./ck run ground/five-langs-gap.ck 2>&1); \
+	  [ "$$flgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "five-langs gap: $$flgap"; exit 1; }; \
+	  echo "five-langs gap: form/five-langs.ck owns FLOOR five-langs leftover not-yet (write-projects-five-languages/writer-reads-back-bml/seed-runs-rebuilt-recipes/collection-init-free-calls-unread); emit refuse-not-yet; five-langs-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
