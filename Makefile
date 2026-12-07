@@ -1384,6 +1384,10 @@ check-native: ck fb
 	  [ "$$undgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "undecided gap: $$undgap"; exit 1; }; \
 	  echo "undecided gap: form/undecided.ck owns FLOOR undecided leftover not-yet (undecided-inventory-open/tools-fb-kg-undecided/graph-axioms-undecided/meta-files-undecided); emit refuse-not-yet; undecided-gap-held"; \
+	  kasidegap=$$(./ck run ground/kinds-aside-gap.ck 2>&1); \
+	  [ "$$kasidegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kinds-aside gap: $$kasidegap"; exit 1; }; \
+	  echo "kinds-aside gap: form/kinds-aside.ck owns FLOOR kinds-aside leftover not-yet (kinds-answer-not-stored/kinds-beside-tree/held-back-packages-alone/kinds-rows-ephemeral); emit refuse-not-yet; kinds-aside-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
