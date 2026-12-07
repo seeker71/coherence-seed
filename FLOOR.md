@@ -1358,6 +1358,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `self-leaf-gap-held`. Known by running: `ground/self-leaf-gap.ck` (17 meaning yeses).
     `b.vs`, hoisting the lean prime, and bringing lean find near the C's make are not written.
     Known by running: `ground/lean-round-gap.ck` (17 meaning yeses).
+    Builder 326 (Cursor, 2026-12-08): writer-file gap. `form/writer-file.ck` owns FLOOR's
+    writer-file leftover not-yet (base-writer-own-file / baseline-keeps-shared-emit / start-no-longer-keeps-writer / seed-plain-code-or-walker-read-it); emit refuses; `form.writer-file`
+    answers `writer-file-gap-held`. Known by running: `ground/writer-file-gap.ck` (17 meaning yeses).
   - The tier the run chooses (the Claude builder 70, 2026-12-07; ck.c stays at 2,991). Where a hot part runs, asked of the
     region (`saved("walked")`: steps, uses, `ran`, `fell` of a binding; `saved("walked-share")` ends with the time inside code) and
     of the tallies a run leaves (`area("tallies")`, `CK_WALKED`), four flows in a fresh image folder, builds taken in turn
@@ -3905,6 +3908,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     10.386 G instructions and 10.375 G, 15.3 MB and 15.0 MB at most, an image of 4,532 KB and 4,420 KB (origin/main before search:
     10.35 G, 15.1 MB, 4,436 KB). The seed build 17.24 G against 17.06 G before search, the seed's bytes the same.
     `ground/code-or-walker.ck` takes 19.3 G.
+    Builder 326 (Cursor, 2026-12-08): `form/writer-file.ck` owns that gap as Form (`nums.load-search`):
+    parts name base-writer-own-file / baseline-keeps-shared-emit / start-no-longer-keeps-writer / seed-plain-code-or-walker-read-it; `writer-file-emit` refuses with `refuse-not-yet`;
+    `form.writer-file` answers `writer-file-gap-held`. Lifting further splits of shared emit/encoder rows out of starts that still keep them, beyond this claim, is not written. Known by running:
+    `ground/writer-file-gap.ck` (17 meaning yeses).
+
 - **Every process of the bootstrap is listed; a published one is shown in flight.** Each `ck` and `seed-run` process writes a
   row in `/ck.seen`; `fb list` shows every live one with its program and, where `CK_FB` published the region, its mode,
   step, steps a second, the binding it stands in and its heaviest bindings (`spec/framebuffer.md`, "The processes seen").
