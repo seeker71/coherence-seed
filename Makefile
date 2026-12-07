@@ -1560,6 +1560,10 @@ check-native: ck fb
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "second-run gap: $$srgap"; exit 1; }; \
 	  echo "second-run gap: form/second-run.ck owns FLOOR second-run leftover not-yet (second-run-holds-20mb/start-image-saved-second/host-footprint-below-walker/images-near-256mb-cap); emit refuse-not-yet; second-run-gap-held"; \
+	  pdgap=$$(./ck run ground/peer-door-gap.ck 2>&1); \
+	  [ "$$pdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "peer-door gap: $$pdgap"; exit 1; }; \
+	  echo "peer-door gap: form/peer-door.ck owns FLOOR peer-door leftover not-yet (peer-door-not-moved/door-rows-unadded/kept-open-stays-c/delivery-reader-unmeasured); emit refuse-not-yet; peer-door-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
