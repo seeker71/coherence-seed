@@ -1592,6 +1592,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `blueprints-gap-held`. Known by running: `ground/blueprints-gap.ck` (17 meaning yeses).
     (`base.flat?`: an int, an argument, or arithmetic of those with registers to spare) straight into the next register, where
     it spilled the first operand to a frame place and loaded it back; a shift or a mask by a constant and `wadd`/`wsub` of a
+    Builder 384 (Cursor, 2026-12-08): closed-world gap. `form/closed-world.ck` owns FLOOR's
+    closed-world leftover not-yet (eighty-packages-closed-scope / declared-params-proved-by-calls / every-field-has-reason-row / conflicts-twenty-four-stored); emit refuses; `form.closed-world`
+    answers `closed-world-gap-held`. Known by running: `ground/closed-world-gap.ck` (17 meaning yeses).
     constant under 4,096 are one instruction (`base.imm`, `emit.immediate`); `base.test` of a comparison of two atoms is a
     compare and a set (`base.compare?`), where it merged the status in 14; `base.call` keeps flat arguments in registers up to
     the call or the tail jump (`base.values-in`, `base.keeps-in`, `base.passes-in`, fewer than seven). Not done: a loop's
@@ -4849,7 +4852,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     answers `kinds-reason-gap-held`. Reason-beside-any, record-per-shape and search-expression rows are not
     written. Known by running: `ground/kinds-reason-gap.ck` (17 meaning yeses).
 Words are minted, a package is edited through its view and the rows are stored by programs in Form
-  (`make mint`, `make replace`, `make kinds`; "What the repository holds" below says how each is called).
+  (`make mint`, `make replace`, `make kinds`; "What the repository holds" below says how each is called).    Builder 384 (Cursor, 2026-12-08): `form/closed-world.ck` owns that gap as Form (`nums.load-search`):
+    parts name eighty-packages-closed-scope / declared-params-proved-by-calls / every-field-has-reason-row / conflicts-twenty-four-stored; `closed-world-emit` refuses with `refuse-not-yet`;
+    `form.closed-world` answers `closed-world-gap-held`. Lifting closed-world field reasons beyond the resident-word hold into Form is not written. Known by running:
+    `ground/closed-world-gap.ck` (17 meaning yeses).
+
 - **A declared kind is checked where a function is entered.** `nums/search.ck` wraps every function and method it
   installs (`nums.entry-guard`): a parameter whose declared kind has a test (`nums.entry-tests`: a number, a text, bytes,
   yes or no, an entry, a list, a recipe, a declared shape, a union of those) is tested before the body, and another kind
