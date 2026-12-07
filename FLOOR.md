@@ -221,6 +221,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     for those five shapes now is that they answer as the walker does (`walker`), so the day a bare choice compiles right the
     pin says so. What a bare choice needs is not found: the frame size is chosen by `emit.searches?`, which counts a `first`
     but not a bare choice (making it count one did not stop the crash); read `emit.fn` and the alternatives' slots next.
+    Builder 66 (2026-12-07): Form non-inlined call. `form.inlines?` matches
+    `emit.inlines?` (decline past size 63), so a callee such as `walk.args`
+    (118) is a real `form.k-call` with `form.saved` lives instead of an inline.
+    Pins a size-120 sibling call: floor under Form takes three rows with
+    `form.fell` 0, and `#1211` of 0 and 1 agrees with the walker (1014, 1158).
+    Bare choice and surface list stay out (builders 64/65 taken out); int-node
+    packing still uses `emit.serve 34`.
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
