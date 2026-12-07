@@ -991,6 +991,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     checkout-witness leftover not-yet (witness-entry-loses-image / maker-move-drops-checkout /
     cold-start-after-witness-loss / check-ice-witness-unheld); emit refuses; `form.checkout-witness`
     answers `checkout-witness-gap-held`. Known by running: `ground/checkout-witness-gap.ck` (17 meaning yeses).
+    Builder 226 (Cursor, 2026-12-08): cold-aim gap. `form/cold-aim.ck` owns FLOOR's
+    cold-aim leftover not-yet (cold-start-aim-unreached / digest-dominates-save /
+    first-part-save-removed / hasher-cost-unlowered); emit refuses; `form.cold-aim`
+    answers `cold-aim-gap-held`. Known by running: `ground/cold-aim-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1971,6 +1975,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     instructions a byte once `form/digest.ck` is compiled, about twice that in the walker start's first
     part, which runs the seed's) over the 616 KB the add start reads, and the first part's save, whose
     image the second part's save removes in the same process.
+    Builder 226 (Cursor, 2026-12-08): `form/cold-aim.ck` owns that gap as Form (`nums.load-search`):
+    parts name cold-start-aim-unreached / digest-dominates-save /
+    first-part-save-removed / hasher-cost-unlowered; `form.cold-aim-emit` refuses with
+    `refuse-not-yet`; `form.cold-aim` answers `cold-aim-gap-held`. Cold start at the 10.3 G aim
+    with digest cost lowered and first-part save kept is not written.
+    Known by running: `ground/cold-aim-gap.ck` (17 meaning yeses).
   - *The local model.* `flow-translation-delivery` starts no model: its parts replay retained receipts
     (the route receipts ask `ground-route-receipt` and `translate-route-replay` for each of their
     cases). The model is started by the reading, discovery, assistance
