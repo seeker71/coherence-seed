@@ -1200,6 +1200,10 @@ check-native: ck fb
 	  [ "$$sasksgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "stage-asks gap: $$sasksgap"; exit 1; }; \
 	  echo "stage-asks gap: form/stage-asks.ck owns FLOOR stage-own-code-reads-inline not-done (stage-arith-asks/stage-outcome-asks/stage-entry-checks/stage-chooser); emit refuse-not-yet; stage-asks-gap-held"; \
+	  mlayergap=$$(./ck run ground/middle-layer-gap.ck 2>&1); \
+	  [ "$$mlayergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "middle-layer gap: $$mlayergap"; exit 1; }; \
+	  echo "middle-layer gap: form/middle-layer.ck owns FLOOR middle-layer-read-back not-yet (middle-residual-unread/worker-no-new-text/multi-pos-turn-missing/stance-unconfirmed); emit refuse-not-yet; middle-layer-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

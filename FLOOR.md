@@ -567,6 +567,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     stage-own-code-reads-inline not-done (stage-arith-asks / stage-outcome-asks /
     stage-entry-checks / stage-chooser); emit refuses; `form.stage-asks` answers
     `stage-asks-gap-held`. Known by running: `ground/stage-asks-gap.ck` (17 meaning yeses).
+    Builder 122 (Cursor, 2026-12-08): middle-layer gap. `form/middle-layer.ck` owns FLOOR's
+    middle-layer-read-back not-yet (middle-residual-unread / worker-no-new-text /
+    multi-pos-turn-missing / stance-unconfirmed); emit refuses; `form.middle-layer` answers
+    `middle-layer-gap-held`. Known by running: `ground/middle-layer-gap.ck` (17 meaning yeses).
   - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4525,7 +4529,12 @@ The same delivery and evidence boundaries now support these observed runs.
   that takes many positions at once. The stance and the currents read from the states (`make tone-states`, `make tone-currents`) stand on
   anchors written in one session, in English, by one author. No person has said where a text sits. Their bands are not
   read (directions on no band, not twelve bands), the rewording is not yet chosen by them (`tone.prefer` still reads
-  phrases), and the reader is a words program, not yet a component package. The dictionary's answer (`make
+  phrases), and the reader is a words program, not yet a component package. Builder 122 (Cursor, 2026-12-08):
+  `form/middle-layer.ck` owns that gap as Form (`nums.load-search`): parts name middle-residual-unread /
+  worker-no-new-text / multi-pos-turn-missing / stance-unconfirmed; `middle-layer-emit` refuses with
+  `refuse-not-yet`; `form.middle-layer` answers `middle-layer-gap-held`. Copy-after-layer-add, stream frames in
+  a running worker and multi-position turns are not written. Known by running: `ground/middle-layer-gap.ck`
+  (17 meaning yeses). The dictionary's answer (`make
   tone-spectrum`) is what the model expects next after a way of telling, not where a word carries a current; its seeds
   hold pieces of words and words of other languages, its first axis follows how frequent a word is, two axes of equal
   share are fixed only as their plane, and eight seeds and eight axes are the stage's lane count, not a choice made
