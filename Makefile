@@ -1592,6 +1592,10 @@ check-native: ck fb
 	  [ "$$cogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "c-out gap: $$cogap"; exit 1; }; \
 	  echo "c-out gap: form/c-out.ck owns FLOOR c-out leftover not-yet (all-choice-one-step-c/c-where-c-to-come-out/cold-start-3.8pct-less/seed-build-1.6pct-less); emit refuse-not-yet; c-out-gap-held"; \
+	  msgap=$$(./ck run ground/miss-save-gap.ck 2>&1); \
+	  [ "$$msgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "miss-save gap: $$msgap"; exit 1; }; \
+	  echo "miss-save gap: form/miss-save.ck owns FLOOR miss-save leftover not-yet (miss-file-start-unsaved/cold-pays-base-compare/rest-pays-base-check/zero-pages-planted-fault); emit refuse-not-yet; miss-save-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

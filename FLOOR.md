@@ -1233,6 +1233,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     c-out leftover not-yet (all-choice-one-step-c / c-where-c-to-come-out /
     cold-start-3.8pct-less / seed-build-1.6pct-less); emit refuses; `form.c-out`
     answers `c-out-gap-held`. Known by running: `ground/c-out-gap.ck` (17 meaning yeses).
+    Builder 294 (Cursor, 2026-12-08): miss-save gap. `form/miss-save.ck` owns FLOOR's
+    miss-save leftover not-yet (miss-file-start-unsaved / cold-pays-base-compare /
+    rest-pays-base-check / zero-pages-planted-fault); emit refuses; `form.miss-save`
+    answers `miss-save-gap-held`. Known by running: `ground/miss-save-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3378,6 +3382,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     start 5.25 G where it was 5.48 G, `region/all.ck` 7.22 G where it was 7.52 G, `lens/all.ck` 14.64 G. The zero pages written
     where the base has a page no area holds occur: none for the add start, some for the `lens/all.ck` and `region/all.ck` starts
     (a planted fault on any, seen).
+    Builder 294 (Cursor, 2026-12-08): `form/miss-save.ck` owns that gap as Form (`nums.load-search`):
+    parts name miss-file-start-unsaved / cold-pays-base-compare / rest-pays-base-check /
+    zero-pages-planted-fault; `miss-save-emit` refuses with `refuse-not-yet`; `form.miss-save`
+    answers `miss-save-gap-held`. Saving despite a missing file, trimming base compare cost, and
+    pinning zero-page faults are not written. Known by running: `ground/miss-save-gap.ck`
+    (17 meaning yeses).
   - *A step is not a cost.* `emit.in?` written as a loop over an index took 7% fewer steps (16.30 M) and 1.7% more instructions (15.49 G): a
     call costs more than a fail into a `range`. Judge by instructions. Measured again 2026-12-02 (`/usr/bin/time -l`, own
     folders, old against new): the loop (`emit.in-at`, a recursion over the place) runs the stage alone in 86.16 G against 90.06 G
