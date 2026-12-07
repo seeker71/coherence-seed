@@ -981,6 +981,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     unproven leftover not-yet (hold-not-compared / class-map-equal-unproven /
     recipe-instance-blueprint-unproven / takeone-nested-offer-partial); emit refuses; `form.unproven`
     answers `unproven-gap-held`. Known by running: `ground/unproven-gap.ck` (17 meaning yeses).
+    Builder 224 (Cursor, 2026-12-08): checkout-witness gap. `form/checkout-witness.ck` owns FLOOR's
+    checkout-witness leftover not-yet (witness-entry-loses-image / maker-move-drops-checkout /
+    cold-start-after-witness-loss / check-ice-witness-unheld); emit refuses; `form.checkout-witness`
+    answers `checkout-witness-gap-held`. Known by running: `ground/checkout-witness-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1910,6 +1914,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     whose maker holds them, were kept and entered. `check-ice` holds an entry moving the last use, the
     image used longest ago going over the cap, and the replacement. Open: a checkout that entered
     another's image by its witness loses it when the maker moves on, and starts cold once.
+    Builder 224 (Cursor, 2026-12-08): `form/checkout-witness.ck` owns that gap as Form (`nums.load-search`):
+    parts name witness-entry-loses-image / maker-move-drops-checkout /
+    cold-start-after-witness-loss / check-ice-witness-unheld; `form.checkout-witness-emit` refuses with
+    `refuse-not-yet`; `form.checkout-witness` answers `checkout-witness-gap-held`. Witness entry that
+    keeps an image after the maker moves on is not written. Known by running:
+    `ground/checkout-witness-gap.ck` (17 meaning yeses).
   - *A start is saved once.* A start of several parts saved after each part that came to rest, and the
     next part's save removed that image in the same process, so the first part was written and hashed for
     nothing and every file was hashed again at every part. The builder now copies the region's pages at
