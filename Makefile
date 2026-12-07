@@ -1724,6 +1724,10 @@ check-native: ck fb
 	  [ "$$cbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "cell-bytes gap: $$cbgap"; exit 1; }; \
 	  echo "cell-bytes gap: form/cell-bytes.ck owns FLOOR cell-bytes leftover not-yet (take-room-under-blueprint/load-store-width-1-2-4-8/room-head-names-blueprint-writer/fixed-width-survives-failed-write); emit refuse-not-yet; cell-bytes-gap-held"; \
+	  fogap=$$(./ck run ground/floats-one-gap.ck 2>&1); \
+	  [ "$$fogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "floats-one gap: $$fogap"; exit 1; }; \
+	  echo "floats-one gap: form/floats-one.ck owns FLOOR floats-one leftover not-yet (float-ops-from-sign-sig-power/round-nearest-even-by-encoder/sweep-match-hardware-bit-for-bit/bfloat-e5m2-e4m3-round-back); emit refuse-not-yet; floats-one-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

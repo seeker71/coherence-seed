@@ -1497,6 +1497,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `cell-bytes-gap-held`. Known by running: `ground/cell-bytes-gap.ck` (17 meaning yeses).
     203.587, 39.304 G (163.022, 203.464, 39.302): none moved beyond the spread. `ground/code-on-nodes.ck` pins `lean.pure?` on
     four recipes (yes yes no no). What is not there: the lean form is kept by the start's image and not by key, so a start
+    Builder 360 (Cursor, 2026-12-08): floats-one gap. `form/floats-one.ck` owns FLOOR's
+    floats-one leftover not-yet (float-ops-from-sign-sig-power / round-nearest-even-by-encoder / sweep-match-hardware-bit-for-bit / bfloat-e5m2-e4m3-round-back); emit refuses; `form.floats-one`
+    answers `floats-one-gap-held`. Known by running: `ground/floats-one-gap.ck` (17 meaning yeses).
     that did not claim itself attaches the chooser's form of the same recipe, and a root the compiler declines is tried again
     by no one (it stays in the chooser's form); a heat that tells a hot lean form from a cold one once code runs (the ledger
     counts walked steps, which stop when code attaches, so a tier-up from the chooser's form is only taken at the claim);
@@ -4541,7 +4544,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   the layout's own encoder. A sweep run in the session over zeros, subnormals, the largest
   numbers, infinities and NaNs matched this M4's hardware bit for bit, NaN payloads included,
   in 10,800 binary16, 32 and 64 cases and 6,264 comparisons. bfloat16, E5M2 and both E4M3
-  kinds matched the hardware's binary32 result rounded back.
+  kinds matched the hardware's binary32 result rounded back.    Builder 360 (Cursor, 2026-12-08): `form/floats-one.ck` owns that gap as Form (`nums.load-search`):
+    parts name float-ops-from-sign-sig-power / round-nearest-even-by-encoder / sweep-match-hardware-bit-for-bit / bfloat-e5m2-e4m3-round-back; `floats-one-emit` refuses with `refuse-not-yet`;
+    `form.floats-one` answers `floats-one-gap-held`. Lifting floats-as-one-recipe into Form beyond the resident-word hold is not written. Known by running:
+    `ground/floats-one-gap.ck` (17 meaning yeses).
+
 - **A declared function becomes machine code as it runs.** At a function's first call the
   runtime asks the compiler, which writes AArch64 for the whole function. What it knows is
   rows: the instructions and their fields, the target's registers, each family's templates,
