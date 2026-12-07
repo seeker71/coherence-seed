@@ -1544,6 +1544,10 @@ check-native: ck fb
 	  [ "$$kngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kept-name gap: $$kngap"; exit 1; }; \
 	  echo "kept-name gap: form/kept-name.ck owns FLOOR kept-name leftover not-yet (kept-name-follows-compiler/binds-after-start-uncounted/substrate-processes-no-code/declined-leaf-not-retried); emit refuse-not-yet; kept-name-gap-held"; \
+	  skgap=$$(./ck run ground/sources-key-gap.ck 2>&1); \
+	  [ "$$skgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sources-key gap: $$skgap"; exit 1; }; \
+	  echo "sources-key gap: form/sources-key.ck owns FLOOR sources-key leftover not-yet (kept-name-is-sources-not-closure/doors-change-misses-unnamed/sources-omit-closure-file/sources-key-probe-unkept); emit refuse-not-yet; sources-key-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
