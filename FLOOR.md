@@ -815,6 +815,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     kinds-place leftover not-yet (kind-per-place-after-test-missing / noted-refusals-fb-show-missing /
     non-blueprint-if-test-kinds-open / kinds-refusals-unread-in-fb); emit refuses; `form.kinds-place`
     answers `kinds-place-gap-held`. Known by running: `ground/kinds-place-gap.ck` (17 meaning yeses).
+    Builder 178 (Cursor, 2026-12-08): rooms-falls gap. `form/rooms-falls.ck` owns FLOOR's
+    rooms-falls leftover not-yet (older-shapes-still-fall / falls-not-looked-at /
+    fail-inside-test-declines / unwritable-row-not-fault); emit refuses; `form.rooms-falls`
+    answers `rooms-falls-gap-held`. Known by running: `ground/rooms-falls-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -4571,6 +4575,12 @@ Words are minted, a package is edited through its view and the rows are stored b
     A call that fails inside a test declines the leaf where the walker takes the other arm (the callee's status does not tell a fail from a decline),
     so the answer comes from the walker. `form.fell` over the whole catalogue and the compiler's own source is not measured and no check pins it;
     `form.old` and the old emitter's node templates (`emit.*`) stand. A row that cannot be written should be a fault of the compiler, not a fallback.
+    Builder 178 (Cursor, 2026-12-08): `form/rooms-falls.ck` owns that gap as Form (`nums.load-search`):
+    parts name older-shapes-still-fall / falls-not-looked-at / fail-inside-test-declines /
+    unwritable-row-not-fault; `rooms-falls-emit` refuses with `refuse-not-yet`;
+    `form.rooms-falls` answers `rooms-falls-gap-held`. Look at form.falls, fail-inside-test
+    as walker, and unwritable-row-as-fault are not written. Known by running:
+    `ground/rooms-falls-gap.ck` (17 meaning yeses).
   - Cost, by `make bench` (the method and why each part of it is there stand at the target): a round of the counting loop takes 7,438
     instructions and a call of `fib` 8,496, where the tree before the wider form takes 8,028 and 9,250 by the same bench, and the wider form
     at first 8,267 and 9,486: its row of `walk.ret` was 3% worse code than the old emitter's (with that row alone left to the old emitter the
