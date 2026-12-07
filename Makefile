@@ -1388,6 +1388,10 @@ check-native: ck fb
 	  [ "$$kasidegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "kinds-aside gap: $$kasidegap"; exit 1; }; \
 	  echo "kinds-aside gap: form/kinds-aside.ck owns FLOOR kinds-aside leftover not-yet (kinds-answer-not-stored/kinds-beside-tree/held-back-packages-alone/kinds-rows-ephemeral); emit refuse-not-yet; kinds-aside-gap-held"; \
+	  krefgap=$$(./ck run ground/kinds-reflect-gap.ck 2>&1); \
+	  [ "$$krefgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "kinds-reflect gap: $$krefgap"; exit 1; }; \
+	  echo "kinds-reflect gap: form/kinds-reflect.ck owns FLOOR kinds-reflect leftover not-yet (solver-reads-by-hand/entry-test-unread-reflect/value-fits-unread-reflect/blueprint-check-unread-reflect); emit refuse-not-yet; kinds-reflect-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

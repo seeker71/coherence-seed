@@ -859,6 +859,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     kinds-aside leftover not-yet (kinds-answer-not-stored / kinds-beside-tree /
     held-back-packages-alone / kinds-rows-ephemeral); emit refuses; `form.kinds-aside`
     answers `kinds-aside-gap-held`. Known by running: `ground/kinds-aside-gap.ck` (17 meaning yeses).
+    Builder 192 (Cursor, 2026-12-08): kinds-reflect gap. `form/kinds-reflect.ck` owns FLOOR's
+    kinds-reflect leftover not-yet (solver-reads-by-hand / entry-test-unread-reflect /
+    value-fits-unread-reflect / blueprint-check-unread-reflect); emit refuses; `form.kinds-reflect`
+    answers `kinds-reflect-gap-held`. Known by running: `ground/kinds-reflect-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -1327,6 +1331,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   call here: a blueprint's parts with their kinds in order (`reflect.parts-of`), a recipe's parameters, result and
   arity whatever it is written as (`reflect.recipe-of`), and a make checked where it is made (`emit.instance`, which
   asks `nums.value-fits` for each part). They do not read it yet.
+    Builder 192 (Cursor, 2026-12-08): `form/kinds-reflect.ck` owns that gap as Form (`nums.load-search`):
+    parts name solver-reads-by-hand / entry-test-unread-reflect /
+    value-fits-unread-reflect / blueprint-check-unread-reflect; `kinds-reflect-emit` refuses with
+    `refuse-not-yet`; `form.kinds-reflect` answers `kinds-reflect-gap-held`. Solver, entry-test and
+    blueprint-check via reflect are not written. Known by running:
+    `ground/kinds-reflect-gap.ck` (17 meaning yeses).
 - **What the queries replaced, and how the agreement was seen.** Four programs are gone, each after its query gave the
   same answer on this tree: `ground/reads-by-number.ck` (425 and the same count for each of 28 files, over the list
   it read), `nums/duplicate-words.ck` and `lens/unnamed.ck` (nothing on the tree and the planted word and entry; the
