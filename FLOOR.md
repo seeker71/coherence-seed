@@ -1239,6 +1239,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     answers `miss-save-gap-held`. Known by running: `ground/miss-save-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
+    Builder 296 (Cursor, 2026-12-08): kind-open gap. `form/kind-open.ck` owns FLOOR's
+    kind-open leftover not-yet (other-readers-named-lens / six-moved-below-shapes /
+    part0-compiled-next-kind-fault / move-or-naming-unfound); emit refuses; `form.kind-open`
+    answers `kind-open-gap-held`. Known by running: `ground/kind-open-gap.ck` (17 meaning yeses).
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
     blob (no `take`, `store` or `cas` in any row of it), the old emitter takes what it declines, and a failed check ends in a
     decline (status bit 0, `form.build`'s stub) so the walker redoes the call. Every stencil row is three-operand (`emit.fill`
@@ -3441,6 +3445,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   and six of them moved below their shapes, the leaves were again the same bytes and the cold start 0.7% less, but
   `ground/compiles-its-own.ck` faulted `kind`: once `form.part0` is compiled, the next compile faults. Whether the move or the naming
   does it was not found. Read with their shape, as the next part does, they hold.
+    Builder 296 (Cursor, 2026-12-08): `form/kind-open.ck` owns that gap as Form (`nums.load-search`):
+    parts name other-readers-named-lens / six-moved-below-shapes /
+    part0-compiled-next-kind-fault / move-or-naming-unfound; `kind-open-emit` refuses with `refuse-not-yet`;
+    `form.kind-open` answers `kind-open-gap-held`. Naming other record readers through the lens and
+    moving them below their shapes without the next-compile kind fault are not written. Known by running:
+    `ground/kind-open-gap.ck` (17 meaning yeses).
 - **What the form's passes keep is words in two rooms, and no pass rewrites an op.** The ops stay the nodes lowering made. For each
   function `form.placed` takes a room of ten words for each value (`form.values`: the value it is the same as, its last use, where
   it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path and the way back)
