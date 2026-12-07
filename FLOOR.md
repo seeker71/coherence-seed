@@ -1125,6 +1125,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     suite-unrun leftover not-yet (check-full-unrun / check-deep-unrun /
     four-flows-commands-missing / builder-47-55-unrerun); emit refuses; `form.suite-unrun`
     answers `suite-unrun-gap-held`. Known by running: `ground/suite-unrun-gap.ck` (17 meaning yeses).
+    Builder 266 (Cursor, 2026-12-08): unkept gap. `form/unkept.ck` owns FLOOR's
+    unkept leftover not-yet (multi-blob-unit-keeps-nothing / unkept-note-only /
+    share-first-blob-count / no-ground-holds-unkept); emit refuses; `form.unkept`
+    answers `unkept-gap-held`. Known by running: `ground/unkept-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
