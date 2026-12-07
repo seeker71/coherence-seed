@@ -1561,6 +1561,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `five-langs-gap-held`. Known by running: `ground/five-langs-gap.ck` (17 meaning yeses).
     and lowering the row only with that flow in hand are not written. Known by running:
     `ground/lean-gate-gap.ck` (17 meaning yeses).
+    Builder 378 (Cursor, 2026-12-08): twelve-pkgs gap. `form/twelve-pkgs.ck` owns FLOOR's
+    twelve-pkgs leftover not-yet (twelve-pkgs-write-five-langs / java-errors-no-more-than-prior / named-params-refuse-unnamed / docs-refuse-undocumented); emit refuses; `form.twelve-pkgs`
+    answers `twelve-pkgs-gap-held`. Known by running: `ground/twelve-pkgs-gap.ck` (17 meaning yeses).
   - What a claim keeps, written better by default (the Claude builder 71, 2026-12-07; ck.c stays at 2,991). The chooser's form
     of the hash loop (`#2001`) was 66 instructions a round and is 26 now (20 M rounds, the same answer: 1,393.8 M to 525.8 M
     instructions, 85 ms to 20 ms in code; the lean form 15 to 16, the plain `(compile x)` 22.7, so a plain tier between them
@@ -4760,7 +4763,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     index-param-not-lens / lexicon-no-part-kind; `form.any-object-emit` refuses with
     `refuse-not-yet`; `form.any-object` answers `any-object-gap-held`. Kind any as Node,
     lens index-param typing and lexicon part kinds are not written. Known by running:
-    `ground/any-object-gap.ck` (17 meaning yeses).
+    `ground/any-object-gap.ck` (17 meaning yeses).    Builder 378 (Cursor, 2026-12-08): `form/twelve-pkgs.ck` owns that gap as Form (`nums.load-search`):
+    parts name twelve-pkgs-write-five-langs / java-errors-no-more-than-prior / named-params-refuse-unnamed / docs-refuse-undocumented; `twelve-pkgs-emit` refuses with `refuse-not-yet`;
+    `form.twelve-pkgs` answers `twelve-pkgs-gap-held`. Lifting twelve-package five-language projection beyond the resident-word hold into Form is not written. Known by running:
+    `ground/twelve-pkgs-gap.ck` (17 meaning yeses).
+
 - **The nodes say a kind where they prove one, and a check holds it.** `nums/kind-infer.ck` (Form) proves, from literals,
   operations, what a function returns, what a local is bound to and a use that faults, the kind of results, locals and
   parameters, and `nums/kinds.ck` stores each kind that is tighter than the declared one as a row beside the node

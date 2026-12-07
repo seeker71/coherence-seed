@@ -1760,6 +1760,10 @@ check-native: ck fb
 	  [ "$$flgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "five-langs gap: $$flgap"; exit 1; }; \
 	  echo "five-langs gap: form/five-langs.ck owns FLOOR five-langs leftover not-yet (write-projects-five-languages/writer-reads-back-bml/seed-runs-rebuilt-recipes/collection-init-free-calls-unread); emit refuse-not-yet; five-langs-gap-held"; \
+	  tpgap=$$(./ck run ground/twelve-pkgs-gap.ck 2>&1); \
+	  [ "$$tpgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "twelve-pkgs gap: $$tpgap"; exit 1; }; \
+	  echo "twelve-pkgs gap: form/twelve-pkgs.ck owns FLOOR twelve-pkgs leftover not-yet (twelve-pkgs-write-five-langs/java-errors-no-more-than-prior/named-params-refuse-unnamed/docs-refuse-undocumented); emit refuse-not-yet; twelve-pkgs-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
