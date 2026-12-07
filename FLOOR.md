@@ -1639,6 +1639,9 @@ Not understood: with the row at 2.4 M steps and no `lean.pure?` gate the deliver
     answers `ts-siblings-gap-held`. Known by running: `ground/ts-siblings-gap.ck` (17 meaning yeses).
     written. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
 Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the chooser's code, as
+    Builder 394 (Cursor, 2026-12-08): ts-encoder gap. `form/ts-encoder.ck` owns FLOOR's
+    ts-encoder leftover not-yet (independent-encoder-resolver-agree / alphabet-edges-and-scalars / 11988-cases-none-differ / nine-modules-no-ref-answers); emit refuses; `form.ts-encoder`
+    answers `ts-encoder-gap-held`. Known by running: `ground/ts-encoder-gap.ck` (17 meaning yeses).
     `keep.ck` attaches it) against the walker on 27 shapes of those places (compares of atoms, constants at 4,095 and 4,096, a
     shift by 63, by 64 and by an argument, a mask that is no run of ones, a chain deeper than the registers, swapped and
     permuted tail-call arguments, a non-flat argument, callees of six and seven arguments) and on the 11 shapes of the lean sweep,
@@ -5047,6 +5050,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     `refuse-not-yet`; `form.unproven` answers `unproven-gap-held`. Hold, class-map equal, recipe/instance
     blueprint compare, and nested nothing-offer / takeOne coverage are not written.
     Known by running: `ground/unproven-gap.ck` (17 meaning yeses).
+    Builder 394 (Cursor, 2026-12-08): `form/ts-encoder.ck` owns that gap as Form (`nums.load-search`):
+    parts name independent-encoder-resolver-agree / alphabet-edges-and-scalars / 11988-cases-none-differ / nine-modules-no-ref-answers; `ts-encoder-emit` refuses with `refuse-not-yet`;
+    `form.ts-encoder` answers `ts-encoder-gap-held`. Lifting TypeScript independent encoder/resolver agreement beyond the resident-word hold into Form is not written. Known by running:
+    `ground/ts-encoder-gap.ck` (17 meaning yeses).
+
 - **The Go of five packages runs against a runtime written from the nodes, and answers what ours answers.** `nums/lang-go.ck` is
   rows only, with rows a lens may add where the shared ones cannot serve: `write.class-close`, `write.function-close`,
   `write.many-close` and `write.receiver-type` (the end of a class, of a function, of one that answers more than once, and a
