@@ -3865,6 +3865,13 @@ running compiled code against frames all the way down).
   (`tone/currents.ck`). With the directions learned from every other topic, most anchors land at their own direction,
   and the target names how many land and which do not; it also gives the directions' cosines to each other, which say
   which currents the model holds close. [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
+- **The currents are held against the model's whole dictionary, on the GPU from Form.** `make tone-spectrum` runs the
+  resident image's logits stage and row lookup alone with vectors of its own: each way's direction, against the plain
+  telling, scores every word, the eight it pulls most are its seeds, and their rows are taken apart into principal axes
+  named by the words at their two ends. It holds first that the highest word for an anchor state is the model's next
+  token and that the rows it reads agree with the logits stage, and it sets each way's stability with a topic left out
+  beside the same with the ways turned round, so the target says which currents stand apart from chance on these
+  anchors and which do not. [The currents against the dictionary](spec/tone.md#the-currents-held-against-the-dictionary)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -3949,7 +3956,11 @@ The same delivery and evidence boundaries now support these observed runs.
   that takes many positions at once. The stance and the currents read from the states (`make tone-states`, `make tone-currents`) stand on
   anchors written in one session, in English, by one author. No person has said where a text sits. Their bands are not
   read (directions on no band, not twelve bands), the rewording is not yet chosen by them (`tone.prefer` still reads
-  phrases), and the reader is a words program, not yet a component package. The anchors' states are made again on every
+  phrases), and the reader is a words program, not yet a component package. The dictionary's answer (`make
+  tone-spectrum`) is what the model expects next after a way of telling, not where a word carries a current; its seeds
+  hold pieces of words and words of other languages, its first axis follows how frequent a word is, two axes of equal
+  share are fixed only as their plane, and eight seeds and eight axes are the stage's lane count, not a choice made
+  from the data. The anchors' states are made again on every
   call, so most of a call's turns re-read the anchors; their states kept beside the anchors' digest would leave only
   the text's own turns. A word's state is read as its own text, a prefix of the line through the end of that word, so a
   line of n words takes n texts where a readback at every turn of one text would take one; a line with no spaces, as in
