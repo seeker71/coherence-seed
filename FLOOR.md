@@ -139,8 +139,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     pass) from 347.5 M to 324.5 M, 3,293 to 3,075 a node (spread 1.3 M); the Java render 12.649 G to 12.702 G and the reader 24.212
     G to 24.262 G in a fresh image folder each, so a start that compiles the compiler pays about 50 M for its larger source and these
     flows do not use enough of the hash to win it back. The store's find is still twice the C's make; what is left in the leaf is
-    the frame places, the status of every subtraction and the equality of an argument with a constant (nine words where `cmp` and a
-    branch would do, since only floor mode knows an argument is not nothing), none of which is a row of the emitter's data yet.
+    the frame places and the status of every subtraction (widths / `wsub` so a subtract that cannot overflow carries no status), none of
+    which is a row of the emitter's data yet. Builder 59 (2026-12-07): `emit.sure-cmp?` takes a sure int equality or `lt` against a
+    constant outside floor (`emit.constant?` on the right), so `emit.flags` / `cmp` replace the nine-word status dance for those
+    tests; `ground/code-on-nodes.ck` holds 78 shapes (was 63) against the walker (pin `(78 71 7 0 0)`). Hash-leaf instruction
+    deltas are for an AArch64 host (`/usr/bin/time -l`); this Linux x86_64 checkout verifies structure and bare reads only.
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.
