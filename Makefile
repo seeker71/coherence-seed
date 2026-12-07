@@ -1484,6 +1484,10 @@ check-native: ck fb
 	  [ "$$crgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "clock-raw gap: $$crgap"; exit 1; }; \
 	  echo "clock-raw gap: form/clock-raw.ck owns FLOOR clock-raw leftover not-yet (clock-uptime-raw-unapplied/host-clock-still-shown/sleep-meaning-unsettled/entry-sample-clock-cost); emit refuse-not-yet; clock-raw-gap-held"; \
+	  hdgap=$$(./ck run ground/hand-drivers-gap.ck 2>&1); \
+	  [ "$$hdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "hand-drivers gap: $$hdgap"; exit 1; }; \
+	  echo "hand-drivers gap: form/hand-drivers.ck owns FLOOR hand-drivers leftover not-yet (five-drivers-by-hand/rust-go-driver-choice/encoder-alphabet-hand/resolver-sub-hand); emit refuse-not-yet; hand-drivers-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
