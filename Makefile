@@ -1408,6 +1408,10 @@ check-native: ck fb
 	  [ "$$bmlmemogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bml-memo gap: $$bmlmemogap"; exit 1; }; \
 	  echo "bml-memo gap: form/bml-memo.ck owns FLOOR bml-memo leftover not-yet (bml-parse-still-slow/rule-at-retries/no-memo-bmf-rule-at/bmf-active-unheld); emit refuse-not-yet; bml-memo-gap-held"; \
+	  vgraingap=$$(./ck run ground/verdict-grain-gap.ck 2>&1); \
+	  [ "$$vgraingap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "verdict-grain gap: $$vgraingap"; exit 1; }; \
+	  echo "verdict-grain gap: form/verdict-grain.ck owns FLOOR verdict-grain leftover not-yet (verdicts-target-only/no-program-verdict/no-render-verdict/limit-leaves-scratch); emit refuse-not-yet; verdict-grain-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

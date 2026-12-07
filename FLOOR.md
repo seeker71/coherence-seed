@@ -896,6 +896,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     bml-memo leftover not-yet (bml-parse-still-slow / rule-at-retries /
     no-memo-bmf-rule-at / bmf-active-unheld); emit refuses; `form.bml-memo`
     answers `bml-memo-gap-held`. Known by running: `ground/bml-memo-gap.ck` (17 meaning yeses).
+    Builder 202 (Cursor, 2026-12-08): verdict-grain gap. `form/verdict-grain.ck` owns FLOOR's
+    verdict-grain leftover not-yet (verdicts-target-only / no-program-verdict /
+    no-render-verdict / limit-leaves-scratch); emit refuses; `form.verdict-grain`
+    answers `verdict-grain-gap-held`. Known by running: `ground/verdict-grain-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
@@ -3407,6 +3411,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   its scratch folders and shared memory, since its group is ended at once; and what one recipe costs is not kept in the
   region (`region/swap.ck` counts its uses and read 0 for two recipes a render uses,
   `spec/framebuffer.md`).
+    Builder 202 (Cursor, 2026-12-08): `form/verdict-grain.ck` owns that gap as Form (`nums.load-search`):
+    parts name verdicts-target-only / no-program-verdict /
+    no-render-verdict / limit-leaves-scratch; `form.verdict-grain-emit` refuses with
+    `refuse-not-yet`; `form.verdict-grain` answers `verdict-grain-gap-held`. Verdicts per
+    ground program or render, and clearing scratch on limit, are not written. Known by running:
+    `ground/verdict-grain-gap.ck` (17 meaning yeses).
 - **Fail undoes.** A fail, the end of an `all` and of an `outcome` put back cells, bindings and
   the bytes of rooms, and give back the nodes and rooms made since; a note is kept, with what it
   holds, and so are the rooms its cell names, and no other room is kept for an answer that names it:
