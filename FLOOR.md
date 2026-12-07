@@ -264,6 +264,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     ice's frame leaf, C tries the leaf before each eval with busy; a 0 declines to C's
     remaining eval. `walk.ret` loads `k` from head and declines unless mode is ret. Pin
     unchanged at `ground/compiled-eval.ck`.
+    Builder 99 (Cursor, 2026-12-07): `x64.floor` lowers `leaf`/`blueprint`/`byte` and
+    runtime area `load`/`store` (variable area index), so `walk.eval` and `walk.go` floor
+    on amd64. Frame still holds `walk.go-lite` until that leaf is held under boot. Pin
+    at `ground/compiled-eval.ck` asks `x64.floor` of both on amd64.
+
     Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -3415,9 +3420,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   words (`eval.data-entry`), not rows. Form `walk.eval` / `walk.go` in `form/walk-eval.ck` floor-compile to code for quote, arg, self, data,
   let, seq, fail, cut (bare and with a body), need, recover, layer, choice, all, outcome, outside, and the args frame for other ops with children (`ground/compiled-eval.ck`);
   the frame cell holds `walk.go-lite` on amd64 (ret-only; eval stays in C) and `walk.go` on aarch64; after the frame leaf replaces ice's,
-  C tries that leaf before each eval with busy and a 0 declines to C. What stands before the
-  compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: full `walk.go`
-  flooring on amd64 (still faults under `x64.floor`), a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
+  C tries that leaf before each eval with busy and a 0 declines to C. `x64.floor` takes `walk.eval` and `walk.go` on amd64
+  (leaf/blueprint/byte and runtime area). What stands before the
+  compiler compiles `nums/evaluate.ck` and the bootstrap runs compiled eval in place of the C walker on every host: holding full `walk.go`
+  as the amd64 frame leaf under boot (still `walk.go-lite` there), a machine where seed rebuild stays within budget, the compiler compiles integer procedures, not records and lists (the machine is one), and the package does not run `outside`, `after`,
   `native`, `host`, rooms, files and the encoding. It starts with no bindings, so the surface forms the engine binds as lazies (`tuple`, `if`, `first`, `when`,
   `not`) run in it only when a program binds them, and the programs of its reference are written in core forms. The reason of a nothing is compared through
   `outcome`, and a let keeps it (`(let x (nothing "r") (outcome x))` answers `r` in both); the walker loses it where a let binds a read that answers nothing in
