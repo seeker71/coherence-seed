@@ -1172,6 +1172,10 @@ check-native: ck fb
 	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \
 	  echo "store-bounded gap: form/store-bounded.ck owns FLOOR store-bounded-by-live not-yet (no-choice-keeps-all/handle-across-fail/allowance-spent-by-loop/live-bound-missing); emit refuse-not-yet; store-bounded-gap-held"; \
+	  wstartgap=$$(./ck run ground/warm-start-gap.ck 2>&1); \
+	  [ "$$wstartgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "warm-start gap: $$wstartgap"; exit 1; }; \
+	  echo "warm-start gap: form/warm-start.ck owns FLOOR more-of-the-warm-start not-yet (linux-no-build-id/metal-opening-not-saved/code-start-always-cold/rest-not-component); emit refuse-not-yet; warm-start-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
