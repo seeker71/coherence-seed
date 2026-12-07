@@ -1256,6 +1256,10 @@ check-native: ck fb
 	  [ "$$srsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-run-start gap: $$srsgap"; exit 1; }; \
 	  echo "seed-run-start gap: form/seed-run-start.ck owns FLOOR start-not-seed-run-port leftover not-yet (start-not-seed-run-port/seed-leaves-walk-slower/substrate-member-joins-after); emit refuse-not-yet; seed-run-start-gap-held"; \
+	  eqhgap=$$(./ck run ground/eq-handle-gap.ck 2>&1); \
+	  [ "$$eqhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "eq-handle gap: $$eqhgap"; exit 1; }; \
+	  echo "eq-handle gap: form/eq-handle.ck owns FLOOR cross-kind-eq leftover not-yet (cross-kind-eq-bootstrap/non-node-handle-bootstrap/planted-gates-untold/head-store-guard-untested); emit refuse-not-yet; eq-handle-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
