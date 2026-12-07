@@ -138,6 +138,12 @@ same kind of path for each (a long path costs a start about a million), spread u
   64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of
   `region/rest.ck` took 1.0 M (about 55 instructions a byte of file read and made into nodes at each start). So `kept_open`
   stays in C. `region/rest.ck` grew 3.6 KB (recipe 2, the handle); a warm start takes 0.05 to 0.11 M more for it (64.49 M to 64.55-64.60 M, 0.1 %): that is the one cost this change puts on a process that asks nothing, left because the alternative was 5 more bare reads. Names for those reads defined at the top of the file cost another 0.2 M at each start, so they are bound inside the recipe that is called.
+  Builder 288 (Cursor, 2026-12-08): `form/rest-cost.ck` owns that gap as Form (`nums.load-search`):
+  parts name rest-grew-3.6kb-handle / warm-start-pays-handle / asks-nothing-pays-rest /
+  top-names-cost-0.2m; `rest-cost-emit` refuses with `refuse-not-yet`; `form.rest-cost`
+  answers `rest-cost-gap-held`. Shrinking the rest handle, avoiding asks-nothing cost, and
+  settling the bare-reads alternative are not written. Known by running:
+  `ground/rest-cost-gap.ck` (17 meaning yeses).
 - Moved: the bound of a folder (`h_folder_bound`, `Kept`, a member of `Host`, 16 lines of C) is `region/trim.ck`, Form read and
   walked only by a process that wrote a digest or kept code, when that process ends (`kept_trimmed`); it calls the host by the
   function addresses recipe 2 of `region/rest.ck` makes into a handle, as `region/rest.ck` does, so it needs no door row. It
@@ -1203,6 +1209,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     seed-facts leftover not-yet (seed-facts-not-image / image-155-vs-seed-234 /
     rest-rereads-seed-node / facts-kept-in-c); emit refuses; `form.seed-facts`
     answers `seed-facts-gap-held`. Known by running: `ground/seed-facts-gap.ck` (17 meaning yeses).
+    Builder 288 (Cursor, 2026-12-08): rest-cost gap. `form/rest-cost.ck` owns FLOOR's
+    rest-cost leftover not-yet (rest-grew-3.6kb-handle / warm-start-pays-handle /
+    asks-nothing-pays-rest / top-names-cost-0.2m); emit refuses; `form.rest-cost`
+    answers `rest-cost-gap-held`. Known by running: `ground/rest-cost-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
