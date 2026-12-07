@@ -121,6 +121,12 @@ same kind of path for each (a long path costs a start about a million), spread u
   functions are the few the macros now make free; the door rows `opendir`, `readdir`, `utimensat`, `atexit`, `memcmp`, `munmap`
   were not added, because a row still costs the 11,000 of its lookup at every start and nothing in Form calls them; each of the
   piles 2's pieces is every start's work (above), so they stay in C with that reason.
+  Builder 278 (Cursor, 2026-12-08): `form/peer-door.ck` owns that gap as Form (`nums.load-search`):
+  parts name peer-door-not-moved / door-rows-unadded / kept-open-stays-c /
+  delivery-reader-unmeasured; `peer-door-emit` refuses with `refuse-not-yet`; `form.peer-door`
+  answers `peer-door-gap-held`. Moving the peer door into Form, adding only needed door rows,
+  bounding kept_open cost, and measuring delivery/reader apart are not written. Known by running:
+  `ground/peer-door-gap.ck` (17 meaning yeses).
 - A policy walked at every start costs as well: the kept-code folder's own check (`kept_open`: mkdir, lstat, uid and mode) written
   as Form beside `owned-dir` in `region/rest.ck`, which already makes and checks the digests' folder the same way, took a start from
   64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of
@@ -1154,6 +1160,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     second-run leftover not-yet (second-run-holds-20mb / start-image-saved-second /
     host-footprint-below-walker / images-near-256mb-cap); emit refuses; `form.second-run`
     answers `second-run-gap-held`. Known by running: `ground/second-run-gap.ck` (17 meaning yeses).
+    Builder 278 (Cursor, 2026-12-08): peer-door gap. `form/peer-door.ck` owns FLOOR's
+    peer-door leftover not-yet (peer-door-not-moved / door-rows-unadded /
+    kept-open-stays-c / delivery-reader-unmeasured); emit refuses; `form.peer-door`
+    answers `peer-door-gap-held`. Known by running: `ground/peer-door-gap.ck` (17 meaning yeses).
       - The lean path (the Claude builder 61, 2026-12-07; read from the Claude builder 59's branch `b59-lean-form` and written again
     over what Cursor merged since, by the words view). `lean.floor` (`form/lean.ck`) sets the note `emit.lean` around
     `(compile x)`; in that mode `form.*`, the register-allocating compiler that was floor mode only, takes the pure rows of a
