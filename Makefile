@@ -1141,7 +1141,7 @@ check-native: ck fb
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 live cell path: holder repoint, consume applies scale/residual, snapshot reads attention-cache binding, refuse preserves attachment; cell-live 11/11; model.as-cell answers model-as-cell-live-held"; \
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
-	  [ "$$cegap" = 'node (#16 #33)' ] \
+	  [ "$$cegap" = 'node #33' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
 	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds go-lite (amd64) or walk.go (aarch64); leaf-first busy after ice leaf replaced"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
