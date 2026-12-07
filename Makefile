@@ -1176,6 +1176,10 @@ check-native: ck fb
 	  [ "$$wstartgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "warm-start gap: $$wstartgap"; exit 1; }; \
 	  echo "warm-start gap: form/warm-start.ck owns FLOOR more-of-the-warm-start not-yet (linux-no-build-id/metal-opening-not-saved/code-start-always-cold/rest-not-component); emit refuse-not-yet; warm-start-gap-held"; \
+	  rnumsgap=$$(./ck run ground/rest-nums-gap.ck 2>&1); \
+	  [ "$$rnumsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "rest-nums gap: $$rnumsgap"; exit 1; }; \
+	  echo "rest-nums gap: form/rest-nums.ck owns FLOOR rest-of-the-NUMS-engine not-yet (whole-package-bml/full-go-grammar/float-gpu-reductions/control-recipes-open); emit refuse-not-yet; rest-nums-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
