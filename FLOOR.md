@@ -845,6 +845,15 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `factornested` / `factornestedL` / `factornestedsub`. Remint keeps
     `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfn`.
+    Builder 301 (Cursor, 2026-12-08): heat e-graph factor nested left.
+    `opt.factor-nested-left` rewrites `n*a + (n*b + c)` / `(n*a + b) + n*c`
+    (and mirrored nests, plus sub) → `n*(a±b) ± c` when shared left factor
+    `n` is not an int leaf. Direct after `factor-nested`, before
+    `commute-add` / `norm-add`. Nested dual of factor-left when child
+    e-graph has nested a second mul under add. Heat pins
+    `factornestedleft` / `factornestedleftL` / `factornestedleftsub`.
+    Remint keeps `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfnl`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
