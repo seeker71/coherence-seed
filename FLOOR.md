@@ -2095,6 +2095,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `tone-spectrum-gap-held`. Known by running: `ground/tone-spectrum-gap.ck` (17 meaning yeses).
     `nums/lang-java.ck`, 1.55 G instructions): `reclaim` 211,277 calls, 202,241 of them with no node made since the mark and 9,036
     with some (21,756 nodes since, 3,058 kept); `commit` 71 calls over 845 nodes; `adopt`, `forwarded`, `give_since`, `pend_asked`
+    Builder 502 (Cursor, 2026-12-08): wrong-adapter gap. `form/wrong-adapter.ck` owns FLOOR's
+    wrong-adapter leftover not-yet (better-token-loss-alone-selects-wrong-adapter / two-fitted-adapters-failed-both-owners / unchanged-model-codebook-owner-statement / sixteen-of-eighteen-fresh-pairs-succeeded); emit refuses; `form.wrong-adapter`
+    answers `wrong-adapter-gap-held`. Known by running: `ground/wrong-adapter-gap.ck` (17 meaning yeses).
     none. The kind check (`nums/kind-check.ck` over the file list of `KIND_FILES`, 39.1 G): `reclaim` 2,966,936 (1,664,497 empty,
     1,302,439 with nodes: 3.37 M nodes since the mark, 1.85 M kept), `give_since` 1,223,163, `code_holds` 2,384,078, `pend_asked`
     1,217,486 pushes and as many pops, `opening` 1,699,710, `cutto` 926,981, `rise` 330,930, `commit` 97 calls over 420,479 nodes,
@@ -6731,6 +6734,10 @@ running compiled code against frames all the way down).
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
   statement succeeded on 16 of 18 fresh pairs. [Measured trials](spec/local-learning.md#measured-3b-adapter-trials)
+    Builder 502 (Cursor, 2026-12-08): `form/wrong-adapter.ck` owns that gap as Form (`nums.load-search`):
+    parts name better-token-loss-alone-selects-wrong-adapter / two-fitted-adapters-failed-both-owners / unchanged-model-codebook-owner-statement / sixteen-of-eighteen-fresh-pairs-succeeded; `wrong-adapter-emit` refuses with `refuse-not-yet`;
+    `form.wrong-adapter` answers `wrong-adapter-gap-held`. Keeping better token loss alone from selecting the wrong adapter, showing two locally fitted adapters failing both owners on independently written paired dialogues, and having the unchanged model with a public codebook and selected owner's statement succeed on 16 of 18 fresh pairs for that tip into Form is not written. Known by running:
+    `ground/wrong-adapter-gap.ck` (17 meaning yeses).
 - **An owner can grant teaching and still withhold use of the fitted artifact.**
   The local consumer required an admitted teaching round, a current derivative grant,
   a passing comparison and the exact selected bytes. A grant for the first fitted 3B
