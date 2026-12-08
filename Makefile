@@ -1932,6 +1932,10 @@ check-native: ck fb
 	  [ "$$writinggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "writing gap: $$writinggap"; exit 1; }; \
 	  echo "writing gap: form/writing.ck owns FLOOR writing leftover not-yet (lens-reads-own-definition/names-lie-beside-nodes/objects-share-ancestor-shape/slot-outside-view-refused); emit refuse-not-yet; writing-gap-held"; \
+	  writingrestgap=$$(./ck run ground/writing-rest-gap.ck 2>&1); \
+	  [ "$$writingrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "writing-rest gap: $$writingrestgap"; exit 1; }; \
+	  echo "writing-rest gap: form/writing-rest.ck owns FLOOR writing-rest leftover not-yet (lazy-bound-handed-answers/step-in-activation-of-computed/emitter-trusted-own-name/all-drops-nothing-undoes); emit refuse-not-yet; writing-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

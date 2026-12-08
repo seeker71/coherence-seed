@@ -1941,6 +1941,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `writing-gap-held`. Known by running: `ground/writing-gap.ck` (17 meaning yeses).
     ledger holds 51.5 M steps, 2.06 s at 40 ns); at 2.5 s the reader, Java and kind check are unchanged and the delivery flow
     walks 996, 189 and 143 M (the compiler is compiled at the 446th process, after the heat has gone to later chooser runs: +155 M
+    Builder 464 (Cursor, 2026-12-08): writing-rest gap. `form/writing-rest.ck` owns FLOOR's
+    writing-rest leftover not-yet (lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes); emit refuses; `form.writing-rest`
+    answers `writing-rest-gap-held`. Known by running: `ground/writing-rest-gap.ck` (17 meaning yeses).
     in the first run, which is the run `make check-full` makes). The reader's whole ledger at its claim (51.5 M steps, 2.06 s) is
     as much as the delivery flow's processes had walked by the 55th of them (51.8 M), so no sum of steps tells them
     apart; a count of the starts that have handed over (21 in the delivery flow, 1 in the reader) would, and the ledger holds it
@@ -6449,6 +6452,10 @@ helper could not see the code (found by planting faults that nothing noticed); o
 return whose value was nothing answered yes, and a call's arguments lost what they changed,
 because a list built with `all` drops a nothing and undoes what was done inside it (found by
 running compiled code against frames all the way down).
+    Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
+    `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
+    `ground/writing-rest-gap.ck` (17 meaning yeses).
 
 - **A small model can continue from a tool result.** In `make check-image`, nine examples fit a
   categorical model. Its predictions select subtraction or comparison. A separate process reads
