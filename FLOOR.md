@@ -1869,6 +1869,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `start-rest-gap-held`. Known by running: `ground/start-rest-gap.ck` (17 meaning yeses).
     Builder 418 (Cursor, 2026-12-08): `form/reg-pairs.ck` owns that gap as Form (`nums.load-search`):
     parts name nine-reg-pairs-saved / lean-hash-byte-loop / word-wise-hash-missing /
+    Builder 446 (Cursor, 2026-12-08): folder-rest gap. `form/folder-rest.ck` owns FLOOR's
+    folder-rest leftover not-yet (old-key-stage-recipes-only / old-key-stage-groups-attach / image-folder-240-of-256mb / longest-unused-image-drop); emit refuses; `form.folder-rest`
+    answers `folder-rest-gap-held`. Known by running: `ground/folder-rest-gap.ck` (17 meaning yeses).
     marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
     answers `reg-pairs-gap-held`. Cutting nine register-pair saves, a word-wise lean hash, and bringing find near the C so marks and commit can leave C beyond the lean-rest hold into Form is not written. Known by running:
     `ground/reg-pairs-gap.ck` (17 meaning yeses).
@@ -2178,6 +2181,10 @@ a tree, clocks moved with the load of other sessions). Two causes and a rule tha
   delivery flow's image folder holds 240 MB of the 256 MB it keeps, and with the compiler in the images 250 MB: in one of those runs a program
   walked 73 M steps in the third run where it walks 8 M (the same bytes out); it fits an image dropped as the longest unused, and I did not read
   which image went.
+    Builder 446 (Cursor, 2026-12-08): `form/folder-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name old-key-stage-recipes-only / old-key-stage-groups-attach / image-folder-240-of-256mb / longest-unused-image-drop; `folder-rest-emit` refuses with `refuse-not-yet`;
+    `form.folder-rest` answers `folder-rest-gap-held`. Naming old-key stage costs on recipes vs groups, the 240 MB image-folder fill, and which longest-unused image dropped beyond the folder-again hold into Form is not written. Known by running:
+    `ground/folder-rest-gap.ck` (17 meaning yeses).
 
 Crediting the steps a start walks, which the ledger leaves out (a program's bindings are read when it begins, and only the steps after
 that are handed over), was tried twice with the began table taken as zeros (behind a scratch edit of a copy, not kept). Builder 48 saw 133,

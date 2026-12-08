@@ -1896,6 +1896,10 @@ check-native: ck fb
 	  [ "$$strestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "start-rest gap: $$strestgap"; exit 1; }; \
 	  echo "start-rest gap: form/start-rest.ck owns FLOOR start-rest leftover not-yet (none-claims-79-75-75s/fewest-steps-1000-to-200/steady-clock-not-walked/save-cost-8ms-unchanged); emit refuse-not-yet; start-rest-gap-held"; \
+	  foldrestgap=$$(./ck run ground/folder-rest-gap.ck 2>&1); \
+	  [ "$$foldrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "folder-rest gap: $$foldrestgap"; exit 1; }; \
+	  echo "folder-rest gap: form/folder-rest.ck owns FLOOR folder-rest leftover not-yet (old-key-stage-recipes-only/old-key-stage-groups-attach/image-folder-240-of-256mb/longest-unused-image-drop); emit refuse-not-yet; folder-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
