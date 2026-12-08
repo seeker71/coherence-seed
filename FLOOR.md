@@ -1819,6 +1819,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `leave-rest-gap-held`. Known by running: `ground/leave-rest-gap.ck` (17 meaning yeses).
     3,654, that is 10, 9 and 15 times the C's. Not near 2x to 3x, so marks and commit stay in C. What would move it, from an
     instruction trace of the stack tier's find of one node (3,000 instructions, 30 calls of 23 functions): a call costs 50 (34 of
+    Builder 432 (Cursor, 2026-12-08): entry-rest gap. `form/entry-rest.ck` owns FLOOR's
+    entry-rest leftover not-yet (java-write-probe-flat / same-bytes-three-rounds / cell-leaf-one-line-only / emitter-still-missing); emit refuses; `form.entry-rest`
+    answers `entry-rest-gap-held`. Known by running: `ground/entry-rest-gap.ck` (17 meaning yeses).
     prologue, 10 of epilogue), about half of it; a tiny accessor such as `store.own-cap` costs 67 and 22 of those is the constant sum
     `144 + 3 * 48 + 40` done at run time with its overflow status, because `emit.placed` leaves a body of constants unfolded; an
     area load is 18. Writing the accessors in by hand and folding the constants gave 2,849 stack, 1,894 lean, 2,131 plain, so a call
@@ -1975,6 +1978,10 @@ instructions before, 12.650, 8.365 and 1.525 G after, spread under 0.01 G, the s
     `form.area-entry` answers `area-entry-gap-held`. Emit area through entry, wire cell-leaf
     entry and measure area-entry path are not written. Known by running:
     `ground/area-entry-gap.ck` (17 meaning yeses).
+    Builder 432 (Cursor, 2026-12-08): `form/entry-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name java-write-probe-flat / same-bytes-three-rounds / cell-leaf-one-line-only / emitter-still-missing; `entry-rest-emit` refuses with `refuse-not-yet`;
+    `form.entry-rest` answers `entry-rest-gap-held`. Emitting area through the standing entry after the Java write probe stayed flat, and wiring more than the cell-leaf name, beyond the area-entry hold into Form is not written. Known by running:
+    `ground/entry-rest-gap.ck` (17 meaning yeses).
 
 What this step did (builder 55): the statuses (`S_OK` to `S_ZERO`, and the word of each) were 46 lines of C, a table of facts. They are rows of
 `region/layout.ck` now (`fb.statuses`, minted as a word), `region/header.ck` writes the enum and `FB_STATUS_NAMES` into
