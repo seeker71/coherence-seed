@@ -2144,6 +2144,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `offer-cells-gap-held`. Known by running: `ground/offer-cells-gap.ck` (17 meaning yeses).
     parts name fail-give-back-stays-c / form-fail-path-2x-5x / commit-waits-for-hash /
     entry-cost-matches-call; `fail-hot-emit` refuses with `refuse-not-yet`; `form.fail-hot`
+    Builder 516 (Cursor, 2026-12-08): restore-receiver gap. `form/restore-receiver.ck` owns FLOOR's
+    restore-receiver leftover not-yet (restore-old-receiver / release-superseded-grant / time-only-witness-delivers / linux-guest-signed-arrival); emit refuses; `form.restore-receiver`
+    answers `restore-receiver-gap-held`. Known by running: `ground/restore-receiver-gap.ck` (17 meaning yeses).
     answers `fail-hot-gap-held`. Form fail give-back that beats C and freeing commit from the
     hash wait are not written. Known by running: `ground/fail-hot-gap.ck` (17 meaning yeses).
     Builder 422 (Cursor, 2026-12-08): `form/fail-count.ck` owns that gap as Form (`nums.load-search`):
@@ -6816,7 +6819,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.offer-cells` answers `offer-cells-gap-held`. Keeping an offer able to find interested cells and carry a learning result back, five local cells exchanging path advertisements, and a public Form record that lets a fresh reader replay the broadcast and repeat the fit for that tip into Form is not written. Known by running:
     `ground/offer-cells-gap.ck` (17 meaning yeses).
 
-| Can someone restore an old receiver and release a superseded grant? | A time-only witness let an old grant deliver 137 bytes. A separate witness retaining both control revisions refused that replay. A Linux guest signed its actual arrival, and the sender reconciled receipts out of order. [Mesh receipts](spec/mesh-receipts.md) |
+| Can someone restore an old receiver and release a superseded grant? | A time-only witness let an old grant deliver 137 bytes. A separate witness retaining both control revisions refused that replay. A Linux guest signed its actual arrival, and the sender reconciled receipts out of order. [Mesh receipts](spec/mesh-receipts.md) |    Builder 516 (Cursor, 2026-12-08): `form/restore-receiver.ck` owns that gap as Form (`nums.load-search`):
+    parts name restore-old-receiver / release-superseded-grant / time-only-witness-delivers / linux-guest-signed-arrival; `restore-receiver-emit` refuses with `refuse-not-yet`;
+    `form.restore-receiver` answers `restore-receiver-gap-held`. Keeping someone able to restore an old receiver and release a superseded grant, a time-only witness delivering while a witness retaining both control revisions refuses that replay, and a Linux guest signing its actual arrival with receipts reconciled out of order for that tip into Form is not written. Known by running:
+    `ground/restore-receiver-gap.ck` (17 meaning yeses).
+
 | Does the model respect evidence and a stop request? | On four synthetic prompts, the local 3B model accepted a false premise and invented a motive. The hosted session identified the superseded source. Both followed the source switch and respected the stop. [Prompts and observed answers](spec/model-behavior.md) |
 | Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |
 | Can a gauge reading keep its uncertainty? | Two independent readers agreed on 12,090 mV in eight overlapping windows. The journal retained both readers' raw values and time brackets, including when the declared allowance crossed the interpretation boundary. [Instrument evidence](spec/observations.md) |

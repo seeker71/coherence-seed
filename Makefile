@@ -2036,6 +2036,10 @@ check-native: ck fb
 	  [ "$$offercellsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "offer-cells gap: $$offercellsgap"; exit 1; }; \
 	  echo "offer-cells gap: form/offer-cells.ck owns FLOOR offer-cells leftover not-yet (offer-find-interested-cells/carry-learning-result-back/five-local-cells-path-advertisements/public-form-record-replay-fit); emit refuse-not-yet; offer-cells-gap-held"; \
+	  restorerecvgap=$$(./ck run ground/restore-receiver-gap.ck 2>&1); \
+	  [ "$$restorerecvgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "restore-receiver gap: $$restorerecvgap"; exit 1; }; \
+	  echo "restore-receiver gap: form/restore-receiver.ck owns FLOOR restore-receiver leftover not-yet (restore-old-receiver/release-superseded-grant/time-only-witness-delivers/linux-guest-signed-arrival); emit refuse-not-yet; restore-receiver-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
