@@ -1023,6 +1023,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     residual keeps the join div. Heat pins `reducedivsubC` / `CL`. Remint
     keeps `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrdsc`.
+    Builder 351 (Cursor, 2026-12-08): heat e-graph reduce-div-add sub
+    mul-right. On sub arms, `opt.reduce-div-add` also peels `(c-(n*k))/d` /
+    `(c-(k*n))/d` → `(c/d)-(n*(k/d))` when the coeff peel is exact and the
+    left residual folds only when exact (`(const-mul s d)=c`) under
+    toward-zero; inexact residual keeps the join div. Heat pins
+    `reducedivsubR` / `RL`. Remint keeps `x64.address-run`. Darwin left
+    alone. Known by running: `ground/heat-opt-fold.ck` under
+    `CK_FB=/ck.egrdsr`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
