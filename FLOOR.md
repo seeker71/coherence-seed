@@ -1058,6 +1058,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     pins `factoroneN` / `Z` / `SZ`. Remint keeps `x64.address-run`.
     Darwin left alone. Known by running: `ground/heat-opt-fold.ck`
     under `CK_FB=/ck.egfosz`.
+    Builder 361 (Cursor, 2026-12-08): heat e-graph factor-coeff signed.
+    `opt.factor-coeff` keeps `0<k` so signed/negative coeffs do not change
+    overflow failure domains; adds `((n*k)-b)` → `((n+1)*k)` when `k+b=0`
+    with int `b` and `0<k`; `opt.egraph` re-enters after `add-neg`. Heat
+    pins `factorcoeffK` plus `factorcoeffN` edge agree at
+    `-3074457345618258603` (not mul). Remint keeps `x64.address-run`.
+    Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under
+    `CK_FB=/ck.egfcsz`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
