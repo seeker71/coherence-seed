@@ -2012,6 +2012,10 @@ check-native: ck fb
 	  [ "$$wrongadapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "wrong-adapter gap: $$wrongadapgap"; exit 1; }; \
 	  echo "wrong-adapter gap: form/wrong-adapter.ck owns FLOOR wrong-adapter leftover not-yet (better-token-loss-alone-selects-wrong-adapter/two-fitted-adapters-failed-both-owners/unchanged-model-codebook-owner-statement/sixteen-of-eighteen-fresh-pairs-succeeded); emit refuse-not-yet; wrong-adapter-gap-held"; \
+	  teachwithgap=$$(./ck run ground/teach-withhold-gap.ck 2>&1); \
+	  [ "$$teachwithgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "teach-withhold gap: $$teachwithgap"; exit 1; }; \
+	  echo "teach-withhold gap: form/teach-withhold.ck owns FLOOR teach-withhold leftover not-yet (owner-grants-teaching-withholds-fitted-artifact/consumer-needs-round-grant-compare-bytes/first-3b-grant-left-selection-empty-held-eval/false-claim-corrected-retained-original-wording); emit refuse-not-yet; teach-withhold-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
