@@ -1936,6 +1936,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `seeing-rest-gap-held`. Known by running: `ground/seeing-rest-gap.ck` (17 meaning yeses).
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
     against 59, 41, 37) and the reader's third run 162.6 G and 209.9 M steps in place of 58.5 G and 71.8 M, once (the reader's
+    Builder 462 (Cursor, 2026-12-08): writing gap. `form/writing.ck` owns FLOOR's
+    writing leftover not-yet (lens-reads-own-definition / names-lie-beside-nodes / objects-share-ancestor-shape / slot-outside-view-refused); emit refuses; `form.writing`
+    answers `writing-gap-held`. Known by running: `ground/writing-gap.ck` (17 meaning yeses).
     ledger holds 51.5 M steps, 2.06 s at 40 ns); at 2.5 s the reader, Java and kind check are unchanged and the delivery flow
     walks 996, 189 and 143 M (the compiler is compiled at the 446th process, after the heat has gone to later chooser runs: +155 M
     in the first run, which is the run `make check-full` makes). The reader's whole ledger at its claim (51.5 M steps, 2.06 s) is
@@ -6432,6 +6435,10 @@ Words are minted, a package is edited through its view and the rows are stored b
   between two: `(n < 2)`.
 - **Objects.** Two parents that share an ancestor are one shape; super moves the view; a slot
   outside the view is refused; a cell is seen through an interface it fits by structure.
+    Builder 462 (Cursor, 2026-12-08): `form/writing.ck` owns that gap as Form (`nums.load-search`):
+    parts name lens-reads-own-definition / names-lie-beside-nodes / objects-share-ancestor-shape / slot-outside-view-refused; `writing-emit` refuses with `refuse-not-yet`;
+    `form.writing` answers `writing-gap-held`. Keeping lens round-trip of its own definition, names beside nodes, shared-ancestor object shapes, and refused slots outside the view for Writing into Form is not written. Known by running:
+    `ground/writing-gap.ck` (17 meaning yeses).
 
 **Found by running real flows**, each older than the flow that found it: a lazy bound while an
 operation's arguments were being evaluated was handed their answers (found by asking a running
