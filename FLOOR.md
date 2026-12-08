@@ -1754,6 +1754,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `folder-heat-gap-held`. Known by running: `ground/folder-heat-gap.ck` (17 meaning yeses).
     answers `recipe-price-gap-held`. Price row by recipe size, steps-per-node price and
     repay-from-price are not written. Known by running: `ground/recipe-price-gap.ck` (17 meaning yeses).
+    Builder 422 (Cursor, 2026-12-08): fail-count gap. `form/fail-count.ck` owns FLOOR's
+    fail-count leftover not-yet (empty-reclaim-dominates / rise-opening-cutto-hot / find-vs-commit-cycles / kind-check-form-7-35pct); emit refuses; `form.fail-count`
+    answers `fail-count-gap-held`. Known by running: `ground/fail-count-gap.ck` (17 meaning yeses).
   - The compiled find against the C's, by instructions retired per node (the Claude builder 74, 2026-12-07; ck.c stays at 2,991;
     a scratch copy of ck.c timed `hash` and `found` over the settled table of the same 112,000-node image, 243 a node at 27 bytes
     a node; one reading of it, the compiled tiers three or more). The stack emitter's `base.area?` took a load from a substrate area
@@ -1834,6 +1837,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     entry-cost-matches-call; `fail-hot-emit` refuses with `refuse-not-yet`; `form.fail-hot`
     answers `fail-hot-gap-held`. Form fail give-back that beats C and freeing commit from the
     hash wait are not written. Known by running: `ground/fail-hot-gap.ck` (17 meaning yeses).
+    Builder 422 (Cursor, 2026-12-08): `form/fail-count.ck` owns that gap as Form (`nums.load-search`):
+    parts name empty-reclaim-dominates / rise-opening-cutto-hot / find-vs-commit-cycles / kind-check-form-7-35pct; `fail-count-emit` refuses with `refuse-not-yet`;
+    `form.fail-count` answers `fail-count-gap-held`. Counting empty reclaims apart, cutting rise/opening/cutto on the fail path, and freeing commit from the find-cycle wait beyond the fail-hot hold into Form is not written. Known by running:
+    `ground/fail-count-gap.ck` (17 meaning yeses).
+
     `adopt`, `as_maker` and
     `forwarded` (about 60 lines) ran in none of the three flows (member flows not counted); what holds them is state that C keeps in
     statics (`nd`, `kids`, `bytes`, `ids`, `stab`, `sidt`, `lanes`, `ln`, `lb`, `LS`, `sub`, `shared`, the page marks `tbits`,
