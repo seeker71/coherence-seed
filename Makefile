@@ -1840,6 +1840,10 @@ check-native: ck fb
 	  [ "$$s1gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sample-128 gap: $$s1gap"; exit 1; }; \
 	  echo "sample-128 gap: form/sample-128.ck owns FLOOR sample-128 leftover not-yet (sample-states-cap-128/not-every-return-restore/sampler-frames-in-copy/answer-only-leaf-compare); emit refuse-not-yet; sample-128-gap-held"; \
+	  pairgap=$$(./ck run ground/reg-pairs-gap.ck 2>&1); \
+	  [ "$$pairgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "reg-pairs gap: $$pairgap"; exit 1; }; \
+	  echo "reg-pairs gap: form/reg-pairs.ck owns FLOOR reg-pairs leftover not-yet (nine-reg-pairs-saved/lean-hash-byte-loop/word-wise-hash-missing/marks-commit-still-c); emit refuse-not-yet; reg-pairs-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
