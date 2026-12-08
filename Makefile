@@ -2084,6 +2084,10 @@ check-native: ck fb
 	  [ "$$indcellsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "independent-cells gap: $$indcellsgap"; exit 1; }; \
 	  echo "independent-cells gap: form/independent-cells.ck owns FLOOR independent-cells leftover not-yet (two-independent-cells-disagree/keep-private-accounts/signed-pause-stops-delivery/independent-replay-verified-signatures); emit refuse-not-yet; independent-cells-gap-held"; \
+	  seednodesgap=$$(./ck run ground/seed-nodes-gap.ck 2>&1); \
+	  [ "$$seednodesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seed-nodes gap: $$seednodesgap"; exit 1; }; \
+	  echo "seed-nodes gap: form/seed-nodes.ck owns FLOOR seed-nodes leftover not-yet (seed-files-bound-by-name/records-read-by-bare-number/shapes-undeclared-in-blueprints/search-walks-blueprint-tree-ladder); emit refuse-not-yet; seed-nodes-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

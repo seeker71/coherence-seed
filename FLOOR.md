@@ -2218,6 +2218,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `independent-cells-gap-held`. Known by running: `ground/independent-cells-gap.ck` (17 meaning yeses).
     nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
     call of a compiled recipe ran walked (73 M instructions a round of 4,096 elements, 17.8 k an element) so a loop measure needs
+    Builder 540 (Cursor, 2026-12-08): seed-nodes gap. `form/seed-nodes.ck` owns FLOOR's
+    seed-nodes leftover not-yet (seed-files-bound-by-name / records-read-by-bare-number / shapes-undeclared-in-blueprints / search-walks-blueprint-tree-ladder); emit refuses; `form.seed-nodes`
+    answers `seed-nodes-gap-held`. Known by running: `ground/seed-nodes-gap.ck` (17 meaning yeses).
     `CK_NO_BOOT` or a fresh image folder; a warm folder moved the find loop from compiled (324 M a pass) to walked (75 G a pass)
     between runs of one probe.
     Builder 244 (Cursor, 2026-12-08): `form/probe-meet.ck` owns that gap as Form (`nums.load-search`):
@@ -7845,3 +7848,7 @@ are states of any node; all memory is the framebuffer; pages say only what is.
   packages. The files the seed is made of (`form/`, `lens/lens.ck`, `region/`) are Form bound by name: their records
   are read by a bare number (`make ask Q='saved("bare-reads-by-file")'` says where), nothing declares their shapes in
   `nums/blueprints.ck`, and `nums/search.ck` still walks a package by a ladder over `(blueprint tree)`.
+    Builder 540 (Cursor, 2026-12-08): `form/seed-nodes.ck` owns that gap as Form (`nums.load-search`):
+    parts name seed-files-bound-by-name / records-read-by-bare-number / shapes-undeclared-in-blueprints / search-walks-blueprint-tree-ladder; `seed-nodes-emit` refuses with `refuse-not-yet`;
+    `form.seed-nodes` answers `seed-nodes-gap-held`. Holding the seed's own nodes to blueprints, with form/lens/region shapes declared in nums/blueprints.ck instead of bare-number part reads and with nums/search.ck no longer walking a package by a ladder over (blueprint tree) for that tip into Form is not written. Known by running:
+    `ground/seed-nodes-gap.ck` (17 meaning yeses).
