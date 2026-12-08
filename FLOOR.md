@@ -821,6 +821,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     cancel-left/right-div. Heat pins `factorcrossdiv` / `factorcrossdivL` /
     `factorcrosssubdiv`. Remint keeps `x64.address-run`. Darwin left alone.
     Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egccd`.
+    Builder 295 (Cursor, 2026-12-08): heat e-graph cancel cross mod.
+    `opt.cancel-cross-mod` rewrites `((n*a)+(b*n))%n` / `((a*n)+(n*b))%n`
+    (and sub) → `0` (refuse modulus 0). Direct on the mod arm after
+    `cancel-right-mod`, before `cancel-base-mod`. Natural dual of
+    `cancel-cross-div`. Heat pins `factorcrossmod` / `factorcrossmodL` /
+    `factorcrosssubmod`. Remint keeps `x64.address-run`. Darwin left alone.
+    Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egccm`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
