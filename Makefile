@@ -1864,6 +1864,10 @@ check-native: ck fb
 	  [ "$$pdoorgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "page-doors gap: $$pdoorgap"; exit 1; }; \
 	  echo "page-doors gap: form/page-doors.ck owns FLOOR page-doors leftover not-yet (memcpy-door-untried/mmap-door-untried/pages-by-megabyte/eighth-reg-ask-ready); emit refuse-not-yet; page-doors-gap-held"; \
+	  lvrgap=$$(./ck run ground/leave-rest-gap.ck 2>&1); \
+	  [ "$$lvrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "leave-rest gap: $$lvrgap"; exit 1; }; \
+	  echo "leave-rest gap: form/leave-rest.ck owns FLOOR leave-rest leftover not-yet (rest-call-ready-unused/walked-over-105us/form-row-ms-slow/choose-here-forty-lines); emit refuse-not-yet; leave-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
