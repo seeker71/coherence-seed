@@ -2085,6 +2085,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `resident-states-gap-held`. Known by running: `ground/resident-states-gap.ck` (17 meaning yeses).
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
+    Builder 498 (Cursor, 2026-12-08): tone-stance gap. `form/tone-stance.ck` owns FLOOR's
+    tone-stance leftover not-yet (text-stance-currents-from-model-states / tone-stance-learns-anchor-directions / tone-states-with-over-away-under / tone-currents-eight-beside-plain-telling); emit refuses; `form.tone-stance`
+    answers `tone-stance-gap-held`. Known by running: `ground/tone-stance-gap.ck` (17 meaning yeses).
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
     cost inside them, so read them to one digit). The Java render (`nums/write-text.ck` over `nums/instructions.ck` and
     `nums/lang-java.ck`, 1.55 G instructions): `reclaim` 211,277 calls, 202,241 of them with no node made since the mark and 9,036
@@ -6706,6 +6709,10 @@ running compiled code against frames all the way down).
   (`tone/currents.ck`). With the directions learned from every other topic, most anchors land at their own direction,
   and the target names how many land and which do not; it also gives the directions' cosines to each other, which say
   which currents the model holds close. [Tone by the model's states](spec/tone.md#read-by-the-models-own-states)
+    Builder 498 (Cursor, 2026-12-08): `form/tone-stance.ck` owns that gap as Form (`nums.load-search`):
+    parts name text-stance-currents-from-model-states / tone-stance-learns-anchor-directions / tone-states-with-over-away-under / tone-currents-eight-beside-plain-telling; `tone-stance-emit` refuses with `refuse-not-yet`;
+    `form.tone-stance` answers `tone-stance-gap-held`. Keeping a text's stance and currents readable from the model's own states with no list of phrases, learning anchor directions in tone/stance.ck, reading with/over/away/under via make tone-states, and reading fear/control/power/force/manipulation/deception/inequality/protection beside a plain telling via make tone-currents with leave-one-out landing for that tip into Form is not written. Known by running:
+    `ground/tone-stance-gap.ck` (17 meaning yeses).
 - **The currents are held against the model's whole dictionary, on the GPU from Form.** `make tone-spectrum` runs the
   resident image's logits stage and row lookup alone with vectors of its own: each way's direction, against the plain
   telling, scores every word, the eight it pulls most are its seeds, and their rows are taken apart into principal axes
