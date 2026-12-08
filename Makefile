@@ -2056,6 +2056,10 @@ check-native: ck fb
 	  [ "$$fittedadaptergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fitted-adapter gap: $$fittedadaptergap"; exit 1; }; \
 	  echo "fitted-adapter gap: form/fitted-adapter.ck owns FLOOR fitted-adapter leftover not-yet (fitted-adapter-improves-task/preserve-unrelated-behavior/bind-adapted-decision-caller/withdraw-grant-blocks-fresh-use); emit refuse-not-yet; fitted-adapter-gap-held"; \
+	  replacekeygap=$$(./ck run ground/replace-key-gap.ck 2>&1); \
+	  [ "$$replacekeygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "replace-key gap: $$replacekeygap"; exit 1; }; \
+	  echo "replace-key gap: form/replace-key.ck owns FLOOR replace-key leftover not-yet (who-can-replace-lost-key/delegate-and-replacement-approve/elm-verifies-four-controls/fresh-consent-delivers-successor); emit refuse-not-yet; replace-key-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
