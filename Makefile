@@ -2080,6 +2080,10 @@ check-native: ck fb
 	  [ "$$firstenrollgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "first-enrollment gap: $$firstenrollgap"; exit 1; }; \
 	  echo "first-enrollment gap: form/first-enrollment.ck owns FLOOR first-enrollment leftover not-yet (first-enrollment-vs-share-permission/roles-signed-roster-statements/advanced-broker-refused-new-episode/preserved-consent-and-delivered-letter); emit refuse-not-yet; first-enrollment-gap-held"; \
+	  indcellsgap=$$(./ck run ground/independent-cells-gap.ck 2>&1); \
+	  [ "$$indcellsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "independent-cells gap: $$indcellsgap"; exit 1; }; \
+	  echo "independent-cells gap: form/independent-cells.ck owns FLOOR independent-cells leftover not-yet (two-independent-cells-disagree/keep-private-accounts/signed-pause-stops-delivery/independent-replay-verified-signatures); emit refuse-not-yet; independent-cells-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

@@ -2213,6 +2213,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `first-enrollment-gap-held`. Known by running: `ground/first-enrollment-gap.ck` (17 meaning yeses).
     Nothing of this area
     moved in this step; the C is 2,998 lines as before. What a next probe meets: the first `(compile f)` of a process answers
+    Builder 538 (Cursor, 2026-12-08): independent-cells gap. `form/independent-cells.ck` owns FLOOR's
+    independent-cells leftover not-yet (two-independent-cells-disagree / keep-private-accounts / signed-pause-stops-delivery / independent-replay-verified-signatures); emit refuses; `form.independent-cells`
+    answers `independent-cells-gap-held`. Known by running: `ground/independent-cells-gap.ck` (17 meaning yeses).
     nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
     call of a compiled recipe ran walked (73 M instructions a round of 4,096 elements, 17.8 k an element) so a loop measure needs
     `CK_NO_BOOT` or a fresh image folder; a warm folder moved the find loop from compiled (324 M a pass) to walked (75 G a pass)
@@ -6918,7 +6921,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.first-enrollment` answers `first-enrollment-gap-held`. Keeping first enrollment distinguished from permission to share, with both roles signing statements about the same roster and their own roles, another validly endorsed episode able to open a new broker, and the advanced broker refusing it while preserving its two consent records and delivered letter for that tip into Form is not written. Known by running:
     `ground/first-enrollment-gap.ck` (17 meaning yeses).
 
-| Can two independent cells disagree, keep private accounts and stop delivery? | Birch and Reed kept separate accounts. An invitation remained unanswered, and a signed pause preserved the existing letter and stopped further reads. In a separate Satsang exchange, Elm proposed an exclusive “we”, Ash corrected it to inclusive, and Elm chose explicit silence. An independent replay verified all three signatures. [Participant study](spec/participant-circle.md#what-two-independent-cells-observed) · [Signed turns](spec/participant-circle.md#signed-satsang-turns) |
+| Can two independent cells disagree, keep private accounts and stop delivery? | Birch and Reed kept separate accounts. An invitation remained unanswered, and a signed pause preserved the existing letter and stopped further reads. In a separate Satsang exchange, Elm proposed an exclusive “we”, Ash corrected it to inclusive, and Elm chose explicit silence. An independent replay verified all three signatures. [Participant study](spec/participant-circle.md#what-two-independent-cells-observed) · [Signed turns](spec/participant-circle.md#signed-satsang-turns) |    Builder 538 (Cursor, 2026-12-08): `form/independent-cells.ck` owns that gap as Form (`nums.load-search`):
+    parts name two-independent-cells-disagree / keep-private-accounts / signed-pause-stops-delivery / independent-replay-verified-signatures; `independent-cells-emit` refuses with `refuse-not-yet`;
+    `form.independent-cells` answers `independent-cells-gap-held`. Keeping two independent cells able to disagree, keep private accounts and stop delivery, with Birch and Reed keeping separate accounts, an unanswered invitation and a signed pause preserving the existing letter and stopping further reads, and an independent replay verifying all three signatures for that tip into Form is not written. Known by running:
+    `ground/independent-cells-gap.ck` (17 meaning yeses).
+
 
 ## Not there
 
