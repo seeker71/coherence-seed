@@ -836,6 +836,15 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `factorcrossL` / `factorcrosssub`. Remint keeps `x64.address-run`. Darwin
     left alone. Known by running: `ground/heat-opt-fold.ck` under
     `CK_FB=/ck.egfx`.
+    Builder 299 (Cursor, 2026-12-08): heat e-graph factor nested.
+    `opt.factor-nested` rewrites `a*k + (b*k + c)` / `(a*k + b) + c*k` (and
+    the mirrored nests, plus sub) → `((a+b)*k) ± c` when `k` is a positive
+    int leaf. Direct on the add/sub arms after `factor-coeff`, before
+    `commute-add` / `norm-add`. Nested dual of factor-right when child
+    e-graph / distrib has split one mul into `mul+const`. Heat pins
+    `factornested` / `factornestedL` / `factornestedsub`. Remint keeps
+    `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfn`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -1874,14 +1883,8 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `folder-rest-gap-held`. Known by running: `ground/folder-rest-gap.ck` (17 meaning yeses).
     marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
     answers `reg-pairs-gap-held`. Cutting nine register-pair saves, a word-wise lean hash, and bringing find near the C so marks and commit can leave C beyond the lean-rest hold into Form is not written. Known by running:
-    Builder 448 (Cursor, 2026-12-08): credit-steps gap. `form/credit-steps.ck` owns FLOOR's
-    credit-steps leftover not-yet (ledger-omits-start-steps / taken-92-unvouched-attach / base-leaf-entry-fixes-trust / credit-costs-no-win); emit refuses; `form.credit-steps`
-    answers `credit-steps-gap-held`. Known by running: `ground/credit-steps-gap.ck` (17 meaning yeses).
     `ground/reg-pairs-gap.ck` (17 meaning yeses).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
-    Builder 450 (Cursor, 2026-12-08): write-rest gap. `form/write-rest.ck` owns FLOOR's
-    write-rest leftover not-yet (plant-vouches-own-kept-files / chooser-runs-not-totalled / saves-per-process-region / flow-counts-image-files); emit refuses; `form.write-rest`
-    answers `write-rest-gap-held`. Known by running: `ground/write-rest-gap.ck` (17 meaning yeses).
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
     `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
@@ -2230,11 +2233,7 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
 - So crediting is safe to try and does not pay. With the trust settled, credit costs 67, 81 and 47 M steps more than the plain flow
   and 1 to 2 s more by the clock; it is no win, and the 150 M steps of the cold start files it was meant to save are not what the
   chooser's rule weighs. Not tried: crediting only the steps of recipes a start's library defines, or raising the rule's fewest steps
-  with the credit.    Builder 448 (Cursor, 2026-12-08): `form/credit-steps.ck` owns that gap as Form (`nums.load-search`):
-    parts name ledger-omits-start-steps / taken-92-unvouched-attach / base-leaf-entry-fixes-trust / credit-costs-no-win; `credit-steps-emit` refuses with `refuse-not-yet`;
-    `form.credit-steps` answers `credit-steps-gap-held`. Crediting start steps the ledger leaves out, vouching attached leaves before save, and weighing cold-start file steps in the chooser are not written. Known by running:
-    `ground/credit-steps-gap.ck` (17 meaning yeses).
-
+  with the credit.
 - Not there. A write guard on `ck:kept/..-code` and `-lens` (only a clean writer may write them, so a vouched reader trusts what a
   writer wrote) was tried and refused what it should not: by the time `base.kept-write` writes, `foreign` has moved, `make check-header`
   failed (no `-lens` file) and `ground-isolated` differed; it is out. A program that writes `-code` and `-lens` files of the right
@@ -2248,10 +2247,6 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
     `form.write-guard` answers `write-guard-gap-held`. Clean-writer kept files, credit of library-defined
     steps and raise-fewest-with-credit are not written. Known by running:
     `ground/write-guard-gap.ck` (17 meaning yeses).
-    Builder 450 (Cursor, 2026-12-08): `form/write-rest.ck` owns that gap as Form (`nums.load-search`):
-    parts name plant-vouches-own-kept-files / chooser-runs-not-totalled / saves-per-process-region / flow-counts-image-files; `write-rest-emit` refuses with `refuse-not-yet`;
-    `form.write-rest` answers `write-rest-gap-held`. Refusing planted kept-file vouch, totalling chooser runs and saves across the flow, and keeping start-counts flow-wide beyond the write-guard hold into Form is not written. Known by running:
-    `ground/write-rest-gap.ck` (17 meaning yeses).
 
 When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
 number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
