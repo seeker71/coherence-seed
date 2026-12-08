@@ -1964,6 +1964,10 @@ check-native: ck fb
 	  [ "$$crosslanggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "cross-lang gap: $$crosslanggap"; exit 1; }; \
 	  echo "cross-lang gap: form/cross-lang.ck owns FLOOR cross-lang leftover not-yet (cross-language-discovery-replay-challenge/local-3b-sixteen-of-twenty-equivalent-pairs/complete-set-matched-one-reference/combine-studies-sixty-five-disagreements); emit refuse-not-yet; cross-lang-gap-held"; \
+	  twovoicesgap=$$(./ck run ground/two-voices-gap.ck 2>&1); \
+	  [ "$$twovoicesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "two-voices gap: $$twovoicesgap"; exit 1; }; \
+	  echo "two-voices gap: form/two-voices.ck owns FLOOR two-voices leftover not-yet (two-voices-share-authored-event/cup-passes-rani-to-mira-roles/witnessed-gesture-motives-attributed/local-3b-greeting-replay-verify); emit refuse-not-yet; two-voices-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
