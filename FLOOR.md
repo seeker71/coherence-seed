@@ -1874,6 +1874,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `folder-rest-gap-held`. Known by running: `ground/folder-rest-gap.ck` (17 meaning yeses).
     marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
     answers `reg-pairs-gap-held`. Cutting nine register-pair saves, a word-wise lean hash, and bringing find near the C so marks and commit can leave C beyond the lean-rest hold into Form is not written. Known by running:
+    Builder 448 (Cursor, 2026-12-08): credit-steps gap. `form/credit-steps.ck` owns FLOOR's
+    credit-steps leftover not-yet (ledger-omits-start-steps / taken-92-unvouched-attach / base-leaf-entry-fixes-trust / credit-costs-no-win); emit refuses; `form.credit-steps`
+    answers `credit-steps-gap-held`. Known by running: `ground/credit-steps-gap.ck` (17 meaning yeses).
     `ground/reg-pairs-gap.ck` (17 meaning yeses).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
@@ -2224,7 +2227,11 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
 - So crediting is safe to try and does not pay. With the trust settled, credit costs 67, 81 and 47 M steps more than the plain flow
   and 1 to 2 s more by the clock; it is no win, and the 150 M steps of the cold start files it was meant to save are not what the
   chooser's rule weighs. Not tried: crediting only the steps of recipes a start's library defines, or raising the rule's fewest steps
-  with the credit.
+  with the credit.    Builder 448 (Cursor, 2026-12-08): `form/credit-steps.ck` owns that gap as Form (`nums.load-search`):
+    parts name ledger-omits-start-steps / taken-92-unvouched-attach / base-leaf-entry-fixes-trust / credit-costs-no-win; `credit-steps-emit` refuses with `refuse-not-yet`;
+    `form.credit-steps` answers `credit-steps-gap-held`. Crediting start steps the ledger leaves out, vouching attached leaves before save, and weighing cold-start file steps in the chooser are not written. Known by running:
+    `ground/credit-steps-gap.ck` (17 meaning yeses).
+
 - Not there. A write guard on `ck:kept/..-code` and `-lens` (only a clean writer may write them, so a vouched reader trusts what a
   writer wrote) was tried and refused what it should not: by the time `base.kept-write` writes, `foreign` has moved, `make check-header`
   failed (no `-lens` file) and `ground-isolated` differed; it is out. A program that writes `-code` and `-lens` files of the right
