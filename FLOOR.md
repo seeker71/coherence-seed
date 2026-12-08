@@ -1776,6 +1776,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `member-flow-gap-held`. Known by running: `ground/member-flow-gap.ck` (17 meaning yeses).
     a node; one reading of it, the compiled tiers three or more). The stack emitter's `base.area?` took a load from a substrate area
     (the settled index, the lanes, `shared-*`, the substrate head) to the host's `serve`, which boxes each int through `mki` and `mk`:
+    Builder 426 (Cursor, 2026-12-08): probe-loop gap. `form/probe-loop.ck` owns FLOOR's
+    probe-loop leftover not-yet (loop-needs-ck-no-boot / walked-17k-per-element / compile-pass-to-75g / area-unmoved-this-step); emit refuses; `form.probe-loop`
+    answers `probe-loop-gap-held`. Known by running: `ground/probe-loop-gap.ck` (17 meaning yeses).
     the chooser's tier of the find was about 39,500 a node and made two nodes a find. It now loads them inline (3,885 a node), and
     `ground/code-on-nodes.ck` holds `area-shapes`, 14 shapes over those areas against the walker, pinned `(5376 0)`. `store.mixed8`,
     eight unrolled steps of the hash with the prime in a `let`, is the word `store.leaf-hash` and `store.kid-hash` call: the hash of 32
@@ -1882,6 +1885,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `probe-meet-gap-held`. First-compile answer, native-compile kind, and keeping
     compiled finds under a warm folder are not written. Known by running:
     `ground/probe-meet-gap.ck` (17 meaning yeses).
+    Builder 426 (Cursor, 2026-12-08): `form/probe-loop.ck` owns that gap as Form (`nums.load-search`):
+    parts name loop-needs-ck-no-boot / walked-17k-per-element / compile-pass-to-75g / area-unmoved-this-step; `probe-loop-emit` refuses with `refuse-not-yet`;
+    `form.probe-loop` answers `probe-loop-gap-held`. Measuring loops with a fresh folder or CK_NO_BOOT, keeping compiled find passes, and pinning walked per-element cost apart beyond the probe-meet hold into Form is not written. Known by running:
+    `ground/probe-loop-gap.ck` (17 meaning yeses).
+
 - Compiled code calls `ask` by number already (the eighth register says how many and which values are handles; `ASK_MADE` makes
   a node of a blueprint and parts, `NODE` finds one by its id, `BOUND`, `DECODE` and `ID` are operations). What is lacking is that
   a walked step costs 1,500 to 2,000 instructions for one add or one load, so what is walked per step cannot be the base.

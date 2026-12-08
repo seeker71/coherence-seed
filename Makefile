@@ -1856,6 +1856,10 @@ check-native: ck fb
 	  [ "$$mflowgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "member-flow gap: $$mflowgap"; exit 1; }; \
 	  echo "member-flow gap: form/member-flow.ck owns FLOOR member-flow leftover not-yet (member-flows-uncounted/page-marks-still-static/pend-code-statics/c-2998-unmoved); emit refuse-not-yet; member-flow-gap-held"; \
+	  ploopgap=$$(./ck run ground/probe-loop-gap.ck 2>&1); \
+	  [ "$$ploopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "probe-loop gap: $$ploopgap"; exit 1; }; \
+	  echo "probe-loop gap: form/probe-loop.ck owns FLOOR probe-loop leftover not-yet (loop-needs-ck-no-boot/walked-17k-per-element/compile-pass-to-75g/area-unmoved-this-step); emit refuse-not-yet; probe-loop-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
