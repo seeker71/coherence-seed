@@ -2060,6 +2060,10 @@ check-native: ck fb
 	  [ "$$replacekeygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "replace-key gap: $$replacekeygap"; exit 1; }; \
 	  echo "replace-key gap: form/replace-key.ck owns FLOOR replace-key leftover not-yet (who-can-replace-lost-key/delegate-and-replacement-approve/elm-verifies-four-controls/fresh-consent-delivers-successor); emit refuse-not-yet; replace-key-gap-held"; \
+	  recipientpausegap=$$(./ck run ground/recipient-pause-gap.ck 2>&1); \
+	  [ "$$recipientpausegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipient-pause gap: $$recipientpausegap"; exit 1; }; \
+	  echo "recipient-pause gap: form/recipient-pause.ck owns FLOOR recipient-pause leftover not-yet (recipient-pause-during-word/recover-from-lost-reply/paused-at-thirteen-thousand-frames/two-resumed-complete-bilingual); emit refuse-not-yet; recipient-pause-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
