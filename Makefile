@@ -2072,6 +2072,10 @@ check-native: ck fb
 	  [ "$$secondlearnergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "second-learner gap: $$secondlearnergap"; exit 1; }; \
 	  echo "second-learner gap: form/second-learner.ck owns FLOOR second-learner leftover not-yet (same-local-learner-second-task/separate-training-observation-grants/task-specific-lora-six-of-six/tokenizer-change-invalidates-grant); emit refuse-not-yet; second-learner-gap-held"; \
+	  freshconsentgap=$$(./ck run ground/fresh-consent-gap.ck 2>&1); \
+	  [ "$$freshconsentgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fresh-consent gap: $$freshconsentgap"; exit 1; }; \
+	  echo "fresh-consent gap: form/fresh-consent.ck owns FLOOR fresh-consent leftover not-yet (multilingual-correction-fresh-consent/queued-superseded-position-failed/grant-withdrawn-before-delivery/new-listener-invitation-required); emit refuse-not-yet; fresh-consent-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
