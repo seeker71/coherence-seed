@@ -1864,6 +1864,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `start-phase-gap-held`. Known by running: `ground/start-phase-gap.ck` (17 meaning yeses).
     a slimmer kept prologue are not written. Known by running: `ground/lean-rest-gap.ck`
     (17 meaning yeses).
+    Builder 444 (Cursor, 2026-12-08): start-rest gap. `form/start-rest.ck` owns FLOOR's
+    start-rest leftover not-yet (none-claims-79-75-75s / fewest-steps-1000-to-200 / steady-clock-not-walked / save-cost-8ms-unchanged); emit refuses; `form.start-rest`
+    answers `start-rest-gap-held`. Known by running: `ground/start-rest-gap.ck` (17 meaning yeses).
     Builder 418 (Cursor, 2026-12-08): `form/reg-pairs.ck` owns that gap as Form (`nums.load-search`):
     parts name nine-reg-pairs-saved / lean-hash-byte-loop / word-wise-hash-missing /
     marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
@@ -2134,6 +2137,10 @@ Claims pay, even in the first run: with none (the fewest steps taken as 10^12) t
 1,412 M steps. The rule's numbers stand where they were measured: the fewest steps 1000 to 200 gave 69, 52, 37 s and 565, 323, 65 M
 steps in the chooser (run 3 walks 59 M steps against 97 M and takes the same 37 s: the steady clock is not the walked steps); a save
 cost of 8 ms in place of 40 changed nothing (58, 44, 37 s).
+    Builder 444 (Cursor, 2026-12-08): `form/start-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name none-claims-79-75-75s / fewest-steps-1000-to-200 / steady-clock-not-walked / save-cost-8ms-unchanged; `start-rest-emit` refuses with `refuse-not-yet`;
+    `form.start-rest` answers `start-rest-gap-held`. Pinning claims-pay with none, the fewest-steps row, steady clock apart from walked steps, and save-cost indifference beyond the start-phase hold into Form is not written. Known by running:
+    `ground/start-rest-gap.ck` (17 meaning yeses).
 
 Why a claim after the compiler was compiled still compiled with the walked one (builder 53, 2026-12-07; steps are the same to the digit for
 a tree, clocks moved with the load of other sessions). Two causes and a rule that is not there, read from `choosing` and `chosen` of a held process's region

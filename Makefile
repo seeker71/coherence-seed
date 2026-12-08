@@ -1892,6 +1892,10 @@ check-native: ck fb
 	  [ "$$sphasegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "start-phase gap: $$sphasegap"; exit 1; }; \
 	  echo "start-phase gap: form/start-phase.ck owns FLOOR start-phase leftover not-yet (image-enter-17k-median/chooser-two-thirds-first-run/start-files-150m-dozen/unbound-loops-43m-third); emit refuse-not-yet; start-phase-gap-held"; \
+	  strestgap=$$(./ck run ground/start-rest-gap.ck 2>&1); \
+	  [ "$$strestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "start-rest gap: $$strestgap"; exit 1; }; \
+	  echo "start-rest gap: form/start-rest.ck owns FLOOR start-rest leftover not-yet (none-claims-79-75-75s/fewest-steps-1000-to-200/steady-clock-not-walked/save-cost-8ms-unchanged); emit refuse-not-yet; start-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
