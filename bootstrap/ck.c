@@ -304,18 +304,18 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
 }
 static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, uint64_t at) {   /* up to n bytes from at, as many as the file has */
   uint64_t got = 0;
-  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == ESPIPE) k = read(fd, to + got, (size_t)(n - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
   return got;
 }
 /* A file read in pieces stays open from its first piece to its last: one open for a file of any size. */
 static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]) {
   static int fd = -1; struct stat st; uint64_t got = 0;
   if (!at) { if (fd >= 0) close(fd); fd = open(path, O_RDONLY); read_noted(fd, path); }
-  if (fd < 0 || fstat(fd, &st) || !S_ISREG(st.st_mode)) return -1;
+  if (fd < 0 || fstat(fd, &st) || S_ISDIR(st.st_mode)) return -1;
   struct timespec m = STAMP(st, m), c = STAMP(st, c);
   says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
   says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
-  got = pread_all(fd, to, n, at);
+  got = pread_all(fd, to, n, at); if (!S_ISREG(st.st_mode)) says[2] = at + got + (got == n);   /* a stream (a pipe, a terminal) is read in order and stays open while each piece comes whole */
   if (at + got >= says[2]) { close(fd); fd = -1; }
   return (int64_t)got;
 }
@@ -1721,16 +1721,16 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (nd[x].comp || nd[l].bp != E(LIST) || nd[l].n != 2 || !geti(KID(l, 0), &at) || !geti(KID(l, 1), &n) || at < 0 || n < 0) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); struct stat st;
     static char open_path[PATH_MAX]; static uint64_t open_file[2];   /* the piece reader keeps a file open while pieces of it are read */
-    int64_t got = stat(s, &st) || !S_ISREG(st.st_mode) ? -1 : 0;     /* the path is asked each time: a file put in its place is read anew */
-    uint64_t size = got < 0 ? 0 : (uint64_t)st.st_size, want = (uint64_t)at >= size ? 0 : size - (uint64_t)at < (uint64_t)n ? size - (uint64_t)at : (uint64_t)n;
+    int64_t got = stat(s, &st) || S_ISDIR(st.st_mode) ? -1 : 0;     /* the path is asked each time: a file put in its place is read anew */
+    uint64_t size = got < 0 ? 0 : S_ISREG(st.st_mode) ? (uint64_t)st.st_size : (uint64_t)at + (uint64_t)n, want = (uint64_t)at >= size ? 0 : size - (uint64_t)at < (uint64_t)n ? size - (uint64_t)at : (uint64_t)n;
     if (want > text_limit() - ntext - 16) { ntext = m; area_full(A_TEXT); }
     room(A_TEXT, ntext + want + 16);
     for (int tries = 0; want && got >= 0 && tries < 2; tries++) {   /* another reader may have closed it or opened its own */
-      int fresh = tries || strcmp(open_path, s) || open_file[0] != (uint64_t)st.st_dev || open_file[1] != (uint64_t)st.st_ino;
+      int stream = !S_ISREG(st.st_mode), fresh = tries || stream || strcmp(open_path, s) || open_file[0] != (uint64_t)st.st_dev || open_file[1] != (uint64_t)st.st_ino;
       open_path[0] = 0;
       if (fresh && at && host.file_piece(s, 0, text + ntext, 0, says) < 0) { got = -1; break; }   /* the piece reader opens a file at its start */
       got = host.file_piece(s, (uint64_t)at, text + ntext, want, says);
-      if (got >= 0 && says[0] == (uint64_t)st.st_dev && says[1] == (uint64_t)st.st_ino) {
+      if (got >= 0 && (stream || (says[0] == (uint64_t)st.st_dev && says[1] == (uint64_t)st.st_ino))) {   /* a stream was just opened by its path */
         if ((uint64_t)at + (uint64_t)got < says[2]) { snprintf(open_path, sizeof open_path, "%s", s); open_file[0] = says[0]; open_file[1] = says[1]; }
         break; }                                                     /* a piece that reaches the end has closed it */
       got = tries ? -1 : 0; }
