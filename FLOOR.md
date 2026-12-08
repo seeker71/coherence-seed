@@ -2208,6 +2208,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `fresh-consent-gap-held`. Known by running: `ground/fresh-consent-gap.ck` (17 meaning yeses).
     `ground/member-flow-gap.ck` (17 meaning yeses).
 
+    Builder 536 (Cursor, 2026-12-08): first-enrollment gap. `form/first-enrollment.ck` owns FLOOR's
+    first-enrollment leftover not-yet (first-enrollment-vs-share-permission / roles-signed-roster-statements / advanced-broker-refused-new-episode / preserved-consent-and-delivered-letter); emit refuses; `form.first-enrollment`
+    answers `first-enrollment-gap-held`. Known by running: `ground/first-enrollment-gap.ck` (17 meaning yeses).
     Nothing of this area
     moved in this step; the C is 2,998 lines as before. What a next probe meets: the first `(compile f)` of a process answers
     nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
@@ -6910,7 +6913,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.fresh-consent` answers `fresh-consent-gap-held`. Keeping a multilingual correction able to reach a listener under fresh consent, with the corrected Indonesian wording changing the exact review scope, a queued superseded position failing, the original grant withdrawn, and the corrected text reaching the receiving file only under a new listener invitation for that tip into Form is not written. Known by running:
     `ground/fresh-consent-gap.ck` (17 meaning yeses).
 
-| How is first enrollment distinguished from permission to share? | Both roles signed statements about the same roster and their own roles. Another validly endorsed episode could open a new broker. The advanced broker refused it and preserved its two consent records and delivered letter. [Participant commands](spec/participant-circle.md) |
+| How is first enrollment distinguished from permission to share? | Both roles signed statements about the same roster and their own roles. Another validly endorsed episode could open a new broker. The advanced broker refused it and preserved its two consent records and delivered letter. [Participant commands](spec/participant-circle.md) |    Builder 536 (Cursor, 2026-12-08): `form/first-enrollment.ck` owns that gap as Form (`nums.load-search`):
+    parts name first-enrollment-vs-share-permission / roles-signed-roster-statements / advanced-broker-refused-new-episode / preserved-consent-and-delivered-letter; `first-enrollment-emit` refuses with `refuse-not-yet`;
+    `form.first-enrollment` answers `first-enrollment-gap-held`. Keeping first enrollment distinguished from permission to share, with both roles signing statements about the same roster and their own roles, another validly endorsed episode able to open a new broker, and the advanced broker refusing it while preserving its two consent records and delivered letter for that tip into Form is not written. Known by running:
+    `ground/first-enrollment-gap.ck` (17 meaning yeses).
+
 | Can two independent cells disagree, keep private accounts and stop delivery? | Birch and Reed kept separate accounts. An invitation remained unanswered, and a signed pause preserved the existing letter and stopped further reads. In a separate Satsang exchange, Elm proposed an exclusive “we”, Ash corrected it to inclusive, and Elm chose explicit silence. An independent replay verified all three signatures. [Participant study](spec/participant-circle.md#what-two-independent-cells-observed) · [Signed turns](spec/participant-circle.md#signed-satsang-turns) |
 
 ## Not there
