@@ -1859,6 +1859,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `sweep-rest-gap-held`. Known by running: `ground/sweep-rest-gap.ck` (17 meaning yeses).
     slimmer-prologue-missing / lean-no-store; `lean-rest-emit` refuses with `refuse-not-yet`;
     `form.lean-rest` answers `lean-rest-gap-held`. Inline accessors, fold of placed constants and
+    Builder 442 (Cursor, 2026-12-08): start-phase gap. `form/start-phase.ck` owns FLOOR's
+    start-phase leftover not-yet (image-enter-17k-median / chooser-two-thirds-first-run / start-files-150m-dozen / unbound-loops-43m-third); emit refuses; `form.start-phase`
+    answers `start-phase-gap-held`. Known by running: `ground/start-phase-gap.ck` (17 meaning yeses).
     a slimmer kept prologue are not written. Known by running: `ground/lean-rest-gap.ck`
     (17 meaning yeses).
     Builder 418 (Cursor, 2026-12-08): `form/reg-pairs.ck` owns that gap as Form (`nums.load-search`):
@@ -2122,6 +2125,10 @@ recipe. The rest, 150 M of the first run, is the start files of a dozen or so st
 so a start shares only a prefix with another). In the third run about 43 M of the 172 M steps are in the program but in no binding: its own
 loops and closures, which no claim can compile (the 88 processes of `ground/route-same.ck` walk 270 thousand each, turning two files into
 text a byte at a time).
+    Builder 442 (Cursor, 2026-12-08): `form/start-phase.ck` owns that gap as Form (`nums.load-search`):
+    parts name image-enter-17k-median / chooser-two-thirds-first-run / start-files-150m-dozen / unbound-loops-43m-third; `start-phase-emit` refuses with `refuse-not-yet`;
+    `form.start-phase` answers `start-phase-gap-held`. Counting start-phase steps apart from the program, splitting chooser from start-file costs, and pinning unbound third-run loops are not written. Known by running:
+    `ground/start-phase-gap.ck` (17 meaning yeses).
 
 Claims pay, even in the first run: with none (the fewest steps taken as 10^12) the flow runs 79, 75, 75 s and walks 1,515, 1,412 and
 1,412 M steps. The rule's numbers stand where they were measured: the fewest steps 1000 to 200 gave 69, 52, 37 s and 565, 323, 65 M
