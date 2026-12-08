@@ -2203,6 +2203,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `second-learner-gap-held`. Known by running: `ground/second-learner-gap.ck` (17 meaning yeses).
     parts name member-flows-uncounted / page-marks-still-static / pend-code-statics / c-2998-unmoved; `member-flow-emit` refuses with `refuse-not-yet`;
     `form.member-flow` answers `member-flow-gap-held`. Counting member flows, naming page-mark rows, and lifting pend/code statics into region rows beyond the adopt-rows hold into Form is not written. Known by running:
+    Builder 534 (Cursor, 2026-12-08): fresh-consent gap. `form/fresh-consent.ck` owns FLOOR's
+    fresh-consent leftover not-yet (multilingual-correction-fresh-consent / queued-superseded-position-failed / grant-withdrawn-before-delivery / new-listener-invitation-required); emit refuses; `form.fresh-consent`
+    answers `fresh-consent-gap-held`. Known by running: `ground/fresh-consent-gap.ck` (17 meaning yeses).
     `ground/member-flow-gap.ck` (17 meaning yeses).
 
     Nothing of this area
@@ -6902,7 +6905,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.second-learner` answers `second-learner-gap-held`. Keeping the same local learner able to train for a second meaning task under separate training and observation grants, with the local task-specific LoRA scoring 6/6 on sealed labels while the unchanged 3B parent and rotated adapter each scored 3/6, and changing the tokenizer or cue data invalidating the existing native grant for that tip into Form is not written. Known by running:
     `ground/second-learner-gap.ck` (17 meaning yeses).
 
-| Can a multilingual correction reach a listener under fresh consent? | The corrected Indonesian wording changed the exact review scope. A queued superseded position failed. After the original grant was withdrawn, the corrected text reached the receiving file only under a new listener invitation. [Translation and consent](spec/translation.md#offering-chosen-wording-to-a-reader) |
+| Can a multilingual correction reach a listener under fresh consent? | The corrected Indonesian wording changed the exact review scope. A queued superseded position failed. After the original grant was withdrawn, the corrected text reached the receiving file only under a new listener invitation. [Translation and consent](spec/translation.md#offering-chosen-wording-to-a-reader) |    Builder 534 (Cursor, 2026-12-08): `form/fresh-consent.ck` owns that gap as Form (`nums.load-search`):
+    parts name multilingual-correction-fresh-consent / queued-superseded-position-failed / grant-withdrawn-before-delivery / new-listener-invitation-required; `fresh-consent-emit` refuses with `refuse-not-yet`;
+    `form.fresh-consent` answers `fresh-consent-gap-held`. Keeping a multilingual correction able to reach a listener under fresh consent, with the corrected Indonesian wording changing the exact review scope, a queued superseded position failing, the original grant withdrawn, and the corrected text reaching the receiving file only under a new listener invitation for that tip into Form is not written. Known by running:
+    `ground/fresh-consent-gap.ck` (17 meaning yeses).
+
 | How is first enrollment distinguished from permission to share? | Both roles signed statements about the same roster and their own roles. Another validly endorsed episode could open a new broker. The advanced broker refused it and preserved its two consent records and delivered letter. [Participant commands](spec/participant-circle.md) |
 | Can two independent cells disagree, keep private accounts and stop delivery? | Birch and Reed kept separate accounts. An invitation remained unanswered, and a signed pause preserved the existing letter and stopped further reads. In a separate Satsang exchange, Elm proposed an exclusive “we”, Ash corrected it to inclusive, and Elm chose explicit silence. An independent replay verified all three signatures. [Participant study](spec/participant-circle.md#what-two-independent-cells-observed) · [Signed turns](spec/participant-circle.md#signed-satsang-turns) |
 
