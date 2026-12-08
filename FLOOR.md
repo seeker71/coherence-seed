@@ -768,6 +768,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Heat pins `basesubdiv` / `basesubdivL`. Remint keeps `x64.address-run`.
     Darwin left alone. Known by running: `ground/heat-opt-fold.ck` under
     `CK_FB=/ck.egbsd`.
+    Builder 279 (Cursor, 2026-12-08): heat e-graph cancel base sub mod.
+    `opt.cancel-base-sub-mod` rewrites `(n-(a*n))%n` / `(n-(n*a))%n` → `0`
+    (refuse divisor 0). Complements `cancel-base-add-mod` and pairs with
+    `cancel-base-sub-div`. Heat pins `basesubmod` / `basesubmodL`. Remint keeps
+    `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egbsm`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
