@@ -1832,6 +1832,10 @@ check-native: ck fb
 	  [ "$$bhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "bench-hold gap: $$bhgap"; exit 1; }; \
 	  echo "bench-hold gap: form/bench-hold.ck owns FLOOR bench-hold leftover not-yet (round-counts-unheld/walker-c-count-unpinned/header-plant-misses-leaf/step-cost-rows-missing); emit refuse-not-yet; bench-hold-gap-held"; \
+	  fagap=$$(./ck run ground/falls-arg-gap.ck 2>&1); \
+	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "falls-arg gap: $$fagap"; exit 1; }; \
+	  echo "falls-arg gap: form/falls-arg.ck owns FLOOR falls-arg leftover not-yet (emit-moved-in-rebuilds-arg/emit-argn-zero-mismatch/walk-ret-span-falls/literal-args-ten-fall); emit refuse-not-yet; falls-arg-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
