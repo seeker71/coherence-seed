@@ -2122,6 +2122,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `spoken-turns-gap-held`. Known by running: `ground/spoken-turns-gap.ck` (17 meaning yeses).
     `give_since`, `code_holds`, `pend_asked`), millions a flow at about 100 ns each, where the compiled entry (a few dozen
     instructions by cell from C, 1,800 from walked code) is as large as the call; it stays C, and a Form version at 2x to 5x would
+    Builder 510 (Cursor, 2026-12-08): graph-holds gap. `form/graph-holds.ck` owns FLOOR's
+    graph-holds leftover not-yet (the-graph-holds / kg-check-reports-structural-errors-warnings / kg-check-reports-claims-review-state / sibling-experiments-are-behavioral-comparisons); emit refuses; `form.graph-holds`
+    answers `graph-holds-gap-held`. Known by running: `ground/graph-holds-gap.ck` (17 meaning yeses).
     cost the kind check 7 to 35 %. `commit` is called once per step but its cost is per node (hash, erase, a probe of the settled
     table): the compiled find is 3,075 instructions a node against the C's about 330 cycles for all of commit's work, +4 % of the
     kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call.
@@ -6782,6 +6785,10 @@ running compiled code against frames all the way down).
     `ground/spoken-turns-gap.ck` (17 meaning yeses).
 - **The graph holds.** `./kg check` reports structural errors, warnings and the review state
   of the claims. The sibling experiments above are behavioral comparisons.
+    Builder 510 (Cursor, 2026-12-08): `form/graph-holds.ck` owns that gap as Form (`nums.load-search`):
+    parts name the-graph-holds / kg-check-reports-structural-errors-warnings / kg-check-reports-claims-review-state / sibling-experiments-are-behavioral-comparisons; `graph-holds-emit` refuses with `refuse-not-yet`;
+    `form.graph-holds` answers `graph-holds-gap-held`. Keeping the graph able to hold via ./kg check reporting structural errors, warnings and the review state of the claims, and keeping the sibling experiments above as behavioral comparisons for that tip into Form is not written. Known by running:
+    `ground/graph-holds-gap.ck` (17 meaning yeses).
 
 The same delivery and evidence boundaries now support these observed runs.
 

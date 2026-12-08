@@ -2024,6 +2024,10 @@ check-native: ck fb
 	  [ "$$spokenturnsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "spoken-turns gap: $$spokenturnsgap"; exit 1; }; \
 	  echo "spoken-turns gap: form/spoken-turns.ck owns FLOOR spoken-turns leftover not-yet (recipient-assembled-two-spoken-turns-after-correction/withdraw-first-indonesian-offer-out-of-stream/both-roles-accepted-correction/pcm-transcription-english-and-corrected-indonesian); emit refuse-not-yet; spoken-turns-gap-held"; \
+	  graphholdsgap=$$(./ck run ground/graph-holds-gap.ck 2>&1); \
+	  [ "$$graphholdsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "graph-holds gap: $$graphholdsgap"; exit 1; }; \
+	  echo "graph-holds gap: form/graph-holds.ck owns FLOOR graph-holds leftover not-yet (the-graph-holds/kg-check-reports-structural-errors-warnings/kg-check-reports-claims-review-state/sibling-experiments-are-behavioral-comparisons); emit refuse-not-yet; graph-holds-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
