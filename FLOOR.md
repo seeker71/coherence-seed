@@ -972,6 +972,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `reducemodadd` / `L` / `reducemodsub`. Remint keeps `x64.address-run`.
     Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrma`.
+    Builder 337 (Cursor, 2026-12-08): heat e-graph reduce div-add.
+    `opt.reduce-div-add` rewrites `((n*k)±c)/d` / `((k*n)±c)/d` →
+    `(n*(k/d))±(c/d)` when `k/d` is exact and a proper nonzero quotient
+    (toward-zero; residual `c/d` may remain). Direct on the div arm after
+    `reduce-div`. Heat pins `reducedivadd` / `L` / `reducedivsub`. Remint
+    keeps `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrda`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
