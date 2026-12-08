@@ -1836,6 +1836,10 @@ check-native: ck fb
 	  [ "$$fagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "falls-arg gap: $$fagap"; exit 1; }; \
 	  echo "falls-arg gap: form/falls-arg.ck owns FLOOR falls-arg leftover not-yet (emit-moved-in-rebuilds-arg/emit-argn-zero-mismatch/walk-ret-span-falls/literal-args-ten-fall); emit refuse-not-yet; falls-arg-gap-held"; \
+	  s1gap=$$(./ck run ground/sample-128-gap.ck 2>&1); \
+	  [ "$$s1gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sample-128 gap: $$s1gap"; exit 1; }; \
+	  echo "sample-128 gap: form/sample-128.ck owns FLOOR sample-128 leftover not-yet (sample-states-cap-128/not-every-return-restore/sampler-frames-in-copy/answer-only-leaf-compare); emit refuse-not-yet; sample-128-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
