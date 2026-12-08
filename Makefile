@@ -1888,6 +1888,10 @@ check-native: ck fb
 	  [ "$$sweeprestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sweep-rest gap: $$sweeprestgap"; exit 1; }; \
 	  echo "sweep-rest gap: form/sweep-rest.ck owns FLOOR sweep-rest leftover not-yet (row-costs-0.14m-through-door/library-start-8.9m/attach-7.4m-name-lookup/cost-in-library-not-rows); emit refuse-not-yet; sweep-rest-gap-held"; \
+	  sphasegap=$$(./ck run ground/start-phase-gap.ck 2>&1); \
+	  [ "$$sphasegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "start-phase gap: $$sphasegap"; exit 1; }; \
+	  echo "start-phase gap: form/start-phase.ck owns FLOOR start-phase leftover not-yet (image-enter-17k-median/chooser-two-thirds-first-run/start-files-150m-dozen/unbound-loops-43m-third); emit refuse-not-yet; start-phase-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
