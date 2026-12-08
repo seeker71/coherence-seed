@@ -1940,6 +1940,10 @@ check-native: ck fb
 	  [ "$$modelcontgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-continue gap: $$modelcontgap"; exit 1; }; \
 	  echo "model-continue gap: form/model-continue.ck owns FLOOR model-continue leftover not-yet (small-model-continues-tool-result/categorical-check-image-nine/separate-process-reads-fitted/sibling-continuation-fails-compare); emit refuse-not-yet; model-continue-gap-held"; \
+	  lggufgap=$$(./ck run ground/local-gguf-gap.ck 2>&1); \
+	  [ "$$lggufgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "local-gguf gap: $$lggufgap"; exit 1; }; \
+	  echo "local-gguf gap: form/local-gguf.ck owns FLOOR local-gguf leftover not-yet (local-gguf-translation-defaults-27b/nums-follows-prior-review-delivery/four-fresh-both-cells-accept-27b/three-3b-changed-route-corrected); emit refuse-not-yet; local-gguf-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
