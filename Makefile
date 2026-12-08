@@ -1996,6 +1996,10 @@ check-native: ck fb
 	  [ "$$recpconsumegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipe-consume gap: $$recpconsumegap"; exit 1; }; \
 	  echo "recipe-consume gap: form/recipe-consume.ck owns FLOOR recipe-consume leftover not-yet (resident-3b-consumed-form-recipe-result/subtraction-token-20-to-22-changed-prediction/prediction-14-to-56012/local-decoder-reproduced-seed-run-gguf); emit refuse-not-yet; recipe-consume-gap-held"; \
+	  resstatesgap=$$(./ck run ground/resident-states-gap.ck 2>&1); \
+	  [ "$$resstatesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "resident-states gap: $$resstatesgap"; exit 1; }; \
+	  echo "resident-states gap: form/resident-states.ck owns FLOOR resident-states leftover not-yet (resident-3b-reads-texts-gives-final-state/eight-texts-one-position-eight-streams/next-token-and-3072-normed-final-state/llama-cpp-match-within-0-05-nearer-own); emit refuse-not-yet; resident-states-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
