@@ -1960,6 +1960,10 @@ check-native: ck fb
 	  [ "$$grphlinksgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "graph-links gap: $$grphlinksgap"; exit 1; }; \
 	  echo "graph-links gap: form/graph-links.ck owns FLOOR graph-links leftover not-yet (local-model-follow-permitted-graph-links/four-fresh-questions-choose-links/full-two-link-neighborhood-three-facts/fourth-fact-unavailable-both-cells); emit refuse-not-yet; graph-links-gap-held"; \
+	  crosslanggap=$$(./ck run ground/cross-lang-gap.ck 2>&1); \
+	  [ "$$crosslanggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "cross-lang gap: $$crosslanggap"; exit 1; }; \
+	  echo "cross-lang gap: form/cross-lang.ck owns FLOOR cross-lang leftover not-yet (cross-language-discovery-replay-challenge/local-3b-sixteen-of-twenty-equivalent-pairs/complete-set-matched-one-reference/combine-studies-sixty-five-disagreements); emit refuse-not-yet; cross-lang-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

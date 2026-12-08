@@ -2012,6 +2012,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 476 (Cursor, 2026-12-08): graph-links gap. `form/graph-links.ck` owns FLOOR's
     graph-links leftover not-yet (local-model-follow-permitted-graph-links / four-fresh-questions-choose-links / full-two-link-neighborhood-three-facts / fourth-fact-unavailable-both-cells); emit refuses; `form.graph-links`
     answers `graph-links-gap-held`. Known by running: `ground/graph-links-gap.ck` (17 meaning yeses).
+    Builder 478 (Cursor, 2026-12-08): cross-lang gap. `form/cross-lang.ck` owns FLOOR's
+    cross-lang leftover not-yet (cross-language-discovery-replay-challenge / local-3b-sixteen-of-twenty-equivalent-pairs / complete-set-matched-one-reference / combine-studies-sixty-five-disagreements); emit refuses; `form.cross-lang`
+    answers `cross-lang-gap-held`. Known by running: `ground/cross-lang-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
@@ -6551,7 +6554,11 @@ running compiled code against frames all the way down).
     `form.graph-links` answers `graph-links-gap-held`. Keeping a local model following permitted graph links through NUMS, answering from chosen links or a full two-link neighborhood with cited records, and pinning both cells' agreement that the fourth fact is unavailable for that tip into Form is not written. Known by running:
     `ground/graph-links-gap.ck` (17 meaning yeses).
 
-- **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)
+- **Cross-language discovery can be replayed and challenged.** On 20 English, Indonesian and French queries, the local 3B supported 16 of 20 equivalent pairs and 42 of 60 distractors. Its complete set matched one reference set. The direct 27B matched 18 sets, with zero supported distractors. Combining the studies preserved 65 candidate-level disagreements. Comparative readings remain proposals. [Blind cases and replay](spec/semantic-discovery.md)    Builder 478 (Cursor, 2026-12-08): `form/cross-lang.ck` owns that gap as Form (`nums.load-search`):
+    parts name cross-language-discovery-replay-challenge / local-3b-sixteen-of-twenty-equivalent-pairs / complete-set-matched-one-reference / combine-studies-sixty-five-disagreements; `cross-lang-emit` refuses with `refuse-not-yet`;
+    `form.cross-lang` answers `cross-lang-gap-held`. Keeping cross-language discovery replayable and challengeable, pinning the local 3B sixteen-of-twenty equivalent pairs with a complete set matching one reference, and preserving sixty-five candidate-level disagreements from combining studies for that tip into Form is not written. Known by running:
+    `ground/cross-lang-gap.ck` (17 meaning yeses).
+
 - **Two voices can share an authored event and retain their own words.** In English and Indonesian accounts a cup passes from Rani to Mira. Reversing their roles changes the normalized relation. In the English account, a witnessed gesture and possible motives remain separately attributed. A local 3B greeting proposal replayed from its saved reply, and substituting a different relation failed verification. [Meaning and voice in NUMS](spec/semantic-meaning.md)
 - **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
