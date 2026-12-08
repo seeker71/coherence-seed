@@ -1844,6 +1844,10 @@ check-native: ck fb
 	  [ "$$pairgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "reg-pairs gap: $$pairgap"; exit 1; }; \
 	  echo "reg-pairs gap: form/reg-pairs.ck owns FLOOR reg-pairs leftover not-yet (nine-reg-pairs-saved/lean-hash-byte-loop/word-wise-hash-missing/marks-commit-still-c); emit refuse-not-yet; reg-pairs-gap-held"; \
+	  fheatgap=$$(./ck run ground/folder-heat-gap.ck 2>&1); \
+	  [ "$$fheatgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "folder-heat gap: $$fheatgap"; exit 1; }; \
+	  echo "folder-heat gap: form/folder-heat.ck owns FLOOR folder-heat leftover not-yet (stage-compiles-by-lacking-rows/delivery-1s-walk-skew/reader-third-run-blowup/compiler-at-446th); emit refuse-not-yet; folder-heat-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

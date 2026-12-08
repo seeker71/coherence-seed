@@ -1749,6 +1749,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `reg-pairs-gap-held`. Known by running: `ground/reg-pairs-gap.ck` (17 meaning yeses).
     parts name no-price-by-recipe-size / steps-per-node-unpriced / lean-repay-by-guess /
     tier-row-fixed-40m; `recipe-price-emit` refuses with `refuse-not-yet`; `form.recipe-price`
+    Builder 420 (Cursor, 2026-12-08): folder-heat gap. `form/folder-heat.ck` owns FLOOR's
+    folder-heat leftover not-yet (stage-compiles-by-lacking-rows / delivery-1s-walk-skew / reader-third-run-blowup / compiler-at-446th); emit refuses; `form.folder-heat`
+    answers `folder-heat-gap-held`. Known by running: `ground/folder-heat-gap.ck` (17 meaning yeses).
     answers `recipe-price-gap-held`. Price row by recipe size, steps-per-node price and
     repay-from-price are not written. Known by running: `ground/recipe-price-gap.ck` (17 meaning yeses).
   - The compiled find against the C's, by instructions retired per node (the Claude builder 74, 2026-12-07; ck.c stays at 2,991;
@@ -1804,6 +1807,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
+    Builder 420 (Cursor, 2026-12-08): `form/folder-heat.ck` owns that gap as Form (`nums.load-search`):
+    parts name stage-compiles-by-lacking-rows / delivery-1s-walk-skew / reader-third-run-blowup / compiler-at-446th; `folder-heat-emit` refuses with `refuse-not-yet`;
+    `form.folder-heat` answers `folder-heat-gap-held`. Measuring folder heat apart from claim heat, passing handoff before cutting the row, and keeping claim heat until green beyond the chooser-count hold into Form is not written. Known by running:
+    `ground/folder-heat-gap.ck` (17 meaning yeses).
+
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
