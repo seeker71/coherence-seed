@@ -1948,6 +1948,10 @@ check-native: ck fb
 	  [ "$$twolangsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "two-langs gap: $$twolangsgap"; exit 1; }; \
 	  echo "two-langs gap: form/two-langs.ck owns FLOOR two-langs leftover not-yet (numeric-conversation-two-languages/five-contexts-restore-encoder-bytes/ten-id-fr-decodes-match-tokens/keep-turns-separate-recover-omitted); emit refuse-not-yet; two-langs-gap-held"; \
+	  sktembedgap=$$(./ck run ground/sanskrit-embed-gap.ck 2>&1); \
+	  [ "$$sktembedgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sanskrit-embed gap: $$sktembedgap"; exit 1; }; \
+	  echo "sanskrit-embed gap: form/sanskrit-embed.ck owns FLOOR sanskrit-embed leftover not-yet (structured-meanings-predict-sanskrit-embed/local-3b-training-vectors-giving-fruit/fitted-encoder-retrieves-withheld-orders/open-text-gguf-one-of-seven-match); emit refuse-not-yet; sanskrit-embed-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
