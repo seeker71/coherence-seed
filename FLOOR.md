@@ -2080,6 +2080,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `recipe-consume-gap-held`. Known by running: `ground/recipe-consume-gap.ck` (17 meaning yeses).
     `ground/folder-heat-gap.ck` (17 meaning yeses).
 
+    Builder 496 (Cursor, 2026-12-08): resident-states gap. `form/resident-states.ck` owns FLOOR's
+    resident-states leftover not-yet (resident-3b-reads-texts-gives-final-state / eight-texts-one-position-eight-streams / next-token-and-3072-normed-final-state / llama-cpp-match-within-0-05-nearer-own); emit refuses; `form.resident-states`
+    answers `resident-states-gap-held`. Known by running: `ground/resident-states-gap.ck` (17 meaning yeses).
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
     start of each function and `mach_absolute_time` around `reclaim` and `commit`, never kept; one executable, the last of three
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
@@ -6692,6 +6695,10 @@ running compiled code against frames all the way down).
   the normed final state come back as nodes. Each text's next token is llama.cpp's, and 48 of its values are within
   0.05 of llama.cpp's and nearer its own than any other text's (`make resident-states`).
   [Resident inference](spec/resident-inference.md#feeding-a-text-and-reading-its-state)
+    Builder 496 (Cursor, 2026-12-08): `form/resident-states.ck` owns that gap as Form (`nums.load-search`):
+    parts name resident-3b-reads-texts-gives-final-state / eight-texts-one-position-eight-streams / next-token-and-3072-normed-final-state / llama-cpp-match-within-0-05-nearer-own; `resident-states-emit` refuses with `refuse-not-yet`;
+    `form.resident-states` answers `resident-states-gap-held`. Keeping the resident 3B model able to read texts and give back its final state, feeding eight Form-tokenized texts one position a turn across eight streams, returning each stream's next token and 3,072 normed final-state values as nodes, and pinning next tokens to llama.cpp with 48 values within 0.05 and nearer their own text than any other for that tip into Form is not written. Known by running:
+    `ground/resident-states-gap.ck` (17 meaning yeses).
 - **A text's stance, and the currents in it, are read from the model's own states, with no list of phrases.** One
   reader (`tone/stance.ck`) learns a direction for each way a set of anchors tells its facts and reads every line at
   each of its words. `make tone-states` reads with, over, away and under (`tone/anchors.ck`). `make tone-currents` reads
