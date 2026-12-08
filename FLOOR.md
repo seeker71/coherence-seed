@@ -2154,6 +2154,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `model-respect-gap-held`. Known by running: `ground/model-respect-gap.ck` (17 meaning yeses).
     Builder 422 (Cursor, 2026-12-08): `form/fail-count.ck` owns that gap as Form (`nums.load-search`):
     parts name empty-reclaim-dominates / rise-opening-cutto-hot / find-vs-commit-cycles / kind-check-form-7-35pct; `fail-count-emit` refuses with `refuse-not-yet`;
+    Builder 520 (Cursor, 2026-12-08): local-consumer gap. `form/local-consumer.ck` owns FLOOR's
+    local-consumer leftover not-yet (locally-trained-reach-consumer / explicit-permission-grant / owned-model-zero-to-six / withdrawal-blocks-fresh-consumer); emit refuses; `form.local-consumer`
+    answers `local-consumer-gap-held`. Known by running: `ground/local-consumer-gap.ck` (17 meaning yeses).
     `form.fail-count` answers `fail-count-gap-held`. Counting empty reclaims apart, cutting rise/opening/cutto on the fail path, and freeing commit from the find-cycle wait beyond the fail-hot hold into Form is not written. Known by running:
     `ground/fail-count-gap.ck` (17 meaning yeses).
 
@@ -6832,7 +6835,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.model-respect` answers `model-respect-gap-held`. Keeping the model able to respect evidence and a stop request, with the local 3B accepting a false premise while the hosted session identifies the superseded source, both following the source switch and respecting the stop for that tip into Form is not written. Known by running:
     `ground/model-respect-gap.ck` (17 meaning yeses).
 
-| Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |
+| Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |    Builder 520 (Cursor, 2026-12-08): `form/local-consumer.ck` owns that gap as Form (`nums.load-search`):
+    parts name locally-trained-reach-consumer / explicit-permission-grant / owned-model-zero-to-six / withdrawal-blocks-fresh-consumer; `local-consumer-emit` refuses with `refuse-not-yet`;
+    `form.local-consumer` answers `local-consumer-gap-held`. Keeping a locally trained model able to reach a consumer under explicit permission, improving from 0/6 to 6/6 held-out completions through an independent derivative grant, and becoming unavailable to a fresh consumer after withdrawal for that tip into Form is not written. Known by running:
+    `ground/local-consumer-gap.ck` (17 meaning yeses).
+
 | Can a gauge reading keep its uncertainty? | Two independent readers agreed on 12,090 mV in eight overlapping windows. The journal retained both readers' raw values and time brackets, including when the declared allowance crossed the interpretation boundary. [Instrument evidence](spec/observations.md) |
 | Can a fitted adapter improve its task and preserve unrelated behavior? | A step-by-step gate let generated text activate the adapter during an unrelated request. Binding the single adapted decision to the original caller context produced 22/22 expected results, including longer protected continuations. Its parent and matched control produced 16/22 each. Withdrawing the grant prevented a fresh use. [Native rank adapter](spec/rank-adapter.md) |
 | Who can replace a lost key? | After Ash lost its disposable signer, its enrolled delegate and replacement signer approved the same successor. Elm verified all four old and new controls offline. Each verified only under its own roster. Fresh consent delivered one letter under the successor. A disconnected copy in the restart comparison still acted on the old episode. [Key recovery](spec/key-recovery.md#what-was-observed) |
