@@ -1956,6 +1956,10 @@ check-native: ck fb
 	  [ "$$sepreadgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sep-readings gap: $$sepreadgap"; exit 1; }; \
 	  echo "sep-readings gap: form/sep-readings.ck owns FLOOR sep-readings leftover not-yet (separate-local-readings-check-translated/passage-isolation-observation-both-ways/controlled-refusal-reversal-detected/cross-turn-reader-offline-verifier-hold); emit refuse-not-yet; sep-readings-gap-held"; \
+	  grphlinksgap=$$(./ck run ground/graph-links-gap.ck 2>&1); \
+	  [ "$$grphlinksgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "graph-links gap: $$grphlinksgap"; exit 1; }; \
+	  echo "graph-links gap: form/graph-links.ck owns FLOOR graph-links leftover not-yet (local-model-follow-permitted-graph-links/four-fresh-questions-choose-links/full-two-link-neighborhood-three-facts/fourth-fact-unavailable-both-cells); emit refuse-not-yet; graph-links-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
