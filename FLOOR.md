@@ -1744,6 +1744,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 416 (Cursor, 2026-12-08): sample-128 gap. `form/sample-128.ck` owns FLOOR's
     sample-128 leftover not-yet (sample-states-cap-128 / not-every-return-restore / sampler-frames-in-copy / answer-only-leaf-compare); emit refuses; `form.sample-128`
     answers `sample-128-gap-held`. Known by running: `ground/sample-128-gap.ck` (17 meaning yeses).
+    Builder 418 (Cursor, 2026-12-08): reg-pairs gap. `form/reg-pairs.ck` owns FLOOR's
+    reg-pairs leftover not-yet (nine-reg-pairs-saved / lean-hash-byte-loop / word-wise-hash-missing / marks-commit-still-c); emit refuses; `form.reg-pairs`
+    answers `reg-pairs-gap-held`. Known by running: `ground/reg-pairs-gap.ck` (17 meaning yeses).
     parts name no-price-by-recipe-size / steps-per-node-unpriced / lean-repay-by-guess /
     tier-row-fixed-40m; `recipe-price-emit` refuses with `refuse-not-yet`; `form.recipe-price`
     answers `recipe-price-gap-held`. Price row by recipe size, steps-per-node price and
@@ -1770,6 +1773,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     `form.lean-rest` answers `lean-rest-gap-held`. Inline accessors, fold of placed constants and
     a slimmer kept prologue are not written. Known by running: `ground/lean-rest-gap.ck`
     (17 meaning yeses).
+    Builder 418 (Cursor, 2026-12-08): `form/reg-pairs.ck` owns that gap as Form (`nums.load-search`):
+    parts name nine-reg-pairs-saved / lean-hash-byte-loop / word-wise-hash-missing /
+    marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
+    answers `reg-pairs-gap-held`. Cutting nine register-pair saves, a word-wise lean hash, and bringing find near the C so marks and commit can leave C beyond the lean-rest hold into Form is not written. Known by running:
+    `ground/reg-pairs-gap.ck` (17 meaning yeses).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
