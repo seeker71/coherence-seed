@@ -1729,6 +1729,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `bench-hold-gap-held`. Known by running: `ground/bench-hold-gap.ck` (17 meaning yeses).
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
     stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
+    Builder 414 (Cursor, 2026-12-08): falls-arg gap. `form/falls-arg.ck` owns FLOOR's
+    falls-arg leftover not-yet (emit-moved-in-rebuilds-arg / emit-argn-zero-mismatch / walk-ret-span-falls / literal-args-ten-fall); emit refuses; `form.falls-arg`
+    answers `falls-arg-gap-held`. Known by running: `ground/falls-arg-gap.ck` (17 meaning yeses).
     emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
     Builder 160 (Cursor, 2026-12-08): `form/recipe-price.ck` owns that gap as Form (`nums.load-search`):
     parts name no-price-by-recipe-size / steps-per-node-unpriced / lean-repay-by-guess /
@@ -6000,7 +6003,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     parts name kept-region-falls-unread / leaf-decline-causes-missing / born-code-fields-missing /
     catalogue-fell-unpinned; `falls-kept-emit` refuses with `refuse-not-yet`; `form.falls-kept`
     answers `falls-kept-gap-held`. A kept-region falls reader, leaf decline cause fields and a
-    catalogue fell pin are not written. Known by running: `ground/falls-kept-gap.ck` (17 meaning yeses).
+    catalogue fell pin are not written. Known by running: `ground/falls-kept-gap.ck` (17 meaning yeses).    Builder 414 (Cursor, 2026-12-08): `form/falls-arg.ck` owns that gap as Form (`nums.load-search`):
+    parts name emit-moved-in-rebuilds-arg / emit-argn-zero-mismatch / walk-ret-span-falls / literal-args-ten-fall; `falls-arg-emit` refuses with `refuse-not-yet`;
+    `form.falls-arg` answers `falls-arg-gap-held`. Closing emit.moved-in arg rebuild, emit.argn 0 mismatch, and walk.ret non-span access falls beyond the see-compiler hold into Form is not written. Known by running:
+    `ground/falls-arg-gap.ck` (17 meaning yeses).
+
   - `eval` is not compiled: the walker's steps and the C around the returns are a large part of a round of the counting loop (20 steps of the C walker in its 7,438 instructions). `ck.c` is 2,098 lines; the C that the compiled walker will replace is not removed.
     Builder 136 (Cursor, 2026-12-08): `form/eval-compiled.ck` owns that gap as Form (`nums.load-search`):
     parts name eval-not-compiled / walker-steps-still-c / returns-c-overhead /
