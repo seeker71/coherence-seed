@@ -7076,6 +7076,15 @@ The same delivery and evidence boundaries now support these observed runs.
 
 ## Not there
 
+- **What writes a stored file, and what stands beside it, 2026-12-08 (builder 77).** Twenty-two gap files had the line
+  `@form env 0 N 0 N` (the metadata of `form-run`) at their end, written there by a redirect through the wrapper; it made each differ
+  on the lens round trip, and its words had been minted as rows of `lens/words.ck` (`@form`, `printf`, `0`, `211`...), the row
+  `0` making `make header` write `[0]` twice in `fb.h`. They are taken out. Known by running: `make ground-files` reads 1,311
+  files in 8 parts and a fresh `make header` writes the `fb.h` and seed that stand. Not there: a refusal at the writer (a
+  stored file whose bytes end past its records is read as a file, and a faulting part hides the paths of the others in it, so
+  one cause shows as one); a check that a row of the lexicon is a word some stored file uses. `check-ice` takes its cap from
+  the size of one image saved; the image of a trivial start is 604,342 bytes at 5e3493f and 736,428 at cbc722c7, the rise
+  coming in with the merge of #81 (06a43f65).
 - **The rows of processes that are gone, in a region, 2026-12-07.** `CK_WALKED` is a row of the run's region (see "What a process
   writes beside its region"); `CK_READS` stays a file, since a verdict outlives the processes. Not there: a row on a host that is not
   AArch64 or in a tree without `ice/tally.ck` (the call returns and no row is made); a key other than the process group, so
