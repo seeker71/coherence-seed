@@ -1765,6 +1765,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `fail-count-gap-held`. Known by running: `ground/fail-count-gap.ck` (17 meaning yeses).
   - The compiled find against the C's, by instructions retired per node (the Claude builder 74, 2026-12-07; ck.c stays at 2,991;
     a scratch copy of ck.c timed `hash` and `found` over the settled table of the same 112,000-node image, 243 a node at 27 bytes
+    Builder 424 (Cursor, 2026-12-08): member-flow gap. `form/member-flow.ck` owns FLOOR's
+    member-flow leftover not-yet (member-flows-uncounted / page-marks-still-static / pend-code-statics / c-2998-unmoved); emit refuses; `form.member-flow`
+    answers `member-flow-gap-held`. Known by running: `ground/member-flow-gap.ck` (17 meaning yeses).
     a node; one reading of it, the compiled tiers three or more). The stack emitter's `base.area?` took a load from a substrate area
     (the settled index, the lanes, `shared-*`, the substrate head) to the host's `serve`, which boxes each int through `mki` and `mk`:
     the chooser's tier of the find was about 39,500 a node and made two nodes a find. It now loads them inline (3,885 a node), and
@@ -1856,6 +1859,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 234 (Cursor, 2026-12-08): `form/adopt-rows.ck` owns that residual as Form (`nums.load-search`):
     parts name adopt-c-static / as-maker-c-static / forwarded-c-static / no-named-region-row; emit refuses;
     `form.adopt-rows` answers `adopt-rows-gap-held`. Known by running: `ground/adopt-rows-gap.ck` (17 meaning yeses).
+    Builder 424 (Cursor, 2026-12-08): `form/member-flow.ck` owns that gap as Form (`nums.load-search`):
+    parts name member-flows-uncounted / page-marks-still-static / pend-code-statics / c-2998-unmoved; `member-flow-emit` refuses with `refuse-not-yet`;
+    `form.member-flow` answers `member-flow-gap-held`. Counting member flows, naming page-mark rows, and lifting pend/code statics into region rows beyond the adopt-rows hold into Form is not written. Known by running:
+    `ground/member-flow-gap.ck` (17 meaning yeses).
+
     Nothing of this area
     moved in this step; the C is 2,998 lines as before. What a next probe meets: the first `(compile f)` of a process answers
     nothing (the second and later do), a recursive placed recipe entered by `(native (compile f) ..)` faults `kind`, and a plain
