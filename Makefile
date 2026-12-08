@@ -1968,6 +1968,10 @@ check-native: ck fb
 	  [ "$$twovoicesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "two-voices gap: $$twovoicesgap"; exit 1; }; \
 	  echo "two-voices gap: form/two-voices.ck owns FLOOR two-voices leftover not-yet (two-voices-share-authored-event/cup-passes-rani-to-mira-roles/witnessed-gesture-motives-attributed/local-3b-greeting-replay-verify); emit refuse-not-yet; two-voices-gap-held"; \
+	  sktrecipegap=$$(./ck run ground/skt-recipe-gap.ck 2>&1); \
+	  [ "$$sktrecipegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "skt-recipe gap: $$sktrecipegap"; exit 1; }; \
+	  echo "skt-recipe gap: form/skt-recipe.ck owns FLOOR skt-recipe leftover not-yet (sanskrit-word-runs-contextual-recipe/attributed-turn-speaker-addressee-place-day/tomorrow-missing-day-keeps-spelling/quoted-speaker-day-plus-one); emit refuse-not-yet; skt-recipe-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

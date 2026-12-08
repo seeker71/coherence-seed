@@ -2031,6 +2031,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 480 (Cursor, 2026-12-08): two-voices gap. `form/two-voices.ck` owns FLOOR's
     two-voices leftover not-yet (two-voices-share-authored-event / cup-passes-rani-to-mira-roles / witnessed-gesture-motives-attributed / local-3b-greeting-replay-verify); emit refuses; `form.two-voices`
     answers `two-voices-gap-held`. Known by running: `ground/two-voices-gap.ck` (17 meaning yeses).
+    Builder 482 (Cursor, 2026-12-08): skt-recipe gap. `form/skt-recipe.ck` owns FLOOR's
+    skt-recipe leftover not-yet (sanskrit-word-runs-contextual-recipe / attributed-turn-speaker-addressee-place-day / tomorrow-missing-day-keeps-spelling / quoted-speaker-day-plus-one); emit refuses; `form.skt-recipe`
+    answers `skt-recipe-gap-held`. Known by running: `ground/skt-recipe-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
@@ -6580,7 +6583,11 @@ running compiled code against frames all the way down).
     `form.two-voices` answers `two-voices-gap-held`. Keeping two voices sharing an authored event while retaining their own words, reversing roles to change the normalized relation with separately attributed gesture and motives, and pinning the local 3B greeting replay that fails under a substituted relation for that tip into Form is not written. Known by running:
     `ground/two-voices-gap.ck` (17 meaning yeses).
 
-- **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)
+- **A Sanskrit word can run a contextual recipe.** An attributed turn supplies the speaker, addressee, place and local day. In a quotation with no assigned day, “tomorrow” retains its spelling and a missing-day reading. With the quoted speaker’s day supplied, the same word resolves to that day plus one. [Contextual Sanskrit recipes](spec/sanskrit-recipes.md)    Builder 482 (Cursor, 2026-12-08): `form/skt-recipe.ck` owns that gap as Form (`nums.load-search`):
+    parts name sanskrit-word-runs-contextual-recipe / attributed-turn-speaker-addressee-place-day / tomorrow-missing-day-keeps-spelling / quoted-speaker-day-plus-one; `skt-recipe-emit` refuses with `refuse-not-yet`;
+    `form.skt-recipe` answers `skt-recipe-gap-held`. Keeping a Sanskrit word running a contextual recipe from an attributed turn, pinning tomorrow's missing-day spelling reading, and resolving the same word to the quoted speaker's day plus one for that tip into Form is not written. Known by running:
+    `ground/skt-recipe-gap.ck` (17 meaning yeses).
+
 - **A bilingual reading can be shared under an exact grant.** English “We may share” gives four
   readings across group membership and modality. `ground/scoped-delivery.ck` selects the exclusive one and sends “Kami
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other
