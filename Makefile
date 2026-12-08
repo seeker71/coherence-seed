@@ -2076,6 +2076,10 @@ check-native: ck fb
 	  [ "$$freshconsentgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "fresh-consent gap: $$freshconsentgap"; exit 1; }; \
 	  echo "fresh-consent gap: form/fresh-consent.ck owns FLOOR fresh-consent leftover not-yet (multilingual-correction-fresh-consent/queued-superseded-position-failed/grant-withdrawn-before-delivery/new-listener-invitation-required); emit refuse-not-yet; fresh-consent-gap-held"; \
+	  firstenrollgap=$$(./ck run ground/first-enrollment-gap.ck 2>&1); \
+	  [ "$$firstenrollgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "first-enrollment gap: $$firstenrollgap"; exit 1; }; \
+	  echo "first-enrollment gap: form/first-enrollment.ck owns FLOOR first-enrollment leftover not-yet (first-enrollment-vs-share-permission/roles-signed-roster-statements/advanced-broker-refused-new-episode/preserved-consent-and-delivered-letter); emit refuse-not-yet; first-enrollment-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
