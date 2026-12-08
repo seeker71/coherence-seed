@@ -1900,6 +1900,18 @@ check-native: ck fb
 	  [ "$$foldrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "folder-rest gap: $$foldrestgap"; exit 1; }; \
 	  echo "folder-rest gap: form/folder-rest.ck owns FLOOR folder-rest leftover not-yet (old-key-stage-recipes-only/old-key-stage-groups-attach/image-folder-240-of-256mb/longest-unused-image-drop); emit refuse-not-yet; folder-rest-gap-held"; \
+	  cstepsgap=$$(./ck run ground/credit-steps-gap.ck 2>&1); \
+	  [ "$$cstepsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "credit-steps gap: $$cstepsgap"; exit 1; }; \
+	  echo "credit-steps gap: form/credit-steps.ck owns FLOOR credit-steps leftover not-yet (ledger-omits-start-steps/taken-92-unvouched-attach/base-leaf-entry-fixes-trust/credit-costs-no-win); emit refuse-not-yet; credit-steps-gap-held"; \
+	  writerestgap=$$(./ck run ground/write-rest-gap.ck 2>&1); \
+	  [ "$$writerestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "write-rest gap: $$writerestgap"; exit 1; }; \
+	  echo "write-rest gap: form/write-rest.ck owns FLOOR write-rest leftover not-yet (plant-vouches-own-kept-files/chooser-runs-not-totalled/saves-per-process-region/flow-counts-image-files); emit refuse-not-yet; write-rest-gap-held"; \
+	  undrestgap=$$(./ck run ground/undecided-rest-gap.ck 2>&1); \
+	  [ "$$undrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "undecided-rest gap: $$undrestgap"; exit 1; }; \
+	  echo "undecided-rest gap: form/undecided-rest.ck owns FLOOR undecided-rest leftover not-yet (files-without-a-row-query/node-files-not-stored-query/planted-kinds-named-in-check/inventory-counts-by-kind); emit refuse-not-yet; undecided-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
