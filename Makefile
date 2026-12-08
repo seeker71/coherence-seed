@@ -2000,6 +2000,10 @@ check-native: ck fb
 	  [ "$$resstatesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "resident-states gap: $$resstatesgap"; exit 1; }; \
 	  echo "resident-states gap: form/resident-states.ck owns FLOOR resident-states leftover not-yet (resident-3b-reads-texts-gives-final-state/eight-texts-one-position-eight-streams/next-token-and-3072-normed-final-state/llama-cpp-match-within-0-05-nearer-own); emit refuse-not-yet; resident-states-gap-held"; \
+	  tonestancegap=$$(./ck run ground/tone-stance-gap.ck 2>&1); \
+	  [ "$$tonestancegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "tone-stance gap: $$tonestancegap"; exit 1; }; \
+	  echo "tone-stance gap: form/tone-stance.ck owns FLOOR tone-stance leftover not-yet (text-stance-currents-from-model-states/tone-stance-learns-anchor-directions/tone-states-with-over-away-under/tone-currents-eight-beside-plain-telling); emit refuse-not-yet; tone-stance-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
