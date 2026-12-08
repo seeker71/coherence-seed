@@ -1807,6 +1807,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `page-doors-gap-held`. Known by running: `ground/page-doors-gap.ck` (17 meaning yeses).
     eight unrolled steps of the hash with the prime in a `let`, is the word `store.leaf-hash` and `store.kid-hash` call: the hash of 32
     bytes 916 to about 510 plain, 517 to about 360 lean, 966 to about 555 stack. Now a node costs: plain 2,452, lean 2,216, stack
+    Builder 430 (Cursor, 2026-12-08): leave-rest gap. `form/leave-rest.ck` owns FLOOR's
+    leave-rest leftover not-yet (rest-call-ready-unused / walked-over-105us / form-row-ms-slow / choose-here-forty-lines); emit refuses; `form.leave-rest`
+    answers `leave-rest-gap-held`. Known by running: `ground/leave-rest-gap.ck` (17 meaning yeses).
     3,654, that is 10, 9 and 15 times the C's. Not near 2x to 3x, so marks and commit stay in C. What would move it, from an
     instruction trace of the stack tier's find of one node (3,000 instructions, 30 calls of 23 functions): a call costs 50 (34 of
     prologue, 10 of epilogue), about half of it; a tiny accessor such as `store.own-cap` costs 67 and 22 of those is the constant sum
@@ -1942,6 +1945,10 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     `form.walked-leave` answers `walked-leave-gap-held`. Leave choice to Form, measure delivery
     beside and walked-over kept in C are not written. Known by running:
     `ground/walked-leave-gap.ck` (17 meaning yeses).
+    Builder 430 (Cursor, 2026-12-08): `form/leave-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name rest-call-ready-unused / walked-over-105us / form-row-ms-slow / choose-here-forty-lines; `leave-rest-emit` refuses with `refuse-not-yet`;
+    `form.leave-rest` answers `leave-rest-gap-held`. Leaving choice via rest_call with a measured delivery flow beside it, while keeping walked_over in C, beyond the walked-leave hold into Form is not written. Known by running:
+    `ground/leave-rest-gap.ck` (17 meaning yeses).
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
