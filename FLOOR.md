@@ -2053,6 +2053,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 486 (Cursor, 2026-12-08): local-inbox gap. `form/local-inbox.ck` owns FLOOR's
     local-inbox leftover not-yet (two-local-roles-disagree-authorized-letter / inclusive-listener-exclusive-speaker / publish-after-owner-grant-invite / race-one-accept-seven-replay); emit refuses; `form.local-inbox`
     answers `local-inbox-gap-held`. Known by running: `ground/local-inbox-gap.ck` (17 meaning yeses).
+    Builder 488 (Cursor, 2026-12-08): recv-broker gap. `form/recv-broker.ck` owns FLOOR's
+    recv-broker leftover not-yet (receiving-broker-attest-across-machines / linux-guest-signed-invitation / signed-grant-137-byte-letter / macos-verified-591-byte-receipt); emit refuses; `form.recv-broker`
+    answers `recv-broker-gap-held`. Known by running: `ground/recv-broker-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
@@ -6636,7 +6639,11 @@ running compiled code against frames all the way down).
   invitation permitted publication of a 137-byte letter. The guest signed its observation of
   those bytes, and the macOS sender verified the 591-byte receipt against the original
   expectation. [Signed controls](spec/core-operations.md#signed-consent-controls) and
-  [receipt verification](spec/mesh-receipts.md)
+  [receipt verification](spec/mesh-receipts.md)    Builder 488 (Cursor, 2026-12-08): `form/recv-broker.ck` owns that gap as Form (`nums.load-search`):
+    parts name receiving-broker-attest-across-machines / linux-guest-signed-invitation / signed-grant-137-byte-letter / macos-verified-591-byte-receipt; `recv-broker-emit` refuses with `refuse-not-yet`;
+    `form.recv-broker` answers `recv-broker-gap-held`. Keeping a receiving broker able to attest what arrived across machines, pinning the Linux guest signed invitation with independent listener key and signed owner grant that publish a 137-byte letter, and verifying the 591-byte receipt against the original expectation for that tip into Form is not written. Known by running:
+    `ground/recv-broker-gap.ck` (17 meaning yeses).
+
 - **What a broker knows depends on which controls reached it.** A broker with a withdrawal
   refused a delivery that a disconnected peer still allowed. Retaining the highest observed time
   stopped a clock rollback at that broker. A separate witness that retained the latest control

@@ -1980,6 +1980,10 @@ check-native: ck fb
 	  [ "$$locinboxgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "local-inbox gap: $$locinboxgap"; exit 1; }; \
 	  echo "local-inbox gap: form/local-inbox.ck owns FLOOR local-inbox leftover not-yet (two-local-roles-disagree-authorized-letter/inclusive-listener-exclusive-speaker/publish-after-owner-grant-invite/race-one-accept-seven-replay); emit refuse-not-yet; local-inbox-gap-held"; \
+	  recvbrokergap=$$(./ck run ground/recv-broker-gap.ck 2>&1); \
+	  [ "$$recvbrokergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recv-broker gap: $$recvbrokergap"; exit 1; }; \
+	  echo "recv-broker gap: form/recv-broker.ck owns FLOOR recv-broker leftover not-yet (receiving-broker-attest-across-machines/linux-guest-signed-invitation/signed-grant-137-byte-letter/macos-verified-591-byte-receipt); emit refuse-not-yet; recv-broker-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
