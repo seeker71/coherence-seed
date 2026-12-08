@@ -2008,6 +2008,10 @@ check-native: ck fb
 	  [ "$$tonespecgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "tone-spectrum gap: $$tonespecgap"; exit 1; }; \
 	  echo "tone-spectrum gap: form/tone-spectrum.ck owns FLOOR tone-spectrum leftover not-yet (currents-held-against-whole-dictionary-gpu/tone-spectrum-logits-row-lookup-seeds/principal-axes-named-by-end-words/leave-out-stability-currents-apart-from-chance); emit refuse-not-yet; tone-spectrum-gap-held"; \
+	  wrongadapgap=$$(./ck run ground/wrong-adapter-gap.ck 2>&1); \
+	  [ "$$wrongadapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "wrong-adapter gap: $$wrongadapgap"; exit 1; }; \
+	  echo "wrong-adapter gap: form/wrong-adapter.ck owns FLOOR wrong-adapter leftover not-yet (better-token-loss-alone-selects-wrong-adapter/two-fitted-adapters-failed-both-owners/unchanged-model-codebook-owner-statement/sixteen-of-eighteen-fresh-pairs-succeeded); emit refuse-not-yet; wrong-adapter-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
