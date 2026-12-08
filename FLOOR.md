@@ -2127,6 +2127,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `graph-holds-gap-held`. Known by running: `ground/graph-holds-gap.ck` (17 meaning yeses).
     cost the kind check 7 to 35 %. `commit` is called once per step but its cost is per node (hash, erase, a probe of the settled
     table): the compiled find is 3,075 instructions a node against the C's about 330 cycles for all of commit's work, +4 % of the
+    Builder 512 (Cursor, 2026-12-08): same-delivery gap. `form/same-delivery.ck` owns FLOOR's
+    same-delivery leftover not-yet (same-delivery-and-evidence-boundaries / support-these-observed-runs / question-observation-table / thirteen-observed-run-rows); emit refuses; `form.same-delivery`
+    answers `same-delivery-gap-held`. Known by running: `ground/same-delivery-gap.ck` (17 meaning yeses).
     kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call.
     Builder 254 (Cursor, 2026-12-08): `form/fail-hot.ck` owns that gap as Form (`nums.load-search`):
     parts name fail-give-back-stays-c / form-fail-path-2x-5x / commit-waits-for-hash /
@@ -6791,6 +6794,10 @@ running compiled code against frames all the way down).
     `ground/graph-holds-gap.ck` (17 meaning yeses).
 
 The same delivery and evidence boundaries now support these observed runs.
+    Builder 512 (Cursor, 2026-12-08): `form/same-delivery.ck` owns that gap as Form (`nums.load-search`):
+    parts name same-delivery-and-evidence-boundaries / support-these-observed-runs / question-observation-table / thirteen-observed-run-rows; `same-delivery-emit` refuses with `refuse-not-yet`;
+    `form.same-delivery` answers `same-delivery-gap-held`. Keeping the same delivery and evidence boundaries that now support these observed runs, the question/observation table, and its thirteen observed-run rows for that tip into Form is not written. Known by running:
+    `ground/same-delivery-gap.ck` (17 meaning yeses).
 
 | Question | Observation |
 | --- | --- |

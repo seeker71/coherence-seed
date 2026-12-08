@@ -2028,6 +2028,10 @@ check-native: ck fb
 	  [ "$$graphholdsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "graph-holds gap: $$graphholdsgap"; exit 1; }; \
 	  echo "graph-holds gap: form/graph-holds.ck owns FLOOR graph-holds leftover not-yet (the-graph-holds/kg-check-reports-structural-errors-warnings/kg-check-reports-claims-review-state/sibling-experiments-are-behavioral-comparisons); emit refuse-not-yet; graph-holds-gap-held"; \
+	  samedelivgap=$$(./ck run ground/same-delivery-gap.ck 2>&1); \
+	  [ "$$samedelivgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "same-delivery gap: $$samedelivgap"; exit 1; }; \
+	  echo "same-delivery gap: form/same-delivery.ck owns FLOOR same-delivery leftover not-yet (same-delivery-and-evidence-boundaries/support-these-observed-runs/question-observation-table/thirteen-observed-run-rows); emit refuse-not-yet; same-delivery-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
