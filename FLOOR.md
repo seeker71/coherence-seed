@@ -2112,6 +2112,40 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     marks-commit-still-c; `reg-pairs-emit` refuses with `refuse-not-yet`; `form.reg-pairs`
     answers `reg-pairs-gap-held`. Cutting nine register-pair saves, a word-wise lean hash, and bringing find near the C so marks and commit can leave C beyond the lean-rest hold into Form is not written. Known by running:
     `ground/reg-pairs-gap.ck` (17 meaning yeses).
+  - The compiled find by time, and what moved it (the Claude builder 76, 2026-12-08; ck.c stays at 3,041). Builder 74 counted
+    instructions and found ten times the C's. Time says less: the C's hash is one chain of multiplies, each waiting for the one before
+    it (about 4 cycles a byte), and the compiled code's extra instructions run beside that wait (5 to 6 instructions a cycle). Known
+    by running: builder 74's probe again, timed by the process's own `(clock)` around 5 passes and around 1, the difference over 4
+    passes, a warm folder, about 150,000 nodes, the loop of `store.content-of` and `store.finds-from` included; the tree before and the
+    tree after taken in turn, 7 rounds; against a scratch copy of `ck.c` (not kept) that runs `hash` and `found` over the same first
+    150,000 nodes, 3 passes, 31.3 ns a node (spread 0.5), its hash alone 20.2. Median ns a node, and the range:
+    | tier | before | after | instructions a node, before and after |
+    | --- | --- | --- | --- |
+    | lean | 86.3 (83.7 to 88.7) | 75.0 (74.4 to 79.9) | 2,055 and 1,752 |
+    | plain | 104.7 (103.3 to 115.6) | 94.5 (91.7 to 103.0) | 2,342 and 2,037 |
+    | stack | 152.2 (150.1 to 163.4) | 120.0 (117.1 to 122.0) | 3,557 and 2,712 |
+    The loop alone is 4.7 ns in lean and plain and 9.1 in stack (the same probe with the find replaced by an addition). Without it the
+    lean find is 2.2 times the C's, plain 2.9, stack 3.5 (2.6, 3.2 and 4.6 before). The hash alone through the same loop: lean 30.3
+    against the C's 20.2, 1.5 times; so what is left of the gap is the rest of the find, the probe and the compare: lean 40 ns
+    against the C's 11, 3.6 times. By instructions that is still seven times, and the page's earlier "not near 2x to 3x" holds only
+    for instructions.
+    What moved it: `emit.folded` (`form/baseline.aarch64.ck`, beside `emit.placed`, which stays as it was for the other six files that
+    use it) does what `emit.placed` does, folds arithmetic of constants, and puts the body of a small callee in place of a call to it:
+    a callee of at most 24 nodes whose body is only arithmetic, bit operations and loads, each parameter used, and used twice only
+    when the argument at that place is a number or a parameter. `form/store.ck` takes it, binds its accessors (`store.nn`, `store.sw`,
+    `store.own-cap`, `store.settled-cap`, `store.kids-of`, `store.lane-word`, `store.settled-place`) before their users, and counts
+    the bits of a width in six steps and not in a loop. `ground/code-on-nodes.ck` holds `fold-shapes`: 27 shapes over 384 argument
+    triples, the walker on `emit.placed` of each against the walker, the plain tier and the stack tier on `emit.folded` of each,
+    pinned `(10368 0 0 0)` and the set of shapes it changes, so a callee with an `if`, a parameter used twice with a computed argument,
+    a parameter not used, a recursive one and a call with too few arguments are shown to stay calls.
+    Not there: the compile tiers' own inliner takes no callee with an `if` or a `let` (`store.settled?`, `store.look`, `store.own`,
+    `store.other`, `store.alone`, `store.table` stay calls of about 50 instructions each); the prologue still saves nine register
+    pairs; `store.mixed8` stays a call (its body is past 63 nodes); marks and commit are still C. The find now sits at the distance the
+    sources give a one-pass tier from C, so it is no longer what holds them in C. What does: the walker calls `hash`, `found` and `make`
+    for each node it makes, and a call from C into code is an entry of its own (builder 56 measured it); `commit` and `marks` walk
+    by pointer and by id in a lone process and forward through `publish` in a member, and a Form copy has to agree with the C in both,
+    over what a member meets, before the C's lines can go. `form/lean-rest.ck`'s first two parts (inliner-not-built,
+    const-fold-not-built) are half true now: a source-level inliner and fold exist for the store.
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
