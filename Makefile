@@ -2064,6 +2064,10 @@ check-native: ck fb
 	  [ "$$recipientpausegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recipient-pause gap: $$recipientpausegap"; exit 1; }; \
 	  echo "recipient-pause gap: form/recipient-pause.ck owns FLOOR recipient-pause leftover not-yet (recipient-pause-during-word/recover-from-lost-reply/paused-at-thirteen-thousand-frames/two-resumed-complete-bilingual); emit refuse-not-yet; recipient-pause-gap-held"; \
+	  meaningpermgap=$$(./ck run ground/meaning-permission-gap.ck 2>&1); \
+	  [ "$$meaningpermgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "meaning-permission gap: $$meaningpermgap"; exit 1; }; \
+	  echo "meaning-permission gap: form/meaning-permission.ck owns FLOOR meaning-permission leftover not-yet (reader-mistake-meaning-for-permission/labels-private-until-frozen/native-specialist-predicted-permission/broker-requires-owner-signed-grant); emit refuse-not-yet; meaning-permission-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
