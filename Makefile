@@ -1984,6 +1984,10 @@ check-native: ck fb
 	  [ "$$recvbrokergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "recv-broker gap: $$recvbrokergap"; exit 1; }; \
 	  echo "recv-broker gap: form/recv-broker.ck owns FLOOR recv-broker leftover not-yet (receiving-broker-attest-across-machines/linux-guest-signed-invitation/signed-grant-137-byte-letter/macos-verified-591-byte-receipt); emit refuse-not-yet; recv-broker-gap-held"; \
+	  brkknowsgap=$$(./ck run ground/broker-knows-gap.ck 2>&1); \
+	  [ "$$brkknowsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "broker-knows gap: $$brkknowsgap"; exit 1; }; \
+	  echo "broker-knows gap: form/broker-knows.ck owns FLOOR broker-knows leftover not-yet (broker-knows-depends-on-controls-reached/withdrawal-refused-disconnected-peer-delivery/highest-observed-time-stopped-rollback/witness-retained-latest-revisions-stopped-superseded); emit refuse-not-yet; broker-knows-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
