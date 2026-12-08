@@ -1848,6 +1848,10 @@ check-native: ck fb
 	  [ "$$fheatgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "folder-heat gap: $$fheatgap"; exit 1; }; \
 	  echo "folder-heat gap: form/folder-heat.ck owns FLOOR folder-heat leftover not-yet (stage-compiles-by-lacking-rows/delivery-1s-walk-skew/reader-third-run-blowup/compiler-at-446th); emit refuse-not-yet; folder-heat-gap-held"; \
+	  fcntgap=$$(./ck run ground/fail-count-gap.ck 2>&1); \
+	  [ "$$fcntgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fail-count gap: $$fcntgap"; exit 1; }; \
+	  echo "fail-count gap: form/fail-count.ck owns FLOOR fail-count leftover not-yet (empty-reclaim-dominates/rise-opening-cutto-hot/find-vs-commit-cycles/kind-check-form-7-35pct); emit refuse-not-yet; fail-count-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
