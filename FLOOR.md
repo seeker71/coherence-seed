@@ -1829,6 +1829,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `layout-rest-gap-held`. Known by running: `ground/layout-rest-gap.ck` (17 meaning yeses).
     area load is 18. Writing the accessors in by hand and folding the constants gave 2,849 stack, 1,894 lean, 2,131 plain, so a call
     inliner and a constant fold in `emit.placed` are worth about a fifth to a quarter, and cutting the save of nine register pairs on
+    Builder 436 (Cursor, 2026-12-08): door-rest gap. `form/door-rest.ck` owns FLOOR's
+    door-rest leftover not-yet (door-stands-no-c-line / memory-area-zero-address / peek-poke-unneeded / doors-table-20-of-32); emit refuses; `form.door-rest`
+    answers `door-rest-gap-held`. Known by running: `ground/door-rest-gap.ck` (17 meaning yeses).
     a call between kept functions is the next half. The lean hash loop is 16 instructions a byte where the C's is 4; a word-wise hash
     would speed the C's up as well. Not built: the inliner, the fold, a slimmer prologue; lean takes no `store`, so marks and commit
     cannot use it. Builder 130 (Cursor, 2026-12-08): `form/lean-rest.ck` owns that gap as Form
@@ -2021,7 +2024,11 @@ the leaf and the candidates are lines too; the block is 11 lines shorter.
     parts name ledger-call-stays-c / walked-choose-reads-node-tables / candidates-of-run-in-c /
     twelve-line-cut-did-not-hold; `ledger-kept-emit` refuses with `refuse-not-yet`; `form.ledger-kept`
     answers `ledger-kept-gap-held`. Moving `ledger_call` to Form, leaving choose with the file, and
-    Form run candidates are not written. Known by running: `ground/ledger-kept-gap.ck` (17 meaning yeses).
+    Form run candidates are not written. Known by running: `ground/ledger-kept-gap.ck` (17 meaning yeses).    Builder 436 (Cursor, 2026-12-08): `form/door-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name door-stands-no-c-line / memory-area-zero-address / peek-poke-unneeded / doors-table-20-of-32; `door-rest-emit` refuses with `refuse-not-yet`;
+    `form.door-rest` answers `door-rest-gap-held`. Wiring ck_peek/ck_poke, growing the door table past twenty used cells, and moving memory-area loads off emit.under-only, beyond the ledger-kept hold into Form is not written. Known by running:
+    `ground/door-rest-gap.ck` (17 meaning yeses).
+
     What a leaf that asks needs: `W->serve` is set by the
 first `run()`, so a leaf that asks (`ult`, `udiv`, `shl`) before any run crashes; and a leaf is born again at each call of
 `ledger_call`, because a part of the start at rest lets the code born so far go (`image_rest`) and the next birth reuses the

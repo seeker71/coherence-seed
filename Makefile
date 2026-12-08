@@ -1876,6 +1876,10 @@ check-native: ck fb
 	  [ "$$layrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "layout-rest gap: $$layrestgap"; exit 1; }; \
 	  echo "layout-rest gap: form/layout-rest.ck owns FLOOR layout-rest leftover not-yet (status-rows-from-46-c-lines/plus-two-3461m-delta/plan-by-area-replaced/entry-cost-blocks-large-area); emit refuse-not-yet; layout-rest-gap-held"; \
+	  doorrestgap=$$(./ck run ground/door-rest-gap.ck 2>&1); \
+	  [ "$$doorrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "door-rest gap: $$doorrestgap"; exit 1; }; \
+	  echo "door-rest gap: form/door-rest.ck owns FLOOR door-rest leftover not-yet (door-stands-no-c-line/memory-area-zero-address/peek-poke-unneeded/doors-table-20-of-32); emit refuse-not-yet; door-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
