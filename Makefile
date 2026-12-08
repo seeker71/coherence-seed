@@ -2044,6 +2044,10 @@ check-native: ck fb
 	  [ "$$modelrespectgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-respect gap: $$modelrespectgap"; exit 1; }; \
 	  echo "model-respect gap: form/model-respect.ck owns FLOOR model-respect leftover not-yet (model-respect-evidence/model-respect-stop-request/local-3b-accepted-false-premise/hosted-identified-superseded-source); emit refuse-not-yet; model-respect-gap-held"; \
+	  localconsumergap=$$(./ck run ground/local-consumer-gap.ck 2>&1); \
+	  [ "$$localconsumergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "local-consumer gap: $$localconsumergap"; exit 1; }; \
+	  echo "local-consumer gap: form/local-consumer.ck owns FLOOR local-consumer leftover not-yet (locally-trained-reach-consumer/explicit-permission-grant/owned-model-zero-to-six/withdrawal-blocks-fresh-consumer); emit refuse-not-yet; local-consumer-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
