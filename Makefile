@@ -2048,6 +2048,10 @@ check-native: ck fb
 	  [ "$$localconsumergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "local-consumer gap: $$localconsumergap"; exit 1; }; \
 	  echo "local-consumer gap: form/local-consumer.ck owns FLOOR local-consumer leftover not-yet (locally-trained-reach-consumer/explicit-permission-grant/owned-model-zero-to-six/withdrawal-blocks-fresh-consumer); emit refuse-not-yet; local-consumer-gap-held"; \
+	  gaugeuncertgap=$$(./ck run ground/gauge-uncertainty-gap.ck 2>&1); \
+	  [ "$$gaugeuncertgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "gauge-uncertainty gap: $$gaugeuncertgap"; exit 1; }; \
+	  echo "gauge-uncertainty gap: form/gauge-uncertainty.ck owns FLOOR gauge-uncertainty leftover not-yet (gauge-reading-keeps-uncertainty/two-independent-readers-agree/eight-overlapping-windows/journal-retains-raw-values); emit refuse-not-yet; gauge-uncertainty-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
