@@ -2112,6 +2112,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `teach-withhold-gap-held`. Known by running: `ground/teach-withhold-gap.ck` (17 meaning yeses).
     1,217,486 pushes and as many pops, `opening` 1,699,710, `cutto` 926,981, `rise` 330,930, `commit` 97 calls over 420,479 nodes,
     `adopt` none; in time the reclaims with nodes were 159 ms of 2.18 s (7.3 %, 122 ns a call), the empty ones 11 ms, `commit` 44 ms
+    Builder 506 (Cursor, 2026-12-08): forecast-overturn gap. `form/forecast-overturn.ck` owns FLOOR's
+    forecast-overturn leftover not-yet (observed-event-overturns-forecast-changes-next / instrument-contradicted-preferred-rule-seq-11 / fresh-process-retained-forecast-bytes-errors / next-reading-confirmed-newly-preferred-rule); emit refuses; `form.forecast-overturn`
+    answers `forecast-overturn-gap-held`. Known by running: `ground/forecast-overturn-gap.ck` (17 meaning yeses).
     (2.0 %, 106 ns a node). The reader over `form/compile.aarch64.ck` (21.4 G): `reclaim` 3,010,162 (2,889,089 empty), `commit` 64
     calls over 5,053 nodes.     So: what is hot is the fail's giving back (`reclaim`, `rise`, `opening`, `cutto`, and in code
     `give_since`, `code_holds`, `pend_asked`), millions a flow at about 100 ns each, where the compiled entry (a few dozen
@@ -6762,6 +6765,10 @@ running compiled code against frames all the way down).
   instrument contradicted the preferred rule at sequence 11. A fresh process retained
   that forecast, the measured bytes and both rules' error counts. The next reading
   confirmed the newly preferred rule. [Predictions and observed events](spec/observations.md)
+    Builder 506 (Cursor, 2026-12-08): `form/forecast-overturn.ck` owns that gap as Form (`nums.load-search`):
+    parts name observed-event-overturns-forecast-changes-next / instrument-contradicted-preferred-rule-seq-11 / fresh-process-retained-forecast-bytes-errors / next-reading-confirmed-newly-preferred-rule; `forecast-overturn-emit` refuses with `refuse-not-yet`;
+    `form.forecast-overturn` answers `forecast-overturn-gap-held`. Keeping an observed event able to overturn a forecast and change the next one, having a local instrument contradict the preferred rule at sequence 11, retaining that forecast with measured bytes and both rules' error counts in a fresh process, and confirming the newly preferred rule on the next reading for that tip into Form is not written. Known by running:
+    `ground/forecast-overturn-gap.ck` (17 meaning yeses).
 - **A recipient assembled two spoken turns after a correction.** Withdrawing the
   first Indonesian offer kept it out of the stream. After both roles accepted
   the correction, local transcription of the received PCM recovered the English
