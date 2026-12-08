@@ -1879,6 +1879,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `credit-steps-gap-held`. Known by running: `ground/credit-steps-gap.ck` (17 meaning yeses).
     `ground/reg-pairs-gap.ck` (17 meaning yeses).
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
+    Builder 450 (Cursor, 2026-12-08): write-rest gap. `form/write-rest.ck` owns FLOOR's
+    write-rest leftover not-yet (plant-vouches-own-kept-files / chooser-runs-not-totalled / saves-per-process-region / flow-counts-image-files); emit refuses; `form.write-rest`
+    answers `write-rest-gap-held`. Known by running: `ground/write-rest-gap.ck` (17 meaning yeses).
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
     `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
@@ -2245,6 +2248,10 @@ nothing. Why, and what changed (builder 49, 2026-12-06):
     `form.write-guard` answers `write-guard-gap-held`. Clean-writer kept files, credit of library-defined
     steps and raise-fewest-with-credit are not written. Known by running:
     `ground/write-guard-gap.ck` (17 meaning yeses).
+    Builder 450 (Cursor, 2026-12-08): `form/write-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name plant-vouches-own-kept-files / chooser-runs-not-totalled / saves-per-process-region / flow-counts-image-files; `write-rest-emit` refuses with `refuse-not-yet`;
+    `form.write-rest` answers `write-rest-gap-held`. Refusing planted kept-file vouch, totalling chooser runs and saves across the flow, and keeping start-counts flow-wide beyond the write-guard hold into Form is not written. Known by running:
+    `ground/write-rest-gap.ck` (17 meaning yeses).
 
 When `base.kept-write` finds the live entries of a unit on more than one code blob, it keeps nothing and now notes `base.unkept` with the
 number of live entries and how many share the first blob (a probe over two roots of different blueprints says `noted` where the tree
