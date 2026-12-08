@@ -2088,6 +2088,10 @@ check-native: ck fb
 	  [ "$$seednodesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-nodes gap: $$seednodesgap"; exit 1; }; \
 	  echo "seed-nodes gap: form/seed-nodes.ck owns FLOOR seed-nodes leftover not-yet (seed-files-bound-by-name/records-read-by-bare-number/shapes-undeclared-in-blueprints/search-walks-blueprint-tree-ladder); emit refuse-not-yet; seed-nodes-gap-held"; \
+	  linuximagegap=$$(./ck run ground/linux-image-gap.ck 2>&1); \
+	  [ "$$linuximagegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "linux-image gap: $$linuximagegap"; exit 1; }; \
+	  echo "linux-image gap: form/linux-image.ck owns FLOOR linux-image leftover not-yet (no-whole-region-image-enter/content-keyed-start-keep-only/no-elf-build-id/no-dual-crystallize); emit refuse-not-yet; linux-image-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

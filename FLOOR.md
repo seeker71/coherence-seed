@@ -2223,6 +2223,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `seed-nodes-gap-held`. Known by running: `ground/seed-nodes-gap.ck` (17 meaning yeses).
     `CK_NO_BOOT` or a fresh image folder; a warm folder moved the find loop from compiled (324 M a pass) to walked (75 G a pass)
     between runs of one probe.
+    Builder 542 (Cursor, 2026-12-08): linux-image gap. `form/linux-image.ck` owns FLOOR's
+    linux-image leftover not-yet (no-whole-region-image-enter / content-keyed-start-keep-only / no-elf-build-id / no-dual-crystallize); emit refuses; `form.linux-image`
+    answers `linux-image-gap-held`. Known by running: `ground/linux-image-gap.ck` (17 meaning yeses).
     Builder 244 (Cursor, 2026-12-08): `form/probe-meet.ck` owns that gap as Form (`nums.load-search`):
     parts name first-compile-answers-nothing / native-compile-faults-kind / plain-call-ran-walked /
     warm-folder-find-rewalks; `probe-meet-emit` refuses with `refuse-not-yet`; `form.probe-meet`
@@ -7448,6 +7451,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `(list "node" 3)` for `(add 1 2)`; `make check-live`'s live section installs a counter and
   reads it rising (FB list/cost while it runs). No `*.image` enter; content-keyed start-keep for
   walk/digest unchanged. Not ELF build-id; not dual crystallize; heat care uses this ask bind.
+    Builder 542 (Cursor, 2026-12-08): `form/linux-image.ck` owns that gap as Form (`nums.load-search`):
+    parts name no-whole-region-image-enter / content-keyed-start-keep-only / no-elf-build-id / no-dual-crystallize; `linux-image-emit` refuses with `refuse-not-yet`;
+    `form.linux-image` answers `linux-image-gap-held`. Holding Linux live FB ask to a whole-region image enter, with ELF build-id warm seal and dual crystallize beside content-keyed start-keep for that tip into Form is not written. Known by running:
+    `ground/linux-image-gap.ck` (17 meaning yeses).
 
 - **Heat crystallize care board over live ask, 2026-12-03 Asia/Makassar.** `form/heat.ck`
   notes `heat.board` as an empty list on `heat.lane`, and on each crystallize appends a row
