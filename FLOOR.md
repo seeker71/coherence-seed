@@ -1788,6 +1788,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `probe-loop-gap-held`. Known by running: `ground/probe-loop-gap.ck` (17 meaning yeses).
     the chooser's tier of the find was about 39,500 a node and made two nodes a find. It now loads them inline (3,885 a node), and
     `ground/code-on-nodes.ck` holds `area-shapes`, 14 shapes over those areas against the walker, pinned `(5376 0)`. `store.mixed8`,
+    Builder 428 (Cursor, 2026-12-08): page-doors gap. `form/page-doors.ck` owns FLOOR's
+    page-doors leftover not-yet (memcpy-door-untried / mmap-door-untried / pages-by-megabyte / eighth-reg-ask-ready); emit refuses; `form.page-doors`
+    answers `page-doors-gap-held`. Known by running: `ground/page-doors-gap.ck` (17 meaning yeses).
     eight unrolled steps of the hash with the prime in a `let`, is the word `store.leaf-hash` and `store.kid-hash` call: the hash of 32
     bytes 916 to about 510 plain, 517 to about 360 lean, 966 to about 555 stack. Now a node costs: plain 2,452, lean 2,216, stack
     3,654, that is 10, 9 and 15 times the C's. Not near 2x to 3x, so marks and commit stay in C. What would move it, from an
@@ -1909,6 +1912,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     `form.page-compare` answers `page-compare-gap-held`. Measure-first, compile page compare and
     walk-not-base-per-step are not written. Known by running: `ground/page-compare-gap.ck`
     (17 meaning yeses).
+    Builder 428 (Cursor, 2026-12-08): `form/page-doors.ck` owns that gap as Form (`nums.load-search`):
+    parts name memcpy-door-untried / mmap-door-untried / pages-by-megabyte / eighth-reg-ask-ready; `page-doors-emit` refuses with `refuse-not-yet`;
+    `form.page-doors` answers `page-doors-gap-held`. Trying memcpy/mmap doors, measuring page compare by the megabyte, and keeping ask-by-number while the page-compare hold stands into Form is not written. Known by running:
+    `ground/page-doors-gap.ck` (17 meaning yeses).
+
 - The walked ledger's choice (`walked_choose`, `walked_here`, about 40 lines) is not waiting on speed: it runs once a start is due,
   and Form already has `DECODE`, `BOUND`, `ID` and a call from the C into a recipe of `region/rest.ck` (`rest_call`). It stays
   for now since `walked_over`, which runs at the end of every process that has the rule and reads `bd[]` as the choice does, is
