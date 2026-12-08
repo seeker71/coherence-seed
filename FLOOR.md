@@ -2235,6 +2235,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `linux-image-gap-held`. Known by running: `ground/linux-image-gap.ck` (17 meaning yeses).
     Builder 244 (Cursor, 2026-12-08): `form/probe-meet.ck` owns that gap as Form (`nums.load-search`):
     parts name first-compile-answers-nothing / native-compile-faults-kind / plain-call-ran-walked /
+    Builder 544 (Cursor, 2026-12-08): content-keyed gap. `form/content-keyed.ck` owns FLOOR's
+    content-keyed leftover not-yet (ck-kept-start-leaves / start-keep-nums-load-search / warm-steps-under-half-cold / whole-region-image-apple-only); emit refuses; `form.content-keyed`
+    answers `content-keyed-gap-held`. Known by running: `ground/content-keyed-gap.ck` (17 meaning yeses).
     warm-folder-find-rewalks; `probe-meet-emit` refuses with `refuse-not-yet`; `form.probe-meet`
     answers `probe-meet-gap-held`. First-compile answer, native-compile kind, and keeping
     compiled finds under a warm folder are not written. Known by running:
@@ -7225,7 +7228,11 @@ The same delivery and evidence boundaries now support these observed runs.
   start's FB step count is under half the first's. On this Linux x86_64 host: cold ~3.44 M steps,
   warm ~0.51 M (~6.7× fewer; nums/search loads with the package), born-code visible in `./fb show`,
   no `*.image` in the images folder. Disk seal of those leaves is the kept-code write on miss;
-  whole-region image seal stays Apple-only and is not the warm contract exercised here.
+  whole-region image seal stays Apple-only and is not the warm contract exercised here.    Builder 544 (Cursor, 2026-12-08): `form/content-keyed.ck` owns that gap as Form (`nums.load-search`):
+    parts name ck-kept-start-leaves / start-keep-nums-load-search / warm-steps-under-half-cold / whole-region-image-apple-only; `content-keyed-emit` refuses with `refuse-not-yet`;
+    `form.content-keyed` answers `content-keyed-gap-held`. Holding content-keyed start leaves on Linux under a whole-region image warm contract instead of Apple-only image seal beside ck:kept start-keep for that tip into Form is not written. Known by running:
+    `ground/content-keyed-gap.ck` (17 meaning yeses).
+
 - **Walk-vs-emit estimator from shape + heat, 2026-12-03 Asia/Makassar.** `form/estimate.ck` is a
   named component package: `estim.nodes` / `estim.shape` (recipe body unwrapped), `estim.mark` (100),
   `estim.min-shape` (2), `estim.decide` / `estim.for` (notes `estim.last` as shape, heat, decision).
