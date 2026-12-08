@@ -995,6 +995,14 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     unsafe). Heat pins `reducemodaddC` / `CL` / `CK`. Remint keeps
     `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrmac`.
+    Builder 343 (Cursor, 2026-12-08): heat e-graph reduce-div-add residual
+    const. On add arms, `opt.reduce-div-add` folds an int residual through
+    `opt.const-div` after the exact coeff peel (toward-zero), so
+    `((n*k)+c)/d` → `(n*(k/d))+(c/d)` with a folded residual (zero peels via
+    add-zero). Sub arms left alone. Heat pins `reducedivaddC` / `CL`; existing
+    `reducedivadd` pins now expect the stronger mul form when residual is 0.
+    Remint keeps `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egrdac`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
