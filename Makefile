@@ -1936,6 +1936,10 @@ check-native: ck fb
 	  [ "$$writingrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "writing-rest gap: $$writingrestgap"; exit 1; }; \
 	  echo "writing-rest gap: form/writing-rest.ck owns FLOOR writing-rest leftover not-yet (lazy-bound-handed-answers/step-in-activation-of-computed/emitter-trusted-own-name/all-drops-nothing-undoes); emit refuse-not-yet; writing-rest-gap-held"; \
+	  modelcontgap=$$(./ck run ground/model-continue-gap.ck 2>&1); \
+	  [ "$$modelcontgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-continue gap: $$modelcontgap"; exit 1; }; \
+	  echo "model-continue gap: form/model-continue.ck owns FLOOR model-continue leftover not-yet (small-model-continues-tool-result/categorical-check-image-nine/separate-process-reads-fitted/sibling-continuation-fails-compare); emit refuse-not-yet; model-continue-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
