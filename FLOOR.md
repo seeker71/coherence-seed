@@ -781,6 +781,12 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `cancel-base-sub-div`. Heat pins `factorbaseright` / `factorbaserightL`.
     Remint keeps `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfbr`.
+    Builder 283 (Cursor, 2026-12-08): heat e-graph factor left.
+    `opt.factor-left` rewrites `(n*a)+(n*b)` / `(n*a)-(n*b)` → `n*(a±b)` when the
+    shared left base is not an int leaf (same refuse as `factor-base`). Complements
+    `factor-right` / `factor-sub` (int right coeffs). Heat pins `factorleft` /
+    `factorleftL` / `factorleftsub`. Remint keeps `x64.address-run`. Darwin left
+    alone. Known by running: `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfl`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
