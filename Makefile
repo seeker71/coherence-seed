@@ -1944,6 +1944,10 @@ check-native: ck fb
 	  [ "$$lggufgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "local-gguf gap: $$lggufgap"; exit 1; }; \
 	  echo "local-gguf gap: form/local-gguf.ck owns FLOOR local-gguf leftover not-yet (local-gguf-translation-defaults-27b/nums-follows-prior-review-delivery/four-fresh-both-cells-accept-27b/three-3b-changed-route-corrected); emit refuse-not-yet; local-gguf-gap-held"; \
+	  twolangsgap=$$(./ck run ground/two-langs-gap.ck 2>&1); \
+	  [ "$$twolangsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "two-langs gap: $$twolangsgap"; exit 1; }; \
+	  echo "two-langs gap: form/two-langs.ck owns FLOOR two-langs leftover not-yet (numeric-conversation-two-languages/five-contexts-restore-encoder-bytes/ten-id-fr-decodes-match-tokens/keep-turns-separate-recover-omitted); emit refuse-not-yet; two-langs-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
