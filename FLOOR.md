@@ -1887,6 +1887,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   - The folder-level rule (decided, not built): builder 70's 3.4 s of compile in the Java render and the stage's weight are
     one-time costs that the folder-level rule would move only if the row is read per folder; with the stack emitter now 2.5
     times better at the claim, the walker rows above it cost less to skip, so the rule's gain shrinks and the hunk in
+    Builder 452 (Cursor, 2026-12-08): undecided-rest gap. `form/undecided-rest.ck` owns FLOOR's
+    undecided-rest leftover not-yet (files-without-a-row-query / node-files-not-stored-query / planted-kinds-named-in-check / inventory-counts-by-kind); emit refuses; `form.undecided-rest`
+    answers `undecided-rest-gap-held`. Known by running: `ground/undecided-rest-gap.ck` (17 meaning yeses).
     `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
     reads is possible (the ledger leaf already reads rows); it was not tried. Builder 131 (Cursor, 2026-12-08):
     `form/folder-rule.ck` owns that gap as Form (`nums.load-search`): parts name folder-rule-not-built /
@@ -2275,7 +2278,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     graph-axioms-undecided / meta-files-undecided; `undecided-emit` refuses with
     `refuse-not-yet`; `form.undecided` answers `undecided-gap-held`. Decide undecided
     rows, assign keepers, and clear undecided kind are not written. Known by running:
-    `ground/undecided-gap.ck` (17 meaning yeses).
+    `ground/undecided-gap.ck` (17 meaning yeses).    Builder 452 (Cursor, 2026-12-08): `form/undecided-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name files-without-a-row-query / node-files-not-stored-query / planted-kinds-named-in-check / inventory-counts-by-kind; `undecided-rest-emit` refuses with `refuse-not-yet`;
+    `form.undecided-rest` answers `undecided-rest-gap-held`. Keeping files-without-a-row and node-files-not-stored queries, naming planted kinds in check, and counting inventory by kind beyond the undecided hold into Form is not written. Known by running:
+    `ground/undecided-rest-gap.ck` (17 meaning yeses).
+
 - **A builder's helper is a program in Form, or stays in the scratchpad.** What the scripts of `tools/kinds/` did is
   now done by nodes that the Makefile runs, each held by a planted case in the packages check. They are plain
   programs written through the lens, with their parts named by recipes; none is a component package yet, and the
