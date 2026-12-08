@@ -2016,6 +2016,10 @@ check-native: ck fb
 	  [ "$$teachwithgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "teach-withhold gap: $$teachwithgap"; exit 1; }; \
 	  echo "teach-withhold gap: form/teach-withhold.ck owns FLOOR teach-withhold leftover not-yet (owner-grants-teaching-withholds-fitted-artifact/consumer-needs-round-grant-compare-bytes/first-3b-grant-left-selection-empty-held-eval/false-claim-corrected-retained-original-wording); emit refuse-not-yet; teach-withhold-gap-held"; \
+	  fcstovergap=$$(./ck run ground/forecast-overturn-gap.ck 2>&1); \
+	  [ "$$fcstovergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "forecast-overturn gap: $$fcstovergap"; exit 1; }; \
+	  echo "forecast-overturn gap: form/forecast-overturn.ck owns FLOOR forecast-overturn leftover not-yet (observed-event-overturns-forecast-changes-next/instrument-contradicted-preferred-rule-seq-11/fresh-process-retained-forecast-bytes-errors/next-reading-confirmed-newly-preferred-rule); emit refuse-not-yet; forecast-overturn-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
