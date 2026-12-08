@@ -862,6 +862,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `cancelmuladddivKL` / `cancelmuladddivsub`. Remint keeps
     `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcmad`.
+    Builder 305 (Cursor, 2026-12-08): heat e-graph cancel mul-add mod.
+    `opt.cancel-mul-add-mod` rewrites `((a*k)+c)%k` / `((k*a)+c)%k` /
+    `(c+(a*k))%k` → `c%k` (folding int rem), and `((a*k)-c)%k` → `0` when
+    `c` is an exact multiple of `k`. Direct on the mod arm after
+    `cancel-base-add-mod`. Heat pins `cancelmuladdmod` / `R` / `K` / `KL` /
+    `sub`. Remint keeps `x64.address-run`. Darwin left alone. Known by running:
+    `ground/heat-opt-fold.ck` under `CK_FB=/ck.egcmam`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
