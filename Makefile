@@ -1828,6 +1828,10 @@ check-native: ck fb
 	  [ "$$cbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "compiler-brief gap: $$cbgap"; exit 1; }; \
 	  echo "compiler-brief gap: form/compiler-brief.ck owns FLOOR compiler-brief leftover not-yet (brief-plan-rest-unmade/seed-recompile-leaves-each-start/cold-first-compile-2-4s/warm-image-after-10ms); emit refuse-not-yet; compiler-brief-gap-held"; \
+	  bhgap=$$(./ck run ground/bench-hold-gap.ck 2>&1); \
+	  [ "$$bhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bench-hold gap: $$bhgap"; exit 1; }; \
+	  echo "bench-hold gap: form/bench-hold.ck owns FLOOR bench-hold leftover not-yet (round-counts-unheld/walker-c-count-unpinned/header-plant-misses-leaf/step-cost-rows-missing); emit refuse-not-yet; bench-hold-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

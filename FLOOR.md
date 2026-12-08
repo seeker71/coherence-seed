@@ -1718,6 +1718,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `compiler-brief-gap-held`. Known by running: `ground/compiler-brief-gap.ck` (17 meaning yeses).
     tier stays at 40 M steps: against this default lean saves 6.5 instructions a round of the hash loop, 3.3 a step where it
     saved 25, a lean attempt costs 90 M on the hash and 0.42 G on the Java's recipes, so it repays after 27 M and 127 M steps of
+    Builder 412 (Cursor, 2026-12-08): bench-hold gap. `form/bench-hold.ck` owns FLOOR's
+    bench-hold leftover not-yet (round-counts-unheld / walker-c-count-unpinned / header-plant-misses-leaf / step-cost-rows-missing); emit refuses; `form.bench-hold`
+    answers `bench-hold-gap-held`. Known by running: `ground/bench-hold-gap.ck` (17 meaning yeses).
     later heat. A row that is a price by the size of the recipe (steps per node of it) would say that; not built. The tiers as they
     stand, by the ledger's steps of a root: walked (9,340 instructions a round of the hash loop) below the claim; the stack
     emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
@@ -5960,7 +5963,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     million-instr-per-code-byte / form-compile-not-as-code; `compile-walked-emit` refuses with
     `refuse-not-yet`; `form.compile-walked` answers `compile-walked-gap-held`. Compile form as
     code, pin compile-byte cost, and lower return-leaf walk are not written. Known by running:
-    `ground/compile-walked-gap.ck` (17 meaning yeses).
+    `ground/compile-walked-gap.ck` (17 meaning yeses).    Builder 412 (Cursor, 2026-12-08): `form/bench-hold.ck` owns that gap as Form (`nums.load-search`):
+    parts name round-counts-unheld / walker-c-count-unpinned / header-plant-misses-leaf / step-cost-rows-missing; `bench-hold-emit` refuses with `refuse-not-yet`;
+    `form.bench-hold` answers `bench-hold-gap-held`. Pinning round counts, the C walker step count, a header plant that moves the form leaf, and step-cost rows beyond the compile-walked hold into Form is not written. Known by running:
+    `ground/bench-hold-gap.ck` (17 meaning yeses).
+
   - Seeing the compiler: a diagnostic is a `lazy` bound from outside over one of the compiler's recipes after its file is read, which notes what
     it counts and hands the node on with `(base $0)`; the notes are read when the compile is done, and nothing is built or patched. It sees the
     calls of the recipe from other recipes and not the recipe's calls of itself, so it goes over a recipe that is called once a step
