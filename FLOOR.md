@@ -1897,6 +1897,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `helper-rest-gap-held`. Known by running: `ground/helper-rest-gap.ck` (17 meaning yeses).
     `form/folder-rule.ck` owns that gap as Form (`nums.load-search`): parts name folder-rule-not-built /
     walked-choose-hunk-out / row-per-folder-unread / four-programs-ungreen; `folder-rule-emit` refuses with
+    Builder 456 (Cursor, 2026-12-08): ask-nodes gap. `form/ask-nodes.ck` owns FLOOR's
+    ask-nodes leftover not-yet (query-package-in-form / make-ask-save-queries / reflect-on-blueprint-recipe / emit-instance-and-written); emit refuses; `form.ask-nodes`
+    answers `ask-nodes-gap-held`. Known by running: `ground/ask-nodes-gap.ck` (17 meaning yeses).
     `refuse-not-yet`; `form.folder-rule` answers `folder-rule-gap-held`. Folder-row read, choose hunk in and
     programs-green-first are not written. Known by running: `ground/folder-rule-gap.ck` (17 meaning yeses).
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
@@ -2354,7 +2357,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   print, words). The query engine is their first reader: a part by name is `reflect.part-of`, the text form reads a
   step's class through `reflect.faces` and `reflect.parts-of`, and every step is made by `emit.instance`. Seen by
   asking: `'add parameters .kind` answers `int int`, `'r.function parts .name` its four members,
-  `lines | take("x")` is refused `(list "part-kind" q.take 1 int "x")`.
+  `lines | take("x")` is refused `(list "part-kind" q.take 1 int "x")`.    Builder 456 (Cursor, 2026-12-08): `form/ask-nodes.ck` owns that gap as Form (`nums.load-search`):
+    parts name query-package-in-form / make-ask-save-queries / reflect-on-blueprint-recipe / emit-instance-and-written; `ask-nodes-emit` refuses with `refuse-not-yet`;
+    `form.ask-nodes` answers `ask-nodes-gap-held`. Keeping query as walker choice with ask/save rows, reflecting via own blueprint, and emit checks at make for Asking the nodes into Form is not written. Known by running:
+    `ground/ask-nodes-gap.ck` (17 meaning yeses).
+
   **For the kinds:** what the solver, the entry checks (`nums.entry-test`), `nums.value-fits` and
   `nums/blueprint-check.ck` each read by hand from `(held (r.type ..))` and by `(blueprint shape)` ladders is one
   call here: a blueprint's parts with their kinds in order (`reflect.parts-of`), a recipe's parameters, result and
