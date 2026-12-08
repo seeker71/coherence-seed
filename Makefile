@@ -1872,6 +1872,10 @@ check-native: ck fb
 	  [ "$$entrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "entry-rest gap: $$entrestgap"; exit 1; }; \
 	  echo "entry-rest gap: form/entry-rest.ck owns FLOOR entry-rest leftover not-yet (java-write-probe-flat/same-bytes-three-rounds/cell-leaf-one-line-only/emitter-still-missing); emit refuse-not-yet; entry-rest-gap-held"; \
+	  layrestgap=$$(./ck run ground/layout-rest-gap.ck 2>&1); \
+	  [ "$$layrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "layout-rest gap: $$layrestgap"; exit 1; }; \
+	  echo "layout-rest gap: form/layout-rest.ck owns FLOOR layout-rest leftover not-yet (status-rows-from-46-c-lines/plus-two-3461m-delta/plan-by-area-replaced/entry-cost-blocks-large-area); emit refuse-not-yet; layout-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

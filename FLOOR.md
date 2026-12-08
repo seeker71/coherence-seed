@@ -1824,6 +1824,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `entry-rest-gap-held`. Known by running: `ground/entry-rest-gap.ck` (17 meaning yeses).
     prologue, 10 of epilogue), about half of it; a tiny accessor such as `store.own-cap` costs 67 and 22 of those is the constant sum
     `144 + 3 * 48 + 40` done at run time with its overflow status, because `emit.placed` leaves a body of constants unfolded; an
+    Builder 434 (Cursor, 2026-12-08): layout-rest gap. `form/layout-rest.ck` owns FLOOR's
+    layout-rest leftover not-yet (status-rows-from-46-c-lines / plus-two-3461m-delta / plan-by-area-replaced / entry-cost-blocks-large-area); emit refuses; `form.layout-rest`
+    answers `layout-rest-gap-held`. Known by running: `ground/layout-rest-gap.ck` (17 meaning yeses).
     area load is 18. Writing the accessors in by hand and folding the constants gave 2,849 stack, 1,894 lean, 2,131 plain, so a call
     inliner and a constant fold in `emit.placed` are worth about a fifth to a quarter, and cutting the save of nine register pairs on
     a call between kept functions is the next half. The lean hash loop is 16 instructions a byte where the C's is 4; a word-wise hash
@@ -1997,6 +2000,10 @@ c-step-unmoved; `layout-cause-emit` refuses with `refuse-not-yet`; `form.layout-
 answers `layout-cause-gap-held`. Isolating the layout delta, rerunning the four flows, and
 pinning that no C step moved are not written. Known by running:
 `ground/layout-cause-gap.ck` (17 meaning yeses).
+    Builder 434 (Cursor, 2026-12-08): `form/layout-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name status-rows-from-46-c-lines / plus-two-3461m-delta / plan-by-area-replaced / entry-cost-blocks-large-area; `layout-rest-emit` refuses with `refuse-not-yet`;
+    `form.layout-rest` answers `layout-rest-gap-held`. Isolating the 1.4 M layout delta on (1+2), pinning the plan-by-area replacement, and moving large areas without the compiled entry cost, beyond the layout-cause hold into Form is not written. Known by running:
+    `ground/layout-rest-gap.ck` (17 meaning yeses).
 
 The plan by area at 5b52ede, which this table replaces, said the same in other words; what it measured stays true: no large area
 moves without a slowdown (builder 43), and the compiled path's entry cost is why.
