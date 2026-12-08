@@ -2092,6 +2092,10 @@ check-native: ck fb
 	  [ "$$linuximagegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "linux-image gap: $$linuximagegap"; exit 1; }; \
 	  echo "linux-image gap: form/linux-image.ck owns FLOOR linux-image leftover not-yet (no-whole-region-image-enter/content-keyed-start-keep-only/no-elf-build-id/no-dual-crystallize); emit refuse-not-yet; linux-image-gap-held"; \
+	  contentkeyedgap=$$(./ck run ground/content-keyed-gap.ck 2>&1); \
+	  [ "$$contentkeyedgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "content-keyed gap: $$contentkeyedgap"; exit 1; }; \
+	  echo "content-keyed gap: form/content-keyed.ck owns FLOOR content-keyed leftover not-yet (ck-kept-start-leaves/start-keep-nums-load-search/warm-steps-under-half-cold/whole-region-image-apple-only); emit refuse-not-yet; content-keyed-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
