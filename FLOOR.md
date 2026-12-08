@@ -1841,6 +1841,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `door-rest-gap-held`. Known by running: `ground/door-rest-gap.ck` (17 meaning yeses).
     a call between kept functions is the next half. The lean hash loop is 16 instructions a byte where the C's is 4; a word-wise hash
     would speed the C's up as well. Not built: the inliner, the fold, a slimmer prologue; lean takes no `store`, so marks and commit
+    Builder 438 (Cursor, 2026-12-08): leaf-rest gap. `form/leaf-rest.ck` owns FLOOR's
+    leaf-rest leftover not-yet (ask-nothing-253m-both / flows-under-0.05pct / delivery-clock-parity / ledger-files-agree-side-by-side); emit refuses; `form.leaf-rest`
+    answers `leaf-rest-gap-held`. Known by running: `ground/leaf-rest-gap.ck` (17 meaning yeses).
     cannot use it. Builder 130 (Cursor, 2026-12-08): `form/lean-rest.ck` owns that gap as Form
     (`nums.load-search`): parts name inliner-not-built / const-fold-not-built /
     slimmer-prologue-missing / lean-no-store; `lean-rest-emit` refuses with `refuse-not-yet`;
@@ -2047,6 +2050,10 @@ only, and whether it did depended on how far into the code area it stood.
     answers `leaf-ask-gap-held`. Setting serve before a leaf asks, keeping the leaf across
     `ledger_call`, and holding born code at rest are not written. Known by running:
     `ground/leaf-ask-gap.ck` (17 meaning yeses).
+    Builder 438 (Cursor, 2026-12-08): `form/leaf-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name ask-nothing-253m-both / flows-under-0.05pct / delivery-clock-parity / ledger-files-agree-side-by-side; `leaf-rest-emit` refuses with `refuse-not-yet`;
+    `form.leaf-rest` answers `leaf-rest-gap-held`. Pinning warm ask-nothing parity, sub-0.05% flow agreement, and side-by-side ledger file equality beyond the leaf-ask hold into Form is not written. Known by running:
+    `ground/leaf-rest-gap.ck` (17 meaning yeses).
 
 Against the tree it came from (4c59e9e, built beside it), warm, one fresh image folder each, `/usr/bin/time -l`: a process that asks
 nothing of the ledger takes 253.0 to 254.0 M instructions in both, 32 KB more resident; the Java render (171.0 G, 209.9 G, 12.1 G over
