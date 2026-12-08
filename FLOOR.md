@@ -2090,6 +2090,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `tone-stance-gap-held`. Known by running: `ground/tone-stance-gap.ck` (17 meaning yeses).
     runs in one warm image folder; the times are one run each at a load of 17 to 36 and a tick taken as 41.67 ns, the timer's own
     cost inside them, so read them to one digit). The Java render (`nums/write-text.ck` over `nums/instructions.ck` and
+    Builder 500 (Cursor, 2026-12-08): tone-spectrum gap. `form/tone-spectrum.ck` owns FLOOR's
+    tone-spectrum leftover not-yet (currents-held-against-whole-dictionary-gpu / tone-spectrum-logits-row-lookup-seeds / principal-axes-named-by-end-words / leave-out-stability-currents-apart-from-chance); emit refuses; `form.tone-spectrum`
+    answers `tone-spectrum-gap-held`. Known by running: `ground/tone-spectrum-gap.ck` (17 meaning yeses).
     `nums/lang-java.ck`, 1.55 G instructions): `reclaim` 211,277 calls, 202,241 of them with no node made since the mark and 9,036
     with some (21,756 nodes since, 3,058 kept); `commit` 71 calls over 845 nodes; `adopt`, `forwarded`, `give_since`, `pend_asked`
     none. The kind check (`nums/kind-check.ck` over the file list of `KIND_FILES`, 39.1 G): `reclaim` 2,966,936 (1,664,497 empty,
@@ -6720,6 +6723,10 @@ running compiled code against frames all the way down).
   token and that the rows it reads agree with the logits stage, and it sets each way's stability with a topic left out
   beside the same with the ways turned round, so the target says which currents stand apart from chance on these
   anchors and which do not. [The currents against the dictionary](spec/tone.md#the-currents-held-against-the-dictionary)
+    Builder 500 (Cursor, 2026-12-08): `form/tone-spectrum.ck` owns that gap as Form (`nums.load-search`):
+    parts name currents-held-against-whole-dictionary-gpu / tone-spectrum-logits-row-lookup-seeds / principal-axes-named-by-end-words / leave-out-stability-currents-apart-from-chance; `tone-spectrum-emit` refuses with `refuse-not-yet`;
+    `form.tone-spectrum` answers `tone-spectrum-gap-held`. Keeping the currents held against the model's whole dictionary on the GPU from Form, running make tone-spectrum logits and row lookup for seed words and principal axes named by end words, pinning the highest anchor word to the model's next token with rows agreeing the logits stage, and setting leave-out and turned-round stability so the target names which currents stand apart from chance for that tip into Form is not written. Known by running:
+    `ground/tone-spectrum-gap.ck` (17 meaning yeses).
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
