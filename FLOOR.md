@@ -2107,6 +2107,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `wrong-adapter-gap-held`. Known by running: `ground/wrong-adapter-gap.ck` (17 meaning yeses).
     none. The kind check (`nums/kind-check.ck` over the file list of `KIND_FILES`, 39.1 G): `reclaim` 2,966,936 (1,664,497 empty,
     1,302,439 with nodes: 3.37 M nodes since the mark, 1.85 M kept), `give_since` 1,223,163, `code_holds` 2,384,078, `pend_asked`
+    Builder 504 (Cursor, 2026-12-08): teach-withhold gap. `form/teach-withhold.ck` owns FLOOR's
+    teach-withhold leftover not-yet (owner-grants-teaching-withholds-fitted-artifact / consumer-needs-round-grant-compare-bytes / first-3b-grant-left-selection-empty-held-eval / false-claim-corrected-retained-original-wording); emit refuses; `form.teach-withhold`
+    answers `teach-withhold-gap-held`. Known by running: `ground/teach-withhold-gap.ck` (17 meaning yeses).
     1,217,486 pushes and as many pops, `opening` 1,699,710, `cutto` 926,981, `rise` 330,930, `commit` 97 calls over 420,479 nodes,
     `adopt` none; in time the reclaims with nodes were 159 ms of 2.18 s (7.3 %, 122 ns a call), the empty ones 11 ms, `commit` 44 ms
     (2.0 %, 106 ns a node). The reader over `form/compile.aarch64.ck` (21.4 G): `reclaim` 3,010,162 (2,889,089 empty), `commit` 64
@@ -6751,6 +6754,10 @@ running compiled code against frames all the way down).
   adapter left the active selection empty because its evaluation was held. A separate
   run corrected a false claim against its cited sources and retained the original
   wording alongside the correction. [Witness and teaching](spec/witness-and-teaching.md)
+    Builder 504 (Cursor, 2026-12-08): `form/teach-withhold.ck` owns that gap as Form (`nums.load-search`):
+    parts name owner-grants-teaching-withholds-fitted-artifact / consumer-needs-round-grant-compare-bytes / first-3b-grant-left-selection-empty-held-eval / false-claim-corrected-retained-original-wording; `teach-withhold-emit` refuses with `refuse-not-yet`;
+    `form.teach-withhold` answers `teach-withhold-gap-held`. Keeping an owner able to grant teaching and still withhold use of the fitted artifact, requiring an admitted teaching round, current derivative grant, passing comparison and exact selected bytes, leaving the active selection empty when the first fitted 3B adapter evaluation is held, and correcting a false claim while retaining original wording for that tip into Form is not written. Known by running:
+    `ground/teach-withhold-gap.ck` (17 meaning yeses).
 - **An observed event can overturn a forecast and change the next one.** A local
   instrument contradicted the preferred rule at sequence 11. A fresh process retained
   that forecast, the measured bytes and both rules' error counts. The next reading
