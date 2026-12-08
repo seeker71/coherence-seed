@@ -1992,6 +1992,10 @@ check-native: ck fb
 	  [ "$$seedtraingap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seed-train gap: $$seedtraingap"; exit 1; }; \
 	  echo "seed-train gap: form/seed-train.ck owns FLOOR seed-train leftover not-yet (seed-trains-own-causal-language-model/eighteen-sentences-trained-15-token-model/six-withheld-adj-noun-verb-end-token/scalar-implementation-matched-fitted-weights); emit refuse-not-yet; seed-train-gap-held"; \
+	  recpconsumegap=$$(./ck run ground/recipe-consume-gap.ck 2>&1); \
+	  [ "$$recpconsumegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "recipe-consume gap: $$recpconsumegap"; exit 1; }; \
+	  echo "recipe-consume gap: form/recipe-consume.ck owns FLOOR recipe-consume leftover not-yet (resident-3b-consumed-form-recipe-result/subtraction-token-20-to-22-changed-prediction/prediction-14-to-56012/local-decoder-reproduced-seed-run-gguf); emit refuse-not-yet; recipe-consume-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

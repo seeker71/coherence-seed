@@ -2075,6 +2075,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `seed-train-gap-held`. Known by running: `ground/seed-train-gap.ck` (17 meaning yeses).
     parts name stage-compiles-by-lacking-rows / delivery-1s-walk-skew / reader-third-run-blowup / compiler-at-446th; `folder-heat-emit` refuses with `refuse-not-yet`;
     `form.folder-heat` answers `folder-heat-gap-held`. Measuring folder heat apart from claim heat, passing handoff before cutting the row, and keeping claim heat until green beyond the chooser-count hold into Form is not written. Known by running:
+    Builder 494 (Cursor, 2026-12-08): recipe-consume gap. `form/recipe-consume.ck` owns FLOOR's
+    recipe-consume leftover not-yet (resident-3b-consumed-form-recipe-result / subtraction-token-20-to-22-changed-prediction / prediction-14-to-56012 / local-decoder-reproduced-seed-run-gguf); emit refuses; `form.recipe-consume`
+    answers `recipe-consume-gap-held`. Known by running: `ground/recipe-consume-gap.ck` (17 meaning yeses).
     `ground/folder-heat-gap.ck` (17 meaning yeses).
 
   - Marks, reclaim, commit and adopt counted by running (marks study, 2026-12-07; a scratch copy of `ck.c` with a counter at the
@@ -6680,6 +6683,10 @@ running compiled code against frames all the way down).
   local decoder reproduced both. It runs on this tree's `seed-run`, its image opened at this tree's region
   places, from the manifest and GGUF kept in the local model cache.
   [Resident inference](spec/resident-inference.md)
+    Builder 494 (Cursor, 2026-12-08): `form/recipe-consume.ck` owns that gap as Form (`nums.load-search`):
+    parts name resident-3b-consumed-form-recipe-result / subtraction-token-20-to-22-changed-prediction / prediction-14-to-56012 / local-decoder-reproduced-seed-run-gguf; `recipe-consume-emit` refuses with `refuse-not-yet`;
+    `form.recipe-consume` answers `recipe-consume-gap-held`. Keeping a resident 3B model able to consume the result of a Form recipe, changing the subtraction result from token 20 to 22 so the next prediction moves from 14 to 56012, and having a separate local decoder reproduce both on this tree's seed-run from the manifest and GGUF in the local model cache for that tip into Form is not written. Known by running:
+    `ground/recipe-consume-gap.ck` (17 meaning yeses).
 - **The resident 3B model reads texts and gives back its final state.** Eight texts, tokenized in Form, are fed one
   position a turn to the eight streams of the worker; on the last turn each stream's next token and its 3,072 values of
   the normed final state come back as nodes. Each text's next token is llama.cpp's, and 48 of its values are within
