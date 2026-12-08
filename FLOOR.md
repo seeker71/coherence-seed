@@ -1953,6 +1953,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `writing-rest-gap-held`. Known by running: `ground/writing-rest-gap.ck` (17 meaning yeses).
     in the first run, which is the run `make check-full` makes). The reader's whole ledger at its claim (51.5 M steps, 2.06 s) is
     as much as the delivery flow's processes had walked by the 55th of them (51.8 M), so no sum of steps tells them
+    Builder 466 (Cursor, 2026-12-08): model-continue gap. `form/model-continue.ck` owns FLOOR's
+    model-continue leftover not-yet (small-model-continues-tool-result / categorical-check-image-nine / separate-process-reads-fitted / sibling-continuation-fails-compare); emit refuses; `form.model-continue`
+    answers `model-continue-gap-held`. Known by running: `ground/model-continue-gap.ck` (17 meaning yeses).
     apart; a count of the starts that have handed over (21 in the delivery flow, 1 in the reader) would, and the ledger holds it
     but the chooser is not given it (one more number in the call `walked_choose` makes, an edit of lines that are there). That is a decision for Urs and the
     next builder; the row stays at 5 s on the claim's own heat.
@@ -6468,7 +6471,11 @@ running compiled code against frames all the way down).
   categorical model. Its predictions select subtraction or comparison. A separate process reads
   the fitted model from the image and uses the actual answers to make the next prediction across
   eighteen calls. A sibling changed one learned continuation and observed the image comparison
-  fail. The categorical model is separate from the fitted language model below.
+  fail. The categorical model is separate from the fitted language model below.    Builder 466 (Cursor, 2026-12-08): `form/model-continue.ck` owns that gap as Form (`nums.load-search`):
+    parts name small-model-continues-tool-result / categorical-check-image-nine / separate-process-reads-fitted / sibling-continuation-fails-compare; `model-continue-emit` refuses with `refuse-not-yet`;
+    `form.model-continue` answers `model-continue-gap-held`. Keeping small-model continue-from-tool, categorical check-image nine, separate-process fitted reads, and sibling continuation fail-compare for that tip into Form is not written. Known by running:
+    `ground/model-continue-gap.ck` (17 meaning yeses).
+
 - **Local GGUF translation uses the 27B by default.** NUMS can follow a prior review into a separate delivery when the source, target, paragraph layout and complete focal turn match. On four fresh conversations both cells accepted all four direct 27B drafts. Three 3B drafts changed meaning. The route corrected two and released one venue error. With both cells’ findings it referred that draft and delivered the usable 27B wording. [Receipts and independent grades](spec/assisted-translation.md#following-a-review-across-separate-deliveries) · [Student training](spec/translation-distillation.md#second-translation-adapter)
 - **One numeric conversation can be rendered in two languages.** Five NUMS contexts restored all 1,081,344 encoder bytes for a three-turn conversation, a changed negation and three separate turns. Ten Indonesian and French decodes matched their reference tokens. Keeping turns separate recovered an omitted sentence. The document commands also rendered fresh Spanish dialogue and German prose. Speakers and event order survived, while modality and word choice drifted. [Natural-language translation through NUMS](spec/translation.md)
 - **Structured meanings can predict a Sanskrit embedding.** The local 3B supplied training vectors for 36 statements about giving fruit. A fitted encoder receiving only the giver, recipient and polarity retrieved all 24 withheld combinations in three Sanskrit word orders after training on two orders. In open text, the same GGUF matched only one of seven English queries to the intended romanized Sanskrit passage. [Inputs, controls and replay](spec/sanskrit-embeddings.md)
