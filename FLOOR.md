@@ -1734,6 +1734,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `falls-arg-gap-held`. Known by running: `ground/falls-arg-gap.ck` (17 meaning yeses).
     emitter's form from the claim (26); the lean form at 40 M steps when the root is pure (15 to 16).
     Builder 160 (Cursor, 2026-12-08): `form/recipe-price.ck` owns that gap as Form (`nums.load-search`):
+    Builder 416 (Cursor, 2026-12-08): sample-128 gap. `form/sample-128.ck` owns FLOOR's
+    sample-128 leftover not-yet (sample-states-cap-128 / not-every-return-restore / sampler-frames-in-copy / answer-only-leaf-compare); emit refuses; `form.sample-128`
+    answers `sample-128-gap-held`. Known by running: `ground/sample-128-gap.ck` (17 meaning yeses).
     parts name no-price-by-recipe-size / steps-per-node-unpriced / lean-repay-by-guess /
     tier-row-fixed-40m; `recipe-price-emit` refuses with `refuse-not-yet`; `form.recipe-price`
     answers `recipe-price-gap-held`. Price row by recipe size, steps-per-node price and
@@ -6040,7 +6043,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     parts name x86-calling-leaves-missing / host-constants-not-rows / compare-macos-aarch64-only /
     multi-span-copy-missing; `held-leaves-emit` refuses with `refuse-not-yet`; `form.held-leaves`
     answers `held-leaves-gap-held`. X86 call leaves, host constants as rows and a portable leaf
-    compare are not written. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).
+    compare are not written. Known by running: `ground/held-leaves-gap.ck` (17 meaning yeses).    Builder 416 (Cursor, 2026-12-08): `form/sample-128.ck` owns that gap as Form (`nums.load-search`):
+    parts name sample-states-cap-128 / not-every-return-restore / sampler-frames-in-copy / answer-only-leaf-compare; `sample-128-emit` refuses with `refuse-not-yet`;
+    `form.sample-128` answers `sample-128-gap-held`. Sampling every return and restore, copying without sampler top frames, and comparing declines apart from answers beyond the held-leaves hold into Form is not written. Known by running:
+    `ground/sample-128-gap.ck` (17 meaning yeses).
+
   - The baseline's `eq` of two values of different kinds, and `handle` of a value that is not a node, are asked of the bootstrap and decline there; two planted changes to those
     gates are not told by `code-or-walker` (they decline either way), and removing the guard after a head store is not either.
     Builder 138 (Cursor, 2026-12-08): `form/eq-handle.ck` owns that gap as Form (`nums.load-search`):
