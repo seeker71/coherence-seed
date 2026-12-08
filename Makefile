@@ -1884,6 +1884,10 @@ check-native: ck fb
 	  [ "$$leafrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "leaf-rest gap: $$leafrestgap"; exit 1; }; \
 	  echo "leaf-rest gap: form/leaf-rest.ck owns FLOOR leaf-rest leftover not-yet (ask-nothing-253m-both/flows-under-0.05pct/delivery-clock-parity/ledger-files-agree-side-by-side); emit refuse-not-yet; leaf-rest-gap-held"; \
+	  sweeprestgap=$$(./ck run ground/sweep-rest-gap.ck 2>&1); \
+	  [ "$$sweeprestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sweep-rest gap: $$sweeprestgap"; exit 1; }; \
+	  echo "sweep-rest gap: form/sweep-rest.ck owns FLOOR sweep-rest leftover not-yet (row-costs-0.14m-through-door/library-start-8.9m/attach-7.4m-name-lookup/cost-in-library-not-rows); emit refuse-not-yet; sweep-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

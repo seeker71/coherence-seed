@@ -1846,6 +1846,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `leaf-rest-gap-held`. Known by running: `ground/leaf-rest-gap.ck` (17 meaning yeses).
     cannot use it. Builder 130 (Cursor, 2026-12-08): `form/lean-rest.ck` owns that gap as Form
     (`nums.load-search`): parts name inliner-not-built / const-fold-not-built /
+    Builder 440 (Cursor, 2026-12-08): sweep-rest gap. `form/sweep-rest.ck` owns FLOOR's
+    sweep-rest leftover not-yet (row-costs-0.14m-through-door / library-start-8.9m / attach-7.4m-name-lookup / cost-in-library-not-rows); emit refuses; `form.sweep-rest`
+    answers `sweep-rest-gap-held`. Known by running: `ground/sweep-rest-gap.ck` (17 meaning yeses).
     slimmer-prologue-missing / lean-no-store; `lean-rest-emit` refuses with `refuse-not-yet`;
     `form.lean-rest` answers `lean-rest-gap-held`. Inline accessors, fold of placed constants and
     a slimmer kept prologue are not written. Known by running: `ground/lean-rest-gap.ck`
@@ -2086,6 +2089,10 @@ process (the same few hundredths of a million). What costs is the library as a s
 holds it) and the attach (7.4 M, which is the walked lookup of each libc function by name, by the shape of the code; not
 split further); both are paid by every process: 16 M over 1,111 processes of the delivery flow is 18 G instructions, a few
 seconds of its 59 at this machine's rate. This is the same finding as builder 43's by another door, with where it sits: not in the rows, in the library and the attach.
+    Builder 440 (Cursor, 2026-12-08): `form/sweep-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name row-costs-0.14m-through-door / library-start-8.9m / attach-7.4m-name-lookup / cost-in-library-not-rows; `sweep-rest-emit` refuses with `refuse-not-yet`;
+    `form.sweep-rest` answers `sweep-rest-gap-held`. Pinning the 0.14 M row cost through the standing door, splitting library-start from attach name-lookup, and moving cost off the rows beyond the suite-sweep hold into Form is not written. Known by running:
+    `ground/sweep-rest-gap.ck` (17 meaning yeses).
 
 **Where the delivery flow's start-phase steps are (builder 48, 2026-12-06).** Counted by a scratch copy of the bootstrap (not kept): for
 each process, the steps walked before its program began, how many of them were the chooser's (`walked_choose`), the chooser's runs, the
