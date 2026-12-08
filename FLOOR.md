@@ -2246,6 +2246,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 544 (Cursor, 2026-12-08): content-keyed gap. `form/content-keyed.ck` owns FLOOR's
     content-keyed leftover not-yet (ck-kept-start-leaves / start-keep-nums-load-search / warm-steps-under-half-cold / whole-region-image-apple-only); emit refuses; `form.content-keyed`
     answers `content-keyed-gap-held`. Known by running: `ground/content-keyed-gap.ck` (17 meaning yeses).
+    Builder 546 (Cursor, 2026-12-08): left-const gap. `form/left-const.ck` owns FLOOR's
+    left-const leftover not-yet (left-const-norm-held-back / overflow-keep-guards / right-const-only-norm-add / peeled-apply-wrong-then-arm); emit refuses; `form.left-const`
+    answers `left-const-gap-held`. Known by running: `ground/left-const-gap.ck` (17 meaning yeses).
     warm-folder-find-rewalks; `probe-meet-emit` refuses with `refuse-not-yet`; `form.probe-meet`
     answers `probe-meet-gap-held`. First-compile answer, native-compile kind, and keeping
     compiled finds under a warm folder are not written. Known by running:
@@ -7564,6 +7567,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/heat-opt-fold.ck` pins cold vs `opt.apply` both 99 on that boundary; right-const
   algebraic mid and div/mod / kind contracts unchanged in `make check-native` (86/86).
   Codex P1 on the trial. Not dual crystallize; not ELF.
+    Builder 546 (Cursor, 2026-12-08): `form/left-const.ck` owns that gap as Form (`nums.load-search`):
+    parts name left-const-norm-held-back / overflow-keep-guards / right-const-only-norm-add / peeled-apply-wrong-then-arm; `left-const-emit` refuses with `refuse-not-yet`;
+    `form.left-const` answers `left-const-gap-held`. Landing left-const norm in opt.norm-add without letting cfg-peel drop overflow-keep guards, so cold and peeled apply agree on the 0x7ffffffffffffffe boundary for that tip into Form is not written. Known by running:
+    `ground/left-const-gap.ck` (17 meaning yeses).
 
 - **Stage folders decide through Form estim.stage, 2026-12-03 Asia/Makassar.** The Makefile no
   longer holds `STAGE_STEPS`. `estim.stage-shape` is keep→`estim.min-shape` else 0 (2026-12-04: it also asked for a use answered
