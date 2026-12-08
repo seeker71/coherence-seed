@@ -1860,6 +1860,10 @@ check-native: ck fb
 	  [ "$$ploopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "probe-loop gap: $$ploopgap"; exit 1; }; \
 	  echo "probe-loop gap: form/probe-loop.ck owns FLOOR probe-loop leftover not-yet (loop-needs-ck-no-boot/walked-17k-per-element/compile-pass-to-75g/area-unmoved-this-step); emit refuse-not-yet; probe-loop-gap-held"; \
+	  pdoorgap=$$(./ck run ground/page-doors-gap.ck 2>&1); \
+	  [ "$$pdoorgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "page-doors gap: $$pdoorgap"; exit 1; }; \
+	  echo "page-doors gap: form/page-doors.ck owns FLOOR page-doors leftover not-yet (memcpy-door-untried/mmap-door-untried/pages-by-megabyte/eighth-reg-ask-ready); emit refuse-not-yet; page-doors-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
