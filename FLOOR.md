@@ -2070,6 +2070,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `broker-knows-gap-held`. Known by running: `ground/broker-knows-gap.ck` (17 meaning yeses).
     `ground/chooser-count-gap.ck` (17 meaning yeses).
     Builder 420 (Cursor, 2026-12-08): `form/folder-heat.ck` owns that gap as Form (`nums.load-search`):
+    Builder 492 (Cursor, 2026-12-08): seed-train gap. `form/seed-train.ck` owns FLOOR's
+    seed-train leftover not-yet (seed-trains-own-causal-language-model / eighteen-sentences-trained-15-token-model / six-withheld-adj-noun-verb-end-token / scalar-implementation-matched-fitted-weights); emit refuses; `form.seed-train`
+    answers `seed-train-gap-held`. Known by running: `ground/seed-train-gap.ck` (17 meaning yeses).
     parts name stage-compiles-by-lacking-rows / delivery-1s-walk-skew / reader-third-run-blowup / compiler-at-446th; `folder-heat-emit` refuses with `refuse-not-yet`;
     `form.folder-heat` answers `folder-heat-gap-held`. Measuring folder heat apart from claim heat, passing handoff before cutting the row, and keeping claim heat until green beyond the chooser-count hold into Form is not written. Known by running:
     `ground/folder-heat-gap.ck` (17 meaning yeses).
@@ -6668,6 +6671,10 @@ running compiled code against frames all the way down).
   Eighteen synthetic sentences trained a 15-token model. A new process generated the
   expected verb and an end token for all six withheld adjective and noun combinations.
   A separate scalar implementation matched every fitted weight. [Local language learning](spec/local-learning.md)
+    Builder 492 (Cursor, 2026-12-08): `form/seed-train.ck` owns that gap as Form (`nums.load-search`):
+    parts name seed-trains-own-causal-language-model / eighteen-sentences-trained-15-token-model / six-withheld-adj-noun-verb-end-token / scalar-implementation-matched-fitted-weights; `seed-train-emit` refuses with `refuse-not-yet`;
+    `form.seed-train` answers `seed-train-gap-held`. Keeping Seed able to train its own causal language model and generate with the saved weights, training a 15-token model from eighteen synthetic sentences, generating the expected verb and end token for all six withheld adjective and noun combinations, and matching every fitted weight with a separate scalar implementation for that tip into Form is not written. Known by running:
+    `ground/seed-train-gap.ck` (17 meaning yeses).
 - **A resident 3B model consumed the result of a Form recipe.** Changing the subtraction
   result from token 20 to 22 changed the next prediction from 14 to 56012. A separate
   local decoder reproduced both. It runs on this tree's `seed-run`, its image opened at this tree's region

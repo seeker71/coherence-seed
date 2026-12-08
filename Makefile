@@ -1988,6 +1988,10 @@ check-native: ck fb
 	  [ "$$brkknowsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "broker-knows gap: $$brkknowsgap"; exit 1; }; \
 	  echo "broker-knows gap: form/broker-knows.ck owns FLOOR broker-knows leftover not-yet (broker-knows-depends-on-controls-reached/withdrawal-refused-disconnected-peer-delivery/highest-observed-time-stopped-rollback/witness-retained-latest-revisions-stopped-superseded); emit refuse-not-yet; broker-knows-gap-held"; \
+	  seedtraingap=$$(./ck run ground/seed-train-gap.ck 2>&1); \
+	  [ "$$seedtraingap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seed-train gap: $$seedtraingap"; exit 1; }; \
+	  echo "seed-train gap: form/seed-train.ck owns FLOOR seed-train leftover not-yet (seed-trains-own-causal-language-model/eighteen-sentences-trained-15-token-model/six-withheld-adj-noun-verb-end-token/scalar-implementation-matched-fitted-weights); emit refuse-not-yet; seed-train-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
