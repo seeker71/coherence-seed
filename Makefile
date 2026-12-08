@@ -2040,6 +2040,10 @@ check-native: ck fb
 	  [ "$$restorerecvgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "restore-receiver gap: $$restorerecvgap"; exit 1; }; \
 	  echo "restore-receiver gap: form/restore-receiver.ck owns FLOOR restore-receiver leftover not-yet (restore-old-receiver/release-superseded-grant/time-only-witness-delivers/linux-guest-signed-arrival); emit refuse-not-yet; restore-receiver-gap-held"; \
+	  modelrespectgap=$$(./ck run ground/model-respect-gap.ck 2>&1); \
+	  [ "$$modelrespectgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "model-respect gap: $$modelrespectgap"; exit 1; }; \
+	  echo "model-respect gap: form/model-respect.ck owns FLOOR model-respect leftover not-yet (model-respect-evidence/model-respect-stop-request/local-3b-accepted-false-premise/hosted-identified-superseded-source); emit refuse-not-yet; model-respect-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

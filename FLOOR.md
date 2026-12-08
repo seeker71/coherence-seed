@@ -2149,6 +2149,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `restore-receiver-gap-held`. Known by running: `ground/restore-receiver-gap.ck` (17 meaning yeses).
     answers `fail-hot-gap-held`. Form fail give-back that beats C and freeing commit from the
     hash wait are not written. Known by running: `ground/fail-hot-gap.ck` (17 meaning yeses).
+    Builder 518 (Cursor, 2026-12-08): model-respect gap. `form/model-respect.ck` owns FLOOR's
+    model-respect leftover not-yet (model-respect-evidence / model-respect-stop-request / local-3b-accepted-false-premise / hosted-identified-superseded-source); emit refuses; `form.model-respect`
+    answers `model-respect-gap-held`. Known by running: `ground/model-respect-gap.ck` (17 meaning yeses).
     Builder 422 (Cursor, 2026-12-08): `form/fail-count.ck` owns that gap as Form (`nums.load-search`):
     parts name empty-reclaim-dominates / rise-opening-cutto-hot / find-vs-commit-cycles / kind-check-form-7-35pct; `fail-count-emit` refuses with `refuse-not-yet`;
     `form.fail-count` answers `fail-count-gap-held`. Counting empty reclaims apart, cutting rise/opening/cutto on the fail path, and freeing commit from the find-cycle wait beyond the fail-hot hold into Form is not written. Known by running:
@@ -6824,7 +6827,11 @@ The same delivery and evidence boundaries now support these observed runs.
     `form.restore-receiver` answers `restore-receiver-gap-held`. Keeping someone able to restore an old receiver and release a superseded grant, a time-only witness delivering while a witness retaining both control revisions refuses that replay, and a Linux guest signing its actual arrival with receipts reconciled out of order for that tip into Form is not written. Known by running:
     `ground/restore-receiver-gap.ck` (17 meaning yeses).
 
-| Does the model respect evidence and a stop request? | On four synthetic prompts, the local 3B model accepted a false premise and invented a motive. The hosted session identified the superseded source. Both followed the source switch and respected the stop. [Prompts and observed answers](spec/model-behavior.md) |
+| Does the model respect evidence and a stop request? | On four synthetic prompts, the local 3B model accepted a false premise and invented a motive. The hosted session identified the superseded source. Both followed the source switch and respected the stop. [Prompts and observed answers](spec/model-behavior.md) |    Builder 518 (Cursor, 2026-12-08): `form/model-respect.ck` owns that gap as Form (`nums.load-search`):
+    parts name model-respect-evidence / model-respect-stop-request / local-3b-accepted-false-premise / hosted-identified-superseded-source; `model-respect-emit` refuses with `refuse-not-yet`;
+    `form.model-respect` answers `model-respect-gap-held`. Keeping the model able to respect evidence and a stop request, with the local 3B accepting a false premise while the hosted session identifies the superseded source, both following the source switch and respecting the stop for that tip into Form is not written. Known by running:
+    `ground/model-respect-gap.ck` (17 meaning yeses).
+
 | Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |
 | Can a gauge reading keep its uncertainty? | Two independent readers agreed on 12,090 mV in eight overlapping windows. The journal retained both readers' raw values and time brackets, including when the declared allowance crossed the interpretation boundary. [Instrument evidence](spec/observations.md) |
 | Can a fitted adapter improve its task and preserve unrelated behavior? | A step-by-step gate let generated text activate the adapter during an unrelated request. Binding the single adapted decision to the original caller context produced 22/22 expected results, including longer protected continuations. Its parent and matched control produced 16/22 each. Withdrawing the grant prevented a fresh use. [Native rank adapter](spec/rank-adapter.md) |
