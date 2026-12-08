@@ -1928,6 +1928,10 @@ check-native: ck fb
 	  [ "$$seeingrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seeing-rest gap: $$seeingrestgap"; exit 1; }; \
 	  echo "seeing-rest gap: form/seeing-rest.ck owns FLOOR seeing-rest leftover not-yet (one-allowance-covers-runtime/stack-executable-count-toward/live-check-recovers-32mib/named-run-readable-after-exit); emit refuse-not-yet; seeing-rest-gap-held"; \
+	  writinggap=$$(./ck run ground/writing-gap.ck 2>&1); \
+	  [ "$$writinggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "writing gap: $$writinggap"; exit 1; }; \
+	  echo "writing gap: form/writing.ck owns FLOOR writing leftover not-yet (lens-reads-own-definition/names-lie-beside-nodes/objects-share-ancestor-shape/slot-outside-view-refused); emit refuse-not-yet; writing-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
