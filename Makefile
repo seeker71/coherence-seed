@@ -2052,6 +2052,10 @@ check-native: ck fb
 	  [ "$$gaugeuncertgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "gauge-uncertainty gap: $$gaugeuncertgap"; exit 1; }; \
 	  echo "gauge-uncertainty gap: form/gauge-uncertainty.ck owns FLOOR gauge-uncertainty leftover not-yet (gauge-reading-keeps-uncertainty/two-independent-readers-agree/eight-overlapping-windows/journal-retains-raw-values); emit refuse-not-yet; gauge-uncertainty-gap-held"; \
+	  fittedadaptergap=$$(./ck run ground/fitted-adapter-gap.ck 2>&1); \
+	  [ "$$fittedadaptergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "fitted-adapter gap: $$fittedadaptergap"; exit 1; }; \
+	  echo "fitted-adapter gap: form/fitted-adapter.ck owns FLOOR fitted-adapter leftover not-yet (fitted-adapter-improves-task/preserve-unrelated-behavior/bind-adapted-decision-caller/withdraw-grant-blocks-fresh-use); emit refuse-not-yet; fitted-adapter-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
