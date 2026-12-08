@@ -2096,6 +2096,10 @@ check-native: ck fb
 	  [ "$$contentkeyedgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "content-keyed gap: $$contentkeyedgap"; exit 1; }; \
 	  echo "content-keyed gap: form/content-keyed.ck owns FLOOR content-keyed leftover not-yet (ck-kept-start-leaves/start-keep-nums-load-search/warm-steps-under-half-cold/whole-region-image-apple-only); emit refuse-not-yet; content-keyed-gap-held"; \
+	  leftconstgap=$$(./ck run ground/left-const-gap.ck 2>&1); \
+	  [ "$$leftconstgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "left-const gap: $$leftconstgap"; exit 1; }; \
+	  echo "left-const gap: form/left-const.ck owns FLOOR left-const leftover not-yet (left-const-norm-held-back/overflow-keep-guards/right-const-only-norm-add/peeled-apply-wrong-then-arm); emit refuse-not-yet; left-const-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
