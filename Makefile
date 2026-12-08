@@ -1916,6 +1916,14 @@ check-native: ck fb
 	  [ "$$helprestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "helper-rest gap: $$helprestgap"; exit 1; }; \
 	  echo "helper-rest gap: form/helper-rest.ck owns FLOOR helper-rest leftover not-yet (mint-next-below-2-20/mint-dedupe-twice-words/replace-refuse-multi-old/words-lacking-and-twice-asks); emit refuse-not-yet; helper-rest-gap-held"; \
+	  asknodesgap=$$(./ck run ground/ask-nodes-gap.ck 2>&1); \
+	  [ "$$asknodesgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "ask-nodes gap: $$asknodesgap"; exit 1; }; \
+	  echo "ask-nodes gap: form/ask-nodes.ck owns FLOOR ask-nodes leftover not-yet (query-package-in-form/make-ask-save-queries/reflect-on-blueprint-recipe/emit-instance-and-written); emit refuse-not-yet; ask-nodes-gap-held"; \
+	  seeinggap=$$(./ck run ground/seeing-gap.ck 2>&1); \
+	  [ "$$seeinggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seeing gap: $$seeinggap"; exit 1; }; \
+	  echo "seeing gap: form/seeing.ck owns FLOOR seeing leftover not-yet (region-describes-itself/framebuffer-as-profiler/being-seen-costs-little/layout-does-not-follow-allowance); emit refuse-not-yet; seeing-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

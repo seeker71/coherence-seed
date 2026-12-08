@@ -1919,6 +1919,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `ask-nodes-gap-held`. Known by running: `ground/ask-nodes-gap.ck` (17 meaning yeses).
     `refuse-not-yet`; `form.folder-rule` answers `folder-rule-gap-held`. Folder-row read, choose hunk in and
     programs-green-first are not written. Known by running: `ground/folder-rule-gap.ck` (17 meaning yeses).
+    Builder 458 (Cursor, 2026-12-08): seeing gap. `form/seeing.ck` owns FLOOR's
+    seeing leftover not-yet (region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance); emit refuses; `form.seeing`
+    answers `seeing-gap-held`. Known by running: `ground/seeing-gap.ck` (17 meaning yeses).
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
     taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
@@ -6399,6 +6402,10 @@ Words are minted, a package is edited through its view and the rows are stored b
   The live run under `make check` recovers from a room request beyond its 32 MiB allowance
   and finishes with the expected answer. Ordinary runs use anonymous shared memory. A named
   run can be read after exit. See [the framebuffer](spec/framebuffer.md#the-region).
+    Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
+    parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
+    `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
+    `ground/seeing-gap.ck` (17 meaning yeses).
 
 **Writing**
 
