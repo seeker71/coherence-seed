@@ -1924,6 +1924,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `seeing-gap-held`. Known by running: `ground/seeing-gap.ck` (17 meaning yeses).
   - The folder-level rule for the compiler, tried and not pushed (builder 70, branch `b70-folder-rule`): `walked.stage-compiles`
     taken by the steps of every row the start lacks code for (`folder`, fresh or compiled, in the chooser, no C) against the row,
+    Builder 460 (Cursor, 2026-12-08): seeing-rest gap. `form/seeing-rest.ck` owns FLOOR's
+    seeing-rest leftover not-yet (one-allowance-covers-runtime / stack-executable-count-toward / live-check-recovers-32mib / named-run-readable-after-exit); emit refuses; `form.seeing-rest`
+    answers `seeing-rest-gap-held`. Known by running: `ground/seeing-rest-gap.ck` (17 meaning yeses).
     in place of the claim's fresh heat. At 1 s: the delivery flow walks 695, 162 and 151 M steps (841, 316, 172; clock 57, 38, 37 s
     against 59, 41, 37) and the reader's third run 162.6 G and 209.9 M steps in place of 58.5 G and 71.8 M, once (the reader's
     ledger holds 51.5 M steps, 2.06 s at 40 ns); at 2.5 s the reader, Java and kind check are unchanged and the delivery flow
@@ -6406,6 +6409,10 @@ Words are minted, a package is edited through its view and the rows are stored b
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
     `ground/seeing-gap.ck` (17 meaning yeses).
+    Builder 460 (Cursor, 2026-12-08): `form/seeing-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name one-allowance-covers-runtime / stack-executable-count-toward / live-check-recovers-32mib / named-run-readable-after-exit; `seeing-rest-emit` refuses with `refuse-not-yet`;
+    `form.seeing-rest` answers `seeing-rest-gap-held`. Pinning one allowance over runtime memory, counting stack and executable toward it, live check recovery past 32 MiB, and named-run readability after exit beyond the seeing hold into Form is not written. Known by running:
+    `ground/seeing-rest-gap.ck` (17 meaning yeses).
 
 **Writing**
 

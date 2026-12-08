@@ -1924,6 +1924,10 @@ check-native: ck fb
 	  [ "$$seeinggap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "seeing gap: $$seeinggap"; exit 1; }; \
 	  echo "seeing gap: form/seeing.ck owns FLOOR seeing leftover not-yet (region-describes-itself/framebuffer-as-profiler/being-seen-costs-little/layout-does-not-follow-allowance); emit refuse-not-yet; seeing-gap-held"; \
+	  seeingrestgap=$$(./ck run ground/seeing-rest-gap.ck 2>&1); \
+	  [ "$$seeingrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "seeing-rest gap: $$seeingrestgap"; exit 1; }; \
+	  echo "seeing-rest gap: form/seeing-rest.ck owns FLOOR seeing-rest leftover not-yet (one-allowance-covers-runtime/stack-executable-count-toward/live-check-recovers-32mib/named-run-readable-after-exit); emit refuse-not-yet; seeing-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
