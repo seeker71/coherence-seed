@@ -2050,6 +2050,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 484 (Cursor, 2026-12-08): bilingual-grant gap. `form/bilingual-grant.ck` owns FLOOR's
     bilingual-grant leftover not-yet (bilingual-reading-shared-exact-grant / we-may-share-four-readings / exclusive-kami-boleh-berbagi-stream / sibling-writer-claim-caught); emit refuses; `form.bilingual-grant`
     answers `bilingual-grant-gap-held`. Known by running: `ground/bilingual-grant-gap.ck` (17 meaning yeses).
+    Builder 486 (Cursor, 2026-12-08): local-inbox gap. `form/local-inbox.ck` owns FLOOR's
+    local-inbox leftover not-yet (two-local-roles-disagree-authorized-letter / inclusive-listener-exclusive-speaker / publish-after-owner-grant-invite / race-one-accept-seven-replay); emit refuses; `form.local-inbox`
+    answers `local-inbox-gap-held`. Known by running: `ground/local-inbox-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
@@ -6623,7 +6626,11 @@ running compiled code against frames all the way down).
   Two independently operated cells also exchanged different readings under fresh
   consent in each direction. A human account of trust or vitality would have to
   come from the person reporting it.
-  [Local inbox and its boundaries](spec/core-operations.md#local-inbox)
+  [Local inbox and its boundaries](spec/core-operations.md#local-inbox)    Builder 486 (Cursor, 2026-12-08): `form/local-inbox.ck` owns that gap as Form (`nums.load-search`):
+    parts name two-local-roles-disagree-authorized-letter / inclusive-listener-exclusive-speaker / publish-after-owner-grant-invite / race-one-accept-seven-replay; `local-inbox-emit` refuses with `refuse-not-yet`;
+    `form.local-inbox` answers `local-inbox-gap-held`. Keeping two local roles able to disagree and still exchange one authorized letter, publishing only after owner grant and listener invite, and pinning the race that yields one acceptance and seven replay receipts with fresh consent each direction for that tip into Form is not written. Known by running:
+    `ground/local-inbox-gap.ck` (17 meaning yeses).
+
 - **A receiving broker can attest what arrived across machines.** A Linux guest signed its
   invitation using an independently enrolled listener key. A signed owner grant and listener
   invitation permitted publication of a 137-byte letter. The guest signed its observation of
