@@ -2004,6 +2004,10 @@ check-native: ck fb
 	  [ "$$tonestancegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "tone-stance gap: $$tonestancegap"; exit 1; }; \
 	  echo "tone-stance gap: form/tone-stance.ck owns FLOOR tone-stance leftover not-yet (text-stance-currents-from-model-states/tone-stance-learns-anchor-directions/tone-states-with-over-away-under/tone-currents-eight-beside-plain-telling); emit refuse-not-yet; tone-stance-gap-held"; \
+	  tonespecgap=$$(./ck run ground/tone-spectrum-gap.ck 2>&1); \
+	  [ "$$tonespecgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "tone-spectrum gap: $$tonespecgap"; exit 1; }; \
+	  echo "tone-spectrum gap: form/tone-spectrum.ck owns FLOOR tone-spectrum leftover not-yet (currents-held-against-whole-dictionary-gpu/tone-spectrum-logits-row-lookup-seeds/principal-axes-named-by-end-words/leave-out-stability-currents-apart-from-chance); emit refuse-not-yet; tone-spectrum-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
