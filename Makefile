@@ -2032,6 +2032,10 @@ check-native: ck fb
 	  [ "$$samedelivgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "same-delivery gap: $$samedelivgap"; exit 1; }; \
 	  echo "same-delivery gap: form/same-delivery.ck owns FLOOR same-delivery leftover not-yet (same-delivery-and-evidence-boundaries/support-these-observed-runs/question-observation-table/thirteen-observed-run-rows); emit refuse-not-yet; same-delivery-gap-held"; \
+	  offercellsgap=$$(./ck run ground/offer-cells-gap.ck 2>&1); \
+	  [ "$$offercellsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "offer-cells gap: $$offercellsgap"; exit 1; }; \
+	  echo "offer-cells gap: form/offer-cells.ck owns FLOOR offer-cells leftover not-yet (offer-find-interested-cells/carry-learning-result-back/five-local-cells-path-advertisements/public-form-record-replay-fit); emit refuse-not-yet; offer-cells-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

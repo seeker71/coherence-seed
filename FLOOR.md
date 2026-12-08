@@ -2139,6 +2139,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `same-delivery-gap-held`. Known by running: `ground/same-delivery-gap.ck` (17 meaning yeses).
     kind check and +0.2 % of the Java render by instructions; it waits for the hash and not for the call.
     Builder 254 (Cursor, 2026-12-08): `form/fail-hot.ck` owns that gap as Form (`nums.load-search`):
+    Builder 514 (Cursor, 2026-12-08): offer-cells gap. `form/offer-cells.ck` owns FLOOR's
+    offer-cells leftover not-yet (offer-find-interested-cells / carry-learning-result-back / five-local-cells-path-advertisements / public-form-record-replay-fit); emit refuses; `form.offer-cells`
+    answers `offer-cells-gap-held`. Known by running: `ground/offer-cells-gap.ck` (17 meaning yeses).
     parts name fail-give-back-stays-c / form-fail-path-2x-5x / commit-waits-for-hash /
     entry-cost-matches-call; `fail-hot-emit` refuses with `refuse-not-yet`; `form.fail-hot`
     answers `fail-hot-gap-held`. Form fail give-back that beats C and freeing commit from the
@@ -6808,7 +6811,11 @@ The same delivery and evidence boundaries now support these observed runs.
 
 | Question | Observation |
 | --- | --- |
-| Can an offer find interested cells and carry a learning result back? | Five local cells exchanged path advertisements. Two received the same reference, one across a relay. Withdrawing interest stopped an in-flight frame. Observer stayed silent. Lark asked for the ticket. An arrival, 0, 1, or an unrelated counteroffer alone released no material. The learner scored 6/6 held-out completions and returned its comparison. A public Form record lets a fresh reader replay the broadcast, verify both signed dialogue branches and repeat the fit. [Cell mesh](spec/cell-mesh.md) |
+| Can an offer find interested cells and carry a learning result back? | Five local cells exchanged path advertisements. Two received the same reference, one across a relay. Withdrawing interest stopped an in-flight frame. Observer stayed silent. Lark asked for the ticket. An arrival, 0, 1, or an unrelated counteroffer alone released no material. The learner scored 6/6 held-out completions and returned its comparison. A public Form record lets a fresh reader replay the broadcast, verify both signed dialogue branches and repeat the fit. [Cell mesh](spec/cell-mesh.md) |    Builder 514 (Cursor, 2026-12-08): `form/offer-cells.ck` owns that gap as Form (`nums.load-search`):
+    parts name offer-find-interested-cells / carry-learning-result-back / five-local-cells-path-advertisements / public-form-record-replay-fit; `offer-cells-emit` refuses with `refuse-not-yet`;
+    `form.offer-cells` answers `offer-cells-gap-held`. Keeping an offer able to find interested cells and carry a learning result back, five local cells exchanging path advertisements, and a public Form record that lets a fresh reader replay the broadcast and repeat the fit for that tip into Form is not written. Known by running:
+    `ground/offer-cells-gap.ck` (17 meaning yeses).
+
 | Can someone restore an old receiver and release a superseded grant? | A time-only witness let an old grant deliver 137 bytes. A separate witness retaining both control revisions refused that replay. A Linux guest signed its actual arrival, and the sender reconciled receipts out of order. [Mesh receipts](spec/mesh-receipts.md) |
 | Does the model respect evidence and a stop request? | On four synthetic prompts, the local 3B model accepted a false premise and invented a motive. The hosted session identified the superseded source. Both followed the source switch and respected the stop. [Prompts and observed answers](spec/model-behavior.md) |
 | Can a locally trained model reach a consumer under explicit permission? | The owned model improved from 0/6 to 6/6 held-out completions, reached inference through an independent derivative grant and became unavailable to a fresh consumer after withdrawal. Three further 3B comparisons improved aggregate results while each lost a protected owner pair. [Local learning](spec/local-learning.md) |
