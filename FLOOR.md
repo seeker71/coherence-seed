@@ -2065,6 +2065,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `recv-broker-gap-held`. Known by running: `ground/recv-broker-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
+    Builder 490 (Cursor, 2026-12-08): broker-knows gap. `form/broker-knows.ck` owns FLOOR's
+    broker-knows leftover not-yet (broker-knows-depends-on-controls-reached / withdrawal-refused-disconnected-peer-delivery / highest-observed-time-stopped-rollback / witness-retained-latest-revisions-stopped-superseded); emit refuses; `form.broker-knows`
+    answers `broker-knows-gap-held`. Known by running: `ground/broker-knows-gap.ck` (17 meaning yeses).
     `ground/chooser-count-gap.ck` (17 meaning yeses).
     Builder 420 (Cursor, 2026-12-08): `form/folder-heat.ck` owns that gap as Form (`nums.load-search`):
     parts name stage-compiles-by-lacking-rows / delivery-1s-walk-skew / reader-third-run-blowup / compiler-at-446th; `folder-heat-emit` refuses with `refuse-not-yet`;
@@ -6657,6 +6660,10 @@ running compiled code against frames all the way down).
   revisions also stopped a restored receiver from publishing under a superseded grant. A
   withdrawal still held only by its owner cannot inform the receiver or witness.
   [Time and control revisions](spec/mesh-receipts.md#independent-time-and-control-revisions)
+    Builder 490 (Cursor, 2026-12-08): `form/broker-knows.ck` owns that gap as Form (`nums.load-search`):
+    parts name broker-knows-depends-on-controls-reached / withdrawal-refused-disconnected-peer-delivery / highest-observed-time-stopped-rollback / witness-retained-latest-revisions-stopped-superseded; `broker-knows-emit` refuses with `refuse-not-yet`;
+    `form.broker-knows` answers `broker-knows-gap-held`. Keeping what a broker knows dependent on which controls reached it, refusing a delivery after withdrawal while a disconnected peer still allows it, retaining the highest observed time to stop a clock rollback, and having a witness retain the latest control revisions so a restored receiver cannot publish under a superseded grant for that tip into Form is not written. Known by running:
+    `ground/broker-knows-gap.ck` (17 meaning yeses).
 - **Seed can train its own causal language model and generate with the saved weights.**
   Eighteen synthetic sentences trained a 15-token model. A new process generated the
   expected verb and an end token for all six withheld adjective and noun combinations.
