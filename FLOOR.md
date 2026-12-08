@@ -1044,6 +1044,13 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `0 < hit` gate. Heat pins `factormulN` / `factormulZ`. Remint keeps
     `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfmsz`.
+    Builder 357 (Cursor, 2026-12-08): heat e-graph factor-sub signed/zero.
+    `opt.factor-sub` factors `((n*a)-(n*b))` → `n*(a-b)` for any int
+    coeffs (including negatives and `b>a`), and to `0` when `a=b` —
+    dropping the old `0<k`/`0<m`/`m<k`/`0<hit` gates. Heat pins
+    `factorsubN` / `Z` / `NN`. Remint keeps `x64.address-run`. Darwin
+    left alone. Known by running: `ground/heat-opt-fold.ck` under
+    `CK_FB=/ck.egfssz`.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
