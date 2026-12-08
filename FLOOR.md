@@ -2041,6 +2041,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     Builder 482 (Cursor, 2026-12-08): skt-recipe gap. `form/skt-recipe.ck` owns FLOOR's
     skt-recipe leftover not-yet (sanskrit-word-runs-contextual-recipe / attributed-turn-speaker-addressee-place-day / tomorrow-missing-day-keeps-spelling / quoted-speaker-day-plus-one); emit refuses; `form.skt-recipe`
     answers `skt-recipe-gap-held`. Known by running: `ground/skt-recipe-gap.ck` (17 meaning yeses).
+    Builder 484 (Cursor, 2026-12-08): bilingual-grant gap. `form/bilingual-grant.ck` owns FLOOR's
+    bilingual-grant leftover not-yet (bilingual-reading-shared-exact-grant / we-may-share-four-readings / exclusive-kami-boleh-berbagi-stream / sibling-writer-claim-caught); emit refuses; `form.bilingual-grant`
+    answers `bilingual-grant-gap-held`. Known by running: `ground/bilingual-grant-gap.ck` (17 meaning yeses).
     answers `chooser-count-gap-held`. Passing the handoff count into `walked_choose` and deciding
     the row with that flow apart are not written. Known by running:
     `ground/chooser-count-gap.ck` (17 meaning yeses).
@@ -6600,7 +6603,11 @@ running compiled code against frames all the way down).
   boleh berbagi” to an anonymous local stream. The same recipient and bytes under the other
   reading are declined. The ground also withdraws permission after queueing and compares the
   bytes left by complete, empty and partial writes. A sibling substituted a writer that claimed
-  success without writing. The physical stream comparison caught it. [Scoped delivery](spec/core-operations.md#scoped-delivery)
+  success without writing. The physical stream comparison caught it. [Scoped delivery](spec/core-operations.md#scoped-delivery)    Builder 484 (Cursor, 2026-12-08): `form/bilingual-grant.ck` owns that gap as Form (`nums.load-search`):
+    parts name bilingual-reading-shared-exact-grant / we-may-share-four-readings / exclusive-kami-boleh-berbagi-stream / sibling-writer-claim-caught; `bilingual-grant-emit` refuses with `refuse-not-yet`;
+    `form.bilingual-grant` answers `bilingual-grant-gap-held`. Keeping a bilingual reading shareable under an exact grant, selecting the exclusive We-may-share reading into Kami boleh berbagi on a local stream while declining the other reading, and pinning the physical stream comparison that catches a sibling writer claim for that tip into Form is not written. Known by running:
+    `ground/bilingual-grant-gap.ck` (17 meaning yeses).
+
 - **Two local roles can disagree and still exchange one authorized letter.** A listener proposes
   the inclusive reading of “We may share”. The speaker selects the exclusive reading. A refusal
   and an explicit silence retain both positions. Separate processes publish “Kami boleh berbagi”

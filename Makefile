@@ -1972,6 +1972,10 @@ check-native: ck fb
 	  [ "$$sktrecipegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "skt-recipe gap: $$sktrecipegap"; exit 1; }; \
 	  echo "skt-recipe gap: form/skt-recipe.ck owns FLOOR skt-recipe leftover not-yet (sanskrit-word-runs-contextual-recipe/attributed-turn-speaker-addressee-place-day/tomorrow-missing-day-keeps-spelling/quoted-speaker-day-plus-one); emit refuse-not-yet; skt-recipe-gap-held"; \
+	  bilingrantgap=$$(./ck run ground/bilingual-grant-gap.ck 2>&1); \
+	  [ "$$bilingrantgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "bilingual-grant gap: $$bilingrantgap"; exit 1; }; \
+	  echo "bilingual-grant gap: form/bilingual-grant.ck owns FLOOR bilingual-grant leftover not-yet (bilingual-reading-shared-exact-grant/we-may-share-four-readings/exclusive-kami-boleh-berbagi-stream/sibling-writer-claim-caught); emit refuse-not-yet; bilingual-grant-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
