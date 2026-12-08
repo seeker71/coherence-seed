@@ -2068,6 +2068,10 @@ check-native: ck fb
 	  [ "$$meaningpermgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "meaning-permission gap: $$meaningpermgap"; exit 1; }; \
 	  echo "meaning-permission gap: form/meaning-permission.ck owns FLOOR meaning-permission leftover not-yet (reader-mistake-meaning-for-permission/labels-private-until-frozen/native-specialist-predicted-permission/broker-requires-owner-signed-grant); emit refuse-not-yet; meaning-permission-gap-held"; \
+	  secondlearnergap=$$(./ck run ground/second-learner-gap.ck 2>&1); \
+	  [ "$$secondlearnergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "second-learner gap: $$secondlearnergap"; exit 1; }; \
+	  echo "second-learner gap: form/second-learner.ck owns FLOOR second-learner leftover not-yet (same-local-learner-second-task/separate-training-observation-grants/task-specific-lora-six-of-six/tokenizer-change-invalidates-grant); emit refuse-not-yet; second-learner-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
