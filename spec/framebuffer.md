@@ -93,7 +93,7 @@ function of what was read, and is saved once; every later start with the same na
   version and the start's paths as given, a path under the executable's folder named from that folder,
   so every checkout of one content gives the same. The second is the id of every file the start read,
   each path named the same way with its bytes. The file is `<name>.image` in a folder of the saver's own: `coherence-seed-images` in
-  the folder `CK_IMAGES` names, or else `~/Library/Caches/coherence-seed/images` on macOS and
+  the folder `CK_IMAGES` names, otherwise `~/Library/Caches/coherence-seed/images` on macOS and
   `$XDG_CACHE_HOME` or `~/.cache`, then `coherence-seed/images`, elsewhere. `CK_IMAGES` set empty,
   or no `HOME` where it is not set, keeps no image, and so does a folder that is not this user's
   alone, or that lies in one another may write (made with mode 0700; the folder above it is
@@ -288,7 +288,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place
   of by-content. There is no lock and no place marked as being filled. A swap that finds the place
   taken looks at what took it: equal content answers instead, and the record just written is
-  simply not counted, since nobody saw it; other content sends the probe on. Then `n` and `sw` rise
+  not counted, since nobody saw it; other content sends the probe on. Then `n` and `sw` rise
   past the record, stored with release. An index place is loaded as a whole, in sequence with the
   swaps. A node's id is a record appended whole to the lane of whoever asked for it, given to the
   node by one swap of its `ida`, and then found by one swap into by-id; whoever asks later makes
@@ -392,7 +392,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   with `CK_IMAGES` enters the loaded packages from their image; there is no second copy of their
   bindings to keep in step with them. `share/door.ck` loads and opens in one, for a program that
   needs the door and is not a member.
-- **The allowance.** `CK_SHARE_BYTES`, or else what the host could spare when the substrate was
+- **The allowance.** `CK_SHARE_BYTES`, otherwise what the host could spare when the substrate was
   made, is in its head and never changes. Each index has a place for twice the nodes the allowance
   can hold beside it, a thirty-second of the allowance in places, so the two take a quarter of
   it; they and the head are charged in full when it is made; a lane is charged nothing for being claimed, though one is not claimed where its first
