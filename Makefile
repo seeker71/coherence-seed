@@ -1868,6 +1868,10 @@ check-native: ck fb
 	  [ "$$lvrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "leave-rest gap: $$lvrgap"; exit 1; }; \
 	  echo "leave-rest gap: form/leave-rest.ck owns FLOOR leave-rest leftover not-yet (rest-call-ready-unused/walked-over-105us/form-row-ms-slow/choose-here-forty-lines); emit refuse-not-yet; leave-rest-gap-held"; \
+	  entrestgap=$$(./ck run ground/entry-rest-gap.ck 2>&1); \
+	  [ "$$entrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "entry-rest gap: $$entrestgap"; exit 1; }; \
+	  echo "entry-rest gap: form/entry-rest.ck owns FLOOR entry-rest leftover not-yet (java-write-probe-flat/same-bytes-three-rounds/cell-leaf-one-line-only/emitter-still-missing); emit refuse-not-yet; entry-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
