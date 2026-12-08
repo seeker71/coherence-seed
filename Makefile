@@ -2020,6 +2020,10 @@ check-native: ck fb
 	  [ "$$fcstovergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "forecast-overturn gap: $$fcstovergap"; exit 1; }; \
 	  echo "forecast-overturn gap: form/forecast-overturn.ck owns FLOOR forecast-overturn leftover not-yet (observed-event-overturns-forecast-changes-next/instrument-contradicted-preferred-rule-seq-11/fresh-process-retained-forecast-bytes-errors/next-reading-confirmed-newly-preferred-rule); emit refuse-not-yet; forecast-overturn-gap-held"; \
+	  spokenturnsgap=$$(./ck run ground/spoken-turns-gap.ck 2>&1); \
+	  [ "$$spokenturnsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "spoken-turns gap: $$spokenturnsgap"; exit 1; }; \
+	  echo "spoken-turns gap: form/spoken-turns.ck owns FLOOR spoken-turns leftover not-yet (recipient-assembled-two-spoken-turns-after-correction/withdraw-first-indonesian-offer-out-of-stream/both-roles-accepted-correction/pcm-transcription-english-and-corrected-indonesian); emit refuse-not-yet; spoken-turns-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \

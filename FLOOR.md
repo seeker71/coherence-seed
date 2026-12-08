@@ -2117,6 +2117,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `forecast-overturn-gap-held`. Known by running: `ground/forecast-overturn-gap.ck` (17 meaning yeses).
     (2.0 %, 106 ns a node). The reader over `form/compile.aarch64.ck` (21.4 G): `reclaim` 3,010,162 (2,889,089 empty), `commit` 64
     calls over 5,053 nodes.     So: what is hot is the fail's giving back (`reclaim`, `rise`, `opening`, `cutto`, and in code
+    Builder 508 (Cursor, 2026-12-08): spoken-turns gap. `form/spoken-turns.ck` owns FLOOR's
+    spoken-turns leftover not-yet (recipient-assembled-two-spoken-turns-after-correction / withdraw-first-indonesian-offer-out-of-stream / both-roles-accepted-correction / pcm-transcription-english-and-corrected-indonesian); emit refuses; `form.spoken-turns`
+    answers `spoken-turns-gap-held`. Known by running: `ground/spoken-turns-gap.ck` (17 meaning yeses).
     `give_since`, `code_holds`, `pend_asked`), millions a flow at about 100 ns each, where the compiled entry (a few dozen
     instructions by cell from C, 1,800 from walked code) is as large as the call; it stays C, and a Form version at 2x to 5x would
     cost the kind check 7 to 35 %. `commit` is called once per step but its cost is per node (hash, erase, a probe of the settled
@@ -6773,6 +6776,10 @@ running compiled code against frames all the way down).
   first Indonesian offer kept it out of the stream. After both roles accepted
   the correction, local transcription of the received PCM recovered the English
   sentence and the corrected Indonesian pronoun. [Spoken turns](spec/voice.md)
+    Builder 508 (Cursor, 2026-12-08): `form/spoken-turns.ck` owns that gap as Form (`nums.load-search`):
+    parts name recipient-assembled-two-spoken-turns-after-correction / withdraw-first-indonesian-offer-out-of-stream / both-roles-accepted-correction / pcm-transcription-english-and-corrected-indonesian; `spoken-turns-emit` refuses with `refuse-not-yet`;
+    `form.spoken-turns` answers `spoken-turns-gap-held`. Keeping a recipient able to assemble two spoken turns after a correction, withdrawing the first Indonesian offer so it stays out of the stream, requiring both roles to accept the correction, and recovering the English sentence and corrected Indonesian pronoun from local PCM transcription for that tip into Form is not written. Known by running:
+    `ground/spoken-turns-gap.ck` (17 meaning yeses).
 - **The graph holds.** `./kg check` reports structural errors, warnings and the review state
   of the claims. The sibling experiments above are behavioral comparisons.
 
