@@ -1952,6 +1952,10 @@ check-native: ck fb
 	  [ "$$sktembedgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "sanskrit-embed gap: $$sktembedgap"; exit 1; }; \
 	  echo "sanskrit-embed gap: form/sanskrit-embed.ck owns FLOOR sanskrit-embed leftover not-yet (structured-meanings-predict-sanskrit-embed/local-3b-training-vectors-giving-fruit/fitted-encoder-retrieves-withheld-orders/open-text-gguf-one-of-seven-match); emit refuse-not-yet; sanskrit-embed-gap-held"; \
+	  sepreadgap=$$(./ck run ground/sep-readings-gap.ck 2>&1); \
+	  [ "$$sepreadgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "sep-readings gap: $$sepreadgap"; exit 1; }; \
+	  echo "sep-readings gap: form/sep-readings.ck owns FLOOR sep-readings leftover not-yet (separate-local-readings-check-translated/passage-isolation-observation-both-ways/controlled-refusal-reversal-detected/cross-turn-reader-offline-verifier-hold); emit refuse-not-yet; sep-readings-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
