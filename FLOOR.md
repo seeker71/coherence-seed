@@ -1892,6 +1892,9 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `undecided-rest-gap-held`. Known by running: `ground/undecided-rest-gap.ck` (17 meaning yeses).
     `walked_choose` stays out until the four programs above are green and it can be run against them. A rule as a row Form
     reads is possible (the ledger leaf already reads rows); it was not tried. Builder 131 (Cursor, 2026-12-08):
+    Builder 454 (Cursor, 2026-12-08): helper-rest gap. `form/helper-rest.ck` owns FLOOR's
+    helper-rest leftover not-yet (mint-next-below-2-20 / mint-dedupe-twice-words / replace-refuse-multi-old / words-lacking-and-twice-asks); emit refuses; `form.helper-rest`
+    answers `helper-rest-gap-held`. Known by running: `ground/helper-rest-gap.ck` (17 meaning yeses).
     `form/folder-rule.ck` owns that gap as Form (`nums.load-search`): parts name folder-rule-not-built /
     walked-choose-hunk-out / row-per-folder-unread / four-programs-ungreen; `folder-rule-emit` refuses with
     `refuse-not-yet`; `form.folder-rule` answers `folder-rule-gap-held`. Folder-row read, choose hunk in and
@@ -2300,7 +2303,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     its words view and stores what the lens reads back; OLD in more than one place is refused. A fourth line makes
     it the first OLD after that text, so `(r.type NAME` retypes one function of a package.
   - Each entry a file uses that the lexicon has no word for, and each word written twice, are asked:
-    `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).
+    `saved("words-lacking")` and `saved("words-twice")` over the files given as lines (0.1 s each).    Builder 454 (Cursor, 2026-12-08): `form/helper-rest.ck` owns that gap as Form (`nums.load-search`):
+    parts name mint-next-below-2-20 / mint-dedupe-twice-words / replace-refuse-multi-old / words-lacking-and-twice-asks; `helper-rest-emit` refuses with `refuse-not-yet`;
+    `form.helper-rest` answers `helper-rest-gap-held`. Mint below 2^20 with twice-word dedupe, refusing ambiguous replace, and asking words-lacking/twice beyond the helper-pkg hold into Form is not written. Known by running:
+    `ground/helper-rest-gap.ck` (17 meaning yeses).
+
   - `make kinds` asks the solver for the kind rows, which are an answer beside the tree and not a stored file, and
     `make held-back-packages` runs the packages check alone.
     Builder 190 (Cursor, 2026-12-08): `form/kinds-aside.ck` owns that gap as Form (`nums.load-search`):

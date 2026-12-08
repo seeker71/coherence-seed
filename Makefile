@@ -1912,6 +1912,10 @@ check-native: ck fb
 	  [ "$$undrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "undecided-rest gap: $$undrestgap"; exit 1; }; \
 	  echo "undecided-rest gap: form/undecided-rest.ck owns FLOOR undecided-rest leftover not-yet (files-without-a-row-query/node-files-not-stored-query/planted-kinds-named-in-check/inventory-counts-by-kind); emit refuse-not-yet; undecided-rest-gap-held"; \
+	  helprestgap=$$(./ck run ground/helper-rest-gap.ck 2>&1); \
+	  [ "$$helprestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "helper-rest gap: $$helprestgap"; exit 1; }; \
+	  echo "helper-rest gap: form/helper-rest.ck owns FLOOR helper-rest leftover not-yet (mint-next-below-2-20/mint-dedupe-twice-words/replace-refuse-multi-old/words-lacking-and-twice-asks); emit refuse-not-yet; helper-rest-gap-held"; \
 	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
 	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
 	  || { echo "model-node gap: $$mgap"; exit 1; }; \
