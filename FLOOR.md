@@ -212,7 +212,7 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     a round where the same round with the answer in place of the call takes 2,296 to 2,328 and 113 ns: the entry is about 1,800
     instructions and 75 ns. A `sample` of it put about half its time in the two reads of the clock `called` makes for `coded`. The runtime now samples
     `timed` and `coded` with the uptime clock on both macOS ABIs. Program clocks and deadlines
-    keep their monotonic time base. `ground/clock-raw-gap.ck` executes a compiled function and
+    keep their monotonic time base. `ground/profile-clock.ck` executes a compiled function and
     checks its result, the growth of the code-time counter and monotonic program time.
   - In a start with no code attached (`CK_NO_BOOT=1`, so no claim moves the loop, and the same to the digit twice) a find
     from a walked loop is 22,335 instructions a round: 7,970 the loop alone, about 10,200 the entry (the glue of `native` is walked
@@ -353,17 +353,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `apply` still runs those. Otherwise `walk.kind` takes the step under the floor with
     the binding in hand. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`, `ground/compiled-eval.ck`.
-    Builder 115 (Cursor, 2026-12-07): amd64 `x64.address-run` unlock for growing `walk.go`.
-    The floor recipe still emits `jae+7` (`7307`) so the floor process stays healthy;
-    after `code_publish`, C rewrites each published address-run capacity site
-    (`cmp`/`jae+7`/`mov` with matching n-disp) to `7308` so a taken jump clears the
-    8-byte SIB reload — not a bare byte scan. Form cannot own that exec-only patch
-    yet (rewriting the leaf before hold poisons like emitting `7308` from the floor
-    source). With proper jumps, Form `walk.kind`'s arg load must use
-    `(off + (j * 2)) * 4` — an Argument is two words — or a larger `walk.go` drops
-    every other slot and restore-floor Form-faults. Residual: birth still patches
-    born code in C until Form can patch published executables. Known by running:
-    `form/walk.ck`, `ground/compiled-eval.ck`, and the `((one - 1) + 0)` lim tweak.
+    The x86-64 emitter computes each conditional skip from the actual reload width for both
+    constant and indexed framebuffer accesses. Older stored leaves receive their correction
+    while copying into writable pages. Code publication needs a single write-and-seal cycle.
     Builder 119 (Cursor, 2026-12-07): Form apply for `step` under the floor.
     `walk.eval` calls `walk.goes` when `walk.applies?` holds; `walk.goes` enters a
     non-lazy composite impl with the unevaluated node, using C's `sees_of` as the

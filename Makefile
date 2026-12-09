@@ -977,10 +977,11 @@ check-ice: ck fb
 	  if [ "$$(uname -s)" = Darwin ]; then for cpu in arm64 x86_64; do \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "ice: $$cpu unavailable on this host"; continue; fi; \
 	    work="$$d"; $(darwin_test_runner); \
-	    printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
+	    printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
 	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/matvec-pair.ck "$$work/matrix-dir" </dev/null)" 'node #33' "$$cpu matrix reference"; \
 	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run "$$d/program.ck" "$$d/start.ck")" 'node [#4 01]' "cold $$cpu start"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/clock-raw-gap.ck)" 'node #33' "$$cpu elapsed-time counters"; \
+	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/compiled-eval.ck)" 'node #33' "$$cpu compiled evaluator"; \
+	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/profile-clock.ck)" 'node #33' "$$cpu elapsed-time counters"; \
 	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/vectors.ck)" 'node (#16)' "$$cpu content identities"; \
 	  done; fi; \
 	  rm -f "$$one"; ask > /dev/null; cmp -s "$$one" "$$d/first" || { echo "  a build after the others differs from the first"; fail=1; }; \
@@ -1493,7 +1494,7 @@ check-native: ck fb
 	  [ "$$rhgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "reader-held gap: $$rhgap"; exit 1; }; \
 	  echo "reader-held gap: form/reader-held.ck owns FLOOR reader-held leftover not-yet (form-reader-extra-held/fourteen-k-untraced/lens-comp-still-walked/nested-generator-walked); emit refuse-not-yet; reader-held-gap-held"; \
-	  clock=$$(./ck run ground/clock-raw-gap.ck); test "$$clock" = 'node #33' || { echo "elapsed-time counters: $$clock"; exit 1; }; \
+	  clock=$$(./ck run ground/profile-clock.ck); test "$$clock" = 'node #33' || { echo "elapsed-time counters: $$clock"; exit 1; }; \
 	  hdgap=$$(./ck run ground/hand-drivers-gap.ck 2>&1); \
 	  [ "$$hdgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hand-drivers gap: $$hdgap"; exit 1; }; \
