@@ -74,6 +74,10 @@ PORT = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read 
 # it for AArch64 with the doors open, flock, lseek, read, write and close (form/doors.ck) and raw loads and stores (fb.memory-area). A process
 # reads it when it asks the ledger whether its start is due, as every run that enters a start does.
 LEDGER = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/ledger.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-ledger.run && ./ck text .ck-ledger.run
+# ice/remake.ck, the leaf that makes a start's nodes again in a substrate's lane, is made by share/remake-leaf.ck from share/remake.ck: the emitter
+# compiles it for AArch64 over raw loads, stores and swaps (fb.memory-area) at the places region/layout.ck gives. It asks the bootstrap nothing. A
+# process holds it in the cell of `substrate` when it loads share/load.ck, and the door adopt calls it there.
+REMAKE = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "share/remake-leaf.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-remake.run && ./ck text .ck-remake.run
 # ice/tally.ck, the leaf that adds a row of a process that ends to the area `tallies` of a region named by CK_WALKED, is made by form/tally.ck from
 # the same form/walked-ledger.ck, with shm_open, mmap, getrusage and getpgrp beside the doors above. A process reads it only when CK_WALKED is set.
 TALLY = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read (file "form/tally.ck")))))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-tally.run && ./ck text .ck-tally.run
@@ -96,6 +100,7 @@ header: ck
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
 	$(PRINTER) > .ck-print && mv .ck-print form/print.ck && rm -f .ck-printer.run
 	$(LEDGER) > .ck-ledger && mv .ck-ledger ice/ledger.ck && rm -f .ck-ledger.run
+	$(REMAKE) > .ck-remake && mv .ck-remake ice/remake.ck && rm -f .ck-remake.run
 	$(TALLY) > .ck-tally && mv .ck-tally ice/tally.ck && rm -f .ck-tally.run
 	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
@@ -753,9 +758,9 @@ check-header: ck
 	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
 	  rm -rf .ck-header-stage; cp -R "$$staged" .ck-header-stage; \
-	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && $(TALLY) | cmp -s - ice/tally.ck && \
+	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && $(REMAKE) | cmp -s - ice/remake.ck && $(TALLY) | cmp -s - ice/tally.ck && \
 	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-tally.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck, the leaves ice/ledger.ck and ice/tally.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
-	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-tally.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck, ice/ledger.ck or ice/tally.ck is not what the nodes write; run make header"; exit 1; }
+	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-remake.run .ck-tally.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck, ice/ledger.ck, ice/remake.ck or ice/tally.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
 	  printf '(count (held form.passes))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \
@@ -1144,6 +1149,21 @@ check-native: ck fb
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree"; done
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "walked ledger: ice/ledger.ck is code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	  mkdir "$$d/one" "$$d/four"; note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 8000)' total; \
+	  cases=$$(./ck run ground/walked-ledger.ck "$$d/cases" 2>&1); [ "$$cases" = 'node (#16 (#16) #33 #33 #33)' ] || { echo "walked ledger: the leaf of ice/ledger.ck and its reference differ, or a planted wrong reference agrees ($$cases)"; exit 1; }; \
+	  pids=; for n in 1 2 3 4; do ./ck run ground/walked-ledger.ck "$$d/rounds" > "$$d/ran.$$n" 2>&1 & pids="$$pids $$!"; done; for p in $$pids; do wait "$$p"; done; \
+	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
+	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 8,000 steps in one row ($$whole)"; exit 1; }; \
+	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost, a full ledger giving up its coolest rows, and steps that wrap; each of three planted wrong references differs; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
+	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap './fb drop '$$name' 2>/dev/null || true; ./fb drop '$$name'.j 2>/dev/null || true; rm -rf "$$work"' EXIT; \
+	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
+	  same "$$(CK_SHARE=$$name ./ck run ground/remake.ck 2>&1)" "in a lane of its own"; \
+	  mkfifo "$$work/held"; CK_SHARE=$$name.j ./ck run /dev/stdin $(MEMBER) < "$$work/held" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/held"; $(call joined,$$name.j); \
+	  for k in 1 2 3; do CK_SHARE=$$name.j ./ck run ground/remake.ck > "$$work/remade.$$k" 2>&1 & eval "p$$k=$$!"; done; wait $$p1 || true; wait $$p2 || true; wait $$p3 || true; \
+	  printf '(#33)' | $(NODES) >&8; exec 8>&-; wait $$holder || true; \
+	  for k in 1 2 3; do same "$$(cat "$$work/remade.$$k")" "beside a maker's lane"; done; \
+	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id"
 	@set -e; if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
@@ -1161,10 +1181,6 @@ check-native: ck fb
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
 	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuse-not-yet; host-call-leaf-gap-held"; \
-	  argap=$$(./ck run ground/adopt-remake-gap.ck 2>&1); \
-	  [ "$$argap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "adopt-remake gap: $$argap"; exit 1; }; \
-	  echo "adopt-remake gap: share/adopt-remake.ck owns FLOOR adopt remake-as-leaf not-yet (lane-tables/forward-held/warm-image-feed); emit refuse-not-yet; adopt-remake-gap-held"; \
 	  drgap=$$(./ck run ground/door-room-gap.ck 2>&1); \
 	  [ "$$drgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "door-room gap: $$drgap"; exit 1; }; \
@@ -1198,9 +1214,9 @@ check-native: ck fb
 	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
 	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
 	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
-	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
-	  echo "running-path gap: form/running-path.ck owns FLOOR code-on-the-running-path not-yet (recipe-compile-on-ask/image-keeps-stage-only/walker-runs-real-flows/declines-by-class); emit refuse-not-yet; running-path-gap-held"; \
+	  echo "running-path gap: the query's four recipes that hand each answer on (q.run, q.go, q.below, q.given) get no entry as roots and each says yields-root-pushed of itself; q.slice gets code and answers as walked"; \
 	  hlensgap=$$(./ck run ground/home-lens-gap.ck 2>&1); \
 	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \
@@ -1229,10 +1245,6 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
-	  wledgergap=$$(./ck run ground/walked-ledger-gap.ck 2>&1); \
-	  [ "$$wledgergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "walked-ledger gap: $$wledgergap"; exit 1; }; \
-	  echo "walked-ledger gap: form/ledger-form.ck owns FLOOR walked-ledger-in-Form not-yet (ledger-rows-under-lock/form-file-store-too-slow/no-piece-file-host-row/bootstrap-c-still-largest); emit refuse-not-yet; walked-ledger-gap-held"; \
 	  sboundgap=$$(./ck run ground/store-bounded-gap.ck 2>&1); \
 	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \

@@ -1278,31 +1278,27 @@ COLD void commit(void) {
 }
 /* The one door by which a process alone becomes a member of a named substrate; share/share.ck does everything else through the
  * host's rows. The substrate mapped at base becomes its substrate and lane its lane of it. Every node it had made is made
- * again there, oldest first, by the maker all a member's nodes come from, so content the substrate already holds answers with
- * the handle every member knows it by; then all the run holds is forwarded onto those. Lane 0 takes the catalogue with it, and
- * any other finds it there. Once begun it cannot stop half way: a fault or a full inside it ends the process.
- * A handle given as a number names the same node after only where the node keeps its handle. as_maker answers the first handle
- * that does not: below it lies what this process made as the maker did, in the maker's order. A start that gave handles (the
- * member record's rested: how many nodes there were when the last file of the start that gave one came to rest) must lie
+ * again there, oldest first, so content the substrate already holds answers with the handle every member knows it by; then all
+ * the run holds is forwarded onto those. The making again is not C: it is the leaf of share/remake.ck, which the member's start
+ * holds in the cell of substrate, run on the addresses of the tables. It comes back where the lane must grow, and room is asked
+ * here. Lane 0 takes the catalogue with it, and any other finds it there. Once begun it cannot stop half way: a fault or a full
+ * inside it ends the process.
+ * A handle given as a number names the same node after only where the node keeps its handle. The leaf first answers the first
+ * handle that does not: below it lies what this process made as the maker did, in the maker's order. A start that gave handles
+ * (the member record's rested: how many nodes there were when the last file of the start that gave one came to rest) must lie
  * below it whole, or the door stays shut. A maker still taking its own start into the first lane is waited for. */
-static H as_maker(const Substrate *to, H need) {
-  const Node *sn = (const Node *)((const uint8_t *)to + to->a[S_NODES].off); const H *sk = (const H *)((const uint8_t *)to + to->a[S_CHILDREN].off);
-  const uint8_t *sb = (const uint8_t *)to + to->a[S_LEAF_BYTES].off; Lane *sl = (Lane *)((uint8_t *)to + to->a[S_LANES].off);
-  H same = SEEDED + 1, top = (H)nn, first;
-  for (int waited = 0;; waited++) { Lane *was = ln; ln = sl; first = LD(sw); ln = was;   /* how far the first lane is settled */
-    for (const Node *x, *y; same < top && same < first && (x = &nd[same])->bp == (y = &sn[same])->bp && x->comp == y->comp && x->n == y->n
-           && !memcmp(payload_of(same), y->comp ? (const void *)(sk + y->off) : (const void *)(sb + y->off), x->comp ? (size_t)x->n * 4 : x->n); same++) {}
-    if (same < first || same >= need || same >= top || !LD(sl[0].who) || waited > 100000) return same;
-    usleep(100); }
-}
+static Ret remade(void *leaf, int64_t *arg) { uint64_t serve = W->serve; W->serve = 0; Ret r = host.call(leaf, arg); W->serve = serve; return r; }   /* the leaf asks the bootstrap nothing: an ask would make nodes, and ends the process here instead */
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
-  Substrate *to = (Substrate *)(intptr_t)base; Ret no = { 0, 0 };
-  if (shared || ncp || coding != 1 || !to || !name || to->version != FB_VERSION || lane < 0 || lane >= to->lanes || fb->a[A_CELLS].cap < SPAN) return no;   /* not from inside code, which holds handles */
+  Substrate *to = (Substrate *)(intptr_t)base; Ret no = { 0, 0 }, r = no; void *remake = cell_leaf(E(SUBSTRATE));
+  if (!remake || shared || ncp || coding != 1 || !to || !name || to->version != FB_VERSION || lane < 0 || lane >= to->lanes || fb->a[A_CELLS].cap < SPAN) return no;   /* not from inside code, which holds handles */
   if (lane && (W->handeds > 1 || (W->handeds && W->handed != (H)leave))) return no;   /* a number given as a handle would name another node after: refused, not guessed */
   if (nn > sw) commit();
-  H same = lane ? as_maker(to, fb->me.rested) : 1;
-  if (lane && same < fb->me.rested) return no;        /* handles the start gave would name other nodes */
-  const Node *ond = nd; const H *okids = kids; const uint8_t *obytes = bytes, *oids = ids; H top = (H)nn, at = W->at; uint64_t mark = ntext, base_tk = ntk; int was = coding, over = 0;
+  const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, base_tk = ntk, made; int was = coding, over = 0;
+  fm = 0; ftop = top; fw = talloc((size_t)top * 4);
+  int64_t b[25] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
+  int64_t arg[8] = { (int64_t)(intptr_t)b, from, 2, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
+  for (int waited = 0; lane; waited++, usleep(100)) { if ((r = remade(remake, arg)).k) { ntext = mark; return no; } arg[1] = same = (H)r.v; if (!(r.v >> 32) || waited > 100000) break; }
+  if (lane && same < fb->me.rested) { ntext = mark; return no; }   /* handles the start gave would name other nodes */
   coding = walking = 0; sub = to; shared = 1; fb->me.share = (uint64_t)base - (uint64_t)(uintptr_t)fb; fb->me.lane = (uint32_t)lane; strncpy((char *)fb->me.name, (const char *)(intptr_t)name, 31);
   LS = (uint32_t)__builtin_clz(sub->lanes) + 1; lb = (H)((uint64_t)lane << LS);
   for (int i = 0; i < A_COUNT; i++) if (LANED[i]) { Area *a = &sub->a[LANED[i] - 1]; uint64_t span = a->cap / sub->lanes;   /* the process's entry for a table in its lane: */
@@ -1311,19 +1307,17 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   ftab = (H *)((uint8_t *)sub + sub->a[S_BY_CONTENT].off); sidt = (H *)((uint8_t *)sub + sub->a[S_BY_ID].off); lanes = (Lane *)((uint8_t *)sub + sub->a[S_LANES].off); ln = lanes + lane;
   if (!lane) { nn = 1; nids = IDREC; }    /* handle 0 is nothing, and the first id lies after a record of none */
   ST(ln->n, (uint32_t)nn); ST(sw, (uint32_t)nn); room(A_SEEN, sub->lanes); N(A_SEEN) = sub->lanes;
-  fm = lane ? SEEDED + 1 : 1; ftop = top; fw = talloc((size_t)(top - fm) * 4);
-  for (H h = fm; h < top; h++) {          /* what lies below same keeps its handle. A node is newer than its parts, so each other is made from parts already forwarded */
-    Node x = ond[h]; const void *p = obytes + x.off; H o = h;
-    if (x.comp && h >= same) { room(A_GATHERING_CHILDREN, ntk + x.n); for (uint64_t i = 0; i < x.n; i++) tk[ntk + i] = fwd(okids[x.off + i]); p = tk + ntk; }
-    if (h >= same) { W->at = fwd(x.by); o = make_far(x.comp, fwd(x.bp), p, x.n); } fw[h - fm] = o;
-    if (!lane && o != h) die("the substrate's first lane did not take the catalogue where it lay");
-    if (x.ida) setid(o, oids + (uint64_t)x.ida * IDREC + 4);
-    for (int a = A_BOUND_BY_NODE; a <= A_CELLS; a += A_CELLS - A_BOUND_BY_NODE) {   /* its bindings and its cell go with it once every node is made: a new handle */
-      H *t = a == A_CELLS ? held : (H *)bykey;                                    /* may be the old one of a node not yet reached */
-      if (USED(a, h) && t[h]) { room(A_GATHERING_CHILDREN, ntk + 3); tk[ntk++] = (H)a; tk[ntk++] = o; tk[ntk++] = t[h]; t[h] = 0; } }
-  }
+  b[8] = same; b[10] = LS; arg[1] = from; arg[2] = 0; made = nn;   /* what lies below same keeps its handle. A node is newer than its parts, so each other is made from parts already forwarded */
+  while ((r = remade(remake, arg)).k || (H)r.v < top) { H h = (H)r.v;
+    if (r.k || r.v >> 33) die("the substrate's lane did not take the start as its leaf made it again");
+    if ((arg[2] = r.v >> 32)) room(A_IDS, nids + IDREC); else { room(A_NODES, nn + 1); room(ond[h].comp ? A_CHILDREN : A_LEAF_BYTES, (ond[h].comp ? nkids : nbytes) + ond[h].n); }
+    arg[1] = h; }
+  charged->made += (uint32_t)(nn - made);
+  for (H h = from; h < top; h++) for (int a = A_BOUND_BY_NODE; a <= A_CELLS; a += A_CELLS - A_BOUND_BY_NODE) {   /* its bindings and its cell go with it once every node is made: a new handle */
+    H *t = a == A_CELLS ? held : (H *)bykey;                                                                  /* may be the old one of a node not yet reached */
+    if (USED(a, h) && t[h]) { room(A_GATHERING_CHILDREN, ntk + 3); tk[ntk++] = (H)a; tk[ntk++] = fw[h]; tk[ntk++] = t[h]; t[h] = 0; } }
   for (; ntk > base_tk; ntk -= 3) { int a = (int)tk[ntk - 3]; over |= moved(a, tk[ntk - 2]); (a == A_CELLS ? held : (H *)bykey)[tk[ntk - 2]] = tk[ntk - 1]; }
-  W->at = at; forwarded(); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);
+  forwarded(); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);
   fb->me.leave = leave > 0 && leave < top ? fwd((H)leave) : 0; atexit(leaving);   /* what the member runs last, however its run ends: */
   signal(SIGTERM, ending); signal(SIGINT, ending); signal(SIGHUP, ending);        /* at a signal that would end it, too */
   ntext = mark; walking = 1; coding = was; if (over) area_full(A_CELLS);
