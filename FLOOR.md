@@ -6184,13 +6184,17 @@ Words are minted, a package is edited through its view and the rows are stored b
   leaf and up to six numbers, `thread.join` answers what the leaf answered, a number or a truth,
   and `thread.wait` and `thread.answer` are its two halves, since waiting is a call of the host
   and reading is not. The unit is a leaf with rooms of its own: a small record whose fields are
-  rows (`thread.fields`), which stays as the thread's name, and a body, a page the leaf reads as
+  rows (`thread.fields`), and a body, a page the leaf reads as
   its region's head, where only the stack's floor is set, with a stack of one MiB above it. The
   body is given back at the wait and the next start takes it (`thread.spare`), so a run may
   start and join more threads than its rooms hold at once. Before it is given back a leaf of
   twelve instruction rows (`thread.sweeper`) counts and clears the words of the head that are
-  not as they were laid: a thread that wrote there is the fault `thread-strayed` at its answer,
-  and its body is not used again. It is never given the region's address, so it has no store: a
+  not as they were laid: a thread that wrote there is the fault `thread-strayed` at its answer.
+  The record is given back by `thread.release`, which `thread.join` does after reading the
+  answer, and the next start takes it (`thread.records`). A thread's name holds the record's
+  turn, a number the release moves on, so a name read after its release is the fault
+  `thread-released` and never another thread's answer. `thread.settle` waits for every thread
+  started and not yet released (`thread.live`) and releases it, and answers how many. It is never given the region's address, so it has no store: a
   leaf that asks the store calls address zero and faults on its own thread. The host's four
   functions are rows (`thread.rows`); the entry that lays the record's numbers in the registers
   and the guard that meets a fault are instruction rows, the first written before a copy of the
@@ -6216,14 +6220,21 @@ Words are minted, a package is edited through its view and the rows are stored b
   leaf that runs its stack out leaves its head as it was laid, and one that writes a word into
   its head is refused as `thread-strayed` while the next thread answers; a leaf calls `strlen`
   of the host on a word the walker stored and answers its length; twice as many threads as the
-  rooms hold at once are started and joined, each answering its own number. The same file run
+  rooms hold at once are started and joined, each answering its own number; three hundred more leave the
+  bytes the rooms hold as they were; three threads left unjoined, one of them strayed, are
+  settled, three started after them take no new room, and a name read after its release, or
+  joined twice, is refused as `thread-released`. No case stops at `full rooms` for want of a
+  record: at 160 bytes each that would take some twenty-six million starts, so the case reads
+  the bytes the rooms hold instead. The same file run
   with the note `inside-host` set has a thread call `strlen` of address one, and the check
   expects the process to end with status 3 and the bootstrap's message. Faults planted by hand
   in a copy of the package: with the guard not set the process ended as it did before, with an
   unanswered record read as answered five cases differed, with the count of numbers not stored
   the first leaf declined; with the floor set at the head's start, or at the stack's foot, three
   cases differed, since the leaf that runs its stack out then writes into its head or faults
-  below its stack; with a body never given back the run stopped at `full rooms`; with a guard
+  below its stack; with a body never given back the run stopped at `full rooms`; with a record
+  never given back, with a settling that releases nothing, and with the turn not read, two or
+  three cases differed each; with a guard
   that ends our thread wherever the fault fell, the thread inside `strlen` came back as `crash`
   and the check's last line refused it. One plant made no case differ: with the context not
   asked for, Darwin on this machine hands the handler the context all the same.
@@ -7100,6 +7111,15 @@ running compiled code against frames all the way down).
     parts name currents-held-against-whole-dictionary-gpu / tone-spectrum-logits-row-lookup-seeds / principal-axes-named-by-end-words / leave-out-stability-currents-apart-from-chance; `tone-spectrum-emit` refuses with `refuse-not-yet`;
     `form.tone-spectrum` answers `tone-spectrum-gap-held`. Keeping the currents held against the model's whole dictionary on the GPU from Form, running make tone-spectrum logits and row lookup for seed words and principal axes named by end words, pinning the highest anchor word to the model's next token with rows agreeing the logits stage, and setting leave-out and turned-round stability so the target names which currents stand apart from chance for that tip into Form is not written. Known by running:
     `ground/tone-spectrum-gap.ck` (17 meaning yeses).
+- **A text's place beside the listener is read from the model's answers about words, with no list of phrases and no
+  anchors.** The model is asked of 500 words from its vocabulary whether each leads to care or harm, trust or fear,
+  command or obedience, ranking above or deferring, toward oneself and others; the first two principal axes of its
+  Yes-less-No answers are care and command (`tone/relational-axes.ck`, Float64, kept beside the manifest). A text is
+  asked the same of its speaker and placed on them; texts are read against each other, and the one nearest beside is
+  named with the way each other leans (`make tone-relational`). `make tone-relational-measure` holds the answer on two
+  sets of situations told with, over, away and under. One text's place alone is weak, no rewording is chosen by it yet,
+  and truth and vitality are not axes of their own. [Read by the model's answers about
+  words](spec/tone.md#read-by-the-models-answers-about-words)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -8067,8 +8087,8 @@ The same delivery and evidence boundaries now support these observed runs.
 - **More of threads.** A leaf runs on a second thread and its fault comes back (`host/thread.ck`,
   above). What is not there: any host but Darwin on AArch64, where `thread.open` fails with
   `thread-host-not-yet` (the signal numbers are rows for Darwin alone, and no leaf is written for
-  x86-64); a thread's record given back, 144 bytes of rooms for each start, and the body of a
-  thread that never joined or that strayed; a node crossing, in or out, since a thread takes
+  x86-64); the rooms of a thread that a program neither joins nor settles, and the node that
+  is a thread's name, which the store keeps like any node; a node crossing, in or out, since a thread takes
   and answers numbers; a second walker in one process. A thread that faults inside a function
   of the host cannot be ended alone: the process ends, by name. A leaf that takes a lock of the
   host and then answers, or faults in its own code, while it holds the lock leaves it held, and

@@ -37,7 +37,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `.2` | the part at that place, from 0 |
 | `*` `**` `***` | each part; the subject and everything under it, in order, once for each place it stands; the same with blueprints entered too |
 | `until(q)` | as `**`, but a node on which q answers is neither answered nor entered |
-| `^` `#` `last` | the blueprint; how many parts, or bytes of a leaf; the last part |
+| `^` `#` `last` | the blueprint, an entry or, as for a package, a node; how many parts, or bytes of a leaf; the last part |
 | `:word` | the subject, when its blueprint is that entry |
 | `[q]` `[! q]` | the subject, when q answers something other than no; when it does not |
 | `[a = b]` | also `!=` `<` `<=` `>` `>=`, between numbers, texts and entries by their words; `~` matches a text or an entry's word against a pattern in which `*` is any run of bytes |
