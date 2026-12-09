@@ -2771,7 +2771,7 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
     settle(); if (keyed) { image_rest(1); image_save(1, starts, 0, saved); }
   }
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
-  return port(0, 0);
+  fb->me.started = 1; return port(0, 0);                  /* the image was the start, and it is over: a request is the program's */
 }
 #ifndef NUMERIC_PORT
 /* The answer line: a word and the node's canonical print, made by the recipe form/print.ck beside the executable answers.

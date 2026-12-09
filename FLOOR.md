@@ -7341,8 +7341,8 @@ The same delivery and evidence boundaries now support these observed runs.
   that entered an image shows what its maker did, and `entered` says that it entered. A kept file that reads as
   nothing is compiled again where it faulted the start.
   Not there: the walker itself still serves an ask at any step, so a second asker that does not wait would reach
-  a start as before; a region whose process never sets `started` (`ck execute`, `seed-run`) is not answered by
-  this asker. The 0 s of the processor a lane printed
+  a start as before. A region served by `ck execute` or `seed-run` says its start is over once its image has
+  run (read from a second process as `member.started` 1 for both, 2026-12-09). The 0 s of the processor a lane printed
   for it is what a lane prints for every target stopped at its limit, since the lines of `time` are not written when
   the group is killed.
   A second wait stood in the turn of a full run. The look that should say `another heavy run has the machine` gave
