@@ -2809,21 +2809,17 @@ static H walked_rule(int64_t v[4]) {
   for (int i = 0; i < 4; i++) if (!geti(KID(r, i), &v[i]) || v[i] < 1) return 0;
   return KID(r, 4);
 }
-/* The ledger's file is read and written by a leaf of ice/ledger.ck beside the executable, made by form/walked-ledger.ck: its doors
+/* The ledger's file is read and written by a leaf the seed keeps in the cell walked.ledger, made by form/walked-ledger.ck: its doors
  * are open, flock, lseek, read, write and close (form/doors.ck), and it reads and writes what it is given by address. It is called
  * with one block: the operation (0 open and read the file whole into `ledger`, 1 write it back and close, 2 add what a run walked,
  * 3 claim a start that is due, 4 note what saving a start took), and what the operation takes. */
 typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk;
 typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
 static int64_t ledger_call(LedgerCall *c) {
-  static H code[2]; static uint64_t size[2]; char path[PATH_MAX + 8]; size_t len; Status why; int t = c->op == 5;   /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck */
+  char path[PATH_MAX + 8]; int t = c->op == 5;               /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck; the seed holds both */
   if (!t && (shared || !kept_open())) return c->op ? 0 : -1;
-  if (!code[t] || code[t] >= nn || nd[code[t]].n != size[t] || !local_code(code[t])) {   /* read once; the node is asked for again where a later start has not kept it */
-    snprintf(path, sizeof path, "%sice/%s.ck", home, t ? "tally" : "ledger"); if (t && access(path, R_OK)) return -1;   /* a tree without the tally leaf, or a host it is not code for, writes no row */
-    code[t] = read_nodes(load(path, &len), len, &why); size[t] = code[t] ? nd[code[t]].n : 0;
-    if (!code[t] || !local_code(code[t])) { if (t) return -1; die("a leaf of the ledger beside the executable, in ice/, is not code for this processor"); } }
-  void *leaf = birth(code[t]);                                /* where its pages are now: a part of the start at rest lets the code born so far go */
-  if (!leaf) die("a leaf of the ledger beside the executable, in ice/, cannot be made runnable");
+  void *leaf = cell_leaf(txt(t ? "walked.tally" : "walked.ledger"));   /* where its pages are now: a part of the start at rest lets the code born so far go */
+  if (!leaf) { if (t) return -1; die("the seed, ice/seed.ck, holds no leaf of the ledger for this processor"); }
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
   if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
   snprintf(path, sizeof path, "%s/walked", kept_code); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)&ledger;
