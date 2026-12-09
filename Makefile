@@ -649,9 +649,10 @@ define lanes_run
 endef
 # A full or a deep run takes its turn on the machine: one at a time, whichever checkout starts it, so runs wait in line
 # and none starves another (several at once took four times as long each and stopped at their limits). The wait is not
-# counted in the run's seconds. Where the host has no lockf, a run starts at once.
+# counted in the run's seconds. Where the host has no lockf, a run starts at once. The look that says a run waits gives lockf its
+# -t 0 before the file: after the file lockf reads it as the command, and the look itself waited in line, saying nothing.
 TURN := $(shell if command -v lockf > /dev/null 2>&1; then d="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$d" && echo "lockf -k $$d/turn"; fi)
-turn = @if [ -n "$(TURN)" ] && ! $(TURN) -t 0 true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
+turn = @if [ -n "$(TURN)" ] && ! $(subst lockf -k,lockf -t 0 -k,$(TURN)) true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
 
 check-full: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-full)

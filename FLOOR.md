@@ -7241,8 +7241,8 @@ The same delivery and evidence boundaries now support these observed runs.
   The device: `metal.fire` and `metal.run-submission` (`host/metal.ck`, `host/metal-batch.ck`) waited in
   `waitUntilCompleted` with no bound. They now call `metal.await` (`host/metal-bind.ck`, Form), handed the door's
   sender and its foreign caller. With `metal.until` unset it waits as before. With it set it reads the command's
-  `status` every 200 us (`usleep`, a new row of `host.functions` called through the door) and, past that instant, notes
-  `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
+  `status` once a millisecond (`poll` with no descriptors, a new row of `host.functions` called through the door) and,
+  past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
   noted. When the bound passes it gives the GPU place back, answers from the CPU leaf, counts the call in
   `matvec.waited`, and folds the time the wait took into the account, so other processes see the device as slow while
@@ -7251,9 +7251,11 @@ The same delivery and evidence boundaries now support these observed runs.
   of 32 calls 6 need no device and 26 waited out the bound, each answered by the CPU with the reference's bytes, and
   the count of late calls equals the count the CPU answered; with 150 ms all 32 were answered by the device and none
   was late. Measured beside the row (this machine, load 20 to 36 from other sessions, the same 32 calls, one run each):
-  at 2 ms 26 of 26 were late, at 5 ms 24, at 10 ms 22, at 20 ms 10, at 50 ms and at 150 ms none; 600 forced calls of 512
-  rows by 1024 columns took 7.2 to 38 ms each on the device (means 10 to 18 ms) and 0.26 to 7.7 ms on the CPU (means
-  0.3 ms), and none waited 50 ms. So a device wait of 150 ms was not seen here; the bound is for one that comes.
+  at 2 ms 26 of 26 were late, at 5 ms 24, at 10 ms 22, at 20 ms 10 and later 14, at 50 ms and at 150 ms none. Forced
+  calls of 512 rows by 1024 columns, which wait as before: 600 at load 20 to 30 took 7.2 to 38 ms each on the device
+  (means 10 to 18 ms) and none waited 50 ms; 400 later the same day, the machine busier, took 13.5 to 141 ms (means 30 and
+  38 ms), 34 of them over 50 ms and none over 150 ms. The CPU leaf took 0.26 to 16 ms for the same call (means 0.3 to
+  0.55 ms). So a device wait at the bound was not seen here, and one of 141 ms was.
   The holder: a process holding all 16 GPU places, stopped by SIGSTOP and still alive, left a second process's 32 calls
   to the CPU at 0 s and at 36 s, each run taking what a run takes (3.6 to 6 s, start included), and to the device at
   62 s. An idle holder keeps others on the CPU for the lease (`account.lease`, 60 s, applied by whoever reads) and no
@@ -7268,16 +7270,25 @@ The same delivery and evidence boundaries now support these observed runs.
   at once: three runs of three passed with fresh folders at load 13 to 16. The 0 s of the processor a lane printed
   for it is what a lane prints for every target stopped at its limit, since the lines of `time` are not written when
   the group is killed.
+  A second wait stood in the turn of a full run. The look that should say `another heavy run has the machine` gave
+  `lockf` its `-t 0` after the file, where `lockf` takes it for the command, so the look itself waited in line, at 0 %
+  of the processor and with no region, and said nothing until its turn came. Seen live: such a look 5 min 53 s old
+  behind another checkout's deep run 18 min old. With `-t 0` before the file the look answers in 0.02 s on a held turn
+  and the line is printed. A make waiting so is what the process that sat 2 h 54 min on 2026-12-08 was described as;
+  that one was gone before this work began, so this is a likeness and not a finding about it.
   What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
   (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
   `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
   resident turn has no CPU form bound beside it. Opening the device and making a pipeline are single host calls and
   are not bounded. A command left late runs on the device to its end. No holder of the device itself (a long kernel
   in another process) was run or is kept: the kept case makes the bound pass by its row. The 5 ms and the 1 s above
-  are not rows. An ask that arrives while a run saves its start is still answered by the saving; whether such a note
-  can enter the saved image was not looked at. A lane still prints 0 s for a stopped target. A full run waits its
-  turn (`lockf`) without a bound, as its comment says. The process that sat 2 h 54 min on 2026-12-08 was gone before
-  this work began and was not reproduced.
+  are not rows, nor is the millisecond between two looks. A row of `host.functions` named `usleep`, the name of a row
+  `share/share.ck` holds for itself, made a member entered from its saved start run until its substrate was full
+  (`ground-isolated` said so, and a scratch copy of origin/main with that one row); the row is `poll` for that reason,
+  and why the two names meet was not found. An ask that arrives while a run saves its start is still answered by the saving; whether such a note
+  can enter the saved image was not looked at. A lane still prints 0 s for a stopped target. A full run still
+  waits its turn (`lockf`) without a bound, behind a deep run that has no budget; it now says so when it starts to
+  wait.
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
