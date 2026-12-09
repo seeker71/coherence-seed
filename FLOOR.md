@@ -4,6 +4,15 @@ Observations through **2026-11-30** cover an Apple M4 Max running macOS on AArch
 and an x86-64 Linux guest. All three cold-started from the same seed.
 [`NORTH_STAR.md`](NORTH_STAR.md) says where this is going.
 
+On macOS, both ABIs use the kernel page size for host memory pressure. On the same M4 Max,
+ARM64 and translated x86-64 reported 5.86 GiB in back-to-back runs. The x86-64 process page
+was 4 KiB and the kernel page 16 KiB. Glass reads the published process list and waits for input
+between refreshes. In a three-second idle overview trial, ARM64 drew six overviews and used
+0.60 CPU-seconds, down from 34 and 2.56. Over 12 view changes, median key-to-view time fell from 74 to 39 ms on ARM64 and from 80 to
+50 ms under Rosetta. In five paired 32-matrix shared-account checks, median elapsed time fell
+from 2.18 to 1.82 s on ARM64 and from 2.90 to 2.37 s under Rosetta. Readers reused the same
+622,770-byte matrix file. The native x86-64 laptop has yet to run these measurements.
+
 ## What runs
 
 | Piece | Where | State |
@@ -201,15 +210,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
   - From walked code (the `native` operation, or a binding's faster form) the entry is `apply`, `execute_code`, `landed`, `called`.
     A leaf that is one load, entered once a round of `(all (let i (range 0 N) ..))`, takes 4,070 to 4,115 instructions and 187 ns
     a round where the same round with the answer in place of the call takes 2,296 to 2,328 and 113 ns: the entry is about 1,800
-    instructions and 75 ns. A `sample` of it put about half its time in the two reads of the clock `called` makes for `coded`. A
-    scratch build with `CLOCK_UPTIME_RAW` in `h_clock` took 258 instructions and 20 ns of the 1,800 and 75 (4,115 to 3,858 and
-    187 to 167 ns, three runs each, spread under 0.1 %). It is not applied: `(clock)` shows the host's clock to programs, and what it
-    means across a sleep would change with it.
-    Builder 238 (Cursor, 2026-12-08): `form/clock-raw.ck` owns that gap as Form (`nums.load-search`):
-    parts name clock-uptime-raw-unapplied / host-clock-still-shown / sleep-meaning-unsettled /
-    entry-sample-clock-cost; `clock-raw-emit` refuses with `refuse-not-yet`; `form.clock-raw`
-    answers `clock-raw-gap-held`. Applying `CLOCK_UPTIME_RAW` with settled sleep meaning is not written.
-    Known by running: `ground/clock-raw-gap.ck` (17 meaning yeses).
+    instructions and 75 ns. A `sample` of it put about half its time in the two reads of the clock `called` makes for `coded`. The runtime now samples
+    `timed` and `coded` with the uptime clock on both macOS ABIs. Program clocks and deadlines
+    keep their monotonic time base. `ground/clock-raw-gap.ck` executes a compiled function and
+    checks its result, the growth of the code-time counter and monotonic program time.
   - In a start with no code attached (`CK_NO_BOOT=1`, so no claim moves the loop, and the same to the digit twice) a find
     from a walked loop is 22,335 instructions a round: 7,970 the loop alone, about 10,200 the entry (the glue of `native` is walked
     there), about 4,200 the find. The 20,000 this page kept was that round, whose find is a fifth of it.
@@ -1073,6 +1077,8 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     `factorbaseN` / `Z` / `SN` / `factorbaserightN`. Remint keeps
     `x64.address-run`. Darwin left alone. Known by running:
     `ground/heat-opt-fold.ck` under `CK_FB=/ck.egfbsz`.
+    The factor-base rules keep a positive result coefficient. The heat comparison checks
+    that optimizing `n - (n * 2)` at signed maximum preserves the overflow result.
 Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     uses `emit.serve 34`. `emit.as` loads `(handle x)` when an int leaf is wanted as
     a node; `form.lowk` does the same with `form.k-const` of that handle. Runtime
@@ -1604,10 +1610,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     reader-held leftover not-yet (form-reader-extra-held / fourteen-k-untraced /
     lens-comp-still-walked / nested-generator-walked); emit refuses; `form.reader-held`
     answers `reader-held-gap-held`. Known by running: `ground/reader-held-gap.ck` (17 meaning yeses).
-    Builder 238 (Cursor, 2026-12-08): clock-raw gap. `form/clock-raw.ck` owns FLOOR's
-    clock-raw leftover not-yet (clock-uptime-raw-unapplied / host-clock-still-shown /
-    sleep-meaning-unsettled / entry-sample-clock-cost); emit refuses; `form.clock-raw`
-    answers `clock-raw-gap-held`. Known by running: `ground/clock-raw-gap.ck` (17 meaning yeses).
     Builder 240 (Cursor, 2026-12-08): hand-drivers gap. `form/hand-drivers.ck` owns FLOOR's
     hand-drivers leftover not-yet (five-drivers-by-hand / rust-go-driver-choice /
     encoder-alphabet-hand / resolver-sub-hand); emit refuses; `form.hand-drivers`
@@ -1863,9 +1865,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     answers `metal-batch-gap-held`. Known by running: `ground/metal-batch-gap.ck` (17 meaning yeses).
     steps a round, 4,670 instructions a step) takes 66 instructions a round in the chooser's code and 15 in the lean code, so a
     step of heat that comes again costs 33 and 7.5, 25 saved; a lean attempt costs 0.42 G on the Java render's recipes (the row at
-    Builder 348 (Cursor, 2026-12-08): matvec-pair gap. `form/matvec-pair.ck` owns FLOOR's
-    matvec-pair leftover not-yet (matvec-rows-f16-times-f32 / dual-bind-leaf-and-metal / matvec-use-selects-gpu-or-base / matvec-pair-holds-both-vs-ref); emit refuses; `form.matvec-pair`
-    answers `matvec-pair-gap-held`. Known by running: `ground/matvec-pair-gap.ck` (17 meaning yeses).
     2.4 M steps, 17 attempts, +7.2 G and +9.6 M steps in the second run, third run the same, none of them repaid), so it repays
     after about 17 M steps, and the row is twice that. A claim at 40 M steps of heat (the hash loop, 20 M rounds a run, two
     Builder 350 (Cursor, 2026-12-08): decoder-27b gap. `form/decoder-27b.ck` owns FLOOR's
@@ -4960,8 +4959,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
     (`form/walk.ck`) now leaves a node to run after it: when `CK_APPLICATION` is set it asks the
     host for the role of an application (`task_policy_set`) and the class of work a user began
     for the walker's thread (`pthread_set_qos_class_self_np`), two host calls from Form; the role
-    alone does not move a thread made before it. That run took 3.7 s. The Makefile sets it on
-    macOS. Not lifted: a run with `CK_NO_BOOT`, `seed-run`, and the other tools a
+    alone does not move a thread made before it. That run took 3.7 s. Make inherits the caller's priority by default. Set it explicitly for an interactive macOS run. Not lifted: a run with `CK_NO_BOOT`, `seed-run`, and the other tools a
     check starts.
     Builder 169 (Cursor, 2026-12-08): `form/app-role.ck` owns that gap as Form (`nums.load-search`):
     parts name ck-no-boot-role-unlifted / seed-run-role-unlifted / check-tools-role-unlifted /
@@ -5222,8 +5220,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
 - **One operation with a processor implementation and a Metal one.** `matvec.rows`
   (`host/matvec.ck`) gives the rows of a Float16 matrix, read from a file at an offset, times a Float32
   vector, each row summed over its columns in order with no fused multiply-add. It is bound twice: the
-  bottom implementation is a machine-code leaf (`form/matvec.aarch64.ck`, scalar `fcvt`, `fmul` and `fadd`,
-  eight rows at once) that reads the pages of the file mapped once for every use in the process; the one
+  bottom implementation reads a mapped file with the CPU leaf for the current ABI. AArch64 uses
+  `form/matvec.aarch64.ck` and processes eight rows at once. System V x86-64 uses the SSE2
+  leaf in `form/matvec.x86-64.ck`; the one
   above it is a lazy binding that, when the row `matvec.use` holds `matvec.gpu` and the device is there, runs a
   Metal kernel (`nums/matvec-source.ck`, a text of Metal, since the word profile lowers expressions and no loop) by
   `metal.submit` over the same file as a `metal.weight`, and otherwise calls `base`. Neither changes when the
@@ -5238,10 +5237,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
   same kernel both ways, outside the check). A kernel built with fast math and contraction on, and the leaf with
   its `fmul` and `fadd` made one `fmadd`, each differ from the reference at some of the cases, and the check
   requires that. The kernel is built by the check with `-fno-fast-math -ffp-contract=off`.
-    Builder 348 (Cursor, 2026-12-08): `form/matvec-pair.ck` owns that gap as Form (`nums.load-search`):
-    parts name matvec-rows-f16-times-f32 / dual-bind-leaf-and-metal / matvec-use-selects-gpu-or-base / matvec-pair-holds-both-vs-ref; `matvec-pair-emit` refuses with `refuse-not-yet`;
-    `form.matvec-pair` answers `matvec-pair-gap-held`. Lifting the dual matvec leaf/Metal binding into Form beyond the matvec-pair ground hold is not written. Known by running:
-    `ground/matvec-pair-gap.ck` (17 meaning yeses).
+  The x86-64 CPU path widens Float16 with SSE2 and rounds each multiply and add separately.
+  When a sum becomes NaN, it preserves the reference sign and payload. On macOS, the two CPU
+  paths and Metal run the same reference matrix and participate in the same resource account.
+  The account returns an unfulfilled request before dispatch and releases a lane if the output
+  allocation cannot be admitted. `make check-image` exercises these cases and retries after release.
 
 - **The full 27B decoder runs by ID on Metal.**
   Seed carried state across two positions in all 48 recurrent layers at one and eight
@@ -7180,8 +7180,8 @@ The same delivery and evidence boundaries now support these observed runs.
   process and the instant it began, so a claim by a dead process, or by a pid since taken by another process, is dropped
   by whoever reads the account (`account.held`, `account.take`), and so is one older than its lease. The chooser holds
   rows of what each implementation costs (fixed, per element, once for the first call) and weighs them against the
-  live account: lanes held, GPU claims held against their capacity, bytes held. A call under the element floor never
-  opens the account; the device is probed only when the GPU could win. The cold cost is spread by ski rental
+  live account: lanes held, GPU claims held against their capacity, bytes held. A call below both the element floor and the output-memory floor skips
+  the account; the device is probed only when the GPU could win. The cold cost is spread by ski rental
   over the calls so far, and the ratio of spent to predicted time is folded back into the account (`account.learn`) so
   other processes see it. `ground/matvec-pair.ck` runs chosen, forced-CPU and forced-GPU against the plain reference over
   empty, one row, sizes round the crossover, the GPU held (full and one short), a claimant dead and one recycled, lanes

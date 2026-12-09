@@ -27,6 +27,11 @@ The substrate header also identifies its version and extent within the region.
   It takes away the rows of the gone as a start does. What this does not cover: a process id
   the host gave again keeps a dead row until that process ends too; when all rows are taken a
   process is not listed; an object named `/ck.seen` that is not this table is not told apart.
+- **Glass.** `./ck text region/glance.ck` opens the live terminal monitor. With an empty pipe
+  it prints one frame. The process view reads the shared process list. Select a process with the
+  arrows and press Return for its published region. The atlas, memory, flow and choice views read
+  the local framebuffer. The monitor waits for a key or a half-second refresh. Darwin also supplies
+  per-process resource counters. Press `q` to leave.
 - **Why a region is not published by default.** It was tried: with every region named
   `/ck.<pid>`, a start that enters its image took 136 ms by the clock where an anonymous one
   takes 6 ms (20 starts each, this machine), since a region others see cannot map the image's
@@ -55,7 +60,7 @@ The substrate header also identifies its version and extent within the region.
   host's, under a page nothing may touch. A process alone reserves about 49 GB of addresses. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
-  for other work. On macOS this uses free and inactive pages under normal pressure, free pages
+  for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
   at warning, and zero at critical pressure. Other supported Unix builds use available physical
   pages. Linux also consults free backing space for a named region. A finite address-space
   limit lowers the allowance; one below the layout's reservation leaves the region unmade. `CK_MEMORY_BYTES` can lower the allowance in decimal bytes.
@@ -517,7 +522,9 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 `make ask Q='region("/ck.name") saved("start-counts")'` answers them with `entered`; nothing is printed to say them.
 
 The member record holds the run's time by the clock: `timed`, the nanoseconds in runs of the walker,
-and `coded`, those spent inside code the walker called, counted at the outermost call. So
+and `coded`, those spent inside code the walker called, counted at the outermost call. Both counters
+measure elapsed uptime, including time scheduled out and excluding system sleep. Programs and
+socket deadlines continue to use the host monotonic clock. So
 `make ask Q='region("/ck.name") saved("walked-share")'` answers the walked steps, the uses, the uses
 code answered and declined, the two times, and `trodden`, every step the process walked; `saved("walked")` the
 same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums

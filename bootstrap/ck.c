@@ -48,8 +48,10 @@
 #define CK_LATE   /* fb.h names the functions a start seldom calls, which are looked up when called */
 #include "fb.h"
 #ifdef __APPLE__
+#define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
 #else
+#define h_profile_clock h_clock
 #define STAMP(st, w) (st).st_##w##tim
 #endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
@@ -77,12 +79,13 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
  * seen"): a start takes away the rows of processes now gone, and writes its own; the row goes when the process ends by exit. */
 typedef struct { uint32_t pid; char name[60]; } Seen;
 #define SEEN 1024
-static Seen *seen_rows; static const char *seen_name;
+static Seen *seen_slot; static const char *seen_name;
 static void unseen(void) {
-  for (int i = 0; seen_rows && i < SEEN; i++) if (seen_rows[i].pid == (uint32_t)getpid()) seen_rows[i].pid = 0;
+  uint32_t me = (uint32_t)getpid();
+  if (seen_slot) __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
 }
 static const char *shown_as(const char *asked) {
-  uint32_t me = (uint32_t)getpid(), none = 0; int fd;
+  uint32_t me = (uint32_t)getpid(), none = 0; int fd; Seen *seen_rows = NULL;
   if ((fd = shm_open("/ck.seen", O_CREAT | O_RDWR, 0600)) >= 0) {
     if (ftruncate(fd, (off_t)(SEEN * sizeof(Seen)))) errno = 0;                 /* sized by the first that made it */
     seen_rows = mmap(NULL, SEEN * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
@@ -91,8 +94,8 @@ static const char *shown_as(const char *asked) {
     if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
     __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
   for (int i = 0; seen_rows && i < SEEN; i++, none = 0)
-    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { snprintf(seen_rows[i].name, sizeof seen_rows[i].name, "%s", asked ? asked : ""); break; }
-  atexit(unseen); return asked;
+    if (__atomic_compare_exchange_n(&seen_rows[i].pid, &none, me, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST)) { seen_slot = &seen_rows[i]; snprintf(seen_slot->name, sizeof seen_slot->name, "%s", asked ? asked : ""); atexit(unseen); break; }
+  return asked;
 }
 /* ---- the host: every capability the floor takes from it, one function each ------- */
 typedef struct { int64_t v, k; } Ret;              /* what code answers: v, and k saying what v is */
@@ -186,8 +189,6 @@ static void h_guard(void (*on)(int), void *stack, size_t n) {
   sigaltstack(&ss, NULL); sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGFPE, &sa, NULL);
 }
 static uint64_t h_memory(void) {
-  long size = sysconf(_SC_PAGESIZE);
-  if (size <= 0) return 0;
   uint64_t available;
 #ifdef __APPLE__
   int pressure = 0; size_t len = sizeof pressure;
@@ -198,12 +199,11 @@ static uint64_t h_memory(void) {
   kern_return_t rc = host_statistics64(port, HOST_VM_INFO64, (host_info64_t)&vm, &count);
   mach_port_deallocate(mach_task_self(), port);
   if (rc != KERN_SUCCESS) return 0;
-  uint64_t pages = vm.free_count;
-  if (!(pressure & DISPATCH_MEMORYPRESSURE_WARN)) pages += vm.inactive_count;
-  available = pages * (uint64_t)size;
+  uint64_t pages = (uint64_t)vm.free_count + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : vm.inactive_count);
+  available = pages * vm_kernel_page_size;   /* Mach counts kernel pages even when the running ABI has smaller pages. */
 #else
-  long pages = sysconf(_SC_AVPHYS_PAGES);
-  available = pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;
+  long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_AVPHYS_PAGES);
+  available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;
 #endif
   long cpus = sysconf(_SC_NPROCESSORS_ONLN);
   available /= 1 + (uint64_t)(cpus > 0 ? cpus : 1);
@@ -1374,12 +1374,12 @@ static void printing_dropped(uint32_t from) {            /* the marks of a print
  * order, and code that keeps what the walker does not (calls not made yet, its own frames) can fill an area the walker does not. Where there is a recipe
  * to fall back on, either one ends the code as a decline: what it did is put back and the walker says what happens. */
 static Ret called(void *fn, const int64_t *arg, int again) {        /* coding: how deep in calls of code; coded, the clock's time in them */
-  int was = coding; int64_t t = was ? 0 : host.clock();
+  int was = coding; int64_t t = was ? 0 : h_profile_clock();
   jmp_buf here, *outer = back; uint64_t text = ntext, parts = ntb; volatile Ret r = { 0, 3 };
   back = again ? &here : NULL;
   if (!again || !_setjmp(here)) { coding = was + 1; Ret got = host.call(fn, arg); r.v = got.v; r.k = got.k; }
   else { printing_dropped(left); W->mode = M_EVAL; ntext = text; ntb = parts; }
-  back = outer; if (!was) fb->me.coded += (uint64_t)(host.clock() - t);
+  back = outer; if (!was) fb->me.coded += (uint64_t)(h_profile_clock() - t);
   coding = was; return (Ret){ r.v, r.k }; }
 static void faulted(void) { if (back) _longjmp(*back, 1); siglongjmp(in_code, 3); }   /* an operation code asked for faulted */
 static int making;                        /* the code running was written by a writer, so what it packs is too */
@@ -2432,7 +2432,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   } }
 }
 
-static void run(H top) { int64_t t = host.clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(host.clock() - t); }   /* timed: the clock's time in runs */
+static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs */
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #ifndef NUMERIC_PORT
 static const char *const status_words[] = { FB_STATUS_NAMES };
