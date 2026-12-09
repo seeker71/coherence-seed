@@ -116,22 +116,17 @@ typedef struct {
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
-static void *h_region(const char *name, uint64_t n) {
-  if (!name) {
-    int flags = MAP_SHARED | MAP_ANON;
-#ifdef __linux__
-    flags |= MAP_NORESERVE;  /* the tables reserve addresses; room() admits their touched pages */
+static void *h_region(const char *name, uint64_t n) {   /* the tables reserve addresses; room() admits their touched pages */
+  char own[32]; int fd = -1;
+#ifndef __linux__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
+  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped */
 #endif
-    void *p = mmap(NULL, n, PROT_READ | PROT_WRITE, flags, -1, 0);
-    return p == MAP_FAILED ? NULL : p;
-  }
-  shm_unlink(name);
-  int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600);
-  if (fd < 0) return NULL;
-  void *p = ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-  close(fd);
-  if (p == MAP_FAILED) { shm_unlink(name); return NULL; }
-  return p;
+  if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
+  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)   /* a host that gives no object */
+    : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (fd >= 0) close(fd);
+  if (fd >= 0 && (p == MAP_FAILED || name == own)) shm_unlink(name);
+  return p == MAP_FAILED ? NULL : p;
 }
 static void *h_code_map(size_t n) {
 #ifdef __APPLE__
@@ -2619,7 +2614,8 @@ static int snapshot(Rest *s, int at_rest) {
   s->m = m; Area t = fb->a[A_TEXT]; keep_own(); if (at_rest) { FB_OWN(OWN_ZERO) ntext = fb->a[A_TEXT].peak = text_base; }
 #ifdef __APPLE__
   s->snap = mmap(NULL, (size_t)s->top, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  got = s->snap != MAP_FAILED && vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb, (vm_size_t)s->top, (vm_address_t)(uintptr_t)s->snap) == KERN_SUCCESS;
+  got = s->snap != MAP_FAILED;                              /* each part it holds, not the addresses between: the host walks every page of an object it copies */
+  for (int i = 0; got && i < m; i++) got = vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb + from[i], (vm_size_t)(to[i] - from[i]), (vm_address_t)(uintptr_t)s->snap + from[i]) == KERN_SUCCESS;
   if (!got && s->snap != MAP_FAILED) { munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
 #endif
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */

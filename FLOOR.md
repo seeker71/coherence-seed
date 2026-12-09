@@ -1346,10 +1346,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     rows-of-processes-that-are-gone not-yet (non-aarch64-no-row / no-tally-tree /
     group-key-shared / report-at-end-only); emit refuses; `form.gone-rows` answers
     `gone-rows-gap-held`. Known by running: `ground/gone-rows-gap.ck` (17 meaning yeses).
-    Builder 118 (Cursor, 2026-12-07): area-limit gap. `form/area-limit.ck` owns FLOOR's
-    area-larger-than-reservation not-yet (text-area-1gib / asked-area-256mib /
-    full-despite-allowance / layout-cap-hard); emit refuses; `form.area-limit` answers
-    `area-limit-gap-held`. Known by running: `ground/area-limit-gap.ck` (17 meaning yeses).
     Builder 120 (Cursor, 2026-12-08): chooser-short gap. `form/chooser-short.ck` owns FLOOR's
     cpu-gpu-chooser-what-is-short not-yet (held-gpu-unmeasured / idle-no-gpu-claim /
     worker-loop-unkept / fail-release-inside); emit refuses; `form.chooser-short` answers
@@ -6310,8 +6306,24 @@ Words are minted, a package is edited through its view and the rows are stored b
   by the cache line the host reported. So a start's image is the same pages at any allowance. `check-ice`
   holds it, exercises the cold x86-64 seed and digest vectors under Rosetta,
   and reports a clamp or a processor-dependent offset planted in the
-  layout. A process alone takes 14.0 M instructions as before; it reserves 49 GB of
-  addresses at every allowance.
+  layout. A process alone reserves 1.86 TiB of addresses at every allowance.
+- **An area grows as far as the allowance holds.** The walker's tables reserve what their counts
+  can reach, 2^31 records or words each (born code the 4 GiB its offsets reach), and the text, the
+  asked, answered, gathering and suspended bytes 256 GiB each (`fb.reserve` in
+  `region/layout.ck`), so below those the allowance is the one limit. A file of 1 GiB, 1 MiB and a byte is read whole under an allowance of
+  3 GiB, its digest the one `(id path file)` reads in pieces and the one openssl gives, and a
+  second process sees the text past 1 GiB (`fb show`); under 512 MiB the same file is the fault
+  `full` with `text`. `ground/area-grows.ck` answers it and `check-ice` runs it. The addresses
+  cost nothing on Darwin because the region is always an object of shared memory, unlinked at once
+  when it has no name: measured here, a mapping of no object takes 6.6 M instructions for each TiB
+  and one of an object none at 8 TiB, and its pages are touched at the same pace. The copy of a
+  region at rest is taken part by part, since the host walks every page of an object it copies.
+  By `/usr/bin/time -l` against the tree this came from (4e766cd), medians in alternating
+  rounds: a process that does nothing 16.64 M instructions where it took 16.69 M; a warm lens
+  run 71.7 M where it took 71.0 M, and 4.10 MB at its peak where it took 3.95 MB, the page tables
+  of areas that now lie more than 64 GiB apart. Of all the wider rows the text alone was run past
+  its old reservation: a recursion deep enough to take the frames past 1 GiB, 23 million deep, was
+  stopped at 15.6 million after 40 minutes (below, the walker's time for a deep recursion).
 
 **Replacing what runs**
 
@@ -7998,15 +8010,29 @@ The same delivery and evidence boundaries now support these observed runs.
   as Form (`nums.load-search`): parts name seal-gate-load-flaky / seal-kept-write-by-time /
   gate-moves-with-load / check-native-seal-unpinned; emit refuses; `form.seal-gate` answers
   `seal-gate-gap-held`. Known by running: `ground/seal-gate-gap.ck` (17 meaning yeses).
-- **An area larger than its reservation.** Each area holds at most what `region/layout.ck`
-  reserves for it, however large the allowance: 1 GiB for the text, the frames, links,
-  activations and most of the walker's tables, 256 MiB for the asked and answered bytes, born code
-  and the bindings. A file of more than 1 GiB is the fault `full` with `text` here, where on main
-  it was read when the allowance held it. Builder 118 (Cursor, 2026-12-07): `form/area-limit.ck`
-  owns that gap as Form (`nums.load-search`): parts name text-area-1gib / asked-area-256mib /
-  full-despite-allowance / layout-cap-hard; `area-limit-emit` refuses with `refuse-not-yet`;
-  `form.area-limit` answers `area-limit-gap-held`. Growth with allowance and soft caps by area
-  are not written. Known by running: `ground/area-limit-gap.ck` (17 meaning yeses).
+- **A store area larger than its reservation.** The store's areas and the rooms hold at most
+  what `region/layout.ck` reserves, however large the allowance: 4 GiB each of leaf bytes,
+  children, ids and rooms, and 2^27 nodes. A file read whole becomes a leaf, so one past 4 GiB is
+  the fault `full` with `leaf-bytes`. A row alone does not mend it: a lane's handles divide those
+  reservations among the members of a substrate, and the store's index is made once at the size of
+  its reservation. The bindings stay at 256 MiB, 2^22 of them, where a limit word numbers 2^23 − 1,
+  because of a flow that moves with where the areas lie: `ground/region-describes-itself.ck`, run
+  a second time as the maker of a substrate of 64 MiB with the first run's kept code (as
+  `ground-isolated` runs it), is the fault `full` with `nodes` when the areas after born code lie
+  256 MiB further, and answers when they lie 128 MiB further or where they are now. It is so on the
+  tree this came from as well (4e766cd with 512 MiB for born code and nothing else changed), and
+  alone, not a member, the program reaches the same nodes in either layout. As a member its lane
+  holds 1.37 million nodes for a moment where it holds about 0.5 million (`share/show.ck`, asked
+  four times a second). The cause is not found, so whoever changes the layout next may meet it:
+  `make ground-isolated` shows it. Not run with the wider layout
+  (version 47): an area past 5 GiB, where this
+  host's allowance ends; Linux, where no guest was running, and where a region with no name is
+  still a mapping of no object; a host whose address space is below 1.86 TiB, where the region is
+  not made. Seen on the way and not mended: the walker's time for a deep recursion grows with the
+  square of its depth, here and on the tree this came from alike (0.4 s at 400,000 deep, 15 s at 3
+  million, 212 s at 12 million; `(call {n | (if (n < 1) 0 (1 + (call (self) (n - 1))))} N)`).
+  A sample of the running process shows it in `under_all`, which at every 4,096th step walks the
+  whole continuation to give each binding on it its steps.
 - **A neutral store.** What is stored should be meaning in the numeric space with every word
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of

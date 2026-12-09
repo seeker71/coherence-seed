@@ -14,8 +14,12 @@ The substrate header also identifies its version and extent within the region.
 
 ## The region
 
-- The bootstrap reserves a shared region with stable addresses. An ordinary run uses an
-  anonymous mapping, which the OS releases even if the process is killed. Set `CK_FB` to
+- The bootstrap reserves a shared region with stable addresses. An ordinary run's region has no
+  name, and the OS releases it even if the process is killed: on Linux a mapping of no object, on
+  Darwin an object of shared memory unlinked as soon as it is mapped (`/ck.own.<pid>` for that
+  moment), since Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an
+  object's. Where the host gives no object the region is a mapping of none there too: a process
+  that does nothing then takes 27.9 M instructions where it takes 16.6 M. Set `CK_FB` to
   publish a run by name. A published run remains available after exit until `fb drop NAME`.
 - **The processes seen.** Every process of the bootstrap stands in one small shared object,
   `/ck.seen`: 1,024 rows of a process id and the name its region is published under, or none.
@@ -54,10 +58,13 @@ The substrate header also identifies its version and extent within the region.
   `fb show NAME` reports both the virtual reservation and the shared memory allowance.
 - Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
   allowance, so the layout is a fact of the nodes alone, the same on every host and at every
-  allowance: 1 GiB for most of the walker's
-  tables, 4 GiB for the store's and the rooms, 256 MiB for the small ones, one word for each
+  allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
+  the 4 GiB its offsets reach; the bindings 256 MiB, 2^22 of them), 256 GiB each for the
+  text and the asked, answered, gathering and suspended bytes, 4 GiB for the store's areas and the
+  rooms, 1 GiB for the process's two indexes, which follow the store's nodes, one word for each
   handle a lane has for the four tables keyed by handle, and the stack last, as large as the
-  host's, under a page nothing may touch. A process alone reserves about 49 GB of addresses. The
+  host's, under a page nothing may touch. A process alone reserves 1.86 TiB of addresses, so below
+  those reservations the allowance is the one limit on an area. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
   for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
