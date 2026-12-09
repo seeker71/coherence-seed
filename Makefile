@@ -283,6 +283,8 @@ test-inventory: ck
 	  away=$$(cd "$$work" && "$(CURDIR)/ck" run "$(CURDIR)/ground/add.ck" 2>&1) || true; [ "$$away" = "node [#4 2a]" ] || { echo "repository: a run started in another folder did not find the tree's files beside its executable: $$away"; exit 1; }; \
 	  root=$$(printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce9")' | ./ck text nums/ask.ck); [ "$$root" = root ] || { echo "query: by-id of the root's id answered '$$root'"; exit 1; }; \
 	  if printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce8")' | ./ck text nums/ask.ck > /dev/null 2>&1; then echo "query: an id no node has was answered"; exit 1; fi; \
+	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
+	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
@@ -2354,8 +2356,10 @@ check-native: ck fb
 	      [ "$$got" = 'node (#16)' ] || { echo "host: cases that differ under $$run: $$got"; exit 1; }; done; \
 	    echo "host: a file written and read back, a host callback, float and varying values answer the same by name, by address, through the berth and through a door cell, also under the hardened runtime"; \
 	    for run in ./ck "$$binary"; do got=$$("$$run" run ground/threads.ck 2>&1); \
-	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; done; \
-	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, and a fault or an ask of the store on a thread came back as the fault crash and was recovered, also under the hardened runtime (ground/threads.ck)"; fi; \
+	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; \
+	      printf '(note "inside-host" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$home/inside-host.ck"; ended=0; got=$$("$$run" run ground/threads.ck "$$home/inside-host.ck" 2>&1) || ended=$$?; \
+	      [ "$$ended $$got" = '3 ck: the processor faulted outside any code a program gave it' ] || { echo "threads: a thread that faulted inside a function of the host did not end the process as the bootstrap ends it, under $$run: $$ended $$got"; exit 1; }; done; \
+	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, a fault or an ask of the store on a thread came back as the fault crash and was recovered, a leaf that ran its stack out left its head as it was laid and one that wrote into its head was refused by name, twice as many threads as the rooms hold at once were started and joined, and a thread that faulted inside a function of the host ended the process with the bootstrap's message, also under the hardened runtime (ground/threads.ck)"; fi; \
 	else echo "native: hardened signing applies to native Darwin targets"; fi
 
 # The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix. The run has an image
