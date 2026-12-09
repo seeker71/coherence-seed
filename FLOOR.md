@@ -9,10 +9,14 @@ ARM64 and translated x86-64 reported 5.86 GiB in back-to-back runs. The x86-64 p
 was 4 KiB and the kernel page 16 KiB. Glass reads the published process list and waits for input
 between refreshes. In a three-second idle overview trial, ARM64 drew six overviews and used
 0.60 CPU-seconds, down from 34 and 2.56. Over 12 view changes, median key-to-view time fell from 74 to 39 ms on ARM64 and from 80 to
-50 ms under Rosetta. In five paired 32-matrix shared-account checks, median elapsed time fell
-from 2.18 to 1.82 s on ARM64 and from 2.90 to 2.37 s under Rosetta. Readers reused the same
-622,770-byte matrix file. With one existing lane claim, a second uncontended claim and release
-took a median 121 µs on ARM64 and 170 µs on translated x86-64, down from 164 and 224 µs.
+50 ms under Rosetta. In five alternating 32-matrix trials on the merged chooser, median verification
+throughput rose from 8.38 to 10.85 matrices/s on arm64 and from 6.37 to 6.43 under Rosetta.
+Readers avoided a 622,770-byte fixture rewrite. Peak resident memory fell by 0.78 and 1.29 MiB,
+respectively. CPU time fell from 2.97 to 2.61 s on arm64 and rose from 4.32 to 4.78 s under Rosetta.
+With one existing lane claim, five paired trials of 256 claims and releases each took 280 µs per
+pair on arm64 and 403 µs under Rosetta, down from 365 and 540 µs. Peak resident memory rose
+16 and 8 KiB in these trials. In a separate low-priority run during a cold suite, arm64 claim
+latency rose from 1.06 to 1.09 ms even as it retired fewer instructions.
 The account checks the claims ahead of a request only when the total exceeds capacity.
 The matrix, compiled evaluator, elapsed-time counters and content IDs also agree on
 musl Linux arm64 and x86-64 in local guests. Linux arm64 can enter AAPCS64 arithmetic
