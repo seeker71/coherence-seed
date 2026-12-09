@@ -363,8 +363,10 @@ check-image: seed-run
 	  account=/ck.account.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ./fb drop $$account > /dev/null 2>&1 || true; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	  arow() { printf '(seq (note "account" "%s") (note "marker" "%s/held") %s)' "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
 	  marked() { ticks=0; while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; }; \
-	  little() { h=$$1; r=; while [ -n "$$h" ]; do p=$${h%$${h#??}}; r=$$p$$r; h=$${h#??}; done; printf %s "$$r"; }; \
-	  number() { case "$$1" in *'[#4]'*) echo 0;; *) n=$${1#*'#4 '}; echo $$((0x$$(little $${n%%]*})));; esac; }; \
+	  little() { h=$$1; case "$$h" in ''|*[!0-9a-f]*) return 1;; esac; [ $$(($${#h} % 2)) -eq 0 ] || return 1; \
+	    r=; while [ -n "$$h" ]; do p=$${h%$${h#??}}; r=$$p$$r; h=$${h#??}; done; printf %s "$$r"; }; \
+	  number() { case "$$1" in 'node [#4]') echo 0;; 'node [#4 '*']') n=$${1#*'#4 '}; n=$$(little "$${n%]}") || return 1; echo $$((0x$$n));; \
+	    *) echo "account: expected an integer, got $$1" >&2; return 1;; esac; }; \
 	  arow see '(note "lease" 300000000)'; arow clock '(note "clock" yes)'; \
 	  arow weights '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" yes) (note "lease" 300000000))'; \
 	  arow sleeper '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" no) (note "lease" 300000000))'; \
@@ -380,7 +382,7 @@ check-image: seed-run
 	  got=$$(seen); test "$$got" = 'node (#16 [#4 0010] [#4] [#4 01])' || { echo "account: a lease that is not renewed neither ran out for the GPU nor left the memory standing: $$got"; exit 1; }; \
 	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; rm -f "$$work/held"; \
 	  echo "account: another process sees a worker's memory and the GPU of its turn while it lives and renews, sees the GPU claim go when its lease runs out and everything go when it is killed, and an account nobody claimed from empty"; \
-	  race() { now=$$(./ck run ground/account-show.ck "$$work/where-clock"); now=$${now#*'#4 '}; now=$$((0x$$(little $${now%%]*}) + 1500000000)); \
+	  race() { now=$$(./ck run ground/account-show.ck "$$work/where-clock"); now=$$(number "$$now"); now=$$((now + 1500000000)); \
 	    arow race$$1 "(seq (note \"role\" \"race\") (note \"start\" $$now) (note \"period\" 40000000) (note \"rounds\" 16) (note \"old\" $$1))"; \
 	    ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.a" 2>&1 & first=$$!; ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.b" 2>&1 & second=$$!; \
 	    wait $$first || true; wait $$second || true; a=$$(number "$$(cat "$$work/race.a")"); b=$$(number "$$(cat "$$work/race.b")"); won=$$(( (a ^ b) == 65535 && (a & b) == 0 )); none=$$(( (a | b) == 0 )); }; \
@@ -401,8 +403,6 @@ check-image: seed-run
 	    got=$$(./ck run ground/metal-replies.ck < "$$work/replies"); test "$$got" = 'node #33' || { echo "Metal replies differed: $$got"; exit 1; }; \
 	    echo "Metal: direct, attached and batched calls by ID agree with NUMS frames, cold and entered from the image of the start that loads them, the device opened after"; \
 	    printf '(note "rounds" %s)' "$(METAL_ROUNDS)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rounds"; \
-	    got=$$(./ck run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal in one run: $$got"; exit 1; }; \
-	    echo "Metal: $$((2 * $(METAL_ROUNDS))) maps in one run leave in the region what $(METAL_ROUNDS) leave, and numbers only; has-target runs its value once, and a fault or a fail midway lets every object go"; \
 	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -ffp-contract=fast -c "$$work/matvec.metal" -o "$$work/fused.air"; xcrun -sdk macosx metallib "$$work/fused.air" -o "$$work/fused.metallib"; \
@@ -410,6 +410,11 @@ check-image: seed-run
 	    peer=./ck; for cpu in arm64 x86_64; do \
 	      if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "matvec: $$cpu unavailable"; continue; fi; \
 	      $(darwin_test_runner); if [ "$$runner" != ./ck ]; then peer="$$runner"; fi; \
+	      case "$$runner" in /*) image_runner=$$runner;; *) image_runner="$$root/$$runner";; esac; \
+	      (cd "$$work/run" && CK_IMAGES= "$$image_runner" execute image) < "$$work/requests" > "$$work/reply-$$cpu"; \
+	      cmp "$$work/replies" "$$work/reply-$$cpu" || { echo "Metal: $$cpu image replies differ from seed-run"; exit 1; }; \
+	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal: $$cpu maps or release after a fault differed: $$got"; exit 1; }; \
+	      echo "Metal: $$cpu by-ID image replies match NUMS frames and resources are released after a fault"; \
 	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
 	      case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: $$cpu CPU, Metal, admission or planted error differed: $$got"; exit 1;; esac; \
 	      echo "matvec: $$cpu CPU and Metal match the reference, detect planted errors and respect admission"; \
@@ -1703,10 +1708,6 @@ check-native: ck fb
 	  [ "$$ebgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "engine-by-id gap: $$ebgap"; exit 1; }; \
 	  echo "engine-by-id gap: form/engine-by-id.ck owns FLOOR engine-by-id leftover not-yet (seed-run-accepts-recipe-arg-ids/packed-image-zero-text-leaves/cell-round-trip-by-id/musl-linux-same-39-replies); emit refuse-not-yet; engine-by-id-gap-held"; \
-	  mbgap=$$(./ck run ground/metal-by-id-gap.ck 2>&1); \
-	  [ "$$mbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "metal-by-id gap: $$mbgap"; exit 1; }; \
-	  echo "metal-by-id gap: form/metal-by-id.ck owns FLOOR metal-by-id leftover not-yet (sixty-five-lane-word-map-direct/attached-form-under-open-choice/two-dependent-stages-agree/fault-binding-releases-encoder); emit refuse-not-yet; metal-by-id-gap-held"; \
 	  mtbgap=$$(./ck run ground/metal-batch-gap.ck 2>&1); \
 	  [ "$$mtbgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "metal-batch gap: $$mtbgap"; exit 1; }; \

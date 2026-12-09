@@ -12,7 +12,7 @@ between refreshes. In a three-second idle overview trial, ARM64 drew six overvie
 50 ms under Rosetta. In five paired 32-matrix shared-account checks, median elapsed time fell
 from 2.18 to 1.82 s on ARM64 and from 2.90 to 2.37 s under Rosetta. Readers reused the same
 622,770-byte matrix file. With one existing lane claim, a second uncontended claim and release
-took a median 124 µs on ARM64 and 171 µs on translated x86-64, down from 165 and 224 µs.
+took a median 121 µs on ARM64 and 170 µs on translated x86-64, down from 164 and 224 µs.
 The account checks the claims ahead of a request only when the total exceeds capacity.
 Native x86-64 measurements remain open.
 
@@ -1850,9 +1850,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     answers `engine-by-id-gap-held`. Known by running: `ground/engine-by-id-gap.ck` (17 meaning yeses).
     under `recover`, calls `lean.on` with the form `keep.ck` made as the full form: the lean form is made once, installed in the
     start's own binding and so carried by the start's image (`entered` and `imaged` of `saved("start-counts")` say it), and the
-    Builder 344 (Cursor, 2026-12-08): metal-by-id gap. `form/metal-by-id.ck` owns FLOOR's
-    metal-by-id leftover not-yet (sixty-five-lane-word-map-direct / attached-form-under-open-choice / two-dependent-stages-agree / fault-binding-releases-encoder); emit refuses; `form.metal-by-id`
-    answers `metal-by-id-gap-held`. Known by running: `ground/metal-by-id-gap.ck` (17 meaning yeses).
     full form stays in the notes (`lean.form`), so the request for it comes back with `(lean.off roots)` or `(lean.use roots "full")`.
     A call that runs ends in the form it began in. The row is 40,000,000 steps, decided as: the hash loop (`#2001`, two walker
     Builder 346 (Cursor, 2026-12-08): metal-batch gap. `form/metal-batch.ck` owns FLOOR's
@@ -5144,10 +5141,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   through two dependent stages. All three answers agree with NUMS frames. A fault while
   binding an encoder's buffer releases the encoder and permits the next map. Both runtime
   executables link only libSystem.
-    Builder 344 (Cursor, 2026-12-08): `form/metal-by-id.ck` owns that gap as Form (`nums.load-search`):
-    parts name sixty-five-lane-word-map-direct / attached-form-under-open-choice / two-dependent-stages-agree / fault-binding-releases-encoder; `metal-by-id-emit` refuses with `refuse-not-yet`;
-    `form.metal-by-id` answers `metal-by-id-gap-held`. Lifting Metal-by-id image comparison into Form beyond the NUMS-frames hold is not written. Known by running:
-    `ground/metal-by-id-gap.ck` (17 meaning yeses).
+  On each runnable macOS ABI, `make check-image` runs the same packed image through
+  the port, compares its reply bytes with the checked seed-run stream, and verifies
+  that a fault or a failed dispatch leaves the retained Metal objects at their initial count.
 
 - **Compiled Metal libraries run through a numeric batch.** Views carry byte offsets.
   Stages choose thread or threadgroup grids, constants, dynamic threadgroup memory and
