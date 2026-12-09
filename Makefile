@@ -2540,7 +2540,7 @@ resident-tokens: ck
 # A program can read a part of a record by its place, a bare number, where the part has a name its blueprint declares
 # (graph node 7.22). The kept query saved("bare-reads") of nums/queries.ck counts those reads in every stored node file
 # under the tree. No number is kept for it: the same query is asked, by this tree's engine, of the node files of the tree
-# this one came from (origin/main, or BASE=a commit), and this tree may not hold more. The line says both counts and which
+# this one came from (the commit it shares with origin/main, or with BASE=a commit; so a main that moves while a run goes does not fail it, and a tree that has taken main in is held against main), and this tree may not hold more. The line says both counts and which
 # way they moved. Where git names no such commit the count is said and held against nothing.
 BASE ?= origin/main
 # The bootstrap's C has no size to reach (FLOOR.md, "The bootstrap's size"): it keeps what Form cannot start without and the doors,
@@ -2548,7 +2548,7 @@ BASE ?= origin/main
 # can only go down. It runs with check-bare, which is the slot it takes in the inventory.
 check-c:
 	@set -e; n=$$(wc -l < bootstrap/ck.c | tr -d ' '); \
-	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "bootstrap size: $$n lines of C in bootstrap/ck.c; git names no $(BASE) here, so it is held against nothing"; exit 0; fi; \
 	  m=$$(git show "$$base:bootstrap/ck.c" | wc -l | tr -d ' '); short=$$(printf %s "$$base" | cut -c1-7); \
 	  if [ "$$n" -gt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((n - m)) more than the $$m of the tree this came from ($(BASE), $$short); it moves only down (FLOOR.md)"; exit 1; \
@@ -2557,7 +2557,7 @@ check-c:
 check-bare: ck check-c
 	@set -e; work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
-	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
 	  git ls-tree -r --name-only "$$base" | grep '\.ck$$' | LC_ALL=C sort > "$$work/names"; mkdir "$$work/tree"; git archive "$$base" | tar -x -C "$$work/tree"; \
 	  m=$$({ printf '%s\n' 'saved("bare-reads")'; sed "s|^|$$work/tree/|" "$$work/names"; } | ./ck text nums/ask.ck); [ -n "$$m" ] || { echo "parts by name: the count of $(BASE) was not answered"; exit 1; }; \
