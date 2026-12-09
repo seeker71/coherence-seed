@@ -6866,7 +6866,7 @@ Words are minted, a package is edited through its view and the rows are stored b
   handle as a number, an id and a recovered fault unchanged through it. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
-  store, at 2,785,618 nodes where this engine ends at 167,575 and held 315,748 at most. A
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
   scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
   was run by hand against the engine before it over the 281 ground programs that are not gap pins,
   each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
