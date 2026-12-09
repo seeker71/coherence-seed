@@ -3578,7 +3578,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   stands deeper than the chain did, and the walker then runs the recipe from its start and passes over the answers
   given. A call of a held recipe is code in such a root where the unit names recipes that code may call as values
   (`base.value`); in a unit that names none no such call could stay in code, so the root declines when it is written
-  (`held-outside-unit`) and not at every call. `ground/code-hands-answers.ck` holds it against the walker: thirteen asks
+  (`yields-root-pushed`, as before) and not at every call. `ground/code-hands-answers.ck` holds it against the walker: thirteen asks
   of nine roots (a walk of a tree that calls itself; a call first, last, alone, with no answer and inside a `let`; a walk
   of a walk; a fault inside the callee; recursion 60 and 3,000 deep), each run through `native` on its leaf alone, where
   no walker stands behind it, and again wired under a walked caller; six consumers (`first`, a filter, a `first` that
@@ -7968,7 +7968,7 @@ The same delivery and evidence boundaries now support these observed runs.
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
   runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
-  that answers more than once, where the unit names no recipe that code may call as a value (`held-outside-unit`: most
+  that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
   a mark other than a note in a function that answers more than once (`push-marks`, `yields-marks`, `marks-in-search`);
   more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
