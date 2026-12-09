@@ -290,6 +290,7 @@ test-inventory: ck
 	  if printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce8")' | ./ck text nums/ask.ck > /dev/null 2>&1; then echo "query: an id no node has was answered"; exit 1; fi; \
 	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
 	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
+	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
@@ -741,12 +742,12 @@ check-header: ck
 	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
-	  cd "$$work"; \
+	  cd "$$work"; mkdir -m 700 digests; export CK_DIGESTS="$$PWD/digests"; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.planted >planted.ck && mv planted.ck form/compile.aarch64.ck && ./ck text form/seed.ck >seed.emitter; \
 	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && ./ck text rows.ck; }; \
 	  ! cmp -s seed.emitter ice/seed.ck || { echo "header: the seed did not move with a change of the emitter, whose rows it vouches for by the id of its file"; exit 1; }; \
 	  rows seed.emitter >rows.emitter; rows ice/seed.ck | cmp -s - rows.emitter || { echo "header: the seed moved with a change of the emitter past the row of its file"; exit 1; }; \
-	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; unset CK_DIGESTS; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.planted >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.baseline; \
 	  if cmp -s seed.baseline ice/seed.ck; then echo "header: a seed built under a changed baseline is the seed it was"; exit 1; fi; \
 	  mkdir images; export CK_IMAGES="$$PWD/images"; \
@@ -1135,6 +1136,15 @@ check-ice: ck fb
 	  is "$$(cd "$$o" && CK_IMAGES= "$(CURDIR)/ck" run start.ck 2>&1 >/dev/null)" 'ck: form/doors.ck is not the file the seed vouches for: its rows run untrusted and slower until make header writes the seed for it' 'a start that read other bytes by the name of a file the seed vouches for, said once'; \
 	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader, packed from bytes it holds or packed by a writer's row after the start bound a name that row calls or held a cell that row reads, also through a node of the writer's own in a recipe of the start, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; a change of the saver alone set apart the images it wrote; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved as the pages that differ from the stage's image and entered through it, which eviction kept while that image needed it, and started again when it was gone; a start that gave back what it made was charged, run and entered, as one that made nothing; and an entered start named the files it stands on among what it read (CK_READS); a start that read 80 files was saved and entered; a cell a writer's recipe wrote, called by a start no writer took, is marked; a start that read other bytes by the name of a file the seed vouches for said so once on stderr, naming the file, and one that read the file it vouches for said nothing; while the stage, the passes and the seed's entry points stay their writers' own"; \
 	  [ $$fail = 0 ]
+	@d=$$(mktemp -d); name=/ck.area.$$$$; trap './fb drop '$$name' 2>/dev/null; rm -rf "$$d"' EXIT; n=1074790401; \
+	  dd if=/dev/zero of="$$d/big" bs=1 count=0 seek=$$n 2>/dev/null; for at in 0 1073741822 $$((n - 4)); do printf seed | dd of="$$d/big" bs=1 seek=$$at conv=notrunc 2>/dev/null; done; \
+	  printf '(seq (note "file" "%s") (note "bytes" %s) (note "digest" [bytes %s]))' "$$d/big" $$n "$$(openssl dgst -sha256 < "$$d/big" | awk '{print $$NF}')" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/asked.ck"; \
+	  held=$$(CK_MEMORY_BYTES=3221225472 CK_FB=$$name ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; ./fb show $$name > "$$d/seen" 2>&1 || true; \
+	  [ "$$held" = 'node (#16 #33 #33 #33 #33)' ] || { echo "area: a file of $$n bytes, its count, its digest read whole against the one read in pieces and against openssl's: '$$held'; $$(grep '^memory allowance' "$$d/seen"), and the file takes twice its size, as text and as a leaf"; exit 1; }; \
+	  [ "$$(awk -v n=$$n '$$1 == "text" { print ($$8 >= n) }' "$$d/seen")" = 1 ] || { echo "area: a second process did not see the text past the file's $$n bytes: $$(grep '^  text' "$$d/seen")"; exit 1; }; \
+	  short=$$(CK_MEMORY_BYTES=536870912 ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; \
+	  [ "$$short" = 'fault (#16 [#2 66756c6c] [#2 74657874])' ] || { echo "area: the same file under an allowance of 512 MiB, which is to fault full with text: '$$short'"; exit 1; }; \
+	  echo "area: a file of 1 GiB, 1 MiB and a byte read whole under an allowance of 3 GiB, its digest the one read in pieces and openssl's, the text seen past 1 GiB by a second process; under 512 MiB the fault full with text"
 
 check-native: ck fb
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
@@ -1166,10 +1176,19 @@ check-native: ck fb
 	  printf '(#33)' | $(NODES) >&8; exec 8>&-; wait $$holder || true; \
 	  for k in 1 2 3; do same "$$(cat "$$work/remade.$$k")" "beside a maker's lane"; done; \
 	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id"
-	@set -e; chgap=$$(./ck run ground/member-channel-gap.ck 2>&1); \
-	  [ "$$chgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "member-channel gap: $$chgap"; exit 1; }; \
-	  echo "member-channel gap: share/channel.ck owns FLOOR channel-between-members not-yet (swap/share/rooms/inbox/bell/side-front); send/recv refuse-not-yet; member-channel-gap-held"; \
+	@set -e; if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
+	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
+	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
+	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
+	    for role in receiver victim leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
+	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
+	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$victim; wait $$victim 2> /dev/null || :; \
+	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; sent=$$($$as "$$work/sender" $(MEMBER) 2>&1) || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    case "$$left" in "nothing "*) ;; *) echo "channel: a member that received from its empty inbox answered: $$left"; exit 1;; esac; \
+	    case "$$sent" in 'node (#16 (#16) '*) ;; *) echo "channel: the sender found: $$(words "$$sent")"; exit 1;; esac; \
+	    case "$$heard" in 'node (#16 (#16) '*) ;; *) echo "channel: the receiver found: $$(words "$$heard")"; exit 1;; esac; \
+	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
+	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; a full inbox, an empty one, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
 	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
@@ -1222,10 +1241,6 @@ check-native: ck fb
 	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
 	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
-	  cworthgap=$$(./ck run ground/compiler-worth-gap.ck 2>&1); \
-	  [ "$$cworthgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "compiler-worth gap: $$cworthgap"; exit 1; }; \
-	  echo "compiler-worth gap: form/compiler-worth.ck owns FLOOR compiler-worth-the-name not-yet (whole-or-not-at-all/no-mark-but-note/no-held-recipe-call/no-search-as-if-cond); emit refuse-not-yet; compiler-worth-gap-held"; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
@@ -1235,9 +1250,9 @@ check-native: ck fb
 	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
 	  echo "vector-regs gap: form/vector-regs.ck owns FLOOR vector-registers not-yet (hand-written-vector-leaf/emit-floor-general-only/no-matrix-alloc-class/stage6-gpu-no-class); emit refuse-not-yet; vector-regs-gap-held"; \
 	  hchoosergap=$$(./ck run ground/hot-chooser-gap.ck 2>&1); \
-	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
-	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
+	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
+	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write and the deopt maps (node-constant-slot-missing/no-deopt-maps), where its emit refuses"; \
 	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
 	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
@@ -1258,10 +1273,6 @@ check-native: ck fb
 	  [ "$$growsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "gone-rows gap: $$growsgap"; exit 1; }; \
 	  echo "gone-rows gap: form/gone-rows.ck owns FLOOR rows-of-processes-that-are-gone not-yet (non-aarch64-no-row/no-tally-tree/group-key-shared/report-at-end-only); emit refuse-not-yet; gone-rows-gap-held"; \
-	  areagap=$$(./ck run ground/area-limit-gap.ck 2>&1); \
-	  [ "$$areagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "area-limit gap: $$areagap"; exit 1; }; \
-	  echo "area-limit gap: form/area-limit.ck owns FLOOR area-larger-than-reservation not-yet (text-area-1gib/asked-area-256mib/full-despite-allowance/layout-cap-hard); emit refuse-not-yet; area-limit-gap-held"; \
 	  cshortgap=$$(./ck run ground/chooser-short-gap.ck 2>&1); \
 	  [ "$$cshortgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "chooser-short gap: $$cshortgap"; exit 1; }; \
@@ -1366,10 +1377,6 @@ check-native: ck fb
 	  [ "$$cloopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "claim-loop gap: $$cloopgap"; exit 1; }; \
 	  echo "claim-loop gap: form/claim-loop.ck owns FLOOR claim-loop leftover not-yet (loop-values-in-frame-places/arg-loaded-each-use/prime-built-each-round/one-cbnz-status-round); emit refuse-not-yet; claim-loop-gap-held"; \
-	  pyieldgap=$$(./ck run ground/pcall-yield-gap.ck 2>&1); \
-	  [ "$$pyieldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "pcall-yield gap: $$pyieldgap"; exit 1; }; \
-	  echo "pcall-yield gap: form/pcall-yield.ck owns FLOOR pcall-in-yield leftover not-yet (yield-calls-other-generator/kept-write-refuses-two-blobs/not-on-main-cost-regress/no-ground-pcall-against-walker); emit refuse-not-yet; pcall-yield-gap-held"; \
 	  owordsgap=$$(./ck run ground/op-words-gap.ck 2>&1); \
 	  [ "$$owordsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "op-words gap: $$owordsgap"; exit 1; }; \
@@ -2306,27 +2313,35 @@ check-native: ck fb
 	    ask() { printf '%s\n%s\n' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
 	    at() { ask '(held (join lean.at (tuple #1132)))'; }; \
 	    until_ph() { k=0; while case "$$(ask '(held lean.phase)')" in '(list "node" "'*) false;; *) true;; esac; do k=$$((k+1)); [ $$k -gt 1200 ] && return 1; sleep 0.02; done; }; \
-	    k=0; until [ "$$(cell '"lean-i"')" -ge 2 ] 2> /dev/null; do k=$$((k+1)); [ $$k -gt 1200 ] && { echo "lean-swap: the run did not start"; exit 1; }; sleep 0.05; done; \
+	    until_lean() { k=0; until [ "$$(at 2> /dev/null)" = '(list "node" "lean")' ]; do k=$$((k+1)); [ $$k -gt $$1 ] && return 1; sleep 0.05; done; }; \
+	    until_lean 1200 || { echo "lean-swap: with no part named, the chooser gave the loop no lean form"; exit 1; }; \
+	    chose=$$(ask '(held "lean-chose")'); ask '(lean.off (quote (list #1132)))' > /dev/null; looked=$$(ask '(held lean.looked)'); \
+	    k=0; until [ "$$(ask '(held lean.looked)')" != "$$looked" ]; do k=$$((k+1)); [ $$k -gt 400 ] && { echo "lean-swap: with the full form asked for, the chooser did not look again"; exit 1; }; sleep 0.05; done; asked=$$(at); \
 	    ask '(note "lean-cmd" "on")' > /dev/null; \
 	    ask '(lean.off (quote (list #1132)))' > /dev/null; \
 	    until_ph || { echo "lean-swap: the making did not end"; exit 1; }; \
 	    during_make=$$(at); \
 	    ask '(note "lean-cmd" "on")' > /dev/null; \
-	    k=0; until [ "$$(at)" = '(list "node" "lean")' ]; do k=$$((k+1)); [ $$k -gt 400 ] && break; sleep 0.05; done; \
+	    until_lean 400 || :; \
 	    k=0; until [ "$$(cell '"lean-busy"')" = 1 ] && [ "$$(cell '"lean-at-start"')" = lean ]; do k=$$((k+1)); [ $$k -gt 1200 ] && break; sleep 0.02; done; \
 	    ask '(seq (note "lean-served" (held "lean-i")) (lean.off (quote (list #1132))))' > /dev/null; \
 	    i=0; while [ $$i -lt 24 ]; do i=$$((i+1)); w=lean; [ $$((i % 2)) = 0 ] && w=full; \
 	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list #1132)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
 	      perl -e 'select(undef, undef, undef, 0.005 + rand(0.15))'; kill -9 $$pid 2> /dev/null || :; wait $$pid 2> /dev/null || :; done; \
+	    ask '(lean.off (quote (list #1132)))' > /dev/null; held_full=$$(at); ask '(lean.free (quote (list #1132)))' > /dev/null; \
+	    until_lean 400 || { echo "lean-swap: released to the chooser, the loop was not given its lean form again"; exit 1; }; \
 	    ask '(lean.off (quote (list #1132)))' > /dev/null; ask '(note "lean-stop" yes)' > /dev/null; \
 	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 600 ] && break; sleep 0.05; done; \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome' | sed 's/   (node.*//'); lstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
+	    [ "$$chose" = '(list "node" (list #1132))' ] && [ "$$asked" = '(list "node" "full")' ] && [ "$$held_full" = '(list "node" "full")' ] \
+	      || { echo "lean-swap: what the chooser chose before any request, or the full form asked of it, moved ($$chose, $$asked, $$held_full)"; exit 1; }; \
 	    [ "$$during_make" = '(list "node" "full")' ] \
 	      || { echo "lean-swap: a swap back asked while the lean code was being made did not hold ($$during_make)"; exit 1; }; \
-	    case "$$out" in 'outcome  node (list '*' 0 0 0 yes yes '*' "full" (list "lean" "full"))') ;; \
+	    case "$$out" in 'outcome  node (list '*' 0 0 0 yes yes '*' "full" (list "lean" "full") (list #1132) (list yes no 0) (list '*' '*'))') ;; \
 	      *) echo "lean-swap: answers, effects or the forms bound moved ($$out)"; exit 1;; esac; \
 	    [ "$${lstep:-0}" -gt 0 ] || { echo "lean-swap: framebuffer left no step row"; exit 1; }; \
+	    echo "lean-swap: with no part named, the chooser read each binding's time in code and gave the loop's root its lean form (#1132 alone), looked again and left the full form in place once it was asked for, and gave the lean one again when the root was released to it; a round took $$(echo "$$out" | sed 's/.*(list \([0-9]*\) \([0-9]*\)))$$/\1 \2/' | awk '{ printf "%.1f ms in the full form and %.1f in the lean one", $$1 / 1e6, $$2 / 1e6 }'), a measure of this run that no expectation holds"; \
 	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked as the lean code was made was held after it; the call running at a request ended as lean and the next began as full; 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \

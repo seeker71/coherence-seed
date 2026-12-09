@@ -749,7 +749,9 @@ content another member settled, or moves it down past one that was; take a handl
 when no choice is open. Becoming a member makes every node the process had again in the
 substrate, so a number taken as a handle before that names nothing after. A handle
 means nothing in a stored node. `peek` reaches the member's region and, from the head's `share`
-on, the substrate.
+on, the substrate. A handle goes from one member to another through the lane's inbox:
+`(share.channel-send lane x)` and `(share.channel-recv)`, after `share/inbox.ck`
+(`spec/framebuffer.md`, The channel).
 
 Another process's region is not read by an operation. `region/far.ck` maps it to be read only
 through the host's rows (`shm_open`, `fstat`, `mmap`), refuses with `no-region` an object that
@@ -839,6 +841,10 @@ the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, an
 with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
 `(thread.signal t)` is the signal's number. A thread that wrote into its head is the fault
 `thread-strayed` with the count of words it changed, which `(thread.strayed t)` also answers.
+`thread.join` gives the record back after reading the answer; after `thread.wait` and
+`thread.answer` it is `(thread.release t)` that does. A thread read after its release is the
+fault `thread-released`. `(thread.settle)` waits for every thread started and not released,
+releases it, and answers how many there were.
 A thread that faults inside a function of the host ends the process, as the bootstrap ends
 it. The leaf is given no region: it takes numbers,
 which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where

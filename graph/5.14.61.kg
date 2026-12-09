@@ -82,3 +82,16 @@ why: Observed on 2026-11-27 with a debugger: a member stopped between its reads 
 flip: Each lane's watermark was read in turn with nothing to say they were of one moment: the same stop then left the member holding the holder without its part, and it answered that one content had two handles and could not name the part by its number.
 limit: Held by a probe run by hand under a debugger, not by a check: nothing in the suite can stop a member between two reads. A member that settles pays one atomic add on a word every member shares.
 at: 2026-11-27
+
+n: 5.14.61.7
+name: a-handle-is-carried
+kind: decision
+is: A member hands another a settled node by its handle, through a word of the receiver's lane row that holds two handles: the sender fills a free place by compare-and-swap, and the receiver takes the word whole and reads each node with at. The letter is the handle alone, so neither side makes a node or writes a record for it. A member that listens is served between its steps, when no choice is open, by a step bound in Form. A case not taken answers 0 with its reason in a note; a handle not yet settled is the sender's fault.
+status: observed
+from: 5.14.61.2 5.14.61.3 5.7.3
+src: 2.30.23
+conf: mid
+why: Observed on 2026-12-09 in make check-native: four processes of one substrate ran ground/member-channel.ck. The receiver, walking a recursion and only listening, made each node it was sent again from its parts and was answered the handle that was sent, and called a recipe it was sent; the sender read back nodes that lie in the receiver's lane; receiving a list of 4,096 parts took the walker the steps a short text took.
+flip: Asking by records through asked writes the node out and reads it in again, a cost that grows with the node, and the asker waits on a count it looks at once a millisecond.
+limit: Two handles wait and no more. There is no bell: a waiting member looks twice a millisecond, and a listening one pays a step in Form at every node. The letter does not name its sender. Members exist on macOS on Apple silicon only; one machine. The package is share/channel.ck, the listening share/inbox.ck.
+at: 2026-12-09

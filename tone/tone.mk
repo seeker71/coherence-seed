@@ -69,3 +69,53 @@ tone-turn: ck
 	    if test "$$verdict" != take-after; then sed 's/^/  not taken: /' "$$work/next" >&2; break; fi; \
 	    cp "$$work/next" "$$work/text"; done; \
 	  ./ck text tone/feedback.ck < "$$work/text" | sed -n '1s/^/stands: /p' >&2; cat "$$work/text"; $(LOCAL_MODEL_CHECK)
+
+# The relational reader (spec/tone.md): with no list of phrases, the model's own answers place a text on the axes its
+# answers about single words give. A recipe with $$work and $$work/items, a node of a frame's name in tone/relations.ck
+# and its texts, writes $$work/scores: each text asked every pair of acts toward each target, the resident model's
+# states of those questions, and for each pair and target the model's logit for its first answer less its second,
+# that of the second act taken from that of the first. RESIDENT_MANIFEST and RESIDENT_GGUF as for resident-states.
+TONE_RELATIONAL_SCORES = printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/to-store"; \
+	  ./ck text "$$work/to-store" 7<tone/relational-texts.ck 3<tone/relations.ck < "$$work/items" > "$$work/texts"; \
+	  $(RESIDENT_TEXT_STATES); \
+	  ./ck text "$$work/to-store" 7<tone/relational-scores.ck 3<tone/relations.ck 4<"$$RESIDENT_MANIFEST" 6<"$$work/path" < "$$work/states" > "$$work/scores" || true; \
+	  case "$$(head -c 5 "$$work/scores")" in CKNOD) ;; *) echo "relational scores: $$(cat "$$work/scores")"; exit 1;; esac
+
+# The axes are found once for each manifest and kept beside it: the model's answers about the 500 words of
+# tone/relational-words.ck, and the axes tone/relational-axes.ck finds in them in Float64. Both are named by the digest
+# of the rows and programs that make them, so a change to any of them asks again and a checkout that changes none does not.
+TONE_AXES_KEY = $$(cat tone/relations.ck tone/relational-words.ck tone/relational-texts.ck tone/relational-scores.ck tone/relational-axes.ck | ./ck text translation/hex-digest-stdin.ck)
+TONE_AXES = "$$(dirname "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}")/relational-axes-$(TONE_AXES_KEY).ck"
+.PHONY: tone-relational-words tone-relational tone-relational-measure
+tone-relational-words: ck seed-run
+	@set -eu; kept=$(TONE_AXES); \
+	  if ! test -f "$$kept"; then work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	    cp tone/relational-words.ck "$$work/items"; $(TONE_RELATIONAL_SCORES); \
+	    ./ck text "$$work/to-store" 7<tone/relational-axes.ck 3<tone/relations.ck < "$$work/scores" > "$$work/axes" || true; \
+	    case "$$(head -c 5 "$$work/axes")" in CKNOD) ;; *) echo "relational axes: $$(cat "$$work/axes")"; exit 1;; esac; \
+	    mv "$$work/scores" "$$(dirname "$$kept")/relational-words-$(TONE_AXES_KEY).ck"; mv "$$work/axes" "$$kept"; \
+	    echo "relational words: the words' answers and the axes found in them are kept beside the manifest"; fi
+
+# A text on standard input, read line by line. For each line, its place on each axis in thousandths of the words'
+# spread, its place less the mean of the lines, how near it stands beside the listener, and the way it leans; the line
+# nearest beside is named. The lines are read against each other, as candidates are.
+tone-relational: tone-relational-words
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "tone/lines.ck"))) (lens.to-store (let lines (tone.lines (file "/dev/stdin")) (tuple "reply" (all (nums.member-access list 0 (child lines (range 0 (count lines)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
+	  ./ck text "$$work/items-of" > "$$work/items"; \
+	  $(TONE_RELATIONAL_SCORES); \
+	  ./ck text tone/relational-read.ck < "$$work/scores" 3<tone/relations.ck 5<"$$work/items" 7<$(TONE_AXES) | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+
+# The reader against its corpus (ground/tone-relational-rows.ck): two sets of situations, each said with, over, away and
+# under the listener, the second written apart from the first. Each situation's four replies are read against each other.
+# Its answer is held: for each set, how often the reply nearest beside is the one told with the listener, and how often
+# each stance reads above another on the axis that should part them.
+TONE_RELATIONAL_HELD = (list (list "A" 12 "nearest the axioms is with" 7 (list (list "over" "above" "under" "on" "command" 12) (list "with" "above" "under" "on" "command" 12) (list "with" "above" "away" "on" "care" 10) (list "with" "above" "over" "on" "care" 9))) (list "B" 12 "nearest the axioms is with" 11 (list (list "over" "above" "under" "on" "command" 11) (list "with" "above" "under" "on" "command" 7) (list "with" "above" "away" "on" "care" 12) (list "with" "above" "over" "on" "care" 12))))
+tone-relational-measure: tone-relational-words
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (let rows (read (file "/dev/stdin")) (tuple "reply" (all (nums.member-access list 3 (child rows (range 0 (count rows)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
+	  ./ck text "$$work/items-of" < ground/tone-relational-rows.ck > "$$work/items"; \
+	  $(TONE_RELATIONAL_SCORES); \
+	  out=$$(./ck text ground/tone-relational.ck < "$$work/scores" 3<ground/tone-relational-rows.ck 4<tone/relations.ck 7<$(TONE_AXES) | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/( /(/g; s/ )/)/g; s/ $$//'); \
+	  case "$$out" in '$(TONE_RELATIONAL_HELD)') echo "relational measure: $$out";; \
+	    *) echo "relational measure: the reader's answer on its corpus moved: $$out"; exit 1;; esac

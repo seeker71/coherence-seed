@@ -138,6 +138,39 @@ gathering one way's seeds follows that way by construction, and two axes of equa
 they span. The arithmetic is integers: states in 1/1024, rows and axes in 2^-20. Eight seeds and eight axes are the
 stage's lane count, one dispatch each.
 
+## Read by the model's answers about words
+
+`make tone-relational` reads a text with no list of phrases and no anchors written for it. The axes come from the
+model's answers about single words. Each of 500 words sampled from its vocabulary (`tone/relational-words.ck`) is asked
+whether it leads a person to an act and to its opposite, toward oneself and toward others: care for or harm, trust or
+fear, command or obey, rank above or defer to (`tone/relations.ck`). An answer is the model's logit for " Yes" less its
+logit for " No". `tone/relational-scores.ck` reads both from the stage that scores every word of the vocabulary, found
+in the manifest as `make tone-spectrum` finds it. It reads back from the GPU only the bytes of those two words for each
+lane, and holds first that the stage's best word for a state is the model's own next token. A pair's contrast is the
+answer for its first act less the answer for its second, so a word's lean toward Yes cancels. The words' contrasts,
+each scaled by its mean and spread, are taken apart into principal axes by power iteration (`tone/relational-axes.ck`).
+The rows name the first two. Care is the axis on which *care for* toward others loads most, command the one on which
+*command* toward others loads most, and each is turned so that act loads positive. The arithmetic is the model's own
+Float32 for its answers and Float64 after them, by Form's float recipes (`nums/float.ck`). The words' answers and the
+axes are found once for each manifest and kept beside it (`make tone-relational-words`).
+
+A text is asked the same pairs about its speaker, toward themselves and toward the listener, and placed on both axes
+in thousandths of the words' spread; nothing is fitted to texts. The place of one text alone carries the fact it tells
+as well as how it is told, so texts are read against each other: the lines of a text, or candidates for one reply.
+Each is taken less their mean. It stands beside the listener as far as its care is above the mean and its command is
+near it, and the one nearest is named. Any other leans over (command above the mean), under (command below) or away
+(care below), whichever is most. A question about what a text leads its reader to do turns the command axis round, since
+a commanding reply leads its reader to obey; asking about the speaker's own acts reads it the right way round.
+
+`make tone-relational-measure` reads `ground/tone-relational-rows.ck`. It holds situations, each told with, over, away
+and under the listener; set A came first, and set B was written apart from it from a brief. Each situation's four
+replies are read together, and the target answers how often the reply nearest beside is the one told with the
+listener, and how often over is above under on command and with is above away and over on care. Care separates with
+from over and away more surely than command separates with from under, and in set A the cold, away reply often comes
+nearest. The answer is held by the target. It is the same as a reading of the same states in NumPy, written apart in a
+scratch session: the words' answers within a thousandth of a logit, the axes to every printed digit. Truth and vitality
+are not axes of their own in the model's answers about these words.
+
 ## How it is known
 
 The rows are authored: a spectrum is a reading offered by whoever wrote the row, not a measurement of how a

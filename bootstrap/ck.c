@@ -116,22 +116,17 @@ typedef struct {
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
-static void *h_region(const char *name, uint64_t n) {
-  if (!name) {
-    int flags = MAP_SHARED | MAP_ANON;
-#ifdef __linux__
-    flags |= MAP_NORESERVE;  /* the tables reserve addresses; room() admits their touched pages */
+static void *h_region(const char *name, uint64_t n) {   /* the tables reserve addresses; room() admits their touched pages */
+  char own[32]; int fd = -1;
+#ifndef __linux__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
+  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped */
 #endif
-    void *p = mmap(NULL, n, PROT_READ | PROT_WRITE, flags, -1, 0);
-    return p == MAP_FAILED ? NULL : p;
-  }
-  shm_unlink(name);
-  int fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600);
-  if (fd < 0) return NULL;
-  void *p = ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-  close(fd);
-  if (p == MAP_FAILED) { shm_unlink(name); return NULL; }
-  return p;
+  if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
+  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)   /* a host that gives no object */
+    : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (fd >= 0) close(fd);
+  if (fd >= 0 && (p == MAP_FAILED || name == own)) shm_unlink(name);
+  return p == MAP_FAILED ? NULL : p;
 }
 static void *h_code_map(size_t n) {
 #ifdef __APPLE__
@@ -487,7 +482,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
-  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, {0} }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
+  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, {0} }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
@@ -1589,7 +1584,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= 6) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
-    Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as);   /* that declined, only if its own never has */
+    uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
     if (result == S_OK || result == S_NO_PATH) { B(b)->ran++; W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     B(b)->fell++;                                                                  /* declined: the walker runs it */
     if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL;
@@ -1722,9 +1717,9 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if ((e >= 0 && is_data(e)) || (e < 0 && !nd[x].comp) || (nd[l].comp && !is_recipe(l) && !is_lazy(l))) { fault(S_KIND); return; }
     if (!own) {                           /* bound from outside the run: seen at every limit, and no fail undoes it */
       if (nout == OMOST) { fault(S_FULL); return; }
-      out[nout] = (Binding){ E(BINDING), W->at, x, l, 0, nout, 0, 0, 0, 0, 0, 0, 0, 0 }; nout++; W->v = E(YES); return; }
+      out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .sees = nout }; nout++; W->v = E(YES); return; }
     room(A_BINDINGS, (uint64_t)nbind + 1); touch(A_BOUND_BY_NODE, x);
-    bd[nbind] = (Binding){ E(BINDING), W->at, x, l, bykey[x], nbind, 0, 0, 0, 0, 0, 0, 0, 0 }; bykey[x] = ++nbind; W->v = E(YES); return;
+    bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x], .sees = nbind }; bykey[x] = ++nbind; W->v = E(YES); return;
   }
   if (op == BLUEPRINT) { if (!(W->v = nd[x].bp)) W->reason = notice(S_ROOT); return; }
   if (op == COUNT) { W->v = mki(nd[x].n); return; }
@@ -1918,7 +1913,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       W->v = j && a[0] ? E(YES) : E(NO); return;
     }
     if (!a[0] || !USED(A_BOUND_BY_NODE, a[0]) || !bykey[a[0]]) { W->v = E(NO); return; }
-    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ E(BINDING), W->at, a[0], 0, bykey[a[0]], nbind, 0, 0, 0, 0, 0, 0, 0, 0 }; nbind++;
+    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = bykey[a[0]], .sees = nbind }; nbind++;
     bykey[a[0]] = bd[bykey[a[0]] - 1].prev; W->v = E(YES); return;
   }
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
@@ -2578,7 +2573,7 @@ static void kept_trimmed(void) {
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
   if (t && (kept_due & 2) && kept_code_ok > 0) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
-  kept_due = 0; *W = m;
+  kept_due = 0; m.ncode = W->ncode; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
@@ -2619,7 +2614,8 @@ static int snapshot(Rest *s, int at_rest) {
   s->m = m; Area t = fb->a[A_TEXT]; keep_own(); if (at_rest) { FB_OWN(OWN_ZERO) ntext = fb->a[A_TEXT].peak = text_base; }
 #ifdef __APPLE__
   s->snap = mmap(NULL, (size_t)s->top, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  got = s->snap != MAP_FAILED && vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb, (vm_size_t)s->top, (vm_address_t)(uintptr_t)s->snap) == KERN_SUCCESS;
+  got = s->snap != MAP_FAILED;                              /* each part it holds, not the addresses between: the host walks every page of an object it copies */
+  for (int i = 0; got && i < m; i++) got = vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb + from[i], (vm_size_t)(to[i] - from[i]), (vm_address_t)(uintptr_t)s->snap + from[i]) == KERN_SUCCESS;
   if (!got && s->snap != MAP_FAILED) { munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
 #endif
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */
@@ -2749,7 +2745,7 @@ static void show(const char *word, H v) {
   snprintf(path, sizeof path, "%sform/print.ck", home); uint8_t *b = load(path, &len);
   nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
-  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; *W = m; nafter = later; top = ~COOL; answering = 0;
+  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; *W = m; nafter = later; top = ~COOL; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
   put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
 }
@@ -2935,7 +2931,7 @@ static int command(int argc, char **argv) {
   int skip = 0, keyed = image_enter(starts, argv + start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
   if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
   optional = 0;
-  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
+  for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
   if (warm) fb->me.coded = fb->me.timed = 0;
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));
@@ -2977,7 +2973,7 @@ static void ending(int sig) {             /* outside a run nothing is half done,
 }
 static void leaving(void) {
   H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); *W = m;
+  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; *W = m;
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;
