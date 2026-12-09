@@ -804,7 +804,9 @@ the program's own bindings:
 - **It runs on what lies beneath it**: the outside bindings made before it, and the program as
   the place that used it sees the program. So `base` inside it gives exactly what would have run
   without it, at that layer. Under `(outside (layer x))` the bindings x makes see each other, as
-  a layer's do.
+  a layer's do. A layer of the program's own that stands around it changes nothing for it: one
+  made by `(layer (outside (bind e i)))`, or by an ask that arrived while a layer was open, still
+  runs on what lay beneath it (`ground/from-outside.ck`).
 - **It acts from outside.** What an implementation bound from outside binds or releases, however
   deep inside it, is bound and released outside too. So a whole module can be loaded from
   outside and manage its own bindings there, as the watcher and the emitter do when a running

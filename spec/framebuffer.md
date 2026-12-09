@@ -520,6 +520,9 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 `claimed`, whether the run entered a start that was due and took it on; `imaged`, whether it saved an image of its start;
 `unchosen`, the times the chooser's answer was no list of entries; and `taken`, above, which says why a start was not saved.
 `make ask Q='region("/ck.name") saved("start-counts")'` answers them with `entered`; nothing is printed to say them.
+Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
+`"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).
+An image keeps the cells, so a run that entered one shows its maker's: `make ask Q='region("/ck.name") cell("start.walk.go")'`.
 
 The member record holds the run's time by the clock: `timed`, the nanoseconds in runs of the walker,
 and `coded`, those spent inside code the walker called, counted at the outermost call. Both counters
@@ -582,7 +585,10 @@ printf '/ck.demo\n(bind add (lazy (seq (note #1002 (add 1 (if (held #1002) (held
 puts a counter on every addition the program makes from then on, `(held #1002)` reads it while
 the program runs, and `(unbind add)` takes it off. The asker maps the region through the host's
 own `shm_open` and `mmap`, called by name, writes with `memcpy`, and waits by looking at the
-count once a millisecond.
+count once a millisecond. It asks a program and not a start: until the region's `member.started`
+is set it writes nothing, looking once a millisecond, and after 5,000 looks it answers
+`(list "nothing" "starting")`. A start that is asked would not be at rest, and what the ask bound
+would stand under the start's own compiling.
 
 `region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
 each on a line. `count` binds a counter over the entry, which notes each use and then runs what

@@ -104,7 +104,8 @@ names. Showing gives `mine.ints` back wherever a part of a name with a shape is 
 number that the shape has a name for. A name with a shape is refused (`name`) where one of its parts
 written that way, `mine.ints`, is a word of the lexicon too: the text would say two things, and reading
 takes neither. Its parts are the ones the shape has when the name is read, so a shape learned later in
-the same text gives it none. The lexicon can name the parts of an entry as well: its
+the same text gives it none. A plain name that is a word of the lexicon is refused the same way, and
+the refusal carries the place and the name: `(let up 2 up)` answers `fault ("name" 5 "up")`. The lexicon can name the parts of an entry as well: its
 row for `let` is the word, the entry, and `place`, `value`, `body`, so `{x:let | x.value}`
 reads the value of a let node. An entry that only names parts, with no meaning of its own, is
 an interface: `emit.two` names `left` and `right` for any operation of two. The shape is written into the name as it is stored

@@ -98,7 +98,9 @@ Written this way, code holds the first time and is not written again (graph node
 `make check` covers at most three end-to-end flows. The whole suite has room for 86 maintained
 tests, one place per ground expectation or named Makefile check. Improve or replace a test in
 place. Run the affected comparison directly, or `make check-full`, the gate before a push.
-The full run has 213 seconds (3:33) on this machine. It keeps them by not running again a
+The full run has 213 seconds (3:33) on this machine, counted at the pace of a quiet run: it
+measures the machine beside itself, so other sessions' work does not spend its budget and a slower
+tree still does. It keeps them by not running again a
 target whose verdict still holds (nothing it read has changed, nor the executables, the
 Makefiles or the tools) and by leaving the targets `ground/units.ck` marks deep to `make check-deep`,
 which has no budget, reuses nothing and is run when one of those is touched and before a
@@ -110,7 +112,8 @@ started and counts as failed.
 A run is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
 rows: one for each thing that happens to a target (running, ok, kept, left, FAILED, stopped at
 its limit), with its seconds by the clock and of the processor and the key it was judged
-under. The name is in `.ck-run`. While the run is in flight, and from any shell:
+under, and at the end one named `machine` with the run's seconds by the clock and as counted at
+a quiet run's pace. The name is in `.ck-run`. While the run is in flight, and from any shell:
 
 ```bash
 printf '%s\n(held "run")' "$(cat .ck-run)" | ./ck text region/ask.ck region/all.ck
