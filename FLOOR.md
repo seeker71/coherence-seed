@@ -4843,7 +4843,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 - **The full run has 213 seconds and a deep run beside it.** The catalogue is 30 targets, rows of
   the node `ground/units.ck`: each row its lane, whether the full run runs it or leaves it to the
-  deep run, its seconds of the processor as last measured, its name and what it covers. Each flow
+  deep run, its seconds of the processor as last measured, its name and what it covers. The deep
+  run finishes the ordinary lanes first, then runs each deep target on its own. Those targets
+  already start parallel workers. Their per-target time limit starts when their turn begins. Each flow
   of the four held-back groups is a target of its own. The Makefile reads the rows.
   - *A verdict is kept.* A target that ended as expected leaves an entry in the shared cache
     (under `~/Library/Caches/coherence-seed` with `lockf`, the user cache directory with `flock`, or
