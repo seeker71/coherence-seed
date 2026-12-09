@@ -7233,6 +7233,51 @@ The same delivery and evidence boundaries now support these observed runs.
   refuses with `refuse-not-yet`; `form.chooser-short` answers `chooser-short-gap-held`. Measured held-GPU
   gain, a kept worker-loop check and fail caught after the call are not written. Known by running:
   `ground/chooser-short-gap.ck` (17 meaning yeses).
+- **Where a block waits for the GPU, and what each wait is.** Builder 78 (Claude, 2026-12-09), read from the stored
+  files through the lens and from runs with a holder in a second process on a scratch account.
+  The account: a claim that does not fit waits in `account.admit` for 25 looks of 200 us (5 ms) and is given back, and
+  the chooser then calls the CPU leaf; a mapping that cannot be made is tried 500 times at 2 ms (1 s) and then counts
+  as no account, so the call goes on without claims. Both lengths are numbers inside their definitions, not rows.
+  The device: `metal.fire` and `metal.run-submission` (`host/metal.ck`, `host/metal-batch.ck`) waited in
+  `waitUntilCompleted` with no bound. They now call `metal.await` (`host/metal-bind.ck`, Form), handed the door's
+  sender and its foreign caller. With `metal.until` unset it waits as before. With it set it reads the command's
+  `status` every 200 us (`usleep`, a new row of `host.functions` called through the door) and, past that instant, notes
+  `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
+  gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
+  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf, counts the call in
+  `matvec.waited`, and folds the time the wait took into the account, so other processes see the device as slow while
+  that measure is fresh (2 s).
+  Held by `ground/matvec-pair.ck` in the `check-image` block, in the place of its last run: with a patience of 1 ns,
+  of 32 calls 6 need no device and 26 waited out the bound, each answered by the CPU with the reference's bytes, and
+  the count of late calls equals the count the CPU answered; with 150 ms all 32 were answered by the device and none
+  was late. Measured beside the row (this machine, load 20 to 36 from other sessions, the same 32 calls, one run each):
+  at 2 ms 26 of 26 were late, at 5 ms 24, at 10 ms 22, at 20 ms 10, at 50 ms and at 150 ms none; 600 forced calls of 512
+  rows by 1024 columns took 7.2 to 38 ms each on the device (means 10 to 18 ms) and 0.26 to 7.7 ms on the CPU (means
+  0.3 ms), and none waited 50 ms. So a device wait of 150 ms was not seen here; the bound is for one that comes.
+  The holder: a process holding all 16 GPU places, stopped by SIGSTOP and still alive, left a second process's 32 calls
+  to the CPU at 0 s and at 36 s, each run taking what a run takes (3.6 to 6 s, start included), and to the device at
+  62 s. An idle holder keeps others on the CPU for the lease (`account.lease`, 60 s, applied by whoever reads) and no
+  longer; a dead one for no time (the `check-image` block). Nobody waits for it in either case.
+  What waited on 2026-12-08 was not the GPU: `check-live` makes no GPU call and takes no claim. `fb show` sees a
+  region the moment it is born; the run then rests while it saves its start, and an ask in that time is first refused
+  (`no-region`) and then answered by the saving itself, whose notes are gone when the start is saved. The check asked
+  once, right after `fb show`, so its counter was never installed, and it then waited 1,200 looks twice before it said
+  so: 4 min 33 s here at load 28, longer than a lane's 600 s when each look is slow. Seen five times of five with a
+  fresh image folder at load 12 to 36 (16 asks refused over 1.4 s in one); with the start already saved, none. The
+  check now waits until an ask answers and `fb show` reads the region after that answer, and says a refused install
+  at once: three runs of three passed with fresh folders at load 13 to 16. The 0 s of the processor a lane printed
+  for it is what a lane prints for every target stopped at its limit, since the lines of `time` are not written when
+  the group is killed.
+  What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
+  (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
+  `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
+  resident turn has no CPU form bound beside it. Opening the device and making a pipeline are single host calls and
+  are not bounded. A command left late runs on the device to its end. No holder of the device itself (a long kernel
+  in another process) was run or is kept: the kept case makes the bound pass by its row. The 5 ms and the 1 s above
+  are not rows. An ask that arrives while a run saves its start is still answered by the saving; whether such a note
+  can enter the saved image was not looked at. A lane still prints 0 s for a stopped target. A full run waits its
+  turn (`lockf`) without a bound, as its comment says. The process that sat 2 h 54 min on 2026-12-08 was gone before
+  this work began and was not reproduced.
 - **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
   (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
   uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
