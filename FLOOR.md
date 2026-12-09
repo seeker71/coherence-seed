@@ -8010,17 +8010,20 @@ The same delivery and evidence boundaries now support these observed runs.
     methods of their classes named as roots (`(form.value f)` for each method held under `nums.method-key`), and only
     the roots that got code compiled again as one unit, `q.answer` runs as code and answers as the walker for a query that
     reads no file (0 steps walked in it). With the query's package alone it fell at every call: a function of another
-    package (`reflect.faces`) finds its method the same way. Read in the compiler and not run apart: a list with roots
-    that decline is halved by `base.made`, each half has a tag of its own, and `form/keep.ck` notes the tag of the whole
-    list, so a computed call from one half into the other would decline. No row says which recipes implement a method:
-    `nums.class-part` holds each under its class and keeps no list.
+    package (`reflect.faces`) finds its method the same way. Roots that decline may stay in the list: with all 192 named
+    and 33 of them declined, the same query ran as code under the tag of the whole list (`base.made` halves a list only
+    when nothing of it was written). No row says which recipes implement a method: `nums.class-part` holds each under
+    its class and keeps no list.
   - **A `file` of one part as code.** `op.fits?` lets one optional part at the end be absent, and `file` has three. With
     "every optional part absent" added, `q.stored` gets code and reads a file as code; the bootstrap already serves it
     (it refuses code only a `file` of two parts or more). A read of a stream would be done twice when the code declines
     after it, and nothing guards that yet.
-  - **A computed call whose cell is empty.** With both of the above a query that reads a file still falls once:
-    the code finds a callee cell empty (status 3 of `base.find`; the key was a `call` node of one part) where the walker
-    goes on. Which call, I did not find.
+  - **A mark beneath a function that hands on.** With both of the above a query that reads a file still falls once,
+    at the method of the step that reads it (`q.file`, `q.open`, `q.learn`): the computed call finds no note on that
+    method, because it got no code. It declines `push-marks`: `q.stored` declares the types of a package it reads
+    (`nums.declare-types`, a `hold`), and a function that hands its answers on is not written when it reaches a mark
+    ("Compiled code calls a value", its open part). So the query that reads files cannot be code until a mark there is
+    journalled, or the read stands outside what hands on. This is the part that holds the number where it is.
   - **Who is handed over.** The ledger takes a binding by the steps that began in it, so a caller that only gathers is
     never taken; the binding record's `under` counts what ran beneath it and is not read by the ledger. Or the walker
     enters a function that hands on, which needs the bootstrap to run the rest of the search above the code's frames.
