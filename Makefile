@@ -367,7 +367,7 @@ check-image: seed-run
 	    r=; while [ -n "$$h" ]; do p=$${h%$${h#??}}; r=$$p$$r; h=$${h#??}; done; printf %s "$$r"; }; \
 	  number() { case "$$1" in 'node [#4]') echo 0;; 'node [#4 '*']') n=$${1#*'#4 '}; n=$$(little "$${n%]}") || return 1; echo $$((0x$$n));; \
 	    *) echo "account: expected an integer, got $$1" >&2; return 1;; esac; }; \
-	  arow see '(note "lease" 300000000)'; arow clock '(note "clock" yes)'; \
+	  arow see '(note "lease" 300000000)'; \
 	  arow weights '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" yes) (note "lease" 300000000))'; \
 	  arow sleeper '(seq (note "role" "weights") (note "bytes" 4096) (note "renew" no) (note "lease" 300000000))'; \
 	  arow fill '(note "role" "fill")'; \
@@ -382,15 +382,16 @@ check-image: seed-run
 	  got=$$(seen); test "$$got" = 'node (#16 [#4 0010] [#4] [#4 01])' || { echo "account: a lease that is not renewed neither ran out for the GPU nor left the memory standing: $$got"; exit 1; }; \
 	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; rm -f "$$work/held"; \
 	  echo "account: another process sees a worker's memory and the GPU of its turn while it lives and renews, sees the GPU claim go when its lease runs out and everything go when it is killed, and an account nobody claimed from empty"; \
-	  race() { now=$$(./ck run ground/account-show.ck "$$work/where-clock"); now=$$(number "$$now"); now=$$((now + 1500000000)); \
-	    arow race$$1 "(seq (note \"role\" \"race\") (note \"start\" $$now) (note \"period\" 40000000) (note \"rounds\" 16) (note \"old\" $$1))"; \
-	    ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.a" 2>&1 & first=$$!; ./ck run ground/account-worker.ck "$$work/where-race$$1" > "$$work/race.b" 2>&1 & second=$$!; \
+	  mkfifo "$$work/a-to-b" "$$work/b-to-a"; \
+	  race() { arow race$$1 "(seq (note \"role\" \"race\") (note \"rounds\" 16) (note \"old\" $$1))"; \
+	    ./ck run ground/account-worker.ck "$$work/where-race$$1" 3>"$$work/a-to-b" 4<"$$work/b-to-a" > "$$work/race.a" 2>&1 & first=$$!; \
+	    ./ck run ground/account-worker.ck "$$work/where-race$$1" 4<"$$work/a-to-b" 3>"$$work/b-to-a" > "$$work/race.b" 2>&1 & second=$$!; \
 	    wait $$first || true; wait $$second || true; a=$$(number "$$(cat "$$work/race.a")"); b=$$(number "$$(cat "$$work/race.b")"); won=$$(( (a ^ b) == 65535 && (a & b) == 0 )); none=$$(( (a | b) == 0 )); }; \
 	  rm -f "$$work/held"; ./ck run ground/account-worker.ck "$$work/where-fill" > "$$work/worker.out" 2>&1 & holder=$$!; marked; \
 	  race no; test "$$won" = 1 || { echo "account: with one place left on the GPU two processes asking at once, in 16 rounds, did not each round give it to exactly one: $$a $$b"; exit 1; }; \
 	  race yes; test "$$none" = 1 || { echo "account: the old rule (both take, both look, both give back) did not leave every round without a winner: $$a $$b"; exit 1; }; \
 	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
-	  echo "account: with one place left, two processes asking at the same instants in 16 rounds were given it, each round, to exactly one; the old rule (both take, both look, both give back) left every round without one"; \
+	  echo "account: with one place left, two processes synchronizing their requests in 16 rounds were given it, each round, to exactly one; the old rule (both take, both look, both give back) left every round without one"; \
 	  if [ "$$(uname -s)" = Darwin ] && xcrun -sdk macosx metal -v >/dev/null 2>&1; then \
 	    printf '(has-target metal-map64)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/target"; \
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \

@@ -369,7 +369,7 @@ define verify_packages
   [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/part.python" && grep -q "layer(() -> " "$$work/part.java" && grep -q "Layer(() => " "$$work/part.csharp" || { echo "a layer is written with its block evaluated first in Python, Java or C#: it is a thunk in each"; exit 1; }; \
     printf "return layer((bind(a), b)[-1])\n" > "$$work/planted-layer.python"; if grep -q "layer(lambda: " "$$work/planted-layer.python"; then echo "a layer with its block evaluated first was taken for a thunk"; exit 1; fi; }; \
   ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
-  ./ck text ground/independent-resolver.ck > "$$work/resolver.reference"; \
+  CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/independent-resolver.ck > "$$work/resolver.reference" || { tail -c 512 "$$work/resolver.reference"; exit 1; }; \
   test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
   test "$$(grep -c '^\["resolved"' "$$work/resolver.reference")" -gt 100 || { echo "the resolver's reference answers are too few"; exit 1; }; \
   grep '^\["package"' "$$work/resolver.reference" | sed 's/^\["package"/["X"/' > "$$work/given"; grep '^\["resolved"' "$$work/resolver.reference" | sed 's/^\["resolved"/["X"/' > "$$work/back"; \
