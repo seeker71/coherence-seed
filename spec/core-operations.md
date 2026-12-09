@@ -827,13 +827,17 @@ itself, by `make check-native`, it is the flow through the package `host/`. A se
 
 A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
 `host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
-most six `int` values and answers the thread: a room holding its record, the head it reads as
-its region, and its stack. `(thread.join t)` waits for it and answers what the leaf answered: a
+most six `int` values and answers the thread, a `thread.started` of its record and its body:
+the head it reads as its region, and its stack. The body is given back at the wait, so threads
+started and joined one after another take one body between them. `(thread.join t)` waits for it and answers what the leaf answered: a
 number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
 `(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
 the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
 with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
-`(thread.signal t)` is the signal's number. The leaf is given no region: it takes numbers,
+`(thread.signal t)` is the signal's number. A thread that wrote into its head is the fault
+`thread-strayed` with the count of words it changed, which `(thread.strayed t)` also answers.
+A thread that faults inside a function of the host ends the process, as the bootstrap ends
+it. The leaf is given no region: it takes numbers,
 which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
 the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
 
