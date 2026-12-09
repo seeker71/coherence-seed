@@ -540,6 +540,11 @@ profile of any run is in its region with nothing added:
 - `ran` and `fell`: of those, the times its faster form answered as code, and the times that code
   declined and the walker ran the recipe instead. A use that is neither was walked: the binding has
   no faster form, it was given its node, or it ran beneath a faster form that declined.
+- `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
+  the outermost call, as the member's `coded` is: code called beneath other code adds to the binding
+  the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the
+  bindings by it; `lean.hot` (`form/hot.ck`) reads the same rows inside the run, and `lean.tend`
+  gives a binding whose time has reached the row `lean.heat` its lean form (`form/lean.ck`).
 - `under`: every 4,096th step each binding with an activation on the continuation is given 4,096
   steps, once however often it stands there (`seen` holds the look that last counted it). It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.

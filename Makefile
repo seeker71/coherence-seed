@@ -742,12 +742,12 @@ check-header: ck
 	  sed 's/(a64.slot 1 49)/(a64.slot 1 48)/' "$$work/emitter.txt" >"$$work/emitter.planted"; \
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
-	  cd "$$work"; \
+	  cd "$$work"; mkdir -m 700 digests; export CK_DIGESTS="$$PWD/digests"; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.planted >planted.ck && mv planted.ck form/compile.aarch64.ck && ./ck text form/seed.ck >seed.emitter; \
 	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && ./ck text rows.ck; }; \
 	  ! cmp -s seed.emitter ice/seed.ck || { echo "header: the seed did not move with a change of the emitter, whose rows it vouches for by the id of its file"; exit 1; }; \
 	  rows seed.emitter >rows.emitter; rows ice/seed.ck | cmp -s - rows.emitter || { echo "header: the seed moved with a change of the emitter past the row of its file"; exit 1; }; \
-	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; \
+	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; unset CK_DIGESTS; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.planted >planted.ck && mv planted.ck form/baseline.aarch64.ck && ./ck text form/seed.ck >seed.baseline; \
 	  if cmp -s seed.baseline ice/seed.ck; then echo "header: a seed built under a changed baseline is the seed it was"; exit 1; fi; \
 	  mkdir images; export CK_IMAGES="$$PWD/images"; \
@@ -1250,9 +1250,9 @@ check-native: ck fb
 	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
 	  echo "vector-regs gap: form/vector-regs.ck owns FLOOR vector-registers not-yet (hand-written-vector-leaf/emit-floor-general-only/no-matrix-alloc-class/stage6-gpu-no-class); emit refuse-not-yet; vector-regs-gap-held"; \
 	  hchoosergap=$$(./ck run ground/hot-chooser-gap.ck 2>&1); \
-	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
-	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
+	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
+	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write and the deopt maps (node-constant-slot-missing/no-deopt-maps), where its emit refuses"; \
 	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
 	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
@@ -2313,27 +2313,35 @@ check-native: ck fb
 	    ask() { printf '%s\n%s\n' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
 	    at() { ask '(held (join lean.at (tuple #1132)))'; }; \
 	    until_ph() { k=0; while case "$$(ask '(held lean.phase)')" in '(list "node" "'*) false;; *) true;; esac; do k=$$((k+1)); [ $$k -gt 1200 ] && return 1; sleep 0.02; done; }; \
-	    k=0; until [ "$$(cell '"lean-i"')" -ge 2 ] 2> /dev/null; do k=$$((k+1)); [ $$k -gt 1200 ] && { echo "lean-swap: the run did not start"; exit 1; }; sleep 0.05; done; \
+	    until_lean() { k=0; until [ "$$(at 2> /dev/null)" = '(list "node" "lean")' ]; do k=$$((k+1)); [ $$k -gt $$1 ] && return 1; sleep 0.05; done; }; \
+	    until_lean 1200 || { echo "lean-swap: with no part named, the chooser gave the loop no lean form"; exit 1; }; \
+	    chose=$$(ask '(held "lean-chose")'); ask '(lean.off (quote (list #1132)))' > /dev/null; looked=$$(ask '(held lean.looked)'); \
+	    k=0; until [ "$$(ask '(held lean.looked)')" != "$$looked" ]; do k=$$((k+1)); [ $$k -gt 400 ] && { echo "lean-swap: with the full form asked for, the chooser did not look again"; exit 1; }; sleep 0.05; done; asked=$$(at); \
 	    ask '(note "lean-cmd" "on")' > /dev/null; \
 	    ask '(lean.off (quote (list #1132)))' > /dev/null; \
 	    until_ph || { echo "lean-swap: the making did not end"; exit 1; }; \
 	    during_make=$$(at); \
 	    ask '(note "lean-cmd" "on")' > /dev/null; \
-	    k=0; until [ "$$(at)" = '(list "node" "lean")' ]; do k=$$((k+1)); [ $$k -gt 400 ] && break; sleep 0.05; done; \
+	    until_lean 400 || :; \
 	    k=0; until [ "$$(cell '"lean-busy"')" = 1 ] && [ "$$(cell '"lean-at-start"')" = lean ]; do k=$$((k+1)); [ $$k -gt 1200 ] && break; sleep 0.02; done; \
 	    ask '(seq (note "lean-served" (held "lean-i")) (lean.off (quote (list #1132))))' > /dev/null; \
 	    i=0; while [ $$i -lt 24 ]; do i=$$((i+1)); w=lean; [ $$((i % 2)) = 0 ] && w=full; \
 	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list #1132)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
 	      perl -e 'select(undef, undef, undef, 0.005 + rand(0.15))'; kill -9 $$pid 2> /dev/null || :; wait $$pid 2> /dev/null || :; done; \
+	    ask '(lean.off (quote (list #1132)))' > /dev/null; held_full=$$(at); ask '(lean.free (quote (list #1132)))' > /dev/null; \
+	    until_lean 400 || { echo "lean-swap: released to the chooser, the loop was not given its lean form again"; exit 1; }; \
 	    ask '(lean.off (quote (list #1132)))' > /dev/null; ask '(note "lean-stop" yes)' > /dev/null; \
 	    n=0; until ./fb show $$name 2>/dev/null | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 600 ] && break; sleep 0.05; done; \
 	    out=$$(./fb show $$name 2>/dev/null | grep '^outcome' | sed 's/   (node.*//'); lstep=$$(./fb show $$name 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    ./fb drop $$name >/dev/null 2>&1 || true; \
+	    [ "$$chose" = '(list "node" (list #1132))' ] && [ "$$asked" = '(list "node" "full")' ] && [ "$$held_full" = '(list "node" "full")' ] \
+	      || { echo "lean-swap: what the chooser chose before any request, or the full form asked of it, moved ($$chose, $$asked, $$held_full)"; exit 1; }; \
 	    [ "$$during_make" = '(list "node" "full")' ] \
 	      || { echo "lean-swap: a swap back asked while the lean code was being made did not hold ($$during_make)"; exit 1; }; \
-	    case "$$out" in 'outcome  node (list '*' 0 0 0 yes yes '*' "full" (list "lean" "full"))') ;; \
+	    case "$$out" in 'outcome  node (list '*' 0 0 0 yes yes '*' "full" (list "lean" "full") (list #1132) (list yes no 0) (list '*' '*'))') ;; \
 	      *) echo "lean-swap: answers, effects or the forms bound moved ($$out)"; exit 1;; esac; \
 	    [ "$${lstep:-0}" -gt 0 ] || { echo "lean-swap: framebuffer left no step row"; exit 1; }; \
+	    echo "lean-swap: with no part named, the chooser read each binding's time in code and gave the loop's root its lean form (#1132 alone), looked again and left the full form in place once it was asked for, and gave the lean one again when the root was released to it; a round took $$(echo "$$out" | sed 's/.*(list \([0-9]*\) \([0-9]*\)))$$/\1 \2/' | awk '{ printf "%.1f ms in the full form and %.1f in the lean one", $$1 / 1e6, $$2 / 1e6 }'), a measure of this run that no expectation holds"; \
 	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked as the lean code was made was held after it; the call running at a request ended as lean and the next began as full; 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
 	  ( name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \

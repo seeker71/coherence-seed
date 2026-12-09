@@ -1326,10 +1326,10 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     vector-registers not-yet (hand-written-vector-leaf / emit-floor-general-only /
     no-matrix-alloc-class / stage6-gpu-no-class); emit refuses; `form.vector-regs` answers
     `vector-regs-gap-held`. Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
-    Builder 110 (Cursor, 2026-12-07): hot-chooser gap. `form/hot-chooser.ck` owns FLOOR's
-    hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
-    node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
-    `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
+    Builder 84 (2026-12-09): the chooser for what is hot runs (`form/hot.ck`, the decision in
+    `form/hot-chooser.ck`); that package still owns the not-yet of the slot a leaf can write and
+    the deopt maps (node-constant-slot-missing / no-deopt-maps), where its emit refuses. Known by
+    running: `ground/hot-chooser-gap.ck`, the decision against its reference.
     Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
@@ -7316,16 +7316,26 @@ The same delivery and evidence boundaries now support these observed runs.
   A run of `make check-deep` under a coverage build left the lines that the checks never run to the
   `(file p (list at n))` piece reader (needs the model file), the port's call of a bound entry, the signal ending, and
   the `die` lines of faults that cannot be made; no area of the C was found that nothing runs.
-- **A chooser for what is hot, the NODE-constant asks and deopt maps.** Nothing yet says which part is hot: the rows
-  that exist (`ran`, `uses`, `steps`) see no time spent in code per binding, only `fb.me.coded` for the whole run (about
-  three lines of C and a field in the binding record), so the hot part is named by whoever asks (`lean.on`). The 200 ms
-  of NODE-constant asks left in the Java render need a slot a leaf can write. A call that is running when the form
-  changes is not moved to the other: there are no deopt maps. The stage's own code reads nodes inline now (below), but
-  the other asks of compiled code (the arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay.
-  Builder 110 (Cursor, 2026-12-07): `form/hot-chooser.ck` owns that gap as Form (`nums.load-search`): parts name
-  no-per-binding-time / lean-on-names-hot / node-constant-slot-missing / no-deopt-maps; `hot-chooser-emit` refuses with
-  `refuse-not-yet`; `form.hot-chooser` answers `hot-chooser-gap-held`. Heat chooser, leaf slot and deopt maps are not
-  written. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
+- **The NODE-constant asks, deopt maps, and a chooser that nothing has to call.** The chooser for what is hot stands
+  (below, "The system chooses what is hot"); three things of that entry do not. The 200 ms of NODE-constant asks left
+  in the Java render need a slot a leaf can write: `emit.const` (`form/baseline.aarch64.ck`) writes the node's id into
+  the code and asks the bootstrap for its handle at every use. A slot that only kept the handle would guess after a
+  fail gave the node's place to another node, so the slot wants a check of the id at the handle it holds (the node's
+  `ida` and the ids area) with the ask as the way out, and none is written. A call that is running when the form changes
+  is not moved to the other: there are no deopt maps. And the chooser runs where a program calls `(lean.tend)`, or
+  where another process asks it through `region/ask`: the walker has no turn of its own in which it would run, and a
+  binding's `coded` is counted at the outermost call, so a hot recipe that is only ever called from other code is seen
+  as its caller. A lean form that faults the processor ends its run with the fault `crash`; the walker is not asked
+  instead. Seen in `check-header`, whose planted emitter is wrong on purpose: in the kept folder every checkout shares,
+  the second lens run of a planted copy read `form/compile.aarch64.ck` again and ended with `crash`, each time in a new
+  copy, where main's tree and a kept folder of its own did neither. What I take from it, and have not read in the
+  ledger: under a new layout the compiler's key is new, so the steps of those runs gathered until the start's chooser
+  (`form/walked.ck`) gave a lens root its lean form through the planted emitter. The planted copy has a kept folder of
+  its own now (`CK_DIGESTS` in the recipe), so a plant neither reads nor writes what honest runs keep.
+  The stage's own code reads nodes inline now (below), but the other asks of compiled code (the
+  arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay. `form/hot-chooser.ck` still names the
+  two parts that are open (node-constant-slot-missing / no-deopt-maps) and its emit refuses for them
+  (`ground/hot-chooser-gap.ck`).
 - **A middle layer read back, a text given to a running worker, and a stance reading anyone has confirmed.** The final
   state is read (`make resident-states`); a middle layer's residual is not: allocation 255 holds it and every layer
   reuses it within a turn, so it would be read by a copy into a buffer of its own after that layer's add. A text's
@@ -7914,8 +7924,30 @@ The same delivery and evidence boundaries now support these observed runs.
   journal, the entry checks, the landing bookkeeping and the walked ledger at under 2 percent of a run each, and
   the asks for every node read at most of it (inline reads of the same flows in a scratch tree took the Java
   render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that change is in the
-  tree now (next entry). Not the entry checks stripped (nothing proves them yet), not a chooser.
+  tree now (next entry). Not the entry checks stripped (nothing proves them yet).
   Builder 121 already owns that stage residual via `form/stage-asks.ck` (restated here).
+
+- **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
+  clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
+  lines it had, and `make ask Q='region("/ck.name") saved("hot")'` answers the bindings by it. `form/hot.ck` reads
+  those rows: `lean.hot` gives the bindings with code whose time has reached a heat, `lean.choose` asks the decision
+  of the component package `form/hot-chooser.ck` for each (cool below the heat, lean already, the full form asked
+  for, or lean) and gives a pure one its lean form with `lean.on`, taking as the full form the one its binding
+  holds, and `lean.tend` looks only when the run's whole time in code has grown by a heat since it last looked, so a
+  round that finds nothing costs about ten microseconds. The heat is the row `lean.heat`, one second: making one
+  recipe lean took 25 to 44 ms here and the lean form saved about a third of a round, so a second of heat repays the
+  attempt many times over when it comes again; the number is a decision, changed by a note. A request for the full form
+  stands until someone releases the part (`lean.free`). A making that fails or faults leaves the full form as the one
+  asked for, so it is not tried again; that path is written and has not been seen run, since no recipe here made the
+  lean compiler fail. How known:
+  `ground/lean-swap.ck`'s loop calls `(lean.tend)` each round and names no part; in `check-native` the second process
+  waits and sees `#1132` lean with no request made, the list of what the chooser chose `(list #1132)`, the full form
+  back and held on request while the chooser goes on looking, the old requests as before, and the lean form given
+  again once the root is released; `lean.hot` holds `#1132` at exactly its time and not one nanosecond above it. The
+  rounds it timed took 86 ms in the full form and 57 ms in the lean one in that run (73 and 47 alone on the machine),
+  which the check prints and no expectation holds. `ground/hot-chooser-gap.ck` runs the decision against a reference
+  written as an ordered choice, below, at and above three heats for each form bound and asked: none differ, and a
+  boundary planted one nanosecond off was answered with its 27 cases.
 
 - **The stage's own code reads nodes inline, 2026-12-06.** `base.op` writes `count`, `byte`, `child`, `blueprint`,
   `leaf`, `handle` and `at` as the read path (`emit.read-path`, `emit.handle`) with the ask kept beside it as the way
