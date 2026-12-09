@@ -655,7 +655,7 @@ at: 2026-11-24
 n: 5.8.7
 name: thread-leaf
 kind: decision
-is: Inside a process the unit of concurrency is a leaf of machine code on a thread the host makes, with one room of its own: its record, a head it reads as its region, its stack. It takes numbers and answers a number. It has no store and is never given the region's address, so what asks the store faults on its own thread, and that fault comes back to the walker at the join. One walker per process makes nodes and writes code; a second store is a second process, a member of the substrate.
+is: Inside a process the unit of concurrency is a leaf of machine code on a thread the host makes, with rooms of its own: its record, and a body, a head it reads as its region with its stack, which is given back at the join when the head is as it was laid. It takes numbers and answers a number. It has no store and is never given the region's address, so what asks the store faults on its own thread, and that fault comes back to the walker at the join. One walker per process makes nodes and writes code; a second store is a second process.
 status: inferred
 from: 5.8.1 5.8.6 5.9.4 5.14.60
 conf: mid

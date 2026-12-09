@@ -662,7 +662,7 @@ What stays moves down in the order it was made, so its handle can change: a hand
 number across a fail back past where its node was made may name another node afterwards, while
 its id stays the same. A node made while no choice was open, and every node that stood when the
 last open choice closed, is settled (`spec/framebuffer.md`, The substrate): it lies below every
-choice point's mark, so no fail gives it back or moves it. A kept node whose writer was given back is written by the choice that
+choice point's mark, so no fail gives it back or moves it; what does is said below (What is live). A kept node whose writer was given back is written by the choice that
 kept it. A choice that stays open begins again from where things stand after the fail. The area
 `gives` counts the times nodes were given back and names the choice, the mark and the top of the
 last time (`spec/framebuffer.md`). `ground/gives-back.ck` runs forty thousand outcomes of 64
@@ -671,6 +671,34 @@ answers gathered, an outcome's answer, a node made before the outcomes at its ow
 lane's settled watermark where it stood before them while they ran. Once they close, the watermark
 is past their answer, which keeps its handle through the fails after it, and a note made after a
 hold on a key that the fail moves onto a page of cells not used before still stands.
+
+### What is live
+
+A run with no choice open has no fail to give its nodes back, so the store gives back what is not
+live. Between two steps of the program's own run, with no choice open and no code running, a node
+can be reached only by what the run holds: the node being evaluated, the answer and the reason, the
+frames, links, activations and arguments, every binding and its entry, every cell that holds a
+node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
+back, the rooms' blueprints, the files read, and any node whose id was asked for, since an id
+finds its node (`decode`, a record read later). Each time the nodes have doubled since the last
+time, the nodes that none of these reaches are given back as a fail gives back: what stays moves
+down in the order it was made, with its parts, its cell, its bindings and its id, everything the
+run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
+that stand. So a loop that counts, with no choice open, runs in the room of what it holds and
+twice that, however far it counts. The area `gives` counts it with the fails, and names the node
+that was running, the floor and the top.
+
+Three things stay where they are. What the start made lies below a floor and is never moved.
+`handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
+node afterwards, and a run that asks the handle of each node it makes gives nothing back. A member
+of a named substrate gives nothing back this way: its settled handles are every member's. A number
+read out of the region with `peek`, and not given by `handle`, names a place for the step it was
+read in and no longer, as it always did across a fail. While a choice is open nothing is given back
+but by its fails, and a run that keeps an id of everything it makes keeps everything.
+`ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, finds the nodes
+in use within twice what stood before the count, and finds a binding, the frames of a recursion 200
+deep, a cell and a note by keys made again, a handle kept as a number, an id and a recovered fault
+as they were.
 
 ## Entries 92 and 93: what is seen of a run, and a binding released
 
@@ -801,13 +829,21 @@ itself, by `make check-native`, it is the flow through the package `host/`. A se
 
 A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
 `host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
-most six `int` values and answers the thread: a room holding its record, the head it reads as
-its region, and its stack. `(thread.join t)` waits for it and answers what the leaf answered: a
+most six `int` values and answers the thread, a `thread.started` of its record and its body:
+the head it reads as its region, and its stack. The body is given back at the wait, so threads
+started and joined one after another take one body between them. `(thread.join t)` waits for it and answers what the leaf answered: a
 number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
 `(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
 the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
 with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
-`(thread.signal t)` is the signal's number. The leaf is given no region: it takes numbers,
+`(thread.signal t)` is the signal's number. A thread that wrote into its head is the fault
+`thread-strayed` with the count of words it changed, which `(thread.strayed t)` also answers.
+`thread.join` gives the record back after reading the answer; after `thread.wait` and
+`thread.answer` it is `(thread.release t)` that does. A thread read after its release is the
+fault `thread-released`. `(thread.settle)` waits for every thread started and not released,
+releases it, and answers how many there were.
+A thread that faults inside a function of the host ends the process, as the bootstrap ends
+it. The leaf is given no region: it takes numbers,
 which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
 the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
 
@@ -1307,9 +1343,10 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - A call or a `let` in the last position keeps no frame, and gives back the activations made
   since the frame it answers to unless an open choice, or the user of an implementation, could
   return to them. So a loop written as a recursion runs in the room of one round
-  (`ground/loop-in-place.ck`). The nodes a run makes are given back only by a fail that returns
-  past where they were made: a loop with no choice open that counts to ten million fills the
-  store with its integers.
+  (`ground/loop-in-place.ck`), and the nodes it makes and no longer holds are given back as it
+  goes (What is live, above; `ground/store-bounded.ck`). What holds a store open is what holds
+  nodes: a choice left open over a long count, a handle asked of each new node, an id asked of
+  each, a cell held under each new key.
 - A recipe cannot name another recipe that names it back (question 6.1.14); `self` covers direct
   recursion only.
 - A recipe node holds no values: one that uses the arguments around it is closed over them when

@@ -288,6 +288,9 @@ test-inventory: ck
 	  away=$$(cd "$$work" && "$(CURDIR)/ck" run "$(CURDIR)/ground/add.ck" 2>&1) || true; [ "$$away" = "node [#4 2a]" ] || { echo "repository: a run started in another folder did not find the tree's files beside its executable: $$away"; exit 1; }; \
 	  root=$$(printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce9")' | ./ck text nums/ask.ck); [ "$$root" = root ] || { echo "query: by-id of the root's id answered '$$root'"; exit 1; }; \
 	  if printf '%s\n' 'by-id("7f9c9e31ac8256ca2f258583df262dbc7d6f68f2a03043d5c99a4ae5a7396ce8")' | ./ck text nums/ask.ck > /dev/null 2>&1; then echo "query: an id no node has was answered"; exit 1; fi; \
+	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
+	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
+	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 
 check-bml: ck
@@ -1229,10 +1232,6 @@ check-native: ck fb
 	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
 	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
-	  cworthgap=$$(./ck run ground/compiler-worth-gap.ck 2>&1); \
-	  [ "$$cworthgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "compiler-worth gap: $$cworthgap"; exit 1; }; \
-	  echo "compiler-worth gap: form/compiler-worth.ck owns FLOOR compiler-worth-the-name not-yet (whole-or-not-at-all/no-mark-but-note/no-held-recipe-call/no-search-as-if-cond); emit refuse-not-yet; compiler-worth-gap-held"; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
@@ -1245,10 +1244,10 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
-	  sboundgap=$$(./ck run ground/store-bounded-gap.ck 2>&1); \
-	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \
-	  echo "store-bounded gap: form/store-bounded.ck owns FLOOR store-bounded-by-live not-yet (no-choice-keeps-all/handle-across-fail/allowance-spent-by-loop/live-bound-missing); emit refuse-not-yet; store-bounded-gap-held"; \
+	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
+	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "store bounded: $$sbound"; exit 1; }; \
+	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
 	  wstartgap=$$(./ck run ground/warm-start-gap.ck 2>&1); \
 	  [ "$$wstartgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "warm-start gap: $$wstartgap"; exit 1; }; \
@@ -1373,10 +1372,6 @@ check-native: ck fb
 	  [ "$$cloopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "claim-loop gap: $$cloopgap"; exit 1; }; \
 	  echo "claim-loop gap: form/claim-loop.ck owns FLOOR claim-loop leftover not-yet (loop-values-in-frame-places/arg-loaded-each-use/prime-built-each-round/one-cbnz-status-round); emit refuse-not-yet; claim-loop-gap-held"; \
-	  pyieldgap=$$(./ck run ground/pcall-yield-gap.ck 2>&1); \
-	  [ "$$pyieldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "pcall-yield gap: $$pyieldgap"; exit 1; }; \
-	  echo "pcall-yield gap: form/pcall-yield.ck owns FLOOR pcall-in-yield leftover not-yet (yield-calls-other-generator/kept-write-refuses-two-blobs/not-on-main-cost-regress/no-ground-pcall-against-walker); emit refuse-not-yet; pcall-yield-gap-held"; \
 	  owordsgap=$$(./ck run ground/op-words-gap.ck 2>&1); \
 	  [ "$$owordsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "op-words gap: $$owordsgap"; exit 1; }; \
@@ -2375,8 +2370,10 @@ check-native: ck fb
 	      [ "$$got" = 'node (#16)' ] || { echo "host: cases that differ under $$run: $$got"; exit 1; }; done; \
 	    echo "host: a file written and read back, a host callback, float and varying values answer the same by name, by address, through the berth and through a door cell, also under the hardened runtime"; \
 	    for run in ./ck "$$binary"; do got=$$("$$run" run ground/threads.ck 2>&1); \
-	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; done; \
-	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, and a fault or an ask of the store on a thread came back as the fault crash and was recovered, also under the hardened runtime (ground/threads.ck)"; fi; \
+	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; \
+	      printf '(note "inside-host" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$home/inside-host.ck"; ended=0; got=$$("$$run" run ground/threads.ck "$$home/inside-host.ck" 2>&1) || ended=$$?; \
+	      [ "$$ended $$got" = '3 ck: the processor faulted outside any code a program gave it' ] || { echo "threads: a thread that faulted inside a function of the host did not end the process as the bootstrap ends it, under $$run: $$ended $$got"; exit 1; }; done; \
+	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, a fault or an ask of the store on a thread came back as the fault crash and was recovered, a leaf that ran its stack out left its head as it was laid and one that wrote into its head was refused by name, twice as many threads as the rooms hold at once were started and joined, and a thread that faulted inside a function of the host ended the process with the bootstrap's message, also under the hardened runtime (ground/threads.ck)"; fi; \
 	else echo "native: hardened signing applies to native Darwin targets"; fi
 
 # The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix. The run has an image
@@ -2545,7 +2542,7 @@ resident-tokens: ck
 # A program can read a part of a record by its place, a bare number, where the part has a name its blueprint declares
 # (graph node 7.22). The kept query saved("bare-reads") of nums/queries.ck counts those reads in every stored node file
 # under the tree. No number is kept for it: the same query is asked, by this tree's engine, of the node files of the tree
-# this one came from (origin/main, or BASE=a commit), and this tree may not hold more. The line says both counts and which
+# this one came from (the commit it shares with origin/main, or with BASE=a commit; so a main that moves while a run goes does not fail it, and a tree that has taken main in is held against main), and this tree may not hold more. The line says both counts and which
 # way they moved. Where git names no such commit the count is said and held against nothing.
 BASE ?= origin/main
 # The bootstrap's C has no size to reach (FLOOR.md, "The bootstrap's size"): it keeps what Form cannot start without and the doors,
@@ -2553,7 +2550,7 @@ BASE ?= origin/main
 # can only go down. It runs with check-bare, which is the slot it takes in the inventory.
 check-c:
 	@set -e; n=$$(wc -l < bootstrap/ck.c | tr -d ' '); \
-	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "bootstrap size: $$n lines of C in bootstrap/ck.c; git names no $(BASE) here, so it is held against nothing"; exit 0; fi; \
 	  m=$$(git show "$$base:bootstrap/ck.c" | wc -l | tr -d ' '); short=$$(printf %s "$$base" | cut -c1-7); \
 	  if [ "$$n" -gt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((n - m)) more than the $$m of the tree this came from ($(BASE), $$short); it moves only down (FLOOR.md)"; exit 1; \
@@ -2562,7 +2559,7 @@ check-c:
 check-bare: ck check-c
 	@set -e; work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
-	  base=$$(git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
+	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
 	  git ls-tree -r --name-only "$$base" | grep '\.ck$$' | LC_ALL=C sort > "$$work/names"; mkdir "$$work/tree"; git archive "$$base" | tar -x -C "$$work/tree"; \
 	  m=$$({ printf '%s\n' 'saved("bare-reads")'; sed "s|^|$$work/tree/|" "$$work/names"; } | ./ck text nums/ask.ck); [ -n "$$m" ] || { echo "parts by name: the count of $(BASE) was not answered"; exit 1; }; \

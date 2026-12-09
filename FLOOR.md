@@ -1318,10 +1318,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     everything-swappable not-yet (store-making-in-c / host-functions-in-c /
     continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
     `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
-    Builder 107 (Cursor, 2026-12-07): compiler-worth gap. `form/compiler-worth.ck` owns FLOOR's
-    compiler-worth-the-name not-yet (whole-or-not-at-all / no-mark-but-note /
-    no-held-recipe-call / no-search-as-if-cond); emit refuses; `form.compiler-worth` answers
-    `compiler-worth-gap-held`. Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
     Builder 108 (Cursor, 2026-12-07): neutral-store gap. `form/neutral-store.ck` owns FLOOR's
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
@@ -1334,10 +1330,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
     node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
     `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
-    Builder 112 (Cursor, 2026-12-07): store-bounded gap. `form/store-bounded.ck` owns FLOOR's
-    store-bounded-by-live not-yet (no-choice-keeps-all / handle-across-fail /
-    allowance-spent-by-loop / live-bound-missing); emit refuses; `form.store-bounded` answers
-    `store-bounded-gap-held`. Known by running: `ground/store-bounded-gap.ck` (17 meaning yeses).
     Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
@@ -1462,10 +1454,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     claim-loop leftover not-yet (loop-values-in-frame-places / arg-loaded-each-use /
     prime-built-each-round / one-cbnz-status-round); emit refuses; `form.claim-loop`
     answers `claim-loop-gap-held`. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
-    Builder 154 (Cursor, 2026-12-08): pcall-yield gap. `form/pcall-yield.ck` owns FLOOR's
-    pcall-in-yield leftover not-yet (yield-calls-other-generator / kept-write-refuses-two-blobs /
-    not-on-main-cost-regress / no-ground-pcall-against-walker); emit refuses; `form.pcall-yield`
-    answers `pcall-yield-gap-held`. Known by running: `ground/pcall-yield-gap.ck` (17 meaning yeses).
     Builder 157 (Cursor, 2026-12-08): op-words gap. `form/op-words.ck` owns FLOOR's
     op-words leftover not-yet (op-words-ladder-not-row / load-store-seven-name-spread /
     four-baseline-rows-spread / width-via-child-index); emit refuses; `form.op-words`
@@ -3561,8 +3549,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unless it also calls a recipe that answers more than once, whose continuation would then mark: that still declines
   `marks-in-search`. Not done, and by weight over `check-full` (steps walked in the recipes, one run, 2,286 recipes
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
-  `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause:
-  a suspended function saves one frame, so it cannot call a handed-on callee from its continuation), and a `native`
+  `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
+  and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
   in a search 150 M, which now declines as `native-op`. What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
@@ -3574,35 +3562,31 @@ Each line here is held by a program in `make check-full`, or names how it was se
     answers `mid-call-gap-held`. Mid-call code exchange, frame-to-walker and suspend marks journal
     are not written. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
 
-  **`pcall-in-yield` is closed on a branch, not in the tree (builder 46).** Where it comes from: a generator root's
-  yield form calls another generator that is not inlined (`json.emit` calls `json.emit-text`; so do `json.emit-pretty`
-  and `json.string-bytes`), and its push form is what a call reaches. Where it is not a problem: `(all (json.emit v))`
-  in code already calls the push form with a gathering continuation. Why the wrapper of builder 44 made the delivery
-  flow worse: it compiled the lost roots in a second pass, so one unit held two code blobs, and `base.kept-write` keeps
-  a unit only when its live entries share one blob; it refused, silently, and nothing of that unit was kept, so each
-  later claim walked the compile again (found by a probe: three roots with one declined kept no pair, the same roots
-  with the wrapper in one unit kept one; the plain tree kept every unit of two delivery runs, and a marker written
-  where the write refused found none). Branch `builder-46-eager-yield` (6889bee) puts the wrapper in the same unit:
-  `(let g (all (root args)) (child g (range 0 (count g))))` as a recipe beside the root, taken for a generator root
-  with no marks, no `note` in its reach, not pushed, that calls another generator and whose yield declines
-  `pcall-in-yield`. Its answers equal the walker's wherever it was run (the Java render's output, the delivery flow's
-  checks); a fault or a full area in code declines it where the walker can run again (`bootstrap/ck.c`, `back`), so
-  an eager gather of a generator that would fault or never end falls to the walker's lazy run. Not on main because:
-  delivery run 1 walks 280 M more and takes 8 s more of the processor (the compile of the unit twice), the Java render's
-  third run 5 s more (660 M walked against 495 M), steady-state walked steps fall (117 M against 178 M in run 5) with
-  the same processor seconds (22.3 and 22.5), and no ground program holds it against the walker over pcall that
-  fails, succeeds, nests and sits at the first, last and every step of a yield. Seen on the way: recipes walked
-  heavily with no code in the plain tree after six runs (`state` failed in `<digests>-code/walked`: 155 M steps in
-  two of them) are code on the branch. A change to `base.made-of` that also called `base.yield-fn` for the check of
-  the cause (to compile a unit twice only where one root lost) made the seed fail to build (`not bound:
-  form/base.aarch64.ck`), so the branch compiles twice wherever a candidate calls another generator. Next: decide
-  the lost roots before the second gather by another way, then the ground program against the walker.
-    Builder 154 (Cursor, 2026-12-08): `form/pcall-yield.ck` owns that gap as Form (`nums.load-search`):
-    parts name yield-calls-other-generator / kept-write-refuses-two-blobs / not-on-main-cost-regress /
-    no-ground-pcall-against-walker; `pcall-yield-emit` refuses with `refuse-not-yet`; `form.pcall-yield`
-    answers `pcall-yield-gap-held`. Lost-root decide-first, same-unit wrapper on main and a ground
-    program against the walker over pcall shapes are not written. Known by running:
-    `ground/pcall-yield-gap.ck` (17 meaning yeses).
+  **A suspended function calls one that hands its answers on.** A root that answers more than once kept one frame at
+  an answer, so it could not call a function that hands each answer to a block of its caller: the callee's frames stand
+  on the stack below it when the answer is given (`pcall-in-yield`; a root itself written to hand answers on had no
+  suspended form at all). Such a root is now written a second way (`base.yield-made`, `base.suspend-deep`,
+  `base.deep-enter` in `form/base.aarch64.ck`): at an answer it keeps the whole chain of frames, from its own down to
+  where the stack stands, with the place to go on at, through the same ask that keeps one frame; a fail back to the
+  choice puts the chain back where it lay and goes on inside the innermost callee. No C was added and the area
+  `suspended` is laid out as it was. The first way is tried first, so a root that needs one frame keeps one. A chain is
+  kept up to 64 KB (`base.deep-most`): a longer one declines at that answer, as does an entry again from a stack that
+  stands deeper than the chain did, and the walker then runs the recipe from its start and passes over the answers
+  given. A call of a held recipe is code in such a root where the unit names recipes that code may call as values
+  (`base.value`); in a unit that names none no such call could stay in code, so the root declines when it is written
+  (`yields-root-pushed`, as before) and not at every call. `ground/code-hands-answers.ck` holds it against the walker: thirteen asks
+  of nine roots (a walk of a tree that calls itself; a call first, last, alone, with no answer and inside a `let`; a walk
+  of a walk; a fault inside the callee; recursion 60 and 3,000 deep), each run through `native` on its leaf alone, where
+  no walker stands behind it, and again wired under a walked caller; six consumers (`first`, a filter, a `first` that
+  finds none, two such functions in turn and nested, 300 that stop after one answer); and two roots that call held
+  recipes of their unit, with a recipe from outside it that falls to the walker. The fault and the chain 3,000 deep are
+  handed back and answer as the walker does. Planted in a copy of the tree, four mistakes each fail it: the header of
+  the chain left on the stack and the chain put back 16 bytes off (answers differ), the caller's stack place written
+  wrong and the limit not kept (the run dies). A chain kept one word short did not fail it: the word is a place of the
+  root's frame no case uses. `ground/code-or-walker.ck` has two roots that call each other as code now. Not run: an
+  entry again from a deeper stack, which no program here reaches. What each definition gets when `base.floor` is asked
+  for it alone, by cause, is `./ck text form/compiler-asked.ck` (it compiles every definition, so it takes minutes);
+  none declines `pcall-in-yield` there now.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -4144,7 +4128,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
   `bootstrap/ck.c`), and a cut closes the choice. When it declines after answers (a sum out of range, a nothing the walker
   has to tell), the walker runs the recipe from its start and passes over the answers given. `ground/code-or-walker.ck` runs
-  14 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
+  16 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
   a fail, recursion through the suspended function, a decline after the first and second answer, 200,000 consumers that stop
   after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
   each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
@@ -6223,16 +6207,30 @@ Words are minted, a package is edited through its view and the rows are stored b
   on AArch64). `host/thread.ck` holds it in Form with no line of C: `thread.start` takes a code
   leaf and up to six numbers, `thread.join` answers what the leaf answered, a number or a truth,
   and `thread.wait` and `thread.answer` are its two halves, since waiting is a call of the host
-  and reading is not. The unit is a leaf with one room of its own: a record whose fields are
-  rows (`thread.fields`), a page it reads as its region's head, where only the stack's floor is
-  set, and a stack of one MiB. It is never given the region's address, so it has no store: a
+  and reading is not. The unit is a leaf with rooms of its own: a small record whose fields are
+  rows (`thread.fields`), and a body, a page the leaf reads as
+  its region's head, where only the stack's floor is set, with a stack of one MiB above it. The
+  body is given back at the wait and the next start takes it (`thread.spare`), so a run may
+  start and join more threads than its rooms hold at once. Before it is given back a leaf of
+  twelve instruction rows (`thread.sweeper`) counts and clears the words of the head that are
+  not as they were laid: a thread that wrote there is the fault `thread-strayed` at its answer.
+  The record is given back by `thread.release`, which `thread.join` does after reading the
+  answer, and the next start takes it (`thread.records`). A thread's name holds the record's
+  turn, a number the release moves on, so a name read after its release is the fault
+  `thread-released` and never another thread's answer. `thread.settle` waits for every thread
+  started and not yet released (`thread.live`) and releases it, and answers how many. It is never given the region's address, so it has no store: a
   leaf that asks the store calls address zero and faults on its own thread. The host's four
   functions are rows (`thread.rows`); the entry that lays the record's numbers in the registers
   and the guard that meets a fault are instruction rows, the first written before a copy of the
   leaf, so one leaf run by the walker answers where a thread enters. `thread.open` puts the guard
-  before the bootstrap's own handler: on a thread that carries our mark it notes the signal in
-  the record and ends that thread, and on any other it calls the handler that was there, so the
-  walker's own crash is the fault it was. A thread that ended without answering is the fault
+  before the bootstrap's own handler, asking the host for the context of the fault. It reads
+  where the processor stood: when that is inside the walker's area of code (from the `code`
+  field of the machine, as far as `thread.code-bytes`), or is the faulting address itself, a
+  jump to where no code is, and the thread carries our mark, it notes the signal in the record
+  and ends that thread. In every other case it calls the handler that was there, so the
+  walker's own crash is the fault it was, and a thread that faults inside a function of the
+  host, which may hold a lock nobody would give back, ends the process with the bootstrap's
+  message instead of leaving it to hang. A thread that ended without answering is the fault
   `crash` at the join, the walker's word for the same thing, and `recover` takes it. A leaf that
   runs out of stack declines, as on the walker. Start and wait are refused while a choice is open
   (`irreversible`). Known by running `ground/threads.ck` under `make check-native`, with `ck` as
@@ -6242,11 +6240,29 @@ Words are minted, a package is edited through its view and the rows are stored b
   while the walker computes; a thread waits for a word the walker stores after starting it and
   answers from it; a read of address zero and an ask of the store each come back as `crash`,
   twelve in a row leave the process answering; an answer asked before the join, a seventh
-  number, a text for a number and a kind of answer no row reads are each refused by name.
-  Four faults planted by hand in a copy of the package: with the guard not set the process ended
-  as it did before, with an unanswered record read as answered five cases differed, with the
-  count of numbers not stored the first leaf declined; a floor set at the head's own start made
-  no case differ, since nothing a leaf answers depends on the page of margin above the head., by hand, in eight small images under
+  number, a text for a number and a kind of answer no row reads are each refused by name; a
+  leaf that runs its stack out leaves its head as it was laid, and one that writes a word into
+  its head is refused as `thread-strayed` while the next thread answers; a leaf calls `strlen`
+  of the host on a word the walker stored and answers its length; twice as many threads as the
+  rooms hold at once are started and joined, each answering its own number; three hundred more leave the
+  bytes the rooms hold as they were; three threads left unjoined, one of them strayed, are
+  settled, three started after them take no new room, and a name read after its release, or
+  joined twice, is refused as `thread-released`. No case stops at `full rooms` for want of a
+  record: at 160 bytes each that would take some twenty-six million starts, so the case reads
+  the bytes the rooms hold instead. The same file run
+  with the note `inside-host` set has a thread call `strlen` of address one, and the check
+  expects the process to end with status 3 and the bootstrap's message. Faults planted by hand
+  in a copy of the package: with the guard not set the process ended as it did before, with an
+  unanswered record read as answered five cases differed, with the count of numbers not stored
+  the first leaf declined; with the floor set at the head's start, or at the stack's foot, three
+  cases differed, since the leaf that runs its stack out then writes into its head or faults
+  below its stack; with a body never given back the run stopped at `full rooms`; with a record
+  never given back, with a settling that releases nothing, and with the turn not read, two or
+  three cases differed each; with a guard
+  that ends our thread wherever the fault fell, the thread inside `strlen` came back as `crash`
+  and the check's last line refused it. One plant made no case differ: with the context not
+  asked for, Darwin on this machine hands the handler the context all the same.
+- **On the numeric port a call by address ran**, by hand, in eight small images under
   `seed-run`: the address of `getpid`, found through the `symbol` word, answered the process id
   in the region's head, with no values and with eight; address 0 answered nothing, `no-symbol`;
   an address with no code was the fault `crash` and could be recovered from; a call inside an
@@ -6918,6 +6934,27 @@ Words are minted, a package is edited through its view and the rows are stored b
   The live run under `make check` recovers from a room request beyond its 32 MiB allowance
   and finishes with the expected answer. Ordinary runs use anonymous shared memory. A named
   run can be read after exit. See [the framebuffer](spec/framebuffer.md#the-region).
+- **A store bounded by what is live.** A run with no choice open gives back, as it goes, the nodes
+  that nothing it holds can reach: between two steps of the program's own run, each time the nodes
+  have doubled, what the machine, a frame, a link, an activation, a binding, a cell or its key,
+  born code, a call held back, a room, a file read or an id does not reach is given back as a
+  fail gives back, the rest moves down, and all the run holds is forwarded
+  ([core operations](spec/core-operations.md), What is live). The start's nodes lie under a floor
+  and stay. `handle` lifts the floor above its node, so a handle kept as a number names the same
+  node after, and such a run gives back only above its highest handle. Known by running:
+  `ground/store-bounded.ck` under `make check-native` with 64 MiB counts 1,500,000 rounds, answers
+  what the short count's rule gives, and finds the nodes in use within twice what stood before the
+  count, with a binding, a recursion 200 frames deep, a cell and a note under keys made again, a
+  handle as a number, an id and a recovered fault unchanged through it. An executable built from
+  the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
+  at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
+  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
+  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
+  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
+  when run again (the engine before faulted `kind` once in a new folder), and
+  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
+  engine. That sweep is not kept as a check. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7098,6 +7135,15 @@ running compiled code against frames all the way down).
     parts name currents-held-against-whole-dictionary-gpu / tone-spectrum-logits-row-lookup-seeds / principal-axes-named-by-end-words / leave-out-stability-currents-apart-from-chance; `tone-spectrum-emit` refuses with `refuse-not-yet`;
     `form.tone-spectrum` answers `tone-spectrum-gap-held`. Keeping the currents held against the model's whole dictionary on the GPU from Form, running make tone-spectrum logits and row lookup for seed words and principal axes named by end words, pinning the highest anchor word to the model's next token with rows agreeing the logits stage, and setting leave-out and turned-round stability so the target names which currents stand apart from chance for that tip into Form is not written. Known by running:
     `ground/tone-spectrum-gap.ck` (17 meaning yeses).
+- **A text's place beside the listener is read from the model's answers about words, with no list of phrases and no
+  anchors.** The model is asked of 500 words from its vocabulary whether each leads to care or harm, trust or fear,
+  command or obedience, ranking above or deferring, toward oneself and others; the first two principal axes of its
+  Yes-less-No answers are care and command (`tone/relational-axes.ck`, Float64, kept beside the manifest). A text is
+  asked the same of its speaker and placed on them; texts are read against each other, and the one nearest beside is
+  named with the way each other leans (`make tone-relational`). `make tone-relational-measure` holds the answer on two
+  sets of situations told with, over, away and under. One text's place alone is weak, no rewording is chosen by it yet,
+  and truth and vitality are not axes of their own. [Read by the model's answers about
+  words](spec/tone.md#read-by-the-models-answers-about-words)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
@@ -7474,14 +7520,20 @@ The same delivery and evidence boundaries now support these observed runs.
   steps where the rows and recipe took 585. A kept word is keyed by its encoding and its
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
-- **A store bounded by what is live.** A run with no choice open keeps every node it makes until
-  a fail returns past it, so a loop that counts long enough can spend the run's allowance. A handle
-  kept as a number across a fail back past where its node was made can name another node
-  afterwards. Builder 112 (Cursor, 2026-12-07): `form/store-bounded.ck` owns that gap as Form
-  (`nums.load-search`): parts name no-choice-keeps-all / handle-across-fail / allowance-spent-by-loop /
-  live-bound-missing; `store-bounded-emit` refuses with `refuse-not-yet`; `form.store-bounded` answers
-  `store-bounded-gap-held`. Live reclaim bounds are not written. Known by running:
-  `ground/store-bounded-gap.ck` (17 meaning yeses).
+- **The rest of a store bounded by what is live.** The walker's run gives back what is not live
+  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  runs as one call of compiled code keeps what it makes until the call answers, and the next step
+  of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
+  round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
+  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
+  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  fails give back, so one `all` around a long count keeps the count. A handle kept as a number
+  across a fail back past where its node was made can still name another node afterwards: the fail
+  gives the node back, and only the giving back of what is not live keeps below such a handle. A
+  number read from the region by `peek` names a place for its step only. And a run that asks the id
+  of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
+  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
+  `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
@@ -7977,20 +8029,25 @@ The same delivery and evidence boundaries now support these observed runs.
   choice-undo-in-c; `swappable-emit` refuses with `refuse-not-yet`; `form.swappable` answers
   `everything-swappable-gap-held`. Those C surfaces remain without Form bindings. Known by
   running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
-- **A compiler worth the name.** The emitter compiles a definition whole or not at all: numbers,
-  nodes, tests, lets, searches, notes, and calls among definitions compiled together. It
-  compiles no mark but a note, no call of a recipe held as a value, no search as the condition
-  of an `if`, and nothing nested deeper than seven registers; a definition that answers more
-  than once is compiled only where another searches it. 170 of the system's 377 definitions
-  wait on those. A third of the emitter itself is among them, the part that searches. Code for a recipe that
+- **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
+  `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
+  every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
+  that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
+  of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
+  a mark other than a note in a function that answers more than once (`push-marks`, `yields-marks`, `marks-in-search`);
+  more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
+  faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
+  into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
+  64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
+  one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
+  before those roots were code and about fifteen minutes after, on a busy machine. The register emitter `compile` keeps
+  its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
+  nothing nested deeper than seven registers. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
-  emitter handles the seed and port, and the answer line runs through the walker. Builder 107 (Cursor, 2026-12-07):
-  `form/compiler-worth.ck` owns that gap as Form (`nums.load-search`): parts name whole-or-not-at-all /
-  no-mark-but-note / no-held-recipe-call / no-search-as-if-cond; `compiler-worth-emit` refuses with
-  `refuse-not-yet`; `form.compiler-worth` answers `compiler-worth-gap-held`. Those emitter limits remain.
-  Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
+  emitter handles the seed and port, and the answer line runs through the walker.
 - **Code on the running path.** Open, and narrower than it was (builder 80, 2026-12-09). What a start's recipes walked
   is compiled, kept by content and entered by the next run ("What walked gets compiled", under "The walker"), so a flow
   whose hot recipes can be entered falls: the lens over `lens/rows.ck` in an empty folder of its own walks 14.6 M steps,
@@ -8011,17 +8068,20 @@ The same delivery and evidence boundaries now support these observed runs.
     methods of their classes named as roots (`(form.value f)` for each method held under `nums.method-key`), and only
     the roots that got code compiled again as one unit, `q.answer` runs as code and answers as the walker for a query that
     reads no file (0 steps walked in it). With the query's package alone it fell at every call: a function of another
-    package (`reflect.faces`) finds its method the same way. Read in the compiler and not run apart: a list with roots
-    that decline is halved by `base.made`, each half has a tag of its own, and `form/keep.ck` notes the tag of the whole
-    list, so a computed call from one half into the other would decline. No row says which recipes implement a method:
-    `nums.class-part` holds each under its class and keeps no list.
+    package (`reflect.faces`) finds its method the same way. Roots that decline may stay in the list: with all 192 named
+    and 33 of them declined, the same query ran as code under the tag of the whole list (`base.made` halves a list only
+    when nothing of it was written). No row says which recipes implement a method: `nums.class-part` holds each under
+    its class and keeps no list.
   - **A `file` of one part as code.** `op.fits?` lets one optional part at the end be absent, and `file` has three. With
     "every optional part absent" added, `q.stored` gets code and reads a file as code; the bootstrap already serves it
     (it refuses code only a `file` of two parts or more). A read of a stream would be done twice when the code declines
     after it, and nothing guards that yet.
-  - **A computed call whose cell is empty.** With both of the above a query that reads a file still falls once:
-    the code finds a callee cell empty (status 3 of `base.find`; the key was a `call` node of one part) where the walker
-    goes on. Which call, I did not find.
+  - **A mark beneath a function that hands on.** With both of the above a query that reads a file still falls once,
+    at the method of the step that reads it (`q.file`, `q.open`, `q.learn`): the computed call finds no note on that
+    method, because it got no code. It declines `push-marks`: `q.stored` declares the types of a package it reads
+    (`nums.declare-types`, a `hold`), and a function that hands its answers on is not written when it reaches a mark
+    ("Compiled code calls a value", its open part). So the query that reads files cannot be code until a mark there is
+    journalled, or the read stands outside what hands on. This is the part that holds the number where it is.
   - **Who is handed over.** The ledger takes a binding by the steps that began in it, so a caller that only gathers is
     never taken; the binding record's `under` counts what ran beneath it and is not read by the ledger. Or the walker
     enters a function that hands on, which needs the bootstrap to run the rest of the search above the code's frames.
@@ -8051,15 +8111,22 @@ The same delivery and evidence boundaries now support these observed runs.
 - **More of threads.** A leaf runs on a second thread and its fault comes back (`host/thread.ck`,
   above). What is not there: any host but Darwin on AArch64, where `thread.open` fails with
   `thread-host-not-yet` (the signal numbers are rows for Darwin alone, and no leaf is written for
-  x86-64); a thread's room given back, since each start takes a little over one MiB of rooms for
-  the run; a node crossing, in or out, since a thread takes and answers numbers; a second walker
-  in one process. Not known: that every compiled path which reaches for the region faults rather
-  than writes through an offset it read as zero from its own head, since one ask of the store was
-  run and no other; that ending a thread from the guard is safe when the fault falls inside a
-  function of the host that holds a lock, since the leaves run call nothing. A leaf written by
-  hand that overruns its stack has no guard page beneath it; a compiled one declines at the
+  x86-64); the rooms of a thread that a program neither joins nor settles, and the node that
+  is a thread's name, which the store keeps like any node; a node crossing, in or out, since a thread takes
+  and answers numbers; a second walker in one process. A thread that faults inside a function
+  of the host cannot be ended alone: the process ends, by name. A leaf that takes a lock of the
+  host and then answers, or faults in its own code, while it holds the lock leaves it held, and
+  `thread.open` cannot see that: a thread that called `flockfile` on the standard output and
+  ended either way left the walker's next write waiting until it was stopped by hand. The
+  sweep reads the head alone, so a write into another thread's stack or into a room whose
+  address the leaf was given is not seen. Not known: that every compiled path which reaches
+  for the region faults or is seen by the sweep, since one ask of the store was run and no
+  other. A leaf written by hand that overruns its stack has no guard page beneath it: it
+  writes into its head, which the sweep sees, or below it; a compiled one declines at the
   floor. A library that sets its own handler for these signals after `thread.open` takes the
-  guard's place. The package is written as bindings, not yet as a component package.
+  guard's place. The places of the flags, the machine context and the program counter in
+  Darwin's records are rows (`thread.context`), read from this machine by running, not from a
+  header. The package is written as bindings, not yet as a component package.
 - **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 Form path holds the scored projection,
   host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode fills
   scores into Form (`model/metal-decode.ck`, Builder 75). `model/step.ck` executes the projection contract in Form:
