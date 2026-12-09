@@ -979,16 +979,6 @@ check-ice: ck fb
 	    od -A n -t u8 -j 88 -N $$((n * 24)) "$$1"; dd if="$$1" bs=16384 skip=$$((low / 16384)) count=$$(((spot - low + 16383) / 16384)) 2>/dev/null | head -c $$((spot - low)); }; \
 	  pages "$$one" > "$$d/pages"; rm -f "$$one"; CK_MEMORY_BYTES=67108864 ./ck run "$$d/program.ck" "$$d/start.ck" > /dev/null; \
 	  pages "$$one" | cmp -s - "$$d/pages" || { echo "  a start saved at another allowance saved other pages"; fail=1; }; \
-	  if [ "$$(uname -s)" = Darwin ]; then for cpu in arm64 x86_64; do \
-	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "ice: $$cpu unavailable on this host"; continue; fi; \
-	    work="$$d"; $(darwin_test_runner); \
-	    printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/matvec-pair.ck "$$work/matrix-dir" </dev/null)" 'node #33' "$$cpu matrix reference"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run "$$d/program.ck" "$$d/start.ck")" 'node [#4 01]' "cold $$cpu start"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/compiled-eval.ck)" 'node #33' "$$cpu compiled evaluator"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/profile-clock.ck)" 'node #33' "$$cpu elapsed-time counters"; \
-	    is "$$(CK_IMAGES= arch -$$cpu "$$runner" run ground/vectors.ck)" 'node (#16)' "$$cpu content identities"; \
-	  done; fi; \
 	  rm -f "$$one"; ask > /dev/null; cmp -s "$$one" "$$d/first" || { echo "  a build after the others differs from the first"; fail=1; }; \
 	  bind 2; is "$$(ask)" 'node [#4 02]' 'a start file changed'; \
 	  cp -p "$$d/start.ck" "$$d/before"; bind 3; touch -r "$$d/before" "$$d/start.ck"; is "$$(ask)" 'node [#4 03]' 'changed with its size and times put back'; \
@@ -1099,6 +1089,19 @@ check-ice: ck fb
 	  [ $$fail = 0 ]
 
 check-native: ck fb
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
+	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
+	  export CK_NO_BOOT=1 CK_IMAGES=; \
+	  printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
+	  printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$work/start.ck"; printf '(#4096)' | $(NODES) > "$$work/program.ck"; \
+	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
+	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
+	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
+	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
+	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
+	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
+	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
+	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree"; done
 	@set -e; gap=$$(./ck run ground/thread-gap.ck 2>&1); \
 	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
 	  || { echo "thread gap: $$gap"; exit 1; }; \

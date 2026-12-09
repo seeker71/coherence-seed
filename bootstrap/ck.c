@@ -55,7 +55,7 @@
 #define STAMP(st, w) (st).st_##w##tim
 #endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
-#if defined(__aarch64__) && defined(__APPLE__)
+#if defined(__aarch64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
 #define HOST_ABI TARGET_AAPCS64
 #elif defined(__x86_64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
 #define HOST_ABI TARGET_AMD64_SYSV

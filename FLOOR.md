@@ -14,7 +14,12 @@ from 2.18 to 1.82 s on ARM64 and from 2.90 to 2.37 s under Rosetta. Readers reus
 622,770-byte matrix file. With one existing lane claim, a second uncontended claim and release
 took a median 121 µs on ARM64 and 170 µs on translated x86-64, down from 164 and 224 µs.
 The account checks the claims ahead of a request only when the total exceeds capacity.
-Native x86-64 measurements remain open.
+The matrix, compiled evaluator, elapsed-time counters and content IDs also agree on
+musl Linux arm64 and x86-64 in local guests. Linux arm64 can enter AAPCS64 arithmetic
+leaves. CPU matrix reads use the shared host setup on either OS. The SysV call path
+carries floating arguments and results in SSE registers. A mixed integer, double and
+text call to snprintf and a signed floating result exercise each host convention.
+Linux process accounting and native x86-64 performance measurements remain open.
 
 ## What runs
 
