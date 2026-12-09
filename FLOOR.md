@@ -1322,10 +1322,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     everything-swappable not-yet (store-making-in-c / host-functions-in-c /
     continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
     `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
-    Builder 107 (Cursor, 2026-12-07): compiler-worth gap. `form/compiler-worth.ck` owns FLOOR's
-    compiler-worth-the-name not-yet (whole-or-not-at-all / no-mark-but-note /
-    no-held-recipe-call / no-search-as-if-cond); emit refuses; `form.compiler-worth` answers
-    `compiler-worth-gap-held`. Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
     Builder 108 (Cursor, 2026-12-07): neutral-store gap. `form/neutral-store.ck` owns FLOOR's
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
@@ -1466,10 +1462,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     claim-loop leftover not-yet (loop-values-in-frame-places / arg-loaded-each-use /
     prime-built-each-round / one-cbnz-status-round); emit refuses; `form.claim-loop`
     answers `claim-loop-gap-held`. Known by running: `ground/claim-loop-gap.ck` (17 meaning yeses).
-    Builder 154 (Cursor, 2026-12-08): pcall-yield gap. `form/pcall-yield.ck` owns FLOOR's
-    pcall-in-yield leftover not-yet (yield-calls-other-generator / kept-write-refuses-two-blobs /
-    not-on-main-cost-regress / no-ground-pcall-against-walker); emit refuses; `form.pcall-yield`
-    answers `pcall-yield-gap-held`. Known by running: `ground/pcall-yield-gap.ck` (17 meaning yeses).
     Builder 157 (Cursor, 2026-12-08): op-words gap. `form/op-words.ck` owns FLOOR's
     op-words leftover not-yet (op-words-ladder-not-row / load-store-seven-name-spread /
     four-baseline-rows-spread / width-via-child-index); emit refuses; `form.op-words`
@@ -3565,8 +3557,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unless it also calls a recipe that answers more than once, whose continuation would then mark: that still declines
   `marks-in-search`. Not done, and by weight over `check-full` (steps walked in the recipes, one run, 2,286 recipes
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
-  `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause:
-  a suspended function saves one frame, so it cannot call a handed-on callee from its continuation), and a `native`
+  `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
+  and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
   in a search 150 M, which now declines as `native-op`. What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
@@ -3578,35 +3570,31 @@ Each line here is held by a program in `make check-full`, or names how it was se
     answers `mid-call-gap-held`. Mid-call code exchange, frame-to-walker and suspend marks journal
     are not written. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
 
-  **`pcall-in-yield` is closed on a branch, not in the tree (builder 46).** Where it comes from: a generator root's
-  yield form calls another generator that is not inlined (`json.emit` calls `json.emit-text`; so do `json.emit-pretty`
-  and `json.string-bytes`), and its push form is what a call reaches. Where it is not a problem: `(all (json.emit v))`
-  in code already calls the push form with a gathering continuation. Why the wrapper of builder 44 made the delivery
-  flow worse: it compiled the lost roots in a second pass, so one unit held two code blobs, and `base.kept-write` keeps
-  a unit only when its live entries share one blob; it refused, silently, and nothing of that unit was kept, so each
-  later claim walked the compile again (found by a probe: three roots with one declined kept no pair, the same roots
-  with the wrapper in one unit kept one; the plain tree kept every unit of two delivery runs, and a marker written
-  where the write refused found none). Branch `builder-46-eager-yield` (6889bee) puts the wrapper in the same unit:
-  `(let g (all (root args)) (child g (range 0 (count g))))` as a recipe beside the root, taken for a generator root
-  with no marks, no `note` in its reach, not pushed, that calls another generator and whose yield declines
-  `pcall-in-yield`. Its answers equal the walker's wherever it was run (the Java render's output, the delivery flow's
-  checks); a fault or a full area in code declines it where the walker can run again (`bootstrap/ck.c`, `back`), so
-  an eager gather of a generator that would fault or never end falls to the walker's lazy run. Not on main because:
-  delivery run 1 walks 280 M more and takes 8 s more of the processor (the compile of the unit twice), the Java render's
-  third run 5 s more (660 M walked against 495 M), steady-state walked steps fall (117 M against 178 M in run 5) with
-  the same processor seconds (22.3 and 22.5), and no ground program holds it against the walker over pcall that
-  fails, succeeds, nests and sits at the first, last and every step of a yield. Seen on the way: recipes walked
-  heavily with no code in the plain tree after six runs (`state` failed in `<digests>-code/walked`: 155 M steps in
-  two of them) are code on the branch. A change to `base.made-of` that also called `base.yield-fn` for the check of
-  the cause (to compile a unit twice only where one root lost) made the seed fail to build (`not bound:
-  form/base.aarch64.ck`), so the branch compiles twice wherever a candidate calls another generator. Next: decide
-  the lost roots before the second gather by another way, then the ground program against the walker.
-    Builder 154 (Cursor, 2026-12-08): `form/pcall-yield.ck` owns that gap as Form (`nums.load-search`):
-    parts name yield-calls-other-generator / kept-write-refuses-two-blobs / not-on-main-cost-regress /
-    no-ground-pcall-against-walker; `pcall-yield-emit` refuses with `refuse-not-yet`; `form.pcall-yield`
-    answers `pcall-yield-gap-held`. Lost-root decide-first, same-unit wrapper on main and a ground
-    program against the walker over pcall shapes are not written. Known by running:
-    `ground/pcall-yield-gap.ck` (17 meaning yeses).
+  **A suspended function calls one that hands its answers on.** A root that answers more than once kept one frame at
+  an answer, so it could not call a function that hands each answer to a block of its caller: the callee's frames stand
+  on the stack below it when the answer is given (`pcall-in-yield`; a root itself written to hand answers on had no
+  suspended form at all). Such a root is now written a second way (`base.yield-made`, `base.suspend-deep`,
+  `base.deep-enter` in `form/base.aarch64.ck`): at an answer it keeps the whole chain of frames, from its own down to
+  where the stack stands, with the place to go on at, through the same ask that keeps one frame; a fail back to the
+  choice puts the chain back where it lay and goes on inside the innermost callee. No C was added and the area
+  `suspended` is laid out as it was. The first way is tried first, so a root that needs one frame keeps one. A chain is
+  kept up to 64 KB (`base.deep-most`): a longer one declines at that answer, as does an entry again from a stack that
+  stands deeper than the chain did, and the walker then runs the recipe from its start and passes over the answers
+  given. A call of a held recipe is code in such a root where the unit names recipes that code may call as values
+  (`base.value`); in a unit that names none no such call could stay in code, so the root declines when it is written
+  (`held-outside-unit`) and not at every call. `ground/code-hands-answers.ck` holds it against the walker: thirteen asks
+  of nine roots (a walk of a tree that calls itself; a call first, last, alone, with no answer and inside a `let`; a walk
+  of a walk; a fault inside the callee; recursion 60 and 3,000 deep), each run through `native` on its leaf alone, where
+  no walker stands behind it, and again wired under a walked caller; six consumers (`first`, a filter, a `first` that
+  finds none, two such functions in turn and nested, 300 that stop after one answer); and two roots that call held
+  recipes of their unit, with a recipe from outside it that falls to the walker. The fault and the chain 3,000 deep are
+  handed back and answer as the walker does. Planted in a copy of the tree, four mistakes each fail it: the header of
+  the chain left on the stack and the chain put back 16 bytes off (answers differ), the caller's stack place written
+  wrong and the limit not kept (the run dies). A chain kept one word short did not fail it: the word is a place of the
+  root's frame no case uses. `ground/code-or-walker.ck` has two roots that call each other as code now. Not run: an
+  entry again from a deeper stack, which no program here reaches. What each definition gets when `base.floor` is asked
+  for it alone, by cause, is `./ck text form/compiler-asked.ck` (it compiles every definition, so it takes minutes);
+  none declines `pcall-in-yield` there now.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -4148,7 +4136,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   frame and place in the area `suspended`, under a choice; a fail back to the choice enters it again (`again_in` in
   `bootstrap/ck.c`), and a cut closes the choice. When it declines after answers (a sum out of range, a nothing the walker
   has to tell), the walker runs the recipe from its start and passes over the answers given. `ground/code-or-walker.ck` runs
-  14 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
+  16 such roots against the walker over 40 cases: no answer, one and many, `first` over an endless one, cuts, notes undone on
   a fail, recursion through the suspended function, a decline after the first and second answer, 200,000 consumers that stop
   after one answer and 100,000 answers in one `all`. It also sweeps the place of a decline, a product out of range after
   each number of answers, over nine consumers (`all`, `first`, filters, two suspended functions nested and in turn, notes):
@@ -7953,20 +7941,25 @@ The same delivery and evidence boundaries now support these observed runs.
   choice-undo-in-c; `swappable-emit` refuses with `refuse-not-yet`; `form.swappable` answers
   `everything-swappable-gap-held`. Those C surfaces remain without Form bindings. Known by
   running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
-- **A compiler worth the name.** The emitter compiles a definition whole or not at all: numbers,
-  nodes, tests, lets, searches, notes, and calls among definitions compiled together. It
-  compiles no mark but a note, no call of a recipe held as a value, no search as the condition
-  of an `if`, and nothing nested deeper than seven registers; a definition that answers more
-  than once is compiled only where another searches it. 170 of the system's 377 definitions
-  wait on those. A third of the emitter itself is among them, the part that searches. Code for a recipe that
+- **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
+  `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
+  every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
+  that answers more than once, where the unit names no recipe that code may call as a value (`held-outside-unit`: most
+  of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
+  a mark other than a note in a function that answers more than once (`push-marks`, `yields-marks`, `marks-in-search`);
+  more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
+  faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
+  into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
+  64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
+  one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
+  before those roots were code and about fifteen minutes after, on a busy machine. The register emitter `compile` keeps
+  its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
+  nothing nested deeper than seven registers. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
-  emitter handles the seed and port, and the answer line runs through the walker. Builder 107 (Cursor, 2026-12-07):
-  `form/compiler-worth.ck` owns that gap as Form (`nums.load-search`): parts name whole-or-not-at-all /
-  no-mark-but-note / no-held-recipe-call / no-search-as-if-cond; `compiler-worth-emit` refuses with
-  `refuse-not-yet`; `form.compiler-worth` answers `compiler-worth-gap-held`. Those emitter limits remain.
-  Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
+  emitter handles the seed and port, and the answer line runs through the walker.
 - **Code on the running path.** Open, and narrower than it was (builder 80, 2026-12-09). What a start's recipes walked
   is compiled, kept by content and entered by the next run ("What walked gets compiled", under "The walker"), so a flow
   whose hot recipes can be entered falls: the lens over `lens/rows.ck` in an empty folder of its own walks 14.6 M steps,

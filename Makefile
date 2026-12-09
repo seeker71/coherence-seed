@@ -1220,10 +1220,6 @@ check-native: ck fb
 	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
 	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
-	  cworthgap=$$(./ck run ground/compiler-worth-gap.ck 2>&1); \
-	  [ "$$cworthgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "compiler-worth gap: $$cworthgap"; exit 1; }; \
-	  echo "compiler-worth gap: form/compiler-worth.ck owns FLOOR compiler-worth-the-name not-yet (whole-or-not-at-all/no-mark-but-note/no-held-recipe-call/no-search-as-if-cond); emit refuse-not-yet; compiler-worth-gap-held"; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
@@ -1364,10 +1360,6 @@ check-native: ck fb
 	  [ "$$cloopgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "claim-loop gap: $$cloopgap"; exit 1; }; \
 	  echo "claim-loop gap: form/claim-loop.ck owns FLOOR claim-loop leftover not-yet (loop-values-in-frame-places/arg-loaded-each-use/prime-built-each-round/one-cbnz-status-round); emit refuse-not-yet; claim-loop-gap-held"; \
-	  pyieldgap=$$(./ck run ground/pcall-yield-gap.ck 2>&1); \
-	  [ "$$pyieldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "pcall-yield gap: $$pyieldgap"; exit 1; }; \
-	  echo "pcall-yield gap: form/pcall-yield.ck owns FLOOR pcall-in-yield leftover not-yet (yield-calls-other-generator/kept-write-refuses-two-blobs/not-on-main-cost-regress/no-ground-pcall-against-walker); emit refuse-not-yet; pcall-yield-gap-held"; \
 	  owordsgap=$$(./ck run ground/op-words-gap.ck 2>&1); \
 	  [ "$$owordsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "op-words gap: $$owordsgap"; exit 1; }; \
