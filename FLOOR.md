@@ -2513,7 +2513,7 @@ with `native`; beside it a reference written apart from it, rows as lists walked
 are to be, and the two are compared byte for byte, the file whole. The cases: no file, a short file and one of another magic; two
 walks of one recipe in a run; a start due exactly at its bound and one step under it; the bound with the rule's costs and with
 measured ones, and its doubling stopped at twenty; a failed row left out of the sum and a row of a group counted; an entry
-shorter than the one before it; a claim of a due start, of one not due, of one nobody wrote and of none; a cost; a full ledger
+shorter than the one before it, one of no bytes and one of all sixty-four; a claim of a due start, of one not due, of one nobody wrote and of none; a cost; a full ledger
 giving up the first of its coolest rows, a free row taken before a cool one; steps that wrap, compared unsigned; the file opened,
 changed and written back or left. Three planted wrong references (a failed row counted, the last of the coolest given up, the
 doubling not stopped) each differ. Then four processes call the leaf 2,000 times each at once, and the file holds their 8,000
@@ -7223,7 +7223,8 @@ The same delivery and evidence boundaries now support these observed runs.
   left the C since, through the doors `open` and `flock` and a leaf of compiled Form, and are held against a reference
   ("The bootstrap's size" says how). Still in C of the ledger: the call of the leaf, the candidates of a run and the
   choice (`ledger_call`, `walked_over`, `walked_choose`, `walked_here`). The choice was looked at again on 2026-12-09
-  and not moved: a start that calls the host, reads the clock or reads a file while it runs is not saved (`member.taken`),
+  and not moved: a start that calls the host or reads the clock while it runs is not saved (`member.taken`), and a file it
+  reads becomes one the saved start stands on, where the ledger changes with every run;
   so a choice walked in Form would need the C to say which of its parts are the start's, and a way to ask whether a
   binding has code, which no operation answers; counted on paper, about ten lines of C would leave for it. And a process
   that hands rows over reads the leaf's file and makes it runnable each time: its call takes 0.17 ms in the delivery flow
