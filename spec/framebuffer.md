@@ -361,13 +361,19 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   the allowance has room for a lane's first pages, counts its lane among those ever claimed, looks
   at `buried` once more and adopts. Every one of these is a call of the host, which a search
   cannot undo, so it runs with no choice open.
-- **Adopt** is the one part of this the bootstrap does, reached through its door with the
+- **Adopt** is the door of this in the bootstrap, reached with the
   substrate's address, a lane, the name and the node to run last: the process's entries for its four lane tables are
   pointed at that lane, and every node it had made while alone is made again there, oldest first,
-  by the maker all a member's nodes come from, so content the substrate already holds answers with
+  as the maker all a member's nodes come from makes one, so content the substrate already holds answers with
   the handle every member knows it by; then everything the run holds is forwarded onto those, as a
   commit forwards. What it made as the first lane's maker did, in the same order, is first
-  compared with that lane and keeps its handle without the index being asked. It is refused while
+  compared with that lane and keeps its handle without the index being asked. The comparing and the
+  making again are a leaf, `ice/remake.ck`, which `make header` compiles from `share/remake.ck` and a
+  process holds in the cell of `substrate` once it has loaded `share/load.ck`: it reads and writes the
+  lane's tables, both indexes, the lane's row and the tide at the places `region/layout.ck` gives, asks
+  the bootstrap nothing, and returns to the door where a table needs room. The door keeps the refusals,
+  the pointing of the tables, the room, the moving of cells and bindings, the forwarding and the leaving.
+  `ground/remake.ck` runs it against the bootstrap's maker. It is refused while
   a choice is open, from inside machine code, twice, in a process started without `CK_SHARE`, and,
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
