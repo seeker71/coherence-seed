@@ -435,12 +435,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     end on the leaf of a tree before mend (3); the first `check-native` of this work did the same and was
     stopped by hand. The key now holds the ids of `form/walk-eval.ck` and `form/walk-recipes.ck`, each read
     by name (`form/walk.ck`), and the same copy answers `#33`.
-    Seen and not understood: with `(all (start.built "form/walk-eval.ck"))` in the key instead, which reads
-    the same two files through `start.built`'s own recursion, `ground/region-describes-itself.ck` under a
-    share (the `direct` line of `ground-isolated`) ran its walked reference of a content hash until `full`
-    of nodes, from kept leaves and from an image, at every phase of its sample; the ids read by name, the
-    stepped paths alone, a smaller file through `start.built` and padding of the same size all pass. The
-    key avoids it; what `start.built` leaves behind there is open.
+    With `(all (start.built "form/walk-eval.ck"))` in the key instead, `ground/region-describes-itself.ck`
+    under a share ran its walked reference of a content hash until `full` of nodes. That is what the
+    program's sample does when it falls on a large leaf after the start's handles have moved (A store area
+    larger than its reservation, below, says how that is known); the program no longer walks one, and the
+    other key was not tried again.
     Not there: the comparison on amd64 (`x64.floor`'s leaf is only asked to exist there); a decline of the
     walker's leaf is still a die and not a step the C takes; a lazy with `base` bound by `(bind ..)` inside
     a layer of its own sees itself by the layer's rule and runs until `full` (`(seq (layer (bind add (lazy
@@ -8145,15 +8144,26 @@ The same delivery and evidence boundaries now support these observed runs.
   the fault `full` with `leaf-bytes`. A row alone does not mend it: a lane's handles divide those
   reservations among the members of a substrate, and the store's index is made once at the size of
   its reservation. The bindings stay at 256 MiB, 2^22 of them, where a limit word numbers 2^23 − 1,
-  because of a flow that moves with where the areas lie: `ground/region-describes-itself.ck`, run
-  a second time as the maker of a substrate of 64 MiB with the first run's kept code (as
-  `ground-isolated` runs it), is the fault `full` with `nodes` when the areas after born code lie
-  256 MiB further, and answers when they lie 128 MiB further or where they are now. It is so on the
-  tree this came from as well (4e766cd with 512 MiB for born code and nothing else changed), and
-  alone, not a member, the program reaches the same nodes in either layout. As a member its lane
-  holds 1.37 million nodes for a moment where it holds about 0.5 million (`share/show.ck`, asked
-  four times a second). The cause is not found, so whoever changes the layout next may meet it:
-  `make ground-isolated` shows it. Not run with the wider layout
+  because `ground/region-describes-itself.ck`, as the maker of a substrate of 64 MiB, was the fault
+  `full` with `nodes` when the areas after born code lay 256 MiB further. What that program did
+  is found (builder 92, 2026-12-10). It compares the compiled finding of a node by its content
+  with the same recipe walked, on every 61st handle from its lane's first, whatever lies there;
+  the walked hash makes about five nodes for each byte of the content, a number being a node, and
+  keeps them until that sample ends. The start holds leaves of 737 KB, 212 KB and 102 KB (compiled
+  code and files read whole), so which sample is the largest follows from where the handles fall:
+  88,000 nodes for the largest today, and any change that moves the start's handles by a few (an address the host gave
+  that became a node, a function put inline, a key read another way, 939 more settled nodes) can
+  put a large one on the stride. Known by running, on 6020d422: the program with its first sample
+  21 handles further meets the 737 KB leaf and is the fault `full` with `nodes` under 64 MiB, its
+  lane past 1.2 million nodes and rising, inside the walked hash; 15 further it meets one of 43 KB
+  and peaks 218,000 nodes higher. A 212 KB leaf at five nodes a byte would be the 1.37 million nodes
+  seen here and the 56 MB builder 88 saw charged where 9 were; neither of those trees was run again
+  to see which leaf it was. The walked reference is now asked
+  only of nodes whose content is at most 4,096 bytes, in the three places that walked or joined
+  whatever a stride met; with every sample moved 21 further it answers as before, and as a lone
+  maker it answers at 28 MiB. Larger nodes are still found as themselves, each one of the
+  lane, by the compiled code against the index the bootstrap made. The bindings row has not been
+  widened again since: `make ground-isolated` is the run to see when it is. Not run with the wider layout
   (version 47): an area past 5 GiB, where this
   host's allowance ends; Linux, where no guest was running, and where a region with no name is
   still a mapping of no object; a host whose address space is below 1.86 TiB, where the region is
@@ -8404,8 +8414,9 @@ The same delivery and evidence boundaries now support these observed runs.
   arguments stored to it and read back) at seven calls a node, a guard of two before each raw read, and the test of
   the fault word before each write. The leaf hashes eight bytes in 43 instructions, as the C does.
   A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
-  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB, where it needs under
-  56 MiB (seen in `ground-isolated`); why inlining a function that swaps takes so many more nodes is not looked at.
+  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
+  meets a large leaf when the start's handles move, as a change of what is put inline moves them (A store area larger
+  than its reservation, above), and it no longer walks one; lifting it has not been tried again.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone (no writer of the tree compiles `share/remake.ck` for x86_64), so that process ends with
   `it cannot join`.
