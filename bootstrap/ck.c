@@ -2583,7 +2583,7 @@ static void kept_trimmed(void) {
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
   if (t && (kept_due & 2) && kept_code_ok > 0) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
-  kept_due = 0; *W = m;
+  kept_due = 0; m.ncode = W->ncode; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
@@ -2754,7 +2754,7 @@ static void show(const char *word, H v) {
   snprintf(path, sizeof path, "%sform/print.ck", home); uint8_t *b = load(path, &len);
   nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
-  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; *W = m; nafter = later; top = ~COOL; answering = 0;
+  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; *W = m; nafter = later; top = ~COOL; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
   put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
 }
@@ -2982,7 +2982,7 @@ static void ending(int sig) {             /* outside a run nothing is half done,
 }
 static void leaving(void) {
   H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); *W = m;
+  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; *W = m;
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;

@@ -8181,17 +8181,23 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **A run of `make check-native` sometimes ends with a processor fault, and what makes it is not known.** The
-  line is `ck: the processor faulted outside any code a program gave it`, at a different program each time
-  (`compiled-eval`, `profile-clock`, `model-step`, `estimate-walk-or-emit`, the lens), and the program run again
-  alone answers. Seen on 2026-12-10 in 1 of 4 runs of main's tree alone (commit 6a68c918, a scratch copy with image
-  folders of its own), in 2 of 2 of that tree with the channel, and in none of 15 runs of the tree of the day
-  before (4e766cd1). A scratch build that prints the stack caught two, both in `ground/model-step.ck`: the walker
-  asked `vouches`, `idof` made a content id three nodes deep, and the fault lay inside the digest leaf `sha256`
-  called (SIGSEGV; the fault's address was not caught). Beside it, once: a start came up short, was saved as an
-  image, and was entered from then on, so that `./ck text nums/ask.ck` answered `unbound q.slice` in that folder
-  on every run until the one image was taken out. How to see it: not at will. Run `make check-native` four times
-  in one `CK_IMAGES` folder and read the last lines; a fresh folder mends a tree that answers wrongly.
+- **`make check-native` in a folder of images at its cap.** Two things were seen there on 2026-12-10, in scratch
+  copies with a `CK_IMAGES` folder of their own that had reached its 256 MB.
+  The first is mended: a run ended with `ck: the processor faulted outside any code a program gave it`, at a
+  different program each time (6 of 6 runs of one copy). The answer's print, the trimming of a kept folder and
+  the leaving each put the machine's record back after a walk of their own, and with it the count of code born,
+  while the rows of code born in that walk stayed: the next leaf born was written over one of them. Caught with
+  its registers five times, the digest's call was running the leaf of `ice/ledger.ck` (its bytes, found in the
+  file), which read its first argument as an address. The three places now keep the count; 8 runs of the mended
+  copy met no fault. No ground program holds this: the order it needs (a leaf first born inside the print, another
+  born after it, then the first called) was not made to happen at will.
+  The second is open: the lean-swap flow of `check-native` answers `lean-swap: answers, effects or the forms bound
+  moved`, with its fourth number 1 to 3 where 0 is expected, in 5 of 5 runs in a full folder and 0 of 10 in a small
+  one, the same on main's tree without the mend (commit 6a68c918). How to see it: run `make check-native` three
+  times with one `CK_IMAGES` folder.
+  Once, and not explained: a start came up short, was saved as an image, and was entered from then on, so that
+  `./ck text nums/ask.ck` answered `unbound q.slice` in that folder on every run until the one image was taken
+  out. A fresh folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
