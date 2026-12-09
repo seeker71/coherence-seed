@@ -3454,6 +3454,19 @@ Each line here is held by a program in `make check-full`, or names how it was se
   doubles each time a start is taken up again, and a recipe that got no code is not tried again. No file, family or
   recipe is named.
 
+  When a start is taken up is one sum (`walked.over`, `form/walked-ledger.ck`): the steps its runs handed over, at the
+  rule's 40 ns a step, against what saving it costs (40 ms until measured) and what compiling costs for each fresh
+  recipe the run handed over (15 ms without a stage, 4 ms with one, until measured). The measured cost of a recipe is
+  one number of the ledger, not of a start: whichever start chose last wrote it, and every start of the folder waits by
+  it. So the reader of `make check-header`, 26 recipes and 4,991,720 steps a run, is due after three runs hand over in a
+  ledger of its own (0.6 s against 0.43 s) and its fifth run enters code; in a ledger where a start of the same check
+  had measured 40 ms a recipe before it it was due after six (1.2 s against 1.07 s), and the check, which looks at the
+  seventh run, failed there while it passed in the folder everyone shares. Known by the ledger copied as the check
+  reached those runs, by replaying them with the ledger read after each, and over an empty ledger that held only
+  such a cost (42 ms): there the eighth run was the first to enter code. The
+  check's runs now have a digests folder of their own and it says which run fell. Not there: a cost of a recipe kept by
+  start, so that one measured where the compiler is walked does not make a start with a stage wait.
+
   An ordinary folder holds no stage and none is made for it: the walked compiler compiles what walked. Where what is
   taken has walked as much as `walked.compiler-repays` (5 s), that run first compiles the compiler itself (`base.leaf`
   of `base.staged`, 0.9 MB of code kept by content beside the rest) and compiles with that; a later claim of the folder
