@@ -744,7 +744,7 @@ check-header: ck
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
 	  cd "$$work"; mkdir -m 700 digests; export CK_DIGESTS="$$PWD/digests"; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.planted >planted.ck && mv planted.ck form/compile.aarch64.ck && ./ck text form/seed.ck >seed.emitter; \
-	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && ./ck text rows.ck; }; \
+	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | CK_NO_BOOT=1 ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && CK_NO_BOOT=1 ./ck text rows.ck; }; \
 	  ! cmp -s seed.emitter ice/seed.ck || { echo "header: the seed did not move with a change of the emitter, whose rows it vouches for by the id of its file"; exit 1; }; \
 	  rows seed.emitter >rows.emitter; rows ice/seed.ck | cmp -s - rows.emitter || { echo "header: the seed moved with a change of the emitter past the row of its file"; exit 1; }; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; unset CK_DIGESTS; \
@@ -1225,10 +1225,10 @@ check-native: ck fb
 	  [ "$$moogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
 	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
-	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
-	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
-	  echo "running-path gap: the query's four recipes that hand each answer on (q.run, q.go, q.below, q.given) get no entry as roots and each says yields-root-pushed of itself; q.slice gets code and answers as walked"; \
+	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    || { echo "running path: $$rpath"; exit 1; }; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: three sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker, and the consumers ran as code";; esac; \
 	  hlensgap=$$(./ck run ground/home-lens-gap.ck 2>&1); \
 	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \
@@ -2435,6 +2435,15 @@ flow-walker: ck seed-run
 	  { [ "$$rc" != 0 ] && grep -q 6c65617665732d646966666572 "$$d/planted.out"; } || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start: $$(head -c 300 "$$d/planted.out")"; exit 1; }; \
 	  echo "walker: the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of seven programs; a seed written by a changed writer is told at a return"; \
 	  else echo "held back: the two leaves are not compared on $$(uname -sm): region/leaves.ck has rows for macOS on AArch64 only"; fi
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true' EXIT; \
+	  mkdir -m 700 "$$d/images" "$$d/digests"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
+	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text nums/ask.ck < "$$d/in"); \
+	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
+	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true; }; \
+	  r1=$$(run); s1=$$(share); r2=$$(run); s2=$$(share); r3=$$(run); s3=$$(share); \
+	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$${s3#* }" -gt 0 ] && [ "$$(( $${s3% *} * 5 ))" -lt "$${s1% *}" ] && \
+	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $${s1% *} steps, the second compiled the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $${s3% *} with $${s3#* } uses by code, the walker's answer each time" || \
+	  { echo "walker: the query over the stored files did not fall, or answered what the walker does not (want $$want; $$r1, $$s1; $$r2, $$s2; $$r3, $$s3)"; exit 1; }
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \

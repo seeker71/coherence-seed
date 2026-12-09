@@ -1303,9 +1303,8 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     more-of-objects not-yet (attributes-not-built / activation-no-reference); emit refuses;
     `form.more-objects` answers `more-of-objects-gap-held`. Known by running:
     `ground/more-of-objects-gap.ck` (22 meaning yeses).
-    Builder 80 (2026-12-09): running-path gap. `ground/running-path-gap.ck` compiles the query's four
-    recipes that hand each answer on: none gets an entry as a root, each says `yields-root-pushed` of
-    itself, and `q.slice` gets code and answers as walked ("Code on the running path", under "Not there").
+    Builder 90 (2026-12-10): the running path. `ground/running-path.ck` holds a mark beneath a function
+    that hands its answers on against the walker ("Code on the running path", under "The walker").
     Builder 103 (Cursor, 2026-12-07): home-lens gap. `form/home-lens.ck` owns FLOOR's
     home-lens not-yet (brackets-between-two / no-character-patterns / no-precedence /
     home-lens-syntax-open for 6.1.17); emit refuses; `form.home-lens` answers
@@ -3551,8 +3550,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `all`, the else of an `if` whose condition marks) puts back what a fail does, and a call that stays writes them as
   the walker would have. A host call and a `file` that sends or writes decline before they are done. So a search
   (`all`, `first`, a choice, a range) or an `if` whose condition marks gets code (`marks-in-search` for it is gone),
-  unless it also calls a recipe that answers more than once, whose continuation would then mark: that still declines
-  `marks-in-search`. Not done, and by weight over `check-full` (steps walked in the recipes, one run, 2,286 recipes
+  also where it calls a recipe that answers more than once and its continuation marks: the block that takes each
+  answer takes a mark of its own ("Code on the running path", below). Not done, and by weight over `check-full` (steps walked in the recipes, one run, 2,286 recipes
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
   `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
   and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
@@ -3566,6 +3565,50 @@ Each line here is held by a program in `make check-full`, or names how it was se
     continuation-marks-undone-missing; `mid-call-emit` refuses with `refuse-not-yet`; `form.mid-call`
     answers `mid-call-gap-held`. Mid-call code exchange, frame-to-walker and suspend marks journal
     are not written. Known by running: `ground/mid-call-gap.ck` (17 meaning yeses).
+
+  **Code on the running path, 2026-12-10.** A flow whose hot recipes hand each answer on falls now as the lens does.
+  `make ask Q='saved("bare-reads")'` in an empty folder of its own walks its first run, compiles in the second and from
+  the third walks 7,129 steps where it walked 34 M in every run, the walker's answer each time (asked with
+  `CK_FB=/ck.NAME` on the run and `make ask Q='region("/ck.NAME") saved("walked-share")'`; `make flow-walker` holds it:
+  three runs in a folder of its own against the walker alone, the third walking less than a fifth of the first with uses
+  by code). Four parts carry it, none of them C:
+  - **A mark beneath a function that hands its answers on.** Such a function was refused when it reached a `hold`
+    (`push-marks`), and a search whose continuation marks was refused with it (`marks-in-search`). Now the block that
+    takes each answer takes a journal mark once the answer is saved and leaves the path to that mark before the function
+    is asked for its next, which is the walker's putting back between the answers of a choice (`base.block`,
+    `base.marking`, `base.calls-marks?` in `form/base.aarch64.ck`; a computed call counts as reaching every value of the
+    unit). `ground/running-path.ck` holds it against the walker in three sets: ten values that hold before, between and
+    after their answers under ten consumers, also under a choice of the walker; generators that call themselves and
+    reach computed values; static generators that hold. No case differs in its answer or in what the cells hold after
+    it, every root of the first set is code and the consumers ran as code. Main's compiler before this answers no in six
+    of its eleven places, and two mistakes planted in a copy (the path not left, the mark not taken) each fail it. One
+    of those cases was wrong on main: a continuation that holds after a computed call under `all` kept its hold across
+    the answers.
+  - **Who implements a method is a row.** `nums.install-types` (`nums/search.ck`) holds the classes that have a method
+    under `(nums.method-key METHOD)`, beside each implementation under its class.
+  - **The unit is closed before it is compiled.** `form.closed` (`form/keep.ck`) takes the roots the ledger handed over,
+    adds as values the methods their calls reach through that row, to a fixed point, and adds the recipes of the lexicon
+    that call a root which reaches a method, so the caller that gathers (`q.answer`) is in the unit though it walks few
+    steps of its own. Roots that reach no method are left as they were, so the lens's unit is the one it was. The code
+    is kept under the roots asked, with the closed list beside it (`form.kept-roots`).
+  - **A `file` of one part is code.** The path is bound once and asked whether it is a leaf that begins `/dev/`
+    (`base.stream-test`, a recipe in Form whose body the compiler writes): if so the code declines before anything is
+    read, and the walker reads it once; otherwise code reads the file (`base.read-once`).
+  What it costs and what it gains, measured on this machine in one fresh folder (`saved("walked-share")` of each run):
+  the lens over `lens/rows.ck` walks 14.65 M, 2.51 M, then 193,518 steps in 0.03 s, before and after alike. The query
+  walked 34.3 M steps in about 2.1 s in every run; now the second run takes 16.5 s to compile the closed unit, once
+  for a folder, and later runs walk 7,129 steps in 1.85 s. So by the clock the query gains a quarter of a second a run
+  and pays its compile once: the steps are gone and the time is now the code's own and the start's.
+  Open, and how to see each: as roots `q.run`, `q.go`, `q.below`, `q.given`, `q.product` and `q.sorted` still decline
+  (`yields-marks`; they run inside `q.answer`'s code), `q.class` declines `marks-in-search`, and `q.run` still walks 4,016
+  steps (`saved("declines")` and `saved("walked")` of a run's region). Nineteen of the third set's thirty-five generators
+  get no code (`pcall-marks`) and answer walked. A journal mark stays for each answer handed on until an enclosing mark
+  is left; its weight over a long search is not measured. The stream test knows a stream by its name under `/dev/`
+  only: a pipe with a name elsewhere is read by code, and read again if that code declines after. Callers are looked
+  for among the lexicon's recipes, so a start that loads no lexicon closes over methods and no callers. An emitter
+  planted wrong at the call of a block (`make check-header`'s planted slot) now crashes a start of the lens that
+  compiles such a function, where before none was written; the check reads its seed rows by the walker alone. None of
+  this is written for x86-64.
 
   **A suspended function calls one that hands its answers on.** A root that answers more than once kept one frame at
   an answer, so it could not call a function that hands each answer to a block of its caller: the callee's frames stand
@@ -4158,8 +4201,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   1,152 calls and 4 deep ones answer alike, and how many calls of each consumer saw the code decline is pinned. A note code
   writes is in its cell at once, with what the cell held kept beside it until the code answers, so reading it costs the same
   however many a call has noted, and a decline puts the cells back; the same file counts the calls of the consumer that
-  notes in a cell it reads, walked and as code. Open: a function that makes a mark (a `note`, `hold` or `store`) is not
-  written this way; a value takes at most six arguments; a choice arm that holds both a call answering more than once and a
+  notes in a cell it reads, walked and as code. A value that makes a mark (a `hold` or `store`) and
+  hands its answers on is written this way since 2026-12-10 ("Code on the running path", above). Open: one kept at an
+  answer as a root still declines when it marks (`yields-marks`); a value takes at most six arguments; a choice arm that holds both a call answering more than once and a
   cut after it stays walked, as it did before; `form/keep.ck` attaches code to bindings and puts the note on the roots written
   `(form.value r)`.
     Builder 218 (Cursor, 2026-12-08): `form/value-mark.ck` owns that gap as Form (`nums.load-search`):
@@ -8116,7 +8160,8 @@ The same delivery and evidence boundaries now support these observed runs.
   runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
-  a mark other than a note in a function that answers more than once (`push-marks`, `yields-marks`, `marks-in-search`);
+  a mark other than a note in a function that answers more than once and is kept at an answer (`yields-marks`,
+  `pcall-marks`, `marks-in-search`; one that hands its answers on is written, "Code on the running path");
   more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
   faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
   into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
@@ -8129,46 +8174,10 @@ The same delivery and evidence boundaries now support these observed runs.
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
   emitter handles the seed and port, and the answer line runs through the walker.
-- **Code on the running path.** Open, and narrower than it was (builder 80, 2026-12-09). What a start's recipes walked
-  is compiled, kept by content and entered by the next run ("What walked gets compiled", under "The walker"), so a flow
-  whose hot recipes can be entered falls: the lens over `lens/rows.ck` in an empty folder of its own walks 14.6 M steps,
-  then 2.5 M, then 0.19 M from the third run on, the walker's bytes each time. A flow whose hot recipes hand each answer
-  on does not fall: `make ask Q='saved("bare-reads")'` in the same folder walks 34 M steps in every run, the walker's
-  answer each time. Seen with `CK_FB=/ck.NAME` on the run and `make ask Q='region("/ck.NAME") saved("walked-share")'`,
-  `saved("walked")` for the bindings, `saved("declines")` for the causes.
-  Why the query walks: the ledger hands over what walked most (`q.below`, `q.run`, `q.go`). Each answers more than once
-  and reaches a computed call (`q.run` finds its method in a cell), so the compiler writes it to hand each answer to a
-  block of its caller, and the walker has no way to enter such a function: as a root it gets no entry. The gathering
-  caller that could carry them, `q.answer`, walks 15 steps of its own and is never handed over. The cause said was wrong
-  until now: the explanation wrote the root at the small frame and reported that frame's `pcall-parts`; it writes it at
-  the wide frame, and the four say `yields-root-pushed`, each of itself. `ground/running-path-gap.ck` runs this in place of
-  the names `form/running-path.ck` held (that file is gone): the four get no entry and say that cause, and `q.slice`, a
-  function of the same package, gets code and answers as walked (the cause rows answer no on the tree before).
-  What closing takes, each part seen by a scratch run and none of it in the tree:
-  - **The method values in the caller's unit.** With the functions of the four packages `nums/ask-libs.ck` loads and the
-    methods of their classes named as roots (`(form.value f)` for each method held under `nums.method-key`), and only
-    the roots that got code compiled again as one unit, `q.answer` runs as code and answers as the walker for a query that
-    reads no file (0 steps walked in it). With the query's package alone it fell at every call: a function of another
-    package (`reflect.faces`) finds its method the same way. Roots that decline may stay in the list: with all 192 named
-    and 33 of them declined, the same query ran as code under the tag of the whole list (`base.made` halves a list only
-    when nothing of it was written). No row says which recipes implement a method: `nums.class-part` holds each under
-    its class and keeps no list.
-  - **A `file` of one part as code.** `op.fits?` lets one optional part at the end be absent, and `file` has three. With
-    "every optional part absent" added, `q.stored` gets code and reads a file as code; the bootstrap already serves it
-    (it refuses code only a `file` of two parts or more). A read of a stream would be done twice when the code declines
-    after it, and nothing guards that yet.
-  - **A mark beneath a function that hands on.** With both of the above a query that reads a file still falls once,
-    at the method of the step that reads it (`q.file`, `q.open`, `q.learn`): the computed call finds no note on that
-    method, because it got no code. It declines `push-marks`: `q.stored` declares the types of a package it reads
-    (`nums.declare-types`, a `hold`), and a function that hands its answers on is not written when it reaches a mark
-    ("Compiled code calls a value", its open part). So the query that reads files cannot be code until a mark there is
-    journalled, or the read stands outside what hands on. This is the part that holds the number where it is.
-  - **Who is handed over.** The ledger takes a binding by the steps that began in it, so a caller that only gathers is
-    never taken; the binding record's `under` counts what ran beneath it and is not read by the ledger. Or the walker
-    enters a function that hands on, which needs the bootstrap to run the rest of the search above the code's frames.
-  Still as before: a program that steps the lens again while it runs binds the recipes over rows that hold code, with
-  none; what a program binds after its start is not counted; every target of `make check-full` starts in a folder of
-  its own, so the suite's own runs enter nothing kept.
+- **What a start does not count.** The flow that hands its answers on falls now ("Code on the running path, 2026-12-10",
+  under "The walker", with what is open in it). Still as before: a program that steps the lens again while it runs binds
+  the recipes over rows that hold code, with none; what a program binds after its start is not counted; every target of
+  `make check-full` starts in a folder of its own, so the suite's own runs enter nothing kept.
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
   Builder 103 (Cursor, 2026-12-07): `form/home-lens.ck` owns that gap as Form (`nums.load-search`):
