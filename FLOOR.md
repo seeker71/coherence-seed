@@ -388,6 +388,45 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     Builder 125 (Cursor, 2026-12-08): code-leaves gap owns the remaining Form-apply
     not-yet (code leaf still declines to C; exec-only post-publish patch missing).
     `form/code-leaves.ck` / `ground/code-leaves-gap.ck`; remint keeps `x64.address-run`.
+    Builder 79 (Claude, 2026-12-09): `walk.go` against the walker before it, and three places where they
+    differed. `walk.go` takes eval steps only from the moment `form/walk.ck` holds it to the end of that
+    file's run (a later run of the process begins with it as its seed's door and calls it for returns
+    alone), so those steps met few nodes. An ask from a second process that landed there met three things.
+    (1) `walk.again` handed `walk.copy-words` its area as an argument; a store into an area that comes in
+    a register is declined under the floor (Builder 123 met the same), the leaf answered `k` 3, and the C
+    reads that as "the cell of frame holds no walker": every `(outside x)` taken by `walk.outside` with
+    room in hand died so, and `(outcome (outside x))` is what an ask is. The copy names its area now.
+    (2) `walk.kind` answered a node whose blueprint lies above `lane` as itself, with or without a
+    binding's package behind it; the C faults `unbound` for an entry that is no kind. It declines there
+    now and the C decides. (3) A layer's end gave every outside binding made under it the sight of the
+    whole layer (`walk.sees-out`), also when the layer was the program's own and the binding came from an
+    ask or from `(outside (bind ..))` inside it: such a binding then saw itself, and a
+    `(lazy (.. (base $0)))` ran itself until `full` of activations or arguments. The seed's own leaf did
+    the same, since `walk.ret` is one recipe for both. A layer entered from the program (its activation's
+    limit holds the own bit) now leaves outside bindings as they were made; `(outside (layer x))` joins
+    them as before (`spec/core-operations.md`, entry 101).
+    `ground/compiled-eval.ck` no longer only asks whether the leaves compile: on AArch64 it holds `walk.go`
+    in the cell of frame, runs ten nodes before and under it, puts the cell back and answers the cases that
+    differ with the counts (`check-native`); on the tree before this it dies at the first. `ground/from-outside.ck`
+    holds (3) for the seed's leaf. Known by running each under `CK_NO_BOOT` and from an image.
+    The kept leaves of `walk.go` and `walk.restore` were named by a key that held the entry's own node, the
+    target and the compiler, and not the recipes the leaf is made of: a change in `form/walk-eval.ck` or
+    `form/walk-recipes.ck` kept the name, so a tree read the leaf another tree had kept in the shared folder.
+    Seen: with the shared folder's kept code copied beside fresh folders, the comparison above ran without
+    end on the leaf of a tree before mend (3); the first `check-native` of this work did the same and was
+    stopped by hand. The key now holds the ids of `form/walk-eval.ck` and `form/walk-recipes.ck`, each read
+    by name (`form/walk.ck`), and the same copy answers `#33`.
+    Seen and not understood: with `(all (start.built "form/walk-eval.ck"))` in the key instead, which reads
+    the same two files through `start.built`'s own recursion, `ground/region-describes-itself.ck` under a
+    share (the `direct` line of `ground-isolated`) ran its walked reference of a content hash until `full`
+    of nodes, from kept leaves and from an image, at every phase of its sample; the ids read by name, the
+    stepped paths alone, a smaller file through `start.built` and padding of the same size all pass. The
+    key avoids it; what `start.built` leaves behind there is open.
+    Not there: the comparison on amd64 (`x64.floor`'s leaf is only asked to exist there); a decline of the
+    walker's leaf is still a die and not a step the C takes; a lazy with `base` bound by `(bind ..)` inside
+    a layer of its own sees itself by the layer's rule and runs until `full` (`(seq (layer (bind add (lazy
+    (base $0)))) (add 1 2))`), which is what the rule says and may not be what `base` should mean; and an
+    ask that lands while the program's own `(outside (layer x))` is open is joined to that layer.
     Builder 127 (Cursor, 2026-12-08): heat e-graph right-const flatten (non-identity).
     `opt.egraph` rebuilds right-const add/sub when normalized `k ≠ 0`; keeps the
     tree when `k = 0` (overflow) and never peels eq to `yes`. Code-leaf Form apply
@@ -7284,7 +7323,26 @@ The same delivery and evidence boundaries now support these observed runs.
   so: 4 min 33 s here at load 28, longer than a lane's 600 s when each look is slow. Seen five times of five with a
   fresh image folder at load 12 to 36 (16 asks refused over 1.4 s in one); with the start already saved, none. The
   check now waits until an ask answers and `fb show` reads the region after that answer, and says a refused install
-  at once: three runs of three passed with fresh folders at load 13 to 16. The 0 s of the processor a lane printed
+  at once: three runs of three passed with fresh folders at load 13 to 16.
+  An ask no longer reaches a start (builder 79, 2026-12-09). `region/asking.ck` writes nothing into a region until
+  its `member.started` is set, looking once a millisecond for the rounds it also gives an answer, and then answers
+  `(list "nothing" "starting")`. So a start that is asked stays at rest and is saved, what an ask notes or binds
+  is made after the start and stays, and no binding arrives while the start's own compiling reads what is bound.
+  Before this, `make check` in the shared folders failed whenever `check-image` had filled them first: the run to
+  ask then started from its files, reading the kept leaves, while the asker entered its image in milliseconds, and
+  the ask that binds `add` arrived inside `form/walk.ck` (the walker's three differences it met there are with
+  `walk.go`, above). Seen: three of three with the plain run first and none with it second, before; both orders,
+  twice each, after. `check-live` now begins with a plain run in its folders, so a full run's fresh folders stand in
+  that order too, and where images are kept it asks the region (`saved("start-counts")`) that the run entered an
+  image of its start or saved one. Its waits look whether the run to ask still lives and say at once where the
+  check stood when it does not; before, each look at a dead run's region waited out the asker's 5,000 rounds.
+  A start says which way each of its leaves came: the cells `"start.walk.go"`, `"start.walk.restore"` and
+  `"start.digest.main"` hold `"kept"` or `"made"` (`make ask Q='region("/ck.name") cell("start.walk.go")'`); a run
+  that entered an image shows what its maker did, and `entered` says that it entered. A kept file that reads as
+  nothing is compiled again where it faulted the start.
+  Not there: the walker itself still serves an ask at any step, so a second asker that does not wait would reach
+  a start as before; a region whose process never sets `started` (`ck execute`, `seed-run`) is not answered by
+  this asker. The 0 s of the processor a lane printed
   for it is what a lane prints for every target stopped at its limit, since the lines of `time` are not written when
   the group is killed.
   A second wait stood in the turn of a full run. The look that should say `another heavy run has the machine` gave

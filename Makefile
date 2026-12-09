@@ -440,24 +440,30 @@ check-image: seed-run
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
 # Bound each counter sample at the offered limit. Listing processes or costs may take
 # time; a delayed observer must never allocate a new counter value for every addition.
-# The asker's start is saved before the run to ask begins, so each ask enters it. The run ends only when the last ask notes #1004,
-# so it is going whatever the load, and it sleeps between its additions while it waits. fb show sees the region the moment it is born;
-# the run then holds it at rest while it saves its start: an ask is first refused (no-region), then answered by the saving itself, and
-# what such an ask notes is gone when the start is saved. So before it installs the counter the check waits until an ask answers 3 and,
-# after that answer, fb show reads the region (it does not while the region rests), and an installing ask that is refused is said at once.
+# A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
+# image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
+# ask enters it. The run ends only when the last ask notes #1004, so it is going whatever the load, and it sleeps between its additions
+# while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
+# (region/asking.ck waits for member.started), so the start stays at rest and is saved. Before it installs the counter the check waits
+# until an ask answers 3 and fb show reads the region; where images are kept (macOS, CK_IMAGES not empty) the region must then say the
+# run entered an image of its start or saved one, which a start an ask reached does not. An installing ask that is refused is said at
+# once, and every wait looks whether the run to ask still lives: one that ended is said at once, with where the check stood.
 check-live: ck fb
 	@$(ends_started); name=/ck.ask.$$$$; work=$$(mktemp -d); trap 'ends $$$$; ./fb drop $$name > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
-	  printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
-	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & $(up); \
+	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
+	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
 	  ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '()\n'; }; \
-	  counted() { k=0; while v=$$(ask '(held #1002)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ]; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
-	  k=0; until { [ "$$(ask '(add 1 2)')" = 'list "node" 3' ] && ./fb show $$name > /dev/null 2>&1; } || [ $$k -gt 1200 ]; do k=$$((k+1)); sleep 0.05; done; \
+	  goes() { kill -0 $$held 2> /dev/null || { echo "live: the run to ask ended $$1, and nothing more is waited for"; exit 1; }; }; \
+	  counted() { k=0; while v=$$(ask '(held #1002)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ] && kill -0 $$held 2> /dev/null; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
+	  k=0; until { [ "$$(ask '(add 1 2)')" = 'list "node" 3' ] && ./fb show $$name > /dev/null 2>&1; } || [ $$k -gt 1200 ] || ! kill -0 $$held 2> /dev/null; do k=$$((k+1)); sleep 0.05; done; goes "before it answered its first ask"; \
+	  set -- $$(printf '%s\n' "region(\"$$name\") saved(\"start-counts\")" | ./ck text nums/ask.ck 2> /dev/null); \
+	  [ "$$(uname -s)" != Darwin ] || [ -z "$${CK_IMAGES-x}" ] || [ "$${1:-0}" -gt 0 ] || [ "$${6:-0}" = 1 ] || { echo "live: the run to ask neither entered an image of its start nor saved one (entered, taken, chosen, choosing, claimed, imaged, unchosen: $$*), so an ask reached it inside its start"; exit 1; }; \
 	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note #1002 0) (note #1003 1) (bind add (lazy (seq (let n (held #1002) (if (n < (held #1003)) (note #1002 (add 1 n)) yes)) (base $$0)))) (held #1002))'); \
 	  [ "$$on" = 'list "node" 0' ] || { echo "live: the ask that installs the counter answered '$$on', so nothing counts and nothing is waited for"; exit 1; }; \
-	  one=$$(counted 1); ask '(note #1003 2)' >/dev/null; two=$$(counted 2); seen=$$(./fb list 2> /dev/null | grep -c "^$$name  pid "); cost=$$(./fb cost $$name 2> /dev/null | grep -c '^cost .* steps in bound recipes'); off=$$(ask '(unbind add)'); ask '(note #1003 3)' >/dev/null; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
+	  one=$$(counted 1); goes "after the counter was installed, at '$$one'"; ask '(note #1003 2)' >/dev/null; two=$$(counted 2); goes "while it counted, at '$$two'"; seen=$$(./fb list 2> /dev/null | grep -c "^$$name  pid "); cost=$$(./fb cost $$name 2> /dev/null | grep -c '^cost .* steps in bound recipes'); off=$$(ask '(unbind add)'); ask '(note #1003 3)' >/dev/null; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
-	  ask '(note #1004 yes)' > /dev/null; n=0; until ./fb show $$name | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 1200 ] && break; sleep 0.05; done; \
+	  ask '(note #1004 yes)' > /dev/null; n=0; until ./fb show $$name | grep -q 'mode done'; do n=$$((n+1)); [ $$n -gt 1200 ] && break; kill -0 $$held 2> /dev/null || break; sleep 0.05; done; \
 	  last=$$(./fb show $$name | grep '^outcome'); ./fb drop $$name; n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
 	  if [ $$ok = 1 ] && [ "$$on" = 'list "node" 0' ] && [ "$$off" = 'list "node" yes' ] && [ "$${n1:-0}" -gt 0 ] && [ "$${n2:-0}" -gt "$$n1" ] && [ "$$three" = "$$two" ] && [ "$$three" = "$$four" ] && [ "$$seen" = 1 ] && [ "$$cost" = 1 ] && [ "$$edges" = 'node (#16 #33 #33 #33 [#4] (#16 [#2 6e6f7468696e67] [#2 72616e6765]) ^2 ^2)' ] && case "$$none" in 'fault (#16 [#2 6e6f2d726567696f6e] '*) true;; *) false;; esac; \
@@ -2139,7 +2145,7 @@ check-native: ck fb
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
 	  [ "$$cegap" = 'node #33' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++)"; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
