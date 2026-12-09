@@ -1169,14 +1169,18 @@ check-native: ck fb
 	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
 	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 8,000 steps in one row ($$whole)"; exit 1; }; \
 	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost, a full ledger giving up its coolest rows, and steps that wrap; each of three planted wrong references differs; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
-	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap './fb drop '$$name' 2>/dev/null || true; ./fb drop '$$name'.j 2>/dev/null || true; rm -rf "$$work"' EXIT; \
+	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap 'for n in '$$name' '$$name'.j '$$name'.c; do ./fb drop $$n 2>/dev/null || true; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
 	  same "$$(CK_SHARE=$$name ./ck run ground/remake.ck 2>&1)" "in a lane of its own"; \
 	  mkfifo "$$work/held"; CK_SHARE=$$name.j ./ck run /dev/stdin $(MEMBER) < "$$work/held" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/held"; $(call joined,$$name.j); \
 	  for k in 1 2 3; do CK_SHARE=$$name.j ./ck run ground/remake.ck > "$$work/remade.$$k" 2>&1 & eval "p$$k=$$!"; done; wait $$p1 || true; wait $$p2 || true; wait $$p3 || true; \
 	  printf '(#33)' | $(NODES) >&8; exec 8>&-; wait $$holder || true; \
 	  for k in 1 2 3; do same "$$(cat "$$work/remade.$$k")" "beside a maker's lane"; done; \
-	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id"
+	  unset CK_NO_BOOT; mkdir -m 700 "$$work/digests" "$$work/images"; export CK_DIGESTS="$$work/digests" CK_IMAGES="$$work/images" CK_SHARE=$$name.c; printf '(#33)' | $(NODES) > "$$work/yes.ck"; \
+	  mkfifo "$$work/cold"; ./ck run /dev/stdin $(MEMBER) < "$$work/cold" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/cold"; $(call joined,$$name.c); \
+	  for k in 1 2; do beside=$$(./ck run "$$work/yes.ck" $(MEMBER) 2>&1) || true; [ "$$beside" = 'node (#33)' ] || { echo "remake: joiner $$k beside a maker whose start was cold, images on: $$beside"; exit 1; }; done; \
+	  cat "$$work/yes.ck" >&8; exec 8>&-; wait $$holder || true; \
+	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; two members join a maker whose start was cold, the first from the walk and the second from its image"
 	@set -e; if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \

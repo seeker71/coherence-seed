@@ -384,7 +384,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   lane's tables, both indexes, the lane's row and the tide at the places `region/layout.ck` gives, asks
   the bootstrap nothing, and returns to the door where a table needs room. The door keeps the refusals,
   the pointing of the tables, the room, the moving of cells and bindings, the forwarding and the leaving.
-  `ground/remake.ck` runs it against the bootstrap's maker. It is refused while
+  `ground/remake.ck` runs it against the bootstrap's maker. When the forwarding is done the door takes the
+  member's marks of how far each lane is settled, as a search that begins takes them, so what its start became
+  in a longer lane is known to it. A process whose processor the leaf was not written for ends there by name:
+  it cannot join. It is refused while
   a choice is open, from inside machine code, twice, in a process started without `CK_SHARE`, and,
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start

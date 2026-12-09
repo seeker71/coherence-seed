@@ -6108,7 +6108,14 @@ Words are minted, a package is edited through its view and the rows are stored b
   nodes made alone, leaves of 0 to 20,000 bytes, rows of 0 to 300 children, 3,000 small records,
   each with its id, a cell and a binding, is taken into a lane as the maker and as three joiners
   at once, and then built again by `pack` and `join`, which must answer the same nodes, ids, cell
-  and binding. A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
+  and binding. The index by id is held there too: `decode` of a part's canonical bytes finds each
+  child by its id, so a leaf built to leave an entry out ends the run, and one built to enter the
+  next handle answers the by-id cases that differ (both seen by building such a leaf in scratch).
+  The same recipe then starts a maker cold with images on in a fresh folder and two members beside
+  it, the first joining from the walk and the second from its image. A process of another
+  processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
+  join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
+  arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
   saved at rest, and leaves the opening of the door and the joining to run after it, so a start
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
   `make check-full` holds this with three flows. In the first, the 77 ground programs ran as
@@ -8386,11 +8393,31 @@ The same delivery and evidence boundaries now support these observed runs.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
-  of cells and bindings, `forwarded`, and the leaving. On this machine a warm maker's start is 266 M instructions with
-  the leaf against 152 M with the C it replaced, and a warm joiner's 168 M against 120 M, 15 ms against 12 (one
-  executable holding both, `/usr/bin/time -l`, 2026-12-09): the baseline writer keeps every value in the frame and
-  calls where C looped. A joiner started while a cold maker is still saving its image answers `not bound: after`, as
-  it did before the leaf (seen by starting both in a fresh `CK_IMAGES` folder); `ground/remake.ck` runs without images.
+  of cells and bindings, `forwarded`, and the leaving. On this machine a warm maker's start is 181 M
+  instructions with the leaf against 152 M with the C it replaced, and a warm joiner's 135 M against 120 M, 12 ms
+  against 11 (one scratch executable holding both, `/usr/bin/time -l`, on a quiet machine, 2026-12-10). Counted inside the start, making 36,900 nodes again is 62 M instructions in the leaf and 31 M
+  in C, where it was 145 M: every function of the leaf had fallen to the baseline writer, because the lowering
+  took no load, store or swap of the memory area. It takes them now (`form.area-ok?`, `form.cas-ok?`), so every leaf
+  that reads memory by raw address gains, and the leaf's functions keep their values in registers (read in its
+  instructions). What is left, by
+  an exact count of each instruction run: about forty instructions around each call (the stack check, the frame, the
+  arguments stored to it and read back) at seven calls a node, a guard of two before each raw read, and the test of
+  the fault word before each write. The leaf hashes eight bytes in 43 instructions, as the C does.
+  A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
+  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB, where it needs under
+  56 MiB (seen in `ground-isolated`); why inlining a function that swaps takes so many more nodes is not looked at.
+  A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
+  is AArch64's alone (no writer of the tree compiles `share/remake.ck` for x86_64), so that process ends with
+  `it cannot join`.
+  A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
+  member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
+  not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
+  way). On this tree the flow in `make check-native` passes with the line and without it, so the flow holds that
+  such a member joins and not that line.
+  A start differs from run to run by what the host hands it: the nodes that differ between two joiners are integers
+  of addresses (the host's lookup, the stack, memory it gave), the process id and the member word made of it, and
+  the instant of the start; a lane two nodes longer holds one more reading of the clock and its number, from a wait
+  taken once more. Seen by printing the lanes of two runs side by side; it is what a start is, and no check pins it.
 - **More of the substrate.** A lane is never used again, so a named substrate has 255 members
   after its maker in its life, and the next to come is refused; its indexes never grow, and a
   member's first thousands of nodes touch nearly every page of them; what a lane charged is never
