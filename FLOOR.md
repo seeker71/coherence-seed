@@ -205,7 +205,7 @@ same kind of path for each (a long path costs a start about a million), spread u
 - Not moved, with what keeps it: `/ck.seen` (21 lines) is written before the region exists and by every start, so a leaf is
   every start's, and it needs `kill` and `ftruncate`, 50,000 more; `CK_READS` (16) is asked by `getenv` for each read and its
   note needs the descriptor's path; the leading libraries (35) are read as records before any node is made. The statics that keep
-  `adopt`, `as_maker` and `forwarded` in C are not rows of the region: nothing reads them by name yet, and a row no program reads is
+  `adopt` and `forwarded` in C are not rows of the region: nothing reads them by name yet, and a row no program reads is
   kept for later.
   Builder 234 (Cursor, 2026-12-08): `form/adopt-rows.ck` owns that gap as Form (`nums.load-search`):
   parts name adopt-c-static / as-maker-c-static / forwarded-c-static / no-named-region-row;
@@ -1275,10 +1275,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuses;
     `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
     `ground/host-call-leaf-gap.ck` (26 meaning yeses).
-    Builder 89 (Cursor, 2026-12-07): adopt-remake gap. `share/adopt-remake.ck` owns FLOOR's
-    adopt remake-as-leaf not-yet (lane-tables / forward-held / warm-image-feed); emit refuses;
-    `share.adopt-remake` answers `adopt-remake-gap-held`. Known by running:
-    `ground/adopt-remake-gap.ck` (26 meaning yeses).
     Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
     dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
     `host.door-room` answers `door-room-gap-held`. Known by running:
@@ -1311,10 +1307,9 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     more-of-objects not-yet (attributes-not-built / activation-no-reference); emit refuses;
     `form.more-objects` answers `more-of-objects-gap-held`. Known by running:
     `ground/more-of-objects-gap.ck` (22 meaning yeses).
-    Builder 101 (Cursor, 2026-12-07): running-path gap. `form/running-path.ck` owns FLOOR's
-    code-on-the-running-path not-yet (recipe-compile-on-ask / image-keeps-stage-only /
-    walker-runs-real-flows / declines-by-class); emit refuses; `form.running-path` answers
-    `running-path-gap-held`. Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
+    Builder 80 (2026-12-09): running-path gap. `ground/running-path-gap.ck` compiles the query's four
+    recipes that hand each answer on: none gets an entry as a root, each says `yields-root-pushed` of
+    itself, and `q.slice` gets code and answers as walked ("Code on the running path", under "Not there").
     Builder 103 (Cursor, 2026-12-07): home-lens gap. `form/home-lens.ck` owns FLOOR's
     home-lens not-yet (brackets-between-two / no-character-patterns / no-precedence /
     home-lens-syntax-open for 6.1.17); emit refuses; `form.home-lens` answers
@@ -1343,10 +1338,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     hot-chooser not-yet (no-per-binding-time / lean-on-names-hot /
     node-constant-slot-missing / no-deopt-maps); emit refuses; `form.hot-chooser` answers
     `hot-chooser-gap-held`. Known by running: `ground/hot-chooser-gap.ck` (17 meaning yeses).
-    Builder 112 (Cursor, 2026-12-07): store-bounded gap. `form/store-bounded.ck` owns FLOOR's
-    store-bounded-by-live not-yet (no-choice-keeps-all / handle-across-fail /
-    allowance-spent-by-loop / live-bound-missing); emit refuses; `form.store-bounded` answers
-    `store-bounded-gap-held`. Known by running: `ground/store-bounded-gap.ck` (17 meaning yeses).
     Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
@@ -2353,7 +2344,6 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     gauge-uncertainty leftover not-yet (gauge-reading-keeps-uncertainty / two-independent-readers-agree / eight-overlapping-windows / journal-retains-raw-values); emit refuses; `form.gauge-uncertainty`
     answers `gauge-uncertainty-gap-held`. Known by running: `ground/gauge-uncertainty-gap.ck` (17 meaning yeses).
 
-    `adopt`, `as_maker` and
     Builder 524 (Cursor, 2026-12-08): fitted-adapter gap. `form/fitted-adapter.ck` owns FLOOR's
     fitted-adapter leftover not-yet (fitted-adapter-improves-task / preserve-unrelated-behavior / bind-adapted-decision-caller / withdraw-grant-blocks-fresh-use); emit refuses; `form.fitted-adapter`
     answers `fitted-adapter-gap-held`. Known by running: `ground/fitted-adapter-gap.ck` (17 meaning yeses).
@@ -6064,7 +6054,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   leaves at the run's end, also where the bootstrap ends the process from inside a run. The bootstrap keeps one
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
-  forwarded. A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
+  forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
+  (`ice/remake.ck`, by `make header`) that reads and writes the lane's tables, the two indexes, the
+  lane's row and the tide by raw loads, stores and swaps and asks the bootstrap nothing; the door
+  calls it with asking closed, so an ask would end the process and not make a node unseen.
+  `ground/remake.ck` holds it against the bootstrap's maker (`make check-native`): a family of
+  nodes made alone, leaves of 0 to 20,000 bytes, rows of 0 to 300 children, 3,000 small records,
+  each with its id, a cell and a binding, is taken into a lane as the maker and as three joiners
+  at once, and then built again by `pack` and `join`, which must answer the same nodes, ids, cell
+  and binding. A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
   saved at rest, and leaves the opening of the door and the joining to run after it, so a start
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
   `make check-full` holds this with three flows. In the first, the 77 ground programs ran as
@@ -6913,6 +6911,27 @@ Words are minted, a package is edited through its view and the rows are stored b
   The live run under `make check` recovers from a room request beyond its 32 MiB allowance
   and finishes with the expected answer. Ordinary runs use anonymous shared memory. A named
   run can be read after exit. See [the framebuffer](spec/framebuffer.md#the-region).
+- **A store bounded by what is live.** A run with no choice open gives back, as it goes, the nodes
+  that nothing it holds can reach: between two steps of the program's own run, each time the nodes
+  have doubled, what the machine, a frame, a link, an activation, a binding, a cell or its key,
+  born code, a call held back, a room, a file read or an id does not reach is given back as a
+  fail gives back, the rest moves down, and all the run holds is forwarded
+  ([core operations](spec/core-operations.md), What is live). The start's nodes lie under a floor
+  and stay. `handle` lifts the floor above its node, so a handle kept as a number names the same
+  node after, and such a run gives back only above its highest handle. Known by running:
+  `ground/store-bounded.ck` under `make check-native` with 64 MiB counts 1,500,000 rounds, answers
+  what the short count's rule gives, and finds the nodes in use within twice what stood before the
+  count, with a binding, a recursion 200 frames deep, a cell and a note under keys made again, a
+  handle as a number, an id and a recovered fault unchanged through it. An executable built from
+  the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
+  at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
+  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
+  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
+  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
+  when run again (the engine before faulted `kind` once in a new folder), and
+  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
+  engine. That sweep is not kept as a check. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7469,14 +7488,20 @@ The same delivery and evidence boundaries now support these observed runs.
   steps where the rows and recipe took 585. A kept word is keyed by its encoding and its
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
-- **A store bounded by what is live.** A run with no choice open keeps every node it makes until
-  a fail returns past it, so a loop that counts long enough can spend the run's allowance. A handle
-  kept as a number across a fail back past where its node was made can name another node
-  afterwards. Builder 112 (Cursor, 2026-12-07): `form/store-bounded.ck` owns that gap as Form
-  (`nums.load-search`): parts name no-choice-keeps-all / handle-across-fail / allowance-spent-by-loop /
-  live-bound-missing; `store-bounded-emit` refuses with `refuse-not-yet`; `form.store-bounded` answers
-  `store-bounded-gap-held`. Live reclaim bounds are not written. Known by running:
-  `ground/store-bounded-gap.ck` (17 meaning yeses).
+- **The rest of a store bounded by what is live.** The walker's run gives back what is not live
+  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  runs as one call of compiled code keeps what it makes until the call answers, and the next step
+  of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
+  round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
+  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
+  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  fails give back, so one `all` around a long count keeps the count. A handle kept as a number
+  across a fail back past where its node was made can still name another node afterwards: the fail
+  gives the node back, and only the giving back of what is not live keeps below such a handle. A
+  number read from the region by `peek` names a place for its step only. And a run that asks the id
+  of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
+  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
+  `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
@@ -7986,18 +8011,46 @@ The same delivery and evidence boundaries now support these observed runs.
   no-mark-but-note / no-held-recipe-call / no-search-as-if-cond; `compiler-worth-emit` refuses with
   `refuse-not-yet`; `form.compiler-worth` answers `compiler-worth-gap-held`. Those emitter limits remain.
   Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
-- **Code on the running path.** No step gives a program's own recipes code and keeps it: a recipe is compiled only when
-  a program asks (`compile`, `base.floor`, `fast`), and only the stage, its passes and the walker's two leaves and the digest
-  are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
-  of the real flows (`saved("walked-share")`, under "The walker"). One leaf for a list of recipes, entered by function, makes
-  the lens's compile 3.34 G against the 4.2 G a warm run saves, and every target of `make check-full` makes its starts in a
-  folder of its own. Builder 101 (Cursor, 2026-12-07): `form/running-path.ck` owns that gap as Form
-  (`nums.load-search`): parts name recipe-compile-on-ask / image-keeps-stage-only / walker-runs-real-flows /
-  declines-by-class; `running-path-emit` refuses with `refuse-not-yet`; `form.running-path` answers
-  `running-path-gap-held`. Not there: a start that keeps that code which a program reading the lens as it runs does not make
-  again, a bind that leaves a binding holding code as it is when it binds the same recipe again, a profile kept by content
-  that names the recipes to compile, and the declines by class (a recipe that answers more than once outside a gathering
-  caller). Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
+- **Code on the running path.** Open, and narrower than it was (builder 80, 2026-12-09). What a start's recipes walked
+  is compiled, kept by content and entered by the next run ("What walked gets compiled", under "The walker"), so a flow
+  whose hot recipes can be entered falls: the lens over `lens/rows.ck` in an empty folder of its own walks 14.6 M steps,
+  then 2.5 M, then 0.19 M from the third run on, the walker's bytes each time. A flow whose hot recipes hand each answer
+  on does not fall: `make ask Q='saved("bare-reads")'` in the same folder walks 34 M steps in every run, the walker's
+  answer each time. Seen with `CK_FB=/ck.NAME` on the run and `make ask Q='region("/ck.NAME") saved("walked-share")'`,
+  `saved("walked")` for the bindings, `saved("declines")` for the causes.
+  Why the query walks: the ledger hands over what walked most (`q.below`, `q.run`, `q.go`). Each answers more than once
+  and reaches a computed call (`q.run` finds its method in a cell), so the compiler writes it to hand each answer to a
+  block of its caller, and the walker has no way to enter such a function: as a root it gets no entry. The gathering
+  caller that could carry them, `q.answer`, walks 15 steps of its own and is never handed over. The cause said was wrong
+  until now: the explanation wrote the root at the small frame and reported that frame's `pcall-parts`; it writes it at
+  the wide frame, and the four say `yields-root-pushed`, each of itself. `ground/running-path-gap.ck` runs this in place of
+  the names `form/running-path.ck` held (that file is gone): the four get no entry and say that cause, and `q.slice`, a
+  function of the same package, gets code and answers as walked (the cause rows answer no on the tree before).
+  What closing takes, each part seen by a scratch run and none of it in the tree:
+  - **The method values in the caller's unit.** With the functions of the four packages `nums/ask-libs.ck` loads and the
+    methods of their classes named as roots (`(form.value f)` for each method held under `nums.method-key`), and only
+    the roots that got code compiled again as one unit, `q.answer` runs as code and answers as the walker for a query that
+    reads no file (0 steps walked in it). With the query's package alone it fell at every call: a function of another
+    package (`reflect.faces`) finds its method the same way. Roots that decline may stay in the list: with all 192 named
+    and 33 of them declined, the same query ran as code under the tag of the whole list (`base.made` halves a list only
+    when nothing of it was written). No row says which recipes implement a method: `nums.class-part` holds each under
+    its class and keeps no list.
+  - **A `file` of one part as code.** `op.fits?` lets one optional part at the end be absent, and `file` has three. With
+    "every optional part absent" added, `q.stored` gets code and reads a file as code; the bootstrap already serves it
+    (it refuses code only a `file` of two parts or more). A read of a stream would be done twice when the code declines
+    after it, and nothing guards that yet.
+  - **A mark beneath a function that hands on.** With both of the above a query that reads a file still falls once,
+    at the method of the step that reads it (`q.file`, `q.open`, `q.learn`): the computed call finds no note on that
+    method, because it got no code. It declines `push-marks`: `q.stored` declares the types of a package it reads
+    (`nums.declare-types`, a `hold`), and a function that hands its answers on is not written when it reaches a mark
+    ("Compiled code calls a value", its open part). So the query that reads files cannot be code until a mark there is
+    journalled, or the read stands outside what hands on. This is the part that holds the number where it is.
+  - **Who is handed over.** The ledger takes a binding by the steps that began in it, so a caller that only gathers is
+    never taken; the binding record's `under` counts what ran beneath it and is not read by the ledger. Or the walker
+    enters a function that hands on, which needs the bootstrap to run the rest of the search above the code's frames.
+  Still as before: a program that steps the lens again while it runs binds the recipes over rows that hold code, with
+  none; what a program binds after its start is not counted; every target of `make check-full` starts in a folder of
+  its own, so the suite's own runs enter nothing kept.
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
   Builder 103 (Cursor, 2026-12-07): `form/home-lens.ck` owns that gap as Form (`nums.load-search`):
@@ -8152,15 +8205,14 @@ The same delivery and evidence boundaries now support these observed runs.
   `channel-recv` refuse with `refuse-not-yet`; `share.channel` answers
   `member-channel-gap-held`. Live carry is not written. Known by running:
   `ground/member-channel-gap.ck` (27 meaning yeses).
-- **Joining still has one function of C, and the exec re-cut does not remove it.** `adopt` remakes every node the
-  start made alone in the substrate's lane, then forwards what the run holds. A member that enters an image has
-  its packages as nodes made alone, saved in a region of its own, so the remake is what lets a warm image feed a
-  member (113 M instructions a start, against 675 M cold); a second start that mapped the substrate
-  before it ran would have to load the packages cold, and the image's pages would map over the shared tables. The
-  forwarding is the code a fail's giving back runs too. Not built: the remake as a leaf over the lane's tables. Builder 89 (Cursor, 2026-12-07): `share/adopt-remake.ck` owns that gap as Form
-  (`nums.load-search`): parts name the missing remake path; `adopt-remake-emit` refuses with
-  `refuse-not-yet`; `share.adopt-remake` answers `adopt-remake-gap-held`. The remake leaf itself is not
-  written. Known by running: `ground/adopt-remake-gap.ck` (26 meaning yeses).
+- **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
+  making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
+  the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
+  of cells and bindings, `forwarded`, and the leaving. On this machine a warm maker's start is 266 M instructions with
+  the leaf against 152 M with the C it replaced, and a warm joiner's 168 M against 120 M, 15 ms against 12 (one
+  executable holding both, `/usr/bin/time -l`, 2026-12-09): the baseline writer keeps every value in the frame and
+  calls where C looped. A joiner started while a cold maker is still saving its image answers `not bound: after`, as
+  it did before the leaf (seen by starting both in a fresh `CK_IMAGES` folder); `ground/remake.ck` runs without images.
 - **More of the substrate.** A lane is never used again, so a named substrate has 255 members
   after its maker in its life, and the next to come is refused; its indexes never grow, and a
   member's first thousands of nodes touch nearly every page of them; what a lane charged is never

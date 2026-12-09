@@ -248,7 +248,7 @@ table, by the layout's rows, and the member part after them.
 | pending | words | the calls code has not made yet, one block for each: the block under it in its chain, its neighbours in the list of this call of code, how long the nodes stood when it was written, how many values, and the values; blocks taken are reused by their count; no nodes are made for them |
 | rooms | bytes | rooms: each a head, its blueprint, the node that last stored into it, how many stores it has had and its size, then its bytes, changed in place (`spec/core-operations.md`, entries 113 to 117) |
 | room-trail | room-trail | while a choice is open, and while code runs, the four bytes of a room as they were before each store, and its writer and count, so a fail, or code that declines, puts them back; code does not keep them for a room it took itself |
-| gives | words | how many times a fail gave nodes back, and the choice, the mark and the top of the last time |
+| gives | words | how many times nodes were given back, by a fail or as no longer live, and the choice or the node then running, the mark or the floor, and the top of the last time |
 | ids | bytes | each content id once asked for: the node's handle, then the id's 32 bytes; when a fail gives nodes back, the ids of those that stay move down with them; in the lane |
 | values | words | the values in hand: those of a node's children while its operation runs, and what a call is given; all given back at the walker's next step |
 | seen | words | for each lane, how far it was settled when the oldest open choice was made: what a search sees of it |
@@ -287,7 +287,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   settled node lies below every choice point's mark, so no fail reaches it, and the substrate's
   by-content and by-id find it. That holds because no choice opens again once closed: a cut stops
   at a running outcome's choice point, which the outcome's end fails into. A fail that would reach
-  a settled node ends the process.
+  a settled node ends the process. In a process alone, between two steps of a program's run with no
+  choice open, the settled nodes above the run's floor that nothing live reaches are given back and
+  the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member of a named
+  substrate never does this.
 - **Entering the index.** In a named substrate the two indexes are made once, for twice the nodes
   the allowance can hold, and never grow. A settled record is written whole above the lane's
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place
@@ -361,13 +364,19 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   the allowance has room for a lane's first pages, counts its lane among those ever claimed, looks
   at `buried` once more and adopts. Every one of these is a call of the host, which a search
   cannot undo, so it runs with no choice open.
-- **Adopt** is the one part of this the bootstrap does, reached through its door with the
+- **Adopt** is the door of this in the bootstrap, reached with the
   substrate's address, a lane, the name and the node to run last: the process's entries for its four lane tables are
   pointed at that lane, and every node it had made while alone is made again there, oldest first,
-  by the maker all a member's nodes come from, so content the substrate already holds answers with
+  as the maker all a member's nodes come from makes one, so content the substrate already holds answers with
   the handle every member knows it by; then everything the run holds is forwarded onto those, as a
   commit forwards. What it made as the first lane's maker did, in the same order, is first
-  compared with that lane and keeps its handle without the index being asked. It is refused while
+  compared with that lane and keeps its handle without the index being asked. The comparing and the
+  making again are a leaf, `ice/remake.ck`, which `make header` compiles from `share/remake.ck` and a
+  process holds in the cell of `substrate` once it has loaded `share/load.ck`: it reads and writes the
+  lane's tables, both indexes, the lane's row and the tide at the places `region/layout.ck` gives, asks
+  the bootstrap nothing, and returns to the door where a table needs room. The door keeps the refusals,
+  the pointing of the tables, the room, the moving of cells and bindings, the forwarding and the leaving.
+  `ground/remake.ck` runs it against the bootstrap's maker. It is refused while
   a choice is open, from inside machine code, twice, in a process started without `CK_SHARE`, and,
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
