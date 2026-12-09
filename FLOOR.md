@@ -2476,7 +2476,8 @@ The door stands, with no line of C added for it. Compiled code reads and writes 
 (`emit.area-base` in `form/baseline.aarch64.ck`, `emit.area?` in `form/compile.aarch64.ck`), with an alignment and a sign guard and no
 table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open`, `flock`, `shm_open`, `mmap`, `getpgrp` and `getrusage` are rows of `form/doors.ck`; the door table is 32 cells (`fb.doors`, 256 bytes) and 20 are used. The first user is the walked ledger: its file, its
 rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/ledger.ck` into `ice/ledger.ck` at `make header` and
-read, from beside the executable, when the ledger is first asked, so a process that never asks pays nothing for it. What the C
+kept by the seed in the cell `walked.ledger` (a row of `form/seed.ck`, the tally's leaf beside it in `walked.tally`), so a process
+that enters an image has it with its start and reads no file for it. What the C
 keeps is the call (`ledger_call`), the choice of recipes (`walked_choose`, `walked_here`: they read the node tables) and the
 candidates of the run. The count of 117 lines to about twelve did not hold: the choice cannot leave with the file, and the call of
 the leaf and the candidates are lines too; the block is 11 lines shorter.
@@ -2493,11 +2494,19 @@ changed and written back or left. Three planted wrong references (a failed row c
 doubling not stopped) each differ. Then four processes call the leaf 2,000 times each at once, and the file holds their 8,000
 steps in one row. Known by running: `make check-native` on AArch64, and for the lock by a scratch leaf made from the same nodes
 without `flock`, which agreed on every case of one process and left 5,934 of the 8,000.
-What it costs: the leaf's own work on the file, 2,000 calls in one process, is 0.1 s, 0.05 ms a call. In the delivery flow
-(1,111 processes, 749 of them handing over 8,067 rows, 52 in the most) the end of a run (`walked_over`) took 298 ms in all,
-0.27 ms a process, of which the call of the leaf (its file read, made runnable, and run) 169 ms, 0.17 ms in the middle; the C
-ledger was measured at 0.1 ms a process. Known by a scratch bootstrap with a clock around both, on a machine nine other
-sessions were using (the flow took 1:55 by the clock where 59.5 s was measured before), so the two are not one condition.
+What it costs, measured on one condition (builder 85, 2026-12-10): the delivery flow, 1,111 processes of which 749 hand over
+about 7,750 rows, run in turn with the leaf as it was, the leaf as it is, and the C ledger as it stood before the leaf, in fresh
+folders each time, on a machine other sessions kept at a load of 10 to 25, so each figure is given as the runs gave it. All the
+ledger's calls of a process together (the claim when it enters its start, the rows at its end): the leaf as it was 0.37 and
+0.40 ms a process, of which reading and parsing `ice/ledger.ck` 0.10 to 0.11; the leaf as it is 0.12 and 0.13; the C 0.05 to
+0.06. Two things were paid before and are not now. The leaf's file was read by every process: the seed keeps it, and what is
+left is making it runnable, 0.006 ms a process. And each walk was looked for by a scan that also kept the coolest row and
+weighed every row for it: the scan now only looks (`walked.scan`), and the coolest row is looked for when none is found
+(`walked.coolest`); a call with ten walks over a full table, 2,000 times in one process, went from 0.12 ms to 0.02 ms of the
+processor in the leaf, with the reference above unmoved. A start from its files with the larger seed (20 in turn, three
+times) took the same 8 to 9 ms as before. What the leaf still costs above the C is in the claim, 0.045 ms where the C took
+about 0.035: both read the file whole, and the leaf's first call in a process runs colder than its later ones (0.045 ms
+against 0.03). Known by a scratch bootstrap with a clock around each call, kept out of the tree.
     Builder 262 (Cursor, 2026-12-08): `form/ledger-kept.ck` owns that gap as Form (`nums.load-search`):
     parts name ledger-call-stays-c / walked-choose-reads-node-tables / candidates-of-run-in-c /
     twelve-line-cut-did-not-hold; `ledger-kept-emit` refuses with `refuse-not-yet`; `form.ledger-kept`
@@ -7305,14 +7314,28 @@ The same delivery and evidence boundaries now support these observed runs.
   line, trust of writers, ask) 549 in all. What Form already carries (the ledger's file and rows, its chooser, the answer
   line, the port's loop, the digest, the region at rest) the C only calls. The ledger's rows of a file under a lock have
   left the C since, through the doors `open` and `flock` and a leaf of compiled Form, and are held against a reference
-  ("The bootstrap's size" says how). Still in C of the ledger: the call of the leaf, the candidates of a run and the
-  choice (`ledger_call`, `walked_over`, `walked_choose`, `walked_here`). The choice was looked at again on 2026-12-09
-  and not moved: a start that calls the host or reads the clock while it runs is not saved (`member.taken`), and a file it
-  reads becomes one the saved start stands on, where the ledger changes with every run;
-  so a choice walked in Form would need the C to say which of its parts are the start's, and a way to ask whether a
-  binding has code, which no operation answers; counted on paper, about ten lines of C would leave for it. And a process
-  that hands rows over reads the leaf's file and makes it runnable each time: its call takes 0.17 ms in the delivery flow
-  where the leaf's own work, measured alone, is 0.05 ms. A leaf kept with the start was not tried. Neither is written.
+  ("The bootstrap's size" says how). This entry's title named the walked ledger in Form as not there until 2026-12-09: it
+  was written at 5b52ede, two and a half hours before 04c81c2 moved the ledger's file work to Form without touching it, and
+  a day later a gap program (5b482c3) pinned its words by reading the page and not the C, so the page said what was no
+  longer so and a check held it there. Still in C of the ledger: the call of the leaf, the candidates of a run and the
+  choice (`ledger_call`, `walked_over`, `walked_choose`, `walked_here`). The choice was tried in Form on 2026-12-10 as far
+  as it goes: a walked program read a ledger a delivery flow left (210 rows of recipes), decoded each entry, asked `bound`
+  for its newest binding and `id` for that recipe, and found the 54 this process holds, in 4.5 ms where the C takes
+  microseconds. It stops at three things. No operation answers whether a binding has code: `fast` gives a binding code and
+  does not say whether it has some. The chooser has to run as part of the start, so that the files it reads are ones the
+  saved start stands on, while the ledger's file, the clock around the chooser and the write of its marks must not be: the
+  C would still read the file, time the call and hand the marks to the leaf. And the marks (the group a row was taken
+  with, or failed) are a sixth operation of the leaf that is not written. Counted against the 29 lines of `walked_choose`
+  and `walked_here`, about 14 would stay and two would come for the operation, with 4.5 ms added to each start made from
+  its files. Not written.
+  The file is read and written whole, 65,560 bytes, by every call, and reading or writing it in part was measured and not
+  added. Timed apart from the ledger, 2,000 times in turn on the same loaded machine: to open the file, lock it and close
+  it takes 16 microseconds; reading it whole adds 4, writing it whole 16 more; writing eleven rows by `pwrite` in place
+  of the whole adds 28, more than the whole write they replace; the file mapped, every row looked at and eleven changed,
+  adds 6. So `pread` and `pwrite` rows would slow a call. A mapped file would spare a call that writes about 13
+  microseconds and a claim, which only reads, nothing: some 0.01 ms a process in the delivery flow, where the ledger takes
+  0.12 and a process about 90, and the C would have to read its rows where they are mapped. Most of the file work is the
+  open, the lock and the close, which neither way spares.
   A run of `make check-deep` under a coverage build left the lines that the checks never run to the
   `(file p (list at n))` piece reader (needs the model file), the port's call of a bound entry, the signal ending, and
   the `die` lines of faults that cannot be made; no area of the C was found that nothing runs.
