@@ -233,9 +233,9 @@ static void read_noted(int fd, const char *path) {
   if (n > 1 && (fd < 0 || real[0] == '/')) { static int ends; if (!ends++) atexit(reads_flush); if (reads_len + (size_t)n > sizeof reads_buf) reads_flush(); memcpy(reads_buf + reads_len, line, (size_t)n); reads_len += (size_t)n; }
 }
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until);
-static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) {
-  int fd = open(path, O_RDONLY);
-  read_noted(fd, path);
+static char home[PATH_MAX];                             /* the executable's folder: a name that is not in the folder a run was started in is the tree's own, beside it */
+static int tree_open(const char *path) { int fd = open(path, O_RDONLY); char at[PATH_MAX]; if (fd < 0 && path[0] != '/' && *home && snprintf(at, sizeof at, "%s%s", home, path) < (int)sizeof at) { read_noted(-1, path); fd = open(at, O_RDONLY); } return fd; }
+static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) { int fd = tree_open(path); read_noted(fd, path);
   if (fd < 0) return -1;
   struct stat st;
   if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size > cap) {
@@ -310,7 +310,7 @@ static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, uint64_t at) {   /* u
 /* A file read in pieces stays open from its first piece to its last: one open for a file of any size. */
 static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t n, uint64_t says[5]) {
   static int fd = -1; struct stat st; uint64_t got = 0;
-  if (!at) { if (fd >= 0) close(fd); fd = open(path, O_RDONLY); read_noted(fd, path); }
+  if (!at) { if (fd >= 0) close(fd); fd = tree_open(path); read_noted(fd, path); }
   if (fd < 0 || fstat(fd, &st) || S_ISDIR(st.st_mode)) return -1;
   struct timespec m = STAMP(st, m), c = STAMP(st, c);
   says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
@@ -2519,7 +2519,7 @@ static H open_image(const uint8_t *p, size_t n, Status *why) {
  * later start runs that node in a fresh region, before anything is mapped, to learn whether the image may be entered.
  * The words of the process's own (FB_OWN) are saved as 0 and are this process's after the map. */
 typedef struct { uint64_t off, n, at; int64_t fd; } Extent;   /* n bytes of the region at off, in the file fd at at */
-static uint64_t text_base; static const char *rest_path; static char home[PATH_MAX], rest_buf[PATH_MAX];   /* the executable's folder */
+static uint64_t text_base; static const char *rest_path; static char rest_buf[PATH_MAX];
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content) {   /* a file the start read */
   if (!reading) return;   /* a file read again for the same bytes is the one read (nodes of the same bytes are one node), so a start may load a package twice */
   for (uint32_t i = 0; i < nreads; i++) if (reads[i].name == name && reads[i].content == content && reads[i].at == at && reads[i].n == n && (path ? reads[i].path && !strcmp(reads[i].path, path) : !reads[i].path)) return;
@@ -2981,7 +2981,7 @@ static int command(int argc, char **argv) {
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
-    for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); return 1; } after_join();
+    for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */

@@ -4883,6 +4883,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     left when they do not. `make check-deep` has no budget and reuses nothing: it runs all 30 and
     each leaves its verdict. It is run when one of the five is touched and before a release. All
     86 maintained tests run in one of the two.
+  - *Its seconds are those of a quiet run.* The clock and the processor's seconds both grow when other work has the
+    machine: one tree's `check-header` took 182 s of the processor at a load of 8 and 233 s at 63, and three full runs of
+    one tree read 155 s, 290 s and 381 s by the clock. So a run measures the machine beside itself. Every few seconds it
+    starts a process that does one fixed piece of work (30,000,000 additions in perl, which no file of the tree can
+    change) and notes how long it took. A full run that reused nothing and ended as expected leaves the mean in
+    `verdicts/pace` when it is the least seen here: the pace of the quietest whole run. Each stretch of a later run
+    counts by that over what the work took then, never more than its clock, and a target's limit is counted the same
+    way. The run's row `machine` in its region holds both numbers. How the measure was chosen, 2026-12-09, with 48
+    spinning processes beside it: a walked loop of 6,000,000 steps took 1.09 s quiet and 4.7 s loaded (4.3 times), a
+    sampler started anew 0.275 s and 1.13 s (4.1 times); at 16 spinners 1.39 and 1.25 times. A sampler that slept
+    between samples read the 48 as none (0.070 s where 0.086 quiet), since a process that slept is handed the
+    processor first, and a forked one read 10 to 14 times; both were dropped. Under 64 spinners one walked loop took
+    19.5 s where the sampler said 24 times, so at that weight the count is rough and leans to the run's side.
+    Whole runs of one tree that day: 152 s and 137 s quiet (counted as their clock), and 503 s by the clock beside 32
+    spinners counted as 162 s, at 32 % of the pace.
+    Not there: a first reference taken on a busy machine is too slow until a quieter whole run replaces it, and until
+    then runs are judged nearer the clock; the sampler is a recipe line in perl and not Form, on purpose.
   - *Where it stands, 2026-11-30, M4 Max, three other builders' runs on the machine.* The rows
     marked full are 765 s of the processor and those marked deep 1,413 s. With no verdict kept,
     `make check-full` ran 26 targets, the delivery flow still among them, in 165 s and in 192 s by
@@ -7282,10 +7299,10 @@ The same delivery and evidence boundaries now support these observed runs.
   resident turn has no CPU form bound beside it. Opening the device and making a pipeline are single host calls and
   are not bounded. A command left late runs on the device to its end. No holder of the device itself (a long kernel
   in another process) was run or is kept: the kept case makes the bound pass by its row. The 5 ms and the 1 s above
-  are not rows, nor is the millisecond between two looks. A row of `host.functions` named `usleep`, the name of a row
-  `share/share.ck` holds for itself, made a member entered from its saved start run until its substrate was full
-  (`ground-isolated` said so, and a scratch copy of origin/main with that one row); the row is `poll` for that reason,
-  and why the two names meet was not found. An ask that arrives while a run saves its start is still answered by the saving; whether such a note
+  are not rows, nor is the millisecond between two looks. The pause between two looks is the row `poll`. Builder 78 saw
+  a row of `host.functions` named `usleep` make a member run until its substrate was full; on 2026-12-09 that row, planted
+  and called by `metal.await`, passed `ground-isolated` five times of five and `check-image` once, so the two names do
+  not meet on this tree and what was seen that day is not explained. An ask that arrives while a run saves its start is still answered by the saving; whether such a note
   can enter the saved image was not looked at. A lane still prints 0 s for a stopped target. A full run still
   waits its turn (`lockf`) without a bound, behind a deep run that has no budget; it now says so when it starts to
   wait.
