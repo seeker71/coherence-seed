@@ -1144,6 +1144,13 @@ check-native: ck fb
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree"; done
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "walked ledger: ice/ledger.ck is code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	  mkdir "$$d/one" "$$d/four"; note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 8000)' total; \
+	  cases=$$(./ck run ground/walked-ledger.ck "$$d/cases" 2>&1); [ "$$cases" = 'node (#16 (#16) #33 #33 #33)' ] || { echo "walked ledger: the leaf of ice/ledger.ck and its reference differ, or a planted wrong reference agrees ($$cases)"; exit 1; }; \
+	  pids=; for n in 1 2 3 4; do ./ck run ground/walked-ledger.ck "$$d/rounds" > "$$d/ran.$$n" 2>&1 & pids="$$pids $$!"; done; for p in $$pids; do wait "$$p"; done; \
+	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
+	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 8,000 steps in one row ($$whole)"; exit 1; }; \
+	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost, a full ledger giving up its coolest rows, and steps that wrap; each of three planted wrong references differs; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
 	@set -e; chgap=$$(./ck run ground/member-channel-gap.ck 2>&1); \
 	  [ "$$chgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "member-channel gap: $$chgap"; exit 1; }; \
@@ -1220,10 +1227,6 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
-	  wledgergap=$$(./ck run ground/walked-ledger-gap.ck 2>&1); \
-	  [ "$$wledgergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "walked-ledger gap: $$wledgergap"; exit 1; }; \
-	  echo "walked-ledger gap: form/ledger-form.ck owns FLOOR walked-ledger-in-Form not-yet (ledger-rows-under-lock/form-file-store-too-slow/no-piece-file-host-row/bootstrap-c-still-largest); emit refuse-not-yet; walked-ledger-gap-held"; \
 	  sboundgap=$$(./ck run ground/store-bounded-gap.ck 2>&1); \
 	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \
