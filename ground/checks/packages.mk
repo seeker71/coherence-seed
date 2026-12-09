@@ -93,20 +93,20 @@
 # the cache ($(GO) and gotrim), so a trim never takes an entry a build is between reading and opening: an age could not
 # say so, since an output entry is marked only when it is opened, an hour apart at most, after the entry naming it was
 # read. A planted reader holding the lock still sees every entry while a trim to nothing waits, and the same trim
-# without the lock is seen taking them. Where the host has no lockf, the cache is the checkout's own. The Rust drivers, the right one and each wrong one, are
+# without the lock is seen taking them. Without a host lock, the cache is the checkout's own. The Rust drivers, the right one and each wrong one, are
 # built with $(RUST_DRIVER): not optimized, with debug assertions, and so overflow checks, off as at opt-level 1, so
 # each answers as optimized code would.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
 KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 # The kinds answer is kept under the digest of ck and every node file but nums/kinds.ck (the Makefile says why).
-KINDS_KEPT = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/kinds,$(CURDIR)/.ck-kinds-kept)
+KINDS_KEPT = $(if $(TURN),$(TURN_DIR)/kinds,$(CURDIR)/.ck-kinds-kept)
 KINDS_KEPT_BYTES := 33554432
 KINDS_KEY = { shasum -a 256 ck; $(FIND_NODES) ! -path './nums/kinds.ck' -print | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; } | shasum -a 256 | cut -c1-64
-BASE_COUNTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/base-counts,$(CURDIR)/.ck-base-counts)
+BASE_COUNTS = $(if $(TURN),$(TURN_DIR)/base-counts,$(CURDIR)/.ck-base-counts)
 BASE_COUNTS_BYTES := 1048576
-GO_CACHE = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/go-build,$(CURDIR)/.ck-go-build)
+GO_CACHE = $(if $(TURN),$(TURN_DIR)/go-build,$(CURDIR)/.ck-go-build)
 GO_CACHE_BYTES := 536870912
-GO = $(if $(TURN),lockf -k $(GO_CACHE).lock )env GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go
+GO = $(if $(TURN),$(TURN) "$(GO_CACHE).lock" )env GOCACHE="$(GO_CACHE)" GOFLAGS=-mod=mod GOPROXY=off go
 # The JDK the Java is judged with: JAVA_HOME where it is set, else the one the host names (macOS's java_home), else
 # Homebrew's openjdk; the first whose bin/javac stands. It is exported, so the base tree's count is asked with the same
 # one. Where there is none, the packages check says that the Java was not judged, as an outcome of its own.
@@ -115,7 +115,7 @@ ifneq ($(JDK),)
 export JAVA_HOME := $(JDK)
 endif
 # The trim of a Go cache folder ($$1) to a number of bytes ($$2), the entries used longest ago first.
-GO_TRIM = sh -c 'b=0; { find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} + 2> /dev/null || find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; } | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
+GO_TRIM = sh -c 'b=0; if stat -f "%m %z %N" "$$1" >/dev/null 2>&1; then find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} +; else find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; fi | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
 # What the walker needs for the three deep lines of ground/independent-deep.ck when the deep run asks it (CK_DEEP): an allowance
 # of its own, since a million frames in the walker hold about 1.4 GB (the packages' own 128 MB and 1.25 GB are too little).
 # The full run does not ask the walker: it reads the answers someone decided from the same program.
@@ -174,7 +174,7 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck ice/ledger.ck ice/tally.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
         cd "$$bt" || exit 1; \
         if $(STAGED) form/seed.ck $(STAGE) > .ck-seed; then mv .ck-seed ice/seed.ck; else echo "packages: the nodes of $(BASE) write no seed with this engine; this tree's stands in, and its starts walk"; fi; \
-        PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
+        PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
@@ -457,7 +457,7 @@ define verify_packages
     gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
     gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
     gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
-    gorun() { dir=$$1; shift; if test -n "$(TURN)"; then lockf -k "$$dir.lock" "$$@"; else "$$@"; fi; }; \
+    gorun() { dir=$$1; shift; $(if $(TURN),$(TURN) "$$dir.lock" )"$$@"; }; \
     gounlocked() { $(GO_TRIM) "$$1" "$$2"; }; gotrim() { gorun "$$1" $(GO_TRIM) "$$1" "$$2"; }; \
     gomutate cut 's/if n < form.As\[Point\](p)\.Depth \&\& /if false \&\& /' evaluator/a.go; \
     gomutate inflight 's/(lazies || !IsLazy(/(true || !IsLazy(/' evaluator/a.go; \
