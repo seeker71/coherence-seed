@@ -8181,6 +8181,17 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
+- **A run of `make check-native` sometimes ends with a processor fault, and what makes it is not known.** The
+  line is `ck: the processor faulted outside any code a program gave it`, at a different program each time
+  (`compiled-eval`, `profile-clock`, `model-step`, `estimate-walk-or-emit`, the lens), and the program run again
+  alone answers. Seen on 2026-12-10 in 1 of 4 runs of main's tree alone (commit 6a68c918, a scratch copy with image
+  folders of its own), in 2 of 2 of that tree with the channel, and in none of 15 runs of the tree of the day
+  before (4e766cd1). A scratch build that prints the stack caught two, both in `ground/model-step.ck`: the walker
+  asked `vouches`, `idof` made a content id three nodes deep, and the fault lay inside the digest leaf `sha256`
+  called (SIGSEGV; the fault's address was not caught). Beside it, once: a start came up short, was saved as an
+  image, and was entered from then on, so that `./ck text nums/ask.ck` answered `unbound q.slice` in that folder
+  on every run until the one image was taken out. How to see it: not at will. Run `make check-native` four times
+  in one `CK_IMAGES` folder and read the last lines; a fresh folder mends a tree that answers wrongly.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
