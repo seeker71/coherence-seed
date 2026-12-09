@@ -1114,6 +1114,7 @@ check-native: ck fb
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
+	    expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
@@ -2140,7 +2141,7 @@ check-native: ck fb
 	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
 	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 live cell path: holder repoint, consume applies scale/residual, snapshot reads attention-cache binding, refuse preserves attachment; cell-live 11/11; model.as-cell answers model-as-cell-live-held"; \
-	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1); \
+	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1) || { echo "compiled-eval: $$cegap"; exit 1; }; \
 	  [ "$$cegap" = 'node #33' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
 	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++)"; \

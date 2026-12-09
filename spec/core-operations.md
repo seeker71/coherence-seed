@@ -91,6 +91,57 @@ answer only" is `(choice (cut x))`.
 a, and each fail that returns to it gives the next, until the one before b. It keeps one choice
 point and no activation however long it runs, so counting through a list or a leaf, the
 commonest loop, is `(child x (range 0 (count x)))` and no recursion.
+### Waiting for a CPU or GPU slot
+
+Load `share/wait-events.ck` on macOS. The queue owner calls `(wait.open cpu-fd gpu-fd)`
+once and keeps the returned kqueue descriptor. Each worker publishes one byte on its pipe
+for each free slot, including initially free slots. The owner has exclusive use of both
+read ends. Pass −1 for a missing worker. Consuming a credit reserves that slot until its
+worker publishes a replacement after finishing or releasing it.
+
+```text
+(wait.sync (wait.timeout ((clock) + 50000000) (wait.prefer 2)))
+```
+
+This waits up to 50 ms for admission. CPU is 1 and GPU is 2. `wait.prefer` puts the
+preferred device first in a `wait.pchoice`. Both arms are eligible immediately. When
+both have credits in the same delivery, the left arm wins. `wait.choice` tries its
+right arm once its left arm expires or becomes unavailable. For example,
+`(wait.choice (wait.timeout deadline 2) 1)` waits for the GPU until the deadline,
+then accepts the CPU. An outer timeout can bound the entire expression. An absolute
+monotonic deadline wins a tie with a release. A timeout returns −1 and an unavailable
+worker returns −2.
+
+For async use, register the returned kqueue descriptor for readable events in the
+owner's event loop. `(wait.async plan)` returns a ticket. In the readable callback,
+`(wait.dispatch)` returns and removes a batch of `wait.receipt` records. Each contains
+the ticket and terminal answer. Resume the operation associated with each ticket.
+A stale notification can produce an empty batch. A sync caller that settles another
+ticket signals the loop before returning. `(wait.cancel ticket)` removes a pending
+ticket and returns yes. A settled ticket returns zero and keeps its completion.
+Close the drained queue with `(wait.close)`, then close the caller-owned descriptors.
+
+Sync and async tickets share submission order within one owner. Each delivery serves
+the oldest eligible ticket first. A GPU-only waiter leaves CPU credits available to
+later tickets. The kernel watches eligible read ends and the earliest one-shot
+deadline. A sync waiter blocks in `kevent`.
+
+The wait plans and completion records are component types in `share/wait-plan.ck`.
+The Form owner in `share/wait-events.ck` calls four backend operations. `wait.arm-state`
+updates interest and the deadline, `wait.receive` returns available credits or
+`no` for a stale wake, `wait.consume-grant` consumes the granted credits, and
+`wait.wake-owner` signals completions settled during a sync call. The backend
+maintains the live device mask, registered interest and timer in the owner's cells.
+`host/wait-kqueue.ck` implements these operations through the existing host-call
+ABI. `ground/wait-protocol.ck` substitutes a Form event source and runs the same owner.
+`ground/wait-events.ck` embeds the macOS adapter in another kqueue.
+
+`host/matvec-choose.ck` uses the same preference rule for immediate claims on
+the cross-process resource account. The interpreter's ordinary `choice` retains
+its backtracking semantics. Wait tickets and worker credits are local to their owner.
+The durable broker uses the job and checkpoint identity described in [local
+continuations](continuations.md).
+
 ## Arithmetic
 
 `add`, `sub`, `mul` and `lt` take `int` leaves. The floor computes in 64 bits. A result outside
