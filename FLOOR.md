@@ -6925,13 +6925,13 @@ Words are minted, a package is edited through its view and the rows are stored b
   handle as a number, an id and a recovered fault unchanged through it. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
-  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
-  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
-  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
-  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
-  when run again (the engine before faulted `kind` once in a new folder), and
-  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
-  engine. That sweep is not kept as a check. What is still open is under "Not there".
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most.
+  `CK_LIVE` sets how often the run gives back: `CK_LIVE=16` at every sixteenth of growth, where
+  the nodes move far more often and a holder the forwarding misses shows at once, and `CK_LIVE=0`
+  never. `make ground-together`, under `make check-deep`, runs every ground program alone at both
+  settings and holds that each answers byte for byte the same, but for the four its recipe names
+  (`LIVE_APART`: the bound itself, two measured times, and two that wait for a second process).
+  What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7489,19 +7489,38 @@ The same delivery and evidence boundaries now support these observed runs.
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
 - **The rest of a store bounded by what is live.** The walker's run gives back what is not live
-  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  (above, "A store bounded by what is live"); six things still hold a store open. A loop that
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
-  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  The map, as read and not yet built: `(compile x)` is written by `form/compile.aarch64.ck` over
+  `form/baseline.aarch64.ck`, and that writer emits no ask to give back at all. The stage's writer,
+  `form/base.aarch64.ck`, has the whole means for its own loops: a loop of self tail calls links
+  the slots its calls write at the machine's roots (`base.linked`), and a path left in a range, a
+  choice or an `all` asks to give back since its mark (`base.gives`, ask 252, `code_gives`), which
+  keeps those slots, the calls not made and what was gathered. Nothing a store reaches can be
+  given back there, because every `hold`, note and binding of code lifts `code_floor`. So the
+  safe point is the back edge of a self tail call: all the loop holds is in its linked slots. What
+  it takes is, in the hot writer, the same link of the loop's slots (they hold numbers bare beside
+  handles, so the link has to say which are handles), a mark taken where the loop begins and kept,
+  not moved, and an ask at the back edge that gives back since that mark only when the nodes have
+  grown as `live` waits for, so a loop that builds a long list does not pay for it each round. No
+  line of this is in the tree. While a choice is open only its
   fails give back, so one `all` around a long count keeps the count. A handle kept as a number
   across a fail back past where its node was made can still name another node afterwards: the fail
   gives the node back, and only the giving back of what is not live keeps below such a handle. A
   number read from the region by `peek` names a place for its step only. And a run that asks the id
   of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
-  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
-  `at most`.
+  content find their node again, so they hold it. A member of a shared region gives nothing back
+  this way, and it is more than one step: a member settles each node it makes where no choice is
+  open (`make`, and `commit` before each step), and a settled node's handle is every member's, in
+  the index by content all of them read, so no member can know alone that one is not held. What
+  could be given back alone is what a member has made and not yet settled. That needs settling to
+  wait: nodes stay the member's own until a handle would leave it (a cell or a note another reads,
+  a letter, an answer, a binding in the catalogue) or until they have grown enough, are then
+  marked from what the member holds as `live` marks, and only what stays is settled. The places a
+  handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
+  `./fb show` of a named run: `nodes`, `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
