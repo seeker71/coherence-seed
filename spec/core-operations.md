@@ -123,8 +123,9 @@ The first settlement releases the continuation cell before running the caller. A
 ticket identifies both its cell and generation, so the owner can reuse that cell
 immediately. Late and duplicate settlements return `async.stale`. Tickets belong
 to one live owner.
-Host effects use the implementations that owner registers. The lower-level
-`async.start-task` accepts the evaluator's operation rows and initial state.
+The owner registers each host effect. The component entry points are
+`async.bind-effect` to construct the binding and `async.start-task` to supply
+the evaluator's operation rows and initial state.
 
 The resumed filesystem operation, nested returns and backtracking are exercised
 in `ground/async.ck`. In `ground/wait-events.ck` an external binding for
