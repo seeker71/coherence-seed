@@ -1197,9 +1197,9 @@ check-native: ck fb
 	  || { echo "threads gap: $$thsgap"; exit 1; }; \
 	  echo "threads gap: host/threads.ck owns FLOOR threads not-yet (one-walker-one-thread/pthread-doors-absent/host-fault-ends-process/concurrency-unit-open); emit refuse-not-yet; threads-gap-held"; \
 	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
-	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
-	  echo "running-path gap: form/running-path.ck owns FLOOR code-on-the-running-path not-yet (recipe-compile-on-ask/image-keeps-stage-only/walker-runs-real-flows/declines-by-class); emit refuse-not-yet; running-path-gap-held"; \
+	  echo "running-path gap: the query's four recipes that hand each answer on (q.run, q.go, q.below, q.given) get no entry as roots and each says yields-root-pushed of itself; q.slice gets code and answers as walked"; \
 	  hlensgap=$$(./ck run ground/home-lens-gap.ck 2>&1); \
 	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \

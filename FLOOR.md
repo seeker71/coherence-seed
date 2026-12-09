@@ -1315,10 +1315,9 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     threads not-yet (one-walker-one-thread / pthread-doors-absent / host-fault-ends-process /
     concurrency-unit-open); emit refuses; `host.threads` answers `threads-gap-held`. Known by
     running: `ground/threads-gap.ck` (24 meaning yeses).
-    Builder 101 (Cursor, 2026-12-07): running-path gap. `form/running-path.ck` owns FLOOR's
-    code-on-the-running-path not-yet (recipe-compile-on-ask / image-keeps-stage-only /
-    walker-runs-real-flows / declines-by-class); emit refuses; `form.running-path` answers
-    `running-path-gap-held`. Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
+    Builder 80 (2026-12-09): running-path gap. `ground/running-path-gap.ck` compiles the query's four
+    recipes that hand each answer on: none gets an entry as a root, each says `yields-root-pushed` of
+    itself, and `q.slice` gets code and answers as walked ("Code on the running path", under "Not there").
     Builder 103 (Cursor, 2026-12-07): home-lens gap. `form/home-lens.ck` owns FLOOR's
     home-lens not-yet (brackets-between-two / no-character-patterns / no-precedence /
     home-lens-syntax-open for 6.1.17); emit refuses; `form.home-lens` answers
@@ -7931,18 +7930,43 @@ The same delivery and evidence boundaries now support these observed runs.
   no-mark-but-note / no-held-recipe-call / no-search-as-if-cond; `compiler-worth-emit` refuses with
   `refuse-not-yet`; `form.compiler-worth` answers `compiler-worth-gap-held`. Those emitter limits remain.
   Known by running: `ground/compiler-worth-gap.ck` (17 meaning yeses).
-- **Code on the running path.** No step gives a program's own recipes code and keeps it: a recipe is compiled only when
-  a program asks (`compile`, `base.floor`, `fast`), and only the stage, its passes and the walker's two leaves and the digest
-  are kept in an image. So stage 4's third condition does not hold: after the cold start the walker runs nearly every step
-  of the real flows (`saved("walked-share")`, under "The walker"). One leaf for a list of recipes, entered by function, makes
-  the lens's compile 3.34 G against the 4.2 G a warm run saves, and every target of `make check-full` makes its starts in a
-  folder of its own. Builder 101 (Cursor, 2026-12-07): `form/running-path.ck` owns that gap as Form
-  (`nums.load-search`): parts name recipe-compile-on-ask / image-keeps-stage-only / walker-runs-real-flows /
-  declines-by-class; `running-path-emit` refuses with `refuse-not-yet`; `form.running-path` answers
-  `running-path-gap-held`. Not there: a start that keeps that code which a program reading the lens as it runs does not make
-  again, a bind that leaves a binding holding code as it is when it binds the same recipe again, a profile kept by content
-  that names the recipes to compile, and the declines by class (a recipe that answers more than once outside a gathering
-  caller). Known by running: `ground/running-path-gap.ck` (24 meaning yeses).
+- **Code on the running path.** Open, and narrower than it was (builder 80, 2026-12-09). What a start's recipes walked
+  is compiled, kept by content and entered by the next run ("What walked gets compiled", under "The walker"), so a flow
+  whose hot recipes can be entered falls: the lens over `lens/rows.ck` in an empty folder of its own walks 14.6 M steps,
+  then 2.5 M, then 0.19 M from the third run on, the walker's bytes each time. A flow whose hot recipes hand each answer
+  on does not fall: `make ask Q='saved("bare-reads")'` in the same folder walks 34 M steps in every run, the walker's
+  answer each time. Seen with `CK_FB=/ck.NAME` on the run and `make ask Q='region("/ck.NAME") saved("walked-share")'`,
+  `saved("walked")` for the bindings, `saved("declines")` for the causes.
+  Why the query walks: the ledger hands over what walked most (`q.below`, `q.run`, `q.go`). Each answers more than once
+  and reaches a computed call (`q.run` finds its method in a cell), so the compiler writes it to hand each answer to a
+  block of its caller, and the walker has no way to enter such a function: as a root it gets no entry. The gathering
+  caller that could carry them, `q.answer`, walks 15 steps of its own and is never handed over. The cause said was wrong
+  until now: the explanation wrote the root at the small frame and reported that frame's `pcall-parts`; it writes it at
+  the wide frame, and the four say `yields-root-pushed`, each of itself. `ground/running-path-gap.ck` runs this in place of
+  the names `form/running-path.ck` held (that file is gone): the four get no entry and say that cause, and `q.slice`, a
+  function of the same package, gets code and answers as walked (the cause rows answer no on the tree before).
+  What closing takes, each part seen by a scratch run and none of it in the tree:
+  - **The method values in the caller's unit.** With the functions of the four packages `nums/ask-libs.ck` loads and the
+    methods of their classes named as roots (`(form.value f)` for each method held under `nums.method-key`), and only
+    the roots that got code compiled again as one unit, `q.answer` runs as code and answers as the walker for a query that
+    reads no file (0 steps walked in it). With the query's package alone it fell at every call: a function of another
+    package (`reflect.faces`) finds its method the same way. Read in the compiler and not run apart: a list with roots
+    that decline is halved by `base.made`, each half has a tag of its own, and `form/keep.ck` notes the tag of the whole
+    list, so a computed call from one half into the other would decline. No row says which recipes implement a method:
+    `nums.class-part` holds each under its class and keeps no list.
+  - **A `file` of one part as code.** `op.fits?` lets one optional part at the end be absent, and `file` has three. With
+    "every optional part absent" added, `q.stored` gets code and reads a file as code; the bootstrap already serves it
+    (it refuses code only a `file` of two parts or more). A read of a stream would be done twice when the code declines
+    after it, and nothing guards that yet.
+  - **A computed call whose cell is empty.** With both of the above a query that reads a file still falls once:
+    the code finds a callee cell empty (status 3 of `base.find`; the key was a `call` node of one part) where the walker
+    goes on. Which call, I did not find.
+  - **Who is handed over.** The ledger takes a binding by the steps that began in it, so a caller that only gathers is
+    never taken; the binding record's `under` counts what ran beneath it and is not read by the ledger. Or the walker
+    enters a function that hands on, which needs the bootstrap to run the rest of the search above the code's frames.
+  Still as before: a program that steps the lens again while it runs binds the recipes over rows that hold code, with
+  none; what a program binds after its start is not counted; every target of `make check-full` starts in a folder of
+  its own, so the suite's own runs enter nothing kept.
 - **The home lens.** Every form of the first lens is in brackets: a sign stands between two and
   no more. The BML lens has character patterns and precedence. The home lens still uses brackets.
   Builder 103 (Cursor, 2026-12-07): `form/home-lens.ck` owns that gap as Form (`nums.load-search`):
