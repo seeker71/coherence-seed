@@ -105,10 +105,11 @@ at: 2026-11-24
 n: 6.1.12
 name: concurrency-unit
 kind: question
-is: What is the unit of concurrency? Nothing read here covers it, and the per-thread switch for writing code constrains which thread may emit.
-status: open
+is: What is the unit of concurrency? The per-thread switch for writing code constrains which thread may emit.
+status: answered
+ans: 5.8.7
 see: 5.8.6 5.9.4
-at: 2026-11-24
+at: 2026-12-09
 
 n: 6.1.13
 name: does-the-walker-stay
