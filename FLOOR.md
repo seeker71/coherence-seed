@@ -5826,6 +5826,11 @@ Words are minted, a package is edited through its view and the rows are stored b
     `form.layer-thunk` answers `layer-thunk-gap-held`. Lifting the layer-as-thunk hold beyond the resident-word hold into Form is not written. Known by running:
     `ground/layer-thunk-gap.ck` (17 meaning yeses).
 
+- **An ordinary Form operation can suspend at an external binding.** The pending invocation carries its evaluated arguments.
+  A one-shot reply returns to the saved caller, including its search alternatives and fault handlers. The same walker can advance
+  another task while the first waits. `ground/async.ck` exercises interleaving, cancellation and replayed replies, and
+  `ground/wait-events.ck` drives a nested call from a worker release. The [operation ABI](spec/core-operations.md#suspending-an-operation)
+  gives the owner protocol.
 - **An evaluator of Form nodes is a component package**, `nums/evaluate.ck`, written in every language like the others. It means what the walker
   means for core Form: data and leaves answer themselves; `quote`, `arg`, `self`, `seq`, `choice`, `fail`, `cut`, `all`, `need` and `let`;
   `call` of a recipe or a closed one; `range`, `bind`, `bound`, `close`, `fault`, `hold`, `held` and `note`; a `lazy` binding, given the node itself
@@ -5833,9 +5838,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   own entry looked up beneath the lazy's binding), and `layer`, after which every binding it made sees all of them; the reads (`add` to `shr`, `eq`, `lt`, `count`,
   `child`, `byte`, `leaf`, `blueprint`, `pack`, `join`), with nothing where the walker answers nothing (a division by zero, a sum past 64 bits, a part past the
   end); and `nothing`, `outcome` and `recover`. It is the walker's machine written as nodes, with a loop of its own and its frames kept as data:
-  `eval.run` takes `eval.step` until `eval.machine` is done or broken, and the writers write a function's call of itself where it returns as the
+  `eval.run` takes `eval.step` until `eval.machine` completes, faults or parks on an external operation, and the writers write a function's call of itself where it returns as the
   next turn of a loop (`write.again`), so the host's stack is one function deep however deep the program is. The machine holds the walker's registers:
-  the mode (evaluate, return, fail, fault), the node, the value in hand, the reason of the last fail, the frame (arguments, recipe, binding limit, operation
+  the mode (including a parked external call), the node, the value in hand, the reason of the last fail, the frame (arguments, recipe, binding limit, operation
   rows, the user a lazy serves), the cut scope, the binding limit, the continuation, the choices left, the state (the bindings made and the cells held), what
   the alls gathered, and two counts. The continuation (`eval.cont`: the frames of a sequence, of a node's parts, of a let, a fail, a cut, an all, a need, an
   outcome, a recover, its handler and a layer) and the choice points (`eval.point`: a choice, a range, an all, an outcome) are linked records, each with
@@ -5844,7 +5849,7 @@ Words are minted, a package is edited through its view and the rows are stored b
   outcome frame, closes the choice points made after it and goes on in the state it had; a recover's body is not gathered before its handler: its answers come as
   they are made, and a fault after one gives back what the alls inside had gathered, as the walker does. `hold` keeps its cell in the state; `note` keeps its cell
   and the count of notes in the host (the walker's cells in our engine), which no fail gives back and a later run sees; `held` answers the newer of the hold on the
-  path and the note of its key. Its values are of the union `eval.value` (an entry, a node, an int, a text, yes or no, a list of values, nothing). A run faults
+  path and the note of its key. Its values are of the union `eval.value` (an entry, a node, an int, text, another leaf, yes or no, a list of values, an external binding or invocation, nothing). A run faults
   `(list "full" "activations")` as the walker does when the continuation, or the count of activations (kept as the walker keeps it: a frame that returns and a
   fail give back what was entered since), reaches `eval.budget`, 2^21: a million-deep ordinary recursion runs, and a runaway `up` is stopped.
   `ground/independent-evaluate.ck` asks the walker for every answer of programs of core Form and holds each, a fault by its reason, against the package run by

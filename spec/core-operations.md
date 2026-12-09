@@ -91,6 +91,46 @@ answer only" is `(choice (cut x))`.
 a, and each fail that returns to it gives the next, until the one before b. It keeps one choice
 point and no activation however long it runs, so counting through a list or a leaf, the
 commonest loop, is `(child x (range 0 (count x)))` and no recursion.
+### Suspending an operation
+
+Load `form/async.ck` to drive an ordinary Form program as an asynchronous task.
+`async.binding` gives a named operation an external implementation. When the
+program calls that operation, the Form evaluator evaluates its arguments and
+returns control to the owner. Its existing machine holds the caller frames,
+remaining argument positions, bindings, search alternatives and fault handlers.
+Other tasks on the same walker can run before the owner supplies the answer.
+
+```text
+(let
+  task (async.begin (quote (let size (read "input") (size + 2)))
+         (tuple (async.binding (quote read) "read-size")))
+  ticket (child task 1 async.pending)
+  (async.reply ticket 40))
+```
+
+The first turn yields an `async.pending` record with the task ID, ticket and
+`eval.invocation` containing `"read-size"` and its arguments. The reply produces
+`async.done` with the same task ID and the list of answers `(42)`. An event loop
+keeps the ticket with its provider request and calls `async.reply` from the
+completion handler. An immediate reply uses the same entry point. A subsequent
+suspension gets a fresh ticket. Bindings in the program follow the usual shadowing
+and cut rules.
+
+`async.reject` raises a fault at the suspended call. `async.decline` fails its
+search alternative. `async.cancel` discards the continuation and returns the
+invocation so its owner can withdraw the provider request or release its resources.
+The first settlement releases the continuation cell before running the caller. A
+ticket identifies both its cell and generation, so the owner can reuse that cell
+immediately. Late and duplicate settlements return `async.stale`. Tickets belong
+to one live owner.
+Host effects use the implementations that owner registers. The lower-level
+`async.start-task` accepts the evaluator's operation rows and initial state.
+
+The resumed filesystem operation, nested returns and backtracking are exercised
+in `ground/async.ck`. In `ground/wait-events.ck` an external binding for
+`wait.sync` submits a worker request and resumes the calling expression from
+the kqueue completion. Both transports use the same evaluator boundary.
+
 ### Waiting for a CPU or GPU slot
 
 Load `share/wait-events.ck` on macOS. The queue owner calls `(wait.open cpu-fd gpu-fd)`
