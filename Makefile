@@ -1136,6 +1136,15 @@ check-ice: ck fb
 	  is "$$(cd "$$o" && CK_IMAGES= "$(CURDIR)/ck" run start.ck 2>&1 >/dev/null)" 'ck: form/doors.ck is not the file the seed vouches for: its rows run untrusted and slower until make header writes the seed for it' 'a start that read other bytes by the name of a file the seed vouches for, said once'; \
 	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader, packed from bytes it holds or packed by a writer's row after the start bound a name that row calls or held a cell that row reads, also through a node of the writer's own in a recipe of the start, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; a change of the saver alone set apart the images it wrote; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved as the pages that differ from the stage's image and entered through it, which eviction kept while that image needed it, and started again when it was gone; a start that gave back what it made was charged, run and entered, as one that made nothing; and an entered start named the files it stands on among what it read (CK_READS); a start that read 80 files was saved and entered; a cell a writer's recipe wrote, called by a start no writer took, is marked; a start that read other bytes by the name of a file the seed vouches for said so once on stderr, naming the file, and one that read the file it vouches for said nothing; while the stage, the passes and the seed's entry points stay their writers' own"; \
 	  [ $$fail = 0 ]
+	@d=$$(mktemp -d); name=/ck.area.$$$$; trap './fb drop '$$name' 2>/dev/null; rm -rf "$$d"' EXIT; n=1074790401; \
+	  dd if=/dev/zero of="$$d/big" bs=1 count=0 seek=$$n 2>/dev/null; for at in 0 1073741822 $$((n - 4)); do printf seed | dd of="$$d/big" bs=1 seek=$$at conv=notrunc 2>/dev/null; done; \
+	  printf '(seq (note "file" "%s") (note "bytes" %s) (note "digest" [bytes %s]))' "$$d/big" $$n "$$(openssl dgst -sha256 < "$$d/big" | awk '{print $$NF}')" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/asked.ck"; \
+	  held=$$(CK_MEMORY_BYTES=3221225472 CK_FB=$$name ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; ./fb show $$name > "$$d/seen" 2>&1 || true; \
+	  [ "$$held" = 'node (#16 #33 #33 #33 #33)' ] || { echo "area: a file of $$n bytes, its count, its digest read whole against the one read in pieces and against openssl's: '$$held'; $$(grep '^memory allowance' "$$d/seen"), and the file takes twice its size, as text and as a leaf"; exit 1; }; \
+	  [ "$$(awk -v n=$$n '$$1 == "text" { print ($$8 >= n) }' "$$d/seen")" = 1 ] || { echo "area: a second process did not see the text past the file's $$n bytes: $$(grep '^  text' "$$d/seen")"; exit 1; }; \
+	  short=$$(CK_MEMORY_BYTES=536870912 ./ck run ground/area-grows.ck "$$d/asked.ck" 2>&1) || true; \
+	  [ "$$short" = 'fault (#16 [#2 66756c6c] [#2 74657874])' ] || { echo "area: the same file under an allowance of 512 MiB, which is to fault full with text: '$$short'"; exit 1; }; \
+	  echo "area: a file of 1 GiB, 1 MiB and a byte read whole under an allowance of 3 GiB, its digest the one read in pieces and openssl's, the text seen past 1 GiB by a second process; under 512 MiB the fault full with text"
 
 check-native: ck fb
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
@@ -1255,10 +1264,6 @@ check-native: ck fb
 	  [ "$$growsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "gone-rows gap: $$growsgap"; exit 1; }; \
 	  echo "gone-rows gap: form/gone-rows.ck owns FLOOR rows-of-processes-that-are-gone not-yet (non-aarch64-no-row/no-tally-tree/group-key-shared/report-at-end-only); emit refuse-not-yet; gone-rows-gap-held"; \
-	  areagap=$$(./ck run ground/area-limit-gap.ck 2>&1); \
-	  [ "$$areagap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "area-limit gap: $$areagap"; exit 1; }; \
-	  echo "area-limit gap: form/area-limit.ck owns FLOOR area-larger-than-reservation not-yet (text-area-1gib/asked-area-256mib/full-despite-allowance/layout-cap-hard); emit refuse-not-yet; area-limit-gap-held"; \
 	  cshortgap=$$(./ck run ground/chooser-short-gap.ck 2>&1); \
 	  [ "$$cshortgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "chooser-short gap: $$cshortgap"; exit 1; }; \
