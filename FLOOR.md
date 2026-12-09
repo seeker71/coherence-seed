@@ -28,6 +28,14 @@ When all CPU lanes are held, it returns “compute capacity” and releases its 
 Both macOS executables exercise that case against the same matrix reference.
 Linux process accounting and native x86-64 performance measurements remain open.
 
+The generated Go and Rust runtimes read text length and indexed bytes from the existing
+payload. Rust also borrows binary node payloads. In five alternating trials on this Mac,
+scanning an 8 KiB input through `bml.char-at` with a length check per byte saved about
+128 MiB of cumulative allocations per scan in either runtime. Go's median scan fell
+from 11.08 to 0.97 ms on arm64 and from 17.88 to 1.46 ms on x86-64 under Rosetta.
+Rust's fell from 3.53 to 1.71 ms and from 6.51 to 4.04 ms respectively. Two readers
+released together also finished sooner on both architectures.
+
 ## What runs
 
 | Piece | Where | State |

@@ -439,9 +439,9 @@ define verify_packages
     gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
     gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
     gomutate equal 's/return structure(a) == structure(b)/return true/'; \
-    gomutate count '/value.(bool); ok {/{n;s/return 1/return 2/;}'; \
+    gomutate count '/^func Count(/,/^}/s/return 1$$/return 2/'; \
     gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
-    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/'; \
+    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/; s/return byteAt(s, place)/return byteAt(make([]byte, len([]rune(s))), place)/'; \
     gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
     gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
     gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
@@ -617,7 +617,7 @@ define verify_packages
     rustmutate handler 's/if form::holds(form::lt(form::as_::<Cont>(k\.clone())\.born, form::as_::<Point>(p\.clone())\.born)) {/if false {/' evaluator.rs; \
     rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
     rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
-    rustmutate number 's/Val::Entry(name) => NUMBERS.with(|numbers| numbers.borrow().get(name).cloned()),/Val::Entry(name) => Some(Vec::new()),/'; \
+    rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
     rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
     rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
     rustmutate hookswaps 's/let next = step(state, name.into(), implementation.into());/let next = step(state, implementation.into(), name.into());/' form.rs; \
