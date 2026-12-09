@@ -1,7 +1,7 @@
 # Floor
 
-Observations through **2026-11-30** cover an Apple M4 Max running macOS on AArch64, macOS x86-64 under Rosetta,
-and an x86-64 Linux guest. All three cold-started from the same seed.
+The same seed cold-started on an Apple M4 Max running macOS arm64, on macOS x86-64 under Rosetta,
+and in musl Linux guests on arm64 and x86-64.
 [`NORTH_STAR.md`](NORTH_STAR.md) says where this is going.
 
 On macOS, both ABIs use the kernel page size for host memory pressure. On the same M4 Max,
@@ -4843,7 +4843,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   deep run, its seconds of the processor as last measured, its name and what it covers. Each flow
   of the four held-back groups is a target of its own. The Makefile reads the rows.
   - *A verdict is kept.* A target that ended as expected leaves an entry in the shared cache
-    (`~/Library/Caches/coherence-seed/verdicts`, or `.ck-verdicts` where the host has no `lockf`) of every file it
+    (under `~/Library/Caches/coherence-seed` with `lockf`, the user cache directory with `flock`, or
+    the checkout with neither tool) of every file it
     read with its digest, and every file it asked for that was not there; the bootstrap notes
     them when `CK_READS` names a file, by the path the host has for what was opened, so a file
     given as the input, and a file of a copy of the tree, is named as itself. Beside them is one

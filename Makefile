@@ -36,7 +36,7 @@ STAGE_IMAGES := $(CURDIR)/.ck-stage-images
 # its verdict (w.TARGET.KEY.LINES: steps, 1 when keep.ck was read, uses by code, the steps of the last run begun plain), so
 # the first run on a machine begins with the start's alone and the next asks estim.stage of those rows.
 # STAGE_DECIDE steps keep coded plain → emit when the Form estimator agrees (else walk). Prints the node answer; grep for emit.
-STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s) (note "stage.plain" %s))' $(1) $(2) $(3) $(4) | ./ck text lens/to-nodes.ck lens/all.ck > .ck-stage-plant.run && CK_NO_BOOT=1 ./ck run ground/stage-decide.ck .ck-stage-plant.run
+STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s) (note "stage.plain" %s))' $(1) $(2) $(3) $(4) | ./ck text lens/to-nodes.ck lens/all.ck | CK_NO_BOOT=1 ./ck run ground/stage-decide.ck /dev/stdin
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
 all: ck fb kg seed-run
@@ -570,7 +570,7 @@ SHARDS := 8
 # from the root of its checkout. So every checkout on this machine keeps them in one place and takes what another judged at the same
 # content, as it shares the turn. An entry is a few kilobytes; 16 MB hold the verdicts of more than fifteen contents of every target.
 VERDICTS_BYTES := 16777216
-VERDICTS = $(if $(TURN),$(HOME)/Library/Caches/coherence-seed/verdicts,$(CURDIR)/.ck-verdicts)
+VERDICTS = $(if $(TURN),$(TURN_DIR)/verdicts,$(CURDIR)/.ck-verdicts)
 ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
@@ -655,11 +655,20 @@ define lanes_run
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s and left no process of its group behind"
 endef
-# A full or a deep run takes its turn on the machine: one at a time, whichever checkout starts it, so runs wait in line
-# and none starves another (several at once took four times as long each and stopped at their limits). The wait is not
-# counted in the run's seconds. Where the host has no lockf, a run starts at once.
-TURN := $(shell if command -v lockf > /dev/null 2>&1; then d="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$d" && echo "lockf -k $$d/turn"; fi)
-turn = @if [ -n "$(TURN)" ] && ! $(TURN) -t 0 true 2> /dev/null; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) $(MAKE) --no-print-directory $(1)
+# Full and deep runs take one blocking host lock across checkouts. The probe only reports a wait.
+TURN := $(shell if command -v lockf >/dev/null 2>&1; then echo 'lockf -k'; elif command -v flock >/dev/null 2>&1; then echo flock; fi)
+ifeq ($(firstword $(TURN)),lockf)
+TURN_DIR := $(HOME)/Library/Caches/coherence-seed
+TURN_TRY := -s -t 0
+else
+TURN_DIR := $(or $(XDG_CACHE_HOME),$(HOME)/.cache)/coherence-seed
+TURN_TRY := -n
+endif
+ifneq ($(TURN),)
+turn = @mkdir -p "$(TURN_DIR)" && { if ! $(TURN) $(TURN_TRY) "$(TURN_DIR)/turn" true; then echo "full run: another heavy run has the machine, and this one waits its turn"; fi; $(TURN) "$(TURN_DIR)/turn" $(MAKE) --no-print-directory $(1); }
+else
+turn = @$(MAKE) --no-print-directory $(1)
+endif
 
 check-full: ck fb kg seed-run test-inventory $(KINDS)
 	$(call turn,lanes-full)
