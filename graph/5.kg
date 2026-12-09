@@ -649,8 +649,18 @@ is: A unit of work runs as a cell inside the process with its own deadline. The 
 status: inferred
 from: 3.7.4.7 3.7.2.11 3.7.8.5 5.7.6
 conf: mid
-open: 6.1.12
+see: 5.8.7
 at: 2026-11-24
+
+n: 5.8.7
+name: thread-leaf
+kind: decision
+is: Inside a process the unit of concurrency is a leaf of machine code on a thread the host makes, with one room of its own: its record, a head it reads as its region, its stack. It takes numbers and answers a number. It has no store and is never given the region's address, so what asks the store faults on its own thread, and that fault comes back to the walker at the join. One walker per process makes nodes and writes code; a second store is a second process, a member of the substrate.
+status: inferred
+from: 5.8.1 5.8.6 5.9.4 5.14.60
+conf: mid
+why: Known by running ground/threads.ck on Darwin, AArch64. A leaf with a store of its own would need the store, the trail and the code switch made safe for two writers; nothing asks for that yet.
+at: 2026-12-09
 
 n: 5.9
 name: bootstrap

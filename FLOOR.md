@@ -1311,10 +1311,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     more-of-objects not-yet (attributes-not-built / activation-no-reference); emit refuses;
     `form.more-objects` answers `more-of-objects-gap-held`. Known by running:
     `ground/more-of-objects-gap.ck` (22 meaning yeses).
-    Builder 100 (Cursor, 2026-12-07): threads gap. `host/threads.ck` owns FLOOR's
-    threads not-yet (one-walker-one-thread / pthread-doors-absent / host-fault-ends-process /
-    concurrency-unit-open); emit refuses; `host.threads` answers `threads-gap-held`. Known by
-    running: `ground/threads-gap.ck` (24 meaning yeses).
     Builder 80 (2026-12-09): running-path gap. `ground/running-path-gap.ck` compiles the query's four
     recipes that hand each answer on: none gets an entry as a root, each says `yields-root-pushed` of
     itself, and `q.slice` gets code and answers as walked ("Code on the running path", under "Not there").
@@ -6183,7 +6179,34 @@ Words are minted, a package is edited through its view and the rows are stored b
   second result word and the other three floats are stored by the leaf and read by no row. A
   failed supervisor call answers no and does not give the host's error number. The berth is
   one per process, so a callback cannot itself call a row.
-- **On the numeric port a call by address ran**, by hand, in eight small images under
+- **A leaf runs on a second thread, and its fault comes back** (graph nodes 5.8.7, 6.1.12; Darwin
+  on AArch64). `host/thread.ck` holds it in Form with no line of C: `thread.start` takes a code
+  leaf and up to six numbers, `thread.join` answers what the leaf answered, a number or a truth,
+  and `thread.wait` and `thread.answer` are its two halves, since waiting is a call of the host
+  and reading is not. The unit is a leaf with one room of its own: a record whose fields are
+  rows (`thread.fields`), a page it reads as its region's head, where only the stack's floor is
+  set, and a stack of one MiB. It is never given the region's address, so it has no store: a
+  leaf that asks the store calls address zero and faults on its own thread. The host's four
+  functions are rows (`thread.rows`); the entry that lays the record's numbers in the registers
+  and the guard that meets a fault are instruction rows, the first written before a copy of the
+  leaf, so one leaf run by the walker answers where a thread enters. `thread.open` puts the guard
+  before the bootstrap's own handler: on a thread that carries our mark it notes the signal in
+  the record and ends that thread, and on any other it calls the handler that was there, so the
+  walker's own crash is the fault it was. A thread that ended without answering is the fault
+  `crash` at the join, the walker's word for the same thing, and `recover` takes it. A leaf that
+  runs out of stack declines, as on the walker. Start and wait are refused while a choice is open
+  (`irreversible`). Known by running `ground/threads.ck` under `make check-native`, with `ck` as
+  built and signed for the hardened runtime: compiled
+  leaves of none, one and six numbers, a truth, a recipe that calls itself once and one that
+  calls itself twice answer on a thread what `native` answers on the walker; two threads run
+  while the walker computes; a thread waits for a word the walker stores after starting it and
+  answers from it; a read of address zero and an ask of the store each come back as `crash`,
+  twelve in a row leave the process answering; an answer asked before the join, a seventh
+  number, a text for a number and a kind of answer no row reads are each refused by name.
+  Four faults planted by hand in a copy of the package: with the guard not set the process ended
+  as it did before, with an unanswered record read as answered five cases differed, with the
+  count of numbers not stored the first leaf declined; a floor set at the head's own start made
+  no case differ, since nothing a leaf answers depends on the page of margin above the head., by hand, in eight small images under
   `seed-run`: the address of `getpid`, found through the `symbol` word, answered the process id
   in the region's head, with no values and with eight; address 0 answered nothing, `no-symbol`;
   an address with no code was the fault `crash` and could be recovered from; a call inside an
@@ -7987,17 +8010,18 @@ The same delivery and evidence boundaries now support these observed runs.
   (`nums.load-search`): parts name attributes-not-built / activation-no-reference; `more-objects-emit` refuses with
   `refuse-not-yet`; `form.more-objects` answers `more-of-objects-gap-held`. Attributes and activation refs are not
   written. Known by running: `ground/more-of-objects-gap.ck` (22 meaning yeses).
-- **Threads.** One walker runs on one thread. A fault on a thread the host made ends the process
-  with a message and does not enter the walker: provoked once by hand, with a leaf as the entry
-  of `pthread_create`. `host/thread.ck` / `ground/thread-gap.ck` (2026-11-30) hold that the seed
-  door table has no `pthread_create` or `pthread_join`, that start and join refuse with
-  `thread-start-not-yet`, and that the concurrency unit (graph 6.1.12) and host-thread fault path
-  remain open; `make check-native` pins those meaning answers (absence and refuse notes, not a
-  door-row count) so the maintained catalogue stays within 86. Builder 100 (Cursor, 2026-12-07):
-  `host/threads.ck` owns that gap as Form (`nums.load-search`): parts name one-walker-one-thread /
-  pthread-doors-absent / host-fault-ends-process / concurrency-unit-open; `threads-emit` refuses with
-  `refuse-not-yet`; `host.threads` answers `threads-gap-held`. Live start/join and a fault that
-  enters the walker are not written. Known by running: `ground/threads-gap.ck` (24 meaning yeses).
+- **More of threads.** A leaf runs on a second thread and its fault comes back (`host/thread.ck`,
+  above). What is not there: any host but Darwin on AArch64, where `thread.open` fails with
+  `thread-host-not-yet` (the signal numbers are rows for Darwin alone, and no leaf is written for
+  x86-64); a thread's room given back, since each start takes a little over one MiB of rooms for
+  the run; a node crossing, in or out, since a thread takes and answers numbers; a second walker
+  in one process. Not known: that every compiled path which reaches for the region faults rather
+  than writes through an offset it read as zero from its own head, since one ask of the store was
+  run and no other; that ending a thread from the guard is safe when the fault falls inside a
+  function of the host that holds a lock, since the leaves run call nothing. A leaf written by
+  hand that overruns its stack has no guard page beneath it; a compiled one declines at the
+  floor. A library that sets its own handler for these signals after `thread.open` takes the
+  guard's place. The package is written as bindings, not yet as a component package.
 - **Model step as a node (hub 5.12).** Graph 6.3.11: hub 5.12 Form path holds the scored projection,
   host-decode package, and Form first-experiment (unseen-node choice); Metal/GPU host decode fills
   scores into Form (`model/metal-decode.ck`, Builder 75). `model/step.ck` executes the projection contract in Form:
