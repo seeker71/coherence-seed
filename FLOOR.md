@@ -7332,6 +7332,16 @@ The same delivery and evidence boundaries now support these observed runs.
   ledger: under a new layout the compiler's key is new, so the steps of those runs gathered until the start's chooser
   (`form/walked.ck`) gave a lens root its lean form through the planted emitter. The planted copy has a kept folder of
   its own now (`CK_DIGESTS` in the recipe), so a plant neither reads nor writes what honest runs keep.
+  Asked by a run (builder 81, on the tree with the count of born code mended): an honest copy and a copy with that
+  plant, each with a kept folder of its own, ran the same lens starts. No code the planted emitter wrote has an honest
+  file's name: the walker's leaves (`-start`) and the images are named apart, since their key covers the emitter
+  (`start.compiler`). One pair of `base.floor` (`-code`, `-lens`) has the same name in both and the same bytes, as it
+  should: `base.floor` does not read the planted file. The one file both name and write differently is `walked`, the
+  ledger of walked steps, which is counts and no code. With empty folders neither copy faulted. Given a copy of the
+  ledger every checkout shares, the planted copy's first `lens/to-nodes.ck` start ended with `crash`, twice from new
+  copies, and the honest copy never did in seven rounds of the same starts. So the key is not short; what crosses checkouts is the
+  ledger's heat, and it leads a planted copy to make code through its own wrong emitter sooner. The plant's own folder
+  stays as care for the shared ledger. Which recipe the planted copy compiled then is not traced.
   The stage's own code reads nodes inline now (below), but the other asks of compiled code (the
   arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay. `form/hot-chooser.ck` still names the
   two parts that are open (node-constant-slot-missing / no-deopt-maps) and its emit refuses for them
@@ -8099,7 +8109,12 @@ The same delivery and evidence boundaries now support these observed runs.
   into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
   64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
   one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
-  before those roots were code and about fifteen minutes after, on a busy machine. The register emitter `compile` keeps
+  before those roots were code and about fifteen minutes after, on a busy machine. No flow runs that ask: a flow pays
+  for such a root when it is first asked for code, where before the compile stopped at the first such call. The code
+  is kept by content as any other (`base.kept-write` wrote two such roots and `base.kept-read` gave back code that
+  answers as the walker, in a scratch run), so a kept folder pays once for each compiler. What `make header`,
+  `make check-deep` and a cold start pay more is not measured apart from other changes; `make check-full` stayed in
+  its budget on the tree that brought it. The register emitter `compile` keeps
   its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
   nothing nested deeper than seven registers. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
