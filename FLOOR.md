@@ -1352,10 +1352,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     no-piece-file-host-row / bootstrap-c-still-largest); emit refuses; `form.ledger-form` answers
     `walked-ledger-gap-held` (live `form/walked-ledger.ck` unchanged). Known by running:
     `ground/walked-ledger-gap.ck` (17 meaning yeses).
-    Builder 112 (Cursor, 2026-12-07): store-bounded gap. `form/store-bounded.ck` owns FLOOR's
-    store-bounded-by-live not-yet (no-choice-keeps-all / handle-across-fail /
-    allowance-spent-by-loop / live-bound-missing); emit refuses; `form.store-bounded` answers
-    `store-bounded-gap-held`. Known by running: `ground/store-bounded-gap.ck` (17 meaning yeses).
     Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
@@ -6856,6 +6852,27 @@ Words are minted, a package is edited through its view and the rows are stored b
   The live run under `make check` recovers from a room request beyond its 32 MiB allowance
   and finishes with the expected answer. Ordinary runs use anonymous shared memory. A named
   run can be read after exit. See [the framebuffer](spec/framebuffer.md#the-region).
+- **A store bounded by what is live.** A run with no choice open gives back, as it goes, the nodes
+  that nothing it holds can reach: between two steps of the program's own run, each time the nodes
+  have doubled, what the machine, a frame, a link, an activation, a binding, a cell or its key,
+  born code, a call held back, a room, a file read or an id does not reach is given back as a
+  fail gives back, the rest moves down, and all the run holds is forwarded
+  ([core operations](spec/core-operations.md), What is live). The start's nodes lie under a floor
+  and stay. `handle` lifts the floor above its node, so a handle kept as a number names the same
+  node after, and such a run gives back only above its highest handle. Known by running:
+  `ground/store-bounded.ck` under `make check-native` with 64 MiB counts 1,500,000 rounds, answers
+  what the short count's rule gives, and finds the nodes in use within twice what stood before the
+  count, with a binding, a recursion 200 frames deep, a cell and a note under keys made again, a
+  handle as a number, an id and a recovered fault unchanged through it. An executable built from
+  the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
+  at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
+  store, at 2,785,618 nodes where this engine ends at 167,575 and held 315,748 at most. A
+  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
+  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
+  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
+  when run again (the engine before faulted `kind` once in a new folder), and
+  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
+  engine. That sweep is not kept as a check. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7414,14 +7431,20 @@ The same delivery and evidence boundaries now support these observed runs.
   steps where the rows and recipe took 585. A kept word is keyed by its encoding and its
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
-- **A store bounded by what is live.** A run with no choice open keeps every node it makes until
-  a fail returns past it, so a loop that counts long enough can spend the run's allowance. A handle
-  kept as a number across a fail back past where its node was made can name another node
-  afterwards. Builder 112 (Cursor, 2026-12-07): `form/store-bounded.ck` owns that gap as Form
-  (`nums.load-search`): parts name no-choice-keeps-all / handle-across-fail / allowance-spent-by-loop /
-  live-bound-missing; `store-bounded-emit` refuses with `refuse-not-yet`; `form.store-bounded` answers
-  `store-bounded-gap-held`. Live reclaim bounds are not written. Known by running:
-  `ground/store-bounded-gap.ck` (17 meaning yeses).
+- **The rest of a store bounded by what is live.** The walker's run gives back what is not live
+  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  runs as one call of compiled code keeps what it makes until the call answers, and the next step
+  of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
+  round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
+  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
+  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  fails give back, so one `all` around a long count keeps the count. A handle kept as a number
+  across a fail back past where its node was made can still name another node afterwards: the fail
+  gives the node back, and only the giving back of what is not live keeps below such a handle. A
+  number read from the region by `peek` names a place for its step only. And a run that asks the id
+  of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
+  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
+  `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
