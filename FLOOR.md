@@ -55,7 +55,7 @@ released together also finished sooner on both architectures.
 | Query | [`spec/query.md`](spec/query.md), [`nums/query.ck`](nums/query.ck) | written in form, a component package: a query is a node whose steps are classes, run as a search over stored files and over a region going or kept; `make ask Q='...'` asks, and a kept query is a row of `nums/queries.ck` |
 | Programs | [`ground/`](ground) | The ground expectation table is exercised by a program in Form under `make check-full` |
 | Observer | [`tools/fb.c`](tools/fb.c) | in C, from a second process: records a run in motion and replays it. A named substrate and its lanes are shown by `share/show.ck`, in Form |
-| Substrate | [`share/`](share) | written in form, a component package over the host's rows: making or joining a named substrate, claiming a lane, telling whether a member stands, retiring, burying, leaving, and listing one |
+| Substrate | [`share/`](share) | written in form, a component package over the host's rows: making or joining a named substrate, claiming a lane, telling whether a member stands, retiring, burying, leaving, and listing one; and carrying a handle from one member to another's inbox (`share/channel.ck`, `share/inbox.ck`) |
 | Claim graph | [`graph/`](graph) | the ground, the design, what is open, the path and their evidence |
 | Tone | [`spec/tone.md`](spec/tone.md), [`tone/`](tone) | written in form, a component package: a text's phrases read as senses with a wave on each of twelve bands, turned by who they bind, the feedback a speaker rewords from, and the check that takes a rewording only when it is not empty, an echo, grown, or short of or adding a number or name; English, German, French and Spanish surfaces share the senses. `make tone-measure` shows it against the gold of its corpus |
 
@@ -1267,10 +1267,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     four currencies and rules including fuse-not-dispatch; `rate-unit-decide` refuses unfused
     unit attach beside weight/wait caps; joins `model/kernels.ck` fuse; `model.rate` answers
     `rate-held`. Known by running: `ground/model-rate.ck` (39 meaning yeses).
-    Builder 86 (Cursor, 2026-12-07): member-channel gap. `share/channel.ck` owns FLOOR's channel
-    between members as not-yet Form (parts swap/share/rooms/inbox/bell/side-front; send/recv
-    refuse); `share.channel` answers `member-channel-gap-held`. Known by running:
-    `ground/member-channel-gap.ck` (27 meaning yeses).
     Builder 87 (Cursor, 2026-12-07): host.call-as-leaf gap. `host/call-leaf.ck` owns FLOOR's
     host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuses;
     `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
@@ -6084,7 +6080,35 @@ Words are minted, a package is edited through its view and the rows are stored b
   substrate starts in 108 M instructions and 6.4 ms where the start in C took 135 M and 14 ms, and
   a joiner in 92 M and 6.8 ms against 133 M and 14 ms; their peak footprints rose, to 12.7 MB
   and 6.5 MB from 5.2 MB and 3.1 MB, with an allowance of 64 MiB (`spec/framebuffer.md`, Observed).
-- **A lone process settles.** The node table is lane 0 of a substrate inside the process's own
+- **A handle is carried between members.** A lane's row holds `inbox`, one word with two places
+  for handles. `share.channel-send` (`share/channel.ck`, a component package) puts the handle of
+  a settled node in the first free place of another lane's inbox by one compare-and-swap, and
+  `share.channel-recv` takes what waits, both places in one swap, and answers the node `at` gives
+  for the number: the node lies where its sender made it, and the letter is no node and no record
+  on either side. `share.channel-listen` (`share/inbox.ck`) binds a step that looks at the word
+  before each node is evaluated and, when a handle waits and no choice is open, calls the recipe
+  it was given with the node, so a member is served between its steps by a program that never
+  asks, until `share.channel-deaf`. `share.channel-wait` is for a member with nothing else to do:
+  it looks, sleeps half a millisecond and looks again.
+  The cases it does not take answer 0 from `share.channel-put` and `share.channel-next`, with
+  the reason in the note `share.channel-last`, and `send` and `recv` fail there: an inbox whose
+  two places are taken (`full`), a lane whose member left or was killed (`left`; the sender that
+  finds a killed one retires its row), a lane nobody claimed (`nobody`), nothing waiting
+  (`empty`), and a number this member may not see (`unseen`; it is dropped). A handle that is not
+  settled, a lane that is none and a process that is no member are faults of the caller. Both
+  ends swap shared memory, so under an open choice they are refused (`irreversible`) and a search
+  sends with `after`; the listening step leaves a letter where it waits while a choice is open
+  and serves it at the first step after.
+  Known by running: `make check-native` runs `ground/member-channel.ck` as four processes of one
+  substrate. The receiver walks a recursion and only listens. The sender sends it a node for each
+  kind of leaf and of composite, the widest of 4,096 parts, a node of the receiver's own lane and
+  a recipe; the receiver makes each again from its parts, is answered the handle that was sent,
+  calls the recipe, and sends back a node holding what it was sent. A letter put while the
+  receiver held a choice open was served when it closed. On the sender, receiving the wide node
+  took the walker exactly the steps receiving a short text took. A member that left, one killed
+  with `kill -9`, an unclaimed lane, a full and an empty inbox, an unsettled handle and an unseen
+  one were each refused as above, and the substrate ended with its members. The program answers
+  what differs, by name, and how many cases it carried. The node table is lane 0 of a substrate inside the process's own
   region, laid out as version 26 and described in `region/layout.ck`. A node made while no choice
   is open is settled as it is made; one made under a choice is working, found by the process's
   own index, and settled where it stands at the first evaluation step after the last choice
@@ -8080,15 +8104,21 @@ The same delivery and evidence boundaries now support these observed runs.
   (`nums.load-search`): parts name the missing leaf path; `call-leaf-emit` refuses with
   `refuse-not-yet`; `host.call-leaf` answers `host-call-leaf-gap-held`. The leaf itself is not
   written. Known by running: `ground/host-call-leaf-gap.ck` (26 meaning yeses).
-- **A channel between members.** Members of a named substrate share settled nodes, and a handle
-  names the same node in each, but nothing yet carries a handle from one to another: `swap`,
-  `share`, shared rooms, the inbox served between steps, the bell and the side front are not
-  built, and asking goes by records through `asked`. The numeric port does not answer by
-  handle. Builder 86 (Cursor, 2026-12-07): `share/channel.ck` owns that gap as Form
-  (`nums.load-search`): parts and rules name the missing carry path; `channel-send` /
-  `channel-recv` refuse with `refuse-not-yet`; `share.channel` answers
-  `member-channel-gap-held`. Live carry is not written. Known by running:
-  `ground/member-channel-gap.ck` (27 meaning yeses).
+- **More of the channel between members.** A handle is carried and served between steps (A handle
+  is carried between members, above). Not there:
+  an inbox holds two handles and nothing queues behind them, so a third sender is told `full`
+  and tries again. There is no bell: a member that waits looks twice a millisecond, and one that
+  listens pays for its look at every step, in Form: on this Mac a walked `fib 20` took 4 to 7 ms
+  alone, 30 ms under a step that only hands on, and 95 to 130 ms listening (clock readings of
+  one run each, in a scratch program). The look as a leaf, or as the walker's own beside its
+  look at `asked`, is not built. A letter does not say who sent it; a reply needs the sender's
+  lane inside the node. A handle put for a member that then leaves stays in its row. The
+  recipe a listener is served by sees the words bound before `share/inbox.ck` was read and none
+  bound after. Of what the design names,
+  `swap`, `share`, shared rooms and the side front are not built, asking from outside still goes
+  by records through `asked`, and the numeric port does not answer by handle.
+  How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
+  the third time, with `(held share.channel-last)` saying `full`.
 - **Joining still has one function of C, and the exec re-cut does not remove it.** `adopt` remakes every node the
   start made alone in the substrate's lane, then forwards what the run holds. A member that enters an image has
   its packages as nodes made alone, saved in a region of its own, so the remake is what lets a warm image feed a

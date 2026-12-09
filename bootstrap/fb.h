@@ -75,7 +75,7 @@ typedef struct { uint64_t symbol; uint64_t adopt; uint64_t region; uint8_t leave
 typedef struct { H bp; H by; uint32_t pid; uint32_t group; uint64_t steps; uint64_t uses; uint64_t ran; uint64_t fell; uint64_t coded; uint64_t timed; uint64_t cpu; uint64_t trodden; uint8_t program[80]; } Tally;
 typedef struct { uint64_t share; uint64_t charged; uint32_t lane; H leave; uint8_t name[32]; uint64_t allowance; uint32_t taken; uint32_t rested; uint32_t entered; uint32_t started; uint32_t chosen; uint32_t claimed; uint32_t unchosen; uint32_t imaged; uint64_t choosing; uint64_t trodden; uint64_t coded; uint64_t timed; uint64_t roots; uint64_t unvouched; uint64_t unclean; uint64_t moved; } Member;
 typedef struct { uint8_t magic[8]; H bp; H by; uint32_t version; uint32_t areas; uint32_t lanes; uint32_t pid; uint64_t share; uint64_t bytes; uint64_t ids; uint64_t start; uint64_t made; uint64_t allowance; uint64_t charged; uint64_t buried; uint64_t tide; uint64_t catalogue; Area a[S_COUNT]; } Substrate;
-typedef struct { H bp; H by; uint64_t who; uint64_t start; uint32_t n; uint32_t sw; uint64_t charged; uint64_t forwarded; uint8_t pad[16]; } Lane;
+typedef struct { H bp; H by; uint64_t who; uint64_t start; uint32_t n; uint32_t sw; uint64_t charged; uint64_t forwarded; uint64_t inbox; uint8_t pad[8]; } Lane;
 typedef struct { uint8_t magic[8]; H bp; H by; uint32_t version; uint32_t areas; uint32_t pid; uint32_t floor; uint64_t bytes; Machine m; Area a[A_COUNT]; Doors d; Member me; uint64_t mki; } Head;
 #define FB_MAGIC "CKFB1\n\0"
 #define FB_SUBSTRATE_MAGIC "CKSUB1\n\0"

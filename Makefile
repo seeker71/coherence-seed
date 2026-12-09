@@ -1148,10 +1148,19 @@ check-native: ck fb
 	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
 	  || { echo "thread gap: $$gap"; exit 1; }; \
 	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
-	  chgap=$$(./ck run ground/member-channel-gap.ck 2>&1); \
-	  [ "$$chgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "member-channel gap: $$chgap"; exit 1; }; \
-	  echo "member-channel gap: share/channel.ck owns FLOOR channel-between-members not-yet (swap/share/rooms/inbox/bell/side-front); send/recv refuse-not-yet; member-channel-gap-held"; \
+	  if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
+	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
+	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
+	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
+	    for role in receiver victim leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
+	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
+	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$victim; wait $$victim 2> /dev/null || :; \
+	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; sent=$$($$as "$$work/sender" $(MEMBER) 2>&1) || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    case "$$left" in "nothing "*) ;; *) echo "channel: a member that received from its empty inbox answered: $$left"; exit 1;; esac; \
+	    case "$$sent" in 'node (#16 (#16) '*) ;; *) echo "channel: the sender found: $$(words "$$sent")"; exit 1;; esac; \
+	    case "$$heard" in 'node (#16 (#16) '*) ;; *) echo "channel: the receiver found: $$(words "$$heard")"; exit 1;; esac; \
+	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
+	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; a full inbox, an empty one, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
 	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \

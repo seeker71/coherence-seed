@@ -279,7 +279,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   and in its two lowest bits 2 live or 3 gone, 0 while the row is free; `start`, that instant in
   full, for a reader; `n`, how far the
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
-  back; `sw`; what the lane has charged; and how many of its nodes a commit forwarded.
+  back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; and `inbox`,
+  two handles that other members put for this one (The channel, below).
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made. Any other is working: it is found by the process's own
@@ -397,6 +398,18 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   with `CK_IMAGES` enters the loaded packages from their image; there is no second copy of their
   bindings to keep in step with them. `share/door.ck` loads and opens in one, for a program that
   needs the door and is not a member.
+- **The channel.** A member hands another a settled node by its handle. The word `inbox` of a
+  lane's row has two places of 32 bits, each nothing or a handle. A sender looks whether the
+  lane's member stands, asking the host when the row says live, and puts the handle in the first
+  free place by a compare-and-swap of the word; the receiver takes the whole word by one swap and
+  reads the nodes with `at`, in the order they were put. So the letter is the handle alone: no
+  node is made for it and no record written, and reading it costs the same for a leaf and for a
+  node of thousands of parts. `share/channel.ck` is the component package (`share.channel-put`
+  and `-send`, `-next` and `-recv`, `-wait`, `-serve`), loaded by `share/inbox.ck`, which also
+  binds `share.channel-listen`: a step in Form that reads the word with `peek` before each node
+  is evaluated and serves what waits when no choice is open. A handle is sent only when every
+  member may see it, below its lane's `sw`; the receiver judges that again and drops a number it
+  may not see. What each case answers is in `FLOOR.md` (A handle is carried between members).
 - **The allowance.** `CK_SHARE_BYTES`, otherwise what the host could spare when the substrate was
   made, is in its head and never changes. Each index has a place for twice the nodes the allowance
   can hold beside it, a thirty-second of the allowance in places, so the two take a quarter of
@@ -798,9 +811,8 @@ in it was complete when its count was read.
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is sized from
   host thread and stack limits and occupies at most half of the run's allowance.
 - The runtime, live reader and observer were exercised together on macOS arm64.
-- **A named substrate is not yet a channel.** Members share settled nodes and can name them by
-  handle, but nothing carries a handle from one to another: shared rooms, `swap`, the inbox and the
-  bell are not built, nor the side front. A lane is never used again, so a substrate has 256
+- **The channel carries a handle and little more.** An inbox holds two handles and there is no
+  bell (The channel, above); shared rooms, `swap` and the side front are not built. A lane is never used again, so a substrate has 256
   members in its life; and its indexes never grow. The id record of a forwarded node, and of a node given back under a
   search after a settled node's id was asked, keeps its 36 bytes.
   The numeric port does not answer by handle. A member is shown but not recorded. The counts of
