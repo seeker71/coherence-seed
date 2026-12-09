@@ -248,7 +248,7 @@ table, by the layout's rows, and the member part after them.
 | pending | words | the calls code has not made yet, one block for each: the block under it in its chain, its neighbours in the list of this call of code, how long the nodes stood when it was written, how many values, and the values; blocks taken are reused by their count; no nodes are made for them |
 | rooms | bytes | rooms: each a head, its blueprint, the node that last stored into it, how many stores it has had and its size, then its bytes, changed in place (`spec/core-operations.md`, entries 113 to 117) |
 | room-trail | room-trail | while a choice is open, and while code runs, the four bytes of a room as they were before each store, and its writer and count, so a fail, or code that declines, puts them back; code does not keep them for a room it took itself |
-| gives | words | how many times a fail gave nodes back, and the choice, the mark and the top of the last time |
+| gives | words | how many times nodes were given back, by a fail or as no longer live, and the choice or the node then running, the mark or the floor, and the top of the last time |
 | ids | bytes | each content id once asked for: the node's handle, then the id's 32 bytes; when a fail gives nodes back, the ids of those that stay move down with them; in the lane |
 | values | words | the values in hand: those of a node's children while its operation runs, and what a call is given; all given back at the walker's next step |
 | seen | words | for each lane, how far it was settled when the oldest open choice was made: what a search sees of it |
@@ -287,7 +287,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   settled node lies below every choice point's mark, so no fail reaches it, and the substrate's
   by-content and by-id find it. That holds because no choice opens again once closed: a cut stops
   at a running outcome's choice point, which the outcome's end fails into. A fail that would reach
-  a settled node ends the process.
+  a settled node ends the process. In a process alone, between two steps of a program's run with no
+  choice open, the settled nodes above the run's floor that nothing live reaches are given back and
+  the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member of a named
+  substrate never does this.
 - **Entering the index.** In a named substrate the two indexes are made once, for twice the nodes
   the allowance can hold, and never grow. A settled record is written whole above the lane's
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place

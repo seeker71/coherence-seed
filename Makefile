@@ -1232,10 +1232,10 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser gap: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser gap: form/hot-chooser.ck owns FLOOR hot-chooser not-yet (no-per-binding-time/lean-on-names-hot/node-constant-slot-missing/no-deopt-maps); emit refuse-not-yet; hot-chooser-gap-held"; \
-	  sboundgap=$$(./ck run ground/store-bounded-gap.ck 2>&1); \
-	  [ "$$sboundgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "store-bounded gap: $$sboundgap"; exit 1; }; \
-	  echo "store-bounded gap: form/store-bounded.ck owns FLOOR store-bounded-by-live not-yet (no-choice-keeps-all/handle-across-fail/allowance-spent-by-loop/live-bound-missing); emit refuse-not-yet; store-bounded-gap-held"; \
+	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
+	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "store bounded: $$sbound"; exit 1; }; \
+	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
 	  wstartgap=$$(./ck run ground/warm-start-gap.ck 2>&1); \
 	  [ "$$wstartgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "warm-start gap: $$wstartgap"; exit 1; }; \
