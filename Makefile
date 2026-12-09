@@ -1144,11 +1144,7 @@ check-native: ck fb
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree"; done
-	@set -e; gap=$$(./ck run ground/thread-gap.ck 2>&1); \
-	  [ "$$gap" = 'node (#16 #33 #33 #33 #33 [#2 7468726561642d73746172742d6e6f742d696e2d646f6f7273] [#2 636f6e63757272656e63792d756e69742d6f70656e] [#2 686f73742d7468726561642d6661756c742d656e64732d70726f63657373])' ] \
-	  || { echo "thread gap: $$gap"; exit 1; }; \
-	  echo "thread gap: door rows omit pthread_create and pthread_join; start and join refuse with thread-start-not-yet; concurrency unit and host-thread fault path remain open"; \
-	  chgap=$$(./ck run ground/member-channel-gap.ck 2>&1); \
+	@set -e; chgap=$$(./ck run ground/member-channel-gap.ck 2>&1); \
 	  [ "$$chgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "member-channel gap: $$chgap"; exit 1; }; \
 	  echo "member-channel gap: share/channel.ck owns FLOOR channel-between-members not-yet (swap/share/rooms/inbox/bell/side-front); send/recv refuse-not-yet; member-channel-gap-held"; \
@@ -1192,10 +1188,6 @@ check-native: ck fb
 	  [ "$$moogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
 	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
-	  thsgap=$$(./ck run ground/threads-gap.ck 2>&1); \
-	  [ "$$thsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "threads gap: $$thsgap"; exit 1; }; \
-	  echo "threads gap: host/threads.ck owns FLOOR threads not-yet (one-walker-one-thread/pthread-doors-absent/host-fault-ends-process/concurrency-unit-open); emit refuse-not-yet; threads-gap-held"; \
 	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
 	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
@@ -2360,7 +2352,10 @@ check-native: ck fb
 	  if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    for run in ./ck "$$binary"; do got=$$("$$run" run ground/host-refused.ck 2>&1); \
 	      [ "$$got" = 'node (#16)' ] || { echo "host: cases that differ under $$run: $$got"; exit 1; }; done; \
-	    echo "host: a file written and read back, a host callback, float and varying values answer the same by name, by address, through the berth and through a door cell, also under the hardened runtime"; fi; \
+	    echo "host: a file written and read back, a host callback, float and varying values answer the same by name, by address, through the berth and through a door cell, also under the hardened runtime"; \
+	    for run in ./ck "$$binary"; do got=$$("$$run" run ground/threads.ck 2>&1); \
+	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; done; \
+	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, and a fault or an ask of the store on a thread came back as the fault crash and was recovered, also under the hardened runtime (ground/threads.ck)"; fi; \
 	else echo "native: hardened signing applies to native Darwin targets"; fi
 
 # The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix. The run has an image

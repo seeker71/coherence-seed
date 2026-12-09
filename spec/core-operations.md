@@ -774,6 +774,18 @@ the host's `getpid` equal to the pid in its own region's head. `ground/host-refu
 refusal, by address as by name, when the ground catalogue runs it inside its search; run by
 itself, by `make check-native`, it is the flow through the package `host/`. A search that must act on the world holds the act back with `after`, entry 103.
 
+A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
+`host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
+most six `int` values and answers the thread: a room holding its record, the head it reads as
+its region, and its stack. `(thread.join t)` waits for it and answers what the leaf answered: a
+number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
+`(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
+the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
+with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
+`(thread.signal t)` is the signal's number. The leaf is given no region: it takes numbers,
+which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
+the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
+
 ## Entry 100: let, a part given a place
 
 `(let $k v body)` evaluates v, then runs body on the same arguments with argument k being v. The
