@@ -862,7 +862,7 @@ static H read_nodes(const uint8_t *b, uint64_t len, Status *why) {
     ntk = base; at += (uint64_t)n * (comp ? 4 : 1);
   }
   for (uint32_t j = 0; j < nopen; j++) { pnum[opened[j]] = 0; nd[opened[j]].trusted |= vouching; }
-  if (!*why && at != size + 20) *why = S_TRAILING;
+  for (*why = !*why && at != size + 20 ? S_TRAILING : *why; !*why && at < len; at += 20 + LE4(b + at + 16)) if (len - at < 20 || memcmp(b + at, NODES_MAGIC, 8) || LE4(b + at + 16) > len - at - 20) *why = S_TRAILING;   /* beside the node: records or nothing */
   return *why ? 0 : x;
 }
 /* ---- code pages -----------------------------------------------------------------------
