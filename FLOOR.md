@@ -11,7 +11,10 @@ between refreshes. In a three-second idle overview trial, ARM64 drew six overvie
 0.60 CPU-seconds, down from 34 and 2.56. Over 12 view changes, median key-to-view time fell from 74 to 39 ms on ARM64 and from 80 to
 50 ms under Rosetta. In five paired 32-matrix shared-account checks, median elapsed time fell
 from 2.18 to 1.82 s on ARM64 and from 2.90 to 2.37 s under Rosetta. Readers reused the same
-622,770-byte matrix file. The native x86-64 laptop has yet to run these measurements.
+622,770-byte matrix file. With one existing lane claim, a second uncontended claim and release
+took a median 124 µs on ARM64 and 171 µs on translated x86-64, down from 165 and 224 µs.
+The account checks the claims ahead of a request only when the total exceeds capacity.
+Native x86-64 measurements remain open.
 
 ## What runs
 
