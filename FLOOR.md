@@ -7123,6 +7123,15 @@ running compiled code against frames all the way down).
     parts name currents-held-against-whole-dictionary-gpu / tone-spectrum-logits-row-lookup-seeds / principal-axes-named-by-end-words / leave-out-stability-currents-apart-from-chance; `tone-spectrum-emit` refuses with `refuse-not-yet`;
     `form.tone-spectrum` answers `tone-spectrum-gap-held`. Keeping the currents held against the model's whole dictionary on the GPU from Form, running make tone-spectrum logits and row lookup for seed words and principal axes named by end words, pinning the highest anchor word to the model's next token with rows agreeing the logits stage, and setting leave-out and turned-round stability so the target names which currents stand apart from chance for that tip into Form is not written. Known by running:
     `ground/tone-spectrum-gap.ck` (17 meaning yeses).
+- **A text's place beside the listener is read from the model's answers about words, with no list of phrases and no
+  anchors.** The model is asked of 500 words from its vocabulary whether each leads to care or harm, trust or fear,
+  command or obedience, ranking above or deferring, toward oneself and others; the first two principal axes of its
+  Yes-less-No answers are care and command (`tone/relational-axes.ck`, Float64, kept beside the manifest). A text is
+  asked the same of its speaker and placed on them; texts are read against each other, and the one nearest beside is
+  named with the way each other leans (`make tone-relational`). `make tone-relational-measure` holds the answer on two
+  sets of situations told with, over, away and under. One text's place alone is weak, no rewording is chosen by it yet,
+  and truth and vitality are not axes of their own. [Read by the model's answers about
+  words](spec/tone.md#read-by-the-models-answers-about-words)
 - **Better token loss alone can select the wrong adapter.** On independently written
   paired dialogues, two locally fitted adapters failed to answer both owners correctly
   on any pair. The unchanged model given a public codebook and the selected owner's
