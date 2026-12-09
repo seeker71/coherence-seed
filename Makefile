@@ -2416,7 +2416,7 @@ flow-key-recovery: ck seed-run
 resident-replay: ck seed-run
 	@set -eu; : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
 	  root=$$PWD; native=$$(cd "$${RESIDENT_NATIVE:-$$PWD}" && pwd); work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	  test "$$(shasum -a 256 "$$RESIDENT_GGUF" | cut -d' ' -f1)" = dba8d50e3c63bde16cd918bb4de8e7cde6c5a2dae9a8360bd14480e71d8d7fa4; \
+	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
 	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; cp "$$RESIDENT_MANIFEST" "$$work/source"; \
 	  ./ck text lens/to-words.ck lens/all.ck < ground/resident-inputs.ck > "$$work/inputs.words"; \
 	  (cd "$$native"; ./ck text lens/to-nodes.ck lens/all.ck < "$$work/inputs.words" > "$$work/inputs"; \
@@ -2435,7 +2435,7 @@ resident-replay: ck seed-run
 # of its normed final state): model/text-image.ck builds the worker's image with a frame for every position of the texts,
 # eight a batch, one a stream, tokenized in Form; model/text-states.ck runs the turns. The manifest and GGUF are inputs.
 RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
-	  test "$$(shasum -a 256 "$$RESIDENT_GGUF" | cut -d' ' -f1)" = dba8d50e3c63bde16cd918bb4de8e7cde6c5a2dae9a8360bd14480e71d8d7fa4; \
+	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
 	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<model/text-image.ck 4<"$$work/path" 5<"$$work/texts" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
@@ -2468,7 +2468,7 @@ resident-states: ck seed-run
 .PHONY: resident-tokens
 resident-tokens: ck
 	@set -eu; : "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
-	  test "$$(shasum -a 256 "$$RESIDENT_GGUF" | cut -d' ' -f1)" = dba8d50e3c63bde16cd918bb4de8e7cde6c5a2dae9a8360bd14480e71d8d7fa4; \
+	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
 	  out=$$(printf %s "$$RESIDENT_GGUF" | ./ck text ground/resident-tokens.ck | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck); \
 	  case "$$out" in "(list yes "*) echo "resident tokens: $$out (agrees, vocabulary, texts, tokens)";; \
 	    *) echo "resident tokens: texts whose ids differ from llama.cpp's: $$out"; exit 1;; esac
