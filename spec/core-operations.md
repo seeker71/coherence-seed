@@ -167,6 +167,13 @@ the oldest eligible ticket first. A GPU-only waiter leaves CPU credits available
 later tickets. The kernel watches eligible read ends and the earliest one-shot
 deadline. A sync waiter blocks in `kevent`.
 
+The owner keeps pending tickets in FIFO blocks. Each block records its pending device
+interests, earliest deadline and completion count. A release visits a block when a
+remaining credit matches its interests. A capability change, a clock reading earlier
+than the snapshot, or a reached deadline also requires a fresh evaluation. Appending
+or cancelling a pending request invalidates the affected block. The event loop uses
+the same wake conditions when it rearms.
+
 The wait plans and completion records are component types in `share/wait-plan.ck`.
 The Form owner in `share/wait-events.ck` calls four backend operations. `wait.arm-state`
 updates interest and the deadline, `wait.receive` returns available credits or
@@ -182,6 +189,22 @@ the cross-process resource account. The interpreter's ordinary `choice` retains
 its backtracking semantics. Wait tickets and worker credits are local to their owner.
 The durable broker uses the job and checkpoint identity described in [local
 continuations](continuations.md).
+
+### Reusing the FIFO blocks
+
+Load `form/batches.ck` to group ordered items with a caller-defined summary.
+`(batch.append blocks item width dirty)` extends the tail or starts a new block.
+`(batch.visitor select transform)` builds a recipe that takes a block list and an event.
+The selector receives each block and the event. A selected block is replaced by the
+transform's answer, or removed if the transform yields no answer. Other blocks keep
+their items and summaries in place. `(batch.flatten blocks)` returns the ordered items.
+
+For example, the page-retention policy in `ground/wait-protocol.ck` uses the first
+retained page number as the summary of a sorted block. To discard pages below a
+cutoff, it selects dirty blocks and blocks whose first page falls below the cutoff.
+The wait owner uses the same visitor with its own wake conditions. Callers own the
+meaning and validity of their summaries. To generate a typed block package, apply the
+`nums/batches.ck` template to the item type and summary type.
 
 ## Arithmetic
 
@@ -775,6 +798,18 @@ them. With no choice open a program wrote a file through `creat`, `write` and `c
 the host's `getpid` equal to the pid in its own region's head. `ground/host-refused.ck` is the
 refusal, by address as by name, when the ground catalogue runs it inside its search; run by
 itself, by `make check-native`, it is the flow through the package `host/`. A search that must act on the world holds the act back with `after`, entry 103.
+
+A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
+`host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
+most six `int` values and answers the thread: a room holding its record, the head it reads as
+its region, and its stack. `(thread.join t)` waits for it and answers what the leaf answered: a
+number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
+`(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
+the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
+with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
+`(thread.signal t)` is the signal's number. The leaf is given no region: it takes numbers,
+which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
+the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
 
 ## Entry 100: let, a part given a place
 
