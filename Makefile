@@ -594,8 +594,9 @@ define lanes_run
   keep() { { sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
         case "$$p" in "$$root"/*) r="$${p#$$root/}";; "$$V"/*) r="$$p";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
         case "$$r" in "") continue;; "$$V"/*) ;; .ck-*|*/.ck-*) continue;; esac; \
-        if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | while IFS= read -r line; do \
-        case "$$line" in "have "*) shasum -a 256 "$${line#have }";; *) echo "$$line";; esac; done; } > "$$t/$$1.verdict" && d=$$(shasum -a 256 < "$$t/$$1.verdict" | cut -c1-64) && \
+        if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | (set --; while IFS= read -r line; do \
+        case "$$line" in "have "*) set -- "$$@" "$${line#have }"; if [ "$$#" -ge 64 ]; then shasum -a 256 -- "$$@" || exit 1; set --; fi;; *) printf '%s\n' "$$line";; esac; done; \
+        [ "$$#" -eq 0 ] || shasum -a 256 -- "$$@"); } > "$$t/$$1.verdict" && d=$$(shasum -a 256 < "$$t/$$1.verdict" | cut -c1-64) && \
         entry=$$1.$$global.$$d && mv "$$t/$$1.verdict" "$$V/v.$$entry"; }; \
   evict() { b=0; ls -t "$$1" | grep '^v\.' | while IFS= read -r v; do b=$$((b + $$(wc -c < "$$1/$$v"))); [ $$b -le $$2 ] || rm -f "$$1/$$v" "$$1/s.$${v#v.}" "$$1/w.$${v#v.}"; done; }; \
   plant="$$V/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; first=$$entry; said=; \
