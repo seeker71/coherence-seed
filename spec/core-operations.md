@@ -181,7 +181,11 @@ updates interest and the deadline, `wait.receive` returns available credits or
 `wait.wake-owner` signals completions settled during a sync call. The backend
 maintains the live device mask, registered interest and timer in the owner's cells.
 `host/wait-kqueue.ck` implements these operations through the existing host-call
-ABI. `ground/wait-protocol.ck` substitutes a Form event source and runs the same owner.
+ABI. When the queue opens, it prepares the six-argument `kevent` call once with
+`host.prepare-call`. Filter changes and event delivery reuse that recipe. A Form
+event loop embedding the queue can use `(held wait.kevent-call)` for its own
+`kevent` calls during the open queue's lifetime.
+`ground/wait-protocol.ck` substitutes a Form event source and runs the same owner.
 `ground/wait-events.ck` embeds the macOS adapter in another kqueue.
 
 `host/matvec-choose.ck` uses the same preference rule for immediate claims on
