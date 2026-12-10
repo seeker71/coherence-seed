@@ -124,7 +124,7 @@ to the nearest ten and judged, not measured, so a line moving from one pile to a
 | --- | --- | --- |
 | 1. the sill: needed to start, or a door | about 1,400 | the includes, ABI and `die`/`put` (1-75); the host's functions: region, code pages, call, clock, symbol, guard, memory, and the doors of files, a local peer and a file in pieces (97-345, less what is in pile 2); `fb_open` and `fb_reset`, the layout rows read and the stack (347-420, 488-575); the digest leaf's call (about 12 lines of 576-624); the store's start (`store_init`, `catalogue`, `geti`, `mki`); `read_nodes`, `birth` (856-917); the walker: `push`, `enter`, `bound`, `callee`, `walk` and `apply` (918-1024, 1596-1659, 2061-2405); the operation surface a program names (`parts`, `base`: bind, bound, fast, hold, host, peek, close, fault; about 130 lines); `ask` and `serve` (2001-2060); notice, `file_node`, `open_image`; `command`, `main`, `ending` (2896-2999) |
 | 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept-code folder, its name check and its read and write (`kept_open`, `kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them, about 88); the program's leading libraries (`leading_steps`, `program_node`, about 35) |
-| 3. waiting on the JIT | about 1,370 | the store's tables: `rule`, `utf8_ok`, `hash`, `found`, `make`, `publish`, `regrow`, `idmake`, `index_id`, `setid`, `idof`, `cbytes`, `from_bytes` (about 195); the memory accounting of `room`, `further`, `fits_growth`, `charge` (about 85); marks, reclaim, commit, adopt, `forwarded`, the calls not made yet, `code_holds` (1025-1418, about 390, with the trust of writers: `vouches`, `clean`, `wrote`); suspension, the journal and landing (1419-1595, about 175); rooms, the words of an area, arithmetic and the bit operations of `base` (about 115); images at rest, their snapshot, load and save (2483-2700, about 280); the walked ledger's choice and ends (`walked_over`, `walked_choose`, `walked_here`, about 95) |
+| 3. waiting on the JIT | about 1,370 | the store's tables: `rule`, `utf8_ok`, `hash`, `found`, `make`, `publish`, `regrow`, `idmake`, `index_id`, `setid`, `idof`, `cbytes`, `from_bytes` (about 195); the memory accounting of `room`, `further`, `fits_growth`, `charge` (about 85); marks, reclaim, commit, adopt, `forwarded`, the calls not made yet, `code_holds` (1025-1418, about 390, with the trust of writers: `vouches`, `clean`, `wrote`); suspension, the journal and landing (1419-1595, about 175); rooms, the words of an area, arithmetic and the bit operations of `base` (about 115); images at rest, their snapshot, load and save (2483-2700, about 280); the walked ledger's ends and the call of its choice (`walked_over`, `walked_choose`, about 70) |
 
 What pile 2 holds that is here for convenience, as builder 62 (2026-12-07) found it by running. Every number is instructions retired
 by `/usr/bin/time -l` for `(1 + 2)` from a warm image folder, old and new executable taken in turn, a copy of the tree under the
@@ -1468,10 +1468,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     page-compare leftover not-yet (page-compare-unmeasured / walked-step-too-costly /
     memcmp-door-untried / base-cannot-be-walked-per-step); emit refuses; `form.page-compare`
     answers `page-compare-gap-held`. Known by running: `ground/page-compare-gap.ck` (17 meaning yeses).
-    Builder 163 (Cursor, 2026-12-08): walked-leave gap. `form/walked-leave.ck` owns FLOOR's
-    walked-leave leftover not-yet (walked-choose-not-left / walked-over-form-slower /
-    no-measured-delivery-beside / choice-could-leave-not-tried); emit refuses; `form.walked-leave`
-    answers `walked-leave-gap-held`. Known by running: `ground/walked-leave-gap.ck` (17 meaning yeses).
     Builder 164 (Cursor, 2026-12-08): write-guard gap. `form/write-guard.ck` owns FLOOR's
     write-guard leftover not-yet (write-guard-refused-wrong / foreign-moved-at-kept-write /
     credit-library-steps-untried / raise-fewest-with-credit-untried); emit refuses; `form.write-guard`
@@ -2080,9 +2076,6 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     answers `page-doors-gap-held`. Known by running: `ground/page-doors-gap.ck` (17 meaning yeses).
     eight unrolled steps of the hash with the prime in a `let`, is the word `store.leaf-hash` and `store.kid-hash` call: the hash of 32
     bytes 916 to about 510 plain, 517 to about 360 lean, 966 to about 555 stack. Now a node costs: plain 2,452, lean 2,216, stack
-    Builder 430 (Cursor, 2026-12-08): leave-rest gap. `form/leave-rest.ck` owns FLOOR's
-    leave-rest leftover not-yet (rest-call-ready-unused / walked-over-105us / form-row-ms-slow / choose-here-forty-lines); emit refuses; `form.leave-rest`
-    answers `leave-rest-gap-held`. Known by running: `ground/leave-rest-gap.ck` (17 meaning yeses).
     3,654, that is 10, 9 and 15 times the C's. Not near 2x to 3x, so marks and commit stay in C. What would move it, from an
     instruction trace of the stack tier's find of one node (3,000 instructions, 30 calls of 23 functions): a call costs 50 (34 of
     Builder 432 (Cursor, 2026-12-08): entry-rest gap. `form/entry-rest.ck` owns FLOOR's
@@ -2408,21 +2401,15 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
     `form.page-doors` answers `page-doors-gap-held`. Trying memcpy/mmap doors, measuring page compare by the megabyte, and keeping ask-by-number while the page-compare hold stands into Form is not written. Known by running:
     `ground/page-doors-gap.ck` (17 meaning yeses).
 
-- The walked ledger's choice (`walked_choose`, `walked_here`, about 40 lines) is not waiting on speed: it runs once a start is due,
-  and Form already has `DECODE`, `BOUND`, `ID` and a call from the C into a recipe of `region/rest.ck` (`rest_call`). It stays
-  for now since `walked_over`, which runs at the end of every process that has the rule and reads `bd[]` as the choice does, is
-  105 microseconds in C and was measured at 0.7 to 2.5 milliseconds a row as a Form program (builder 43), so only the choice
-  could leave, and it would leave with a measured delivery flow beside it. Not tried.
-    Builder 163 (Cursor, 2026-12-08): `form/walked-leave.ck` owns that gap as Form (`nums.load-search`):
-    parts name walked-choose-not-left / walked-over-form-slower / no-measured-delivery-beside /
-    choice-could-leave-not-tried; `walked-leave-emit` refuses with `refuse-not-yet`;
-    `form.walked-leave` answers `walked-leave-gap-held`. Leave choice to Form, measure delivery
-    beside and walked-over kept in C are not written. Known by running:
-    `ground/walked-leave-gap.ck` (17 meaning yeses).
-    Builder 430 (Cursor, 2026-12-08): `form/leave-rest.ck` owns that gap as Form (`nums.load-search`):
-    parts name rest-call-ready-unused / walked-over-105us / form-row-ms-slow / choose-here-forty-lines; `leave-rest-emit` refuses with `refuse-not-yet`;
-    `form.leave-rest` answers `leave-rest-gap-held`. Leaving choice via rest_call with a measured delivery flow beside it, while keeping walked_over in C, beyond the walked-leave hold into Form is not written. Known by running:
-    `ground/leave-rest-gap.ck` (17 meaning yeses).
+- The walked ledger's choice is Form (builder 97, 2026-12-10). The recipe that is the rule's last part (`form/walked.ck`) takes
+  the ledger's rows as bytes, decodes each entry, asks `bound` and `id` whether this process holds that recipe and `(fast e)`
+  whether it has code, has its chooser take from those without, and answers what it took. The leaf reads the rows a choice is
+  made from and the start's own cost of a recipe (operation 6) and marks what was taken (operation 7), so the file, the clock
+  and the marks stay outside the run the start saves. `walked_here` is gone and `walked_choose` calls; `walked_over`, which runs
+  at the end of every process and was 105 microseconds in C against 0.7 to 2.5 ms a row in Form (builder 43), stays.
+  Known by running: `ground/walked-choice.ck` in `make check-native`, a planted ledger whose one recipe without code is found
+  among a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe with code; and
+  `make check-header`, where later runs choose, compile and enter the reader the first runs walked.
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
@@ -2476,9 +2463,8 @@ table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open`, `flock
 rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/ledger.ck` into `ice/ledger.ck` at `make header` and
 kept by the seed in the cell `walked.ledger` (a row of `form/seed.ck`, the tally's leaf beside it in `walked.tally`), so a process
 that enters an image has it with its start and reads no file for it. What the C
-keeps is the call (`ledger_call`), the choice of recipes (`walked_choose`, `walked_here`: they read the node tables) and the
-candidates of the run. The count of 117 lines to about twelve did not hold: the choice cannot leave with the file, and the call of
-the leaf and the candidates are lines too; the block is 11 lines shorter.
+keeps is the call (`ledger_call`), the call of the choice (`walked_choose`, which times it and hands its answer to the leaf) and
+the candidates of the run (`walked_over`, which reads the node tables).
 
 The ledger's rows under its lock are held against a reference (builder 85, 2026-12-09). `ground/walked-ledger.ck` reads the leaf
 as it is shipped, `ice/ledger.ck`, lays the block the bootstrap gives it in memory of the host (`calloc`, `memcpy`) and calls it
@@ -3456,15 +3442,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   When a start is taken up is one sum (`walked.over`, `form/walked-ledger.ck`): the steps its runs handed over, at the
   rule's 40 ns a step, against what saving it costs (40 ms until measured) and what compiling costs for each fresh
   recipe the run handed over (15 ms without a stage, 4 ms with one, until measured). The measured cost of a recipe is
-  one number of the ledger, not of a start: whichever start chose last wrote it, and every start of the folder waits by
-  it. So the reader of `make check-header`, 26 recipes and 4,991,720 steps a run, is due after three runs hand over in a
-  ledger of its own (0.6 s against 0.43 s) and its fifth run enters code; in a ledger where a start of the same check
-  had measured 40 ms a recipe before it it was due after six (1.2 s against 1.07 s), and the check, which looks at the
-  seventh run, failed there while it passed in the folder everyone shares. Known by the ledger copied as the check
-  reached those runs, by replaying them with the ledger read after each, and over an empty ledger that held only
-  such a cost (42 ms): there the eighth run was the first to enter code. The
-  check's runs now have a digests folder of their own and it says which run fell. Not there: a cost of a recipe kept by
-  start, so that one measured where the compiler is walked does not make a start with a stage wait.
+  kept in the row of the start that measured it (`walked.per-at`, builder 97, 2026-12-10), so a cost measured where the
+  compiler is walked no longer makes a start with a stage wait by it; before, it was one number of the ledger, written
+  by whichever start chose last, and a start of `make check-header` that had measured 40 ms a recipe made the check's
+  seventh run walk where it passed in a ledger of its own. Known by running: `ground/walked-ledger.ck` in
+  `make check-native`, whose planted wrong reference with the one shared number differs from the leaf. The check's runs
+  have a digests folder of their own and it says which run fell.
 
   An ordinary folder holds no stage and none is made for it: the walked compiler compiles what walked. Where what is
   taken has walked as much as `walked.compiler-repays` (5 s), that run first compiles the compiler itself (`base.leaf`
@@ -7103,6 +7086,18 @@ second run enters the image, first bears the digest's leaf inside the print, bea
 of the tree without the keeping that run ended, 3 times of 3, with `the cell of choice-point
 holds no restore`, after its answer; with it each run ends with its answer. Both halves are
 needed: with 10 steps no ledger is written, and without a new digest nothing is trimmed.
+A compiled `all` whose item failed before a shift left the gathering open and lost its caller's
+answer, with no fall counted (found because `make check-native` failed from its third run in one
+pair of folders, once the walked ledger had made the compiler's `emit.check` code and the lean
+code it wrote came out 16 bytes short). The base compiler writes `shl`, `shr`, `div`, `mod` and
+the overflow of `add`, `sub` and `mul` with no guard, so they set the nothing bit over a status
+that had already failed: 4 became 6, and the loops, `all`, `choice` and `first`, which compared
+the status with 4 and 8 exactly, took 6 for neither. They read the failed bit and the cut bit now
+(`form/base.aarch64.ck`, eight places, the same count of instructions). Known by running:
+`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, and a `choice` whose
+first option fails before a shift, and holds the walker's answers, the code's equal to them, and
+no fall; with them in a tree before the mend the comparison differs, and `make check-native`
+passes run after run in one pair of folders.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
@@ -7410,17 +7405,14 @@ The same delivery and evidence boundaries now support these observed runs.
   ("The bootstrap's size" says how). This entry's title named the walked ledger in Form as not there until 2026-12-09: it
   was written at 5b52ede, two and a half hours before 04c81c2 moved the ledger's file work to Form without touching it, and
   a day later a gap program (5b482c3) pinned its words by reading the page and not the C, so the page said what was no
-  longer so and a check held it there. Still in C of the ledger: the call of the leaf, the candidates of a run and the
-  choice (`ledger_call`, `walked_over`, `walked_choose`, `walked_here`). The choice was tried in Form on 2026-12-10 as far
-  as it goes: a walked program read a ledger a delivery flow left (210 rows of recipes), decoded each entry, asked `bound`
-  for its newest binding and `id` for that recipe, and found the 54 this process holds, in 4.5 ms where the C takes
-  microseconds. It stops at three things. No operation answers whether a binding has code: `fast` gives a binding code and
-  does not say whether it has some. The chooser has to run as part of the start, so that the files it reads are ones the
-  saved start stands on, while the ledger's file, the clock around the chooser and the write of its marks must not be: the
-  C would still read the file, time the call and hand the marks to the leaf. And the marks (the group a row was taken
-  with, or failed) are a sixth operation of the leaf that is not written. Counted against the 29 lines of `walked_choose`
-  and `walked_here`, about 14 would stay and two would come for the operation, with 4.5 ms added to each start made from
-  its files. Not written.
+  longer so and a check held it there. Still in C of the ledger: the call of the leaf (`ledger_call`), the candidates of a run
+  (`walked_over`) and the call of the choice (`walked_choose`, 9 lines: it asks the leaf for the rows, times the recipe of
+  `form/walked.ck` that chooses, and hands its answer to the leaf to mark). The choice itself is Form since 2026-12-10
+  ("The bootstrap's size" says how it is held). What a start pays for it in Form was not measured against the C it
+  replaced: the walked program that found 54 recipes among 210 rows of a delivery flow's ledger took 4.5 ms where the C
+  took microseconds, and it runs only in a start that is due. Not measured either, on one quiet condition: the leaf's
+  calls at a process's end against the C's (0.12 ms against 0.05 to 0.06 on a loaded machine, builder 85), and whether
+  the first call in a process running colder is what is left.
   The file is read and written whole, 65,560 bytes, by every call, and reading or writing it in part was measured and not
   added. Timed apart from the ledger, 2,000 times in turn on the same loaded machine: to open the file, lock it and close
   it takes 16 microseconds; reading it whole adds 4, writing it whole 16 more; writing eleven rows by `pwrite` in place
@@ -8417,41 +8409,34 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **A compiled recipe that gathers a walked one answers something else, quietly.** Seen through the lean-swap
-  flow of `make check-native`, which fails from the third run on in one pair of `CK_DIGESTS` and `CK_IMAGES`
-  folders: `lean-swap: what the chooser chose before any request, or the full form asked of it, moved ((list "node"
-  (list)), ..)` (2 runs of 2 after two that passed, on main's tree at 10fac2c7). It is not the folder of images
-  being full: with the ledger of those runs alone (`<digests>-code/walked`) and no image the flow failed (1 of 1, and 2 of 2
-  with the kept code beside it), and with the kept code and no ledger it passed (1 of 1). The ledger has by then given the start's compiler
-  code of its own (286 bindings with code where a fresh folder has two), and of those one row alone makes the
-  failure: `emit.check` (found by halving the rows). With it compiled, the eight instructions that
-  `emit.outside-check` gives for the two mask registers come back as four numbers that are the single bits
-  `emit.mask-of` was gathering (`0x80 0x800 0x100 0x2` in place of two `movz` and six `movk`), so the lean code
-  made for the loop is 16 bytes short, falls on its first call (`(fb.cost-of #1132 "fell")` is 1), and the round
-  is walked: the program stays in one round while the flow asks what it chose. The same is seen with no ledger
-  in a program of its own, where `(#1131 0 0 0)` answers `(list 1 2434 9)` walked and `(list 1 128 2048 256 2 9)`
-  once `(base.leaf (quote (list #1131)))` is its fast form, with no fall counted:
-  `(bind #1127 {x | (child x (range 0 (count x)))})`,
-  `(bind #1126 {vals i s | (if (i < (count vals)) (#1126 vals (i + 1) (s + (child vals i))) s)})`,
-  `(bind #1129 {hs w c | (#1126 (all (let h (#1127 hs) e ((h - 1) - ((64 * w) + (16 * c))) (when (if (-1 < e) (e < 16) no) (shl 1 e)))) 0 0)})`,
-  `(bind #1130 {hs n | (let nc (count n) kk (if (0 < nc) 10 0) (choice (1 + kk) (#1129 hs 0 0) 9))})`,
-  `(bind #1131 {a stub fn0 | (all (#1130 (quote (list 8 12 9 2 70 100)) (list)))})`,
-  in a layer after `region/all.ck`, `form/compile.aarch64.ck` and `form/base.aarch64.ck`. What the inner `all`
-  gathered reached the compiled one, and the answer of the call around it was lost. Which part of the shape is
-  needed is not found: six smaller programs (the inner `all` as a plain argument, with a `let` and a `when`, with
-  an item that fails, with a quoted list, with a `let` around the choice) each answered alike both ways. Not
-  mended. A fresh `CK_DIGESTS` folder for a gate run goes around it, since the ledger lies beside it; a fresh
-  `CK_IMAGES` folder alone does not.
+- **A recipe the walker calls that ends failed and nothing is walked again.** The base compiler's arithmetic still
+  sets the nothing bit over a failed status (its loops read the failed bit now: under "Found by running real flows"),
+  and the bootstrap takes only a status of exactly 4 from a root as failed, so a root that ends with 6 is read as
+  declining and the walker runs it again: the answer is right, at the walker's cost (read in `bootstrap/ck.c`, not
+  run). Guarding the arithmetic in `form/base.aarch64.ck` would end it at its cause. The fuller compiler
+  (`form/compile.aarch64.ck`) compares the status with neither 4 nor 8 (asked of its words) and was not run against
+  the cases in `ground/code-or-walker.ck`.
 - **A start that came up short and was saved.** Once, on 2026-12-10: from then on `./ck text nums/ask.ck`
   answered `unbound q.slice` in that folder on every run until the one image was taken out. What is known, from
   the kept folder and an executable built again from commit bda22563 (its identity is the image's, so it enters
-  it): of ten words of the query only `q.slice` is unbound in that start; the image names as its part the start
-  of the walker and the digest as the chooser had saved it again in the same second, and it was built on that
-  part with the chooser running after the query was read (its name is the one the same path gives again). Made
-  again on that same part, with a ledger made for it in which the chooser took `nums.declare-types`, `q.wanted`
-  and `q.slice`, the start came up whole and is 0.8 MB smaller. So the path is known and the cause is not: what
-  the chooser was given that time is gone with its ledger. Nothing refuses a start by what it lacks. A fresh
-  folder mends a tree that answers so.
+  it). The start lacks six functions of `nums/query.ck`: `q.wanted`, `q.label`, `q.glob`, `q.order`, `q.product`
+  and `q.slice`, where a whole start of the same files lacks none (the same program asked of both). Its rows of
+  bindings are all there, 2,551 in both. What is lost is the finding: a program that names `q.slice`, `q.wanted`
+  or `q.label` in that start is given handles 141161, 141164 and 141167, three apart as nodes made one after
+  another are, where `q.parse` and `q.go` answer 44747 and 44398 and the table of bindings by node reaches 61,223
+  (read so, not shown by another way: they are nodes made new for the program); and reading `region/all.ck` there ends with `ck: a commit met
+  content already settled`. So the image holds nodes its index does not find, and their bindings with them. Two
+  of the six, `q.wanted` and `q.slice`, are among the three recipes the chooser gives code when the same asks
+  are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
+  was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
+  executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
+  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
+  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
+  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
+  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
+  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
+  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
+  answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
