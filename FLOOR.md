@@ -8765,13 +8765,15 @@ The same delivery and evidence boundaries now support these observed runs.
   and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
   folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
-  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so is the pointing of the tables at the lane.
+  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
+  and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
+  places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
   word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
   take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
-  (`further`), so the leaf returns for it. The moving of cells and bindings a leaf can do now, given the bits of the
-  touched pages, except where a new key's page is not yet charged: that is the same return for room. `forwarded`
+  (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
   and is shared with `commit` and `live`; a leaf of it waits on a row naming each part that holds a handle. The
   leaving is `atexit` and the signals. On this machine a warm maker's start is 181 M
