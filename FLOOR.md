@@ -1319,10 +1319,10 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
     `neutral-store-gap-held`. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
-    Builder 109 (Cursor, 2026-12-07): vector-regs gap. `form/vector-regs.ck` owns FLOOR's
-    vector-registers not-yet (hand-written-vector-leaf / emit-floor-general-only /
-    no-matrix-alloc-class / stage6-gpu-no-class); emit refuses; `form.vector-regs` answers
-    `vector-regs-gap-held`. Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
+    Builder 95 (2026-12-10): the form compiler allocates the vector registers for single-precision
+    values (`form.classed`, `form.vdoes` in `form/compile.aarch64.ck`; `nums/f32.ck`), and
+    `form/vector-regs.ck` with its ground pin left. Known by running: `ground/vector-regs.ck`,
+    the compiled `f32.dot` against the walker and the leaf written by hand.
     Builder 84 (2026-12-09): the chooser for what is hot runs (`form/hot.ck`, the decision in
     `form/hot-chooser.ck`); that package still owns the not-yet of the slot a leaf can write
     (node-constant-slot-missing), where its emit refuses; the deopt maps run (builder 96, the lean-swap
@@ -5056,9 +5056,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
     stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
     2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
-    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
-    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
-    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). The cause, found by running: that commit
+    bound `base.deep` to `"deep"`, the mark of a root that keeps its whole chain, where `form/base.aarch64.ck` already bound it to
+    3, the depth of inlining. The later binding stood, so the walker compared `"yield"` with 3 and answered no, while the stage's
+    code of `base.yield-fn` took the mark for a number and handed back on the text it met. A function that answers more than once by
+    a computed call (`lens.judge`, `lens.checked` among the lens's roots; `{k | (call k)}` alone) made the stage's `base.floor` hand
+    back, and the walker compiled all 188 of the lens's roots again: 111 M steps where 3 M. The mark is `base.chained` now. In a
+    folder that holds only the stage, the seed through it takes 32.8 G where 130.8 G on the same tree, and the lens's first
+    start 61 G where 159 G, at 10 M steps walked where 118 M; the roots that commit made code are code still.
+    `ground/code-hands-answers.ck` asks that every binding the three writer files make is the one that stands (none is bound
+    again over it). Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
@@ -6705,6 +6712,24 @@ Words are minted, a package is edited through its view and the rows are stored b
     the form compiler's leaf: 1.8 instructions a byte and 0.10 s (2.7 GB/s) against 499 and 4.11 s (65 MB/s); kept, in a later
     process, 6 M instructions over the start for either. The start no longer compiles `digest.main`: the add start from no
     image 5.05 G against 9.40 G, its image 3.6 MB against 4.8 MB, entered 59 M against 58 M.
+  - *A second register class: the form compiler allocates the vector registers.* `emit.floor` takes three words of
+    single-precision arithmetic on bit patterns, `f32.add`, `f32.mul` and `f32.widen` (a half to a single). What each takes
+    and gives is a row (`form.vops`, an `operation` with the effect `op.vector`), and what it emits is a row of `form.vdoes`
+    (a `vec.encoding` with its `a64.word`, as `vec.does` holds them); `nums/f32.ck` binds each to the one float recipe
+    (`float.apply`, `nums.convert`), which is what the walker runs. A value such a word makes is of the vector class
+    (`form.classed`, the field `vector` of `form.values`), and so is a value a loop or an `if` carries when one of its
+    sources is; `form.alloc` gives it one of v8 to v15, and a slot when all eight are held. A value of one class read by an
+    instruction of the other crosses through a scratch register, as a spilled value does (`form.pre`, `form.post`,
+    `form.vwords`). v8 to v15 are the registers the calling convention has a callee keep, so a function saves the ones it
+    uses where it makes its slots and puts them back before it leaves, and nothing is done around a call. `f32.dot`
+    (`nums/f32.ck`), a row of halves times a vector of singles summed in order, is the program that gains: its sum stays in
+    v8 across the loop. Known by running `ground/vector-regs.ck` (in `check-native`): over rows of 0, 1, 2, 5 and 9 columns
+    with the extreme values of `ground/matvec-pair.ck`, the compiled `f32.dot`, the walker and the leaf written by hand
+    (`matvec.leaf`) give the same bits for each of 45 rows; a sum over rows, held in a vector register across the call of
+    `f32.dot`, and a recipe with eleven vector values alive at once, some of them in slots and some read as integers,
+    answer as the walker; the code holds an `FADD` into a register of v8 to v15; and the same code with the callee's
+    restores taken out answers another sum. Measured once on this machine while others worked (`clock` around each): the
+    walker takes about 340 us an element, the compiled `f32.dot` 1.7 ns, the leaf written by hand 0.9 ns.
   - Held: the catalogue answered alike under the C walker of `733d27a` and under the seed's
     return, each of the 77 programs' outcome and its verdict, one process each at the default
     8 MB stack, `cmp` of 154 answers but one. The one is `ground/code-on-nodes.ck`'s
@@ -7630,9 +7655,13 @@ The same delivery and evidence boundaries now support these observed runs.
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
   noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
-  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
-  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
-  does not yet see the device as slow from it: that is open.
+  free, without one when all are held: the CPU can always evaluate it), counts the call in `matvec.waited`, and folds
+  the time it waited for the device (not the CPU's answer after it) into the GPU's measure in the account, so other
+  processes see the device as slow while that measure is fresh (2 s). Held in the `check-image` block by three
+  processes on one account: `ground/account-show.ck` reads no measure of the GPU before, the last run of the pair
+  (patience 1 ns, learning on) makes its device calls late, and a third process reads the GPU's scale risen above
+  1000 (as predicted) with every call counted. The chooser of the day before, which skipped learning on a late
+  call, leaves the scale at 1000 there and is refused.
   A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
   (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
   arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
@@ -7705,14 +7734,16 @@ The same delivery and evidence boundaries now support these observed runs.
   can enter the saved image was not looked at. A lane still prints 0 s for a stopped target. A full run still
   waits its turn (`lockf`) without a bound, behind a deep run that has no budget; it now says so when it starts to
   wait.
-- **Vector registers in the form compiler.** The vector instructions stand only in a leaf written by hand in form
-  (`digest.vector`); `emit.floor` (`form/compile.aarch64.ck`) allocates only the general registers, so no program it compiles
-  uses a vector register, and the matrix instructions and the GPU of stage 6 (graph node 7.7) have no class to be allocated
-  in yet. The encoding rows of `vec.does` and `a64.word` are what such a class would emit. Builder 109 (Cursor, 2026-12-07):
-  `form/vector-regs.ck` owns that gap as Form (`nums.load-search`): parts name hand-written-vector-leaf /
-  emit-floor-general-only / no-matrix-alloc-class / stage6-gpu-no-class; `vector-regs-emit` refuses with
-  `refuse-not-yet`; `form.vector-regs` answers `vector-regs-gap-held`. Vector/matrix alloc classes are not written.
-  Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
+- **The vector class holds one number in a register.** `emit.floor` allocates v8 to v15 for single-precision values
+  (above, "A second register class"; `./ck run ground/vector-regs.ck` shows it). What it does not do: a value of four
+  lanes, so the digest's rounds stay in the leaf written by hand (`digest.vector`), and a callee keeps only the low half
+  of v8 to v15, so a wider value would be saved around each call; the matrix instructions and the GPU of stage 6 (graph
+  node 7.7) have no class; doubles and halves have no words, nor do subtraction, division and comparison. A load reaches
+  a vector register through a general one (one `FMOV` more than a load into it), and `f32.dot` reads the rooms area by
+  its number at word width, which is how the lowering takes a load. A vector value is never moved to a slot to make room:
+  the ninth alive lives in a slot from its start. The compiled code holds what the row of a word says, so a program that
+  binds `f32.add` to something else is not seen by it. Only `emit.floor` takes the words: `compile` and `emit.native`
+  answer no for a recipe that holds one, and there is no class on x86-64, where the words run walked.
 
 - **The rest of the NUMS engine.** The catalogue, constructed cells, conversion between scalar
   layouts, typed method dispatch and specialization, a genetic population and two expression
@@ -8320,11 +8351,29 @@ The same delivery and evidence boundaries now support these observed runs.
   (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
   entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
   what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
-  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  finds it). The bootstrap's `make` still writes the index in C. A third: a definition has an
+  identity by its content (`form/content-name.ck`, words `ident.*`): the id of its recipe with
+  each definition it calls replaced by that one's identity, and the members of a group that call
+  each other by a placeholder for their rank, so a group written in another order or under other
+  numbers has the same identities. What is under a `quote` is data and keeps its entries.
+  `ground/content-name.ck` holds it: one recipe under two numbers is one identity, a changed node
+  is a new one and so is each caller's, a group is the same in either order. `ground/content-store.ck`
+  stores the content index's definitions by identity with their numbers as names beside, and
+  `ground/content-found.ck` binds them from that store alone in a fresh process, where the content
+  index's program answers what it answers read from its files, walked and with `index.find`
+  compiled. `CK_NO_BOOT=1 ./ck run form/content-names.ck` names every definition the seed's files
+  bind and answers how many there are and how many identities they have; fewer identities than
+  definitions are those that repeat another's content.
+  What is still numbered by hand: every file binds its definitions to lexicon entries
+  (`make ask Q='lines open ** :bind .0 :root | distinct | count'`) and calls them by entry; the
+  identity is computed beside them, not stored in their place. Kept code would not be shared by
+  identity as it stands: two definitions of one content that call a definition under different
+  numbers compile to code that differs in four bytes, where the code holds what it calls, while a
+  definition that calls only itself compiles to the same bytes under either number. The rest is not
+  there. The nodes
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds: the shape of a part is said only in the name
-  beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
-  still an entry numbered by hand in one lexicon, not its content. The files store the
+  beside the node, where the lens shows `mine.ints`, and not in the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
   owns that gap as Form (`nums.load-search`): parts name bare-number-part-reads /
