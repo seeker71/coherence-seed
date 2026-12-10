@@ -1276,9 +1276,16 @@ check-native: ck fb
 	  case "$$vregs" in 'node (#16 (#16) #33 #33 #33 #33 '*) echo "vector registers: f32.dot as emit.floor compiles it, its sum held in a saved vector register, answers as the walker and as the leaf written by hand over rows of 0, 1, 2, 5 and 9 columns; the sum over rows, held across the call, and eleven values alive at once, some in slots and some read as integers, answer as the walker; a callee that does not put the saved registers back is seen";; \
 	    'node [#2 6e6f742d61617263683634]') echo "vector registers: the class is written for AArch64, and this host is another: not run";; \
 	    *) echo "vector registers: the cases that differ, then a saved vector register in the code, a value kept in a slot, a planted callee that is a change, and that it is seen: $$vregs"; exit 1;; esac; \
-	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-index.ck 2>&1); \
-	  [ "$$cindex" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "content index: $$cindex"; exit 1; }; \
+	  cname=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-name.ck 2>&1); \
+	  [ "$$cname" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] || { echo "content name: $$cname"; exit 1; }; \
+	  named=$$(mktemp -d); CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/content-store.ck > "$$named/store"; \
+	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck < "$$named/store" 2>&1); \
+	  ccode=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck form/compile.aarch64.ck < "$$named/store" 2>&1); rm -rf "$$named"; \
+	  [ "$$cindex" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #32)' ] \
+	  || { echo "content index, its definitions found by their content: $$cindex"; exit 1; }; \
+	  [ "$$ccode" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #33)' ] \
+	  || { echo "content index, its definitions found by their content and index.find compiled: $$ccode"; exit 1; }; \
+	  echo "content name: a definition's identity is the id of its recipe with what it calls named by their identities and a group that calls itself named whatever its order (form/content-name.ck); the content index's definitions, stored by identity, are found by it in a fresh process and answer as read from their files, walked and with index.find compiled"; \
 	  ci=$$(mktemp -d); mkdir -m 700 "$$ci/d" "$$ci/i"; \
 	  for k in 1 2 3; do cisaved=$$(CK_NO_BOOT=1 CK_DIGESTS="$$ci/d" CK_IMAGES="$$ci/i" ./ck run ground/index-start.ck region/places.ck region/index.ck 2>&1); done; rm -rf "$$ci"; \
 	  [ "$$cisaved" = 'node (#16 [#4 02] [#4])' ] || { echo "content index: a whole start under the saver's refusal was not saved and entered: $$cisaved"; exit 1; }; \

@@ -5068,9 +5068,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
     stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
     2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
-    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
-    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
-    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). The cause, found by running: that commit
+    bound `base.deep` to `"deep"`, the mark of a root that keeps its whole chain, where `form/base.aarch64.ck` already bound it to
+    3, the depth of inlining. The later binding stood, so the walker compared `"yield"` with 3 and answered no, while the stage's
+    code of `base.yield-fn` took the mark for a number and handed back on the text it met. A function that answers more than once by
+    a computed call (`lens.judge`, `lens.checked` among the lens's roots; `{k | (call k)}` alone) made the stage's `base.floor` hand
+    back, and the walker compiled all 188 of the lens's roots again: 111 M steps where 3 M. The mark is `base.chained` now. In a
+    folder that holds only the stage, the seed through it takes 32.8 G where 130.8 G on the same tree, and the lens's first
+    start 61 G where 159 G, at 10 M steps walked where 118 M; the roots that commit made code are code still.
+    `ground/code-hands-answers.ck` asks that every binding the three writer files make is the one that stands (none is bound
+    again over it). Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
@@ -8347,11 +8354,29 @@ The same delivery and evidence boundaries now support these observed runs.
   (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
   entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
   what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
-  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  finds it). The bootstrap's `make` still writes the index in C. A third: a definition has an
+  identity by its content (`form/content-name.ck`, words `ident.*`): the id of its recipe with
+  each definition it calls replaced by that one's identity, and the members of a group that call
+  each other by a placeholder for their rank, so a group written in another order or under other
+  numbers has the same identities. What is under a `quote` is data and keeps its entries.
+  `ground/content-name.ck` holds it: one recipe under two numbers is one identity, a changed node
+  is a new one and so is each caller's, a group is the same in either order. `ground/content-store.ck`
+  stores the content index's definitions by identity with their numbers as names beside, and
+  `ground/content-found.ck` binds them from that store alone in a fresh process, where the content
+  index's program answers what it answers read from its files, walked and with `index.find`
+  compiled. `CK_NO_BOOT=1 ./ck run form/content-names.ck` names every definition the seed's files
+  bind and answers how many there are and how many identities they have; fewer identities than
+  definitions are those that repeat another's content.
+  What is still numbered by hand: every file binds its definitions to lexicon entries
+  (`make ask Q='lines open ** :bind .0 :root | distinct | count'`) and calls them by entry; the
+  identity is computed beside them, not stored in their place. Kept code would not be shared by
+  identity as it stands: two definitions of one content that call a definition under different
+  numbers compile to code that differs in four bytes, where the code holds what it calls, while a
+  definition that calls only itself compiles to the same bytes under either number. The rest is not
+  there. The nodes
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds: the shape of a part is said only in the name
-  beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
-  still an entry numbered by hand in one lexicon, not its content. The files store the
+  beside the node, where the lens shows `mine.ints`, and not in the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
   owns that gap as Form (`nums.load-search`): parts name bare-number-part-reads /
