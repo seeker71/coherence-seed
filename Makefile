@@ -1203,9 +1203,9 @@ check-native: ck fb
 	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
 	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; a full inbox, an empty one, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
 	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
-	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
-	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuse-not-yet; host-call-leaf-gap-held"; \
+	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots, door-in-search); a varying slot is no part of it any more; emit refuse-not-yet; host-call-leaf-gap-held"; \
 	  drgap=$$(./ck run ground/door-room-gap.ck 2>&1); \
 	  [ "$$drgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "door-room gap: $$drgap"; exit 1; }; \
