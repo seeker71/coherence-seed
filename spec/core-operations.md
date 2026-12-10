@@ -1104,6 +1104,10 @@ could see the recipe sees the code, the others of its own layer among them, and 
 later lies above both. It is a form of what is there and not a change to the run, so no fail
 undoes it.
 
+`(fast e)`, the entry alone, answers yes when that binding has a faster form and no when it has
+none; for an e that is not bound, nothing with `unbound`. The choice of what walked
+(`form/walked.ck`) asks it of each recipe the ledger names.
+
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
 compiled ones too, and when it is taken off the code runs again.
