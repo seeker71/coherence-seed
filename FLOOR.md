@@ -3642,6 +3642,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
   for it alone, by cause, is `./ck text form/compiler-asked.ck` (it compiles every definition, so it takes minutes);
   none declines `pcall-in-yield` there now.
 
+  **A node whose head is no entry is data in code too.** The walker answers a node whose blueprint is no entry of the
+  catalogue (`((0 = 0) x)`, `(5 x)`, `("text" (x + 1))`) as itself, its parts not evaluated; `base.floor` faulted on
+  one, and so on the six definitions that hold such a node (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`,
+  `opt.apply`, `opt.improved`, `heat.count`). `base.node` now writes it as the node itself, declines
+  `unknown-node` when its head is bound, and still calls a head that is a recipe of the unit (a literal recipe called
+  in place); `emit.kind` gives it the kind of a node. All six get code. A search as the
+  condition of an `if` (a range, a call that answers more than once, a `let` with a `when`, an `if` of several arms,
+  under `all` and `not`) is code there and answers as the walker. `ground/code-hands-answers.ck` holds both against the
+  walker: thirteen roots that hold or make such a node over seven values, `opt.factor-nested-left` over fourteen sums,
+  and eleven searches as a condition over ten trees, each through `native` alone and again wired. Where the walker
+  faults `kind` (arithmetic on a list or a text), the code hands back: alone it answers nothing, wired the walker
+  faults, and the program pins those places. `opt.egraph`, `opt.apply`, `opt.improved` and `opt.benefit` over twelve
+  sums answered as the walker in a scratch run; it takes a minute, so the suite holds only the first.
+
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
   (`base.gathered`): the values are gathered, made a list and joined under `closed`, the node `close` makes.
@@ -8322,14 +8336,17 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is eight recipes of the
+  host's doors (`host.peek-word`, `host.place-word`, `host.region-address`, `host.invoke-berth`, `host.apply-door`,
+  `host.own-address`, `host.supervisor`, `share.swap`), each a `native` of a leaf of `host/host.ck`, and every
+  definition that reaches one: code would call the leaf, whose address a kept code cannot hold and no ask gives yet;
+  a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
   a mark other than a note in a function that answers more than once and is kept at an answer (`yields-marks`,
   `pcall-marks`, `marks-in-search`; one that hands its answers on is written, "Code on the running path");
-  more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
-  faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
-  into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
+  and more than six arguments to such a function (`yield-args-over-6`). It faults on none ("A node whose head is no
+  entry is data in code too"). A chain of frames kept at an answer is
   64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
   one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
   before those roots were code and about fifteen minutes after, on a busy machine. No flow runs that ask: a flow pays
@@ -8339,7 +8356,11 @@ The same delivery and evidence boundaries now support these observed runs.
   `make check-deep` and a cold start pay more is not measured apart from other changes; `make check-full` stayed in
   its budget on the tree that brought it. The register emitter `compile` keeps
   its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
-  nothing nested deeper than seven registers. Code for a recipe that
+  nothing nested deeper than seven registers. Its `form.*` rows decline a loop that builds a `tuple`
+  (`form.y-searches`, in the note `form.falls`), so such a loop (`churn`) is written by the older emitter of
+  `form/baseline.aarch64.ck`; `form/compiler-asked.ck` asks `base.floor` and does not count these. A value
+  `form.alloc` reads that was given no register faults there, `(form.alloc <value>)`, rather than
+  being written as register -1. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
