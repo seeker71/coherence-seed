@@ -7036,9 +7036,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   what the short count's rule gives, and finds the nodes in use within twice what stood before the
   count, with a binding, a recursion 200 frames deep, a cell and a note under keys made again, a
   handle as a number, an id and a recovered fault unchanged through it. Under each of three
-  alternatives of an `all` it loops 150,000 rounds within the same bound, keeping what it bound
-  before, and a cell written under a choice that then fails has its earlier value back; the engine
-  before this (d25995b9) answers no to the bound there. An executable built from
+  alternatives of an `all` it loops 150,000 rounds with the nodes within twice what stood when
+  that alternative began, keeping what it bound before, and a cell written under a choice that
+  then fails has its earlier value back; that holds with the stack limit of 8 MiB and with that
+  of 64 MiB that `make` sets, which takes half of the 64 MiB. The engine before this (d25995b9)
+  answers no to that bound with the first and is the fault `full` with `children` with the
+  second. Under a choice only what lies above the newest mark can go, and what lies below it
+  stays until the choice closes; a step inside a `tuple` has its mark a few nodes down, so the
+  store waits for a step where at least half of what lies above the floor lies above the newest
+  mark, and a doubling is not spent on a giving back that frees nothing. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
   store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
@@ -8176,9 +8182,9 @@ The same delivery and evidence boundaries now support these observed runs.
   1.2 million and rising for the 737 KB leaf. It now gives back under an open choice too, above
   that choice's mark (A store bounded by what is live, above). Known by running, on 95e4e57c with
   that program walking every node again: with the samples moved 26 further onto the 737 KB leaf,
-  alone under 64 MiB it answers as at its own stride (26 MB resident), where the engine before is
-  the fault `full` with `nodes` at 64 MiB; moved 9 further onto the 212 KB leaf, and at its own
-  stride, alone and as a member of a substrate of 64 MiB, it answers the same. The bindings row has
+  alone under 64 MiB, half of it the stack `make` allows, it answers as at its own stride, where
+  the engine before is the fault `full` with `nodes` at 64 MiB; so it does as a member of a
+  substrate of 64 MiB, and moved 9 further onto the 212 KB leaf, alone and as a member. The bindings row has
   not been widened again since: `make ground-isolated` is the run to see when it is. Not run with the wider layout
   (version 47): an area past 5 GiB, where this
   host's allowance ends; Linux, where no guest was running, and where a region with no name is

@@ -1205,10 +1205,10 @@ static uint64_t code_gives(uint64_t mark) {
   return (uint64_t)nn | (uint64_t)ntk << 32;
 }
 /* A store bounded by what is live (spec/core-operations.md, What a fail gives back). Between two steps of the program's own run, no code running, the nodes from live_floor up and above the newest
- * open choice's mark that nothing the run holds reaches (forwarded; a suspended call's record names only nodes below its choice's mark) are given back each time the nodes have doubled, and the kept
+ * open choice's mark that nothing the run holds reaches (forwarded; a suspended call's record names only nodes below its choice's mark) are given back each time the nodes have doubled, at a step where at least half of what lies above the floor lies above that mark, and the kept
  * move down. What could be full is asked for first; with no choice open the settled indexes are made again whole, where no table grows; a member gives back only under a choice. A handle given as a number lifts the floor above it (base). */
 #define LIVE_DUE (live_floor && (ncp || !shared) && !coding && nn >= live_next)
-static void live(void) { H f = ncp && cp[ncp-1].mnode > live_floor ? cp[ncp-1].mnode : live_floor; live_next = 2 * nn; if (!ncp && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (!ncp) sw = live_floor; living = 1; give_since(f, (uint32_t)ntk);
+static void live(void) { H f = ncp && cp[ncp-1].mnode > live_floor ? cp[ncp-1].mnode : live_floor; if (2 * (nn - f) < nn - live_floor) return; live_next = 2 * nn; if (!ncp && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (!ncp) sw = live_floor; living = 1; give_since(f, (uint32_t)ntk);
   living = 0; if (!ncp) { sw = (uint32_t)nn; regrow(SA(S_BY_CONTENT), stab, 1, (H)nn, nn); if (sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } live_next = 2 * nn; }   /* under a choice: what was made since its mark, all of it working */
 static void forwarded(void) {   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(W->reason); FW(W->at); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
