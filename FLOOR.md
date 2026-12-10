@@ -7072,6 +7072,18 @@ second run enters the image, first bears the digest's leaf inside the print, bea
 of the tree without the keeping that run ended, 3 times of 3, with `the cell of choice-point
 holds no restore`, after its answer; with it each run ends with its answer. Both halves are
 needed: with 10 steps no ledger is written, and without a new digest nothing is trimmed.
+A compiled `all` whose item failed before a shift left the gathering open and lost its caller's
+answer, with no fall counted (found because `make check-native` failed from its third run in one
+pair of folders, once the walked ledger had made the compiler's `emit.check` code and the lean
+code it wrote came out 16 bytes short). The base compiler writes `shl`, `shr`, `div`, `mod` and
+the overflow of `add`, `sub` and `mul` with no guard, so they set the nothing bit over a status
+that had already failed: 4 became 6, and the loops, `all`, `choice` and `first`, which compared
+the status with 4 and 8 exactly, took 6 for neither. They read the failed bit and the cut bit now
+(`form/base.aarch64.ck`, eight places, the same count of instructions). Known by running:
+`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, and a `choice` whose
+first option fails before a shift, and holds the walker's answers, the code's equal to them, and
+no fall; with them in a tree before the mend the comparison differs, and `make check-native`
+passes run after run in one pair of folders.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
@@ -8380,41 +8392,34 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **A compiled recipe that gathers a walked one answers something else, quietly.** Seen through the lean-swap
-  flow of `make check-native`, which fails from the third run on in one pair of `CK_DIGESTS` and `CK_IMAGES`
-  folders: `lean-swap: what the chooser chose before any request, or the full form asked of it, moved ((list "node"
-  (list)), ..)` (2 runs of 2 after two that passed, on main's tree at 10fac2c7). It is not the folder of images
-  being full: with the ledger of those runs alone (`<digests>-code/walked`) and no image the flow failed (1 of 1, and 2 of 2
-  with the kept code beside it), and with the kept code and no ledger it passed (1 of 1). The ledger has by then given the start's compiler
-  code of its own (286 bindings with code where a fresh folder has two), and of those one row alone makes the
-  failure: `emit.check` (found by halving the rows). With it compiled, the eight instructions that
-  `emit.outside-check` gives for the two mask registers come back as four numbers that are the single bits
-  `emit.mask-of` was gathering (`0x80 0x800 0x100 0x2` in place of two `movz` and six `movk`), so the lean code
-  made for the loop is 16 bytes short, falls on its first call (`(fb.cost-of #1132 "fell")` is 1), and the round
-  is walked: the program stays in one round while the flow asks what it chose. The same is seen with no ledger
-  in a program of its own, where `(#1131 0 0 0)` answers `(list 1 2434 9)` walked and `(list 1 128 2048 256 2 9)`
-  once `(base.leaf (quote (list #1131)))` is its fast form, with no fall counted:
-  `(bind #1127 {x | (child x (range 0 (count x)))})`,
-  `(bind #1126 {vals i s | (if (i < (count vals)) (#1126 vals (i + 1) (s + (child vals i))) s)})`,
-  `(bind #1129 {hs w c | (#1126 (all (let h (#1127 hs) e ((h - 1) - ((64 * w) + (16 * c))) (when (if (-1 < e) (e < 16) no) (shl 1 e)))) 0 0)})`,
-  `(bind #1130 {hs n | (let nc (count n) kk (if (0 < nc) 10 0) (choice (1 + kk) (#1129 hs 0 0) 9))})`,
-  `(bind #1131 {a stub fn0 | (all (#1130 (quote (list 8 12 9 2 70 100)) (list)))})`,
-  in a layer after `region/all.ck`, `form/compile.aarch64.ck` and `form/base.aarch64.ck`. What the inner `all`
-  gathered reached the compiled one, and the answer of the call around it was lost. Which part of the shape is
-  needed is not found: six smaller programs (the inner `all` as a plain argument, with a `let` and a `when`, with
-  an item that fails, with a quoted list, with a `let` around the choice) each answered alike both ways. Not
-  mended. A fresh `CK_DIGESTS` folder for a gate run goes around it, since the ledger lies beside it; a fresh
-  `CK_IMAGES` folder alone does not.
+- **A recipe the walker calls that ends failed and nothing is walked again.** The base compiler's arithmetic still
+  sets the nothing bit over a failed status (its loops read the failed bit now: under "Found by running real flows"),
+  and the bootstrap takes only a status of exactly 4 from a root as failed, so a root that ends with 6 is read as
+  declining and the walker runs it again: the answer is right, at the walker's cost (read in `bootstrap/ck.c`, not
+  run). Guarding the arithmetic in `form/base.aarch64.ck` would end it at its cause. The fuller compiler
+  (`form/compile.aarch64.ck`) compares the status with neither 4 nor 8 (asked of its words) and was not run against
+  the cases in `ground/code-or-walker.ck`.
 - **A start that came up short and was saved.** Once, on 2026-12-10: from then on `./ck text nums/ask.ck`
   answered `unbound q.slice` in that folder on every run until the one image was taken out. What is known, from
   the kept folder and an executable built again from commit bda22563 (its identity is the image's, so it enters
-  it): of ten words of the query only `q.slice` is unbound in that start; the image names as its part the start
-  of the walker and the digest as the chooser had saved it again in the same second, and it was built on that
-  part with the chooser running after the query was read (its name is the one the same path gives again). Made
-  again on that same part, with a ledger made for it in which the chooser took `nums.declare-types`, `q.wanted`
-  and `q.slice`, the start came up whole and is 0.8 MB smaller. So the path is known and the cause is not: what
-  the chooser was given that time is gone with its ledger. Nothing refuses a start by what it lacks. A fresh
-  folder mends a tree that answers so.
+  it). The start lacks six functions of `nums/query.ck`: `q.wanted`, `q.label`, `q.glob`, `q.order`, `q.product`
+  and `q.slice`, where a whole start of the same files lacks none (the same program asked of both). Its rows of
+  bindings are all there, 2,551 in both. What is lost is the finding: a program that names `q.slice`, `q.wanted`
+  or `q.label` in that start is given handles 141161, 141164 and 141167, three apart as nodes made one after
+  another are, where `q.parse` and `q.go` answer 44747 and 44398 and the table of bindings by node reaches 61,223
+  (read so, not shown by another way: they are nodes made new for the program); and reading `region/all.ck` there ends with `ck: a commit met
+  content already settled`. So the image holds nodes its index does not find, and their bindings with them. Two
+  of the six, `q.wanted` and `q.slice`, are among the three recipes the chooser gives code when the same asks
+  are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
+  was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
+  executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
+  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
+  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
+  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
+  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
+  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
+  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
+  answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
