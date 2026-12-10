@@ -6605,9 +6605,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   count of nodes and answers the free place in the working index where it goes; the C writes that place and
   raises the count of nodes. On a find or a decline the C takes the content back off its area. A make asked from
   inside the leaf's call is the C's, and an answer that is no node of that content ends the process.
-  `ground/node-door.ck` (`check-native`, AArch64) runs five flows inside an outcome each, so that every make is
-  under a choice: integers gathered, two equal tuples compared, a node file read and its id, records built
-  twice, and one flow that holds the leaf in its middle and puts the C back. They run with the C, with the leaf
+  `ground/node-door.ck` (`check-native`, AArch64) runs four flows inside an outcome each, so that every make is
+  under a choice: integers gathered, two equal tuples compared, a node file read and its id, and records built
+  by one flow that holds the leaf in its middle and puts the C back, against the same records built by the C. They run with the C, with the leaf
   and with the C again, and all three agree. A planted maker that skips the working index makes flows differ, and
   so did one that skips the settled index (tried once in a scratch copy, left out of the ground for its time). On
   the bootstrap before the cell the planted maker is not seen.
