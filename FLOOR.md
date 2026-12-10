@@ -5072,9 +5072,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `nums/templates.ck` put back over their packages, which now bind only where nothing stands. Stepped the same way, the
     programs the suite and the Makefiles run name nothing more. Read across files that no load holds together,
     `form.metal-batch-decide` was also `form/stand-value.ck`'s reader of its parts (`form.stand-value-known-part` now), and
-    `mesh.reply` is a class in `mesh/routing.ck` and a recipe in `mesh/witness.ck` (open: no load holds both yet).
-    `form/interchange.ck` asks `(held wire.records)`, which nothing notes, so every step of it reads `form/read.ck` and wraps
-    `read` again (open).
+    `mesh.reply` was the class of a reply in `mesh/routing.ck` and `mesh/witness.ck`'s recipe that frames one
+    (`mesh.reply-frame` now).
+    `form/interchange.ck` asked `(held wire.records)`, which nothing notes, so a second step of it read `form/read.ck` and
+    wrapped `read` again; it asks whether `wire.records` is bound now. In `flow-derivative` and `flow-reconnection`, 116 of
+    220 processes bound `read` four times; each binds it twice now (334 bindings of `read` where 566), counted from each
+    process's kept region.
     `base.gen` alone as a root hands back on `0f1d2670` the same way (`base.floor` through the stage falls once and the walker
     takes 101 M steps) and does not with the mark renamed there or on main, nor does the stage's whole list of roots.
     The 4 G the seed through that folder still took above the parent is not one commit's: with the mark renamed on each tree and
