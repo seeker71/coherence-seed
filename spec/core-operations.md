@@ -690,7 +690,10 @@ down in the order it was made, with its parts, its cell, its bindings and its id
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand. So a loop that counts, with no choice open, runs in the room of what it holds and
 twice that, however far it counts. The area `gives` counts it with the fails, and names the node
-that was running, the floor and the top.
+that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
+givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes far more often
+and is how a holder the forwarding misses is found, and `CK_LIVE=0` never gives back this way,
+which is the engine to compare against. A program's answer is the same at every setting.
 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
