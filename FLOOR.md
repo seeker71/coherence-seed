@@ -8240,7 +8240,11 @@ The same delivery and evidence boundaries now support these observed runs.
   `make check-deep` and a cold start pay more is not measured apart from other changes; `make check-full` stayed in
   its budget on the tree that brought it. The register emitter `compile` keeps
   its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
-  nothing nested deeper than seven registers. Code for a recipe that
+  nothing nested deeper than seven registers. Its `form.*` rows decline a loop that builds a `tuple`
+  (`form.y-searches`, in the note `form.falls`), so such a loop (`churn`) is written by the older emitter of
+  `form/baseline.aarch64.ck`; `form/compiler-asked.ck` asks `base.floor` and does not count these. A value
+  `form.alloc` reads that was given no register faults there, `(form.alloc <value>)`, rather than
+  being written as register -1. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
