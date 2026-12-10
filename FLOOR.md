@@ -1325,9 +1325,9 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     no-matrix-alloc-class / stage6-gpu-no-class); emit refuses; `form.vector-regs` answers
     `vector-regs-gap-held`. Known by running: `ground/vector-regs-gap.ck` (17 meaning yeses).
     Builder 84 (2026-12-09): the chooser for what is hot runs (`form/hot.ck`, the decision in
-    `form/hot-chooser.ck`); that package still owns the not-yet of the slot a leaf can write and
-    the deopt maps (node-constant-slot-missing / no-deopt-maps), where its emit refuses. Known by
-    running: `ground/hot-chooser-gap.ck`, the decision against its reference.
+    `form/hot-chooser.ck`); that package still owns the not-yet of the slot a leaf can write
+    (node-constant-slot-missing), where its emit refuses; the deopt maps run (builder 96, the lean-swap
+    flow). Known by running: `ground/hot-chooser-gap.ck`, the decision against its reference.
     Builder 113 (Cursor, 2026-12-07): warm-start gap. `form/warm-start.ck` owns FLOOR's
     more-of-the-warm-start not-yet (linux-no-build-id / metal-opening-not-saved /
     code-start-always-cold / rest-not-component); emit refuses; `form.warm-start` answers
@@ -7418,14 +7418,19 @@ The same delivery and evidence boundaries now support these observed runs.
   A run of `make check-deep` under a coverage build left the lines that the checks never run to the
   `(file p (list at n))` piece reader (needs the model file), the port's call of a bound entry, the signal ending, and
   the `die` lines of faults that cannot be made; no area of the C was found that nothing runs.
-- **The NODE-constant asks, deopt maps, and a chooser that nothing has to call.** The chooser for what is hot stands
-  (below, "The system chooses what is hot"); three things of that entry do not. The 200 ms of NODE-constant asks left
-  in the Java render need a slot a leaf can write: `emit.const` (`form/baseline.aarch64.ck`) writes the node's id into
+- **The NODE-constant asks, and a chooser that nothing has to call.** The chooser for what is hot stands
+  (below, "The system chooses what is hot"), and so do deopt maps for a loop a `let` takes (below, "A lean tier for
+  a hot part"); two things of that entry do not, and a deopt map covers only that shape: a loop that is not the
+  value of a `let` on the root's tail spine, or a loop reached only through another recipe, has no point and runs
+  to its end in the form it began in. The NODE-constant asks left in the Java render (200 ms by the estimate of
+  2026-12-06, when the stage's reads went inline; not measured again since) need a slot a leaf can write: `emit.const` (`form/baseline.aarch64.ck`) writes the node's id into
   the code and asks the bootstrap for its handle at every use. A slot that only kept the handle would guess after a
   fail gave the node's place to another node, so the slot wants a check of the id at the handle it holds (the node's
-  `ida` and the ids area) with the ask as the way out, and none is written. A call that is running when the form changes
-  is not moved to the other: there are no deopt maps. And the chooser runs where a program calls `(lean.tend)`, or
-  where another process asks it through `region/ask`: the walker has no turn of its own in which it would run, and a
+  `ida` and the ids area) with the ask as the way out, and none is written. And the chooser runs where a program calls
+  `(lean.tend)`, or where another process asks it through `region/ask`: the walker has no turn of its own in which it
+  would run (the deopt map's turn is taken only when an ask waits: an ask now reaches a running lean loop at its next
+  head, as `lean.off` does in lean-swap, so a tender in a second process asking `(lean.tend)` would be met the same
+  way; that tender is not written or run), and a
   binding's `coded` is counted at the outermost call, so a hot recipe that is only ever called from other code is seen
   as its caller. A lean form that faults the processor ends its run with the fault `crash`; the walker is not asked
   instead. Seen in `check-header`, whose planted emitter is wrong on purpose: in the kept folder every checkout shares,
@@ -7446,7 +7451,7 @@ The same delivery and evidence boundaries now support these observed runs.
   stays as care for the shared ledger. Which recipe the planted copy compiled then is not traced.
   The stage's own code reads nodes inline now (below), but the other asks of compiled code (the
   arithmetic and `outcome` ops that go to the bootstrap, the entry checks) stay. `form/hot-chooser.ck` still names the
-  two parts that are open (node-constant-slot-missing / no-deopt-maps) and its emit refuses for them
+  part that is open (node-constant-slot-missing) and its emit refuses for it
   (`ground/hot-chooser-gap.ck`).
 - **A middle layer read back, a text given to a running worker, and a stance reading anyone has confirmed.** The final
   state is read (`make resident-states`); a middle layer's residual is not: allocation 255 holds it and every layer
@@ -8021,14 +8026,23 @@ The same delivery and evidence boundaries now support these observed runs.
   implementation of a recipe with the baseline emitter (`compile`, which reads nodes inline and asks only when a
   read does not fit), keeps it beside the stage's code as a form (`lean.know`), and binds either by `fast`
   (`lean.put`, `lean.use`, `lean.off`; `lean.on` makes, then lands only if no request for the full form came
-  meanwhile). A request from the run or from another process (`region/ask`) takes effect for calls that start after
-  it; a call already running ends in the form it began in (there are no deopt maps). How known: `ground/lean-swap.ck`
-  loops a recursive sum over a tree 364 nodes wide, notes at each call which form it began and ended in, and
-  `check-native` drives it from a second process: lean, swapped back, lean and swapped back, a swap back asked as
-  the code was made (held after it), a swap asked while a call runs (that call ends as lean, the next begins as
-  full), and 24 requests from a process killed at random; the answers (`lean-bad`), the begin/end forms
-  (`lean-split`) and the leaf the binding holds for each form (it differs, and the full one comes back) stay
-  as pinned. `ground/code-on-nodes.ck` runs 29 programs on the lean code against the walker (walked or declined
+  meanwhile). A request from the run or from another process (`region/ask`) takes effect inside a call that is
+  running, at its next loop head, through a deopt map (builder 96): `lean.map` walks the root's recipe along its
+  tail, and where a `let` takes the answer of a self-recursive loop whose every self-call is a tail, it binds that
+  loop again as two points, `head` (asks `lean.turn`, a read of the region's asked and answered heads, then goes on
+  as the loop) and `go` (the loop without the ask), and the rest of the `let` as a point `then`; each point gets
+  both forms (`base.leaf` and the lean compile), and `lean.put` binds a root's points with it. When `lean.turn`
+  holds, the code answers a `lean.go` node holding the frame (the point and its arguments, and the `then` with
+  the place it binds); the bootstrap walks a node under the entry the cell of `fast` names as the rest of the
+  call (one line of `ck.c`), so the ask has its turn, and `lean.go` calls the point in whatever form is bound
+  then. The chooser leaves a point to its root (`lean.root`). How known: `ground/lean-swap.ck`
+  loops a recursive sum over a tree 364 nodes wide, notes at each call which form it began in and which form was
+  bound at its first turn, and `check-native` drives it from a second process: lean, swapped back, lean and
+  swapped back, a swap back asked when the making is over and the landing waits (the program holds at that state
+  until the asker says go on, and the full form stays), a swap asked while a lean call runs (that call's first
+  turn finds the full form bound: it went on in the other form inside the call, answering the same), and 24
+  requests from a process killed at random; the answers (`lean-bad`) and the leaf the binding holds for each form
+  (it differs, and the full one comes back) stay as pinned. `ground/code-on-nodes.ck` runs 29 programs on the lean code against the walker (walked or declined
   as the full code does) and one planted wrong lean (a different recipe) that is seen as different. Measured on
   the loop: 2.3 calls of the 30,000-step sum a second with the stage's code, 24 with the lean code, 2.3 again
   after the swap back; the request to a lean form installed took 0.45 s for four recipes and a swap back is

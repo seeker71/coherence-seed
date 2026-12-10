@@ -1498,7 +1498,7 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
     cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), W->at, CHOICE_RESUME, W->at, (uint32_t)(suspended - 1), W->env, W->k, nfr, nlink, nact, nargp, 0, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++;
     W->v = s.v; return 1; }
   if (r.k == 0) W->v = mki(r.v);else if (r.k == 1) W->v = r.v ? E(YES) : E(NO);
-  else if (r.k == 4 && known(r.v)) W->v = (H)r.v;
+  else if (r.k == 4 && known(r.v)) { W->v = (H)r.v; if (nd[r.v].comp && USED(A_CELLS, E(FAST)) && held[E(FAST)] && nd[r.v].bp == held[E(FAST)]) W->k = push(F_ASIDE, (H)r.v, 0, 0, W->cut, W->reason, W->k, 1); }   /* code answered a node under the entry the cell of fast holds: the rest of its call, which the walker goes on with from the top, so what waits between two steps has its turn */
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
   else if (failed) { W->v = 0; return 2; }                        /* it failed: the reason is the walker's, in the machine */
   else { W->v = 0; W->reason = notice(S_RANGE); }
