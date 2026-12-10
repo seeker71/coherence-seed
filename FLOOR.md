@@ -8812,12 +8812,19 @@ The same delivery and evidence boundaries now support these observed runs.
   A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
   become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
   another whose last use is that set the other's register), and a value whose last use is a set into another takes
-  that other's register when nothing reads or sets the other between them (`form.into-of`), so a loop's back edge and
-  an arm's end move nothing; a frame whose spill room fits a page takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean process: a loop of six
+  that other's register when nothing reads or sets the other between them and that set is the other's last use in
+  order (`form.into-of`), so a loop's back edge moves nothing; an arm's end still moves its answer, as a value set
+  into a target read after the arms gave wrong answers in `ground/rooms.ck`. A frame whose spill room fits a page
+  takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean
+  process: a loop of six
   values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
-  or with no narrowing at a shift of 60, it answers none (planted in scratch); with the register of a joined value
-  given back at the set, the same leaf runs on without end, and with a value given its target's register while the
-  target is still read, it answers none (planted in scratch). It also holds a callee's fault taken to the epilogue: a
+  or with no narrowing at a shift of 60, it answers none (planted in scratch); with a value given its target's
+  register while the target is still read, it answers none, and a function of many values whose callees' answers
+  join answers as the walker does, and with a target read after the set given to the value, it declines (both
+  planted in scratch). The allocator keeps, for each
+  register, the place until which the values joined in it live (`form.hold`), and handing out a register before that
+  place faults naming the register, the place and the value holding it: with the register of a joined value given
+  back at the set, the start faults as it is compiled, where before the seed's leaves ran on without end. It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
   taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
   spills answers the walker 150,000 calls deep and declines 1,000,000 deep at that check; with the check turned
@@ -8829,8 +8836,9 @@ The same delivery and evidence boundaries now support these observed runs.
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
   (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
   the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
-  times; with the set's value given its target's register (53,143 nodes) it takes 69.6 M (1,310 a node) against the
-  C's 39.1 M (735), 1.78 times. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  times. On main's start of the evening (54,434 nodes, with the set's value given its target's register at a loop's
+  back edge alone) it takes 78.2 M (1,436 a node) against the C's 41.4 M (760), 1.89 times; giving it at an arm's
+  end too had taken it to 75.2 M, with wrong answers. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
   changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
   back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
