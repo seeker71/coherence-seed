@@ -1297,7 +1297,7 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write (node-constant-slot-missing), where its emit refuses; the deopt maps run in lean-swap"; \
-	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
+	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1) || :; \
 	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \

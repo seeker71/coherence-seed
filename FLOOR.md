@@ -7777,7 +7777,14 @@ The same delivery and evidence boundaries now support these observed runs.
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
+  A run whose start the ledger makes due compiles its chosen recipes and then runs its program in
+  the same store, which still holds what the choice left: with one full run's ledger,
+  `ground/store-bounded.ck` began at 190,184 nodes and 6.03 MB of leaf bytes where a run entering
+  the start saved after it began at 150,974 and 2.24 MB, and with 64 MiB the due run ran out of
+  room (`full` of `by-content` in a full run, of `nodes` alone) while every later run held. A
+  give-back right after the choice and a `layer` around its compiling each left those counts as
+  they were, so what holds them is not yet known; builder-104's note keeps the ledger that makes
+  it happen. The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
   the old emitter of `form/baseline.aarch64.ck`: the register-allocating `form.*` rows decline any
   body that builds with `tuple` (`form.y-searches`, read from the note `form.falls`), and outside
   `emit.floor` and `lean.floor` they are not asked at all. In the old emitter a self tail call puts
