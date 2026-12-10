@@ -881,25 +881,40 @@ G = .ck-ground
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 # The rows of $(SLOW) make the most nodes, and a member makes a node through the substrate's index: as members they take
 # more of the processor than the other 74 together. ground-isolated-slow runs them, members of a substrate of their own
-# whose maker then makes every settled node again; ground-isolated runs every other row. Beside them one more member starts
-# from a folder of kept code of its own that is empty, so it compiles the walker's leaves its maker entered kept: a start that
-# gave handles is not the maker's, and the member begins again, once, from what it kept, as a member must to be adopted.
+# whose maker then makes every settled node again; ground-isolated runs every other row.
+# Beside them a maker and a member of a substrate of their own each start from empty folders of kept code and images, so
+# both compile the walker's leaves: the start reads no clock, so the member's start makes the maker's nodes and it joins.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
-	  mkdir -m 700 "$$images/kept"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
-	  { $(call joined,$$name); { cold=$$(CK_DIGESTS="$$images/kept" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$cold" = 'node (#33)' ] || echo "  a member from an empty folder of kept code: $$cold"; } > $(G).slow.cold & \
-	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; wait; cat $(G).slow.cold >> $(G).slow.differences; rm -f $(G).slow.cold; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$name'.pair 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
+	  mkdir -m 700 "$$images/m" "$$images/j"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
+	  ( { $(call joined,$$name.pair); cold=$$(CK_SHARE=$$name.pair CK_DIGESTS="$$images/j/kept" CK_IMAGES="$$images/j" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; \
+	      [ "$$cold" = 'node (#33)' ] || echo "  a member that compiled beside a maker that compiled: $$cold" >&3; \
+	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; cat region/one-handle.ck; } | \
+	    CK_SHARE=$$name.pair CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/m" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || : ) 3> $(G).slow.cold & pair=$$!; \
+	  { $(call joined,$$name); \
+	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
 	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
-	  differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
+	  wait $$pair || :; cat $(G).slow.cold >> $(G).slow.differences; differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
-	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member from an empty folder of kept code of its own joined beside them; over what they left: $$held"
+	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member that compiled beside a maker that compiled joined in one start and kept its leaves; over what they left: $$held"
 
+# More members than a substrate has lanes come and go through one, six at a time, after one more was killed with working
+# nodes in its lane: each (ground/substrate-lane.ck) sees the settled nodes, settles its own in the lane it took and charges a
+# sixty-fourth of the allowance with working nodes, so that without the lanes used again and the charge given back neither the
+# lanes nor the allowance would reach. The maker then (ground/substrate-lanes.ck) finds every member's node, every lane at rest
+# with the counts a scan of it finds, and no byte charged beside what the lanes hold.
+MANY := 300
+# Each member runs under the fence (CK_FENCE): the first call of each binding as code is run by the walker too, and the two
+# answers are held to agree unless the walk read the machine through a definition that says it does (observes); the deep run fences
+# the first 64. FENCE_PLANT gives a binding the code of another recipe, and one more that says it observes.
+FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (note (join observes (tuple \#7862)) yes) (let made (compile \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) (tuple (\#7862 1) (\#7861 1))))))
 ground-isolated: ck fb
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
-	  trap 'rc=$$?; set +e; [ $$rc -eq 0 ] || echo "ground-isolated: stopped with status $$rc" >&2; ends '$$$$'; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless; exit $$rc' EXIT; \
+	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; ./fb drop '$$name'.l 2>/dev/null; rm -f $(G).plant $(G).planted $(G).many $(G).hold $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless; exit $$rc' EXIT; \
+	  fence=1; [ -z "$$CK_DEEP" ] || fence=64; export CK_FENCE=$$fence; printf '%s' '$(FENCE_PLANT)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).plant; { CK_FENCE=1 ./ck run $(G).plant > $(G).planted 2>&1 || :; } & planting=$$!; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
@@ -907,9 +922,20 @@ ground-isolated: ck fb
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).held || { cat $(G).held $(G).differences >&2; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
-	  [ -f $(G).killed ] && grep -q "gone  *pid $$victim " $(G).lanes || { echo "ground: the member to kill had ended, or its lane was not retired"; exit 1; }; \
+	  wait $$planting; grep -q 'otherwise in #7861: code answered' $(G).planted || { echo "ground: the fence, given a binding whose code answers otherwise than its recipe: $$(cat $(G).planted)"; exit 1; }; \
+	  [ -f $(G).killed ] && ! grep -q " pid $$victim  *runs" $(G).lanes || { echo "ground: the member to kill had ended, or a lane still runs in its name"; exit 1; }; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
+	  unset CK_FENCE; export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; mkfifo $(G).hold; \
+	  CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many < $(G).hold > $(G).rested 2>&1 & maker=$$!; exec 8> $(G).hold; $(call joined,$$name.l); \
+	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 8>&- & v=$$!; \
+	  n=0; until $(call shown,$$name.l) 2> /dev/null | awk -v p=$$v '$$5 == p && $$8 - $$10 > 9999 { f = 1 } END { exit !f }' || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  kill -9 $$v; wait $$v 2> /dev/null || :; [ $$n -le 400 ] || { echo "ground: the member to kill was not seen with working nodes in its lane"; exit 1; }; \
+	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
+	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :; differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
+	  if [ -n "$$differences" ]; then printf 'ground: members through the lanes of one substrate:\n%s\n' "$$differences" | head -9; exit 1; fi; \
+	  case "$$rested" in *" settled nodes, 0 not found as themselves, "*"members not seen: 0; lanes not at rest as a scan finds them: 0; bytes charged beside what the lanes hold: 0; fewer lanes than members: yes; "*) ;; *) echo "ground: after $(MANY) members came and went through one substrate: $$rested"; exit 1;; esac; \
+	  ! $(call shown,$$name.l) > /dev/null 2>&1 || { echo "ground: the substrate of the many outlived its last member"; exit 1; }; \
 	  export CK_SHARE=$$dead CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=67108864; \
 	  for k in 1 2; do ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim$$k; done; $(call joined,$$dead); \
 	  n=0; until { $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim1) " && $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim2) "; } || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
@@ -930,7 +956,7 @@ ground-isolated: ck fb
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
 	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1) || :; alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1) || :; \
 	  [ "$$direct" = "$$alone" ] || { echo "ground: $(STORE), a member making with no choice open, answered: $$(printf %s "$$direct" | cut -c1-300); alone it answered: $$(printf %s "$$alone" | cut -c1-300)"; exit 1; }; \
-	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
+	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate under the fence of the first $$fence calls of each binding, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
 # each part runs its rows one after another in one process, which is entered from the image of its start, saved at rest by
@@ -1239,20 +1265,24 @@ check-native: ck fb
 	  mkfifo "$$work/cold"; ./ck run /dev/stdin $(MEMBER) < "$$work/cold" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/cold"; $(call joined,$$name.c); \
 	  for k in 1 2; do beside=$$(./ck run "$$work/yes.ck" $(MEMBER) 2>&1) || true; [ "$$beside" = 'node (#33)' ] || { echo "remake: joiner $$k beside a maker whose start was cold, images on: $$beside"; exit 1; }; done; \
 	  cat "$$work/yes.ck" >&8; exec 8>&-; wait $$holder || true; \
-	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; two members join a maker whose start was cold, the first from the walk and the second from its image"
+	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; the leaf's pointing of the tables, called on a room laid as a substrate and a head, leaves each field its reference says for one lane and for the first, second and last of four; each lane's charge is what its tables' peaks say; two members join a maker whose start was cold, the first from the walk and the second from its image"
 	@set -e; $(SAID) if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
 	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
-	    for role in receiver victim leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
+	    for role in receiver victim poster leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
 	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
-	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$victim; wait $$victim 2> /dev/null || :; \
-	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; sent=$$($$as "$$work/sender" $(MEMBER) 2>&1) || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	    for k in 1 2 3; do $$as "$$work/poster" $(MEMBER) > "$$work/posted.$$k" 2>&1 & eval "q$$k=$$!"; done; \
+	    $$as "$$work/sender" $(MEMBER) > "$$work/sent" 2>&1 & sender=$$!; n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$sender " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; wait $$sender || :; sent=$$(cat "$$work/sent"); kill -9 $$victim 2> /dev/null || :; wait $$victim 2> /dev/null || :; \
+	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    [ "$$(printf '%s\n' "$$posted" | grep -c '^node (#16 (#16) ')" = 3 ] || { echo "channel: the three senders to one inbox found: $$posted"; exit 1; }; \
 	    case "$$left" in "nothing "*) ;; *) echo "channel: a member that received from its empty inbox answered: $$left"; exit 1;; esac; \
 	    case "$$sent" in 'node (#16 (#16) '*) ;; *) echo "channel: the sender found: $$(words "$$sent")"; exit 1;; esac; \
 	    case "$$heard" in 'node (#16 (#16) '*) ;; *) echo "channel: the receiver found: $$(words "$$heard")"; exit 1;; esac; \
 	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
-	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; a full inbox, an empty one, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
+	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; three members put a letter each before the receiver looked, none was told full, each was answered at the lane the channel named and woken by the bell it slept on; a member killed while a letter waited for it had the letter taken back; a second letter while a post waits, an empty inbox, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
 	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
@@ -1261,10 +1291,6 @@ check-native: ck fb
 	  [ "$$drgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "door-room gap: $$drgap"; exit 1; }; \
 	  echo "door-room gap: host/door-room.ck owns FLOOR dispatch address-in-nodes not-yet (door-room/map-new-address/keep-out-of-nodes); emit refuse-not-yet; door-room-gap-held"; \
-	  s5gap=$$(./ck run ground/substrate-stage5-gap.ck 2>&1); \
-	  [ "$$s5gap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "substrate-stage5 gap: $$s5gap"; exit 1; }; \
-	  echo "substrate-stage5 gap: share/stage5.ck owns FLOOR stage-5 not-yet (lane-reuse/index-grow/charge-give-back); emit refuse-not-yet; substrate-stage5-gap-held"; \
 	  srgap=$$(./ck run ground/second-reader-gap.ck 2>&1); \
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "second-reader gap: $$srgap"; exit 1; }; \
@@ -1332,7 +1358,7 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write (node-constant-slot-missing), where its emit refuses; the deopt maps run in lean-swap"; \
-	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
+	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1) || :; \
 	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a loop of 150,000 rounds under each of three alternatives of an all kept the nodes within twice what stood when the alternative began, and what it bound before; a cell written under a choice and then failed had its earlier value back; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
@@ -2244,7 +2270,7 @@ check-native: ck fb
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1) || { echo "compiled-eval: $$cegap"; exit 1; }; \
 	  [ "$$cegap" = 'node #33' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside; and a leaf whose function holds eleven values across four calls of six arguments, some passed from registers the call keeps, answered the walker's three answers"; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside; and a leaf whose function holds eleven values across four calls of six arguments, some passed from registers the call keeps, answered the walker's three answers; a loop of six values whose fields are read by one instruction each answered the walker's three; a store after a call whose callee faulted was not made; and a function that spills answered the walker 150000 calls deep and declined at its spill room's stack check 1000000 deep"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
@@ -2304,10 +2330,10 @@ check-native: ck fb
 	  [ "$$mldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-metal-live-depth: $$mldgap"; exit 1; }; \
 	  echo "model-metal-live-depth: Metal live depth Form package (4x2 planted, fuse-before-dispatch, gpu-cpu-agree, framebuffer outcome); refuse shallow/unfused/disagree; metal-live-depth-held"; \
-	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
+	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images" "$$d/again"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
-	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
+	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/again" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
 	    warm=$$(./fb show /ck.start.warm.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true; \
 	    grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
 	    n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \

@@ -286,13 +286,16 @@ has, its maker's process id, in `start` its maker's member word (below), the ins
 a digest of the seeded entries' words and numbers that `region/header.ck` writes into `fb.h`; then one area entry
 per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 
-- **A lane's row** is 64 bytes: `who`, one word that is the member: its process id from bit 42
+- **A lane's row** is 88 bytes: `who`, one word that is the member: its process id from bit 42
   up, below that the low 40 bits of the instant the host started that process, in microseconds,
-  and in its two lowest bits 2 live or 3 gone, 0 while the row is free; `start`, that instant in
-  full, for a reader; `n`, how far the
+  and in its two lowest bits 2 live, 3 gone or 1 rested, 0 while the row is free; `start`, that
+  instant in full, for a reader; `n`, how far the
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
-  back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; and `inbox`,
-  two handles that other members put for this one (The channel, below).
+  back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
+  letter another member put for this one; `bell`, what rang this lane since its member last
+  looked; `post`, a letter of this lane's waiting for another (The channel, below); and `nodes`,
+  `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
+  rest (A lane is used again, below).
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made. Any other is working: it is found by the process's own
@@ -403,11 +406,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   the end of what the maker has settled before `rested` waits for the maker, which is still
   taking its own start into its lane. So a member walks with the leaves its start compiled,
   entered from the image of that start like any run, and a member whose start differs from the
-  maker's before `rested` is refused. A start that compiled the walker's leaves, because its folder
-  of kept code did not hold them, reads the clock before it compiles, so it is never the maker's
-  past that node: a process whose substrate already stands and whose start gave handles begins
-  again before the door opens, once (`CK_BEGUN` marks the second start), and that start enters
-  the leaves the first one kept and gives none. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  maker's before `rested` is refused. A start reads nothing of the host that differs from one run
+  to the next: the walker's leaves it compiled are kept without timing them, so a start that
+  compiled them beside a maker that compiled them too makes the same nodes and joins on its first
+  start. A start that compiled beside a maker that entered them kept is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the
@@ -426,18 +428,28 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   with `CK_IMAGES` enters the loaded packages from their image; there is no second copy of their
   bindings to keep in step with them. `share/door.ck` loads and opens in one, for a program that
   needs the door and is not a member.
-- **The channel.** A member hands another a settled node by its handle. The word `inbox` of a
-  lane's row has two places of 32 bits, each nothing or a handle. A sender looks whether the
-  lane's member stands, asking the host when the row says live, and puts the handle in the first
-  free place by a compare-and-swap of the word; the receiver takes the whole word by one swap and
-  reads the nodes with `at`, in the order they were put. So the letter is the handle alone: no
-  node is made for it and no record written, and reading it costs the same for a leaf and for a
-  node of thousands of parts. `share/channel.ck` is the component package (`share.channel-put`
-  and `-send`, `-next` and `-recv`, `-wait`, `-serve`), loaded by `share/inbox.ck`, which also
-  binds `share.channel-listen`: a step in Form that reads the word with `peek` before each node
-  is evaluated and serves what waits when no choice is open. A handle is sent only when every
-  member may see it, below its lane's `sw`; the receiver judges that again and drops a number it
-  may not see. What each case answers is in `FLOOR.md` (A handle is carried between members).
+- **The channel.** A member hands another a settled node by its handle. A letter is one word:
+  the handle in its low 32 bits and the sender's lane, one up, above them, so the channel and
+  not the letter's content says who sent it. A sender looks whether the lane's member stands,
+  asking the host when the row says live, and puts the letter in the receiver's `inbox` by a
+  compare-and-swap from nothing. When the inbox is taken, the letter waits in the sender's own
+  `post`, with the receiver's lane one up above the handle; a sender has one letter waiting
+  there, and a post for a member that stands no more is taken back before another is put. Either
+  way the sender then rings the receiver's `bell`, a word of bits (1 the inbox, 2 a post), and
+  when the bell was silent it wakes whoever sleeps on that word (`os_sync_wake_by_address_all`,
+  shared between processes). The receiver takes the bell and the inbox each by one swap, and
+  looks through the posts of the claimed lanes when the bell said a post waits; it reads the node
+  with `at`. So no node is made for a letter and no record written, and reading it costs the same
+  for a leaf and for a node of thousands of parts. `share/channel.ck` is the component package
+  (`share.channel-put` and `-send`, `-next` and `-recv`, `-reply`, `-wait`, `-serve`,
+  `-waiting-for`), loaded by `share/inbox.ck`, which also binds `share.channel-listen`: it notes
+  in the cell of `lane` the area and place of its bell and a recipe, and the walker looks at that
+  word between two steps once every choice is closed; what rang is taken by one swap and handed
+  to the recipe as a call held back, so listening costs a member one load a step. A member that
+  waits sleeps on its bell (`os_sync_wait_on_address_with_timeout`) until it is rung or its time
+  is over. A handle is sent only when every member may see it, below its lane's `sw`; the
+  receiver judges that again and drops a number it may not see. What each case answers is in
+  `FLOOR.md` (A handle is carried between members).
 - **The allowance.** `CK_SHARE_BYTES`, otherwise what the host could spare when the substrate was
   made, is in its head and never changes. Each index has a place for twice the nodes the allowance
   can hold beside it, a thirty-second of the allowance in places, so the two take a quarter of
@@ -446,7 +458,23 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   pages: the head's count is read, and the growth is added by one compare-and-swap only when it
   fits, so a growth with no room never counts against another member's; it is the fault `full` with the area's name, and the host is asked again at each
   MiB step as for any area. A member's own allowance (`CK_MEMORY_BYTES`) no longer counts those
-  four tables. Nothing a lane charged is given back while the substrate lives.
+  four tables.
+- **A lane is used again.** A row's word ends in its state: free, rested, live or gone. A member
+  that leaves while others stay leaves its lane at rest (`share.rest`), when no choice is open
+  and the leaf's code is held: a machine-code leaf (`share.rest-leaf`, a row of `share.leaves`)
+  sets a table's count and its peak back to what is settled, writes that count, from the lane's
+  first place, into the row (`nodes`, `leaves`, `children`, `ids`) and answers the pages freed;
+  it is run over the four tables until two passes free nothing, since a count made in Form is
+  itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
+  the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
+  rested with its process gone, or gone with its process gone and quiet: charged less than 4 GiB,
+  and the record at its settled mark not marked settled, so no publishing was cut short in it.
+  Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
+  end of the last settled leaf and of the last settled composite, the last id record whose node
+  is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
+  the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
+  of no id before it. What a lane settled is never given back, and the pages stay with the
+  object: what moves is the count the allowance is held against.
 - `fb.check` reads the substrate's head, its areas and the member's own lane row through the
   description, and checks that `share` and the substrate's nodes area put the nodes where the head
   says. It runs inside a choice, so it also checks that `seen` holds the lane's `sw`, and that every
@@ -853,8 +881,8 @@ in it was complete when its count was read.
   half of the run's allowance.
 - The runtime, live reader and observer were exercised together on macOS arm64.
 - **The channel carries a handle and little more.** An inbox holds two handles and there is no
-  bell (The channel, above); shared rooms, `swap` and the side front are not built. A lane is never used again, so a substrate has 256
-  members in its life; and its indexes never grow. The id record of a forwarded node, and of a node given back under a
+  bell (The channel, above); shared rooms, `swap` and the side front are not built. A substrate has at most 256 members at
+  one time, the first lane is its maker's alone, and its indexes never grow. The id record of a forwarded node, and of a node given back under a
   search after a settled node's id was asked, keeps its 36 bytes.
   The numeric port does not answer by handle. A member is shown but not recorded. The counts of
   nodes settled in place and refused are not kept, only those forwarded. A commit that forwards
