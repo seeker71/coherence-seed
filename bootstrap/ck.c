@@ -469,7 +469,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
-  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, {0} }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
+  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, {0} }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
@@ -683,7 +683,7 @@ static void tab_put(H *t, uint64_t c, H h) {
   t[i] = h;
 }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to) */
-  uint64_t c = AR(a)->n ? AR(a)->n : 4096; while (want * 2 > c) c *= 2;
+  if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 4096; while (want * 2 > c) c *= 2;
   sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
   for (H h = from; h < to; h++) tab_put(t, c, h);
 }
@@ -1296,7 +1296,7 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
     fb->a[i] = *a; fb->a[i].off += fb->me.share; fb->a[i].n = fb->a[i].peak = span * (uint64_t)lane; fb->a[i].cap = span * (uint64_t)(lane + 1) - (i == A_NODES); }   /* the lane's part of it */
   nd = PLACE(A_NODES); bytes = PLACE(A_LEAF_BYTES); kids = PLACE(A_CHILDREN); ids = PLACE(A_IDS); stab = &none;
   ftab = (H *)((uint8_t *)sub + sub->a[S_BY_CONTENT].off); sidt = (H *)((uint8_t *)sub + sub->a[S_BY_ID].off); lanes = (Lane *)((uint8_t *)sub + sub->a[S_LANES].off); ln = lanes + lane;
-  if (!lane) { nn = 1; nids = IDREC; }    /* handle 0 is nothing, and the first id lies after a record of none */
+  { H s = LD(sw); if (s > nn) nn = s; nbytes += ln->leaves; nkids += ln->children; nids += ln->ids; for (int i = 0; lane && i < A_COUNT; i++) if (LANED[i]) fb->a[i].peak = fb->a[i].n; }   /* a lane goes on above what its row says is settled in it: the first after handle 0 and a record of no id (share.make), another where the member before it left it (share.rest, share.resume) */
   ST(ln->n, (uint32_t)nn); ST(sw, (uint32_t)nn); room(A_SEEN, sub->lanes); N(A_SEEN) = sub->lanes;
   b[8] = same; b[10] = LS; arg[1] = from; arg[2] = 0; made = nn;   /* what lies below same keeps its handle. A node is newer than its parts, so each other is made from parts already forwarded */
   while ((r = remade(remake, arg)).k || (H)r.v < top) { H h = (H)r.v;
