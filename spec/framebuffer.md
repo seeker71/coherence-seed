@@ -406,11 +406,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   the end of what the maker has settled before `rested` waits for the maker, which is still
   taking its own start into its lane. So a member walks with the leaves its start compiled,
   entered from the image of that start like any run, and a member whose start differs from the
-  maker's before `rested` is refused. A start that compiled the walker's leaves, because its folder
-  of kept code did not hold them, reads the clock before it compiles, so it is never the maker's
-  past that node: a process whose substrate already stands and whose start gave handles begins
-  again before the door opens, once (`CK_BEGUN` marks the second start), and that start enters
-  the leaves the first one kept and gives none. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  maker's before `rested` is refused. A start reads nothing of the host that differs from one run
+  to the next: the walker's leaves it compiled are kept without timing them, so a start that
+  compiled them beside a maker that compiled them too makes the same nodes and joins on its first
+  start. A start that compiled beside a maker that entered them kept is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the

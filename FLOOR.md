@@ -6160,14 +6160,17 @@ Words are minted, a package is edited through its view and the rows are stored b
   child by its id, so a leaf built to leave an entry out ends the run, and one built to enter the
   next handle answers the by-id cases that differ (both seen by building such a leaf in scratch).
   The same recipe then starts a maker cold with images on in a fresh folder and two members beside
-  it, the first joining from the walk and the second from its image. A joiner whose own start
-  compiled the walker's leaves (its folder of kept code empty, or the maker still compiling) gave
-  handles above the first node where its start leaves the maker's, the clock `form/walk.ck` reads
-  before it compiles, and was refused, `the bootstrap would not adopt the substrate`; it now begins
-  again once before the door, enters what it kept and joins. `make ground-isolated-slow` (deep)
-  starts its three members together from an empty folder of kept code of their own; a joiner
-  started 0.3 s after a cold maker in one empty folder joins the same way (seen in scratch, where
-  it was refused before). A process of another
+  it, the first joining from the walk and the second from its image. A member whose start
+  compiles the walker's leaves beside a maker whose start compiled them joins on that start: the
+  start keeps the leaves it compiled without timing them, so it reads no clock, and the clock was
+  the first node where two such starts parted, below the handles the compiling gave. A start that
+  takes from the host is not saved, so with the clock gone a start that compiled the walker's
+  leaves is saved as an image, and the next start entering it walks none of them (an `add` start
+  again in the same folders: 0.24 s before, too short to time after).
+  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
+  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
+  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
+  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -8435,8 +8438,8 @@ The same delivery and evidence boundaries now support these observed runs.
   `start.probe-drop`, and `start.kept-seal` (measure load, decide, write `ck:kept/…-start` only
   when load < recompile). Probes are removed after measure and after seal (empty
   `(file ck:kept/… store)` unlinks in the bootstrap) so they do not stay in the 32 MiB
-  digests-code bound. `form/walk.ck` and `form/digest.ck` pass the measured compile span into
-  `start.kept-seal` on miss. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
+  digests-code bound. `form/walk.ck` and `form/digest.ck` keep the walker's leaves with
+  `start.kept-write` on miss, unmeasured: a reading of the clock in a start is a number no other start makes. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
   absence, and comparison agreement — in `make check-native` with FB outcome carrying both costs.
   Start-keep warm≪cold still holds (load wins for walk/digest leaves). Not ELF images; not CFG.
   Builder 228 (Cursor, 2026-12-08): `form/seal-gate.ck` owns the remaining load-flaky seal-gate residual
