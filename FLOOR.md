@@ -440,9 +440,9 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     by name (`form/walk.ck`), and the same copy answers `#33`.
     With `(all (start.built "form/walk-eval.ck"))` in the key instead, `ground/region-describes-itself.ck`
     under a share ran its walked reference of a content hash until `full` of nodes. That is what the
-    program's sample does when it falls on a large leaf after the start's handles have moved (A store area
-    larger than its reservation, below, says how that is known); the program no longer walks one, and the
-    other key was not tried again.
+    program's sample did when it fell on a large leaf after the start's handles had moved, before what a
+    choice makes was given back while it stays open (A store area larger than its reservation, below);
+    the other key was not tried again.
     Not there: the comparison on amd64 (`x64.floor`'s leaf is only asked to exist there); a decline of the
     walker's leaf is still a die and not a step the C takes; a lazy with `base` bound by `(bind ..)` inside
     a layer of its own sees itself by the layer's rule and runs until `full` (`(seq (layer (bind add (lazy
@@ -7120,18 +7120,31 @@ Words are minted, a package is edited through its view and the rows are stored b
   The live run under `make check` recovers from a room request beyond its 32 MiB allowance
   and finishes with the expected answer. Ordinary runs use anonymous shared memory. A named
   run can be read after exit. See [the framebuffer](spec/framebuffer.md#the-region).
-- **A store bounded by what is live.** A run with no choice open gives back, as it goes, the nodes
-  that nothing it holds can reach: between two steps of the program's own run, each time the nodes
-  have doubled, what the machine, a frame, a link, an activation, a binding, a cell or its key,
-  born code, a call held back, a room, a file read or an id does not reach is given back as a
-  fail gives back, the rest moves down, and all the run holds is forwarded
-  ([core operations](spec/core-operations.md), What is live). The start's nodes lie under a floor
+- **A store bounded by what is live.** A run gives back, as it goes, the nodes that nothing it
+  holds can reach: between two steps of the program's own run, each time the nodes have doubled,
+  what the machine, a frame, a link, an activation, a binding, a cell or its key, born code, a
+  call held back, a room, a file read or an id does not reach is given back as a fail gives back,
+  the rest moves down, and all the run holds is forwarded
+  ([core operations](spec/core-operations.md), What is live). With a choice open it does so above
+  the newest choice's mark, and the trail and the open choices are forwarded too; a member of a
+  substrate gives back only so. The start's nodes lie under a floor
   and stay. `handle` lifts the floor above its node, so a handle kept as a number names the same
   node after, and such a run gives back only above its highest handle. Known by running:
   `ground/store-bounded.ck` under `make check-native` with 64 MiB counts 1,500,000 rounds, answers
   what the short count's rule gives, and finds the nodes in use within twice what stood before the
   count, with a binding, a recursion 200 frames deep, a cell and a note under keys made again, a
-  handle as a number, an id and a recovered fault unchanged through it. An executable built from
+  handle as a number, an id and a recovered fault unchanged through it. Under each of three
+  alternatives of an `all` it loops 150,000 rounds with the nodes within twice what stood when
+  that alternative began, keeping what it bound before, and a cell written under a choice that
+  then fails has its earlier value back; that holds with the stack limit of 8 MiB and with that
+  of 64 MiB that `make` sets, which takes half of the 64 MiB. The engine before this (d25995b9)
+  answers no to that bound with the first and is the fault `full` with `children` with the
+  second. Under a choice only what lies above the newest mark can go, and what lies below it
+  stays until the choice closes: those two run before the program's counts, since an `all`
+  opened after them, with what they left below its mark, was the fault `full` with `nodes`
+  under make's stack. A step inside a `tuple` has its mark a few nodes down, so the
+  store waits for a step where at least half of what lies above the floor lies above the newest
+  mark, and a doubling is not spent on a giving back that frees nothing. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
   store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most.
@@ -7192,15 +7205,31 @@ needed: with 10 steps no ledger is written, and without a new digest nothing is 
 A compiled `all` whose item failed before a shift left the gathering open and lost its caller's
 answer, with no fall counted (found because `make check-native` failed from its third run in one
 pair of folders, once the walked ledger had made the compiler's `emit.check` code and the lean
-code it wrote came out 16 bytes short). The base compiler writes `shl`, `shr`, `div`, `mod` and
-the overflow of `add`, `sub` and `mul` with no guard, so they set the nothing bit over a status
-that had already failed: 4 became 6, and the loops, `all`, `choice` and `first`, which compared
-the status with 4 and 8 exactly, took 6 for neither. They read the failed bit and the cut bit now
-(`form/base.aarch64.ck`, eight places, the same count of instructions). Known by running:
-`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, and a `choice` whose
-first option fails before a shift, and holds the walker's answers, the code's equal to them, and
-no fall; with them in a tree before the mend the comparison differs, and `make check-native`
-passes run after run in one pair of folders.
+code it wrote came out 16 bytes short). The rows of arithmetic both compilers fill (`emit.does`,
+`form/baseline.aarch64.ck`) set the nothing bit for a shift out of range, a division by zero and
+an overflow, also over a status that had already failed: 4 became 6. The loops, `all`, `choice`
+and `first`, which compared the status with 4 and 8 exactly, took 6 for neither; they read the
+failed bit and the cut bit now (`form/base.aarch64.ck`, eight places). And a root that ended with
+6 was read by the bootstrap as declining (`landed` takes only 4 as failed) and walked again. Each
+row now clears the bit when the failed bit stands (`bic x16, x16, x26, lsr #2`), so a failed status
+stays 4: one instruction more in `add`, `sub`, `mul`, `shl` and `shr`, three fewer in `div` and
+`mod`, which test both their cases in one chain of compares; the fuller compiler's lowering leaves
+the guard out where it knows the status is clean. A recursive loop of those seven operations
+run 20 million times retires 0.25% more instructions (58.32 G against 58.18 G, warm runs under
+`/usr/bin/time -l`, 2026-12-10). The bootstrap still takes only 4: a root
+that ends with 6 now is a writer that missed the guard, and a fall shows it where reading the bit
+would hide it. The fuller compiler (`form/compile.aarch64.ck`) tested only the first answer of an
+`if`'s condition, so `(if (choice no yes) 1 2)` gave 2 where the walker, whose `if` holds when some
+answer of its condition is yes, gives 1 (found by wiring the cases of `ground/code-or-walker.ck`
+through `compile` in place of the base writer: 12 of the 270 answers of one block differed). A
+condition that answers more than once is tested as `(choice (seq (need c) yes) no)` now
+(`emit.any-cond`), as the base writer does (`base.any`). Known by running:
+`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, a `choice` whose first
+option fails before a shift, roots #7830 to #7836 that fail before each of the seven operations on
+values out of its range, and an `if` over a choice that `compile` gives code; it holds the walker's
+answers, the code's equal to them, no fall, and both compiled. With the compile files of the tree
+before these mends the comparison answers `no` where the root falls and where the `if` differs,
+and `make check-native` passes run after run in one pair of folders.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
@@ -7824,13 +7853,14 @@ The same delivery and evidence boundaries now support these observed runs.
   marked from what the member holds as `live` marks, and only what stays is settled. The places a
   handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
   `./fb show` of a named run: `nodes`, `at most`.
-- **Expectations of meaning only, in `code-or-walker`.** `ground/code-or-walker.ck` still pins, case
-  by case, whether the emitter compiled it (`"code"`, `"walker"`, `"declined"`) beside the answer,
-  and holds numbers not yet read as answer or size. Its row is the one that
-  `make ask Q='saved("labels-of-compiling")'` still names. The other programs that held such
-  labels (code-on-nodes, code-without-search, code-searches, code-hands-answers) now answer each
-  case's agreed answer, a pair `("differs" (walked compiled))` where the two ways differ, and one
-  invariant that some case ran as code. Coverage counts became "something was covered", and step
+- **Numbers in `code-or-walker` not yet read as answer or size.** `ground/code-or-walker.ck` holds
+  55714284 and 400000, 1152/214/288, 300/71 and 270 as they came out, not yet read as what they
+  mean. Its cases no longer pin whether the emitter compiled them: like code-on-nodes,
+  code-without-search, code-searches and code-hands-answers, each case of its `try` answers the
+  answer walked and compiled agree on, or `("differs" (walked other))`, and the program ends with one
+  invariant, that some case ran as code (`make ask Q='saved("labels-of-compiling")'` answers
+  nothing; its answer, run twice in one pair of folders, is the old expectation with the 79 labels
+  taken off and that `yes`). Coverage counts became "something was covered", and step
   thresholds became "fewer steps where it was compiled". Known by running them on a planted
   emitter that declines half of what it compiled (they pass; main's rows failed there), one whose
   code answers 7 (they fail with `differs`) and one that compiles nothing (the invariant fails).
@@ -8339,25 +8369,20 @@ The same delivery and evidence boundaries now support these observed runs.
   reservations among the members of a substrate, and the store's index is made once at the size of
   its reservation. The bindings stay at 256 MiB, 2^22 of them, where a limit word numbers 2^23 − 1,
   because `ground/region-describes-itself.ck`, as the maker of a substrate of 64 MiB, was the fault
-  `full` with `nodes` when the areas after born code lay 256 MiB further. What that program did
-  is found (builder 92, 2026-12-10). It compares the compiled finding of a node by its content
-  with the same recipe walked, on every 61st handle from its lane's first, whatever lies there;
-  the walked hash makes about five nodes for each byte of the content, a number being a node, and
-  keeps them until that sample ends. The start holds leaves of 737 KB, 212 KB and 102 KB (compiled
-  code and files read whole), so which sample is the largest follows from where the handles fall:
-  88,000 nodes for the largest today, and any change that moves the start's handles by a few (an address the host gave
-  that became a node, a function put inline, a key read another way, 939 more settled nodes) can
-  put a large one on the stride. Known by running, on 6020d422: the program with its first sample
-  21 handles further meets the 737 KB leaf and is the fault `full` with `nodes` under 64 MiB, its
-  lane past 1.2 million nodes and rising, inside the walked hash; 15 further it meets one of 43 KB
-  and peaks 218,000 nodes higher. A 212 KB leaf at five nodes a byte would be the 1.37 million nodes
-  seen here and the 56 MB builder 88 saw charged where 9 were; neither of those trees was run again
-  to see which leaf it was. The walked reference is now asked
-  only of nodes whose content is at most 4,096 bytes, in the three places that walked or joined
-  whatever a stride met; with every sample moved 21 further it answers as before, and as a lone
-  maker it answers at 28 MiB. Larger nodes are still found as themselves, each one of the
-  lane, by the compiled code against the index the bootstrap made. The bindings row has not been
-  widened again since: `make ground-isolated` is the run to see when it is. Not run with the wider layout
+  `full` with `nodes` when the areas after born code lay 256 MiB further. The cause is found and
+  mended (builder 92, 2026-12-10). That program compares the compiled finding of a node by its
+  content with the same recipe walked, on every 61st handle from its lane's first, whatever lies
+  there, each sample an alternative of an `all`. The walked hash makes about five nodes for each
+  byte of the content, and the start holds leaves of 737 KB, 212 KB and 102 KB, so a change that
+  moved the start's handles by a few could put a large one on the stride. The store gave back
+  what is not live only with no choice open, so those nodes stood until the sample failed back:
+  1.2 million and rising for the 737 KB leaf. It now gives back under an open choice too, above
+  that choice's mark (A store bounded by what is live, above). Known by running, on 95e4e57c with
+  that program walking every node again: with the samples moved 26 further onto the 737 KB leaf,
+  alone under 64 MiB, half of it the stack `make` allows, it answers as at its own stride, where
+  the engine before is the fault `full` with `nodes` at 64 MiB; so it does as a member of a
+  substrate of 64 MiB, and moved 9 further onto the 212 KB leaf, alone and as a member. The bindings row has
+  not been widened again since: `make ground-isolated` is the run to see when it is. Not run with the wider layout
   (version 47): an area past 5 GiB, where this
   host's allowance ends; Linux, where no guest was running, and where a region with no name is
   still a mapping of no object; a host whose address space is below 1.86 TiB, where the region is
@@ -8659,13 +8684,17 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **A recipe the walker calls that ends failed and nothing is walked again.** The base compiler's arithmetic still
-  sets the nothing bit over a failed status (its loops read the failed bit now: under "Found by running real flows"),
-  and the bootstrap takes only a status of exactly 4 from a root as failed, so a root that ends with 6 is read as
-  declining and the walker runs it again: the answer is right, at the walker's cost (read in `bootstrap/ck.c`, not
-  run). Guarding the arithmetic in `form/base.aarch64.ck` would end it at its cause. The fuller compiler
-  (`form/compile.aarch64.ck`) compares the status with neither 4 nor 8 (asked of its words) and was not run against
-  the cases in `ground/code-or-walker.ck`.
+- **A fence that runs every compiled definition against the walker.** `ground/code-or-walker.ck` holds the cases
+  someone wrote; nothing runs what a compiler made for every definition a ground program compiles against the
+  walker and names the first that differs. A fence of that kind was run in a scratch copy of the bootstrap
+  (`CK_FENCE`: `apply` runs the code, `landed` keeps its answer and declines, the walker runs the recipe, and the
+  first answer of the walk is compared with the code's, while a binding has been used at most 64 times). Over
+  `make ground-isolated` with the compile files before the mend of `if` it named `#7850`, that `if`, and
+  `store.finds-all` in `ground/region-describes-itself.ck`, which reads how many nodes the store holds while the
+  walk itself adds nodes, so code and walk differ there without a fault in either. It is not here because it is
+  six lines more of C and a definition that observes the machine needs a way to be marked before such a fence can
+  stand in the full run. Also open: the fuller compiler's immediate `add` and `sub` (`cset 16 6` then `orr2 26 26 16`
+  in `form/compile.aarch64.ck`) set the nothing bit without the guard the rows carry (read, not run).
 - **A start that came up short and was saved.** Once, on 2026-12-10: from then on `./ck text nums/ask.ck`
   answered `unbound q.slice` in that folder on every run until the one image was taken out. What is known, from
   the kept folder and an executable built again from commit bda22563 (its identity is the image's, so it enters
@@ -8720,9 +8749,9 @@ The same delivery and evidence boundaries now support these observed runs.
   call that faults.
   A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
   `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
-  meets a large leaf when the start's handles move, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and it no longer walks one; lifting it waits for builder 92's giving back under an
-  open choice (`ae312f85`), which is not on main.
+  met a large leaf when the start's handles moved, as a change of what is put inline moves them (A store area larger
+  than its reservation, above), and what it walks under its choice is now given back as it goes; lifting it has not
+  been tried again.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
   `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
