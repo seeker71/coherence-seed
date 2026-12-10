@@ -6972,10 +6972,12 @@ Words are minted, a package is edited through its view and the rows are stored b
   store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most.
   `CK_LIVE` sets how often the run gives back: `CK_LIVE=16` at every sixteenth of growth, where
   the nodes move far more often and a holder the forwarding misses shows at once, and `CK_LIVE=0`
-  never. `make ground-together`, under `make check-deep`, runs every ground program alone at both
-  settings and holds that each answers byte for byte the same, but for the four its recipe names
-  (`LIVE_APART`: the bound itself, two measured times, and two that wait for a second process).
-  What is still open is under "Not there".
+  never. `make ground-together`, under `make check-deep`, runs the program of each ground
+  expectation alone at both settings and holds that each answers byte for byte the same; one that
+  waits for a second process is left apart (`LIVE_APART`). By hand, once, the `ground/*.ck` of
+  the tree that end without a second process (all but six) were run so, on the tree before the
+  mend of the code born inside a nested walk: all but `ground/rooms.ck` and `ground/native-add.ck`
+  agreed, and those two agree, cold and warm, on this tree. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
