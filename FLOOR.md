@@ -3416,6 +3416,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **Code is held against the walker in the members of `ground-isolated`, 2026-12-10 (builder 118).** With `CK_FENCE=n` the first n calls
+  of each binding that has code run the code, keep its answer and put back what it did, and the walker runs the same recipe;
+  where the two answer otherwise the process ends naming the entry (`code and the walker answer otherwise in #N`). The walk
+  the fence holds code against counts no cost (`uses`, `ran`, `fell` and the steps of every binding stay as the code's run
+  left them, so a program that reads them answers the same) and fences nothing inside it. A walk that applies a definition
+  that reads the machine is passed over and code's answer goes on: such a definition says so beside its binding,
+  `(note (join observes (tuple e)) yes)`, and the bootstrap reads that cell (`observes`, a word `fb.h` carries). Two say so
+  now, each found by a fenced run and not by reading: `fb.raw` (`region/region.ck`, the region's bytes, through `fb.get`) and
+  `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
+  `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
+  processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
+  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
+  Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
+  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
+  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
+  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
+  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
+  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
+  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
+  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
+  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
