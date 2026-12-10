@@ -2035,14 +2035,15 @@ static Ret serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int
 
 /* A binding's cost (spec/framebuffer.md): steps, the walker's steps that began in an activation of its recipe, or of a recipe with no
  * binding that it called; made, the nodes those steps made; uses, the times it was applied. under is looked at, not counted: at
- * every gap-th step each binding with an activation on the continuation is given gap steps, once however often it stands there. The
- * gap is 4,096 steps, or the power of two at least four times as long as the continuation was, so a deep one is looked at in time linear in the run. */
-static uint64_t gap = 4096; static uint32_t looks;
+ * every gap-th step each binding with an activation on the continuation is given the steps since the last look, once however often it
+ * stands there. The gap is 4,096 steps, or the power of two at least four times as long as the continuation was, so a deep one is looked
+ * at in time linear in the run. */
+static uint64_t gap = 4096, looked; static uint32_t looks;
 COLD void under_all(void) {
-  uint32_t look = ++looks; uint64_t depth = 0;
+  uint32_t look = ++looks; uint64_t depth = 0, since = W->step > looked && W->step - looked <= gap ? W->step - looked : gap; looked = W->step;
   for (uint32_t e = W->env, k = W->k;; e = fr[k].env, k = fr[k].t == F_ALL || fr[k].t == F_OUTCOME ? fr[k].vals : fr[k].k, depth++) {
     uint32_t b = act[e].charged;
-    if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += gap; }
+    if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += since; }
     if (!k) break;
   }
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}

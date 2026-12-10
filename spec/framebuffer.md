@@ -559,7 +559,7 @@ profile of any run is in its region with nothing added:
   bindings by it; `lean.hot` (`form/hot.ck`) reads the same rows inside the run, and `lean.tend`
   gives a binding whose time has reached the row `lean.heat` its lean form (`form/lean.ck`).
 - `under`: every gap-th step each binding with an activation on the continuation is given the
-  gap's steps, once however often it stands there (`seen` holds the look that last counted it). The
+  steps since the last look, once however often it stands there (`seen` holds the look that last counted it). The
   gap is 4,096, or the power of two at least four times as long as the continuation last looked
   at, so a recursion millions deep is looked at in time linear in its steps. It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.

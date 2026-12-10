@@ -6443,7 +6443,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   and from `make`. `ground/deep-recursion.ck`, run by `check-native` from a shell whose stack is
   8 MiB, holds it: a recursion 500,000 deep walked answers its depth, its binding's `under` within
   a quarter of the steps it counted, and one 150,000 deep runs as machine code and answers what the
-  walker answered (before, it declined there and was walked).
+  walker answered (before, it declined there and was walked). Each look gives the steps since the
+  last one: a first version gave the whole gap, more than had passed when the gap had just grown,
+  and with six processes sharing one cold image folder the 150,000-deep case was then not compiled
+  in 21 of 30 runs (none of 12 on main, none of 18 since). The inflated `under` is read by the
+  chooser of what is hot (`lean.heat`), the likely path; it was not traced further.
 
 **Replacing what runs**
 
