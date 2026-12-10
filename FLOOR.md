@@ -378,8 +378,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     the binding in hand. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`, `ground/compiled-eval.ck`.
     The x86-64 emitter computes each conditional skip from the actual reload width for both
-    constant and indexed framebuffer accesses. Older stored leaves receive their correction
-    while copying into writable pages. Code publication needs a single write-and-seal cycle.
+    constant and indexed framebuffer accesses. No stored node file holds a leaf with the older
+    skip (each tracked `.ck` searched for its bytes, builder 103), and kept code and images are
+    named by the compiler and the seed, so publication copies code as it is, in a single
+    write-and-seal cycle.
     Builder 119 (Cursor, 2026-12-07): Form apply for `step` under the floor.
     `walk.eval` calls `walk.goes` when `walk.applies?` holds; `walk.goes` enters a
     non-lazy composite impl with the unevaluated node, using C's `sees_of` as the
@@ -1313,10 +1315,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     form-everywhere not-yet (bootstrap-still-c / recorder-graph-checker-c /
     makefile-drives-checks / graph-docs-axioms-text); emit refuses; `form.everywhere` answers
     `form-everywhere-gap-held`. Known by running: `ground/form-everywhere-gap.ck` (17 meaning yeses).
-    Builder 106 (Cursor, 2026-12-07): everything-swappable gap. `form/swappable.ck` owns FLOOR's
-    everything-swappable not-yet (store-making-in-c / host-functions-in-c /
-    continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
-    `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
     Builder 108 (Cursor, 2026-12-07): neutral-store gap. `form/neutral-store.ck` owns FLOOR's
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
@@ -6613,6 +6611,25 @@ Words are minted, a package is edited through its view and the rows are stored b
   holder made every settled node again as itself. A make from walked code costs 2,700 to 5,200
   instructions against 400 to 2,400 for the C's `join` over four runs (2,000 and 4,000 makes of
   new content, less the loop; runs vary), so the C's make stays the store.
+- **A node is made through the cell of `node`.** While a choice is open in a process alone, `make` in
+  `bootstrap/ck.c` asks the leaf the cell of `node` holds, from the first time a program holds one there
+  (`(hold node leaf)`); with any other node in the cell the C makes as before. The C writes the content past the
+  count of its area and raises the count. The leaf, `store.make` of `form/store.ck` compiled by `emit.native`,
+  finds that content by the working index and then the settled one as the C does, or writes its record above the
+  count of nodes and answers the free place in the working index where it goes; the C writes that place and
+  raises the count of nodes. On a find or a decline the C takes the content back off its area. A make asked from
+  inside the leaf's call is the C's, and an answer that is no node of that content ends the process.
+  `ground/node-door.ck` (`check-native`, AArch64) runs four flows inside an outcome each, so that every make is
+  under a choice: integers gathered, two equal tuples compared, a node file read and its id, and records built
+  by one flow that holds the leaf in its middle and puts the C back, against the same records built by the C. They run with the C, with the leaf
+  and with the C again, and all three agree. A planted maker that skips the working index makes flows differ, and
+  so did one that skips the settled index (tried once in a scratch copy, left out of the ground for its time). On
+  the bootstrap before the cell the planted maker is not seen.
+  What it costs, measured by builder 103 on 2026-12-10 with a loop of `((i * 7919) + 1000003)` over a range, about
+  five makes a round: with the cell never held, 160,000 rounds retired 1,145 M instructions against 1,137 M on the
+  bootstrap before (`/usr/bin/time -l`, three pairs, warm images), about ten instructions a make. With the leaf
+  held, a make took about 200 to 320 ns more by the clock (three runs, the difference of 20,000 and 40,000
+  rounds, a busy machine), where the C's whole make is tens of ns: an order of magnitude, as the find above.
 - **The walker returns and restores a fail by compiled Form the seed carries; the C has neither.**
   `ice/seed.ck` beside the executable is node records of one list: the layout version it was
   made for, then the seed facts and rows binding cells to ABI-tagged leaves or host doors. The walker cannot return
@@ -7622,9 +7639,13 @@ The same delivery and evidence boundaries now support these observed runs.
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
   noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
-  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
-  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
-  does not yet see the device as slow from it: that is open.
+  free, without one when all are held: the CPU can always evaluate it), counts the call in `matvec.waited`, and folds
+  the time it waited for the device (not the CPU's answer after it) into the GPU's measure in the account, so other
+  processes see the device as slow while that measure is fresh (2 s). Held in the `check-image` block by three
+  processes on one account: `ground/account-show.ck` reads no measure of the GPU before, the last run of the pair
+  (patience 1 ns, learning on) makes its device calls late, and a third process reads the GPU's scale risen above
+  1000 (as predicted) with every call counted. The chooser of the day before, which skipped learning on a late
+  call, leaves the scale at 1000 there and is refused.
   A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
   (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
   arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
@@ -8326,13 +8347,24 @@ The same delivery and evidence boundaries now support these observed runs.
   refuses with `refuse-not-yet`; `form.neutral-store` answers `neutral-store-gap-held`. Those store
   surfaces remain outside neutral meaning. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
 
-- **Everything swappable** (path: graph node 7.21). The store's own making of nodes, the host
-  functions, and what carries a run between nodes, the continuation, the choice points and the
-  undo, are C with no binding. Builder 106 (Cursor, 2026-12-07): `form/swappable.ck` owns that gap as Form
-  (`nums.load-search`): parts name store-making-in-c / host-functions-in-c / continuation-in-c /
-  choice-undo-in-c; `swappable-emit` refuses with `refuse-not-yet`; `form.swappable` answers
-  `everything-swappable-gap-held`. Those C surfaces remain without Form bindings. Known by
-  running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
+- **Everything swappable** (path: graph node 7.21). Much of what carries a run between nodes is reached
+  through cells that a running program can fill: the cell of `frame` (every return, and eval steps with
+  `walk.go`) and of `choice-point` (the restore of every fail) hold leaves compiled from Form, swapped mid-run
+  in `ground/compiled-eval.ck`; the cell of `node` makes a node under a choice ("A node is made through the cell
+  of `node`"). Still C with no binding, so nothing can take their place while the system runs: the making of a
+  settled node and a member's making (`make`, `make_far`), which also read the seed before any leaf exists; the
+  giving back of nodes on a fail and the closing of ranges, outcomes and gatherings after the restore
+  (`reclaim` and the fail case of `walk`); the eval step wherever no leaf takes it; and the host functions (the
+  `Host` table). The C behind the cell of `node` stays: it takes every decline, every settled make and every
+  make inside the leaf's call. By lines of `bootstrap/ck.c` (builder 103, 2026-12-10, each function with its
+  comments, read from the file's function heads): what carries a run between nodes, the walker, activations,
+  `apply` and the entry into code, is the largest part, about 630 lines; the choice points and undo with the
+  giving back of nodes about 310; the store's making about 300; the host functions about 250. The most called is
+  the store's making: a counting copy of the bootstrap in a scratch folder, over one run of
+  `ground/region-describes-itself.ck` from a warm image, counted 47 M makes, 31 M calls through `host.call`
+  (nearly all the cells' leaves), 18 M frames pushed and 72 M steps; nearly all makes were under a choice, and
+  most were leaves, not composites. Runs of that program differ several times over with what the chooser
+  compiled, so these are one run's counts.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
