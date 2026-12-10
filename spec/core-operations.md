@@ -181,7 +181,11 @@ updates interest and the deadline, `wait.receive` returns available credits or
 `wait.wake-owner` signals completions settled during a sync call. The backend
 maintains the live device mask, registered interest and timer in the owner's cells.
 `host/wait-kqueue.ck` implements these operations through the existing host-call
-ABI. `ground/wait-protocol.ck` substitutes a Form event source and runs the same owner.
+ABI. When the queue opens, it prepares the six-argument `kevent` call once with
+`host.prepare-call`. Filter changes and event delivery reuse that recipe. A Form
+event loop embedding the queue can use `(held wait.kevent-call)` for its own
+`kevent` calls during the open queue's lifetime.
+`ground/wait-protocol.ck` substitutes a Form event source and runs the same owner.
 `ground/wait-events.ck` embeds the macOS adapter in another kqueue.
 
 `host/matvec-choose.ck` uses the same preference rule for immediate claims on
@@ -1096,6 +1100,10 @@ recipe runs. The binding stays what it was, where it was: every definition that
 could see the recipe sees the code, the others of its own layer among them, and what is bound
 later lies above both. It is a form of what is there and not a change to the run, so no fail
 undoes it.
+
+`(fast e)`, the entry alone, answers yes when that binding has a faster form and no when it has
+none; for an e that is not bound, nothing with `unbound`. The choice of what walked
+(`form/walked.ck`) asks it of each recipe the ledger names.
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
