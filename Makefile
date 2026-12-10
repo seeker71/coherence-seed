@@ -9,9 +9,10 @@ endif
 BOOT = bootstrap/ck.c bootstrap/fb.h
 # A recipe under set -e ends at the first command that fails, and when that is x=$(./ck run ...) what the program answered
 # is in x and nowhere else. Each recipe that sets -e then sets SAID: where the shell is bash (sh on macOS), the line that
-# ended it is said with the target and the status, and for an assignment what the variable holds, up to 800 bytes. A passing
-# run never reaches it; a failure inside a shell function, or in a shell that is not bash, ends as it did, with no line.
-SAID = case "$${BASH_VERSION:-}" in ?*) trap 'ck_end=$$?; printf "%s: ended with %s at: %s\n" "$@" "$$ck_end" "$$BASH_COMMAND" >&2; case "$$BASH_COMMAND" in [A-Za-z_]*=*) ck_var=$${BASH_COMMAND%%=*}; case "$$ck_var" in *[!A-Za-z0-9_]*) ;; *) eval "ck_said=\$${$$ck_var-}"; printf "%s: %s answered: %.800s\n" "$@" "$$ck_var" "$$ck_said" >&2;; esac;; esac' ERR;; esac;
+# ended it is said with the target and the status, and for an assignment what the variable holds, up to 800 bytes. It speaks
+# only while -e holds, so a cleanup that sets +e (an EXIT trap) stays quiet and a passing run says nothing; a failure inside a
+# shell function, or in a shell that is not bash, ends as it did, with no line.
+SAID = case "$${BASH_VERSION:-}" in ?*) trap 'ck_end=$$?; case $$- in *e*) printf "%s: ended with %s at: %s\n" "$@" "$$ck_end" "$$BASH_COMMAND" >&2; case "$$BASH_COMMAND" in [A-Za-z_]*=*) ck_var=$${BASH_COMMAND%%=*}; case "$$ck_var" in *[!A-Za-z0-9_]*) ;; *) eval "ck_said=\$${$$ck_var-}"; printf "%s: %s answered: %.800s\n" "$@" "$$ck_var" "$$ck_said" >&2;; esac;; esac;; esac' ERR;; esac;
 LONG = ground/long-recursion.ck
 # The run check-live asks: the same recursion, then an addition each 20 ms until the check notes #1004, so it outlives every ask.
 HELD = ground/long-held.ck
