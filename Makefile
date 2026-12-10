@@ -1239,20 +1239,23 @@ check-native: ck fb
 	  mkfifo "$$work/cold"; ./ck run /dev/stdin $(MEMBER) < "$$work/cold" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/cold"; $(call joined,$$name.c); \
 	  for k in 1 2; do beside=$$(./ck run "$$work/yes.ck" $(MEMBER) 2>&1) || true; [ "$$beside" = 'node (#33)' ] || { echo "remake: joiner $$k beside a maker whose start was cold, images on: $$beside"; exit 1; }; done; \
 	  cat "$$work/yes.ck" >&8; exec 8>&-; wait $$holder || true; \
-	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; two members join a maker whose start was cold, the first from the walk and the second from its image"
+	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; the leaf's pointing of the tables, called on a room laid as a substrate and a head, leaves each field its reference says for one lane and for the first, second and last of four; each lane's charge is what its tables' peaks say; two members join a maker whose start was cold, the first from the walk and the second from its image"
 	@set -e; $(SAID) if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
 	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
-	    for role in receiver victim leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
+	    for role in receiver victim poster leaver sender; do printf '(note "role" "%s")' $$role | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; \
 	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
-	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$victim; wait $$victim 2> /dev/null || :; \
-	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; sent=$$($$as "$$work/sender" $(MEMBER) 2>&1) || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	    for k in 1 2 3; do $$as "$$work/poster" $(MEMBER) > "$$work/posted.$$k" 2>&1 & eval "q$$k=$$!"; done; \
+	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; sent=$$($$as "$$work/sender" $(MEMBER) 2>&1) || :; kill -9 $$victim 2> /dev/null || :; wait $$victim 2> /dev/null || :; \
+	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    [ "$$(printf '%s\n' "$$posted" | grep -c '^node (#16 (#16) ')" = 3 ] || { echo "channel: the three senders to one inbox found: $$posted"; exit 1; }; \
 	    case "$$left" in "nothing "*) ;; *) echo "channel: a member that received from its empty inbox answered: $$left"; exit 1;; esac; \
 	    case "$$sent" in 'node (#16 (#16) '*) ;; *) echo "channel: the sender found: $$(words "$$sent")"; exit 1;; esac; \
 	    case "$$heard" in 'node (#16 (#16) '*) ;; *) echo "channel: the receiver found: $$(words "$$heard")"; exit 1;; esac; \
 	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
-	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; a full inbox, an empty one, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
+	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; three members put a letter each before the receiver looked, none was told full, each was answered at the lane the channel named and woken by the bell it slept on; a member killed while a letter waited for it had the letter taken back; a second letter while a post waits, an empty inbox, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
 	  hclgap=$$(./ck run ground/host-call-leaf-gap.ck 2>&1); \
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
@@ -1332,7 +1335,7 @@ check-native: ck fb
 	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write (node-constant-slot-missing), where its emit refuses; the deopt maps run in lean-swap"; \
-	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1); \
+	  sbound=$$(CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1) || :; \
 	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a loop of 150,000 rounds under each of three alternatives of an all kept the nodes within twice what stood when the alternative began, and what it bound before; a cell written under a choice and then failed had its earlier value back; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
