@@ -5,7 +5,7 @@ export RELAY_MODEL RELAY_CACHE RELAY_TARGET
 # MLX may deserialize a cache class according to its metadata. Admit only the
 # concrete unquantized KV layout the provider can measure against the local model.
 define MLX_RELAY
-set -eu; umask 077; export LC_ALL=C HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUTF8=1; \
+set -eu; $(SAID) umask 077; export LC_ALL=C HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUTF8=1; \
 repo=$$(pwd -P); model=$$(cd "$${RELAY_MODEL:?set RELAY_MODEL to the local MLX checkpoint}" && pwd -P); \
 cache_dir=$$(cd "$$(dirname "$${RELAY_CACHE:?set RELAY_CACHE to a detached state file}")" && pwd -P); \
 cache="$$cache_dir/$$(basename "$$RELAY_CACHE")"; case "$$cache" in "$$repo"/*) echo "Keep detached MLX state outside the checkout." >&2; exit 2;; esac; \

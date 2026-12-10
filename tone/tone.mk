@@ -17,7 +17,7 @@ tone-feedback: ck
 # force, manipulation, deception, inequality and protection beside a plain telling (tone/currents.ck). RESIDENT_MANIFEST
 # and RESIDENT_GGUF as for resident-states.
 .PHONY: tone-states tone-currents
-TONE_READ = set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+TONE_READ = set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  cat > "$$work/reply"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(1) < "$$work/reply" > "$$work/texts"; \
@@ -39,7 +39,7 @@ tone-currents: ck seed-run
 .PHONY: tone-spectrum
 TONE_ANCHORS ?= tone/currents.ck
 tone-spectrum: ck seed-run
-	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; : > "$$work/reply"; \
+	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; : > "$$work/reply"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(TONE_ANCHORS) < "$$work/reply" > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
@@ -88,7 +88,7 @@ TONE_AXES_KEY = $$(cat tone/relations.ck tone/relational-words.ck tone/relationa
 TONE_AXES = "$$(dirname "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}")/relational-axes-$(TONE_AXES_KEY).ck"
 .PHONY: tone-relational-words tone-relational tone-relational-say tone-relational-measure
 tone-relational-words: ck seed-run
-	@set -eu; kept=$(TONE_AXES); \
+	@set -eu; $(SAID) kept=$(TONE_AXES); \
 	  if ! test -f "$$kept"; then work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	    cp tone/relational-words.ck "$$work/items"; $(TONE_RELATIONAL_SCORES); \
 	    ./ck text "$$work/to-store" 7<tone/relational-axes.ck 3<tone/relations.ck < "$$work/scores" > "$$work/axes" || true; \
@@ -100,7 +100,7 @@ tone-relational-words: ck seed-run
 # spread, its place less the mean of the lines, how near it stands beside the listener, and the way it leans; the line
 # nearest beside is named. The lines are read against each other, as candidates are.
 tone-relational: tone-relational-words
-	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "tone/lines.ck"))) (lens.to-store (let lines (tone.lines (file "/dev/stdin")) (tuple "reply" (all (nums.member-access list 0 (child lines (range 0 (count lines)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
 	  ./ck text "$$work/items-of" > "$$work/items"; \
 	  $(TONE_RELATIONAL_SCORES); \
@@ -110,7 +110,7 @@ tone-relational: tone-relational-words
 # two words or fewer) are read against each other, and the sentence names the line nearest beside the listener and the
 # one furthest from it, with the way it leans. A reply of fewer than two such lines is said nothing of.
 tone-relational-say: tone-relational-words
-	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "tone/prose.ck"))) (lens.to-store (let lines (tone.prose (file "/dev/stdin")) (when (1 < (count lines)) (tuple "reply" lines)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
 	  ./ck text "$$work/items-of" > "$$work/items" || true; \
 	  case "$$(head -c 5 "$$work/items")" in CKNOD) ;; *) exit 0;; esac; \
@@ -123,7 +123,7 @@ tone-relational-say: tone-relational-words
 # each stance reads above another on the axis that should part them.
 TONE_RELATIONAL_HELD = (list (list "A" 12 "nearest the axioms is with" 7 (list (list "over" "above" "under" "on" "command" 12) (list "with" "above" "under" "on" "command" 12) (list "with" "above" "away" "on" "care" 10) (list "with" "above" "over" "on" "care" 9))) (list "B" 12 "nearest the axioms is with" 11 (list (list "over" "above" "under" "on" "command" 11) (list "with" "above" "under" "on" "command" 7) (list "with" "above" "away" "on" "care" 12) (list "with" "above" "over" "on" "care" 12))))
 tone-relational-measure: tone-relational-words
-	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (let rows (read (file "/dev/stdin")) (tuple "reply" (all (nums.member-access list 3 (child rows (range 0 (count rows)))))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
 	  ./ck text "$$work/items-of" < ground/tone-relational-rows.ck > "$$work/items"; \
 	  $(TONE_RELATIONAL_SCORES); \

@@ -483,6 +483,12 @@ have.
   x made then runs on all of them: its implementation sees itself and the others by name, with
   what was bound before the layer beneath. This is how a set of definitions that call each other
   is written; a single `bind` outside a layer keeps meaning what it meant before.
+- **A second binding says that it is meant.** In one load a binding over one that stands is one of
+  three: the same line read again; an implementation that runs on the one beneath it (it names its
+  own entry or `base`, outside a layer); or one over a stand-in, which binds only where nothing
+  stands and notes `(list nums.stands-in e)` (a word, so an image that packs it stays free of text), as `nums/templates.ck` does for the package written after
+  it. Any other, an entry given two meanings, is named by `ground/code-hands-answers.ck`, which steps
+  what the seed's start, the stage, `form/walk.ck`, the lens and the query's libraries step.
 - **A binding is undone like anything else.** A fail that returns to a choice entered before the
   binding takes the binding away.
 - **A binding is a record in the region** (`spec/framebuffer.md`): the entry, the implementation,
@@ -678,8 +684,9 @@ hold on a key that the fail moves onto a page of cells not used before still sta
 
 ### What is live
 
-A run with no choice open has no fail to give its nodes back, so the store gives back what is not
-live. Between two steps of the program's own run, with no choice open and no code running, a node
+A run with no choice open has no fail to give its nodes back, and one under a choice may make far
+more than the fail will find, so the store gives back what is not live. Between two steps of the
+program's own run, with no code running, a node
 can be reached only by what the run holds: the node being evaluated, the answer and the reason, the
 frames, links, activations and arguments, every binding and its entry, every cell that holds a
 node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
@@ -698,14 +705,21 @@ which is the engine to compare against. A program's answer is the same at every 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards, and a run that asks the handle of each node it makes gives nothing back. A member
-of a named substrate gives nothing back this way: its settled handles are every member's. A number
+of a named substrate gives back only under a choice: its settled handles are every member's, and
+what a choice made is its own. A number
 read out of the region with `peek`, and not given by `handle`, names a place for the step it was
-read in and no longer, as it always did across a fail. While a choice is open nothing is given back
-but by its fails, and a run that keeps an id of everything it makes keeps everything.
+read in and no longer, as it always did across a fail. While a choice is open only what was made
+since the newest choice's mark is given back, and the trail and the open choices are forwarded
+with the rest, so a fail puts back what it would have. What lies below that mark stays until the
+choice closes, so the store gives back at a step where at least half of what lies above the floor
+lies above the newest mark, not inside a `tuple` whose mark is a few nodes down. A run that keeps
+an id of everything it makes keeps everything.
 `ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, finds the nodes
 in use within twice what stood before the count, and finds a binding, the frames of a recursion 200
 deep, a cell and a note by keys made again, a handle kept as a number, an id and a recovered fault
-as they were.
+as they were. Under each alternative of an `all` it loops 150,000 rounds within twice what stood
+when the alternative began, and a cell written under a choice that then fails has its earlier
+value back.
 
 ## Entries 92 and 93: what is seen of a run, and a binding released
 

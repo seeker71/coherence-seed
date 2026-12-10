@@ -1,5 +1,5 @@
 define verify_dispatch
-@set -eu; \
+@set -eu; $(SAID) \
   area=$$(mktemp -d); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$area"' EXIT; \
   printf '#32' > "$$area/none"; \

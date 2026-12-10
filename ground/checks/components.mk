@@ -1,5 +1,5 @@
 define verify_projection
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   ./ck text ground/search-trace.ck > "$$work/reference"; \

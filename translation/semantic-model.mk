@@ -6,7 +6,7 @@ export MEANING_GGUF MEANING_EVIDENCE_DIR MEANING_DOCUMENT
 
 
 define LOCAL_MODEL_WORK
-set -eu; umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
+set -eu; $(SAID) umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
   trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { ./ck text translation/digest-stdin.ck <"$$1"; }; \
