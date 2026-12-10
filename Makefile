@@ -333,7 +333,7 @@ check-image: seed-run
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/replies"; saved=$$(ls -i "$$images"); test -n "$$saved"; \
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/warm"; \
 	  cmp -s "$$work/cold" "$$work/replies" && cmp -s "$$work/cold" "$$work/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: the replies of a start entered from its image differ from a cold start's, or it was not entered"; exit 1; }; \
-	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck region/save.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
+	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
 	  (cd "$$work/two/run" && "$$work/two/seed-run" image) < "$$work/requests" > "$$work/two/warm"; \
 	  cmp -s "$$work/cold" "$$work/two/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: a second checkout of the same content did not enter the first one's image, or replied other bytes"; exit 1; }; \
 	  got=$$(./ck run ground/nums-replies.ck < "$$work/replies"); \
@@ -1040,7 +1040,7 @@ check-ice: ck fb
 	  dd if="$$d/first" of="$$one" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'an image cut short'; cmp -s "$$one" "$$d/first" || { echo "  an image cut short was not replaced"; fail=1; }; \
 	  rm -f "$$one"; dd if="$$d/first" of="$$one.ab12cd" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'a builder killed mid-save'; cmp -s "$$one" "$$d/first" && [ -e "$$one.ab12cd" ] || { echo "  a young builder's file was taken for an image, or removed"; fail=1; }; \
 	  rm -f "$$one"; touch -t 202001010000 "$$one.ab12cd"; is "$$(ask)" 'node [#4 01]' 'a builder killed long ago'; cmp -s "$$one" "$$d/first" && [ ! -e "$$one.ab12cd" ] || { echo "  an old builder's file was not removed"; fail=1; }; \
-	  mkdir -p "$$d/saver/region" "$$d/saver/form" "$$d/saver/ice" "$$d/saver/images" && cp region/rest.ck region/save.ck "$$d/saver/region/" && cp form/nodes.ck form/print.ck "$$d/saver/form/" && cp ice/seed.ck "$$d/saver/ice/" && cp ck "$$d/saver/ck"; \
+	  mkdir -p "$$d/saver/region" "$$d/saver/form" "$$d/saver/ice" "$$d/saver/images" && cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/saver/region/" && cp form/nodes.ck form/print.ck "$$d/saver/form/" && cp ice/seed.ck "$$d/saver/ice/" && cp ck "$$d/saver/ck"; \
 	  sv() { CK_IMAGES="$$d/saver/images" "$$d/saver/ck" run "$$d/program.ck" "$$d/start.ck" 2>&1; }; is "$$(sv)" 'node [#4 01]' 'a start beside its own saver'; saver=$$(ls -i "$$d/saver/images"/*/*.image 2>/dev/null); \
 	  export CK_IMAGES="$$d/saver/lens"; ./ck text lens/to-words.ck lens/all.ck < region/save.ck | sed 's/"no-shared"/"no-shared-row"/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/saver.ck"; export CK_IMAGES="$$d/images" && cp "$$d/saver.ck" "$$d/saver/region/save.ck"; \
 	  is "$$(sv)" 'node [#4 01]' 'a start after its saver changed'; [ -n "$$saver" ] && [ "$$(ls -i "$$d/saver/images"/*/*.image 2>/dev/null)" != "$$saver" ] || { echo "  an image was entered after the saver that wrote it changed"; fail=1; }; \
@@ -1095,7 +1095,7 @@ check-ice: ck fb
 	  words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; words '(first (choice (seq (all (range 0 200000)) (fail)) yes))' > "$$d/give.ck"; words "(first (choice (fail) yes))" > "$$d/none.ck"; \
 	  words '(seq (step (read (file "region/places.ck"))) (let p (fb.area-at) c (p + ((fb.children-area) * (fb.area-record))) k {a | (load (fb.head-area) ((p + (a * (fb.area-record))) + (fb.area-peak)) 8)} (tuple (load (fb.head-area) (p + (fb.area-peak)) 8) (load (fb.head-area) (c + (fb.area-peak)) 8) (call k (fb.by-content-area)) (call k (fb.trail-area)))))' > "$$d/peaks.ck"; \
 	  for k in run entered; do is "$$(./ck run "$$d/peaks.ck" "$$d/give.ck")" "$$(./ck run "$$d/peaks.ck" "$$d/none.ck")" "the pages a start's nodes, children, working index and trail are charged for, $$k, after it gave back what it made"; done; \
-	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
+	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
 	    cp "$$d/program.ck" "$$d/$$c/"; printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
 	  is "$$(inside one)" 'node [#4 01]' 'a start in one checkout'; first=$$(inodes); \
@@ -1110,7 +1110,7 @@ check-ice: ck fb
 	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/two/start.ck"; printf '(#71 #4096 (#36 [#4 04]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
 	  is "$$(inodes | grep -cxF "$$second")" 0 'the image whose maker no longer holds it, replaced by a new one under its start name'; is "$$(inodes | wc -l | tr -d ' ')" 1 'the images after a replacement'; \
 	  is "$$(inside two)" 'node [#4 05]' 'the second checkout at its new content'; \
-	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
+	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
 	    v=6; for f in stage.aarch64 passes.aarch64 walk digest; do printf '(#71 #4096 (#36 [#4 0%s]))' $$v | $(NODES) > "$$b/form/$$f.ck"; v=$$((v + 1)); done; \
 	  booted() { CK_IMAGES="$$B" env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" 2>&1; }; kept() { ls -i "$$B/coherence-seed-images" | awk '/\.image$$/ {print $$1, $$2}'; }; \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap offered the stage with no image of it'; is "$$(kept | wc -l | tr -d ' ')" 1 'the start without the stage, saved alone'; \
@@ -1258,6 +1258,13 @@ check-native: ck fb
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
 	  echo "neutral-store gap: form/neutral-store.ck owns FLOOR neutral-store not-yet (bare-number-part-reads/hand-numbered-lexicon/lowered-core-storage/emitter-lens-reader-programs); emit refuse-not-yet; neutral-store-gap-held"; \
+	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-index.ck 2>&1); \
+	  [ "$$cindex" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "content index: $$cindex"; exit 1; }; \
+	  ci=$$(mktemp -d); mkdir -m 700 "$$ci/d" "$$ci/i"; \
+	  for k in 1 2 3; do cisaved=$$(CK_NO_BOOT=1 CK_DIGESTS="$$ci/d" CK_IMAGES="$$ci/i" ./ck run ground/index-start.ck region/places.ck region/index.ck 2>&1); done; rm -rf "$$ci"; \
+	  [ "$$cisaved" = 'node (#16 [#4 02] [#4])' ] || { echo "content index: a whole start under the saver's refusal was not saved and entered: $$cisaved"; exit 1; }; \
+	  echo "content index: region/index.ck finds every node of a run by its content as the bootstrap does, enters one, plants a wrong entry and names it; the bootstrap's make finds what Form entered; the saver refuses a start whose bindings' entries are not found as themselves, and a whole one is still saved and entered"; \
 	  vregsgap=$$(./ck run ground/vector-regs-gap.ck 2>&1); \
 	  [ "$$vregsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \

@@ -8184,8 +8184,13 @@ The same delivery and evidence boundaries now support these observed runs.
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of
   a value, which places are numbers and what to ask of the bootstrap from them; arithmetic's
-  instructions are rows of data. The rest is not there. The nodes read a part by a bare number
-  464 times, the budget `make check-full` holds: the shape of a part is said only in the name
+  instructions are rows of data. A second: the index by content is read and written in Form
+  (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
+  entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
+  what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
+  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
+  `make check-bare` holds: the shape of a part is said only in the name
   beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
   still an entry numbered by hand in one lexicon, not its content. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
@@ -8413,13 +8418,14 @@ The same delivery and evidence boundaries now support these observed runs.
   are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
   was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
   executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
-  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
-  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
-  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
-  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
-  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
-  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
-  answers so.
+  Such a start is refused now where it is saved: `region/rest.ck` asks `index.refuse` (`region/index.ck`, in Form)
+  whether every row of bindings names an entry the index by content finds as itself, and saves nothing when one is
+  not. It asks the region as it stands, so it judges only a save of the whole start, when the region is the copy;
+  an earlier part saved because a later one wrote the region is not judged. No run has made this damage reach the
+  saver: a start file that writes the region, as a planted wrong entry does, is never saved by the bootstrap's own
+  rule (`member.taken`), so `ground/content-index.ck` plants the damage in its own run and asks `index.refuse` there,
+  and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
+  folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
