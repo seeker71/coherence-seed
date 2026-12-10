@@ -3,7 +3,7 @@ export RELAY_DOCUMENT RELAY_SECTION_BYTES
 .PHONY: relay-document-encode relay-document-render
 
 define RELAY_DOCUMENT_PATH
-set -eu; umask 077; export LC_ALL=C; \
+set -eu; $(SAID) umask 077; export LC_ALL=C; \
 path=$${RELAY_DOCUMENT:?set RELAY_DOCUMENT to a private document directory outside the checkout}; \
 parent=$$(cd "$$(dirname "$$path")" && pwd -P); name=$$(basename "$$path"); \
 case "$$name" in ''|.|..|/) echo 'Choose a document directory name.' >&2; exit 2;; esac; \

@@ -41,7 +41,7 @@ translate-direct-local translate-assist-local translate-assist-record-local: ck
 	  if test "$$want" = direct; then cat "$$work/answer"; else $(ASSIST_KEEP); fi
 
 translate-assist-replay translate-assist-trace translate-assist-verify: ck
-	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  test -n "$$ASSIST_TARGET"; case "$$ASSIST_TARGET" in *[!A-Za-z0-9-]*|-*|*-) echo 'Expected a target language tag.' >&2; exit 1;; esac; \
 	  printf %s "$$ASSIST_TARGET" >"$$work/target"; cat >"$$work/utterance"; \
 	  case "$@" in translate-assist-replay) mode=words;; translate-assist-trace) mode=trace;; *) mode=verify;; esac; printf %s "$$mode" >"$$work/mode"; \

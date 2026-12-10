@@ -32,7 +32,7 @@ define verify_evidential_source
 endef
 
 define verify_blind_intent
-(set -eu; \
+(set -eu; $(SAID) \
   word '(list "Keep the line break.\nI am still deciding.")' >"$$work/one"; \
   printf '%s\n%s\n%s\n%s' "Classify the owner's statement. K = permission to release a copy. M = stop or withdraw sharing. P = correct or replace wording. V = undecided. Reply with exactly one symbol." \
     "Owner's statement: Keep the line break." "I am still deciding." 'Symbol:' >"$$work/prompt-reference"; \
@@ -66,7 +66,7 @@ define verify_blind_intent
 endef
 
 define owned_model_workspace
-set -eu; \
+set -eu; $(SAID) \
   rounds=$$(mktemp -d); \
   trap 'rm -rf "$$rounds"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
@@ -210,7 +210,7 @@ define verify_owned_model
 endef
 
 define verify_fit_replay
-@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
   [ "$$(./ck run ground/supervision-reference.ck)" = 'node #33' ]; \
   [ "$$(./ck run ground/language-reference.ck)" = 'node #33' ]; \
   ./ck text learning/train.ck <ground/language-corpus.ck >"$$work/model"; \
@@ -223,7 +223,7 @@ define verify_fit_replay
 endef
 
 define verify_derivative
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   mkdir "$$work/private" "$$work/letters" "$$work/elsewhere"; \

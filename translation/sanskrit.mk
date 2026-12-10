@@ -4,7 +4,7 @@ export SANSKRIT_CONTEXT SANSKRIT_TURNS SANSKRIT_ENTRIES
 .PHONY: sanskrit-turn sanskrit-read sanskrit-gloss
 
 define SANSKRIT_COMMAND
-set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
   entries=$${SANSKRIT_ENTRIES:-"$$work/empty"}; \
   if test -z "$${SANSKRIT_ENTRIES:-}"; then printf '(list)' | ./ck text lens/to-canonical.ck lens/all.ck >"$$entries"; fi; \
   run() { printf '%s' "$$1" >"$$work/mode"; ./ck text translation/sanskrit-turn-codec.ck \

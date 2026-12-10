@@ -1,5 +1,5 @@
 define verify_render
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   mkdir "$$work/private" "$$work/letters"; \

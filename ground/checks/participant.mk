@@ -1,5 +1,5 @@
 define participant_turns
-(set -eu; \
+(set -eu; $(SAID) \
   SOURCE_LANGUAGE=en; TARGET_LANGUAGE=id; export SOURCE_LANGUAGE TARGET_LANGUAGE TURN_HEAD ACTION READING_ID; \
   advance_packet() { $(if $(1),$(1) "$$1" "$$work/$$2" >"$$work/incoming-$$2" && p turn-advance <"$$work/incoming-$$2",p turn-advance <"$$work/$$2"); }; \
   p owner-head >"$$work/turn-owner-before"; p listener-head >"$$work/turn-listener-before"; \
@@ -27,7 +27,7 @@ define participant_turns
 endef
 
 define participant_recovery
-(set -eu; \
+(set -eu; $(SAID) \
   BROKER="$$work/recovering"; p establish >/dev/null; \
   for key in delegate replacement; do KEY_DIR="$$work/$$key" p key; done; \
   draft() { printf %s "$$1" >"$$work/recovery-mode"; ./ck text recovery/draft.ck 3<"$$work/recovery-mode" 4<"$${2:-/dev/null}"; }; \
@@ -59,7 +59,7 @@ endef
 # A key is a PEM of its 32-byte seed, and Form signs with it and names its public key: the answers of RFC 8032's published vectors,
 # and, where the deep run asks and openssl stands on the machine, what openssl answers for a seed of the kernel's.
 define participant_keys
-(set -eu; \
+(set -eu; $(SAID) \
   raw() { printf %s "$$1" | ./ck text translation/unhex-stdin.ck; }; \
   hex() { ./ck text translation/hex-stdin.ck; }; \
   vector() { raw "$$1" >"$$work/seed"; raw "$$2" >"$$work/message"; ./ck text participant/key-pem.ck <"$$work/seed" >"$$work/vector.pem"; \
@@ -78,7 +78,7 @@ define participant_keys
 endef
 
 define verify_participant_account
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   p() { $(MAKE) --no-print-directory -s "circle-$$@"; }; \
