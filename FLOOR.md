@@ -5056,9 +5056,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
     stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
     2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
-    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
-    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
-    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). The cause, found by running: that commit
+    bound `base.deep` to `"deep"`, the mark of a root that keeps its whole chain, where `form/base.aarch64.ck` already bound it to
+    3, the depth of inlining. The later binding stood, so the walker compared `"yield"` with 3 and answered no, while the stage's
+    code of `base.yield-fn` took the mark for a number and handed back on the text it met. A function that answers more than once by
+    a computed call (`lens.judge`, `lens.checked` among the lens's roots; `{k | (call k)}` alone) made the stage's `base.floor` hand
+    back, and the walker compiled all 188 of the lens's roots again: 111 M steps where 3 M. The mark is `base.chained` now. In a
+    folder that holds only the stage, the seed through it takes 32.8 G where 130.8 G on the same tree, and the lens's first
+    start 61 G where 159 G, at 10 M steps walked where 118 M; the roots that commit made code are code still.
+    `ground/code-hands-answers.ck` asks that every binding the three writer files make is the one that stands (none is bound
+    again over it). Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
