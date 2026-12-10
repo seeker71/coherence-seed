@@ -7661,19 +7661,24 @@ The same delivery and evidence boundaries now support these observed runs.
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  The map, as read and not yet built: `(compile x)` is written by `form/compile.aarch64.ck` over
-  `form/baseline.aarch64.ck`, and that writer emits no ask to give back at all. The stage's writer,
-  `form/base.aarch64.ck`, has the whole means for its own loops: a loop of self tail calls links
-  the slots its calls write at the machine's roots (`base.linked`), and a path left in a range, a
-  choice or an `all` asks to give back since its mark (`base.gives`, ask 252, `code_gives`), which
-  keeps those slots, the calls not made and what was gathered. Nothing a store reaches can be
-  given back there, because every `hold`, note and binding of code lifts `code_floor`. So the
-  safe point is the back edge of a self tail call: all the loop holds is in its linked slots. What
-  it takes is, in the hot writer, the same link of the loop's slots (they hold numbers bare beside
-  handles, so the link has to say which are handles), a mark taken where the loop begins and kept,
-  not moved, and an ask at the back edge that gives back since that mark only when the nodes have
-  grown as `live` waits for, so a loop that builds a long list does not pay for it each round. No
-  line of this is in the tree. While a choice is open only its
+  The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
+  the old emitter of `form/baseline.aarch64.ck`: the register-allocating `form.*` rows decline any
+  body that builds with `tuple` (`form.y-searches`, read from the note `form.falls`), and outside
+  `emit.floor` and `lean.floor` they are not asked at all. In the old emitter a self tail call puts
+  back the saved registers and branches to the function's entry, so the frame is made again each
+  round, and `acc` travels as a node made by `mki` (the call's mask says which argument is a
+  node). Giving back there needs, at that branch: the node arguments, and only those, written to
+  slots linked at the machine's roots (`code_holds` forwards a linked slot in place, so a bare
+  number in one would be changed), an ask that gives back since `code_floor` only when the nodes
+  have grown as `live` waits for, and the arguments read again from their slots after it. What
+  is not known yet is whether code of the same landing can call such a function directly while
+  its own registers hold nodes made since `code_floor`; those would not be roots. The stage's
+  writer, `form/base.aarch64.ck`, has the means for its own loops (`base.linked`, `base.gives`,
+  ask 252, `code_gives`). A give-back at the back edge of the `form.*` loops (`form.lowbody`), for
+  a loop whose arguments are all bare numbers, was written and read by the lens, and was not
+  kept: no run showed a loop that takes that path, and a first draft of it, which took its mark
+  from a constant, made code that read a register numbered -1 and faulted the processor while the
+  lens read a file. While a choice is open only its
   fails give back, so one `all` around a long count keeps the count. A handle kept as a number
   across a fail back past where its node was made can still name another node afterwards: the fail
   gives the node back, and only the giving back of what is not live keeps below such a handle. A
