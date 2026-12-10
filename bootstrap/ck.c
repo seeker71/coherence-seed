@@ -469,7 +469,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
-  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, 0, 0 }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
+  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
@@ -679,7 +679,7 @@ static void tab_put(H *t, uint64_t c, H h) {
   t[i] = h;
 }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to) */
-  uint64_t c = AR(a)->n ? AR(a)->n : 4096; while (want * 2 > c) c *= 2;
+  if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 4096; while (want * 2 > c) c *= 2;
   sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
   for (H h = from; h < to; h++) tab_put(t, c, h);
 }
@@ -1280,9 +1280,9 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   if (shared || ncp || coding != 1 || !to || !name || to->version != FB_VERSION || lane < 0 || lane >= to->lanes || fb->a[A_CELLS].cap < SPAN) return no;   /* not from inside code, which holds handles */
   if (lane && (W->handeds > 1 || (W->handeds && W->handed != (H)leave))) return no;   /* a number given as a handle would name another node after: refused, not guessed */
   if (nn > sw) commit();
-  const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, base_tk = ntk, made; int was = coding, over = 0;
+  const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, made; int was = coding, over = 0;
   fm = 0; ftop = top; fw = talloc((size_t)top * 4);
-  int64_t b[26] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
+  int64_t b[30] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
   int64_t arg[8] = { (int64_t)(intptr_t)b, from, 2, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
   for (int waited = 0; lane; waited++, usleep(100)) { if ((r = remade(remake, arg)).k) { ntext = mark; return no; } arg[1] = same = (H)r.v; if (!(r.v >> 32) || waited > 100000) break; }
   if (lane && same < fb->me.rested) { ntext = mark; return no; }   /* handles the start gave would name other nodes */
@@ -1297,10 +1297,8 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
     if ((arg[2] = r.v >> 32)) room(A_IDS, nids + IDREC); else { room(A_NODES, nn + 1); room(ond[h].comp ? A_CHILDREN : A_LEAF_BYTES, (ond[h].comp ? nkids : nbytes) + ond[h].n); }
     arg[1] = h; }
   charged->made += (uint32_t)(nn - made);
-  for (H h = from; h < top; h++) for (int a = A_BOUND_BY_NODE; a <= A_CELLS; a += A_CELLS - A_BOUND_BY_NODE) {   /* its bindings and its cell go with it once every node is made: a new handle */
-    H *t = a == A_CELLS ? held : (H *)bykey;                                                                  /* may be the old one of a node not yet reached */
-    if (USED(a, h) && t[h]) { room(A_GATHERING_CHILDREN, ntk + 3); tk[ntk++] = (H)a; tk[ntk++] = fw[h]; tk[ntk++] = t[h]; t[h] = 0; } }
-  for (; ntk > base_tk; ntk -= 3) { int a = (int)tk[ntk - 3]; over |= moved(a, tk[ntk - 2]); (a == A_CELLS ? held : (H *)bykey)[tk[ntk - 2]] = tk[ntk - 1]; }
+  b[26] = (int64_t)tbit[A_CELLS]; b[27] = (int64_t)tbit[A_BOUND_BY_NODE]; arg[1] = from; arg[2] = 4; if ((r = remade(remake, arg)).k) die("the leaf did not count the cells and bindings"); room(A_GATHERING_CHILDREN, ntk + 3 * r.v); b[28] = (int64_t)(intptr_t)(tk + ntk);
+  for (arg[2] = 5; (r = remade(remake, arg)).k || r.v; arg[2] = 6) { if (r.k) die("the leaf did not move the cells and bindings"); over |= moved(r.v >> 32 & 1 ? A_CELLS : A_BOUND_BY_NODE, (H)r.v); }   /* the leaf moves each node's bindings and cell to its new handle (remake.carry); a page a new key needs is charged here */
   forwarded(); opening(); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);   /* what the member has seen of each lane is taken now, as a search that begins takes it: the handles its start became lie below */
   fb->me.leave = leave > 0 && leave < top ? fwd((H)leave) : 0; atexit(leaving);   /* what the member runs last, however its run ends: */
   signal(SIGTERM, ending); signal(SIGINT, ending); signal(SIGHUP, ending);        /* at a signal that would end it, too */
@@ -2870,7 +2868,7 @@ static int command(int argc, char **argv) {
    * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
    * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
   /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
-  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5 + PROGRAM_STEPS], **given = argv; static char steps[PROGRAM_STEPS][PATH_MAX];
+  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5 + PROGRAM_STEPS]; static char steps[PROGRAM_STEPS][PATH_MAX];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
     snprintf(stage_path, sizeof stage_path, "%sform/stage.aarch64.ck", home); snprintf(passes_path, sizeof passes_path, "%sform/passes.aarch64.ck", home);
@@ -2914,7 +2912,7 @@ static int command(int argc, char **argv) {
     int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0;   /* files, and over one entered that is due */
     if (keyed && (warm < starts || again) && walked_choose(&per)) { settle(); image_rest(starts); } else again = 0;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
-    walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per); int made = getenv("CK_SHARE") ? shm_open(getenv("CK_SHARE"), O_RDONLY, 0) : -1; if (made >= 0 && !close(made) && fb->me.rested && !getenv("CK_BEGUN") && !setenv("CK_BEGUN", "1", 1)) execvp(given[0], given);   /* a joiner (its substrate is made) whose start gave handles, as compiling what was not kept does, is not the maker's: it begins again, once, from what it kept */
+    walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
     fb->me.started = 1; if (getenv("CK_FENCE")) fence = atoi(getenv("CK_FENCE"));   /* code held against the walker in the first n calls of each binding */ if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
