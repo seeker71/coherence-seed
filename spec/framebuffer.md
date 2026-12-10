@@ -59,22 +59,26 @@ The substrate header also identifies its version and extent within the region.
 - Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
   allowance, so the layout is a fact of the nodes alone, the same on every host and at every
   allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
-  the 4 GiB its offsets reach; the bindings 256 MiB, 2^22 of them), 256 GiB each for the
-  text and the asked, answered, gathering and suspended bytes, 4 GiB for the store's areas and the
-  rooms, 1 GiB for the process's two indexes, which follow the store's nodes, one word for each
-  handle a lane has for the four tables keyed by handle, and the stack last, as large as the
-  host's, under a page nothing may touch. A process alone reserves 1.86 TiB of addresses, so below
-  those reservations the allowance is the one limit on an area. The
+  the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
+  text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
+  alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
+  children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two
+  working indexes, one word for each handle a lane has for the four tables keyed by handle, and
+  the stack last, 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
+  addresses, so below those reservations the allowance is the one limit on an area. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
   for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
   at warning, and zero at critical pressure. Other supported Unix builds use available physical
   pages. Linux also consults free backing space for a named region. A finite address-space
-  limit lowers the allowance; one below the layout's reservation leaves the region unmade. `CK_MEMORY_BYTES` can lower the allowance in decimal bytes.
+  limit lowers the allowance; one below the layout's reservation leaves the region unmade. `CK_MEMORY_BYTES` names the allowance in
+  decimal bytes, below that share or above it; the host is still asked at each step of growth.
 - A request past the allowance follows Form's existing `full` fault for the growing area.
   As an area's high-water mark crosses a MiB boundary, the runtime samples the host again
-  before admitting growth. File input is read in bounded chunks and reports a full text area
-  if the complete input will not fit.
+  before admitting growth. File input is read in bounded chunks and reports a full area if the
+  complete input will not fit. A file a process alone reads whole lies once, in the leaf bytes
+  where its leaf takes it (full with `leaf-bytes`); a peer's answer, and a member's file, pass
+  through the text. A leaf's digest outside the text is taken a piece of 1 MiB at a time.
 - Each area but the stack begins `fb.hue` bytes (128, the longest line of a data cache among the
   hosts here) into its first page for each area before it, so the first records of no two areas
   fall on one set of a cache whose line is at most that. It is a row of the layout and not asked
@@ -282,13 +286,14 @@ has, its maker's process id, in `start` its maker's member word (below), the ins
 a digest of the seeded entries' words and numbers that `region/header.ck` writes into `fb.h`; then one area entry
 per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 
-- **A lane's row** is 64 bytes: `who`, one word that is the member: its process id from bit 42
+- **A lane's row** is 72 bytes: `who`, one word that is the member: its process id from bit 42
   up, below that the low 40 bits of the instant the host started that process, in microseconds,
   and in its two lowest bits 2 live or 3 gone, 0 while the row is free; `start`, that instant in
   full, for a reader; `n`, how far the
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
-  back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; and `inbox`,
-  two handles that other members put for this one (The channel, below).
+  back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
+  letter another member put for this one; `bell`, what rang this lane since its member last
+  looked; and `post`, a letter of this lane's waiting for another (The channel, below).
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made. Any other is working: it is found by the process's own
@@ -422,18 +427,28 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   with `CK_IMAGES` enters the loaded packages from their image; there is no second copy of their
   bindings to keep in step with them. `share/door.ck` loads and opens in one, for a program that
   needs the door and is not a member.
-- **The channel.** A member hands another a settled node by its handle. The word `inbox` of a
-  lane's row has two places of 32 bits, each nothing or a handle. A sender looks whether the
-  lane's member stands, asking the host when the row says live, and puts the handle in the first
-  free place by a compare-and-swap of the word; the receiver takes the whole word by one swap and
-  reads the nodes with `at`, in the order they were put. So the letter is the handle alone: no
-  node is made for it and no record written, and reading it costs the same for a leaf and for a
-  node of thousands of parts. `share/channel.ck` is the component package (`share.channel-put`
-  and `-send`, `-next` and `-recv`, `-wait`, `-serve`), loaded by `share/inbox.ck`, which also
-  binds `share.channel-listen`: a step in Form that reads the word with `peek` before each node
-  is evaluated and serves what waits when no choice is open. A handle is sent only when every
-  member may see it, below its lane's `sw`; the receiver judges that again and drops a number it
-  may not see. What each case answers is in `FLOOR.md` (A handle is carried between members).
+- **The channel.** A member hands another a settled node by its handle. A letter is one word:
+  the handle in its low 32 bits and the sender's lane, one up, above them, so the channel and
+  not the letter's content says who sent it. A sender looks whether the lane's member stands,
+  asking the host when the row says live, and puts the letter in the receiver's `inbox` by a
+  compare-and-swap from nothing. When the inbox is taken, the letter waits in the sender's own
+  `post`, with the receiver's lane one up above the handle; a sender has one letter waiting
+  there, and a post for a member that stands no more is taken back before another is put. Either
+  way the sender then rings the receiver's `bell`, a word of bits (1 the inbox, 2 a post), and
+  when the bell was silent it wakes whoever sleeps on that word (`os_sync_wake_by_address_all`,
+  shared between processes). The receiver takes the bell and the inbox each by one swap, and
+  looks through the posts of the claimed lanes when the bell said a post waits; it reads the node
+  with `at`. So no node is made for a letter and no record written, and reading it costs the same
+  for a leaf and for a node of thousands of parts. `share/channel.ck` is the component package
+  (`share.channel-put` and `-send`, `-next` and `-recv`, `-reply`, `-wait`, `-serve`,
+  `-waiting-for`), loaded by `share/inbox.ck`, which also binds `share.channel-listen`: it notes
+  in the cell of `lane` the area and place of its bell and a recipe, and the walker looks at that
+  word between two steps once every choice is closed; what rang is taken by one swap and handed
+  to the recipe as a call held back, so listening costs a member one load a step. A member that
+  waits sleeps on its bell (`os_sync_wait_on_address_with_timeout`) until it is rung or its time
+  is over. A handle is sent only when every member may see it, below its lane's `sw`; the
+  receiver judges that again and drops a number it may not see. What each case answers is in
+  `FLOOR.md` (A handle is carried between members).
 - **The allowance.** `CK_SHARE_BYTES`, otherwise what the host could spare when the substrate was
   made, is in its head and never changes. Each index has a place for twice the nodes the allowance
   can hold beside it, a thirty-second of the allowance in places, so the two take a quarter of
@@ -558,8 +573,10 @@ profile of any run is in its region with nothing added:
   the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the
   bindings by it; `lean.hot` (`form/hot.ck`) reads the same rows inside the run, and `lean.tend`
   gives a binding whose time has reached the row `lean.heat` its lean form (`form/lean.ck`).
-- `under`: every 4,096th step each binding with an activation on the continuation is given 4,096
-  steps, once however often it stands there (`seen` holds the look that last counted it). It is a
+- `under`: every gap-th step each binding with an activation on the continuation is given the
+  steps since the last look, once however often it stands there (`seen` holds the look that last counted it). The
+  gap is 4,096, or the power of two at least four times as long as the continuation last looked
+  at, so a recursion millions deep is looked at in time linear in its steps. It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.
 
 The member record also counts what the start did for what walked, each a word of the process's own (`fb.own`), so a run that
@@ -842,8 +859,9 @@ in it was complete when its count was read.
   trails, room trails, held-back calls, notes, values in hand, and the nodes the reader opened and
   the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^23 − 1 of the program's
   own bindings and 127 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
-  16 KiB, so the stack lies within the region's first 64 TiB. The native stack is sized from
-  host thread and stack limits and occupies at most half of the run's allowance.
+  16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
+  row, 64 MiB on the walker's own thread whatever the shell gives its first thread, and at most
+  half of the run's allowance.
 - The runtime, live reader and observer were exercised together on macOS arm64.
 - **The channel carries a handle and little more.** An inbox holds two handles and there is no
   bell (The channel, above); shared rooms, `swap` and the side front are not built. A lane is never used again, so a substrate has 256
