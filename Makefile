@@ -862,21 +862,25 @@ G = .ck-ground
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 # The rows of $(SLOW) make the most nodes, and a member makes a node through the substrate's index: as members they take
 # more of the processor than the other 74 together. ground-isolated-slow runs them, members of a substrate of their own
-# whose maker then makes every settled node again; ground-isolated runs every other row.
+# whose maker then makes every settled node again; ground-isolated runs every other row. Beside them one more member starts
+# from a folder of kept code of its own that is empty, so it compiles the walker's leaves its maker entered kept: a start that
+# gave handles is not the maker's, and the member begins again, once, from what it kept, as a member must to be adopted.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few; exit $$rc' EXIT; export CK_SHARE=$$name; \
-	  { $(call joined,$$name); printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
+	  mkdir -m 700 "$$images/kept"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
+	  { $(call joined,$$name); { cold=$$(CK_DIGESTS="$$images/kept" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$cold" = 'node (#33)' ] || echo "  a member from an empty folder of kept code: $$cold"; } > $(G).slow.cold & \
+	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; wait; cat $(G).slow.cold >> $(G).slow.differences; rm -f $(G).slow.cold; \
 	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
 	  differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
-	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate; over what they left: $$held"
+	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member from an empty folder of kept code of its own joined beside them; over what they left: $$held"
 
 ground-isolated: ck fb
 	@set -e; $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
-	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless; exit $$rc' EXIT; \
+	  trap 'rc=$$?; set +e; [ $$rc -eq 0 ] || echo "ground-isolated: stopped with status $$rc" >&2; ends '$$$$'; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$dead' 2>/dev/null; ./fb drop '$$stale' 2>/dev/null; ./fb drop '$$name'.d 2>/dev/null; rm -f $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless; exit $$rc' EXIT; \
 	  export CK_SHARE=$$name; \
 	  { $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
@@ -890,10 +894,10 @@ ground-isolated: ck fb
 	  export CK_SHARE=$$dead CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=67108864; \
 	  for k in 1 2; do ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim$$k; done; $(call joined,$$dead); \
 	  n=0; until { $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim1) " && $(call shown,$$dead) 2> /dev/null | grep -q " pid $$(cat $(G).victim2) "; } || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	  again=$$(printf %s $$dead | ./ck run ground/substrate-recycled.ck 2>&1); [ "$$again" = 'node (#16)' ] || { echo "ground: a process id with another start: $$again"; exit 1; }; \
+	  again=$$(printf %s $$dead | ./ck run ground/substrate-recycled.ck 2>&1) || :; [ "$$again" = 'node (#16)' ] || { echo "ground: a process id with another start: $$again"; exit 1; }; \
 	  kill -9 $$(cat $(G).victim1 $(G).victim2); wait $$(cat $(G).victim1 $(G).victim2) 2> /dev/null || :; sleep 0.1; old=$$($(call shown,$$dead) | head -1); \
 	  got=$$({ n=0; until [ "$$($(call shown,$$dead) 2> /dev/null | head -1)" != "$$old" ]; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
-	    $(call shown,$$dead) | head -1 > $(G).new; cat ground/add.ck; } | ./ck run /dev/stdin $(MEMBER)); new=$$(cat $(G).new); \
+	    $(call shown,$$dead) | head -1 > $(G).new; cat ground/add.ck; } | ./ck run /dev/stdin $(MEMBER)) || :; new=$$(cat $(G).new); \
 	  [ "$$got" = 'node [#4 2a]' ] && [ -n "$$old" ] && [ -n "$$new" ] && [ "$$new" != "$$old" ] && ! $(call shown,$$dead) > /dev/null 2>&1 || \
 	    { echo "ground: after every member was killed the next answered '$$got'; the substrate before: '$$old', after: '$$new'"; exit 1; }; \
 	  export CK_SHARE=$$stale; rm -f $(G).mapped $(G).staled $(G).first $(G).second; mkfifo $(G).first $(G).second; \
@@ -905,8 +909,8 @@ ground-isolated: ck fb
 	  n=0; until [ -e $(G).staled ] || [ $$n -gt 2400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  cat ground/add.ck >&8; exec 8>&-; n=0; while $(call shown,$$stale) > /dev/null 2>&1 && [ $$n -lt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
-	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1); alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1); \
-	  [ "$$direct" = "$$alone" ] || { echo "ground: a member making with no choice open answered: $$(printf %s "$$direct" | cut -c1-300)"; exit 1; }; \
+	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1) || :; alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1) || :; \
+	  [ "$$direct" = "$$alone" ] || { echo "ground: $(STORE), a member making with no choice open, answered: $$(printf %s "$$direct" | cut -c1-300); alone it answered: $$(printf %s "$$alone" | cut -c1-300)"; exit 1; }; \
 	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
@@ -1070,9 +1074,9 @@ check-ice: ck fb
 	    printf '[#52 40e03bd5010080d2c0035fd6]' | $(NODES) > "$$d/leaf.ck"; \
 	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f6e6f6465732e636b]))) (#89 [#2 74] (#51 (#623 (#79 [#2 %s])))))' "$$(printf %s "$$d/leaf.ck" | ./ck text translation/hex-stdin.ck)" | $(NODES) > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that read code through the Form reader'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/reader.ck")" ] || { echo "  two starts read one count of the clock in code the Form reader read: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#100 ^8 #4096 (#100 (#35 [#3 01]) (#102 ^8) (#100 (#35 [#3 02]) (#66 ^13 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^17 (#34 (#16 [#4] ^20 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^35 #32)))) ^31) (#100 (#35 [#3 04]) (#468 (#851 (#468 ^22 [#4 08])) ^42) (#100 (#35 [#3 05]) (#39 (#92 #883 #33) (#100 ^44 (#1772 ^37 ^31) (#39 (#92 #883 #32) ^44))) (#100 (#35 [#3 06]) (#66 ^44 ^31) (#100 (#35 [#3 07]) (#70 #16 (#43 (#40 (#70 #16 (#43 (#40 (#66 ^53 ^31) [#4 53e03bd500] [#4 100080d200] (#66 ^53 ^33)))) (#66 ^44 ^20) (#66 ^44 ^32)))) (#39 (#89 (#1892 ^37 ^31) (#70 #16 (#43 (#40 ^57)))) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^20)))))))))))))))' | $(NODES) > "$$d/cell.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/cell.ck"); \
+	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#100 ^8 #4096 (#100 (#35 [#3 01]) (#102 ^8) (#100 (#35 [#3 02]) (#66 ^13 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^17 (#34 (#16 [#4] ^20 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^35 #32)))) ^31) (#100 (#35 [#3 04]) (#468 (#851 (#468 ^22 [#4 08])) ^42) (#100 (#35 [#3 05]) (#39 (#92 #883 #33) (#100 ^44 (#1772 ^37 ^31) (#39 (#92 #883 #32) ^44))) (#100 (#35 [#3 06]) (#66 ^44 ^31) (#100 (#35 [#3 07]) (#70 #16 (#43 (#40 (#70 #16 (#43 (#40 (#66 ^53 ^31) [#4 53e03bd500] [#4 100080d200] (#66 ^53 ^33)))) (#66 ^44 ^20) (#66 ^44 ^32) (#66 ^44 ^33)))) (#39 (#89 (#1892 ^37 ^31) (#70 #16 (#43 (#40 ^57)))) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^20)))))))))))))))' | $(NODES) > "$$d/cell.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/cell.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that held a cell a writer reads'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/cell.ck")" ] || { echo "  two starts read one count of the clock in code compile wrote from the row the start held in form.rowc: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#71 #4097 (#36 (#89 (#1892 ^8 (#35 [#3 01])) (#40 (#39 (#42 (#44 (#35 [#3 04]))) (#70 #16 (#43 (#40 ^21)))) (#70 #16 (#43 (#40))))))) (#100 ^8 #4096 (#100 ^15 (#102 ^8) (#100 (#35 [#3 02]) (#66 ^15 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^33 (#34 (#16 [#4] ^36 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^51 #32)))) ^47) (#100 ^21 (#468 (#851 (#468 ^38 [#4 08])) ^56) (#100 (#35 [#3 05]) (#34 (#16 (#16 [#4 b33340f900] [#4 53e03bd500] [#4 100080d200] [#4 5a0710aa00]) (#16 [#4 5a037fb200] [#4 ecffff17]) ^47)) (#39 (#4097 ^21 ^47 #32 #32 ^58) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^36)))))))))))))' | $(NODES) > "$$d/same.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/same.ck"); \
+	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#71 #4097 (#36 (#89 (#1892 ^8 (#35 [#3 01])) (#40 (#39 (#42 (#44 (#35 [#3 04]))) (#70 #16 (#43 (#40 ^21)))) (#70 #16 (#43 (#40))))))) (#100 ^8 #4096 (#100 ^15 (#102 ^8) (#100 (#35 [#3 02]) (#66 ^15 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^33 (#34 (#16 [#4] ^36 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^51 #32)))) ^47) (#100 ^21 (#468 (#851 (#468 ^38 [#4 08])) ^56) (#100 (#35 [#3 05]) (#34 (#16 (#16 [#4 b33340f900] [#4 53e03bd500] [#4 100080d200] [#4 5a0710aa00]) (#16 [#4 5a037fb200] [#4 ecffff17]) ^47 ^47)) (#39 (#4097 ^21 ^47 #32 #32 ^58) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^36)))))))))))))' | $(NODES) > "$$d/same.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/same.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that held a cell through a node the writer holds'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/same.ck")" ] || { echo "  two starts read one count of the clock in code compile wrote from a row held by the writer's own hold node in a recipe of the start: one was entered"; fail=1; }; \
 	    printf '(#89 [#2 6d] (#51 (#81 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b]))) [#4 01]))' | $(NODES) > "$$d/made.ck"; printf '(#90 [#2 6d])' | $(NODES) > "$$d/m.ck"; \
 	    is "$$(CK_IMAGES="$$d/made" ./ck run "$$d/m.ck" "$$d/made.ck")" 'node #0' 'a start that ran code a writer wrote'; made=$$(ls -i "$$d/made"/*/*.image 2>/dev/null); [ -n "$$made" ] || { echo "  a start that ran code a writer wrote was not saved"; fail=1; }; \
@@ -1265,24 +1269,31 @@ check-native: ck fb
 	  || { echo "form-everywhere gap: $$feverygap"; exit 1; }; \
 	  echo "form-everywhere gap: form/everywhere.ck owns FLOOR form-everywhere not-yet (bootstrap-still-c/recorder-graph-checker-c/makefile-drives-checks/graph-docs-axioms-text); emit refuse-not-yet; form-everywhere-gap-held"; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
-	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33)' ] \
+	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: $$ndoor"; exit 1; }; \
-	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node and with the C again, one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
+	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node, with the C again, and with a maker that asks the bootstrap to store into the working index before its last act (declined, nothing made by the asking), one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
 	  echo "neutral-store gap: form/neutral-store.ck owns FLOOR neutral-store not-yet (bare-number-part-reads/hand-numbered-lexicon/lowered-core-storage/emitter-lens-reader-programs); emit refuse-not-yet; neutral-store-gap-held"; \
-	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-index.ck 2>&1); \
-	  [ "$$cindex" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "content index: $$cindex"; exit 1; }; \
+	  vregs=$$(./ck run ground/vector-regs.ck 2>&1); \
+	  case "$$vregs" in 'node (#16 (#16) #33 #33 #33 #33 '*) echo "vector registers: f32.dot as emit.floor compiles it, its sum held in a saved vector register, answers as the walker and as the leaf written by hand over rows of 0, 1, 2, 5 and 9 columns; the sum over rows, held across the call, and eleven values alive at once, some in slots and some read as integers, answer as the walker; a callee that does not put the saved registers back is seen";; \
+	    'node [#2 6e6f742d61617263683634]') echo "vector registers: the class is written for AArch64, and this host is another: not run";; \
+	    *) echo "vector registers: the cases that differ, then a saved vector register in the code, a value kept in a slot, a planted callee that is a change, and that it is seen: $$vregs"; exit 1;; esac; \
+	  cname=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-name.ck 2>&1); \
+	  [ "$$cname" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] || { echo "content name: $$cname"; exit 1; }; \
+	  named=$$(mktemp -d); CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/content-store.ck > "$$named/store"; \
+	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck < "$$named/store" 2>&1); \
+	  ccode=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck form/compile.aarch64.ck < "$$named/store" 2>&1); rm -rf "$$named"; \
+	  [ "$$cindex" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #32)' ] \
+	  || { echo "content index, its definitions found by their content: $$cindex"; exit 1; }; \
+	  [ "$$ccode" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #33)' ] \
+	  || { echo "content index, its definitions found by their content and index.find compiled: $$ccode"; exit 1; }; \
+	  echo "content name: a definition's identity is the id of its recipe with what it calls named by their identities and a group that calls itself named whatever its order (form/content-name.ck); the content index's definitions, stored by identity, are found by it in a fresh process and answer as read from their files, walked and with index.find compiled"; \
 	  ci=$$(mktemp -d); mkdir -m 700 "$$ci/d" "$$ci/i"; \
 	  for k in 1 2 3; do cisaved=$$(CK_NO_BOOT=1 CK_DIGESTS="$$ci/d" CK_IMAGES="$$ci/i" ./ck run ground/index-start.ck region/places.ck region/index.ck 2>&1); done; rm -rf "$$ci"; \
 	  [ "$$cisaved" = 'node (#16 [#4 02] [#4])' ] || { echo "content index: a whole start under the saver's refusal was not saved and entered: $$cisaved"; exit 1; }; \
 	  echo "content index: region/index.ck finds every node of a run by its content as the bootstrap does, enters one, plants a wrong entry and names it; the bootstrap's make finds what Form entered; the saver refuses a start whose bindings' entries are not found as themselves, and a whole one is still saved and entered"; \
-	  vregsgap=$$(./ck run ground/vector-regs-gap.ck 2>&1); \
-	  [ "$$vregsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
-	  echo "vector-regs gap: form/vector-regs.ck owns FLOOR vector-registers not-yet (hand-written-vector-leaf/emit-floor-general-only/no-matrix-alloc-class/stage6-gpu-no-class); emit refuse-not-yet; vector-regs-gap-held"; \
 	  hchoosergap=$$(./ck run ground/hot-chooser-gap.ck 2>&1); \
 	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
@@ -2207,7 +2218,7 @@ check-native: ck fb
 	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1) || { echo "compiled-eval: $$cegap"; exit 1; }; \
 	  [ "$$cegap" = 'node #33' ] \
 	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside"; \
+	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside; and a leaf whose function holds eleven values across four calls of six arguments, some passed from registers the call keeps, answered the walker's three answers"; \
 	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
 	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-decode: $$dgap"; exit 1; }; \
