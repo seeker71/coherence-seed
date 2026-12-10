@@ -59,7 +59,7 @@ The substrate header also identifies its version and extent within the region.
 - Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
   allowance, so the layout is a fact of the nodes alone, the same on every host and at every
   allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
-  the 4 GiB its offsets reach; the bindings 256 MiB, 2^22 of them), 256 GiB each for the
+  the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
   children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two

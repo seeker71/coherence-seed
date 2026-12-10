@@ -6423,11 +6423,14 @@ Words are minted, a package is edited through its view and the rows are stored b
   and reports a clamp or a processor-dependent offset planted in the
   layout. A process alone reserves 2.72 TiB of addresses at every allowance.
 - **An area grows as far as the allowance holds.** The walker's tables reserve what their counts
-  can reach, 2^31 records or words each (born code the 4 GiB its offsets reach), and the text, the
+  can reach, 2^31 records or words each (born code the 4 GiB its offsets reach, the bindings
+  512 MiB, the 2^23 a limit word numbers, held by `make ground-isolated` with
+  `ground/region-describes-itself.ck` as the maker of a substrate of 64 MiB once builder 92's
+  store gave back under an open choice), and the text, the
   asked, answered, gathering and suspended bytes 256 GiB each (`fb.reserve` in
   `region/layout.ck`); the store's areas of a process alone reserve what a handle reaches, 2^32
   nodes and their 144 GiB of ids, 256 GiB each of leaf bytes and children, 32 GiB for each
-  settled index (`fb.substrate-reserve`, layout version 49). So below those the allowance is the
+  settled index (`fb.substrate-reserve`, layout version 50). So below those the allowance is the
   one limit. A file a process alone reads whole lies once, in the leaf bytes where its leaf takes
   it, and a leaf's digest outside the text is taken a MiB at a time, so a file is held in its own
   size where it took twice. A file of 4 GiB, 1 MiB and a byte, past the 4 GiB the leaf bytes
@@ -6458,13 +6461,18 @@ Words are minted, a package is edited through its view and the rows are stored b
   The native stack is the layout's row, 64 MiB on the walker's own thread (at most half the
   allowance), not the limit the shell gives its first thread, so a run answers alike from a shell
   and from `make`. `ground/deep-recursion.ck`, run by `check-native` from a shell whose stack is
-  8 MiB, holds it: a recursion 500,000 deep walked answers its depth, its binding's `under` within
-  a quarter of the steps it counted, and one 150,000 deep runs as machine code and answers what the
-  walker answered (before, it declined there and was walked). Each look gives the steps since the
-  last one: a first version gave the whole gap, more than had passed when the gap had just grown,
-  and with six processes sharing one cold image folder the 150,000-deep case was then not compiled
-  in 21 of 30 runs (none of 12 on main, none of 18 since). The inflated `under` is read by the
-  chooser of what is hot (`lean.heat`), the likely path; it was not traced further.
+  8 MiB, holds it: over forty recursions 25,000 deep a binding's `under` is within a quarter of
+  the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep, given to the
+  compiler, answers what the walker answered. Whether it ran as code is not pinned, a label of
+  compiling and not a meaning (builder 112); asked beside the pin, twenty times in fresh folders
+  from an 8 MiB shell, it was code each time (before the layout's stack, it declined there). Each
+  look gives the steps since the last one: a first version gave the whole gap, more than had
+  passed when the gap had just grown, and with six processes sharing one cold image folder the
+  150,000-deep case was then not compiled in 21 of 30 runs (none of 12 on main, none of 18
+  since). The inflated `under` is read by the chooser of what is hot (`lean.heat`), the likely
+  path; it was not traced further. `under` is a sample, as near as one gap: one recursion 500,000
+  deep, 2 million steps, was given 1.26 million after the gap had grown to 2 million, so the pin
+  asks it of walks many gaps long.
 
 **Replacing what runs**
 
@@ -8359,25 +8367,8 @@ The same delivery and evidence boundaries now support these observed runs.
   whole still passes through the text and then the leaf, twice its size, since a lane's growth is
   charged to the substrate by one swap where the text's is not. The rooms hold 4 GiB, and the
   marks that put them back count them by 32 bits (`Stood` in `bootstrap/ck.c`). Not run with the
-  wider layout (version 49): Linux, where a region with no name is still a mapping of no object;
+  wider layout (version 50): Linux, where a region with no name is still a mapping of no object;
   a host whose address space is below 2.72 TiB, where the region is not made.
-- **Bindings past 256 MiB.** The bindings stay at 256 MiB, 2^22 of them, where a limit word
-  numbers 2^23 − 1, because `ground/region-describes-itself.ck`, as the maker of a substrate of
-  64 MiB, was the fault `full` with `nodes` when the areas after born code lay 256 MiB further.
-  The cause is found and mended (builder 92, 2026-12-10). That program compares the compiled
-  finding of a node by its content with the same recipe walked, on every 61st handle from its
-  lane's first, whatever lies there, each sample an alternative of an `all`. The walked hash makes
-  about five nodes for each byte of the content, and the start holds leaves of 737 KB, 212 KB and
-  102 KB, so a change that moved the start's handles by a few could put a large one on the stride.
-  The store gave back what is not live only with no choice open, so those nodes stood until the
-  sample failed back: 1.2 million and rising for the 737 KB leaf. It now gives back under an open
-  choice too, above that choice's mark (A store bounded by what is live, above). Known by running,
-  on 95e4e57c with that program walking every node again: with the samples moved 26 further onto
-  the 737 KB leaf, alone under 64 MiB, half of it the stack `make` allows, it answers as at its
-  own stride, where the engine before is the fault `full` with `nodes` at 64 MiB; so it does as a
-  member of a substrate of 64 MiB, and moved 9 further onto the 212 KB leaf, alone and as a
-  member. The bindings row has not been widened again since: `make ground-isolated` is the run to
-  see when it is.
 - **A neutral store.** What is stored should be meaning in the numeric space with every word
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of

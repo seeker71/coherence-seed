@@ -1275,9 +1275,9 @@ check-native: ck fb
 	  || { echo "host-accounting gap: $$hagap"; exit 1; }; \
 	  echo "host-accounting gap: host/accounting.ck owns FLOOR host-accounting not-yet (independent-headroom/foreign-host-alloc/observer-four-bytes); emit refuse-not-yet; host-accounting-gap-held"; \
 	  case "$$(uname -m)" in arm64|aarch64) deep=$$(sh -c 'ulimit -s 8192 2>/dev/null; exec ./ck run ground/deep-recursion.ck' 2>&1); \
-	  [ "$$deep" = 'node (#16 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$deep" = 'node (#16 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "deep recursion, started from a shell whose stack is 8 MiB: $$deep"; exit 1; }; \
-	  echo "deep recursion: started from a shell whose stack is 8 MiB, a recursion 500,000 deep walked answers its depth, its binding looked at under the continuation within a quarter of the steps it counted, and one 150,000 deep runs as machine code on the walker's stack of the layout and answers what the walker answered";; \
+	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
 	  mohgap=$$(./ck run ground/more-of-host-gap.ck 2>&1); \
 	  [ "$$mohgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
