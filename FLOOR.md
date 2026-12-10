@@ -8811,11 +8811,10 @@ The same delivery and evidence boundaries now support these observed runs.
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
   (close to half of them in functions that call nothing), an `add` before each ordered load or store 2, and the constant of the
   hash built again in each round of its loop 1.
-  A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
-  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
-  met a large leaf when the start's handles moved, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and what it walks under its choice is now given back as it goes; lifting it has not
-  been tried again.
+  A swap still keeps a function from being put inline in its caller (`form.inlines?`). Lifted over the giving back
+  under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
+  does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
+  not lifted.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
   `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
