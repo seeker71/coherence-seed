@@ -8768,13 +8768,15 @@ The same delivery and evidence boundaries now support these observed runs.
   and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
   folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
-  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so is the pointing of the tables at the lane.
+  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
+  and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
+  places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
   word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
   take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
-  (`further`), so the leaf returns for it. The moving of cells and bindings a leaf can do now, given the bits of the
-  touched pages, except where a new key's page is not yet charged: that is the same return for room. `forwarded`
+  (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
   and is shared with `commit` and `live`; a leaf of it waits on a row naming each part that holds a handle. The
   leaving is `atexit` and the signals. On this machine a warm maker's start is 181 M
@@ -8794,29 +8796,31 @@ The same delivery and evidence boundaries now support these observed runs.
   with a later argument read from its register instead of the frame it answers none of them (planted in scratch).
   A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
   become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
-  another whose last use is that set the other's register); a frame whose spill room fits a page takes it in one
-  instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean process: a loop of six
+  another whose last use is that set the other's register), and a value whose last use is a set into another takes
+  that other's register when nothing reads or sets the other between them (`form.into-of`), so a loop's back edge and
+  an arm's end move nothing; a frame whose spill room fits a page takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean process: a loop of six
   values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
   or with no narrowing at a shift of 60, it answers none (planted in scratch); with the register of a joined value
-  given back at the set, the same leaf runs on without end. It also holds a callee's fault taken to the epilogue: a
+  given back at the set, the same leaf runs on without end, and with a value given its target's register while the
+  target is still read, it answers none (planted in scratch). It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
   taken out the later store is made (planted in scratch).
   The cost against the C, on one start: a scratch build of the bootstrap (scratchpad, never committed) holds the C
   loop builder 86 took out (`6a68c918^`, the maker's path: `make_far` and `setid` over the old tables) beside the
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
   (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
-  the three changes above (52,955 nodes) the leaf takes 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
-  times. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
+  times; with the set's value given its target's register (53,143 nodes) it takes 69.6 M (1,310 a node) against the
+  C's 39.1 M (735), 1.78 times. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
   changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
   back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
   (close to half of them in functions that call nothing), an `add` before each ordered load or store 2, and the constant of the
   hash built again in each round of its loop 1.
-  A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
-  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
-  met a large leaf when the start's handles moved, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and what it walks under its choice is now given back as it goes; lifting it has not
-  been tried again.
+  A swap still keeps a function from being put inline in its caller (`form.inlines?`). Lifted over the giving back
+  under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
+  does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
+  not lifted.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
   `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
