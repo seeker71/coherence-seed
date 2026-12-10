@@ -23,9 +23,9 @@ musl Linux arm64 and x86-64 in local guests. Linux arm64 can enter AAPCS64 arith
 leaves. CPU matrix reads use the shared host setup on either OS. The SysV call path
 carries floating arguments and results in SSE registers. A mixed integer, double and
 text call to snprintf and a signed floating result exercise each host convention.
-If a Metal call exceeds its deadline, the chooser releases its GPU claim and requests a CPU lane.
-When all CPU lanes are held, it returns “compute capacity” and releases its output-memory claim.
-Both macOS executables exercise that case against the same matrix reference.
+If a Metal call exceeds its deadline, the chooser releases its GPU claim and the CPU answers it,
+with a lane claim when one is free and without one when all are held, since the CPU can always
+evaluate it. Both macOS executables exercise that case against the same matrix reference.
 Linux process accounting and native x86-64 performance measurements remain open.
 
 The generated Go and Rust runtimes read text length and indexed bytes from the existing
@@ -7603,9 +7603,21 @@ The same delivery and evidence boundaries now support these observed runs.
   `status` once a millisecond (`poll` with no descriptors, a new row of `host.functions` called through the door) and,
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
-  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf, counts the call in
-  `matvec.waited`, and folds the time the wait took into the account, so other processes see the device as slow while
-  that measure is fresh (2 s).
+  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
+  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
+  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
+  does not yet see the device as slow from it: that is open.
+  A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
+  (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
+  arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
+  here on main's files, every answer still the reference's bytes: a call the chooser gave to the GPU waited out
+  its 150 ms, the CPU answered, and the pins that counted calls answered by the GPU came up short. Each run of the
+  sweep now counts its late calls beside the GPU's and the CPU's, and a pin holds the calls the chooser gave the GPU,
+  the device's and the late ones together; the planted wrong library runs with a patience of 10 s, so it is the
+  device that answers it. Under the same load, held for the whole run, eight of eight runs passed; the
+  x86_64 ones had up to 6 late calls in a run (the last number of the scenarios' answer, which counts the one call
+  that a patience of 1 ns makes late on purpose); with a patience of 1 ms on every call the pins and both planted errors hold; a
+  planted reversed pick (`cpu < gpu`) under that patience still fails 10 pins.
   Held by `ground/matvec-pair.ck` in the `check-image` block, in the place of its last run: with a patience of 1 ns,
   of 32 calls 6 need no device and 26 waited out the bound, each answered by the CPU with the reference's bytes, and
   the count of late calls equals the count the CPU answered; with 150 ms all 32 were answered by the device and none
