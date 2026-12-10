@@ -435,12 +435,11 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     end on the leaf of a tree before mend (3); the first `check-native` of this work did the same and was
     stopped by hand. The key now holds the ids of `form/walk-eval.ck` and `form/walk-recipes.ck`, each read
     by name (`form/walk.ck`), and the same copy answers `#33`.
-    Seen and not understood: with `(all (start.built "form/walk-eval.ck"))` in the key instead, which reads
-    the same two files through `start.built`'s own recursion, `ground/region-describes-itself.ck` under a
-    share (the `direct` line of `ground-isolated`) ran its walked reference of a content hash until `full`
-    of nodes, from kept leaves and from an image, at every phase of its sample; the ids read by name, the
-    stepped paths alone, a smaller file through `start.built` and padding of the same size all pass. The
-    key avoids it; what `start.built` leaves behind there is open.
+    With `(all (start.built "form/walk-eval.ck"))` in the key instead, `ground/region-describes-itself.ck`
+    under a share ran its walked reference of a content hash until `full` of nodes. That is what the
+    program's sample does when it falls on a large leaf after the start's handles have moved (A store area
+    larger than its reservation, below, says how that is known); the program no longer walks one, and the
+    other key was not tried again.
     Not there: the comparison on amd64 (`x64.floor`'s leaf is only asked to exist there); a decline of the
     walker's leaf is still a die and not a step the C takes; a lazy with `base` bound by `(bind ..)` inside
     a layer of its own sees itself by the layer's rule and runs until `full` (`(seq (layer (bind add (lazy
@@ -6172,7 +6171,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   took the walker exactly the steps receiving a short text took. A member that left, one killed
   with `kill -9`, an unclaimed lane, a full and an empty inbox, an unsettled handle and an unseen
   one were each refused as above, and the substrate ended with its members. The program answers
-  what differs, by name, and how many cases it carried. The node table is lane 0 of a substrate inside the process's own
+  what differs, by name, and how many cases it carried. The sender also asks `share.address` for
+  every field of every record of `region/layout.ck` and compares it with the widths before the
+  field: `share.locate` keeps a field's width in ten bits beside its offset, where four bits read
+  a width of 16 or more as a later offset (`leaves` and `cells` of the doors, `program` of a tally
+  and `name` of a member were each placed wrong before). The node table is lane 0 of a substrate inside the process's own
   region, laid out as version 26 and described in `region/layout.ck`. A node made while no choice
   is open is settled as it is made; one made under a choice is working, found by the process's
   own index, and settled where it stands at the first evaluation step after the last choice
@@ -7073,7 +7076,19 @@ the recipe (found reading it back); a witness compared the walker with the walke
 helper could not see the code (found by planting faults that nothing noticed); on frames a
 return whose value was nothing answered yes, and a call's arguments lost what they changed,
 because a list built with `all` drops a nothing and undoes what was done inside it (found by
-running compiled code against frames all the way down).
+running compiled code against frames all the way down); the answer's print, the trimming of a
+kept folder and the leaving each put the machine's record back after a walk of their own, and
+with it the count of code born, while the rows of code born in that walk stayed, so the next
+leaf born was written over one of them (found by running `make check-native` again and again in
+one folder of images, where a run ended with `the processor faulted outside any code a program
+gave it`). The three places keep the count. Known by running: the case `born in the print` of
+`make check-native` runs one start of one recipe three times in a folder of its own, with a
+program that walks the recipe 2,000 steps and asks the digest of a file not seen before. The
+second run enters the image, first bears the digest's leaf inside the print, bears the leaf of
+`ice/ledger.ck` after it and calls the digest again while it trims the kept digests. In a copy
+of the tree without the keeping that run ended, 3 times of 3, with `the cell of choice-point
+holds no restore`, after its answer; with it each run ends with its answer. Both halves are
+needed: with 10 steps no ledger is written, and without a new digest nothing is trimmed.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
@@ -8145,15 +8160,26 @@ The same delivery and evidence boundaries now support these observed runs.
   the fault `full` with `leaf-bytes`. A row alone does not mend it: a lane's handles divide those
   reservations among the members of a substrate, and the store's index is made once at the size of
   its reservation. The bindings stay at 256 MiB, 2^22 of them, where a limit word numbers 2^23 − 1,
-  because of a flow that moves with where the areas lie: `ground/region-describes-itself.ck`, run
-  a second time as the maker of a substrate of 64 MiB with the first run's kept code (as
-  `ground-isolated` runs it), is the fault `full` with `nodes` when the areas after born code lie
-  256 MiB further, and answers when they lie 128 MiB further or where they are now. It is so on the
-  tree this came from as well (4e766cd with 512 MiB for born code and nothing else changed), and
-  alone, not a member, the program reaches the same nodes in either layout. As a member its lane
-  holds 1.37 million nodes for a moment where it holds about 0.5 million (`share/show.ck`, asked
-  four times a second). The cause is not found, so whoever changes the layout next may meet it:
-  `make ground-isolated` shows it. Not run with the wider layout
+  because `ground/region-describes-itself.ck`, as the maker of a substrate of 64 MiB, was the fault
+  `full` with `nodes` when the areas after born code lay 256 MiB further. What that program did
+  is found (builder 92, 2026-12-10). It compares the compiled finding of a node by its content
+  with the same recipe walked, on every 61st handle from its lane's first, whatever lies there;
+  the walked hash makes about five nodes for each byte of the content, a number being a node, and
+  keeps them until that sample ends. The start holds leaves of 737 KB, 212 KB and 102 KB (compiled
+  code and files read whole), so which sample is the largest follows from where the handles fall:
+  88,000 nodes for the largest today, and any change that moves the start's handles by a few (an address the host gave
+  that became a node, a function put inline, a key read another way, 939 more settled nodes) can
+  put a large one on the stride. Known by running, on 6020d422: the program with its first sample
+  21 handles further meets the 737 KB leaf and is the fault `full` with `nodes` under 64 MiB, its
+  lane past 1.2 million nodes and rising, inside the walked hash; 15 further it meets one of 43 KB
+  and peaks 218,000 nodes higher. A 212 KB leaf at five nodes a byte would be the 1.37 million nodes
+  seen here and the 56 MB builder 88 saw charged where 9 were; neither of those trees was run again
+  to see which leaf it was. The walked reference is now asked
+  only of nodes whose content is at most 4,096 bytes, in the three places that walked or joined
+  whatever a stride met; with every sample moved 21 further it answers as before, and as a lone
+  maker it answers at 28 MiB. Larger nodes are still found as themselves, each one of the
+  lane, by the compiled code against the index the bootstrap made. The bindings row has not been
+  widened again since: `make ground-isolated` is the run to see when it is. Not run with the wider layout
   (version 47): an area past 5 GiB, where this
   host's allowance ends; Linux, where no guest was running, and where a region with no name is
   still a mapping of no object; a host whose address space is below 1.86 TiB, where the region is
@@ -8365,7 +8391,8 @@ The same delivery and evidence boundaries now support these observed runs.
   listens pays for its look at every step, in Form: on this Mac a walked `fib 20` took 4 to 7 ms
   alone, 30 ms under a step that only hands on, and 95 to 130 ms listening (clock readings of
   one run each, in a scratch program). The look as a leaf, or as the walker's own beside its
-  look at `asked`, is not built. A letter does not say who sent it; a reply needs the sender's
+  look at `asked`, is not built: an ask reaches a process through its own region, by name
+  (`region/ask.ck`), and a lane's row holds no such name, so a sender cannot ring there yet. A letter does not say who sent it; a reply needs the sender's
   lane inside the node. A handle put for a member that then leaves stays in its row. The
   recipe a listener is served by sees the words bound before `share/inbox.ck` was read and none
   bound after. Of what the design names,
@@ -8373,23 +8400,41 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **`make check-native` in a folder of images at its cap.** Two things were seen there on 2026-12-10, in scratch
-  copies with a `CK_IMAGES` folder of their own that had reached its 256 MB.
-  The first is mended: a run ended with `ck: the processor faulted outside any code a program gave it`, at a
-  different program each time (6 of 6 runs of one copy). The answer's print, the trimming of a kept folder and
-  the leaving each put the machine's record back after a walk of their own, and with it the count of code born,
-  while the rows of code born in that walk stayed: the next leaf born was written over one of them. Caught with
-  its registers five times, the digest's call was running the leaf of `ice/ledger.ck` (its bytes, found in the
-  file), which read its first argument as an address. The three places now keep the count; 8 runs of the mended
-  copy met no fault. No ground program holds this: the order it needs (a leaf first born inside the print, another
-  born after it, then the first called) was not made to happen at will.
-  The second is open: the lean-swap flow of `check-native` answers `lean-swap: answers, effects or the forms bound
-  moved`, with its fourth number 1 to 3 where 0 is expected, in 5 of 5 runs in a full folder and 0 of 10 in a small
-  one, the same on main's tree without the mend (commit 6a68c918). How to see it: run `make check-native` three
-  times with one `CK_IMAGES` folder.
-  Once, and not explained: a start came up short, was saved as an image, and was entered from then on, so that
-  `./ck text nums/ask.ck` answered `unbound q.slice` in that folder on every run until the one image was taken
-  out. A fresh folder mends a tree that answers so.
+- **A compiled recipe that gathers a walked one answers something else, quietly.** Seen through the lean-swap
+  flow of `make check-native`, which fails from the third run on in one pair of `CK_DIGESTS` and `CK_IMAGES`
+  folders: `lean-swap: what the chooser chose before any request, or the full form asked of it, moved ((list "node"
+  (list)), ..)` (2 runs of 2 after two that passed, on main's tree at 10fac2c7). It is not the folder of images
+  being full: with the ledger of those runs alone (`<digests>-code/walked`) and no image the flow failed (1 of 1, and 2 of 2
+  with the kept code beside it), and with the kept code and no ledger it passed (1 of 1). The ledger has by then given the start's compiler
+  code of its own (286 bindings with code where a fresh folder has two), and of those one row alone makes the
+  failure: `emit.check` (found by halving the rows). With it compiled, the eight instructions that
+  `emit.outside-check` gives for the two mask registers come back as four numbers that are the single bits
+  `emit.mask-of` was gathering (`0x80 0x800 0x100 0x2` in place of two `movz` and six `movk`), so the lean code
+  made for the loop is 16 bytes short, falls on its first call (`(fb.cost-of #1132 "fell")` is 1), and the round
+  is walked: the program stays in one round while the flow asks what it chose. The same is seen with no ledger
+  in a program of its own, where `(#1131 0 0 0)` answers `(list 1 2434 9)` walked and `(list 1 128 2048 256 2 9)`
+  once `(base.leaf (quote (list #1131)))` is its fast form, with no fall counted:
+  `(bind #1127 {x | (child x (range 0 (count x)))})`,
+  `(bind #1126 {vals i s | (if (i < (count vals)) (#1126 vals (i + 1) (s + (child vals i))) s)})`,
+  `(bind #1129 {hs w c | (#1126 (all (let h (#1127 hs) e ((h - 1) - ((64 * w) + (16 * c))) (when (if (-1 < e) (e < 16) no) (shl 1 e)))) 0 0)})`,
+  `(bind #1130 {hs n | (let nc (count n) kk (if (0 < nc) 10 0) (choice (1 + kk) (#1129 hs 0 0) 9))})`,
+  `(bind #1131 {a stub fn0 | (all (#1130 (quote (list 8 12 9 2 70 100)) (list)))})`,
+  in a layer after `region/all.ck`, `form/compile.aarch64.ck` and `form/base.aarch64.ck`. What the inner `all`
+  gathered reached the compiled one, and the answer of the call around it was lost. Which part of the shape is
+  needed is not found: six smaller programs (the inner `all` as a plain argument, with a `let` and a `when`, with
+  an item that fails, with a quoted list, with a `let` around the choice) each answered alike both ways. Not
+  mended. A fresh `CK_DIGESTS` folder for a gate run goes around it, since the ledger lies beside it; a fresh
+  `CK_IMAGES` folder alone does not.
+- **A start that came up short and was saved.** Once, on 2026-12-10: from then on `./ck text nums/ask.ck`
+  answered `unbound q.slice` in that folder on every run until the one image was taken out. What is known, from
+  the kept folder and an executable built again from commit bda22563 (its identity is the image's, so it enters
+  it): of ten words of the query only `q.slice` is unbound in that start; the image names as its part the start
+  of the walker and the digest as the chooser had saved it again in the same second, and it was built on that
+  part with the chooser running after the query was read (its name is the one the same path gives again). Made
+  again on that same part, with a ledger made for it in which the chooser took `nums.declare-types`, `q.wanted`
+  and `q.slice`, the start came up whole and is 0.8 MB smaller. So the path is known and the cause is not: what
+  the chooser was given that time is gone with its ledger. Nothing refuses a start by what it lacks. A fresh
+  folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
@@ -8404,8 +8449,9 @@ The same delivery and evidence boundaries now support these observed runs.
   arguments stored to it and read back) at seven calls a node, a guard of two before each raw read, and the test of
   the fault word before each write. The leaf hashes eight bytes in 43 instructions, as the C does.
   A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
-  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB, where it needs under
-  56 MiB (seen in `ground-isolated`); why inlining a function that swaps takes so many more nodes is not looked at.
+  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
+  meets a large leaf when the start's handles move, as a change of what is put inline moves them (A store area larger
+  than its reservation, above), and it no longer walks one; lifting it has not been tried again.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone (no writer of the tree compiles `share/remake.ck` for x86_64), so that process ends with
   `it cannot join`.
