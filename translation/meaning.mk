@@ -9,7 +9,7 @@ export MEANING_OWNER MEANING_OCCURRENCE MEANING_LANGUAGE MEANING_EDITION MEANING
 .PHONY: meaning-utterance meaning-read meaning-extend meaning-voice
 
 define MEANING_WORK
-set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM
+set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM
 endef
 
 meaning-utterance: ck

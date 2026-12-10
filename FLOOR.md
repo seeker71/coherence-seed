@@ -1761,10 +1761,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     answers `recipes-one-gap-held`. Known by running: `ground/recipes-one-gap.ck` (17 meaning yeses).
     walker answers them, and 0 differ) and by the `imms` block of `ground/rooms.ck` (shift and mask by 22 constants: the walker,
     the form and the old emitter agree). Instructions retired by `/usr/bin/time -l`, a warm image folder, 20,000 and 100,000
-    Builder 304 (Cursor, 2026-12-08): room-words gap. `form/room-words.ck` owns FLOOR's
-    room-words leftover not-yet (room-words-by-offset / eight-bytes-each-prelude /
-    words-by-name-no-cost-missing / text-in-compiler-nodes); emit refuses; `form.room-words`
-    answers `room-words-gap-held`. Known by running: `ground/room-words-gap.ck` (17 meaning yeses).
     rounds taken in turn, three times, of a hash round (`wmul` of a `bxor` of a `band`, a `shr` and a `wsub`, one self call):
     21 to 23 an iteration compiled plain and 14 to 17 compiled lean; the lean compile costs about 20 M instructions more
     Builder 306 (Cursor, 2026-12-08): digest-first gap. `form/digest-first.ck` owns FLOOR's
@@ -4584,21 +4580,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
     moving them below their shapes without the next-compile kind fault are not written. Known by running:
     `ground/kind-open-gap.ck` (17 meaning yeses).
 - **What the form's passes keep is words in two rooms, and no pass rewrites an op.** The ops stay the nodes lowering made. For each
-  function `form.placed` takes a room of ten words for each value (`form.values`: the value it is the same as, its last use, where
-  it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path and the way back)
-  and one of sixteen for each place in the list of ops (`form.places`: how often the areas' bounds moved before it, its two sources,
-  what it defines, whether it is a `bin`, the registers that die there, where its value is placed, its sources' registers, what a call
-  saves, its last use, how many live values end there, the next live value; three are spare). Each of the two entries is bound to
-  the maker of one row as a record, so the names of the words are the names of its parts, in order, and lie beside the nodes: written
-  as a list of texts they stood in the compiler's own nodes, and `ground/nums-resolved.ck` answered that the image holding the
-  compiler was no longer free of text. The passes read the words by their offsets, eight bytes each, which is prelude until a
-  room's words can be read by name at no cost. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
-    Builder 304 (Cursor, 2026-12-08): `form/room-words.ck` owns that gap as Form (`nums.load-search`):
-    parts name room-words-by-offset / eight-bytes-each-prelude /
-    words-by-name-no-cost-missing / text-in-compiler-nodes; `room-words-emit` refuses with `refuse-not-yet`;
-    `form.room-words` answers `room-words-gap-held`. Reading room words by name at no cost and keeping the
-    compiler image free of text are not written. Known by running:
-    `ground/room-words-gap.ck` (17 meaning yeses).
+  function `form.placed` takes a room with a row of words for each value (`form.values`: the value it is the same as, its last use,
+  where it is defined, its register, whether it is spilled, where its two labels and its loop's head lie, its slow path, the way back
+  and its class) and one for each place in the list of ops (`form.places`: how often the areas' bounds moved before it, its two
+  sources, what it defines, whether it is a `bin`, the registers that die there, where its value is placed, its sources' registers,
+  what a call saves, its last use, how many live values end there, the next live value), with the two ends of the live chain in a row
+  of the second room (`form.ends`). Each entry is bound to the maker of one row as a record, so the names of the words are the names
+  of its parts and lie beside the nodes. A row's width is its blueprint's count of parts (`form.note-parts` notes each blueprint
+  made over its own places), and every pass reads a word by name through a name with two colons (`vf::form.values`, then
+  `vf.vector`, a field read of that record and no bare read): no stride or offset is written in the allocator. Known by running:
+  `make check-header` plants a field at the head of both records through the lens and answers that fib and a function of
+  fourteen live values compile to the same code and each record grew by one; with one stride written back by hand the same plant
+  faults in `form.alloc`. Before, each of these was a cell under a key joined for every ask (`form.lu`, `form.df`, `form.vr`, `form.die`, `form.sp`,
   `form.pc`, `form.lp`), the dedupe made every op again with its sources replaced, the scan made the list of live values again at
   every op, and the allocator answered a plan node for each. Now `form.dedupe` writes which value a pure op is the same as and
   leaves that op out of the list, and `form.fill-rows` reads each op's sources through that word, once, into its place; the passes

@@ -149,7 +149,7 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
 define verify_packages
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   $(ends_started); trap 'ends $$$$; ./fb drop /ck.write.$$$$ > /dev/null 2>&1 || :; ./fb drop /ck.read.$$$$ > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
