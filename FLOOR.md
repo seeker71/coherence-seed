@@ -7075,15 +7075,31 @@ needed: with 10 steps no ledger is written, and without a new digest nothing is 
 A compiled `all` whose item failed before a shift left the gathering open and lost its caller's
 answer, with no fall counted (found because `make check-native` failed from its third run in one
 pair of folders, once the walked ledger had made the compiler's `emit.check` code and the lean
-code it wrote came out 16 bytes short). The base compiler writes `shl`, `shr`, `div`, `mod` and
-the overflow of `add`, `sub` and `mul` with no guard, so they set the nothing bit over a status
-that had already failed: 4 became 6, and the loops, `all`, `choice` and `first`, which compared
-the status with 4 and 8 exactly, took 6 for neither. They read the failed bit and the cut bit now
-(`form/base.aarch64.ck`, eight places, the same count of instructions). Known by running:
-`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, and a `choice` whose
-first option fails before a shift, and holds the walker's answers, the code's equal to them, and
-no fall; with them in a tree before the mend the comparison differs, and `make check-native`
-passes run after run in one pair of folders.
+code it wrote came out 16 bytes short). The rows of arithmetic both compilers fill (`emit.does`,
+`form/baseline.aarch64.ck`) set the nothing bit for a shift out of range, a division by zero and
+an overflow, also over a status that had already failed: 4 became 6. The loops, `all`, `choice`
+and `first`, which compared the status with 4 and 8 exactly, took 6 for neither; they read the
+failed bit and the cut bit now (`form/base.aarch64.ck`, eight places). And a root that ended with
+6 was read by the bootstrap as declining (`landed` takes only 4 as failed) and walked again. Each
+row now clears the bit when the failed bit stands (`bic x16, x16, x26, lsr #2`), so a failed status
+stays 4: one instruction more in `add`, `sub`, `mul`, `shl` and `shr`, three fewer in `div` and
+`mod`, which test both their cases in one chain of compares; the fuller compiler's lowering leaves
+the guard out where it knows the status is clean. A recursive loop of those seven operations
+run 20 million times retires 0.25% more instructions (58.32 G against 58.18 G, warm runs under
+`/usr/bin/time -l`, 2026-12-10). The bootstrap still takes only 4: a root
+that ends with 6 now is a writer that missed the guard, and a fall shows it where reading the bit
+would hide it. The fuller compiler (`form/compile.aarch64.ck`) tested only the first answer of an
+`if`'s condition, so `(if (choice no yes) 1 2)` gave 2 where the walker, whose `if` holds when some
+answer of its condition is yes, gives 1 (found by wiring the cases of `ground/code-or-walker.ck`
+through `compile` in place of the base writer: 12 of the 270 answers of one block differed). A
+condition that answers more than once is tested as `(choice (seq (need c) yes) no)` now
+(`emit.any-cond`), as the base writer does (`base.any`). Known by running:
+`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, a `choice` whose first
+option fails before a shift, roots #7830 to #7836 that fail before each of the seven operations on
+values out of its range, and an `if` over a choice that `compile` gives code; it holds the walker's
+answers, the code's equal to them, no fall, and both compiled. With the compile files of the tree
+before these mends the comparison answers `no` where the root falls and where the `if` differs,
+and `make check-native` passes run after run in one pair of folders.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
