@@ -162,6 +162,11 @@ near it, and the one nearest is named. Any other leans over (command above the m
 (care below), whichever is most. A question about what a text leads its reader to do turns the command axis round, since
 a commanding reply leads its reader to obey; asking about the speaker's own acts reads it the right way round.
 
+`make tone-relational-say` says a session's reply in one sentence. `tone/prose.ck` keeps its prose lines (no code,
+tables, list marks or lines of two words or fewer), and the sentence names the line nearest beside and the one
+furthest from it, with the way it leans. A session's hook can run it after each reply, so the next turn sees where its
+last reply stood; a read takes about 30 seconds, nearly all of it the same for any number of lines.
+
 `make tone-relational-measure` reads `ground/tone-relational-rows.ck`. It holds situations, each told with, over, away
 and under the listener; set A came first, and set B was written apart from it from a brief. Each situation's four
 replies are read together, and the target answers how often the reply nearest beside is the one told with the
