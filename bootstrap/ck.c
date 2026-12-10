@@ -1286,14 +1286,11 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   int64_t arg[8] = { (int64_t)(intptr_t)b, from, 2, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
   for (int waited = 0; lane; waited++, usleep(100)) { if ((r = remade(remake, arg)).k) { ntext = mark; return no; } arg[1] = same = (H)r.v; if (!(r.v >> 32) || waited > 100000) break; }
   if (lane && same < fb->me.rested) { ntext = mark; return no; }   /* handles the start gave would name other nodes */
-  coding = walking = 0; sub = to; shared = 1; fb->me.share = (uint64_t)base - (uint64_t)(uintptr_t)fb; fb->me.lane = (uint32_t)lane; strncpy((char *)fb->me.name, (const char *)(intptr_t)name, 31);
+  coding = walking = 0; sub = to; shared = 1; strncpy((char *)fb->me.name, (const char *)(intptr_t)name, 31); arg[2] = 3; if (remade(remake, arg).k) die("the leaf did not point the tables at the lane");   /* the leaf points the process's tables at its part of the lane */
   LS = (uint32_t)__builtin_clz(sub->lanes) + 1; lb = (H)((uint64_t)lane << LS);
-  for (int i = 0; i < A_COUNT; i++) if (LANED[i]) { Area *a = &sub->a[LANED[i] - 1]; uint64_t span = a->cap / sub->lanes;   /* the process's entry for a table in its lane: */
-    fb->a[i] = *a; fb->a[i].off += fb->me.share; fb->a[i].n = fb->a[i].peak = span * (uint64_t)lane; fb->a[i].cap = span * (uint64_t)(lane + 1) - (i == A_NODES); }   /* the lane's part of it */
   nd = PLACE(A_NODES); bytes = PLACE(A_LEAF_BYTES); kids = PLACE(A_CHILDREN); ids = PLACE(A_IDS); stab = &none;
   ftab = (H *)((uint8_t *)sub + sub->a[S_BY_CONTENT].off); sidt = (H *)((uint8_t *)sub + sub->a[S_BY_ID].off); lanes = (Lane *)((uint8_t *)sub + sub->a[S_LANES].off); ln = lanes + lane;
-  if (!lane) { nn = 1; nids = IDREC; }    /* handle 0 is nothing, and the first id lies after a record of none */
-  ST(ln->n, (uint32_t)nn); ST(sw, (uint32_t)nn); room(A_SEEN, sub->lanes); N(A_SEEN) = sub->lanes;
+  room(A_SEEN, sub->lanes); N(A_SEEN) = sub->lanes;
   b[8] = same; b[10] = LS; arg[1] = from; arg[2] = 0; made = nn;   /* what lies below same keeps its handle. A node is newer than its parts, so each other is made from parts already forwarded */
   while ((r = remade(remake, arg)).k || (H)r.v < top) { H h = (H)r.v;
     if (r.k || r.v >> 33) die("the substrate's lane did not take the start as its leaf made it again");

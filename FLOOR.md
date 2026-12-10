@@ -6131,7 +6131,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
-  (`ice/remake.ck`, by `make header`) that reads and writes the lane's tables, the two indexes, the
+  (`ice/remake.ck`, by `make header`); the same leaf first points the process's four laned tables at
+  its part of the lane, with the lane row's count and the member's share and lane (`remake.point`),
+  and a count of a lane's nodes planted off by seven is seen by every joiner. It reads and writes the lane's tables, the two indexes, the
   lane's row and the tide by raw loads, stores and swaps and asks the bootstrap nothing; the door
   calls it with asking closed, so an ask would end the process and not make a node unseen.
   `ground/remake.ck` holds it against the bootstrap's maker (`make check-native`): a family of
@@ -8713,9 +8715,18 @@ The same delivery and evidence boundaries now support these observed runs.
   and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
   folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
-  making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
-  the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
-  of cells and bindings, `forwarded`, and the leaving. On this machine a warm maker's start is 181 M
+  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so is the pointing of the tables at the lane.
+  What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
+  word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
+  take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
+  reads the tables by place. The growing of a table charges pages against the allowance and asks the host
+  (`further`), so the leaf returns for it. The moving of cells and bindings a leaf can do now, given the bits of the
+  touched pages, except where a new key's page is not yet charged: that is the same return for room. `forwarded`
+  walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
+  and is shared with `commit` and `live`; a leaf of it waits on a row naming each part that holds a handle. The
+  leaving is `atexit` and the signals. A lane row's settled mark written at pointing is written again by the first
+  node the leaf settles, and a peak planted 4,096 nodes high is seen by no join (both planted in scratch): the
+  allowance a lane charges is held by nothing that joins. On this machine a warm maker's start is 181 M
   instructions with the leaf against 152 M with the C it replaced, and a warm joiner's 135 M against 120 M, 12 ms
   against 11 (one scratch executable holding both, `/usr/bin/time -l`, on a quiet machine, 2026-12-10). Counted inside the start, making 36,900 nodes again is 62 M instructions in the leaf and 31 M
   in C, where it was 145 M: every function of the leaf had fallen to the baseline writer, because the lowering
