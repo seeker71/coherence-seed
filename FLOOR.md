@@ -5069,8 +5069,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
     back, and the walker compiled all 188 of the lens's roots again: 111 M steps where 3 M. The mark is `base.chained` now. In a
     folder that holds only the stage, the seed through it takes 32.8 G where 130.8 G on the same tree, and the lens's first
     start 61 G where 159 G, at 10 M steps walked where 118 M; the roots that commit made code are code still.
-    `ground/code-hands-answers.ck` asks that every binding the three writer files make is the one that stands (none is bound
-    again over it). Mended on the way: `check-header`
+    A second binding that does not say it is meant (`spec/core-operations.md`, entry 71) is named by
+    `ground/code-hands-answers.ck` over what five loads step, each apart; on `0f1d2670` it names `base.deep`. On main it
+    named `emit.needed` in the query's load (the reflect package's count of needed parameters and the compiler's emitter of
+    `need`, one entry; the compiler's is `emit.needing` now) and the stand-ins `nums.specialize` and the five of
+    `nums/templates.ck` put back over their packages, which now bind only where nothing stands. Stepped the same way, the
+    programs the suite and the Makefiles run name nothing more. Read across files that no load holds together,
+    `form.metal-batch-decide` was also `form/stand-value.ck`'s reader of its parts (`form.stand-value-known-part` now), and
+    `mesh.reply` is a class in `mesh/routing.ck` and a recipe in `mesh/witness.ck` (open: no load holds both yet).
+    `form/interchange.ck` asks `(held wire.records)`, which nothing notes, so every step of it reads `form/read.ck` and wraps
+    `read` again (open).
+    `base.gen` alone as a root hands back on `0f1d2670` the same way (`base.floor` through the stage falls once and the walker
+    takes 101 M steps) and does not with the mark renamed there or on main, nor does the stage's whole list of roots.
+    The 4 G the seed through that folder still took above the parent is not one commit's: with the mark renamed on each tree and
+    the header written again, `8c39b7d6` 28.5 G, `0f1d2670` 29.6, `26ff7ab6` 29.7, `5045db32` 30.7, `6020d422` 30.7, `421f3710`
+    30.9, `0f6a35ab` 31.0, `a8f41936` 32.2, `0c6829ba` 32.5, `c0f1ac73` 32.8. On main, the chained path turned off
+    (`base.deepens?` answering no, scratch) takes 0.4 G from it: that is the code `0f1d2670` makes, the rest is the writers
+    growing. Measured without a written header, a tree pays for every row the seed does not vouch for (206.9 G where 29.6).
+    Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
