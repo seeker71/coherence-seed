@@ -8060,6 +8060,17 @@ The same delivery and evidence boundaries now support these observed runs.
   render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that change is in the
   tree now (next entry). Not the entry checks stripped (nothing proves them yet).
   Builder 121 already owns that stage residual via `form/stage-asks.ck` (restated here).
+  Where code's instructions go now, counted exactly by stepping one run (builder 93, a scratch build that single-steps
+  the thread). `saved("bare-reads")` over `form/read.ck` alone, code made: 21.0 M instructions, 4.8 M in born code,
+  14.5 M in the bootstrap, 1.7 M in libraries. Of the bootstrap's: a number argument made a node at a function's
+  entry (an ask of `quote`, `emit.begin-tail`) 5.6 M at about 277 each, `held` 3.3 M at 446, `join` 2.4 M at 641, the
+  node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
+  code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
+  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`, a warm maker's start) is
+  61 M instructions over 157 calls where the C it replaced took 31 M, all in born code: moves 14 percent of them, the
+  raw guard (`tst` and branch before each raw access) 12, saves and restores of the frame 8, and arguments written to
+  the frame and read back into x0-x5 before each call (`form.k-parg`, `form.k-call` in `form/compile.aarch64.ck`). None
+  of the leaf's is cut yet.
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
