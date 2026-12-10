@@ -8873,6 +8873,16 @@ The same delivery and evidence boundaries now support these observed runs.
   (`nums.load-search`): parts name independent-headroom / foreign-host-alloc / observer-four-bytes; `accounting-emit` refuses with
   `refuse-not-yet`; `host.accounting` answers `host-accounting-gap-held`. Shared headroom and foreign cover are not
   written. Known by running: `ground/host-accounting-gap.ck` (26 meaning yeses).
+- **Code a due start compiled that no image can hold, 2026-12-10 (builder 120).** A start whose choice (`form/walked.ck`)
+  compiled code is saved with it when the start can be saved; when it cannot (a lean read the host, or the start had already
+  taken from it), `walked_choose` puts the region back as it was before the choice, so the program begins in the store an
+  entered start's program begins in. Before, it began with all the compiling left (a working index of 2 M places, 27,000
+  nodes, 3.6 MB of leaf bytes), and `ground/store-bounded.ck` ran out of 64 MiB in a full run whose shared ledger made its
+  start due. Known by running: the second half of `make store-past-reservation` (deep, about 9 s) runs a start of its own
+  until it is due and answers that the due run and an entered one begin with the same nodes, leaf bytes, children,
+  indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
+  later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
+  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
 
 
 ## Guidance
