@@ -5028,6 +5028,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the run (the machine had load 8 to 39 during this work, so no single commit's few seconds were told apart; a dearer stage
     compile would show three times in the old recipe, once now), `check-ice` (28 to 33 s: 913 starts of 36 ms, 233 of them
     `lens/to-canonical.ck` at 12 ms, no one start to cut) and `check-image`, not looked at inside.
+  - *Where the rise of 2026-12-10 came from.* Counted in instructions retired (`/usr/bin/time -l`), which other work on the
+    machine does not move, by a `ck` that logged each start (scratch, not kept), each target begun as a lane begins it, on the
+    tree of the quiet runs above (`822fda45`) and on main (`4d6a4264`): `check-header` 2,280 G and 2,528 G, `ground-isolated`
+    1,246 G and 1,229 G, the translation flow (begun in the stage, as the estimator chose) 578 G and 852 G, `check-native` (in
+    the stage too) 1,350 G and 1,747 G. The processor's seconds the verdicts kept that night rose and fell with the load beside
+    them (`check-header` 87 to 189 s), so they told no commit apart. `ground-isolated` did not move; `ground/code-or-walker.ck`
+    and `ground/encoding-in-form.ck` are a third of it. `check-native` grew by what was added to it: `ground/threads.ck` (151 G),
+    the channel's four members (45 G), `ground/store-bounded.ck` (28 G) and `ground/running-path.ck` (20 G); its heaviest is
+    `ground/lean-swap.ck` (436 G), a loop that runs for as long as it is asked. The rise of the other two is one commit,
+    `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
+    stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
+    2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
+    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
+    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
+    rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
@@ -6153,7 +6170,8 @@ Words are minted, a package is edited through its view and the rows are stored b
   sends with `after`; the listening step leaves a letter where it waits while a choice is open
   and serves it at the first step after.
   Known by running: `make check-native` runs `ground/member-channel.ck` as four processes of one
-  substrate. The receiver walks a recursion and only listens. The sender sends it a node for each
+  substrate. The receiver walks a recursion and only listens; between rounds of it, a `fib` of 15,
+  it rests 4 ms (`usleep`), so while it waits for the others it no longer holds a core. The sender sends it a node for each
   kind of leaf and of composite, the widest of 4,096 parts, a node of the receiver's own lane and
   a recipe; the receiver makes each again from its parts, is answered the handle that was sent,
   calls the recipe, and sends back a node holding what it was sent. A letter put while the
@@ -8262,8 +8280,13 @@ The same delivery and evidence boundaries now support these observed runs.
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of
   a value, which places are numbers and what to ask of the bootstrap from them; arithmetic's
-  instructions are rows of data. The rest is not there. The nodes read a part by a bare number
-  464 times, the budget `make check-full` holds: the shape of a part is said only in the name
+  instructions are rows of data. A second: the index by content is read and written in Form
+  (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
+  entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
+  what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
+  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
+  `make check-bare` holds: the shape of a part is said only in the name
   beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
   still an entry numbered by hand in one lexicon, not its content. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
@@ -8529,13 +8552,14 @@ The same delivery and evidence boundaries now support these observed runs.
   are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
   was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
   executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
-  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
-  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
-  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
-  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
-  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
-  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
-  answers so.
+  Such a start is refused now where it is saved: `region/rest.ck` asks `index.refuse` (`region/index.ck`, in Form)
+  whether every row of bindings names an entry the index by content finds as itself, and saves nothing when one is
+  not. It asks the region as it stands, so it judges only a save of the whole start, when the region is the copy;
+  an earlier part saved because a later one wrote the region is not judged. No run has made this damage reach the
+  saver: a start file that writes the region, as a planted wrong entry does, is never saved by the bootstrap's own
+  rule (`member.taken`), so `ground/content-index.ck` plants the damage in its own run and asks `index.refuse` there,
+  and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
+  folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
