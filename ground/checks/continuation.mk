@@ -1,5 +1,5 @@
 define verify_resume
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   printf '#32' >"$$work/none"; printf '[#2 31]' >"$$work/one"; printf '[#2 32]' >"$$work/two"; printf '[#2 63616c6c6572]' >"$$work/caller"; printf '[#2 6775657374]' >"$$work/other"; printf %s "$$work" >"$$work/location"; \

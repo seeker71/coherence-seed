@@ -1,7 +1,7 @@
 # Participants keep their own signing key and private journal. Only the broker
 # needs its protected register directory. The signing steps can run offline.
 export KEY_DIR BROKER OWNER LISTENER CIRCLE OWNER_PUBLIC LISTENER_PUBLIC ROSTER EDITION UNTIL HEAD ACTION
-PARTICIPANT_TMP = set -eu; umask 077; scratch=$$(mktemp -d); trap 'rm -rf "$$scratch"' EXIT
+PARTICIPANT_TMP = set -eu; $(SAID) umask 077; scratch=$$(mktemp -d); trap 'rm -rf "$$scratch"' EXIT
 PARTICIPANT_RUN = ./ck text participant/operate.ck 3<"$$scratch/mode" 4<"$${ROSTER:?set ROSTER to the enrolled public roster}"
 PARTICIPANT_PUB = ./ck text participant/key-public.ck <"$${KEY_DIR:?set KEY_DIR to your own directory}/signing.pem" >"$$scratch/public"; test "$$(wc -c <"$$scratch/public")" -eq 32
 
