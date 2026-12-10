@@ -8801,7 +8801,11 @@ The same delivery and evidence boundaries now support these observed runs.
   given back at the set, the same leaf runs on without end, and with a value given its target's register while the
   target is still read, it answers none (planted in scratch). It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
-  taken out the later store is made (planted in scratch).
+  taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
+  spills answers the walker 150,000 calls deep and declines 1,000,000 deep at that check; with the check turned
+  around the process ends naming the frame, and with a trap where the check branches the deep call answers a crash
+  (planted in scratch). The branch lands where the stack pointer is already the frame's, so a word more or less
+  before it changes no answer; a spill room past a page (its second word) is in no start and no ground program.
   The cost against the C, on one start: a scratch build of the bootstrap (scratchpad, never committed) holds the C
   loop builder 86 took out (`6a68c918^`, the maker's path: `make_far` and `setid` over the old tables) beside the
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
