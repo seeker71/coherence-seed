@@ -744,7 +744,7 @@ check-header: ck
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
 	  cd "$$work"; mkdir -m 700 digests; export CK_DIGESTS="$$PWD/digests"; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.planted >planted.ck && mv planted.ck form/compile.aarch64.ck && ./ck text form/seed.ck >seed.emitter; \
-	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && ./ck text rows.ck; }; \
+	  rows() { printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (let s (read (file "%s")) (join (blueprint s) (all (let k (range 0 (count s)) r (child s k) (if (if (leaf r) no ((child r 0) = (quote file))) (fail) r)))))))' "$$1" | CK_NO_BOOT=1 ./ck text lens/to-nodes.ck lens/all.ck >rows.ck && CK_NO_BOOT=1 ./ck text rows.ck; }; \
 	  ! cmp -s seed.emitter ice/seed.ck || { echo "header: the seed did not move with a change of the emitter, whose rows it vouches for by the id of its file"; exit 1; }; \
 	  rows seed.emitter >rows.emitter; rows ice/seed.ck | cmp -s - rows.emitter || { echo "header: the seed moved with a change of the emitter past the row of its file"; exit 1; }; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <emitter.txt >planted.ck && mv planted.ck form/compile.aarch64.ck; unset CK_DIGESTS; \
@@ -806,14 +806,15 @@ check-header: ck
 	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; done; \
 	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
 	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(walker $$case)" ] || loop="$$loop differs-on-$$case"; done; \
-	  mkdir -m 700 "$$d/own"; usual() { asked "$$1" CK_IMAGES="$$d/own" CK_WALKED=/ck.steps.$$$$; }; \
+	  mkdir -m 700 "$$d/own" "$$d/usual"; usual() { asked "$$1" CK_IMAGES="$$d/own" CK_DIGESTS="$$d/usual" CK_WALKED=/ck.steps.$$$$; }; \
 	  own=; for n in 1 2 3 4 5 6 7; do [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-$$n"; done; \
 	  ls "$$d/own/coherence-seed-images" > "$$d/before"; [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-8"; ls "$$d/own/coherence-seed-images" | cmp -s - "$$d/before" || own="$$own unsettled"; \
 	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(walker $$case)" ] || own="$$own differs-on-$$case"; done; \
 	  set -- $$(printf '%s\n' "region(\"/ck.steps.$$$$\") area(\"tallies\") .steps" | ./ck text nums/ask.ck 2> /dev/null); loop="$$loop $$1 $$2 $$3 $$4"; own="$$own $${11} $${12} $${13} $${14} $${15} $${16} $${17}"; \
 	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && first=$$1 later=$$4 && \
-	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && \
-	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1" || \
+	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && [ -s "$$d/usual-code/walked" ] && \
+	  { fell=0; i=0; for v in "$$@"; do i=$$((i + 1)); if [ "$$fell" = 0 ] && [ "$$(( v * 5 ))" -lt "$$1" ]; then fell=$$i; fi; done; } && \
+	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, with a ledger of its own, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1 (run $$fell was the first to walk a fifth or less: a start is taken up when what its runs handed over, at the rule's nanoseconds a step, passes what saving it and compiling each fresh recipe are taken to cost)" || \
 	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not (stage folder:$$loop; ordinary folder:$$own)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" .ck-header-stage' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
@@ -1177,14 +1178,25 @@ check-native: ck fb
 	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
 	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 8,000 steps in one row ($$whole)"; exit 1; }; \
 	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost, a full ledger giving up its coolest rows, and steps that wrap; each of three planted wrong references differs; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
-	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap './fb drop '$$name' 2>/dev/null || true; ./fb drop '$$name'.j 2>/dev/null || true; rm -rf "$$work"' EXIT; \
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "born in the print: the leaf born after the print is ice/ledger.ck's, code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	  printf '(bind #4097 {n | (if (0 < n) (call (self) (n - 1)) 0)})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/start.ck"; \
+	  printf '(seq (#4097 2000) (count (id "%s" file)))' "$$d/fresh" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/program.ck"; \
+	  mkdir -m 700 "$$d/digests" "$$d/images"; export CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images"; unset CK_NO_BOOT CK_SHARE; \
+	  for k in 1 2 3; do echo "$$k" > "$$d/fresh"; got=$$(./ck run "$$d/program.ck" "$$d/start.ck" 2>&1) && [ "$$got" = 'node [#4 20]' ] || { echo "born in the print: run $$k of one start in one folder of images did not end with its answer alone: $$got"; exit 1; }; done; \
+	  [ -s "$$d/digests-code/walked" ] || { echo "born in the print: no run wrote the ledger of what it walked, so no leaf was born after a print"; exit 1; }; \
+	  echo "born in the print: a start of one recipe was run three times in one folder of images by a program that walks the recipe 2,000 steps and asks the digest of a file not seen before; the second run enters the image, first bears the digest's leaf inside the answer's print, bears the ledger's leaf after it and calls the digest again while it trims the kept digests, and each run ended with its answer"
+	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap 'for n in '$$name' '$$name'.j '$$name'.c; do ./fb drop $$n 2>/dev/null || true; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
 	  same "$$(CK_SHARE=$$name ./ck run ground/remake.ck 2>&1)" "in a lane of its own"; \
 	  mkfifo "$$work/held"; CK_SHARE=$$name.j ./ck run /dev/stdin $(MEMBER) < "$$work/held" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/held"; $(call joined,$$name.j); \
 	  for k in 1 2 3; do CK_SHARE=$$name.j ./ck run ground/remake.ck > "$$work/remade.$$k" 2>&1 & eval "p$$k=$$!"; done; wait $$p1 || true; wait $$p2 || true; wait $$p3 || true; \
 	  printf '(#33)' | $(NODES) >&8; exec 8>&-; wait $$holder || true; \
 	  for k in 1 2 3; do same "$$(cat "$$work/remade.$$k")" "beside a maker's lane"; done; \
-	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id"
+	  unset CK_NO_BOOT; mkdir -m 700 "$$work/digests" "$$work/images"; export CK_DIGESTS="$$work/digests" CK_IMAGES="$$work/images" CK_SHARE=$$name.c; printf '(#33)' | $(NODES) > "$$work/yes.ck"; \
+	  mkfifo "$$work/cold"; ./ck run /dev/stdin $(MEMBER) < "$$work/cold" > "$$work/holder" 2>&1 & holder=$$!; exec 8> "$$work/cold"; $(call joined,$$name.c); \
+	  for k in 1 2; do beside=$$(./ck run "$$work/yes.ck" $(MEMBER) 2>&1) || true; [ "$$beside" = 'node (#33)' ] || { echo "remake: joiner $$k beside a maker whose start was cold, images on: $$beside"; exit 1; }; done; \
+	  cat "$$work/yes.ck" >&8; exec 8>&-; wait $$holder || true; \
+	  echo "remake: a start's nodes, made alone, are made again by the leaf in a lane of the maker's and in three joiners' at once; the bootstrap's make finds each by content and by id; two members join a maker whose start was cold, the first from the walk and the second from its image"
 	@set -e; if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { ./fb drop $$name 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
@@ -1234,10 +1246,10 @@ check-native: ck fb
 	  [ "$$moogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "more-of-objects gap: $$moogap"; exit 1; }; \
 	  echo "more-of-objects gap: form/more-objects.ck owns FLOOR more-of-objects not-yet (attributes-not-built/activation-no-reference); emit refuse-not-yet; more-of-objects-gap-held"; \
-	  rpathgap=$$(./ck run ground/running-path-gap.ck 2>&1); \
-	  [ "$$rpathgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "running-path gap: $$rpathgap"; exit 1; }; \
-	  echo "running-path gap: the query's four recipes that hand each answer on (q.run, q.go, q.below, q.given) get no entry as roots and each says yields-root-pushed of itself; q.slice gets code and answers as walked"; \
+	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    || { echo "running path: $$rpath"; exit 1; }; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: three sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker, and the consumers ran as code";; esac; \
 	  hlensgap=$$(./ck run ground/home-lens-gap.ck 2>&1); \
 	  [ "$$hlensgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "home-lens gap: $$hlensgap"; exit 1; }; \
@@ -2444,6 +2456,15 @@ flow-walker: ck seed-run
 	  { [ "$$rc" != 0 ] && grep -q 6c65617665732d646966666572 "$$d/planted.out"; } || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start: $$(head -c 300 "$$d/planted.out")"; exit 1; }; \
 	  echo "walker: the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of seven programs; a seed written by a changed writer is told at a return"; \
 	  else echo "held back: the two leaves are not compared on $$(uname -sm): region/leaves.ck has rows for macOS on AArch64 only"; fi
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true' EXIT; \
+	  mkdir -m 700 "$$d/images" "$$d/digests"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
+	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text nums/ask.ck < "$$d/in"); \
+	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
+	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true; }; \
+	  r1=$$(run); s1=$$(share); r2=$$(run); s2=$$(share); r3=$$(run); s3=$$(share); \
+	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$${s3#* }" -gt 0 ] && [ "$$(( $${s3% *} * 5 ))" -lt "$${s1% *}" ] && \
+	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $${s1% *} steps, the second compiled the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $${s3% *} with $${s3#* } uses by code, the walker's answer each time" || \
+	  { echo "walker: the query over the stored files did not fall, or answered what the walker does not (want $$want; $$r1, $$s1; $$r2, $$s2; $$r3, $$s3)"; exit 1; }
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
