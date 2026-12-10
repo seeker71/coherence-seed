@@ -7025,7 +7025,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   of 64 MiB that `make` sets, which takes half of the 64 MiB. The engine before this (d25995b9)
   answers no to that bound with the first and is the fault `full` with `children` with the
   second. Under a choice only what lies above the newest mark can go, and what lies below it
-  stays until the choice closes; a step inside a `tuple` has its mark a few nodes down, so the
+  stays until the choice closes: those two run before the program's counts, since an `all`
+  opened after them, with what they left below its mark, was the fault `full` with `nodes`
+  under make's stack. A step inside a `tuple` has its mark a few nodes down, so the
   store waits for a step where at least half of what lies above the floor lies above the newest
   mark, and a doubling is not spent on a giving back that frees nothing. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
