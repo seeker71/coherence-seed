@@ -8768,10 +8768,14 @@ The same delivery and evidence boundaries now support these observed runs.
   making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
   and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
   places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
-  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch). The wait
+  for a maker still taking its start is the leaf's too (`remake.wait`): it sleeps through a door, a row of
+  `form/doors.ck` the seed binds to the host's `usleep`, for as many tries as the door gives it. `ground/remake.ck`
+  gives it three on a room whose maker is still taking its start, outside any choice (a door that is not pure
+  refuses under one), and holds that it answers still waiting after at least 300 microseconds; a sleep taken out
+  and a retry taken out are each seen there.
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
-  word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
-  take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
+  word of the walker that is not in the region. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
   (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
