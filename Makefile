@@ -1264,10 +1264,10 @@ check-native: ck fb
 	  [ "$$feverygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "form-everywhere gap: $$feverygap"; exit 1; }; \
 	  echo "form-everywhere gap: form/everywhere.ck owns FLOOR form-everywhere not-yet (bootstrap-still-c/recorder-graph-checker-c/makefile-drives-checks/graph-docs-axioms-text); emit refuse-not-yet; form-everywhere-gap-held"; \
-	  swapgap=$$(./ck run ground/everything-swappable-gap.ck 2>&1); \
-	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
-	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
+	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
+	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33)' ] \
+	    || { echo "node door: $$ndoor"; exit 1; }; \
+	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node and with the C again, one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \

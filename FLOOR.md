@@ -378,8 +378,10 @@ What pile 3 lacks, named. Each of these is read from this page's own measurement
     the binding in hand. Pin unchanged at `ground/compiled-eval.ck` (#33). Known by
     running: `form/walk.ck`, `ground/add.ck` under `CK_IMAGES`, `ground/compiled-eval.ck`.
     The x86-64 emitter computes each conditional skip from the actual reload width for both
-    constant and indexed framebuffer accesses. Older stored leaves receive their correction
-    while copying into writable pages. Code publication needs a single write-and-seal cycle.
+    constant and indexed framebuffer accesses. No stored node file holds a leaf with the older
+    skip (each tracked `.ck` searched for its bytes, builder 103), and kept code and images are
+    named by the compiler and the seed, so publication copies code as it is, in a single
+    write-and-seal cycle.
     Builder 119 (Cursor, 2026-12-07): Form apply for `step` under the floor.
     `walk.eval` calls `walk.goes` when `walk.applies?` holds; `walk.goes` enters a
     non-lazy composite impl with the unevaluated node, using C's `sees_of` as the
@@ -1313,10 +1315,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     form-everywhere not-yet (bootstrap-still-c / recorder-graph-checker-c /
     makefile-drives-checks / graph-docs-axioms-text); emit refuses; `form.everywhere` answers
     `form-everywhere-gap-held`. Known by running: `ground/form-everywhere-gap.ck` (17 meaning yeses).
-    Builder 106 (Cursor, 2026-12-07): everything-swappable gap. `form/swappable.ck` owns FLOOR's
-    everything-swappable not-yet (store-making-in-c / host-functions-in-c /
-    continuation-in-c / choice-undo-in-c for path 7.21); emit refuses; `form.swappable` answers
-    `everything-swappable-gap-held`. Known by running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
     Builder 108 (Cursor, 2026-12-07): neutral-store gap. `form/neutral-store.ck` owns FLOOR's
     neutral-store not-yet (bare-number-part-reads / hand-numbered-lexicon /
     lowered-core-storage / emitter-lens-reader-programs); emit refuses; `form.neutral-store` answers
@@ -3641,6 +3639,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
   entry again from a deeper stack, which no program here reaches. What each definition gets when `base.floor` is asked
   for it alone, by cause, is `./ck text form/compiler-asked.ck` (it compiles every definition, so it takes minutes);
   none declines `pcall-in-yield` there now.
+
+  **A node whose head is no entry is data in code too.** The walker answers a node whose blueprint is no entry of the
+  catalogue (`((0 = 0) x)`, `(5 x)`, `("text" (x + 1))`) as itself, its parts not evaluated; `base.floor` faulted on
+  one, and so on the six definitions that hold such a node (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`,
+  `opt.apply`, `opt.improved`, `heat.count`). `base.node` now writes it as the node itself, declines
+  `unknown-node` when its head is bound, and still calls a head that is a recipe of the unit (a literal recipe called
+  in place); `emit.kind` gives it the kind of a node. All six get code. A search as the
+  condition of an `if` (a range, a call that answers more than once, a `let` with a `when`, an `if` of several arms,
+  under `all` and `not`) is code there and answers as the walker. `ground/code-hands-answers.ck` holds both against the
+  walker: thirteen roots that hold or make such a node over seven values, `opt.factor-nested-left` over fourteen sums,
+  and eleven searches as a condition over ten trees, each through `native` alone and again wired. Where the walker
+  faults `kind` (arithmetic on a list or a text), the code hands back: alone it answers nothing, wired the walker
+  faults, and the program pins those places. `opt.egraph`, `opt.apply`, `opt.improved` and `opt.benefit` over twelve
+  sums answered as the walker in a scratch run; it takes a minute, so the suite holds only the first.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -6599,6 +6611,25 @@ Words are minted, a package is edited through its view and the rows are stored b
   holder made every settled node again as itself. A make from walked code costs 2,700 to 5,200
   instructions against 400 to 2,400 for the C's `join` over four runs (2,000 and 4,000 makes of
   new content, less the loop; runs vary), so the C's make stays the store.
+- **A node is made through the cell of `node`.** While a choice is open in a process alone, `make` in
+  `bootstrap/ck.c` asks the leaf the cell of `node` holds, from the first time a program holds one there
+  (`(hold node leaf)`); with any other node in the cell the C makes as before. The C writes the content past the
+  count of its area and raises the count. The leaf, `store.make` of `form/store.ck` compiled by `emit.native`,
+  finds that content by the working index and then the settled one as the C does, or writes its record above the
+  count of nodes and answers the free place in the working index where it goes; the C writes that place and
+  raises the count of nodes. On a find or a decline the C takes the content back off its area. A make asked from
+  inside the leaf's call is the C's, and an answer that is no node of that content ends the process.
+  `ground/node-door.ck` (`check-native`, AArch64) runs four flows inside an outcome each, so that every make is
+  under a choice: integers gathered, two equal tuples compared, a node file read and its id, and records built
+  by one flow that holds the leaf in its middle and puts the C back, against the same records built by the C. They run with the C, with the leaf
+  and with the C again, and all three agree. A planted maker that skips the working index makes flows differ, and
+  so did one that skips the settled index (tried once in a scratch copy, left out of the ground for its time). On
+  the bootstrap before the cell the planted maker is not seen.
+  What it costs, measured by builder 103 on 2026-12-10 with a loop of `((i * 7919) + 1000003)` over a range, about
+  five makes a round: with the cell never held, 160,000 rounds retired 1,145 M instructions against 1,137 M on the
+  bootstrap before (`/usr/bin/time -l`, three pairs, warm images), about ten instructions a make. With the leaf
+  held, a make took about 200 to 320 ns more by the clock (three runs, the difference of 20,000 and 40,000
+  rounds, a busy machine), where the C's whole make is tens of ns: an order of magnitude, as the find above.
 - **The walker returns and restores a fail by compiled Form the seed carries; the C has neither.**
   `ice/seed.ck` beside the executable is node records of one list: the layout version it was
   made for, then the seed facts and rows binding cells to ABI-tagged leaves or host doors. The walker cannot return
@@ -8296,24 +8327,38 @@ The same delivery and evidence boundaries now support these observed runs.
   refuses with `refuse-not-yet`; `form.neutral-store` answers `neutral-store-gap-held`. Those store
   surfaces remain outside neutral meaning. Known by running: `ground/neutral-store-gap.ck` (17 meaning yeses).
 
-- **Everything swappable** (path: graph node 7.21). The store's own making of nodes, the host
-  functions, and what carries a run between nodes, the continuation, the choice points and the
-  undo, are C with no binding. Builder 106 (Cursor, 2026-12-07): `form/swappable.ck` owns that gap as Form
-  (`nums.load-search`): parts name store-making-in-c / host-functions-in-c / continuation-in-c /
-  choice-undo-in-c; `swappable-emit` refuses with `refuse-not-yet`; `form.swappable` answers
-  `everything-swappable-gap-held`. Those C surfaces remain without Form bindings. Known by
-  running: `ground/everything-swappable-gap.ck` (17 meaning yeses).
+- **Everything swappable** (path: graph node 7.21). Much of what carries a run between nodes is reached
+  through cells that a running program can fill: the cell of `frame` (every return, and eval steps with
+  `walk.go`) and of `choice-point` (the restore of every fail) hold leaves compiled from Form, swapped mid-run
+  in `ground/compiled-eval.ck`; the cell of `node` makes a node under a choice ("A node is made through the cell
+  of `node`"). Still C with no binding, so nothing can take their place while the system runs: the making of a
+  settled node and a member's making (`make`, `make_far`), which also read the seed before any leaf exists; the
+  giving back of nodes on a fail and the closing of ranges, outcomes and gatherings after the restore
+  (`reclaim` and the fail case of `walk`); the eval step wherever no leaf takes it; and the host functions (the
+  `Host` table). The C behind the cell of `node` stays: it takes every decline, every settled make and every
+  make inside the leaf's call. By lines of `bootstrap/ck.c` (builder 103, 2026-12-10, each function with its
+  comments, read from the file's function heads): what carries a run between nodes, the walker, activations,
+  `apply` and the entry into code, is the largest part, about 630 lines; the choice points and undo with the
+  giving back of nodes about 310; the store's making about 300; the host functions about 250. The most called is
+  the store's making: a counting copy of the bootstrap in a scratch folder, over one run of
+  `ground/region-describes-itself.ck` from a warm image, counted 47 M makes, 31 M calls through `host.call`
+  (nearly all the cells' leaves), 18 M frames pushed and 72 M steps; nearly all makes were under a choice, and
+  most were leaves, not composites. Runs of that program differ several times over with what the chooser
+  compiled, so these are one run's counts.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is eight recipes of the
+  host's doors (`host.peek-word`, `host.place-word`, `host.region-address`, `host.invoke-berth`, `host.apply-door`,
+  `host.own-address`, `host.supervisor`, `share.swap`), each a `native` of a leaf of `host/host.ck`, and every
+  definition that reaches one: code would call the leaf, whose address a kept code cannot hold and no ask gives yet;
+  a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
   a mark other than a note in a function that answers more than once and is kept at an answer (`yields-marks`,
   `pcall-marks`, `marks-in-search`; one that hands its answers on is written, "Code on the running path");
-  more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
-  faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
-  into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
+  and more than six arguments to such a function (`yield-args-over-6`). It faults on none ("A node whose head is no
+  entry is data in code too"). A chain of frames kept at an answer is
   64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
   one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
   before those roots were code and about fifteen minutes after, on a busy machine. No flow runs that ask: a flow pays
@@ -8323,7 +8368,11 @@ The same delivery and evidence boundaries now support these observed runs.
   `make check-deep` and a cold start pay more is not measured apart from other changes; `make check-full` stayed in
   its budget on the tree that brought it. The register emitter `compile` keeps
   its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
-  nothing nested deeper than seven registers. Code for a recipe that
+  nothing nested deeper than seven registers. Its `form.*` rows decline a loop that builds a `tuple`
+  (`form.y-searches`, in the note `form.falls`), so such a loop (`churn`) is written by the older emitter of
+  `form/baseline.aarch64.ck`; `form/compiler-asked.ck` asks `base.floor` and does not count these. A value
+  `form.alloc` reads that was given no register faults there, `(form.alloc <value>)`, rather than
+  being written as register -1. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
