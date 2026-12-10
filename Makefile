@@ -1257,10 +1257,10 @@ check-native: ck fb
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
 	  echo "neutral-store gap: form/neutral-store.ck owns FLOOR neutral-store not-yet (bare-number-part-reads/hand-numbered-lexicon/lowered-core-storage/emitter-lens-reader-programs); emit refuse-not-yet; neutral-store-gap-held"; \
-	  vregsgap=$$(./ck run ground/vector-regs-gap.ck 2>&1); \
-	  [ "$$vregsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
-	  echo "vector-regs gap: form/vector-regs.ck owns FLOOR vector-registers not-yet (hand-written-vector-leaf/emit-floor-general-only/no-matrix-alloc-class/stage6-gpu-no-class); emit refuse-not-yet; vector-regs-gap-held"; \
+	  vregs=$$(./ck run ground/vector-regs.ck 2>&1); \
+	  case "$$vregs" in 'node (#16 (#16) #33 #33 #33 #33 '*) echo "vector registers: f32.dot as emit.floor compiles it, its sum held in a saved vector register, answers as the walker and as the leaf written by hand over rows of 0, 1, 2, 5 and 9 columns; the sum over rows, held across the call, and eleven values alive at once, some in slots and some read as integers, answer as the walker; a callee that does not put the saved registers back is seen";; \
+	    'node [#2 6e6f742d61617263683634]') echo "vector registers: the class is written for AArch64, and this host is another: not run";; \
+	    *) echo "vector registers: the cases that differ, then a saved vector register in the code, a value kept in a slot, a planted callee that is a change, and that it is seen: $$vregs"; exit 1;; esac; \
 	  hchoosergap=$$(./ck run ground/hot-chooser-gap.ck 2>&1); \
 	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
