@@ -8435,8 +8435,10 @@ The same delivery and evidence boundaries now support these observed runs.
   executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
   Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
   shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
-  each row of bindings names a node, and a node not found by its id before the save is this damage. Not built:
-  it is a line of the bootstrap, and no run made the damage again to hold it. A fresh folder mends a tree that
+  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
+  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
+  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
+  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
   answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
