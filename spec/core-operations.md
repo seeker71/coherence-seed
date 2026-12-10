@@ -486,7 +486,7 @@ have.
 - **A second binding says that it is meant.** In one load a binding over one that stands is one of
   three: the same line read again; an implementation that runs on the one beneath it (it names its
   own entry or `base`, outside a layer); or one over a stand-in, which binds only where nothing
-  stands and notes `(list "stands in" e)`, as `nums/templates.ck` does for the package written after
+  stands and notes `(list nums.stands-in e)` (a word, so an image that packs it stays free of text), as `nums/templates.ck` does for the package written after
   it. Any other, an entry given two meanings, is named by `ground/code-hands-answers.ck`, which steps
   what the seed's start, the stage, `form/walk.ck`, the lens and the query's libraries step.
 - **A binding is undone like anything else.** A fail that returns to a choice entered before the
