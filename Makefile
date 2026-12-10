@@ -1262,7 +1262,7 @@ check-native: ck fb
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: $$ndoor"; exit 1; }; \
-	    echo "node door: five flows answered alike with the C's make, with store.make held in the cell of node and with the C again, one of them swapping in the middle; two planted makers seen";; esac; \
+	    echo "node door: five flows answered alike with the C's make, with store.make held in the cell of node and with the C again, one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \

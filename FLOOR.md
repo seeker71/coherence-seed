@@ -6608,8 +6608,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   `ground/node-door.ck` (`check-native`, AArch64) runs five flows inside an outcome each, so that every make is
   under a choice: integers gathered, two equal tuples compared, a node file read and its id, records built
   twice, and one flow that holds the leaf in its middle and puts the C back. They run with the C, with the leaf
-  and with the C again, and all three agree. Two planted makers each make some flow differ: one skips the working
-  index, one skips the settled index. On the bootstrap before the cell neither planted maker is seen.
+  and with the C again, and all three agree. A planted maker that skips the working index makes flows differ, and
+  so did one that skips the settled index (tried once in a scratch copy, left out of the ground for its time). On
+  the bootstrap before the cell the planted maker is not seen.
   What it costs, measured by builder 103 on 2026-12-10 with a loop of `((i * 7919) + 1000003)` over a range, about
   five makes a round: with the cell never held, 160,000 rounds retired 1,145 M instructions against 1,137 M on the
   bootstrap before (`/usr/bin/time -l`, three pairs, warm images), about ten instructions a make. With the leaf
