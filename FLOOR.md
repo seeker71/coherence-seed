@@ -23,9 +23,9 @@ musl Linux arm64 and x86-64 in local guests. Linux arm64 can enter AAPCS64 arith
 leaves. CPU matrix reads use the shared host setup on either OS. The SysV call path
 carries floating arguments and results in SSE registers. A mixed integer, double and
 text call to snprintf and a signed floating result exercise each host convention.
-If a Metal call exceeds its deadline, the chooser releases its GPU claim and requests a CPU lane.
-When all CPU lanes are held, it returns “compute capacity” and releases its output-memory claim.
-Both macOS executables exercise that case against the same matrix reference.
+If a Metal call exceeds its deadline, the chooser releases its GPU claim and the CPU answers it,
+with a lane claim when one is free and without one when all are held, since the CPU can always
+evaluate it. Both macOS executables exercise that case against the same matrix reference.
 Linux process accounting and native x86-64 performance measurements remain open.
 
 The generated Go and Rust runtimes read text length and indexed bytes from the existing
@@ -3639,6 +3639,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
   entry again from a deeper stack, which no program here reaches. What each definition gets when `base.floor` is asked
   for it alone, by cause, is `./ck text form/compiler-asked.ck` (it compiles every definition, so it takes minutes);
   none declines `pcall-in-yield` there now.
+
+  **A node whose head is no entry is data in code too.** The walker answers a node whose blueprint is no entry of the
+  catalogue (`((0 = 0) x)`, `(5 x)`, `("text" (x + 1))`) as itself, its parts not evaluated; `base.floor` faulted on
+  one, and so on the six definitions that hold such a node (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`,
+  `opt.apply`, `opt.improved`, `heat.count`). `base.node` now writes it as the node itself, declines
+  `unknown-node` when its head is bound, and still calls a head that is a recipe of the unit (a literal recipe called
+  in place); `emit.kind` gives it the kind of a node. All six get code. A search as the
+  condition of an `if` (a range, a call that answers more than once, a `let` with a `when`, an `if` of several arms,
+  under `all` and `not`) is code there and answers as the walker. `ground/code-hands-answers.ck` holds both against the
+  walker: thirteen roots that hold or make such a node over seven values, `opt.factor-nested-left` over fourteen sums,
+  and eleven searches as a condition over ten trees, each through `native` alone and again wired. Where the walker
+  faults `kind` (arithmetic on a list or a text), the code hands back: alone it answers nothing, wired the walker
+  faults, and the program pins those places. `opt.egraph`, `opt.apply`, `opt.improved` and `opt.benefit` over twelve
+  sums answered as the walker in a scratch run; it takes a minute, so the suite holds only the first.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -7606,9 +7620,21 @@ The same delivery and evidence boundaries now support these observed runs.
   `status` once a millisecond (`poll` with no descriptors, a new row of `host.functions` called through the door) and,
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
-  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf, counts the call in
-  `matvec.waited`, and folds the time the wait took into the account, so other processes see the device as slow while
-  that measure is fresh (2 s).
+  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
+  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
+  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
+  does not yet see the device as slow from it: that is open.
+  A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
+  (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
+  arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
+  here on main's files, every answer still the reference's bytes: a call the chooser gave to the GPU waited out
+  its 150 ms, the CPU answered, and the pins that counted calls answered by the GPU came up short. Each run of the
+  sweep now counts its late calls beside the GPU's and the CPU's, and a pin holds the calls the chooser gave the GPU,
+  the device's and the late ones together; the planted wrong library runs with a patience of 10 s, so it is the
+  device that answers it. Under the same load, held for the whole run, eight of eight runs passed; the
+  x86_64 ones had up to 6 late calls in a run (the last number of the scenarios' answer, which counts the one call
+  that a patience of 1 ns makes late on purpose); with a patience of 1 ms on every call the pins and both planted errors hold; a
+  planted reversed pick (`cpu < gpu`) under that patience still fails 10 pins.
   Held by `ground/matvec-pair.ck` in the `check-image` block, in the place of its last run: with a patience of 1 ns,
   of 32 calls 6 need no device and 26 waited out the bound, each answered by the CPU with the reference's bytes, and
   the count of late calls equals the count the CPU answered; with 150 ms all 32 were answered by the device and none
@@ -8281,8 +8307,13 @@ The same delivery and evidence boundaries now support these observed runs.
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of
   a value, which places are numbers and what to ask of the bootstrap from them; arithmetic's
-  instructions are rows of data. The rest is not there. The nodes read a part by a bare number
-  464 times, the budget `make check-full` holds: the shape of a part is said only in the name
+  instructions are rows of data. A second: the index by content is read and written in Form
+  (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
+  entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
+  what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
+  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
+  `make check-bare` holds: the shape of a part is said only in the name
   beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
   still an entry numbered by hand in one lexicon, not its content. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
@@ -8313,14 +8344,17 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); a call of a held recipe in a function
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is eight recipes of the
+  host's doors (`host.peek-word`, `host.place-word`, `host.region-address`, `host.invoke-berth`, `host.apply-door`,
+  `host.own-address`, `host.supervisor`, `share.swap`), each a `native` of a leaf of `host/host.ck`, and every
+  definition that reaches one: code would call the leaf, whose address a kept code cannot hold and no ask gives yet;
+  a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
   a mark other than a note in a function that answers more than once and is kept at an answer (`yields-marks`,
   `pcall-marks`, `marks-in-search`; one that hands its answers on is written, "Code on the running path");
-  more than six arguments to such a function (`yield-args-over-6`); and six definitions on which `base.floor` itself
-  faults (`opt.factor-nested-left`, `opt.egraph`, `opt.benefit`, `opt.apply`, `opt.improved`, `heat.count`), not looked
-  into. A search as the condition of an `if` was not examined apart from these. A chain of frames kept at an answer is
+  and more than six arguments to such a function (`yield-args-over-6`). It faults on none ("A node whose head is no
+  entry is data in code too"). A chain of frames kept at an answer is
   64 KB at most, and an entry again from a deeper stack declines without having been run ("A suspended function calls
   one that hands its answers on"). Compiling a root with the functions it reaches is real work: that ask took 82 s
   before those roots were code and about fifteen minutes after, on a busy machine. No flow runs that ask: a flow pays
@@ -8330,7 +8364,11 @@ The same delivery and evidence boundaries now support these observed runs.
   `make check-deep` and a cold start pay more is not measured apart from other changes; `make check-full` stayed in
   its budget on the tree that brought it. The register emitter `compile` keeps
   its older limits: no mark but a note, no call of a recipe held as a value, no search as the condition of an `if`,
-  nothing nested deeper than seven registers. Code for a recipe that
+  nothing nested deeper than seven registers. Its `form.*` rows decline a loop that builds a `tuple`
+  (`form.y-searches`, in the note `form.falls`), so such a loop (`churn`) is written by the older emitter of
+  `form/baseline.aarch64.ck`; `form/compiler-asked.ck` asks `base.floor` and does not count these. A value
+  `form.alloc` reads that was given no register faults there, `(form.alloc <value>)`, rather than
+  being written as register -1. Code for a recipe that
   is no entry's does not see what the program binds after it was made. Each operation on a node but a room's `load`
   and `store` is a call into the bootstrap and not instructions; `take`, and a room's operations
   anywhere but in a leaf `native` runs, are not compiled. The optimizing emitter writes AArch64. The x86-64 floor
@@ -8559,13 +8597,14 @@ The same delivery and evidence boundaries now support these observed runs.
   are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
   was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
   executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
-  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
-  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
-  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
-  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
-  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
-  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
-  answers so.
+  Such a start is refused now where it is saved: `region/rest.ck` asks `index.refuse` (`region/index.ck`, in Form)
+  whether every row of bindings names an entry the index by content finds as itself, and saves nothing when one is
+  not. It asks the region as it stands, so it judges only a save of the whole start, when the region is the copy;
+  an earlier part saved because a later one wrote the region is not judged. No run has made this damage reach the
+  saver: a start file that writes the region, as a planted wrong entry does, is never saved by the bootstrap's own
+  rule (`member.taken`), so `ground/content-index.ck` plants the damage in its own run and asks `index.refuse` there,
+  and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
+  folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
