@@ -1277,10 +1277,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
     `host.door-room` answers `door-room-gap-held`. Known by running:
     `ground/door-room-gap.ck` (26 meaning yeses).
-    Builder 91 (Cursor, 2026-12-07): substrate stage-5 gap. `share/stage5.ck` owns FLOOR's
-    stage-5 not-yet (lane-reuse / index-grow / charge-give-back); emit refuses;
-    `share.stage5` answers `substrate-stage5-gap-held`. Known by running:
-    `ground/substrate-stage5-gap.ck` (28 meaning yeses).
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
@@ -6182,10 +6178,29 @@ Words are minted, a package is edited through its view and the rows are stored b
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
   `make check-full` holds this with three flows. In the first, the 77 ground programs ran as
   members of one substrate, six at a time, each walking with the leaves its start compiled before it joined, each ending as expected, while one more member, the
-  long recursion, was killed with `kill -9` in mid-run and its lane was retired by those that
-  joined after; the member that held the substrate open then made every settled node of all 79
-  lanes again from its parts, each answered its own handle; and when the last member left, the
-  name was gone. Then a second substrate had its burying and one lane written in the name of a
+  long recursion, was killed with `kill -9` in mid-run and its lane was retired, and taken again,
+  by those that joined after; the member that held the substrate open then made every settled
+  node of the lanes again from its parts, each answered its own handle; and when the last member
+  left, the name was gone.
+  A lane is used again, and what it charged above what it settled is given back
+  ([the framebuffer](spec/framebuffer.md), A lane is used again). In the same flow 300 members
+  came and went through one substrate of 64 MiB, six at a time, after one more was killed with
+  working nodes in its lane: each (`ground/substrate-lane.ck`) saw the settled nodes, settled
+  its own in the lane it took, and charged a sixty-fourth of the allowance with working nodes;
+  the maker then (`ground/substrate-lanes.ck`) found every member's node, every lane after the
+  first at rest with the four counts and the charge a scan of it finds, no byte charged beside
+  what the lanes hold, and every settled node answering its own handle. Six lanes after the first
+  held the 300. Run again by hand with `share/show.ck` asked before and after them, the
+  substrate's charge was 20,004,864 bytes after the maker and 20,774,912 after the 300: what a
+  lane settled stays, about 2.6 KB a member, so it is that and not less (the 54 MB the maker
+  names at its end is after its own scan). With the part of `remake.point` that goes on above a row's counts taken out (planted while it stood in `adopt`),
+  a member taking a lane used again began its working nodes below what the lane had settled, and
+  making its table by content again for that span ran forever. That table is now refused, with
+  the line `a lane's working nodes would begin below what it has settled`. Run by hand with that
+  mistake planted, 30 members six at a time ended within 10 seconds, each with that line or a
+  fault, and the maker named 26 members not seen. In the channel's flow a lane that was left or
+  whose member was killed is taken by the next to join, so the sender joins while the victim
+  and the leaver stand, and looks until it has seen both go. Then a second substrate had its burying and one lane written in the name of a
   process that runs but was started at another instant, as a process id the host gave again
   leaves them, and every member of it was killed; the next process to open it took the burying
   over, retired the lane, buried it, made a new one and answered 42. Then a process kept a third
@@ -8834,17 +8849,22 @@ The same delivery and evidence boundaries now support these observed runs.
   of addresses (the host's lookup, the stack, memory it gave), the process id and the member word made of it, and
   the instant of the start; a lane two nodes longer holds one more reading of the clock and its number, from a wait
   taken once more. Seen by printing the lanes of two runs side by side; it is what a start is, and no check pins it.
-- **More of the substrate.** A lane is never used again, so a named substrate has 255 members
-  after its maker in its life, and the next to come is refused; its indexes never grow, and a
-  member's first thousands of nodes touch nearly every page of them; what a lane charged is never
-  given back, so one member can use up the allowance for all that come after. These three are the
-  design's stage 5. Builder 91 (Cursor, 2026-12-07): `share/stage5.ck` owns that gap as Form
-  (`nums.load-search`): parts name lane-reuse / index-grow / charge-give-back; `stage5-emit` refuses with
-  `refuse-not-yet`; `share.stage5` answers `substrate-stage5-gap-held`. Stage 5 itself is not
-  written. Known by running: `ground/substrate-stage5-gap.ck` (28 meaning yeses). A process becomes a member only where the host's package has rows: macOS on
+- **More of the substrate.** Its indexes never grow, and a member's first thousands of nodes
+  touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
+  written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
+  first lane is never taken again, and what its maker charged above what it settled is not given
+  back. What is given back is the allowance's count; the pages stay with the object until it is
+  buried. A lane whose member died between publishing a record and raising its settled mark, or
+  whose charge reached 4 GiB, is passed over for good. A member killed between the two writes of
+  one charge leaves that growth counted in the substrate and not in its lane, which
+  `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
+  kills one there. More than 255 members at one time are still refused. Only the Apple silicon
+  rows have the leaf that leaves a lane at rest; where it is not held a lane is left gone and
+  taken up by the scan. A process becomes a member only where the host's package has rows: macOS on
   Apple silicon. A member the host kills outright does not leave; its row and, if it was the
-  last, the name stay until the next process looks. A member that leaves a full substrate takes
-  about a page above the allowance to do it.
+  last, the name stay until the next process looks, and what its lane charged above what it
+  settled stays charged until a member takes that lane, which the next to come does. A member
+  that leaves a full substrate takes about a page above the allowance to do it.
   A member's first start loads the two packages through the search, about 545 M instructions,
   where reading the door as one bound node took 109 M; every later one enters their image and
   makes a substrate in 98.9 M and 5.4 ms, or joins one in 77.5 M and 5.4 ms, against 109 M and 93 M

@@ -286,14 +286,16 @@ has, its maker's process id, in `start` its maker's member word (below), the ins
 a digest of the seeded entries' words and numbers that `region/header.ck` writes into `fb.h`; then one area entry
 per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 
-- **A lane's row** is 72 bytes: `who`, one word that is the member: its process id from bit 42
+- **A lane's row** is 88 bytes: `who`, one word that is the member: its process id from bit 42
   up, below that the low 40 bits of the instant the host started that process, in microseconds,
-  and in its two lowest bits 2 live or 3 gone, 0 while the row is free; `start`, that instant in
-  full, for a reader; `n`, how far the
+  and in its two lowest bits 2 live, 3 gone or 1 rested, 0 while the row is free; `start`, that
+  instant in full, for a reader; `n`, how far the
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
   back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
   letter another member put for this one; `bell`, what rang this lane since its member last
-  looked; and `post`, a letter of this lane's waiting for another (The channel, below).
+  looked; `post`, a letter of this lane's waiting for another (The channel, below); and `nodes`,
+  `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
+  rest (A lane is used again, below).
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made. Any other is working: it is found by the process's own
@@ -456,7 +458,23 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   pages: the head's count is read, and the growth is added by one compare-and-swap only when it
   fits, so a growth with no room never counts against another member's; it is the fault `full` with the area's name, and the host is asked again at each
   MiB step as for any area. A member's own allowance (`CK_MEMORY_BYTES`) no longer counts those
-  four tables. Nothing a lane charged is given back while the substrate lives.
+  four tables.
+- **A lane is used again.** A row's word ends in its state: free, rested, live or gone. A member
+  that leaves while others stay leaves its lane at rest (`share.rest`), when no choice is open
+  and the leaf's code is held: a machine-code leaf (`share.rest-leaf`, a row of `share.leaves`)
+  sets a table's count and its peak back to what is settled, writes that count, from the lane's
+  first place, into the row (`nodes`, `leaves`, `children`, `ids`) and answers the pages freed;
+  it is run over the four tables until two passes free nothing, since a count made in Form is
+  itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
+  the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
+  rested with its process gone, or gone with its process gone and quiet: charged less than 4 GiB,
+  and the record at its settled mark not marked settled, so no publishing was cut short in it.
+  Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
+  end of the last settled leaf and of the last settled composite, the last id record whose node
+  is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
+  the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
+  of no id before it. What a lane settled is never given back, and the pages stay with the
+  object: what moves is the count the allowance is held against.
 - `fb.check` reads the substrate's head, its areas and the member's own lane row through the
   description, and checks that `share` and the substrate's nodes area put the nodes where the head
   says. It runs inside a choice, so it also checks that `seen` holds the lane's `sw`, and that every
@@ -863,8 +881,8 @@ in it was complete when its count was read.
   half of the run's allowance.
 - The runtime, live reader and observer were exercised together on macOS arm64.
 - **The channel carries a handle and little more.** An inbox holds two handles and there is no
-  bell (The channel, above); shared rooms, `swap` and the side front are not built. A lane is never used again, so a substrate has 256
-  members in its life; and its indexes never grow. The id record of a forwarded node, and of a node given back under a
+  bell (The channel, above); shared rooms, `swap` and the side front are not built. A substrate has at most 256 members at
+  one time, the first lane is its maker's alone, and its indexes never grow. The id record of a forwarded node, and of a node given back under a
   search after a settled node's id was asked, keeps its 36 bytes.
   The numeric port does not answer by handle. A member is shown but not recorded. The counts of
   nodes settled in place and refused are not kept, only those forwarded. A commit that forwards
