@@ -1,5 +1,5 @@
 define verify_key_recovery
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   trap 'rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \

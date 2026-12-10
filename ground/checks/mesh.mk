@@ -1,5 +1,5 @@
 define verify_reconnection
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
@@ -90,7 +90,7 @@ meet() { ./ck text mesh/meet.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
 serve() { ./ck text mesh/provide.ck 3<"$$1" 4<"$$2" 5<"$$3" <"$$4"; }; \
 take() { ./ck text mesh/take.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
 addressed() ( \
-  set -eu; transfer=$$(mktemp -d "$$m/transfer.XXXXXX"); trap 'rm -rf "$$transfer"' EXIT; \
+  set -eu; $(SAID) transfer=$$(mktemp -d "$$m/transfer.XXXXXX"); trap 'rm -rf "$$transfer"' EXIT; \
   source=$$1; recipient=$$2; origin=$$3; remote=$$4; topic_file=$$5; object=$$6; \
   publish "$$topic_file" "$$remote" "$$object" >"$$transfer/export"; \
   ./ck text mesh/reference.ck <"$$object" >"$$transfer/ref"; \
@@ -122,7 +122,7 @@ endef
 # Receive the public teaching invitation through the regular mesh ports.
 # The caller supplies its local ticket as material and keeps custody of the grant.
 define verify_teaching_mesh
-( set -eu; m="$$work/mesh"; mkdir -p "$$m"; \
+( set -eu; $(SAID) m="$$work/mesh"; mkdir -p "$$m"; \
   $(mesh_material_ports); $(mesh_enroll); \
   endpoint() { word "[bytes $$(od -An -tx1 -v "$$1" | tr -d ' \n')]" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
   description() { word "\"$$1\"" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
@@ -201,7 +201,7 @@ define verify_teaching_mesh
 endef
 
 define verify_mesh_assessment
-( set -eu; m="$$work/mesh"; $(mesh_material_ports); \
+( set -eu; $(SAID) m="$$work/mesh"; $(mesh_material_ports); \
   addressed "$$m/author" "$$m/reviewer" "$$m/from-c" "$$m/from-a" "$$m/result-topic" "$$work/decision" >"$$m/reviewed"; \
   cmp "$$m/reviewed" "$$work/decision"; \
   $(mesh_circle_environment); work="$$m/circle"; \
@@ -214,7 +214,7 @@ define verify_mesh_assessment
 endef
 
 define mesh_record_evidence
-( set -eu; m="$$work/mesh"; printf %s "$$work" | ./ck text ground/mesh-exhibit.ck >"$$m/exhibit"; \
+( set -eu; $(SAID) m="$$work/mesh"; printf %s "$$work" | ./ck text ground/mesh-exhibit.ck >"$$m/exhibit"; \
   ./ck text mesh/exhibit-id.ck <"$$m/exhibit" >"$$m/signing-bytes"; \
   attest() { openssl pkeyutl -sign -rawin -inkey "$$m/circle/$$1/signing.pem" -in "$$m/signing-bytes"; }; \
   attest listener >"$$m/wrong-proof"; \
@@ -226,7 +226,7 @@ endef
 
 # Replay only the public rehearsal. Every statement in the input is decoded as data.
 define mesh_replay
-( set -eu; unset KEY_DIR BROKER TURN_HEAD; work=$$(mktemp -d "$$rounds/replay.XXXXXX"); \
+( set -eu; $(SAID) unset KEY_DIR BROKER TURN_HEAD; work=$$(mktemp -d "$$rounds/replay.XXXXXX"); \
   cp "$$evidence" "$$work/evidence"; \
   ./ck text mesh/reference.ck <"$$work/evidence" >"$$work/reference"; \
   observed=$$(./ck text lens/show-canonical.ck lens/all.ck <"$$work/reference"); hex=$${observed#"[bytes "}; hex=$${hex%"]"}; \
@@ -250,7 +250,7 @@ endef
 
 # The public mesh is an application package. Exercise its generated views beside the compiler packages.
 define verify_mesh_views
-@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
   for package in routing evidence-types; do for target in python java csharp typescript bml; do \
     case "$$target" in python) ext=py;; typescript) ext=ts;; csharp) ext=cs;; *) ext=$$target;; esac; \
     printf 'mesh/%s.ck\nnums/lang-%s.ck\n' "$$package" "$$target" | ./ck text nums/write-text.ck > "$$work/$$package.$$ext"; test -s "$$work/$$package.$$ext"; \

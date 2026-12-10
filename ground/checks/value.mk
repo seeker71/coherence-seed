@@ -1,5 +1,5 @@
 define verify_stewardship
-@set -eu; \
+@set -eu; $(SAID) \
   stewardship_root=$$(mktemp -d); \
   trap 'rm -rf "$$stewardship_root"' EXIT; \
   for scene in normal before collected; do work="$$stewardship_root/$$scene"; mkdir "$$work"; \
