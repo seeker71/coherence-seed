@@ -8688,23 +8688,31 @@ The same delivery and evidence boundaries now support these observed runs.
   call no longer makes the rest of its caller test the fault word. `ground/compiled-eval.ck` holds the argument moves:
   a leaf whose function keeps eleven values across four calls of six arguments answers the walker's three answers, and
   with a later argument read from its register instead of the frame it answers none of them (planted in scratch).
-  Counted inside a warm maker's start (`proc_pid_rusage` around the leaf's call, a scratch build of the bootstrap,
-  2026-12-10), the leaf made 52,557 nodes again in 79.4 M instructions before (1,511 a node) and in 75.9 M after
-  (1,444 a node). The C it replaced took 31 M for 36,900 nodes (840 a node, builder 86's count; it is not in the tree
-  to count again). By an exact count of each instruction run over the first 19,000 nodes before the change: the
-  hashing is a quarter, at the C's cost (eight bytes in 43 instructions); the frames of calls about a fifth, of which
-  the change took the arguments' trips, the stack checks of frames that call nothing and some saves; what is left is
-  the guard of two before each raw access (`tst`, `b.ne`, about a tenth), copies between registers that an allocator
-  joining a move's two ends would take out (about a twentieth), an `add` before each ordered load or store, which
-  takes no offset (`ldar`, `stlr`: every load and store of the memory area is ordered), the same field of the block
-  read again in each branch, and the saves and restores of x19 to x26 in a function that calls nothing.
-  A callee's fault taken to the epilogue is held by no planted check: no ground program's leaf writes memory after a
-  call that faults.
+  A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
+  become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
+  another whose last use is that set the other's register); a frame whose spill room fits a page takes it in one
+  instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean process: a loop of six
+  values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
+  or with no narrowing at a shift of 60, it answers none (planted in scratch); with the register of a joined value
+  given back at the set, the same leaf runs on without end. It also holds a callee's fault taken to the epilogue: a
+  leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
+  taken out the later store is made (planted in scratch).
+  The cost against the C, on one start: a scratch build of the bootstrap (scratchpad, never committed) holds the C
+  loop builder 86 took out (`6a68c918^`, the maker's path: `make_far` and `setid` over the old tables) beside the
+  leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
+  (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
+  the three changes above (52,955 nodes) the leaf takes 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
+  times. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
+  back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
+  12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
+  (close to half of them in functions that call nothing), an `add` before each ordered load or store 2, and the constant of the
+  hash built again in each round of its loop 1.
   A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
   `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
   meets a large leaf when the start's handles move, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and it no longer walks one; lifting it waits for builder 92's giving back under an
-  open choice (`ae312f85`), which is not on main.
+  than its reservation, above), and it no longer walks one; builder 92's giving back under an open choice
+  (`ae312f85`) is on main, and the lift has not been tried again over it.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
   `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
