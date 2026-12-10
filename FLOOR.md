@@ -8342,11 +8342,29 @@ The same delivery and evidence boundaries now support these observed runs.
   (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
   entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
   what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
-  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  finds it). The bootstrap's `make` still writes the index in C. A third: a definition has an
+  identity by its content (`form/content-name.ck`, words `ident.*`): the id of its recipe with
+  each definition it calls replaced by that one's identity, and the members of a group that call
+  each other by a placeholder for their rank, so a group written in another order or under other
+  numbers has the same identities. What is under a `quote` is data and keeps its entries.
+  `ground/content-name.ck` holds it: one recipe under two numbers is one identity, a changed node
+  is a new one and so is each caller's, a group is the same in either order. `ground/content-store.ck`
+  stores the content index's definitions by identity with their numbers as names beside, and
+  `ground/content-found.ck` binds them from that store alone in a fresh process, where the content
+  index's program answers what it answers read from its files, walked and with `index.find`
+  compiled. `CK_NO_BOOT=1 ./ck run form/content-names.ck` names every definition the seed's files
+  bind and answers how many there are and how many identities they have; fewer identities than
+  definitions are those that repeat another's content.
+  What is still numbered by hand: every file binds its definitions to lexicon entries
+  (`make ask Q='lines open ** :bind .0 :root | distinct | count'`) and calls them by entry; the
+  identity is computed beside them, not stored in their place. Kept code would not be shared by
+  identity as it stands: two definitions of one content that call a definition under different
+  numbers compile to code that differs in four bytes, where the code holds what it calls, while a
+  definition that calls only itself compiles to the same bytes under either number. The rest is not
+  there. The nodes
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds: the shape of a part is said only in the name
-  beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
-  still an entry numbered by hand in one lexicon, not its content. The files store the
+  beside the node, where the lens shows `mine.ints`, and not in the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
   owns that gap as Form (`nums.load-search`): parts name bare-number-part-reads /
