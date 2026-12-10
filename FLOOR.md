@@ -6153,7 +6153,14 @@ Words are minted, a package is edited through its view and the rows are stored b
   child by its id, so a leaf built to leave an entry out ends the run, and one built to enter the
   next handle answers the by-id cases that differ (both seen by building such a leaf in scratch).
   The same recipe then starts a maker cold with images on in a fresh folder and two members beside
-  it, the first joining from the walk and the second from its image. A process of another
+  it, the first joining from the walk and the second from its image. A joiner whose own start
+  compiled the walker's leaves (its folder of kept code empty, or the maker still compiling) gave
+  handles above the first node where its start leaves the maker's, the clock `form/walk.ck` reads
+  before it compiles, and was refused, `the bootstrap would not adopt the substrate`; it now begins
+  again once before the door, enters what it kept and joins. `make ground-isolated-slow` (deep)
+  starts its three members together from an empty folder of kept code of their own; a joiner
+  started 0.3 s after a cold maker in one empty folder joins the same way (seen in scratch, where
+  it was refused before). A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -6549,7 +6556,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   inline costs 95 instructions a step of a compiled loop, against 1,649 through `serve` and 10,070
   walked (`.kit/jit/area-cost.sh`, same answers). Code writes an area only inline and only as the
   last act of a leaf `native` runs, where a room's store may compile: asked of `serve`, a `store`
-  or `cas` on an area answers nothing unwritten, so code that would go on declines before it
+  or `cas` on an area answers nothing unwritten, before a number is made for any of its parts (a
+  leaf in the cell of `node` that asked one before its last act made nodes during its call, and the
+  process ended; `ground/node-door.ck` holds such a maker now), so code that would go on declines before it
   writes and the walker writes once; such a leaf calls no definition, itself included, so a
   declined leaf run again never writes twice. The heads, which place the areas, are only read; the
   bytes of other areas are the bootstrap's own records, and a program that rewrites a node's offset
@@ -8733,7 +8742,10 @@ The same delivery and evidence boundaries now support these observed runs.
   `ulimit -s 65520`. Builder 96 (Cursor, 2026-12-07): `host/stack-limit.ck` owns that gap as Form
   (`nums.load-search`): parts name default-8mib / deep-recurse-decline / catalogue-ulimit; `stack-limit-emit` refuses with
   `refuse-not-yet`; `host.stack-limit` answers `stack-limit-gap-held`. A raised default is not
-  written. Known by running: `ground/stack-limit-gap.ck` (24 meaning yeses).
+  written. Known by running: `ground/stack-limit-gap.ck` (24 meaning yeses). Run alone in a
+  scratch folder under that shell, `ground/code-on-nodes.ck` differs from its expectation in that one
+  case and no other (it answers `declined` where `code`); on builder 105's tree, whose walker's thread
+  has its stack from a row of the layout, it answers as expected.
 - **A second reader** of the encoding, and a second hand to review any claim (6.1.30). The
   encoding in form was written by the hand that wrote the page; nodes are still made by the
   bootstrap's store, and the id in form is too slow to be the one in daily use. Builder 92 (Cursor, 2026-12-07): `form/second-reader.ck` owns that gap as Form
