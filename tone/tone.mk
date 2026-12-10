@@ -86,7 +86,7 @@ TONE_RELATIONAL_SCORES = printf '%s' '(seq (step (read (file "lens/all.ck"))) (l
 # of the rows and programs that make them, so a change to any of them asks again and a checkout that changes none does not.
 TONE_AXES_KEY = $$(cat tone/relations.ck tone/relational-words.ck tone/relational-texts.ck tone/relational-scores.ck tone/relational-axes.ck | ./ck text translation/hex-digest-stdin.ck)
 TONE_AXES = "$$(dirname "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}")/relational-axes-$(TONE_AXES_KEY).ck"
-.PHONY: tone-relational-words tone-relational tone-relational-measure
+.PHONY: tone-relational-words tone-relational tone-relational-say tone-relational-measure
 tone-relational-words: ck seed-run
 	@set -eu; kept=$(TONE_AXES); \
 	  if ! test -f "$$kept"; then work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
@@ -105,6 +105,17 @@ tone-relational: tone-relational-words
 	  ./ck text "$$work/items-of" > "$$work/items"; \
 	  $(TONE_RELATIONAL_SCORES); \
 	  ./ck text tone/relational-read.ck < "$$work/scores" 3<tone/relations.ck 5<"$$work/items" 7<$(TONE_AXES) | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+
+# A session's reply said in one sentence: its prose lines (tone/prose.ck leaves out code, tables, list marks and lines of
+# two words or fewer) are read against each other, and the sentence names the line nearest beside the listener and the
+# one furthest from it, with the way it leans. A reply of fewer than two such lines is said nothing of.
+tone-relational-say: tone-relational-words
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "tone/prose.ck"))) (lens.to-store (let lines (tone.prose (file "/dev/stdin")) (when (1 < (count lines)) (tuple "reply" lines)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/items-of"; \
+	  ./ck text "$$work/items-of" > "$$work/items" || true; \
+	  case "$$(head -c 5 "$$work/items")" in CKNOD) ;; *) exit 0;; esac; \
+	  $(TONE_RELATIONAL_SCORES); \
+	  ./ck text tone/relational-say.ck < "$$work/scores" 3<tone/relations.ck 5<"$$work/items" 7<$(TONE_AXES)
 
 # The reader against its corpus (ground/tone-relational-rows.ck): two sets of situations, each said with, over, away and
 # under the listener, the second written apart from the first. Each situation's four replies are read against each other.
