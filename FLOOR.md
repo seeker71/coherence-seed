@@ -3595,11 +3595,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   walked 34.3 M steps in about 2.1 s in every run; now the second run takes 16.5 s to compile the closed unit, once
   for a folder, and later runs walk 7,129 steps in 1.85 s. So by the clock the query gains a quarter of a second a run
   and pays its compile once: the steps are gone and the time is now the code's own and the start's.
+  - **A mark that changes nothing is no ask** (builder 93). Counted on the third run of that query: 63.6 M marks taken
+    and 64.0 M paths left, each an ask into the bootstrap (about 88 instructions of C each), and all but 368 of the
+    marks taken stood on a mark of the same state, since each answer's block marks where the one below it marked. The
+    code now reads the journal's top and the counts it stands on inline (`base.mark-at`, `base.mark-left`,
+    `base.stood-places`; the floor below which code gives nothing back is the head's `keep`, `fb.keep-at`, where it was a
+    static of the C): a mark on a mark of the same state is that mark, and a path left to a mark with nothing above it
+    and all as it stood asks nothing. Both are what the bootstrap would have done. By `/usr/bin/time -l`, third runs in
+    fresh folders, the same answer: 27.1 G instructions to 15.5 G a run, and inside code (a scratch counting build)
+    28.2 G to 15.3 G. `ground/running-path.ck` holds the leave: planted to skip "nothing above", it answers no in four
+    places. A take planted to skip the test that the top is a mark is not seen by it (no case puts a hold whose words
+    equal the counts on top).
   Open, and how to see each: as roots `q.run`, `q.go`, `q.below`, `q.given`, `q.product` and `q.sorted` still decline
   (`yields-marks`; they run inside `q.answer`'s code), `q.class` declines `marks-in-search`, and `q.run` still walks 4,016
   steps (`saved("declines")` and `saved("walked")` of a run's region). Nineteen of the third set's thirty-five generators
-  get no code (`pcall-marks`) and answer walked. A journal mark stays for each answer handed on until an enclosing mark
-  is left; its weight over a long search is not measured. The stream test knows a stream by its name under `/dev/`
+  get no code (`pcall-marks`) and answer walked. The stream test knows a stream by its name under `/dev/`
   only: a pipe with a name elsewhere is read by code, and read again if that code declines after. Callers are looked
   for among the lexicon's recipes, so a start that loads no lexicon closes over methods and no callers. An emitter
   planted wrong at the call of a block (`make check-header`'s planted slot) now crashes a start of the lens that
@@ -8071,6 +8081,17 @@ The same delivery and evidence boundaries now support these observed runs.
   render from 1.89 s to 1.59 s and the kind check from 1.97 s to 1.75 s on a warm folder); that change is in the
   tree now (next entry). Not the entry checks stripped (nothing proves them yet).
   Builder 121 already owns that stage residual via `form/stage-asks.ck` (restated here).
+  Where code's instructions go now, counted exactly by stepping one run (builder 93, a scratch build that single-steps
+  the thread). `saved("bare-reads")` over `form/read.ck` alone, code made: 21.0 M instructions, 4.8 M in born code,
+  14.5 M in the bootstrap, 1.7 M in libraries. Of the bootstrap's: a number argument made a node at a function's
+  entry (an ask of `quote`, `emit.begin-tail`) 5.6 M at about 277 each, `held` 3.3 M at 446, `join` 2.4 M at 641, the
+  node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
+  code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
+  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`, a warm maker's start) is
+  61 M instructions over 157 calls where the C it replaced took 31 M, all in born code: moves 14 percent of them, the
+  raw guard (`tst` and branch before each raw access) 12, saves and restores of the frame 8, and arguments written to
+  the frame and read back into x0-x5 before each call (`form.k-parg`, `form.k-call` in `form/compile.aarch64.ck`). None
+  of the leaf's is cut yet.
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the

@@ -1191,17 +1191,17 @@ static void give_since(uint32_t m, uint32_t gathered) {
   code_gathered = gathered < ntk ? gathered : (uint32_t)ntk; reclaim(&q); code_gathered = UINT32_MAX;
 }
 /* A loop of code goes on where a path was left: the next alternative of a choice, the next integer of a range, the list of an
- * all. Its mark is the nodes' count and, above it, the gathering's. Nothing older than code_floor is given back: where this
- * call of code began, or where it last noted. A suspended function entered again gives nothing back so (code_frozen): the
- * links of its loops were of the frame it left. The answer is the mark as things stand now, as rise sets the walker's. */
-static uint32_t code_floor; static int code_frozen;
+ * all. Its mark is the nodes' count and, above it, the gathering's. Nothing older than fb->keep is given back: where this
+ * call of code began, or where it last noted; it is in the head, so code reads it where it marks. A suspended function
+ * entered again gives nothing back so (code_frozen): the links of its loops were of the frame it left. The answer is the
+ * mark as things stand now, as rise sets the walker's. */ static int code_frozen;
 static void code_dropped(void) {                          /* a run of code that was left by a jump */
-  back = NULL; fb->me.roots = 0; code_floor = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
+  back = NULL; fb->me.roots = 0; fb->keep = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
   while (pend_outer) { uint32_t c = pend_outer; pend_outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
 }
 static uint64_t code_gives(uint64_t mark) {
   uint32_t m = (uint32_t)mark;
-  if (!code_frozen && coding == 1) give_since(m < code_floor ? code_floor : m, (uint32_t)(mark >> 32));
+  if (!code_frozen && coding == 1) give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32));
   return (uint64_t)nn | (uint64_t)ntk << 32;
 }
 /* A store bounded by what is live (spec/core-operations.md, What a fail gives back). Between two steps of the program's own run, no choice open and no code running, the nodes
@@ -1426,7 +1426,7 @@ static int64_t resume_frame(uint8_t *frame) {
  * The journal of a call of code, in the order done: a note or a hold with its key, what the cell held and what was written,
  * and a mark, where the marks stood when a path code may leave was begun. A call that declines puts all of it back. A path
  * left puts back what a fail would, and notes stand. A call that answers writes the notes and the holds as the walker would
- * have, a hold on the cells' trail where a choice is open or its function is suspended. Each entry keeps code_floor. */
+ * have, a hold on the cells' trail where a choice is open or its function is suspended. Each entry keeps fb->keep. */
 enum { J_NOTE, J_HOLD, J_MARK, J_WORDS = 6 };
 static Stood stood(void) { return (Stood){ nbind, nout, (uint32_t)nrtrail, (uint32_t)ntrail, (uint32_t)N(A_ROOMS) }; }
 static void restood(const Stood *s) {     /* bindings, rooms and their bytes put back */
@@ -1436,7 +1436,7 @@ static void restood(const Stood *s) {     /* bindings, rooms and their bytes put
   N(A_ROOMS) = s->rooms;
 }
 static uint32_t *journal(uint32_t kind) {
-  room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = code_floor; return e; }
+  room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = fb->keep; return e; }
 static void unjournal(uint32_t from) {    /* latest first: the cells as they were, and what stood at each mark */
   for (uint32_t j = nnoted; j > from; ) { uint32_t *e = noted + (j -= J_WORDS);
     if (e[0] != J_MARK) held[e[1]] = e[2];
@@ -1444,9 +1444,9 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
 }
 static void path_left(uint32_t m) {       /* to the mark at m, which stays for the next path */
   uint32_t end = nnoted, w = m + J_WORDS;
-  unjournal(m); code_floor = noted[m + 5];
+  unjournal(m); fb->keep = noted[m + 5];
   for (uint32_t j = w; j < end; j += J_WORDS) if (noted[j] == J_NOTE) {
-    memmove(noted + w, noted + j, J_WORDS * 4); noted[w+2] = held[noted[w+1]]; held[noted[w+1]] = noted[w+3]; w += J_WORDS; code_floor = (uint32_t)nn; }
+    memmove(noted + w, noted + j, J_WORDS * 4); noted[w+2] = held[noted[w+1]]; held[noted[w+1]] = noted[w+3]; w += J_WORDS; fb->keep = (uint32_t)nn; }
   nnoted = w;
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
@@ -1475,14 +1475,14 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   Stood stands = stood(); uint64_t rooms_n = stands.rooms;         /* code that declines is run again by the walker: what */
   if (!(arg[7] & RESUMED)) who->began = stands;                    /* it marked is put back first */
   uint64_t chain = fb->me.roots, held_back = nafter; fb->me.roots = 0;      /* each call of code links its own loops */
-  uint32_t floor = code_floor, began = (uint32_t)nn, gathering = (uint32_t)ntk, trailed = (uint32_t)ntrail, bindings = nbind + nout; code_floor = began;
+  uint32_t floor = fb->keep, began = (uint32_t)nn, gathering = (uint32_t)ntk, trailed = (uint32_t)ntrail, bindings = nbind + nout; fb->keep = began;
   uint32_t around = pend_now; if (around) { pend[around + PC_NEWER] = pend_outer; pend_outer = around; }
   pend_now = pend_given; pend_given = 0;                           /* each call of code holds its own calls not made */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
   left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0); making = was; ntk = left;   /* what code gathered and left is given back */
   pend_list_dropped(pend_now); pend_now = around; if (around) { pend_outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
-  fb->me.roots = chain; code_floor = floor ? (uint32_t)nn : 0;
+  fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {
     unjournal(0); nnoted = 0; restood(&stands); codex = had;       /* the walker makes again what it */
@@ -2003,7 +2003,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     H key = !c ? 0 : cm >> 8 & 1 ? known(a0) : mki(a0), v = c != 2 ? 0 : cm >> 9 & 1 ? known(a1) : mki(a1);
     if (c == (op == HELD ? 1u : 2u) && key && (op == HELD || v)) {
       if (op != HELD && coding) { touch(A_CELLS, key); uint32_t *e = journal(op == NOTE ? J_NOTE : J_HOLD);   /* in the cell at once, and in the journal */
-        e[1] = key; e[2] = held[key]; e[3] = v; held[key] = v; code_floor = (uint32_t)nn; return (Ret){ v, 4 }; }
+        e[1] = key; e[2] = held[key]; e[3] = v; held[key] = v; fb->keep = (uint32_t)nn; return (Ret){ v, 4 }; }
     }
   }
   if (op == NODE) { catalogue_ids(); x = c == 1 && cm == 1 ? byid((const uint8_t *)(uintptr_t)a0) : 0; if (x) return (Ret){ x, 4 }; fault(S_NO_NODE); faulted(); }
@@ -2021,7 +2021,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
     else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at;
-      if (op == BIND || op == UNBIND || op == TAKE) code_floor = (uint32_t)nn; }   /* what it marks lies below where code gives back */
+      if (op == BIND || op == UNBIND || op == TAKE) fb->keep = (uint32_t)nn; }   /* what it marks lies below where code gives back */
     if (W->mode == M_FAULT) faulted();
   }
   if (!num) return (Ret){ W->v, 4 };
