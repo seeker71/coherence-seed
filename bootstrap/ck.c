@@ -137,25 +137,12 @@ static void *h_code_map(size_t n) {
   void *p = mmap(NULL, n, protection, flags, -1, 0);
   return p == MAP_FAILED ? NULL : p;
 }
-static void copy_code(void *dest, const void *source, size_t n) {
-  memcpy(dest, source, n);
-#if HOST_ABI == TARGET_AMD64_SYSV
-  /* Older stored x64.address-run leaves counted the indexed reload as a constant reload.
-   * Correct their matching displacement while the destination is writable. */
-  uint8_t *p = dest;
-  for (size_t i = 0; i + 18 <= n; i++) {
-    if (p[i] == 0x4d && !memcmp(p + i, "\x4d\x3b\x9c\x17", 4) &&
-        !memcmp(p + i + 8, "\x73\x07\x4d\x8b\x9c\x17", 6) &&
-        !memcmp(p + i + 4, p + i + 14, 4)) p[i + 9] = 8;
-  }
-#endif
-}
 static int h_code_publish(void *p, const void *source, size_t n) {
 #ifdef __APPLE__
 #if defined(__aarch64__)
   pthread_jit_write_protect_np(0);
 #endif
-  copy_code(p, source, n);
+  memcpy(p, source, n);
 #if defined(__aarch64__)
   pthread_jit_write_protect_np(1);
 #endif
@@ -166,7 +153,7 @@ static int h_code_publish(void *p, const void *source, size_t n) {
   uintptr_t start = (uintptr_t)p / page * page;
   size_t span = (uintptr_t)p - start + n;
   if (mprotect((void *)start, span, PROT_READ | PROT_WRITE)) return 0;
-  copy_code(p, source, n);
+  memcpy(p, source, n);
   if (mprotect((void *)start, span, PROT_READ | PROT_EXEC)) die("cannot seal executable pages");
   __builtin___clear_cache((char *)p, (char *)p + n);
 #endif
@@ -454,7 +441,7 @@ COLD int later(int a, uint64_t k) { return k < N(a) && on_page(a, k); }
 static int moved(int a, uint64_t k) {      /* a key that must be taken, in the middle of what cannot stop: whether its page had no room */
   int over = !on_page(a, k) && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + 1) * FB_PAGE); charge(a, k); return over;
 }
-static void touch(int a, uint64_t k) { if (moved(a, k)) area_full(a); }
+static int node_watch; static void touch(int a, uint64_t k) { node_watch |= a == A_CELLS && k == E(NODE); if (moved(a, k)) area_full(a); }   /* watch: a make asks the cell of node */
 /* The limit word an activation runs under counts bindings: 23 bits for the program's own, 7 for
  * those made from outside (see bound, below). */
 #define PM 0x7fffffu
@@ -715,6 +702,15 @@ COLD H met(uint64_t *s, int comp, H bp, const void *payload, uint64_t n) { retur
 COLD H publish(H h, uint64_t s) { Node *x = &nd[h]; H o, e = 0; x->settled = 1;   /* a settled record, whole, enters a named substrate's index by one swap; equal content met there answers */
   for (;; e = 0) { if ((o = met(&s, x->comp, x->bp, payload_of(h), x->n)) && o != h) { x->settled = 0; seenp(o, 1); return o; } if (o || CAS(ftab[s], &e, h)) return h; }
 }
+/* The cell of node makes a node under a choice in a process alone (form/store.ck, store.make): its leaf, given the content as the last of its area, answers the node it found;
+ * or its place in the working index, one more, above the record it wrote, and the C makes it seen; or 0 or a decline, and the C makes. A make inside its call is the C's. */
+static H node_door; static void *node_fn;
+COLD H through_node(int comp, H bp, const void *payload, uint64_t n) { H door = USED(A_CELLS, E(NODE)) ? held[E(NODE)] : 0; uint64_t was = nn, top = comp ? nkids : nbytes;
+  if (door != node_door) { node_fn = NULL; node_door = door; node_fn = door && local_code(door) ? birth(door) : NULL; } if (!node_fn) return 0;
+  room(A_NODES, nn + 1); if (comp) { room(A_CHILDREN, top + n); memcpy(kids + top, payload, n * sizeof(H)); nkids = top + n; } else { room(A_LEAF_BYTES, top + n); memcpy(bytes + top, payload, n); nbytes = top + n; }
+  void *fn = node_fn; int64_t arg[8] = { comp, bp, (int64_t)(comp ? top * 4 : top), (int64_t)n, 0, 0, (int64_t)(intptr_t)fb, 4 }; node_fn = NULL; Ret r = host.call(fn, arg); node_fn = fn;
+  uint64_t at = r.k == 3 ? 0 : (uint64_t)r.v >> 32; H h = r.k == 3 ? 0 : (H)r.v; if ((r.k && r.k != 3) || nn != was || (at ? h != was || at > tcap || tab[at - 1] : h >= was)) die("the cell of node holds no maker for this processor, or it answered no node of this content");
+  if (at) { tab[at - 1] = h; nn++; charged->made++; } else if (comp) nkids = top; else nbytes = top; return h; }
 /* The one node with this content. Refused content sets *why and answers nothing. A node made while
  * no choice is open, and none made under one still stands, is settled at once: no fail can reach
  * it. Any other is working and found by the process's own index until a commit settles it (walk).
@@ -725,6 +721,7 @@ HOT H make(int comp, H bp, const void *payload, uint64_t n, Status *why, const i
   size_t sz = comp ? (size_t)n * sizeof(H) : n; int settle = !ncp && sw == nn && !(coding && !shared), parts = bp < sw || (far && bp >= nn); H h;   /* code gives back what it makes alone */
   if (settle && !far && (!scap || nn * 2 > scap)) { if (shared) return make_far(comp, bp, payload, n); regrow(SA(S_BY_CONTENT), stab, 1, sw, nn); }
   if (!settle && (!tcap || (nn - sw + 1) * 2 > tcap)) regrow(A_BY_CONTENT, tab, sw, nn, nn - sw + 1);
+  if (node_watch && !settle && !far && !shared && (h = through_node(comp, bp, payload, n))) return h;
   uint64_t i = hash(comp, bp, payload, n), s = i;
   if (!settle && (h = found(tab, tcap, &i, comp, bp, payload, n, 0))) return h;
   for (uint64_t j = 0; !settle && comp && parts && j < n; j++) parts = ((const H *)payload)[j] < sw || (far && ((const H *)payload)[j] >= nn);
