@@ -136,7 +136,8 @@ function of what was read, and is saved once; every later start with the same na
   keeps the base's head and extent table as bytes and its extents.
 - **The builder** takes the snapshot (The saver, below) and hands `region/rest.ck`, found beside
   the executable, every file the start read with the bytes it gave; `region/rest.ck` hands them to
-  `region/save.ck`, which a save alone reads, with the parts of its own that the saver shares. It reads each
+  `region/save.ck`, which a save alone reads, with the parts of its own that the saver shares, when
+  `region/index.ck` beside them finds every row of bindings' entry as itself. It reads each
   file again, refuses one that is not a regular file or does not give the same bytes, and keeps those
   bytes and the file's signature; after an entered part, its files are read again and compared with
   the bytes that part's image keeps.
@@ -445,6 +446,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   `fb.one-handle` walks every lane that was ever claimed, makes each settled node again from its
   blueprint and its parts, and answers how many it made and which were not answered their own
   handle: none, when each content has one handle.
+  `region/index.ck` reads and writes a process's settled index by content in Form, by the
+  bootstrap's hash and probe: `index.find` answers the handle at a node's place, `index.enter`,
+  `index.forget` and `index.plant` write a place, and `index.lost` names the nodes of a list that
+  are not found as themselves. `region/rest.ck` saves no start whose rows of bindings name an
+  entry that is not (`index.refuse`).
 
 ## Rules
 
