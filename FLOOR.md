@@ -8679,17 +8679,36 @@ The same delivery and evidence boundaries now support these observed runs.
   in C, where it was 145 M: every function of the leaf had fallen to the baseline writer, because the lowering
   took no load, store or swap of the memory area. It takes them now (`form.area-ok?`, `form.cas-ok?`), so every leaf
   that reads memory by raw address gains, and the leaf's functions keep their values in registers (read in its
-  instructions). What is left, by
-  an exact count of each instruction run: about forty instructions around each call (the stack check, the frame, the
-  arguments stored to it and read back) at seven calls a node, a guard of two before each raw read, and the test of
-  the fault word before each write. The leaf hashes eight bytes in 43 instructions, as the C does.
+  instructions).
+  A call in the lowering now costs less, in every leaf the stage writes (`form/compile.aarch64.ck`): an argument goes
+  straight into its register, a busy one kept in the frame first, and a later argument whose source was taken reads it
+  there; a light function takes its arguments into registers once at its entry and stores none of them; it saves the
+  callee-saved pairs the allocator reached, and checks the stack only when its code calls something and keeps no spill
+  room (the floor keeps a page below it for a frame that calls nothing); a callee's fault branches to the epilogue, so a
+  call no longer makes the rest of its caller test the fault word. `ground/compiled-eval.ck` holds the argument moves:
+  a leaf whose function keeps eleven values across four calls of six arguments answers the walker's three answers, and
+  with a later argument read from its register instead of the frame it answers none of them (planted in scratch).
+  Counted inside a warm maker's start (`proc_pid_rusage` around the leaf's call, a scratch build of the bootstrap,
+  2026-12-10), the leaf made 52,557 nodes again in 79.4 M instructions before (1,511 a node) and in 75.9 M after
+  (1,444 a node). The C it replaced took 31 M for 36,900 nodes (840 a node, builder 86's count; it is not in the tree
+  to count again). By an exact count of each instruction run over the first 19,000 nodes before the change: the
+  hashing is a quarter, at the C's cost (eight bytes in 43 instructions); the frames of calls about a fifth, of which
+  the change took the arguments' trips, the stack checks of frames that call nothing and some saves; what is left is
+  the guard of two before each raw access (`tst`, `b.ne`, about a tenth), copies between registers that an allocator
+  joining a move's two ends would take out (about a twentieth), an `add` before each ordered load or store, which
+  takes no offset (`ldar`, `stlr`: every load and store of the memory area is ordered), the same field of the block
+  read again in each branch, and the saves and restores of x19 to x26 in a function that calls nothing.
+  A callee's fault taken to the epilogue is held by no planted check: no ground program's leaf writes memory after a
+  call that faults.
   A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
   `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
   meets a large leaf when the start's handles move, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and it no longer walks one; lifting it has not been tried again.
+  than its reservation, above), and it no longer walks one; lifting it waits for builder 92's giving back under an
+  open choice (`ae312f85`), which is not on main.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
-  is AArch64's alone (no writer of the tree compiles `share/remake.ck` for x86_64), so that process ends with
-  `it cannot join`.
+  is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
+  `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
+  a writer of `share/remake.ck` for x86_64 needs both and is not written.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
