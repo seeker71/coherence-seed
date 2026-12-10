@@ -2011,8 +2011,8 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == AT && !num && c == 1 && !(cm >> 8 & 1) && known(v[0])) return (Ret){ v[0], 4 };
   if (x && op == CHILD && c == 2 && !(cm >> 9 & 1) && nd[x].comp && (uint64_t)v[1] < nd[x].n) W->v = KID(x, v[1]);
   else {
-    for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);
-    if ((op == STORE || op == CAS) && c && geti(a[0], &m)) return (Ret){ 0, num ? 3 : 4 };   /* an area is written by code only inline, as its last act: */
+    if ((op == STORE || op == CAS) && c && (!(cm >> 8 & 1) || geti(a[0], &m))) return (Ret){ 0, num ? 3 : 4 };   /* an area is written by code only inline, as its last act: */
+    for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);   /* (declined before a number is made for it, so asking made nothing) */
     if (back && (op == HOST || (op == FILE_OP && c >= 2))) { fault(S_IRREVERSIBLE); faulted(); }   /* what cannot be put back is not done by code the walker may run again */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
@@ -2874,7 +2874,7 @@ static int command(int argc, char **argv) {
    * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
    * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
   /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
-  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5 + PROGRAM_STEPS]; static char steps[PROGRAM_STEPS][PATH_MAX];
+  static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5 + PROGRAM_STEPS], **given = argv; static char steps[PROGRAM_STEPS][PATH_MAX];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     snprintf(walk_path, sizeof walk_path, "%sform/walk.ck", home); snprintf(digest_path, sizeof digest_path, "%sform/digest.ck", home);
     snprintf(stage_path, sizeof stage_path, "%sform/stage.aarch64.ck", home); snprintf(passes_path, sizeof passes_path, "%sform/passes.aarch64.ck", home);
@@ -2918,7 +2918,7 @@ static int command(int argc, char **argv) {
     int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0;   /* files, and over one entered that is due */
     if (keyed && (warm < starts || again) && walked_choose(&per)) { settle(); image_rest(starts); } else again = 0;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
-    walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
+    walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per); int made = getenv("CK_SHARE") ? shm_open(getenv("CK_SHARE"), O_RDONLY, 0) : -1; if (made >= 0 && !close(made) && fb->me.rested && !getenv("CK_BEGUN") && !setenv("CK_BEGUN", "1", 1)) execvp(given[0], given);   /* a joiner (its substrate is made) whose start gave handles, as compiling what was not kept does, is not the maker's: it begins again, once, from what it kept */
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
     fb->me.started = 1; if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
