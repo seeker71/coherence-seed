@@ -333,7 +333,7 @@ check-image: seed-run
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/replies"; saved=$$(ls -i "$$images"); test -n "$$saved"; \
 	  (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/warm"; \
 	  cmp -s "$$work/cold" "$$work/replies" && cmp -s "$$work/cold" "$$work/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: the replies of a start entered from its image differ from a cold start's, or it was not entered"; exit 1; }; \
-	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck region/save.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
+	  mkdir -p "$$work/two/run" "$$work/two/ice" "$$work/two/region" "$$work/two/form"; cp seed-run "$$work/two/"; cp ice/port.ck ice/seed.ck "$$work/two/ice/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$work/two/region/"; cp form/nodes.ck "$$work/two/form/"; cp "$$work/run/image" "$$work/two/run/"; \
 	  (cd "$$work/two/run" && "$$work/two/seed-run" image) < "$$work/requests" > "$$work/two/warm"; \
 	  cmp -s "$$work/cold" "$$work/two/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "image: a second checkout of the same content did not enter the first one's image, or replied other bytes"; exit 1; }; \
 	  got=$$(./ck run ground/nums-replies.ck < "$$work/replies"); \
@@ -433,7 +433,8 @@ check-image: seed-run
 	    done; \
 	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	    row() { printf '(seq (note "shared fixture" yes) (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
-	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "late") (note "patience" 1) (note "drop" "yes"))'; \
+	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "late") (note "patience" 1) (note "learn" yes))'; \
+	    row before '(seq (note "measure" 2) (note "expect" "none"))'; row after '(seq (note "measure" 2) (note "expect" "slower") (note "drop" yes))'; \
 	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
 	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
 	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib"); \
@@ -445,8 +446,12 @@ check-image: seed-run
 	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
 	    wait $$first; wait $$second; \
 	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
+	    got=$$(./ck run ground/account-show.ck "$$work/where-before"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: before any process learned, the account already held a measure of the GPU (yes or no, scale, calls): $$got"; exit 1;; esac; \
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
-	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty and dropped (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound): $$got"; exit 1;; esac; late=$$got; \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound): $$got"; exit 1;; esac; late=$$got; \
+	    got=$$(./ck run ground/account-show.ck "$$work/where-after"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after another process's calls waited out their bound, a third process did not read the GPU's scale risen above as predicted in the account, or it was not dropped (yes or no, scale, calls): $$got"; exit 1;; esac; slower=$$got; \
 	    printf '\000\064\000\000\000\070\000\000\000\074\000\000\000\100\000\000' > "$$work/metal-decode-matrix.bin"; \
 	    printf '(seq (note "matrix" "%s"))' "$$work/metal-decode-matrix.bin" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/metal-decode-where"; \
 	    got=$$(CK_FB=/ck.metaldecode.$$$$ ./ck run ground/model-metal-live.ck "$$work/metal-decode-where" < "$$work/matvec.metallib"); \
@@ -454,7 +459,7 @@ check-image: seed-run
 	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33 [#2 6d6574616c2d6c6976652d64657074682d68656c64])') ;; *) echo "metal-live-depth live: $$got"; exit 1;; esac; \
 	    echo "$$out" | grep -q 'feature' || { echo "metal-live-depth live: FB outcome missing feature ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'metal-live-depth-held' || { echo "metal-live-depth live: FB outcome missing depth ($$out)"; exit 1; }; \
-	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call went to the GPU, two processes at once on one account gave the reference bytes, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and the account was dropped; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU (one that waited out its bound answered by the CPU), two processes at once on one account gave the reference bytes, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and a third process read the GPU's scale in the account risen from none to above as predicted by those late calls ($$slower) and dropped it; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
@@ -1049,7 +1054,7 @@ check-ice: ck fb
 	  dd if="$$d/first" of="$$one" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'an image cut short'; cmp -s "$$one" "$$d/first" || { echo "  an image cut short was not replaced"; fail=1; }; \
 	  rm -f "$$one"; dd if="$$d/first" of="$$one.ab12cd" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'a builder killed mid-save'; cmp -s "$$one" "$$d/first" && [ -e "$$one.ab12cd" ] || { echo "  a young builder's file was taken for an image, or removed"; fail=1; }; \
 	  rm -f "$$one"; touch -t 202001010000 "$$one.ab12cd"; is "$$(ask)" 'node [#4 01]' 'a builder killed long ago'; cmp -s "$$one" "$$d/first" && [ ! -e "$$one.ab12cd" ] || { echo "  an old builder's file was not removed"; fail=1; }; \
-	  mkdir -p "$$d/saver/region" "$$d/saver/form" "$$d/saver/ice" "$$d/saver/images" && cp region/rest.ck region/save.ck "$$d/saver/region/" && cp form/nodes.ck form/print.ck "$$d/saver/form/" && cp ice/seed.ck "$$d/saver/ice/" && cp ck "$$d/saver/ck"; \
+	  mkdir -p "$$d/saver/region" "$$d/saver/form" "$$d/saver/ice" "$$d/saver/images" && cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/saver/region/" && cp form/nodes.ck form/print.ck "$$d/saver/form/" && cp ice/seed.ck "$$d/saver/ice/" && cp ck "$$d/saver/ck"; \
 	  sv() { CK_IMAGES="$$d/saver/images" "$$d/saver/ck" run "$$d/program.ck" "$$d/start.ck" 2>&1; }; is "$$(sv)" 'node [#4 01]' 'a start beside its own saver'; saver=$$(ls -i "$$d/saver/images"/*/*.image 2>/dev/null); \
 	  export CK_IMAGES="$$d/saver/lens"; ./ck text lens/to-words.ck lens/all.ck < region/save.ck | sed 's/"no-shared"/"no-shared-row"/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/saver.ck"; export CK_IMAGES="$$d/images" && cp "$$d/saver.ck" "$$d/saver/region/save.ck"; \
 	  is "$$(sv)" 'node [#4 01]' 'a start after its saver changed'; [ -n "$$saver" ] && [ "$$(ls -i "$$d/saver/images"/*/*.image 2>/dev/null)" != "$$saver" ] || { echo "  an image was entered after the saver that wrote it changed"; fail=1; }; \
@@ -1104,7 +1109,7 @@ check-ice: ck fb
 	  words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; words '(first (choice (seq (all (range 0 200000)) (fail)) yes))' > "$$d/give.ck"; words "(first (choice (fail) yes))" > "$$d/none.ck"; \
 	  words '(seq (step (read (file "region/places.ck"))) (let p (fb.area-at) c (p + ((fb.children-area) * (fb.area-record))) k {a | (load (fb.head-area) ((p + (a * (fb.area-record))) + (fb.area-peak)) 8)} (tuple (load (fb.head-area) (p + (fb.area-peak)) 8) (load (fb.head-area) (c + (fb.area-peak)) 8) (call k (fb.by-content-area)) (call k (fb.trail-area)))))' > "$$d/peaks.ck"; \
 	  for k in run entered; do is "$$(./ck run "$$d/peaks.ck" "$$d/give.ck")" "$$(./ck run "$$d/peaks.ck" "$$d/none.ck")" "the pages a start's nodes, children, working index and trail are charged for, $$k, after it gave back what it made"; done; \
-	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
+	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
 	    cp "$$d/program.ck" "$$d/$$c/"; printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
 	  is "$$(inside one)" 'node [#4 01]' 'a start in one checkout'; first=$$(inodes); \
@@ -1119,7 +1124,7 @@ check-ice: ck fb
 	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/two/start.ck"; printf '(#71 #4096 (#36 [#4 04]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
 	  is "$$(inodes | grep -cxF "$$second")" 0 'the image whose maker no longer holds it, replaced by a new one under its start name'; is "$$(inodes | wc -l | tr -d ' ')" 1 'the images after a replacement'; \
 	  is "$$(inside two)" 'node [#4 05]' 'the second checkout at its new content'; \
-	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
+	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
 	    v=6; for f in stage.aarch64 passes.aarch64 walk digest; do printf '(#71 #4096 (#36 [#4 0%s]))' $$v | $(NODES) > "$$b/form/$$f.ck"; v=$$((v + 1)); done; \
 	  booted() { CK_IMAGES="$$B" env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" 2>&1; }; kept() { ls -i "$$B/coherence-seed-images" | awk '/\.image$$/ {print $$1, $$2}'; }; \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap offered the stage with no image of it'; is "$$(kept | wc -l | tr -d ' ')" 1 'the start without the stage, saved alone'; \
@@ -1259,14 +1264,21 @@ check-native: ck fb
 	  [ "$$feverygap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "form-everywhere gap: $$feverygap"; exit 1; }; \
 	  echo "form-everywhere gap: form/everywhere.ck owns FLOOR form-everywhere not-yet (bootstrap-still-c/recorder-graph-checker-c/makefile-drives-checks/graph-docs-axioms-text); emit refuse-not-yet; form-everywhere-gap-held"; \
-	  swapgap=$$(./ck run ground/everything-swappable-gap.ck 2>&1); \
-	  [ "$$swapgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "everything-swappable gap: $$swapgap"; exit 1; }; \
-	  echo "everything-swappable gap: form/swappable.ck owns FLOOR everything-swappable not-yet (store-making-in-c/host-functions-in-c/continuation-in-c/choice-undo-in-c); emit refuse-not-yet; everything-swappable-gap-held"; \
+	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
+	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33)' ] \
+	    || { echo "node door: $$ndoor"; exit 1; }; \
+	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node and with the C again, one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  nstoregap=$$(./ck run ground/neutral-store-gap.ck 2>&1); \
 	  [ "$$nstoregap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "neutral-store gap: $$nstoregap"; exit 1; }; \
 	  echo "neutral-store gap: form/neutral-store.ck owns FLOOR neutral-store not-yet (bare-number-part-reads/hand-numbered-lexicon/lowered-core-storage/emitter-lens-reader-programs); emit refuse-not-yet; neutral-store-gap-held"; \
+	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-index.ck 2>&1); \
+	  [ "$$cindex" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  || { echo "content index: $$cindex"; exit 1; }; \
+	  ci=$$(mktemp -d); mkdir -m 700 "$$ci/d" "$$ci/i"; \
+	  for k in 1 2 3; do cisaved=$$(CK_NO_BOOT=1 CK_DIGESTS="$$ci/d" CK_IMAGES="$$ci/i" ./ck run ground/index-start.ck region/places.ck region/index.ck 2>&1); done; rm -rf "$$ci"; \
+	  [ "$$cisaved" = 'node (#16 [#4 02] [#4])' ] || { echo "content index: a whole start under the saver's refusal was not saved and entered: $$cisaved"; exit 1; }; \
+	  echo "content index: region/index.ck finds every node of a run by its content as the bootstrap does, enters one, plants a wrong entry and names it; the bootstrap's make finds what Form entered; the saver refuses a start whose bindings' entries are not found as themselves, and a whole one is still saved and entered"; \
 	  vregsgap=$$(./ck run ground/vector-regs-gap.ck 2>&1); \
 	  [ "$$vregsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "vector-regs gap: $$vregsgap"; exit 1; }; \
