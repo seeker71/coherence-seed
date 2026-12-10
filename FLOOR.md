@@ -3549,7 +3549,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
   `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
   and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
-  in a search 150 M, which now declines as `native-op`. What a function that answers more than once needs: its
+  in a search 150 M, which declines as `native-op` unless its leaf only reads ("A native is written in place"). What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
@@ -3653,6 +3653,18 @@ Each line here is held by a program in `make check-full`, or names how it was se
   faults `kind` (arithmetic on a list or a text), the code hands back: alone it answers nothing, wired the walker
   faults, and the program pins those places. `opt.egraph`, `opt.apply`, `opt.improved` and `opt.benefit` over twelve
   sums answered as the walker in a scratch run; it takes a minute, so the suite holds only the first.
+
+  **A native is written in place.** Where a `native`'s code part names a code leaf that is held when `base.floor`
+  writes it (`(host.code host.load-leaf)` names the leaf `host/all.ck` keeps), and every word of that leaf only reads
+  (the rows `base.leaf-words`: a move, a logical or add/sub of registers or an immediate, a load; none writes x18 or
+  above), `base.native` writes the leaf's words into the code with each `ret` a branch past them. At run the code
+  part is evaluated and compared with that leaf by its node: another leaf declines, so a kept code holds in any
+  process. The values go in x0 to x5 as numbers, the region in x6 and the count in x7, as the bootstrap calls a leaf;
+  a kind other than a number declines. `host.peek-word` and `host.region-address` get code, and so does every
+  definition held back only by them. `ground/code-hands-answers.ck` holds it against the walker, alone and wired: both
+  recipes, a sum of two peeks, a peek in a search and in an `if`, over the region's head, address 0 (a crash in both)
+  and a value that is no number; a leaf whose node differs from the one written declines; six values decline
+  `registers`, as any operation of seven parts does; `host.place-word` still declines `native-op`.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -8368,10 +8380,12 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is eight recipes of the
-  host's doors (`host.peek-word`, `host.place-word`, `host.region-address`, `host.invoke-berth`, `host.apply-door`,
-  `host.own-address`, `host.supervisor`, `share.swap`), each a `native` of a leaf of `host/host.ck`, and every
-  definition that reaches one: code would call the leaf, whose address a kept code cannot hold and no ask gives yet;
+  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is now six recipes of the
+  host's doors (`host.place-word`, `host.invoke-berth`, `host.apply-door`, `host.own-address`, `host.supervisor`,
+  `share.swap`), each a `native` of a leaf with an effect (a store, an atomic swap, a system call, a call out) or of a
+  leaf named only when it runs, and every definition that reaches one. Code that did such a leaf's effect and then
+  declined would have the walker do it again, and nothing tells code yet whether it has a recipe to fall back on, as
+  the bootstrap's own `host` ask knows;
   a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
