@@ -1310,10 +1310,6 @@ check-native: ck fb
 	  [ "$$rnumsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "rest-nums gap: $$rnumsgap"; exit 1; }; \
 	  echo "rest-nums gap: form/rest-nums.ck owns FLOOR rest-of-the-NUMS-engine not-yet (whole-package-bml/full-go-grammar/float-gpu-reductions/control-recipes-open); emit refuse-not-yet; rest-nums-gap-held"; \
-	  emeangap=$$(./ck run ground/expect-meaning-gap.ck 2>&1); \
-	  [ "$$emeangap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "expect-meaning gap: $$emeangap"; exit 1; }; \
-	  echo "expect-meaning gap: form/expect-meaning.ck owns FLOOR expectations-of-meaning-only not-yet (compiled-code-sizes/definition-counts/emitter-label-pins/clock-time-pins); emit refuse-not-yet; expect-meaning-gap-held"; \
 	  growsgap=$$(./ck run ground/gone-rows-gap.ck 2>&1); \
 	  [ "$$growsgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "gone-rows gap: $$growsgap"; exit 1; }; \

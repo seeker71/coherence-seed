@@ -7815,15 +7815,17 @@ The same delivery and evidence boundaries now support these observed runs.
   marked from what the member holds as `live` marks, and only what stays is settled. The places a
   handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
   `./fb show` of a named run: `nodes`, `at most`.
-- **Expectations of meaning only.** Some ground programs still answer values that move without a
-  change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
-  of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
-  (Cursor, 2026-12-07): `form/expect-meaning.ck` owns that gap as Form (`nums.load-search`): parts
-  name compiled-code-sizes / definition-counts / emitter-label-pins / clock-time-pins;
-  `expect-meaning-emit` refuses with `refuse-not-yet`; `form.expect-meaning` answers
-  `expect-meaning-gap-held`. Pins that hold only meaning (answer, agreement, invariant) are not
-  written over those moving values. Known by running: `ground/expect-meaning-gap.ck` (17 meaning
-  yeses).
+- **Expectations of meaning only, in `code-or-walker`.** `ground/code-or-walker.ck` still pins, case
+  by case, whether the emitter compiled it (`"code"`, `"walker"`, `"declined"`) beside the answer,
+  and holds numbers not yet read as answer or size. Its row is the one that
+  `make ask Q='saved("labels-of-compiling")'` still names. The other programs that held such
+  labels (code-on-nodes, code-without-search, code-searches, code-hands-answers) now answer each
+  case's agreed answer, a pair `("differs" (walked compiled))` where the two ways differ, and one
+  invariant that some case ran as code. Coverage counts became "something was covered", and step
+  thresholds became "fewer steps where it was compiled". Known by running them on a planted
+  emitter that declines half of what it compiled (they pass; main's rows failed there), one whose
+  code answers 7 (they fail with `differs`) and one that compiles nothing (the invariant fails).
+  The scripts are builder 112's, in the session scratchpad, and are not kept.
 - **More of the warm start.** Only macOS has it: the executable's identity is its `LC_UUID`, which
   `region/rest.ck` reads from the mach header the loader holds in memory, and on Linux no build id
   is read, so every start there is cold. The Metal package, the Metal
