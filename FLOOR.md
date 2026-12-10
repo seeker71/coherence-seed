@@ -7191,15 +7191,31 @@ needed: with 10 steps no ledger is written, and without a new digest nothing is 
 A compiled `all` whose item failed before a shift left the gathering open and lost its caller's
 answer, with no fall counted (found because `make check-native` failed from its third run in one
 pair of folders, once the walked ledger had made the compiler's `emit.check` code and the lean
-code it wrote came out 16 bytes short). The base compiler writes `shl`, `shr`, `div`, `mod` and
-the overflow of `add`, `sub` and `mul` with no guard, so they set the nothing bit over a status
-that had already failed: 4 became 6, and the loops, `all`, `choice` and `first`, which compared
-the status with 4 and 8 exactly, took 6 for neither. They read the failed bit and the cut bit now
-(`form/base.aarch64.ck`, eight places, the same count of instructions). Known by running:
-`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, and a `choice` whose
-first option fails before a shift, and holds the walker's answers, the code's equal to them, and
-no fall; with them in a tree before the mend the comparison differs, and `make check-native`
-passes run after run in one pair of folders.
+code it wrote came out 16 bytes short). The rows of arithmetic both compilers fill (`emit.does`,
+`form/baseline.aarch64.ck`) set the nothing bit for a shift out of range, a division by zero and
+an overflow, also over a status that had already failed: 4 became 6. The loops, `all`, `choice`
+and `first`, which compared the status with 4 and 8 exactly, took 6 for neither; they read the
+failed bit and the cut bit now (`form/base.aarch64.ck`, eight places). And a root that ended with
+6 was read by the bootstrap as declining (`landed` takes only 4 as failed) and walked again. Each
+row now clears the bit when the failed bit stands (`bic x16, x16, x26, lsr #2`), so a failed status
+stays 4: one instruction more in `add`, `sub`, `mul`, `shl` and `shr`, three fewer in `div` and
+`mod`, which test both their cases in one chain of compares; the fuller compiler's lowering leaves
+the guard out where it knows the status is clean. A recursive loop of those seven operations
+run 20 million times retires 0.25% more instructions (58.32 G against 58.18 G, warm runs under
+`/usr/bin/time -l`, 2026-12-10). The bootstrap still takes only 4: a root
+that ends with 6 now is a writer that missed the guard, and a fall shows it where reading the bit
+would hide it. The fuller compiler (`form/compile.aarch64.ck`) tested only the first answer of an
+`if`'s condition, so `(if (choice no yes) 1 2)` gave 2 where the walker, whose `if` holds when some
+answer of its condition is yes, gives 1 (found by wiring the cases of `ground/code-or-walker.ck`
+through `compile` in place of the base writer: 12 of the 270 answers of one block differed). A
+condition that answers more than once is tested as `(choice (seq (need c) yes) no)` now
+(`emit.any-cond`), as the base writer does (`base.any`). Known by running:
+`ground/code-or-walker.ck` binds a count of such an `all`, a caller of it, a `choice` whose first
+option fails before a shift, roots #7830 to #7836 that fail before each of the seven operations on
+values out of its range, and an `if` over a choice that `compile` gives code; it holds the walker's
+answers, the code's equal to them, no fall, and both compiled. With the compile files of the tree
+before these mends the comparison answers `no` where the root falls and where the `if` differs,
+and `make check-native` passes run after run in one pair of folders.
     Builder 464 (Cursor, 2026-12-08): `form/writing-rest.ck` owns that gap as Form (`nums.load-search`):
     parts name lazy-bound-handed-answers / step-in-activation-of-computed / emitter-trusted-own-name / all-drops-nothing-undoes; `writing-rest-emit` refuses with `refuse-not-yet`;
     `form.writing-rest` answers `writing-rest-gap-held`. Pinning lazy-bound answer handoff, step-in-activation, emitter own-name trust, and all-drops-nothing undoes beyond the writing hold into Form is not written. Known by running:
@@ -7823,13 +7839,14 @@ The same delivery and evidence boundaries now support these observed runs.
   marked from what the member holds as `live` marks, and only what stays is settled. The places a
   handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
   `./fb show` of a named run: `nodes`, `at most`.
-- **Expectations of meaning only, in `code-or-walker`.** `ground/code-or-walker.ck` still pins, case
-  by case, whether the emitter compiled it (`"code"`, `"walker"`, `"declined"`) beside the answer,
-  and holds numbers not yet read as answer or size. Its row is the one that
-  `make ask Q='saved("labels-of-compiling")'` still names. The other programs that held such
-  labels (code-on-nodes, code-without-search, code-searches, code-hands-answers) now answer each
-  case's agreed answer, a pair `("differs" (walked compiled))` where the two ways differ, and one
-  invariant that some case ran as code. Coverage counts became "something was covered", and step
+- **Numbers in `code-or-walker` not yet read as answer or size.** `ground/code-or-walker.ck` holds
+  55714284 and 400000, 1152/214/288, 300/71 and 270 as they came out, not yet read as what they
+  mean. Its cases no longer pin whether the emitter compiled them: like code-on-nodes,
+  code-without-search, code-searches and code-hands-answers, each case of its `try` answers the
+  answer walked and compiled agree on, or `("differs" (walked other))`, and the program ends with one
+  invariant, that some case ran as code (`make ask Q='saved("labels-of-compiling")'` answers
+  nothing; its answer, run twice in one pair of folders, is the old expectation with the 79 labels
+  taken off and that `yes`). Coverage counts became "something was covered", and step
   thresholds became "fewer steps where it was compiled". Known by running them on a planted
   emitter that declines half of what it compiled (they pass; main's rows failed there), one whose
   code answers 7 (they fail with `differs`) and one that compiles nothing (the invariant fails).
@@ -8653,13 +8670,17 @@ The same delivery and evidence boundaries now support these observed runs.
   by records through `asked`, and the numeric port does not answer by handle.
   How to see the first: `(share.channel-put lane h)` three times with nobody taking answers 0
   the third time, with `(held share.channel-last)` saying `full`.
-- **A recipe the walker calls that ends failed and nothing is walked again.** The base compiler's arithmetic still
-  sets the nothing bit over a failed status (its loops read the failed bit now: under "Found by running real flows"),
-  and the bootstrap takes only a status of exactly 4 from a root as failed, so a root that ends with 6 is read as
-  declining and the walker runs it again: the answer is right, at the walker's cost (read in `bootstrap/ck.c`, not
-  run). Guarding the arithmetic in `form/base.aarch64.ck` would end it at its cause. The fuller compiler
-  (`form/compile.aarch64.ck`) compares the status with neither 4 nor 8 (asked of its words) and was not run against
-  the cases in `ground/code-or-walker.ck`.
+- **A fence that runs every compiled definition against the walker.** `ground/code-or-walker.ck` holds the cases
+  someone wrote; nothing runs what a compiler made for every definition a ground program compiles against the
+  walker and names the first that differs. A fence of that kind was run in a scratch copy of the bootstrap
+  (`CK_FENCE`: `apply` runs the code, `landed` keeps its answer and declines, the walker runs the recipe, and the
+  first answer of the walk is compared with the code's, while a binding has been used at most 64 times). Over
+  `make ground-isolated` with the compile files before the mend of `if` it named `#7850`, that `if`, and
+  `store.finds-all` in `ground/region-describes-itself.ck`, which reads how many nodes the store holds while the
+  walk itself adds nodes, so code and walk differ there without a fault in either. It is not here because it is
+  six lines more of C and a definition that observes the machine needs a way to be marked before such a fence can
+  stand in the full run. Also open: the fuller compiler's immediate `add` and `sub` (`cset 16 6` then `orr2 26 26 16`
+  in `form/compile.aarch64.ck`) set the nothing bit without the guard the rows carry (read, not run).
 - **A start that came up short and was saved.** Once, on 2026-12-10: from then on `./ck text nums/ask.ck`
   answered `unbound q.slice` in that folder on every run until the one image was taken out. What is known, from
   the kept folder and an executable built again from commit bda22563 (its identity is the image's, so it enters
