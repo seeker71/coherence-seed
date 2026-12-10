@@ -131,9 +131,10 @@ by `/usr/bin/time -l` for `(1 + 2)` from a warm image folder, old and new execut
 same kind of path for each (a long path costs a start about a million), spread under 0.1 M:
 - A door costs every start. The seed's door rows are looked up by name at each start (`host.symbol`, `dlsym`): nine rows added to
   `form/doors.ck` (kill, ftruncate, opendir, readdir, closedir, lstat, utimensat, mkdir, geteuid) took a warm start from 64.52 M to
-  64.78 M, about 25,000 an unused door. The 20 that stand cost about 0.5 M of a 64.5 M start. I took the nine out again: a leaf
+  64.78 M, about 25,000 an unused door. The 20 that stood then cost about 0.5 M of a 64.5 M start. I took the nine out again: a leaf
   over them (`ice/keep.ck` beside the ledger's) would have made every start pay 0.25 M to dissolve a part of C that a start does
-  not run. The table has 32 cells and 20 used; it would not have had to grow.
+  not run. The table has 32 cells (`leaves` of `fb.doors`); how many are used is asked:
+  `make ask Q='file("form/doors.ck") ** :door.row | count'`.
 - Looking the doors up when code is first born that is not the seed's own cells (frame, choice point, id) does not help: a warm
   start of `(1 + 2)` already births other code (the ledger's leaf), so all 29 are looked up there too (counted with a print in a
   scratch copy). It was tried and not kept. A second try by builder 63 (2026-12-07), filling a cell where the first code is born by
@@ -1267,9 +1268,9 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     unit attach beside weight/wait caps; joins `model/kernels.ck` fuse; `model.rate` answers
     `rate-held`. Known by running: `ground/model-rate.ck` (39 meaning yeses).
     Builder 87 (Cursor, 2026-12-07): host.call-as-leaf gap. `host/call-leaf.ck` owns FLOOR's
-    host.call-as-leaf not-yet (text/float/varying slots, door-in-search); emit refuses;
-    `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
-    `ground/host-call-leaf-gap.ck` (26 meaning yeses).
+    host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots,
+    door-in-search); emit refuses; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by
+    running: `ground/host-call-leaf-gap.ck`.
     Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
     dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
     `host.door-room` answers `door-room-gap-held`. Known by running:
@@ -2472,7 +2473,7 @@ moves without a slowdown (builder 43), and the compiled path's entry cost is why
 The door stands, with no line of C added for it. Compiled code reads and writes a raw address through a pseudo-area of the layout,
 `fb.memory-area` (`region/layout.ck`): the baseline compiles a load or a store of it from address zero, under `emit.under` only
 (`emit.area-base` in `form/baseline.aarch64.ck`, `emit.area?` in `form/compile.aarch64.ck`), with an alignment and a sign guard and no
-table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open`, `flock`, `shm_open`, `mmap`, `getpgrp` and `getrusage` are rows of `form/doors.ck`; the door table is 32 cells (`fb.doors`, 256 bytes) and 20 are used. The first user is the walked ledger: its file, its
+table of its own, so a `ck_peek` and a `ck_poke` were not needed. `open`, `flock`, `shm_open`, `mmap`, `getpgrp` and `getrusage` are rows of `form/doors.ck`; the door table is 32 cells (`fb.doors`, 256 bytes), one for each row. The first user is the walked ledger: its file, its
 rows, its merge and its claim are `form/walked-ledger.ck`, compiled by `form/ledger.ck` into `ice/ledger.ck` at `make header` and
 kept by the seed in the cell `walked.ledger` (a row of `form/seed.ck`, the tally's leaf beside it in `walked.tally`), so a process
 that enters an image has it with its start and reads no file for it. What the C
@@ -6222,7 +6223,7 @@ Words are minted, a package is edited through its view and the rows are stored b
   it. The berth is one room of the region, taken once when the door is opened, so it lies
   inside the allowance and a call that faults midway strands nothing.
 - **Door cells: a row called through a word of the head.** The head's `doors` record holds
-  64 cells, one word each (and 16 beside them for floor leaves), the process's own and saved as 0 at rest. `host.call` takes a cell
+  64 cells, one word each (and 32 beside them for floor leaves, `leaves` in `bootstrap/fb.h`), the process's own and saved as 0 at rest. `host.call` takes a cell
   for a row the first time it meets one whose slots all go as words to integer registers,
   at most five, and whose result is a word, an integer, an address, a truth or nothing: the
   address is resolved once and stored in the cell, and the row's own cell (`held` of the row)
@@ -8370,7 +8371,35 @@ The same delivery and evidence boundaries now support these observed runs.
   `close`). The compiler refuses a leaf that has a door call and a search of its own anywhere
   (`choice`, `all`, `range` that is not an `if`): a decline there would be read as one arm
   failing. A row not in the table, a count that differs, or arguments not written as a
-  `tuple` stop the compile. `ground/host-refused.ck` has floor leaves for `getpid`, `strlen`
+  `tuple` stop the compile, and stop it at once: such a `host.call` is not followed into the
+  walked `host.call`, which no writer compiles (following it took about four thousand million
+  instructions to reach the same no, seen as three such refusals in `ground/host-refused.ck`).
+  A row also says which of its slots take an address, so a text may stand there, and whether
+  values may follow its named slots (`texts` and `varies` in `door.row`). A text written in
+  the program at such a slot is laid on the stack of the call with its end, eight bytes a
+  store, and its address is the argument; values past the named slots go on the stack below
+  it, where Darwin on AArch64 reads them, and the stack is given back after the call. So
+  `{buf | (let fd (open "name" 0) got (read fd buf 16) shut (close fd) ..)}` is one leaf that
+  makes no walked call, and `open` takes a mode, `snprintf` its values and texts. A text
+  written where a row takes a number, fewer values than a row names, more than a row
+  without a varying slot takes, or texts and values wider than 4080 bytes of stack stop the
+  compile. `ground/host-refused.ck` holds these against the walked door: a file made with a
+  mode that lets it be read and not written, opened by name, read and closed in one leaf;
+  `snprintf` of two numbers and a text, the bytes the door formats; texts of 0, 1, 7, 8, 9,
+  15, 16, 17 and 24 bytes with bytes above 127, copied out byte for byte with their end;
+  each door row against the host's own row of that name (named slots, varying, address
+  slots, kind of result, leaves nothing). Planted in the code words, each is seen: two
+  varying values in each other's places, the address of another text, a text with no end.
+  Measured as below, 10,000 against 20,000 rounds in a leaf and 500 against 1,000 walked:
+  a round of `open`, `read` of 16 bytes and `close` is 139,500 instructions from a leaf,
+  the host's own among them, and 2,190,000 walked.
+  `host.function-named` keeps the row a name found (`held`), where it made the list of rows
+  again at every call: a walked `(host.call (host.function-named "getpid") (tuple))` went
+  from 1,895,000 instructions to 118,000 (2,000 against 4,000 calls in a walked loop), of
+  which the call with its row already bound is 90,500.
+  `snprintf` is a row more, a cell of the 32, and a row costs every start its lookup
+  (about 25,000 instructions, "A door costs every start" above).
+  `ground/host-refused.ck` has floor leaves for `getpid`, `strlen`
   of a text, `creat`, `write`, `read`, `lseek`, `close`, `unlink` and the clock: they answer
   as the door, by name and through the berth do, inside and outside a search, with a value
   held across the call; planted by changing the code words (a cell of another row, the guard
@@ -8378,12 +8407,22 @@ The same delivery and evidence boundaries now support these observed runs.
   and by writing another row's address in the cell, each is seen. Measured by `/usr/bin/time -l`,
   5,000 against 10,000 walked calls and 100,000 against 200,000 in a compiled loop: a walked
   `host.call` of `getpid` costs 63,500 instructions more than the loop alone (83,800 against
-  20,300), and a call from a leaf 60 with its loop. Not built: `host.call` itself as a leaf, rows
-  with a text, float or varying slot (`open`, `mmap`, the texts of the berth), a door call in a
-  leaf that searches. Builder 87 (Cursor, 2026-12-07): `host/call-leaf.ck` owns that gap as Form
-  (`nums.load-search`): parts name the missing leaf path; `call-leaf-emit` refuses with
-  `refuse-not-yet`; `host.call-leaf` answers `host-call-leaf-gap-held`. The leaf itself is not
-  written. Known by running: `ground/host-call-leaf-gap.ck` (26 meaning yeses).
+  20,300), and a call from a leaf 60 with its loop (that walked figure is from 2026-12-07; on
+  2026-12-10 the same call with its row bound measured 90,500). Not built: `host.call` itself
+  as a leaf. The walked call is some three hundred steps of Form around a door leaf that is
+  already machine code: the checks of each function's parameters, `held`, a closure, the count
+  and kinds of the values. `(compile host.call)` answers no, and a process that only reads
+  `host/all.ck` holds no compiler, so the leaf would be made at `make header` as the port's
+  is, with a row called through a cell known only when it runs, which the writer has no form
+  for. Not built either: a text that arrives as a value (the leaf declines and the row is
+  walked, which copies it; the leaf would read the node's bytes and lay them down), a float
+  slot (`sqrt`, `pow`: the writer has no float register), a door call in a leaf that searches.
+  The stack order of varying values is Darwin's; no other host has rows.
+  Builder 87 (Cursor, 2026-12-07): `host/call-leaf.ck` owns that gap as Form
+  (`nums.load-search`): parts name what is missing (`host-call-as-leaf`, `text-value-rows`,
+  `float-slot-rows`, `door-call-in-search`); `call-leaf-emit` refuses with
+  `refuse-not-yet`; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
+  `ground/host-call-leaf-gap.ck`, which also holds that a varying slot is no part of it any more.
 - **More of the channel between members.** A handle is carried and served between steps (A handle
   is carried between members, above). Not there:
   an inbox holds two handles and nothing queues behind them, so a third sender is told `full`
