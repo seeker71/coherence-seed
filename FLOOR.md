@@ -8433,8 +8433,11 @@ The same delivery and evidence boundaries now support these observed runs.
   definition that calls only itself compiles to the same bytes under either number. The rest is not
   there. The nodes
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
-  `make check-bare` holds: the shape of a part is said only in the name
-  beside the node, where the lens shows `mine.ints`, and not in the node. The files store the
+  `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
+  node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows and `nums/kind-infer.ck`
+  read that way (`saved("bare-reads-by-file")` says what is left and where); a name with one colon still
+  stores the bare read, and the shape is then said only in the name beside the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
   owns that gap as Form (`nums.load-search`): parts name bare-number-part-reads /
