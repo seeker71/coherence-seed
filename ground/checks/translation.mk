@@ -1,5 +1,5 @@
 define verify_translation_delivery
-@set -eu; \
+@set -eu; $(SAID) \
   work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   word no >"$$work/none"; cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
@@ -55,7 +55,7 @@ endef
 # Reparse a retained provider reply with the ordinary offline verifier. The
 # altered proposal is itself a valid NUMS document anchored to the same words.
 define verify_meaning_receipt
-@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
   evidence="$$work/receipt"; mkdir "$$evidence"; \
   word() { printf '%s' "$$1" | $(CANONICAL_WORDS); }; \
   source='Rani brought tea.'; \
@@ -125,7 +125,7 @@ endef
 # bytes. It answers the receipt's length on a line, the receipt and the trace.
 .PHONY: ground-assist-receipt
 ground-assist-receipt: ck
-	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  printf %s "$$ASSIST_TARGET" >"$$work/target"; cat >"$$work/utterance"; printf %s "$${ASSIST_GROUND_RESPONSE:-default}" >"$$work/variant"; \
 	  ./ck text ground/assist-receipt.ck 3<"$$work/variant" 5<"$$work/target" <"$$work/utterance" >"$$work/answer" \
 	    || { sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1; }; \
@@ -167,7 +167,7 @@ endef
 # ground/route-keep.ck (name on fd 3, receipt on fd 4, the new file on its output); keeping a kept one changes nothing.
 .PHONY: ground-route-receipt
 ground-route-receipt: ck
-	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
+	@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
 	  printf %s "$(or $(ROUTE_GROUND_VERSION),3)" >"$$work/version"; printf %s "$(ROUTE_GROUND)" >"$$work/fixture"; printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; \
 	  printf '%s %s %s' "$${ROUTE_READING:-ordinary}" "$${ROUTE_REPAIR_MODE:-whole}" "$${ROUTE_QUALIFIER_MODE:-conversation}" >"$$work/modes"; : >"$$work/answer"; \
 	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" 7<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
