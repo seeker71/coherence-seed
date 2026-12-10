@@ -1164,11 +1164,12 @@ check-native: ck fb
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree"; done
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "walked ledger: ice/ledger.ck is code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	  mkdir "$$d/one" "$$d/four"; note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 8000)' total; \
-	  cases=$$(./ck run ground/walked-ledger.ck "$$d/cases" 2>&1); [ "$$cases" = 'node (#16 (#16) #33 #33 #33)' ] || { echo "walked ledger: the leaf of ice/ledger.ck and its reference differ, or a planted wrong reference agrees ($$cases)"; exit 1; }; \
+	  cases=$$(./ck run ground/walked-ledger.ck "$$d/cases" 2>&1); [ "$$cases" = 'node (#16 (#16) #33 #33 #33 #33)' ] || { echo "walked ledger: the leaf of ice/ledger.ck and its reference differ, or a planted wrong reference agrees ($$cases)"; exit 1; }; \
+	  choice=$$(./ck run ground/walked-choice.ck 2>&1); [ "$$choice" = 'node (#16 #33 #33 #33 #33 #33 #33)' ] || { echo "walked ledger: the choice of form/walked.ck did not answer a planted ledger with the recipes this process holds without code ($$choice)"; exit 1; }; \
 	  pids=; for n in 1 2 3 4; do ./ck run ground/walked-ledger.ck "$$d/rounds" > "$$d/ran.$$n" 2>&1 & pids="$$pids $$!"; done; for p in $$pids; do wait "$$p"; done; \
 	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
 	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 8,000 steps in one row ($$whole)"; exit 1; }; \
-	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost, a full ledger giving up its coolest rows, and steps that wrap; each of three planted wrong references differs; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
+	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost of saving and one of compiling kept by the start that measured it, a full ledger giving up its coolest rows, steps that wrap, the rows a choice is made from and the marks it leaves, given at an address that is not a multiple of eight; each of four planted wrong references differs, one of them the cost every start once shared; the choice, called with a planted ledger, found the one recipe this process holds without code among rows of a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe that has code, took none when the rule's cost was above its heat, and said of the one it took what its binding then had; four processes writing 2,000 rounds each at once left their 8,000 steps in one row"
 	@set -eu; work=$$(mktemp -d); name=/ck.remake.$$$$; trap 'for n in '$$name' '$$name'.j '$$name'.c; do ./fb drop $$n 2>/dev/null || true; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
 	  same "$$(CK_SHARE=$$name ./ck run ground/remake.ck 2>&1)" "in a lane of its own"; \
@@ -1402,10 +1403,6 @@ check-native: ck fb
 	  [ "$$pcompgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "page-compare gap: $$pcompgap"; exit 1; }; \
 	  echo "page-compare gap: form/page-compare.ck owns FLOOR page-compare leftover not-yet (page-compare-unmeasured/walked-step-too-costly/memcmp-door-untried/base-cannot-be-walked-per-step); emit refuse-not-yet; page-compare-gap-held"; \
-	  wleavegap=$$(./ck run ground/walked-leave-gap.ck 2>&1); \
-	  [ "$$wleavegap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "walked-leave gap: $$wleavegap"; exit 1; }; \
-	  echo "walked-leave gap: form/walked-leave.ck owns FLOOR walked-leave leftover not-yet (walked-choose-not-left/walked-over-form-slower/no-measured-delivery-beside/choice-could-leave-not-tried); emit refuse-not-yet; walked-leave-gap-held"; \
 	  wguardgap=$$(./ck run ground/write-guard-gap.ck 2>&1); \
 	  [ "$$wguardgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "write-guard gap: $$wguardgap"; exit 1; }; \
@@ -1935,10 +1932,6 @@ check-native: ck fb
 	  [ "$$pdoorgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "page-doors gap: $$pdoorgap"; exit 1; }; \
 	  echo "page-doors gap: form/page-doors.ck owns FLOOR page-doors leftover not-yet (memcpy-door-untried/mmap-door-untried/pages-by-megabyte/eighth-reg-ask-ready); emit refuse-not-yet; page-doors-gap-held"; \
-	  lvrgap=$$(./ck run ground/leave-rest-gap.ck 2>&1); \
-	  [ "$$lvrgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "leave-rest gap: $$lvrgap"; exit 1; }; \
-	  echo "leave-rest gap: form/leave-rest.ck owns FLOOR leave-rest leftover not-yet (rest-call-ready-unused/walked-over-105us/form-row-ms-slow/choose-here-forty-lines); emit refuse-not-yet; leave-rest-gap-held"; \
 	  entrestgap=$$(./ck run ground/entry-rest-gap.ck 2>&1); \
 	  [ "$$entrestgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "entry-rest gap: $$entrestgap"; exit 1; }; \
