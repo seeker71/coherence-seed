@@ -1022,7 +1022,7 @@ static H seen_as(Status tag, H v) { Status why; H p[2] = { notice(tag), v }; ret
  * pass from the newest finds what is kept and one from the oldest moves it; a kept node whose
  * writer is given back is written by the choice that kept it. */
 #define MARKS (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids
-static uint32_t *fw; static H fm, ftop, fnode, live_floor, ret_door, seed_frame_door; static uint64_t live_next; static int living; static void forwarded(void);   /* living: 1 marks what the run holds, 2 forwards it */
+static uint32_t *fw; static H fm, ftop, fnode, live_floor, ret_door, seed_frame_door; static uint64_t live_next; static uint32_t live_every = 1; static int living; static void forwarded(void);   /* living: 1 marks what the run holds, 2 forwards it */
 static void root(H h) { if (h >= fm && h < ftop) fw[h - fm] = 1; }
 #define FW(x) do { H f_ = (x); if (living == 1) root(f_); else if (f_ >= fm && f_ < ftop && fw[f_ - fm]) (x) = fw[f_ - fm]; } while (0)   /* a commit's forwarding: only what met equal content moves */
 static H fwd(H h) { return h >= fm && h < ftop ? fw[h - fm] : h; }
@@ -1205,11 +1205,11 @@ static uint64_t code_gives(uint64_t mark) {
   return (uint64_t)nn | (uint64_t)ntk << 32;
 }
 /* A store bounded by what is live (spec/core-operations.md, What a fail gives back). Between two steps of the program's own run, no choice open and no code running, the nodes
- * from live_floor up that nothing the run holds reaches (forwarded) are given back each time the nodes have doubled, and the kept move down. What could be full is asked
+ * from live_floor up that nothing the run holds reaches (forwarded) are given back each time the nodes have doubled (CK_LIVE=n: grown by an nth; 0: never), and the kept move down. What could be full is asked
  * for before anything moves, and the settled indexes are made again whole, where no table grows. A handle given as a number lifts the floor above it (base). */
 #define LIVE_DUE (live_floor && !ncp && !shared && !coding && nn >= live_next)
 static void live(void) { live_next = 2 * nn; if (sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); sw = live_floor; living = 1; give_since(live_floor, (uint32_t)ntk);
-  living = 0; sw = (uint32_t)nn; regrow(SA(S_BY_CONTENT), stab, 1, (H)nn, nn); if (sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); live_next = 2 * nn; }
+  living = 0; sw = (uint32_t)nn; regrow(SA(S_BY_CONTENT), stab, 1, (H)nn, nn); if (sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); live_next = nn + nn / live_every; }
 /* Everything the run holds is forwarded, as a fail's giving back forwards what it keeps: no choice is open, so no fail is left for the trail to serve. */
 static void forwarded(void) {
   FW(W->x); FW(W->v); FW(W->reason); FW(W->at); ntrail = 0;
@@ -2924,7 +2924,7 @@ static int command(int argc, char **argv) {
     walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
-    fb->me.started = 1; live_floor = (H)nn; live_next = 2 * nn;   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
+    fb->me.started = 1; if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2])); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;

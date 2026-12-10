@@ -23,9 +23,9 @@ musl Linux arm64 and x86-64 in local guests. Linux arm64 can enter AAPCS64 arith
 leaves. CPU matrix reads use the shared host setup on either OS. The SysV call path
 carries floating arguments and results in SSE registers. A mixed integer, double and
 text call to snprintf and a signed floating result exercise each host convention.
-If a Metal call exceeds its deadline, the chooser releases its GPU claim and requests a CPU lane.
-When all CPU lanes are held, it returns “compute capacity” and releases its output-memory claim.
-Both macOS executables exercise that case against the same matrix reference.
+If a Metal call exceeds its deadline, the chooser releases its GPU claim and the CPU answers it,
+with a lane claim when one is free and without one when all are held, since the CPU can always
+evaluate it. Both macOS executables exercise that case against the same matrix reference.
 Linux process accounting and native x86-64 performance measurements remain open.
 
 The generated Go and Rust runtimes read text length and indexed bytes from the existing
@@ -5032,6 +5032,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the run (the machine had load 8 to 39 during this work, so no single commit's few seconds were told apart; a dearer stage
     compile would show three times in the old recipe, once now), `check-ice` (28 to 33 s: 913 starts of 36 ms, 233 of them
     `lens/to-canonical.ck` at 12 ms, no one start to cut) and `check-image`, not looked at inside.
+  - *Where the rise of 2026-12-10 came from.* Counted in instructions retired (`/usr/bin/time -l`), which other work on the
+    machine does not move, by a `ck` that logged each start (scratch, not kept), each target begun as a lane begins it, on the
+    tree of the quiet runs above (`822fda45`) and on main (`4d6a4264`): `check-header` 2,280 G and 2,528 G, `ground-isolated`
+    1,246 G and 1,229 G, the translation flow (begun in the stage, as the estimator chose) 578 G and 852 G, `check-native` (in
+    the stage too) 1,350 G and 1,747 G. The processor's seconds the verdicts kept that night rose and fell with the load beside
+    them (`check-header` 87 to 189 s), so they told no commit apart. `ground-isolated` did not move; `ground/code-or-walker.ck`
+    and `ground/encoding-in-form.ck` are a third of it. `check-native` grew by what was added to it: `ground/threads.ck` (151 G),
+    the channel's four members (45 G), `ground/store-bounded.ck` (28 G) and `ground/running-path.ck` (20 G); its heaviest is
+    `ground/lean-swap.ck` (436 G), a loop that runs for as long as it is asked. The rise of the other two is one commit,
+    `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
+    stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
+    2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
+    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
+    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
+    rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
@@ -6171,8 +6188,10 @@ Words are minted, a package is edited through its view and the rows are stored b
   substrate. Three posting members put a letter each for the receiver before it looks: one in
   its inbox, two in their own posts, none told `full`; the receiver waits until
   `share.channel-waiting-for` counts three, then listens, serves all three and replies to the
-  lane each came from, and each, asleep on its bell, was woken by the reply's ring. The receiver walks a recursion and
-  only listens. The sender sends it a node for each
+  lane each came from, and each, asleep on its bell, was woken by the reply's ring. The receiver
+  walks a recursion and only listens; between rounds of it, a `fib` of 15, it rests 4 ms
+  (`usleep`), so while it waits for the others it no longer holds a core. The sender sends it a
+  node for each
   kind of leaf and of composite, the widest of 4,096 parts, a node of the receiver's own lane and
   a recipe; the receiver makes each again from its parts, is answered the handle that was sent,
   calls the recipe, and sends back a node holding what it was sent, to the lane the channel names,
@@ -7052,13 +7071,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   handle as a number, an id and a recovered fault unchanged through it. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
-  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
-  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
-  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
-  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
-  when run again (the engine before faulted `kind` once in a new folder), and
-  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
-  engine. That sweep is not kept as a check. What is still open is under "Not there".
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most.
+  `CK_LIVE` sets how often the run gives back: `CK_LIVE=16` at every sixteenth of growth, where
+  the nodes move far more often and a holder the forwarding misses shows at once, and `CK_LIVE=0`
+  never. `make ground-together`, under `make check-deep`, runs the program of each ground
+  expectation alone at both settings and holds that each answers byte for byte the same; one that
+  waits for a second process is left apart (`LIVE_APART`). By hand, once, the `ground/*.ck` of
+  the tree that end without a second process (all but six) were run so, on the tree before the
+  mend of the code born inside a nested walk: all but `ground/rooms.ck` and `ground/native-add.ck`
+  agreed, and those two agree, cold and warm, on this tree. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7591,9 +7612,21 @@ The same delivery and evidence boundaries now support these observed runs.
   `status` once a millisecond (`poll` with no descriptors, a new row of `host.functions` called through the door) and,
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
-  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf, counts the call in
-  `matvec.waited`, and folds the time the wait took into the account, so other processes see the device as slow while
-  that measure is fresh (2 s).
+  noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
+  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
+  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
+  does not yet see the device as slow from it: that is open.
+  A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
+  (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
+  arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
+  here on main's files, every answer still the reference's bytes: a call the chooser gave to the GPU waited out
+  its 150 ms, the CPU answered, and the pins that counted calls answered by the GPU came up short. Each run of the
+  sweep now counts its late calls beside the GPU's and the CPU's, and a pin holds the calls the chooser gave the GPU,
+  the device's and the late ones together; the planted wrong library runs with a patience of 10 s, so it is the
+  device that answers it. Under the same load, held for the whole run, eight of eight runs passed; the
+  x86_64 ones had up to 6 late calls in a run (the last number of the scenarios' answer, which counts the one call
+  that a patience of 1 ns makes late on purpose); with a patience of 1 ms on every call the pins and both planted errors hold; a
+  planted reversed pick (`cpu < gpu`) under that patience still fails 10 pins.
   Held by `ground/matvec-pair.ck` in the `check-image` block, in the place of its last run: with a patience of 1 ns,
   of 32 calls 6 need no device and 26 waited out the bound, each answered by the CPU with the reference's bytes, and
   the count of late calls equals the count the CPU answered; with 150 ms all 32 were answered by the device and none
@@ -7685,19 +7718,43 @@ The same delivery and evidence boundaries now support these observed runs.
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
 - **The rest of a store bounded by what is live.** The walker's run gives back what is not live
-  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  (above, "A store bounded by what is live"); six things still hold a store open. A loop that
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
-  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
+  the old emitter of `form/baseline.aarch64.ck`: the register-allocating `form.*` rows decline any
+  body that builds with `tuple` (`form.y-searches`, read from the note `form.falls`), and outside
+  `emit.floor` and `lean.floor` they are not asked at all. In the old emitter a self tail call puts
+  back the saved registers and branches to the function's entry, so the frame is made again each
+  round, and `acc` travels as a node made by `mki` (the call's mask says which argument is a
+  node). Giving back there needs, at that branch: the node arguments, and only those, written to
+  slots linked at the machine's roots (`code_holds` forwards a linked slot in place, so a bare
+  number in one would be changed), an ask that gives back since `code_floor` only when the nodes
+  have grown as `live` waits for, and the arguments read again from their slots after it. What
+  is not known yet is whether code of the same landing can call such a function directly while
+  its own registers hold nodes made since `code_floor`; those would not be roots. The stage's
+  writer, `form/base.aarch64.ck`, has the means for its own loops (`base.linked`, `base.gives`,
+  ask 252, `code_gives`). A give-back at the back edge of the `form.*` loops (`form.lowbody`), for
+  a loop whose arguments are all bare numbers, was written and read by the lens, and was not
+  kept: no run showed a loop that takes that path, and a first draft of it, which took its mark
+  from a constant, made code that read a register numbered -1 and faulted the processor while the
+  lens read a file. While a choice is open only its
   fails give back, so one `all` around a long count keeps the count. A handle kept as a number
   across a fail back past where its node was made can still name another node afterwards: the fail
   gives the node back, and only the giving back of what is not live keeps below such a handle. A
   number read from the region by `peek` names a place for its step only. And a run that asks the id
   of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
-  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
-  `at most`.
+  content find their node again, so they hold it. A member of a shared region gives nothing back
+  this way, and it is more than one step: a member settles each node it makes where no choice is
+  open (`make`, and `commit` before each step), and a settled node's handle is every member's, in
+  the index by content all of them read, so no member can know alone that one is not held. What
+  could be given back alone is what a member has made and not yet settled. That needs settling to
+  wait: nodes stay the member's own until a handle would leave it (a cell or a note another reads,
+  a letter, an answer, a binding in the catalogue) or until they have grown enough, are then
+  marked from what the member holds as `live` marks, and only what stays is settled. The places a
+  handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
+  `./fb show` of a named run: `nodes`, `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
@@ -8242,8 +8299,13 @@ The same delivery and evidence boundaries now support these observed runs.
   beside it. One step is taken: the 75 operations describe themselves as nodes, what each
   takes, gives and does to the world (`form/operations.ck`), and the emitter reads the kind of
   a value, which places are numbers and what to ask of the bootstrap from them; arithmetic's
-  instructions are rows of data. The rest is not there. The nodes read a part by a bare number
-  464 times, the budget `make check-full` holds: the shape of a part is said only in the name
+  instructions are rows of data. A second: the index by content is read and written in Form
+  (`region/index.ck`): a node's place is found by the bootstrap's own hash and probe, a node is
+  entered and forgotten, a wrong entry is planted and named, and the bootstrap's `make` finds
+  what Form entered (`ground/content-index.ck`, every node of its run found as the bootstrap
+  finds it). The bootstrap's `make` still writes the index in C. The rest is not there. The nodes
+  read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
+  `make check-bare` holds: the shape of a part is said only in the name
   beside the node, where the lens shows `mine.ints`, and not in the node. A definition is
   still an entry numbered by hand in one lexicon, not its content. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
@@ -8506,13 +8568,14 @@ The same delivery and evidence boundaries now support these observed runs.
   are run again in a fresh folder. Not found: how the index came to miss them. Ruled out by looking: the image it
   was built on is the one it recorded (head and table are the same bytes). Tried and came up whole, with the old
   executable: the same asks on a cold tail with a ledger of earlier groups, and with those groups' rows made hot.
-  Nothing refuses a start by what it lacks: the words were bound by a package's loader, not by a `bind` a file
-  shows, and the chooser is handed words a start never binds, so neither says what should be there. What could:
-  each row of bindings names an entry, and an entry the index by content does not find as itself when the start
-  comes to rest (`image_rest` in `bootstrap/ck.c`, before the copy; `fb.one-handle` asks the same of every settled
-  node) is this damage. Not built: it is a line of the bootstrap, no operation of Form writes that index, so no
-  ground program can plant the damage to show the refusal, and no run made it again. A fresh folder mends a tree that
-  answers so.
+  Such a start is refused now where it is saved: `region/rest.ck` asks `index.refuse` (`region/index.ck`, in Form)
+  whether every row of bindings names an entry the index by content finds as itself, and saves nothing when one is
+  not. It asks the region as it stands, so it judges only a save of the whole start, when the region is the copy;
+  an earlier part saved because a later one wrote the region is not judged. No run has made this damage reach the
+  saver: a start file that writes the region, as a planted wrong entry does, is never saved by the bootstrap's own
+  rule (`member.taken`), so `ground/content-index.ck` plants the damage in its own run and asks `index.refuse` there,
+  and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
+  folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
   making again is a leaf now (`ice/remake.ck`, under "What runs"). What `adopt` keeps in C is its frame: the refusals,
   the pointing of the process's tables at its lane, the growing of a table when the leaf returns for room, the moving
