@@ -433,7 +433,8 @@ check-image: seed-run
 	    done; \
 	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	    row() { printf '(seq (note "shared fixture" yes) (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
-	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "late") (note "patience" 1) (note "drop" "yes"))'; \
+	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "late") (note "patience" 1) (note "learn" yes))'; \
+	    row before '(seq (note "measure" 2) (note "expect" "none"))'; row after '(seq (note "measure" 2) (note "expect" "slower") (note "drop" yes))'; \
 	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
 	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
 	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib"); \
@@ -445,8 +446,12 @@ check-image: seed-run
 	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
 	    wait $$first; wait $$second; \
 	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
+	    got=$$(./ck run ground/account-show.ck "$$work/where-before"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: before any process learned, the account already held a measure of the GPU (yes or no, scale, calls): $$got"; exit 1;; esac; \
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
-	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty and dropped (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound): $$got"; exit 1;; esac; late=$$got; \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound): $$got"; exit 1;; esac; late=$$got; \
+	    got=$$(./ck run ground/account-show.ck "$$work/where-after"); \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after another process's calls waited out their bound, a third process did not read the GPU's scale risen above as predicted in the account, or it was not dropped (yes or no, scale, calls): $$got"; exit 1;; esac; slower=$$got; \
 	    printf '\000\064\000\000\000\070\000\000\000\074\000\000\000\100\000\000' > "$$work/metal-decode-matrix.bin"; \
 	    printf '(seq (note "matrix" "%s"))' "$$work/metal-decode-matrix.bin" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/metal-decode-where"; \
 	    got=$$(CK_FB=/ck.metaldecode.$$$$ ./ck run ground/model-metal-live.ck "$$work/metal-decode-where" < "$$work/matvec.metallib"); \
@@ -454,7 +459,7 @@ check-image: seed-run
 	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33 [#2 6d6574616c2d6c6976652d64657074682d68656c64])') ;; *) echo "metal-live-depth live: $$got"; exit 1;; esac; \
 	    echo "$$out" | grep -q 'feature' || { echo "metal-live-depth live: FB outcome missing feature ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'metal-live-depth-held' || { echo "metal-live-depth live: FB outcome missing depth ($$out)"; exit 1; }; \
-	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU (one that waited out its bound answered by the CPU), two processes at once on one account gave the reference bytes, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and the account was dropped; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU (one that waited out its bound answered by the CPU), two processes at once on one account gave the reference bytes, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and a third process read the GPU's scale in the account risen from none to above as predicted by those late calls ($$slower) and dropped it; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.

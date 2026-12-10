@@ -7590,9 +7590,13 @@ The same delivery and evidence boundaries now support these observed runs.
   past that instant, notes `metal.late` and leaves the command to the device. The chooser (`host/matvec-choose.ck`) sets the bound for a call it
   gave to the GPU: the cost it predicted for the call plus the row `matvec.patience`, 150 ms unless `matvec.patient` is
   noted. When the bound passes it gives the GPU place back, answers from the CPU leaf (with a lane claim when one is
-  free, without one when all are held: the CPU can always evaluate it) and counts the call in `matvec.waited`. A late
-  call is not folded into the account (`matvec.counted` learns only from calls that were not late), so another process
-  does not yet see the device as slow from it: that is open.
+  free, without one when all are held: the CPU can always evaluate it), counts the call in `matvec.waited`, and folds
+  the time it waited for the device (not the CPU's answer after it) into the GPU's measure in the account, so other
+  processes see the device as slow while that measure is fresh (2 s). Held in the `check-image` block by three
+  processes on one account: `ground/account-show.ck` reads no measure of the GPU before, the last run of the pair
+  (patience 1 ns, learning on) makes its device calls late, and a third process reads the GPU's scale risen above
+  1000 (as predicted) with every call counted. The chooser of the day before, which skipped learning on a late
+  call, leaves the scale at 1000 there and is refused.
   A late device is load, not a defect, so the ground pins what the chooser meant and not where the answer came from
   (builder 102, 2026-12-10). `make check-image`'s pair failed about one run in two on 2026-12-10 (builder 99 saw it on
   arm64 and x86_64 alike); with six processes driving the device in a loop (256 MiB matrices) two runs of six failed
