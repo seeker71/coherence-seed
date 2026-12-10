@@ -1280,9 +1280,9 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   if (shared || ncp || coding != 1 || !to || !name || to->version != FB_VERSION || lane < 0 || lane >= to->lanes || fb->a[A_CELLS].cap < SPAN) return no;   /* not from inside code, which holds handles */
   if (lane && (W->handeds > 1 || (W->handeds && W->handed != (H)leave))) return no;   /* a number given as a handle would name another node after: refused, not guessed */
   if (nn > sw) commit();
-  const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, base_tk = ntk, made; int was = coding, over = 0;
+  const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, made; int was = coding, over = 0;
   fm = 0; ftop = top; fw = talloc((size_t)top * 4);
-  int64_t b[26] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
+  int64_t b[30] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
   int64_t arg[8] = { (int64_t)(intptr_t)b, from, 2, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
   for (int waited = 0; lane; waited++, usleep(100)) { if ((r = remade(remake, arg)).k) { ntext = mark; return no; } arg[1] = same = (H)r.v; if (!(r.v >> 32) || waited > 100000) break; }
   if (lane && same < fb->me.rested) { ntext = mark; return no; }   /* handles the start gave would name other nodes */
@@ -1297,10 +1297,8 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
     if ((arg[2] = r.v >> 32)) room(A_IDS, nids + IDREC); else { room(A_NODES, nn + 1); room(ond[h].comp ? A_CHILDREN : A_LEAF_BYTES, (ond[h].comp ? nkids : nbytes) + ond[h].n); }
     arg[1] = h; }
   charged->made += (uint32_t)(nn - made);
-  for (H h = from; h < top; h++) for (int a = A_BOUND_BY_NODE; a <= A_CELLS; a += A_CELLS - A_BOUND_BY_NODE) {   /* its bindings and its cell go with it once every node is made: a new handle */
-    H *t = a == A_CELLS ? held : (H *)bykey;                                                                  /* may be the old one of a node not yet reached */
-    if (USED(a, h) && t[h]) { room(A_GATHERING_CHILDREN, ntk + 3); tk[ntk++] = (H)a; tk[ntk++] = fw[h]; tk[ntk++] = t[h]; t[h] = 0; } }
-  for (; ntk > base_tk; ntk -= 3) { int a = (int)tk[ntk - 3]; over |= moved(a, tk[ntk - 2]); (a == A_CELLS ? held : (H *)bykey)[tk[ntk - 2]] = tk[ntk - 1]; }
+  b[26] = (int64_t)tbit[A_CELLS]; b[27] = (int64_t)tbit[A_BOUND_BY_NODE]; arg[1] = from; arg[2] = 4; if ((r = remade(remake, arg)).k) die("the leaf did not count the cells and bindings"); room(A_GATHERING_CHILDREN, ntk + 3 * r.v); b[28] = (int64_t)(intptr_t)(tk + ntk);
+  for (arg[2] = 5; (r = remade(remake, arg)).k || r.v; arg[2] = 6) { if (r.k) die("the leaf did not move the cells and bindings"); over |= moved(r.v >> 32 & 1 ? A_CELLS : A_BOUND_BY_NODE, (H)r.v); }   /* the leaf moves each node's bindings and cell to its new handle (remake.carry); a page a new key needs is charged here */
   forwarded(); opening(); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);   /* what the member has seen of each lane is taken now, as a search that begins takes it: the handles its start became lie below */
   fb->me.leave = leave > 0 && leave < top ? fwd((H)leave) : 0; atexit(leaving);   /* what the member runs last, however its run ends: */
   signal(SIGTERM, ending); signal(SIGINT, ending); signal(SIGHUP, ending);        /* at a signal that would end it, too */
