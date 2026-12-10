@@ -457,7 +457,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   and the record at its settled mark not marked settled, so no publishing was cut short in it.
   Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
   end of the last settled leaf and of the last settled composite, the last id record whose node
-  is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
+  is settled in the lane, and sets the charge to the pages those hold. `remake.point` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
   of no id before it. What a lane settled is never given back, and the pages stay with the
   object: what moves is the count the allowance is held against.
