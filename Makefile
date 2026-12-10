@@ -862,21 +862,25 @@ G = .ck-ground
 # A caller can still set CK_SHARE_BYTES to exercise a specific limit.
 # The rows of $(SLOW) make the most nodes, and a member makes a node through the substrate's index: as members they take
 # more of the processor than the other 74 together. ground-isolated-slow runs them, members of a substrate of their own
-# whose maker then makes every settled node again; ground-isolated runs every other row. Beside them one more member starts
-# from a folder of kept code of its own that is empty, so it compiles the walker's leaves its maker entered kept: a start that
-# gave handles is not the maker's, and the member begins again, once, from what it kept, as a member must to be adopted.
+# whose maker then makes every settled node again; ground-isolated runs every other row.
+# Beside them a maker and a member of a substrate of their own each start from empty folders of kept code and images, so
+# both compile the walker's leaves: the start reads no clock, so the member's start makes the maker's nodes and it joins.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
-	  mkdir -m 700 "$$images/kept"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
-	  { $(call joined,$$name); { cold=$$(CK_DIGESTS="$$images/kept" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$cold" = 'node (#33)' ] || echo "  a member from an empty folder of kept code: $$cold"; } > $(G).slow.cold & \
-	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; wait; cat $(G).slow.cold >> $(G).slow.differences; rm -f $(G).slow.cold; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$name'.pair 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
+	  mkdir -m 700 "$$images/m" "$$images/j"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
+	  ( { $(call joined,$$name.pair); cold=$$(CK_SHARE=$$name.pair CK_DIGESTS="$$images/j/kept" CK_IMAGES="$$images/j" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; \
+	      [ "$$cold" = 'node (#33)' ] || echo "  a member that compiled beside a maker that compiled: $$cold" >&3; \
+	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; cat region/one-handle.ck; } | \
+	    CK_SHARE=$$name.pair CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/m" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || : ) 3> $(G).slow.cold & pair=$$!; \
+	  { $(call joined,$$name); \
+	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
 	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
-	  differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
+	  wait $$pair || :; cat $(G).slow.cold >> $(G).slow.differences; differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
-	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member from an empty folder of kept code of its own joined beside them; over what they left: $$held"
+	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member that compiled beside a maker that compiled joined in one start and kept its leaves; over what they left: $$held"
 
 ground-isolated: ck fb
 	@set -e; $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
@@ -2278,10 +2282,10 @@ check-native: ck fb
 	  [ "$$mldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-metal-live-depth: $$mldgap"; exit 1; }; \
 	  echo "model-metal-live-depth: Metal live depth Form package (4x2 planted, fuse-before-dispatch, gpu-cpu-agree, framebuffer outcome); refuse shallow/unfused/disagree; metal-live-depth-held"; \
-	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images"; \
+	  ( d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images" "$$d/again"; \
 	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
 	    cold=$$(./fb show /ck.start.cold.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.cold.$$$$ >/dev/null 2>&1 || true; \
-	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
+	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/again" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
 	    warm=$$(./fb show /ck.start.warm.$$$$ | awk '/^frame/{print $$6; exit}'); ./fb drop /ck.start.warm.$$$$ >/dev/null 2>&1 || true; \
 	    grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
 	    n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
