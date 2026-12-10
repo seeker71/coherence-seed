@@ -5038,6 +5038,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     the run (the machine had load 8 to 39 during this work, so no single commit's few seconds were told apart; a dearer stage
     compile would show three times in the old recipe, once now), `check-ice` (28 to 33 s: 913 starts of 36 ms, 233 of them
     `lens/to-canonical.ck` at 12 ms, no one start to cut) and `check-image`, not looked at inside.
+  - *Where the rise of 2026-12-10 came from.* Counted in instructions retired (`/usr/bin/time -l`), which other work on the
+    machine does not move, by a `ck` that logged each start (scratch, not kept), each target begun as a lane begins it, on the
+    tree of the quiet runs above (`822fda45`) and on main (`4d6a4264`): `check-header` 2,280 G and 2,528 G, `ground-isolated`
+    1,246 G and 1,229 G, the translation flow (begun in the stage, as the estimator chose) 578 G and 852 G, `check-native` (in
+    the stage too) 1,350 G and 1,747 G. The processor's seconds the verdicts kept that night rose and fell with the load beside
+    them (`check-header` 87 to 189 s), so they told no commit apart. `ground-isolated` did not move; `ground/code-or-walker.ck`
+    and `ground/encoding-in-form.ck` are a third of it. `check-native` grew by what was added to it: `ground/threads.ck` (151 G),
+    the channel's four members (45 G), `ground/store-bounded.ck` (28 G) and `ground/running-path.ck` (20 G); its heaviest is
+    `ground/lean-swap.ck` (436 G), a loop that runs for as long as it is asked. The rise of the other two is one commit,
+    `0f1d2670` (a function that answers more than once calls one that hands its answers on): in a folder that holds only the
+    stage, `./ck text form/seed.ck form/stage.aarch64.ck` takes 127 G there and 28.5 G at its parent `8c39b7d6`; `check-header`
+    2,827 G where 2,208 G and the translation flow 852 G where 582 G, a first start through the stage paying about 100 G more
+    (`ground/translation-episode.ck` 134 G where 18.6 G; begun plain it is 9 G on both). A sample of such a start stands mostly in
+    code that calls `serve`, `mki` and `mk`, numbers made into nodes. Not found: which recipes the stage runs that way since that
+    commit, and how it is made right; until it is, every target begun in the stage pays it. Mended on the way: `check-header`
+    asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
+    rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
@@ -6163,7 +6180,8 @@ Words are minted, a package is edited through its view and the rows are stored b
   sends with `after`; the listening step leaves a letter where it waits while a choice is open
   and serves it at the first step after.
   Known by running: `make check-native` runs `ground/member-channel.ck` as four processes of one
-  substrate. The receiver walks a recursion and only listens. The sender sends it a node for each
+  substrate. The receiver walks a recursion and only listens; between rounds of it, a `fib` of 15,
+  it rests 4 ms (`usleep`), so while it waits for the others it no longer holds a core. The sender sends it a node for each
   kind of leaf and of composite, the widest of 4,096 parts, a node of the receiver's own lane and
   a recipe; the receiver makes each again from its parts, is answered the handle that was sent,
   calls the recipe, and sends back a node holding what it was sent. A letter put while the

@@ -802,14 +802,14 @@ check-header: ck
 	  printf 'junk' > "$$d/junk"; printf '#33\n(#16)\nextra' > "$$d/trailing"; : > "$$d/empty"; printf '(#16 (#' > "$$d/open"; \
 	  asked() { cp "$$d/$$1" "$$d/case"; shift; rc=0; out=$$(env "$$@" ./ck run "$$d/reads.ck" lens/all.ck form/interchange.ck 2> "$$d/said") || rc=$$?; printf '%s %s' "$$rc" "$$out"; }; \
 	  walker() { asked "$$1" -u CK_IMAGES CK_NO_BOOT=1; }; staged() { asked "$$1" CK_IMAGES="$$d/images" CK_DIGESTS="$$d/seen" CK_WALKED=/ck.steps.$$$$; }; \
-	  env -u CK_IMAGES CK_FB=/ck.steps.$$$$ ./ck run ground/add.ck > /dev/null; answer=$$(walker good); case "$$answer" in "0 node (#16 [#1 "*) ;; *) echo "header: the walker did not read the canonical print ($$answer)"; exit 1;; esac; \
+	  env -u CK_IMAGES CK_FB=/ck.steps.$$$$ ./ck run ground/add.ck > /dev/null; for case in junk trailing empty open good; do walker $$case > "$$d/walker.$$case"; done; answer=$$(cat "$$d/walker.good"); case "$$answer" in "0 node (#16 [#1 "*) ;; *) echo "header: the walker did not read the canonical print ($$answer)"; exit 1;; esac; \
 	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; done; \
 	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
-	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(walker $$case)" ] || loop="$$loop differs-on-$$case"; done; \
+	  for case in junk trailing empty open good; do [ "$$(staged $$case)" = "$$(cat "$$d/walker.$$case")" ] || loop="$$loop differs-on-$$case"; done; \
 	  mkdir -m 700 "$$d/own" "$$d/usual"; usual() { asked "$$1" CK_IMAGES="$$d/own" CK_DIGESTS="$$d/usual" CK_WALKED=/ck.steps.$$$$; }; \
 	  own=; for n in 1 2 3 4 5 6 7; do [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-$$n"; done; \
 	  ls "$$d/own/coherence-seed-images" > "$$d/before"; [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-8"; ls "$$d/own/coherence-seed-images" | cmp -s - "$$d/before" || own="$$own unsettled"; \
-	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(walker $$case)" ] || own="$$own differs-on-$$case"; done; \
+	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(cat "$$d/walker.$$case")" ] || own="$$own differs-on-$$case"; done; \
 	  set -- $$(printf '%s\n' "region(\"/ck.steps.$$$$\") area(\"tallies\") .steps" | ./ck text nums/ask.ck 2> /dev/null); loop="$$loop $$1 $$2 $$3 $$4"; own="$$own $${11} $${12} $${13} $${14} $${15} $${16} $${17}"; \
 	  set -- $$loop; [ $$# = 4 ] && [ "$$(( $$4 * 5 ))" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && first=$$1 later=$$4 && \
 	  set -- $$own && [ $$# = 7 ] && [ "$$(( $$7 * 5 ))" -lt "$$1" ] && [ -s "$$d/usual-code/walked" ] && \
