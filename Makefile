@@ -909,6 +909,10 @@ ground-isolated: ck fb
 # the process before it; the image must be the one that process saved, not one made again: so each expectation is held cold,
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
 TOGETHER := 3
+# Then each alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
+# live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
+# ground/region-describes-itself.ck waits for a second process and is left apart.
+LIVE_APART := ground/region-describes-itself.ck
 ground-together: ck
 	@$(ends_started); d=$(IMAGES); mkdir -p "$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
 	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
@@ -919,6 +923,11 @@ ground-together: ck
 	  k=0; while [ $$k -lt $(TOGETHER) ]; do part $$k & k=$$((k + 1)); done; wait; \
 	  [ "$$(ls "$$d"/*.ok 2>/dev/null | wc -l | tr -d ' ')" = $(TOGETHER) ] || exit 1; \
 	  echo "one run: the rows dealt into $(TOGETHER) parts, each part's programs in one process, entered from the image of its start, end as expected, since a fail gives back what it returns past"
+	@set -e; d=$(IMAGES); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/0" "$$d/16" "$$d/k0" "$$d/k16"; export LIVE_D="$$d"; \
+	  ./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(LIVE_APART),-e $(s)) | tr '\n' '\0' \
+	    | xargs -0 -n 1 -P 6 sh -c 'n=$$(basename "$$0" .ck); for v in 0 16; do CK_LIVE=$$v CK_IMAGES="$$LIVE_D/$$v" CK_DIGESTS="$$LIVE_D/k$$v" ./ck run "$$0" < /dev/null > "$$LIVE_D/$$n.$$v" 2>&1 || echo "exit $$?" >> "$$LIVE_D/$$n.$$v"; done; cmp -s "$$LIVE_D/$$n.0" "$$LIVE_D/$$n.16" || echo "  $$0: never $$(head -c 300 "$$LIVE_D/$$n.0" | tr "\n" " "), at every sixteenth $$(head -c 300 "$$LIVE_D/$$n.16" | tr "\n" " ")"' > "$$d/differ"; \
+	  if [ -s "$$d/differ" ]; then echo "live: these answer otherwise when the run gives back at every sixteenth of growth (CK_LIVE=16) than when it never does (CK_LIVE=0):"; cat "$$d/differ"; exit 1; fi; \
+	  echo "live: each of the $$(ls "$$d"/*.16 | wc -l | tr -d ' ') programs of the ground expectations, run alone, answers byte for byte the same when the run gives back what is not live at every sixteenth of growth as when it never does"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree

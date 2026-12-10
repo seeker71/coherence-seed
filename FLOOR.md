@@ -7048,13 +7048,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   handle as a number, an id and a recovered fault unchanged through it. An executable built from
   the commit before, run by hand on the same file: with 64 MiB it ends as `fault (full by-content)`
   at 1,048,788 nodes, and with 2 GiB it answers the same fifteen and no to the two that bound the
-  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most. A
-  scratch engine that gave back at every sixteenth of growth, where this one waits for a doubling,
-  was run by hand against the engine before it over the 281 ground programs that are not gap pins,
-  each alone in folders of its own: 278 answered byte for byte the same, `ground/rooms.ck` agreed
-  when run again (the engine before faulted `kind` once in a new folder), and
-  `ground/seal-kept-write.ck` answers two measured times that differ from run to run on one
-  engine. That sweep is not kept as a check. What is still open is under "Not there".
+  store, with 2,785,840 nodes in use where this engine ends with 163,122 and held 316,260 at most.
+  `CK_LIVE` sets how often the run gives back: `CK_LIVE=16` at every sixteenth of growth, where
+  the nodes move far more often and a holder the forwarding misses shows at once, and `CK_LIVE=0`
+  never. `make ground-together`, under `make check-deep`, runs the program of each ground
+  expectation alone at both settings and holds that each answers byte for byte the same; one that
+  waits for a second process is left apart (`LIVE_APART`). By hand, once, the `ground/*.ck` of
+  the tree that end without a second process (all but six) were run so, on the tree before the
+  mend of the code born inside a nested walk: all but `ground/rooms.ck` and `ground/native-add.ck`
+  agreed, and those two agree, cold and warm, on this tree. What is still open is under "Not there".
     Builder 458 (Cursor, 2026-12-08): `form/seeing.ck` owns that gap as Form (`nums.load-search`):
     parts name region-describes-itself / framebuffer-as-profiler / being-seen-costs-little / layout-does-not-follow-allowance; `seeing-emit` refuses with `refuse-not-yet`;
     `form.seeing` answers `seeing-gap-held`. Keeping region self-description, framebuffer profiling, low-cost seeing, and layout following the common allowance for Seeing into Form is not written. Known by running:
@@ -7681,19 +7683,43 @@ The same delivery and evidence boundaries now support these observed runs.
   instruction and not by the conditions' rows, so a condition kept again later is not seen by a
   word kept before.
 - **The rest of a store bounded by what is live.** The walker's run gives back what is not live
-  (above, "A store bounded by what is live"); five things still hold a store open. A loop that
+  (above, "A store bounded by what is live"); six things still hold a store open. A loop that
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  Code has the means in part (`code_gives` keeps what a loop's frame links), not the roots of a
-  run with no fail behind it: the journal's holds, the registers. While a choice is open only its
+  The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
+  the old emitter of `form/baseline.aarch64.ck`: the register-allocating `form.*` rows decline any
+  body that builds with `tuple` (`form.y-searches`, read from the note `form.falls`), and outside
+  `emit.floor` and `lean.floor` they are not asked at all. In the old emitter a self tail call puts
+  back the saved registers and branches to the function's entry, so the frame is made again each
+  round, and `acc` travels as a node made by `mki` (the call's mask says which argument is a
+  node). Giving back there needs, at that branch: the node arguments, and only those, written to
+  slots linked at the machine's roots (`code_holds` forwards a linked slot in place, so a bare
+  number in one would be changed), an ask that gives back since `code_floor` only when the nodes
+  have grown as `live` waits for, and the arguments read again from their slots after it. What
+  is not known yet is whether code of the same landing can call such a function directly while
+  its own registers hold nodes made since `code_floor`; those would not be roots. The stage's
+  writer, `form/base.aarch64.ck`, has the means for its own loops (`base.linked`, `base.gives`,
+  ask 252, `code_gives`). A give-back at the back edge of the `form.*` loops (`form.lowbody`), for
+  a loop whose arguments are all bare numbers, was written and read by the lens, and was not
+  kept: no run showed a loop that takes that path, and a first draft of it, which took its mark
+  from a constant, made code that read a register numbered -1 and faulted the processor while the
+  lens read a file. While a choice is open only its
   fails give back, so one `all` around a long count keeps the count. A handle kept as a number
   across a fail back past where its node was made can still name another node afterwards: the fail
   gives the node back, and only the giving back of what is not live keeps below such a handle. A
   number read from the region by `peek` names a place for its step only. And a run that asks the id
   of each node it makes, or holds a cell under each new key, keeps them all: an id and a key's
-  content find their node again, so they hold it. Seen by `./fb show` of a named run: `nodes`,
-  `at most`.
+  content find their node again, so they hold it. A member of a shared region gives nothing back
+  this way, and it is more than one step: a member settles each node it makes where no choice is
+  open (`make`, and `commit` before each step), and a settled node's handle is every member's, in
+  the index by content all of them read, so no member can know alone that one is not held. What
+  could be given back alone is what a member has made and not yet settled. That needs settling to
+  wait: nodes stay the member's own until a handle would leave it (a cell or a note another reads,
+  a letter, an answer, a binding in the catalogue) or until they have grown enough, are then
+  marked from what the member holds as `live` marks, and only what stays is settled. The places a
+  handle leaves a member are not listed anywhere yet; that list is the first piece. Seen by
+  `./fb show` of a named run: `nodes`, `at most`.
 - **Expectations of meaning only.** Some ground programs still answer values that move without a
   change of meaning: sizes of compiled code, counts of definitions and of a lens's nodes, labels
   of what the emitter compiles, step thresholds and two comparisons of clock time. Builder 116
