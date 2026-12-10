@@ -108,7 +108,10 @@ the same text gives it none. A plain name that is a word of the lexicon is refus
 the refusal carries the place and the name: `(let up 2 up)` answers `fault ("name" 5 "up")`. The lexicon can name the parts of an entry as well: its
 row for `let` is the word, the entry, and `place`, `value`, `body`, so `{x:let | x.value}`
 reads the value of a let node. An entry that only names parts, with no meaning of its own, is
-an interface: `emit.two` names `left` and `right` for any operation of two. The shape is written into the name as it is stored
+an interface: `emit.two` names `left` and `right` for any operation of two. A name written with two colons,
+`{vf::form.values | vf.vector}`, says more: its value is a record whose blueprint is the shape, so `vf.vector` is
+`(child vf 10 form.values)`, a field read that faults on any other record and is not a bare read. The allocator of
+`form/compile.aarch64.ck` reads the places of its rooms' records that way. The shape is written into the name as it is stored
 beside the node (`mine:emit.row`), so the names stored after the node carry it.
 
 ## Rows

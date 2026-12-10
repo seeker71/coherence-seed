@@ -42,7 +42,7 @@ ROUTE_KEEP = link "$$stage" "$$ROUTE_RECEIPT" 2>/dev/null || { rm -f "$$stage"; 
 # A receipt of a policy that translation/route.ck replays is replayed by one Form process, which reads the receipt, the utterance
 # and the target and starts no other; it answers nothing for a receipt of another policy, and the recipe says so and exits 2.
 translate-route-replay translate-route-verify: ck
-	@set -eu; umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
+	@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
 	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; : >"$$work/answer"; \
 	  if ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" 6<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
 	    IFS= read -r choice <"$$work/answer"; tail -c +$$(( $${#choice} + 2 )) "$$work/answer" >"$$work/output"; \
