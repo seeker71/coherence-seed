@@ -32,6 +32,10 @@ witness (`.seen`) holds `CKREST2`, the key, and 7 numbers of 8 bytes for each fi
 took 60.9 M. Entering the file as code is not there yet; what stands in its way is in the `starts` group of
 `floor/records.ck`.
 
+The settled table by content is first made large enough for what a start makes before it enters an image: the
+catalogue and `region/rest.ck`. So a start hashes none of those nodes twice (builder 161: a warm `(1 + 2)` went
+from 54.8 M to 52.2 M instructions).
+
 ## What a process writes beside its region
 
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
