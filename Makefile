@@ -951,8 +951,9 @@ ground-isolated-slow: ck
 # More members than a substrate has lanes come and go through one, six at a time, after one more was killed with working
 # nodes in its lane: each (ground/substrate-lane.ck) sees the settled nodes, settles its own in the lane it took and charges a
 # sixty-fourth of the allowance with working nodes, so that without the lanes used again and the charge given back neither the
-# lanes nor the allowance would reach. The maker then (ground/substrate-lanes.ck) finds every member's node, every lane at rest
-# with the counts a scan of it finds, and no byte charged beside what the lanes hold. Two members meant to stay are asked to
+# lanes nor the allowance would reach. One more member, below lanes others settled, joins their lists through store.joined
+# walked and as code (ground/substrate-far.ck), and each leaves them to the C, which reads every lane. The maker then
+# (ground/substrate-lanes.ck) finds every member's node, every lane at rest with the counts a scan of it finds, and no byte charged beside what the lanes hold. Two members meant to stay are asked to
 # end: one by a signal after an ask from outside was answered, one by its parent killed outright; each ends within 10 s and
 # leaves its lane at rest.
 MANY := 300
@@ -995,6 +996,7 @@ ground-isolated: ck fb
 	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
 	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") ;; *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; \
 	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
+	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
 	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :; differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
 	  if [ -n "$$differences" ]; then printf 'ground: members through the lanes of one substrate:\n%s\n' "$$differences" | head -9; exit 1; fi; \
 	  case "$$rested" in *" settled nodes, 0 not found as themselves, "*"members not seen: 0; lanes not at rest as a scan finds them: 0; bytes charged beside what the lanes hold: 0; fewer lanes than members: yes; "*) ;; *) echo "ground: after $(MANY) members came and went through one substrate: $$rested"; exit 1;; esac; \
