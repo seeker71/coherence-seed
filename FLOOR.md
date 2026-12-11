@@ -107,7 +107,7 @@ in this tree than in the one it came from, with the warm image 17.6 KB larger; t
 
 ## The bootstrap's size
 
-`bootstrap/ck.c` is 2,991 lines (2026-12-07, `wc -l`; 2,998 before builder 62). There is no size it is meant to reach: a count of lines is not what the
+How many lines `bootstrap/ck.c` has is asked of the file (`wc -l`, or `make check-c` against the tree it came from). There is no size it is meant to reach: a count of lines is not what the
 cut is for. C keeps what Form cannot start without, and the doors; C that is there for convenience, or because the compiled path
 could not yet do the thing, is to go, by making the compiled path able. `make check-c` (run by `make check-bare`) keeps one
 direction: a tree holds no more lines than the tree it came from, so it moves only down. Everything else about the C is asked of
@@ -193,6 +193,13 @@ same kind of path for each (a long path costs a start about a million), spread u
   equal-time-name-order; `bound-end-emit` refuses with `refuse-not-yet`; `form.bound-end`
   answers `bound-end-gap-held`. Trimming during a write, pinning killed-process trim, and settling
   equal-time order are not written. Known by running: `ground/bound-end-gap.ck` (17 meaning yeses).
+- One executable (2026-12-11, builder 127): `seed-run` was the same file compiled a second time with `-DNUMERIC_PORT`, which
+  kept the text side out; its guards and its own start were 28 lines of C. The bootstrap called with an image alone is the
+  numeric port now (`ck IMAGE` runs as `ck execute IMAGE`, its start keyed apart from that one as before, and its process
+  tallies nothing under `CK_WALKED`, as before), and `make` copies `ck` to `seed-run`. `make check-image` gives the same
+  bytes cold, saved and entered, from a folder with the copy alone and as a member of a substrate. Instructions retired by
+  `/usr/bin/time -l` for its requests against `ground/nums-image.ck`, old and new port in turn: cold 6.124-6.133 G old,
+  6.131-6.132 G new; entered 0.487-0.490 G both. The port's file grew from 177 KB to 194 KB.
 - Unified: `kept_slurp` read a file to the text as `h_file_kept` does; it asks `h_file_kept` now. `h_file_write` wrote its loop as
   `send_fd` does, and the pieces of `h_file_piece` and `h_file_kept` are one `pread_all`.
 - The seed's `facts` the C keeps (`seed_facts`) are not the image's after an image is entered (155 with 2 children where the seed's
@@ -3439,15 +3446,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   nothing made inside it stand instead of turning it into a failure, as the walker does; a status that is not a plain failure
   still declines. `ground/code-or-walker.ck` holds it: twelve calls of a compiled root, six failing, answer as walked, with no
   `fell` and twelve `ran` (on the tree before, six fell). A nothing made by code (a division by zero, an overflow) still
-  declines and is walked again. Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
+  declines and is walked again. Such a root answers a status that is not a plain failure as itself (kind 7), not as a
+  decline (kind 3): the cell of node takes both as "the C makes", and `thread.judged` (`host/thread.ck`) reads kind 7 as `landed` does, a failure when its value is 4 and declined otherwise (a maker that asks the bootstrap,
+  held in `ground/code-or-walker.ck`, ended the process there before). Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
   bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an overflowing immediate gave
   the walker's answers while roots declined, and seven again once they answer failure from code (`tuple`, `let`, `seq`
   over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
   inside the code reads the failed bit or compares with a status saved in the same place, so a 6 meets no reader that tells
   it from 4.
-  The fence is C: eight statements on lines of their own (2,965 to 2,973 lines). `make check-c` holds a tree to no more lines
-  than the one it came from and refuses this one by eight; no line of convenience could be taken out beside them today (the
-  port's guards, `#ifndef NUMERIC_PORT`, keep out four definitions the port never calls, and `-Werror` refuses them unused).
+  The fence is C, part by part (read against Form by builder 127): its state and `quiet()` read the walker's frames; code's
+  answer is kept where its registers are read (`landed`), the call is picked and the frame pushed in `apply`, and the three
+  comparisons stand where the walker returns, fails and faults (`walk`). It ends the process with `die`, since no recipe can
+  run inside a walk under way (`run` is not re-entered). What a recipe does today is the
+  comparison for one call: `ground/code-or-walker.ck` walks a recipe, runs its code (`native`) and compares, and a fail gives
+  back what code did while a note keeps its answer. What it lacks to hold the fence over every call is one operation: the
+  walker handing the call of a binding that has code to a recipe with its arguments, the code kept (`watched()` hands such a
+  call away but sets the code aside). Until that operation is there, the fence stays in C. Its eight lines were paid for by
+  the port's guards (above, "One executable").
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -5116,6 +5131,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
+  - *Where it stands, 2026-12-11.* Two full runs with a verdict folder of their own (`make check-full VERDICTS=DIR`, the
+    pace and the walked rows copied in, so nothing is reused and each lane begins as on a shared folder), on `c59397c3` and
+    `e3ede46c`: 178 s and 190 s of the 213, 402 s and 315 s by the clock at 44 % and 60 % of a quiet pace, 939 s and 889 s of
+    the processor. Both failed `ground-isolated` (`ground/nums-resolved.ck`, `ground/region-describes-itself.ck`; run alone on `e3ede46c`, `nums-resolved` still; alone on `360035da`, with builder 115's mend, it passes) and
+    `check-native` (`store bounded: fault`, then a fault after the channel's three senders), so lane 8 ended early and the
+    whole run is some 30 to 60 s short of a passing one. The longest lanes by the clock: `check-header`, `check-image` and
+    `flow-dispatch` (254 s); `flow-walker` and the translation flow (228 s). The heaviest program of the run is
+    `nums/ask.ck` (180 s of the processor in 17 processes): `check-bare`'s ask of the base and `flow-walker`'s second run
+    each walk some 705 M steps in their start, which the ledger made due, to compile the bare-reads query (15 M steps after
+    it); in `flow-walker` that compile is what it holds, in `check-bare` it is paid by a run at a new content (alone, after a run had compiled it, the same ask took 18 M steps
+    in all).
+    The translation flow is 70 to 78 s of the processor in a full run and walks 234 M steps after its starts in 1,115
+    processes, begun in the stage; begun with the start's images alone it takes twice the processor (165 s where 82 s at a
+    load of 16). The verdicts of 2026-12-10 16:21 to 17:27 kept a second mode, 274 to 337 s of the processor and 3.74 G
+    steps where 216 M, begun in the stage too; their files are those of trees before `4e9c8b61` (builder 109), but that tree
+    and its parent, begun as a lane in folders made fresh, with `CK_WALKED` and `CK_READS` set as a run sets them, walk
+    231 M and take 80 s, so what made that mode was the state of those checkouts' folders and is not there now.
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
@@ -7903,7 +7935,9 @@ The same delivery and evidence boundaries now support these observed runs.
   it is bound in a `let` now. Under load the loss was the one request slot: sixteen asks at once on a started run, one
   taken, fifteen dropped and all sixteen told its answer. Askers now take tickets in the run's `asks` area and wait
   their turn (spec/framebuffer.md, the asker); `check-live` sends sixteen at once as its run starts and holds that the
-  run took each once, in ticket order. An ask waits for the start, its turn and its answer while the run lives, so
+  run took each once, in ticket order. Under eight busy loops, with sixteen runs of sixteen askers eight at a time
+  (load 140), every ask was answered in ticket order. That held once an asker gave a run 0.2 s to show it lives and
+  kept the region it first mapped; before that, one in sixteen ended as `starting` or `no-region`. An ask waits for the start, its turn and its answer while the run lives, so
   lean-swap, heat-care's `care-end`, `check-live` and the full run's `tell` ask once (the tell's lock is gone), and they
   read the outcome once the run's process has ended (`wait`), where
   they read `fb show` at the first `mode done` and gave up after 30 s. Lean-swap's waits end with the run or after
@@ -8395,11 +8429,18 @@ The same delivery and evidence boundaries now support these observed runs.
   entry (an ask of `quote`, `emit.begin-tail`) 5.6 M at about 277 each, `held` 3.3 M at 446, `join` 2.4 M at 641, the
   node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
   code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
-  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`, a warm maker's start) is
-  61 M instructions over 157 calls where the C it replaced took 31 M, all in born code: moves 14 percent of them, the
-  raw guard (`tst` and branch before each raw access) 12, saves and restores of the frame 8, and arguments written to
-  the frame and read back into x0-x5 before each call (`form.k-parg`, `form.k-call` in `form/compile.aarch64.ck`). None
-  of the leaf's is cut yet.
+  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`) makes a warm maker's start of
+  54,469 nodes in 75.7 M instructions where the C loop it replaced takes 41.5 M: 1.82 times (2026-12-11, counted by
+  `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main before it, the
+  same way, 78.0 against 41.7). Where the rest goes, by stepping a smaller start (builder 115): copies between
+  registers 16 in 100, the raw guard (`tst` and branch before a raw access) 12, saves of x19 to x26 5, an add before
+  `ldar`/`stlr` 2, the hash constant made again each round 1. An answer takes its target's register when no branch
+  between them leads past the set (`form.closed?` in `form/compile.aarch64.ck`), and a call does not put back over
+  its answer the register it answers in; `ground/compiled-eval.ck` holds both against the walker (rooms' function of
+  many values with joined callee answers, and a loop whose exit arm reads the variable its back edge sets). Not cut:
+  the guards on bases no earlier guard saw (about three quarters of them), the saves in functions that call
+  nothing, and the hash constant kept across rounds, which waits for a renumbering: in `form.placed` a value's number
+  is its op's place (`form.fill-cn`, `form.sub`), so an op moved out of a loop answers for another value.
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
@@ -8862,10 +8903,14 @@ The same delivery and evidence boundaries now support these observed runs.
   making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
   and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
   places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
-  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch). The wait
+  for a maker still taking its start is the leaf's too (`remake.wait`): it sleeps through a door, a row of
+  `form/doors.ck` the seed binds to the host's `usleep`, for as many tries as the door gives it. `ground/remake.ck`
+  gives it three on a room whose maker is still taking its start, outside any choice (a door that is not pure
+  refuses under one), and holds that it answers still waiting after at least 300 microseconds; a sleep taken out
+  and a retry taken out are each seen there.
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
-  word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
-  take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
+  word of the walker that is not in the region. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
   (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
@@ -8888,18 +8933,16 @@ The same delivery and evidence boundaries now support these observed runs.
   A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
   become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
   another whose last use is that set the other's register), and a value whose last use is a set into another takes
-  that other's register when nothing reads or sets the other between them and that set is the other's last use in
-  order (`form.into-of`), so a loop's back edge moves nothing; an arm's end still moves its answer, as a value set
-  into a target read after the arms gave wrong answers in `ground/rooms.ck`. A frame whose spill room fits a page
+  that other's register when nothing reads or sets the other between them and no branch between them leads past the
+  set (`form.into-of`, `form.closed?`). A frame whose spill room fits a page
   takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean
   process: a loop of six
   values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
   or with no narrowing at a shift of 60, it answers none (planted in scratch); with a value given its target's
-  register while the target is still read, it answers none, and a function of many values whose callees' answers
-  join answers as the walker does, and with a target read after the set given to the value, it declines (both
-  planted in scratch). The allocator keeps, for each
+  register while the target is still read, it answers none (planted in scratch). The allocator keeps, for each
   register, the place until which the values joined in it live (`form.hold`), and handing out a register before that
-  place faults naming the register, the place and the value holding it: with the register of a joined value given
+  place faults naming the register, the place and the value holding it (by the definition's name: a stored string in the
+  compiler is text in the image `ground/nums-resolved.ck` packs, which must hold none): with the register of a joined value given
   back at the set, the start faults as it is compiled, where before the seed's leaves ran on without end. It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
   taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
@@ -8912,9 +8955,7 @@ The same delivery and evidence boundaries now support these observed runs.
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
   (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
   the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
-  times. On main's start of the evening (54,434 nodes, with the set's value given its target's register at a loop's
-  back edge alone) it takes 78.2 M (1,436 a node) against the C's 41.4 M (760), 1.89 times; giving it at an arm's
-  end too had taken it to 75.2 M, with wrong answers. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  times; today's count is with the remake leaf above. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
   changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
   back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
@@ -8924,10 +8965,16 @@ The same delivery and evidence boundaries now support these observed runs.
   under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
   does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
   not lifted.
-  A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
-  is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
-  `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
-  a writer of `share/remake.ck` for x86_64 needs both and is not written.
+  A member under x86_64 joins through its own leaf: `x64.floor` (`nums/floor-x86.ck`) writes `share/remake.ck` as
+  `ice/remake-x86.ck` (`share/remake-leaf-x86.ck`, `make header`), with raw loads and stores of `fb.memory-area`, a
+  `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
+  holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
+  beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
+  are seen there; `not` answering its opposite and an 8-byte swap that stores nothing are not, since that ground
+  reaches neither (the swaps it takes are 4 bytes wide and `remake.identify`'s ids are not in its start).
+  A cold x86_64 maker with images on, beside a member of its own processor, ends with `the cell of frame holds no
+  return for this processor` (the walker's frame leaf, `form/walk.ck`, not the door's); with images off, or a member
+  of the other processor, it ends well.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
