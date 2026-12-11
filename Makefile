@@ -1316,6 +1316,7 @@ store-past-reservation: ck fb
 	  [ "$${due#node (#16 #33 }" = "$${entered#node (#16 #32 }" ] || { echo "store begun: a start that was due and compiled code no image holds left its program another store than an entered start's (entered $$entered; due $$due)"; exit 1; }; \
 	  echo "store begun: a start that was due, chose and compiled code no image can hold was put back as it was before the choice, and its program began with the nodes, leaf bytes, children, working indexes, bindings, cells and ids an entered start's program begins with"
 
+STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 check-native: ck fb
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
@@ -1325,16 +1326,21 @@ check-native: ck fb
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
-	    expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; fi; \
+	    expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
+	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
+	    if [ "$$host" = Darwin ]; then region=/ck.remake.$$cpu.$$$$; export CK_SHARE_BYTES=268435456; \
+	      alone=$$(CK_SHARE=$$region "$$runner" run ground/remake.ck 2>&1) || true; ./fb drop $$region 2>/dev/null || :; \
+	      value='(tuple "settled peer payload" 746182)'; printf '(let b %s (tuple (handle (child b 0)) (handle b)))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/publish"; \
+	      printf '(seq (step (read (file "form/store.ck"))) (let b %s leaf-h (handle (child b 0)) h (handle b) (when ((store.nn) < leaf-h) (when ((store.nn) < h) (tuple (store.content-of leaf-h) (store.content-of h))))))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/resume"; \
+	      for maker in ./ck "$$runner"; do peer="$$runner"; [ "$$maker" != "$$runner" ] || peer=./ck; mkfifo "$$work/held.$$cpu"; CK_SHARE=$$region.j "$$maker" run /dev/stdin $(MEMBER) < "$$work/held.$$cpu" > "$$work/resumed" 2>&1 & holder=$$!; exec 7> "$$work/held.$$cpu"; $(call joined,$$region.j); \
+	        beside=$$(CK_SHARE=$$region.j ./ck run ground/remake.ck 2>&1) || true; reused=$$(CK_SHARE=$$region.j "$$runner" run ground/remake.ck 2>&1) || true; \
+	        CK_SHARE=$$region.j "$$peer" run "$$work/publish" $(MEMBER) > "$$work/published"; cat "$$work/resume" >&7; exec 7>&-; wait $$holder || { cat "$$work/resumed"; exit 1; }; cmp "$$work/published" "$$work/resumed" || { cat "$$work/published" "$$work/resumed"; exit 1; }; rm "$$work/held.$$cpu"; \
+	        for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; [ "$$runner" != ./ck ] || break; done; fi; \
 	    if [ "$$runner" != ./ck ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
-	      alone=$$(CK_SHARE_BYTES=$$sb CK_SHARE=$$r86 "$$runner" run ground/remake.ck 2>&1) || true; ./fb drop $$r86 2>/dev/null || :; \
-	      mkfifo "$$work/held.$$cpu"; CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.j ./ck run /dev/stdin $(MEMBER) < "$$work/held.$$cpu" > /dev/null 2>&1 & h86=$$!; exec 7> "$$work/held.$$cpu"; $(call joined,$$r86.j); \
-	      beside=$$(CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.j "$$runner" run ground/remake.ck 2>&1) || true; printf '(#33)' | $(NODES) >&7; exec 7>&-; wait $$h86 || true; ./fb drop $$r86.j 2>/dev/null || :; \
-	      for got in "$$alone" "$$beside"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; \
 	      mkfifo "$$work/lane.$$cpu"; printf '(tuple "lane read" 134 (tuple 1 2 3))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/lane-joiner.ck"; \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; $(call joined,$$r86.l); \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; ./fb drop $$r86.l 2>/dev/null || :; \
@@ -1424,7 +1430,7 @@ check-native: ck fb
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser: the chooser's decision (form/hot-chooser.ck) answers what its reference answers below, at and above three heats for each form bound and asked, none differing; it still owns FLOOR's not-yet for the slot a leaf can write (node-constant-slot-missing), where its emit refuses; the deopt maps run in lean-swap"; \
 	  sbi=$$(mktemp -d); $(call begun,"$$sbi"); sbound=$$(CK_IMAGES="$$sbi" CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1) || :; rm -rf "$$sbi"; \
-	  [ "$$sbound" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$sbound" = '$(STORE_BOUNDED_WANT)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a loop of 150,000 rounds under each of three alternatives of an all kept the nodes within twice what stood when the alternative began, and what it bound before; a cell written under a choice and then failed had its earlier value back; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
 	  clock=$$(./ck run ground/profile-clock.ck); test "$$clock" = 'node #33' || { echo "elapsed-time counters: $$clock"; exit 1; }; \

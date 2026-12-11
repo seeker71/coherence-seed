@@ -12,6 +12,10 @@ Everything a session needs is in this repository, and it builds with a C compile
    make && make check && make kg
    ```
 
+   Run these commands directly with the workspace's existing permissions. Reuse approved
+   commands for host measurements and release checks. Request additional access only for
+   the specific operation that requires it.
+
 3. Read the design you are about to touch: `make -s kg DO=brief | grep '^5\.'` for the design, `'^7\.'` for
    the path. What is open is one tracker, the records of `floor/records.ck`: `make ask Q='saved("open-gaps")'`,
    `'saved("open-parts")'` and `'saved("ready-gaps")'` (FLOOR.md, "Not there").
