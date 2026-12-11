@@ -2846,15 +2846,16 @@ static void walked_cost(uint64_t ns, uint64_t per) { LedgerCall c = { .op = 4, .
 /* The choice (form/walked.ck) is called with the ledger's rows of recipes that have not failed, as the leaf left them (op 6), and the
  * nanoseconds compiling a recipe is taken to cost for this start. It finds those this start holds, has its chooser take from the ones
  * without code, and answers a leaf: what it did, then the recipe and whether it has code now for each one taken afresh. The leaf marks
- * those rows (op 7) and gives the clock's time for each, which the start that is saved keeps. Answers whether one has code. */
-static int walked_choose(uint64_t *per) {
-  LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden;
+ * those rows (op 7). A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
+static int walked_choose(uint64_t *per, int starts) {
+  LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }, top = read_top; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (n = ledger_call(&c)) <= 0) return 0;
-  q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);
+  int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);   /* the region before the choice */
   c.ns = host.clock(); run(mk(1, E(CALL), q, 3, &why)); c.ns = host.clock() - c.ns; a = W->v;
   c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); n = ledger_call(&c);
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += fb->me.trodden - from;   /* the chooser's runs and steps are the region's */
-  *per = (uint64_t)c.ns; return n >> 1 & 1;
+  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; read_top = top; n = 0; }   /* what it read is not the start's */
+  let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
 #else
 #define walked_noted(program) ((void)0)
@@ -2909,8 +2910,7 @@ static int command(int argc, char **argv) {
       if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */
-    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0;   /* files, and over one entered that is due */
-    if (keyed && (warm < starts || again) && walked_choose(&per)) { settle(); image_rest(starts); } else again = 0;
+    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
