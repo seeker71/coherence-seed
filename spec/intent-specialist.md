@@ -120,8 +120,7 @@ commitments and all eight source digests. Each intended class occurred twice.
 The six statements whose authors did not intend permission exposed three
 mistaken permission readings by the native specialist and two by each LoRA.
 The evaluation used the existing task and frozen weights. The original
-promotion hold stands. Training on a new meaning task and testing it with
-fresh contributions from its intended speakers remain open.
+promotion hold stands.
 
 ## What the five readers did on the original sealed cohort
 

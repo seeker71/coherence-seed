@@ -35,7 +35,7 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   `make check` reads every tracked file against those rows. A helper in a shell, in C or in any
   other language lives in the session's scratchpad and is never committed: one worth keeping is
   first written in Form and stored as nodes, and what Form cannot do yet is a line of a Makefile
-  recipe, with the missing operation named in `FLOOR.md`.
+  recipe, with the missing operation a part in `floor/records.ck`.
 - **Components first.** New code is a component package: interfaces, classes with their
   members and methods, templates and functions (`bmf/items.ck`, `nums/write.ck`), written with
   names (`write.named`) and resolved by `nums/resolve.ck`, so the names stay beside the nodes.
@@ -63,7 +63,7 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
 - **The framebuffer is the memory.** What the runtime keeps lives in the shared region with its
   blueprint and its writer, so seeing it needs nothing added.
 - **The real work over the shortcut.** When the aligned way cannot run yet, build what it needs,
-  or say plainly in `FLOOR.md` that it is not there.
+  or record it as a part in `floor/records.ck`.
 - **Speak beside the reader.** A reply a session writes here, to a person, into a page or a commit, is read
   through the tone reader before it goes out: `make -s tone-feedback < reply` names the phrases that meet the
   reader from above, below or away, and each is said again from beside them ([`spec/tone.md`](spec/tone.md)).
@@ -107,8 +107,8 @@ Makefiles or the tools) and by leaving the targets `ground/units.ck` marks deep 
 which has no budget, reuses nothing and is run when one of those is touched and before a
 release. It prints its total, what it ran with each target's seconds by the clock and of the
 processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
-makes a target slower is seen there the day it lands: make it fast at its cause, or name the
-cut in `FLOOR.md`. A target still running after `LIMIT` seconds is stopped with everything it
+makes a target slower is seen there the day it lands: make it fast at its cause, or record the
+cut as a part in `floor/records.ck`. A target still running after `LIMIT` seconds is stopped with everything it
 started and counts as failed.
 A run is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
 rows: one for each thing that happens to a target (running, ok, kept, left, FAILED, stopped at

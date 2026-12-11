@@ -25,7 +25,7 @@ status: inferred
 from: 1.2 1.4
 conf: low
 why: One phase for every band names power over, power under and withdrawal as one geometry, so obligation, rank, alarm and servility are added and compared as the same kind of thing, and a matrix can turn a stance without knowing which band it is on.
-limit: The twelve bands and their order are a choice made in one session; whether they are the right axes is open (6.1.32).
+limit: The twelve bands and their order are a choice made in one session (6.1.32).
 at: 2026-12-05
 
 n: 5.22.3

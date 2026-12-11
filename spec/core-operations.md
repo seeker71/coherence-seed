@@ -524,7 +524,7 @@ and names the first rule a node's bytes break. With all five bound, the 142 vect
 among them; with the reader bound, the lens shows and reads every file here (`make ground-files`), and with the
 reader and the printer bound every ground program ends as it does on the bootstrap's own (`ground/encoding-in-form.ck`).
 
-Every operation can be replaced; the others are not yet written in form. `ground/` shows the
+Every operation can be replaced. `ground/` shows the
 kinds of swap: a diagnostic on `choice` (`traced-choice.ck`), one recipe tracked on every call and
 then released (`tracked-recipe.ck`), a control operation brought into being (`invented-control.ck`),
 a `cut` handed through a helper recipe to the program that used it, which stops at a running
@@ -838,8 +838,7 @@ refused; a text value is copied by a raw `memcpy`, so a call with one is refused
 98 carries no row and stays refused while a choice is open. Metal declares its scope in `host.guards`
 and releases its temporary objects on completion, fault or failure. The door notes the guard it is in under
 `host.within`; entering it again from inside is a fault, so a dispatch is not reentrant. A
-program that lays the berth out by hand and runs its leaf passes no row and is not refused:
-no node can yet ask whether a choice is open except by calling entry 98. The
+program that lays the berth out by hand and runs its leaf passes no row and is not refused. The
 berth's word for the function is cleared after each call, so running the berth leaf again
 calls nothing and is the fault `crash`. A raw supervisor call and a store at an absolute address are refused while a choice is
 open, as entry 98 is.
@@ -1030,7 +1029,6 @@ same file and bytes, although the publishing process sent no acknowledgment.
 
 Run `make check-held-back` to exercise the actual commands. This carrier assumes trusted
 role provisioning and a local filesystem for the broker's state and receiving directory.
-Host power failure, separate downstream effects and human acknowledgment remain open.
 
 ### Signed consent controls
 
@@ -1367,7 +1365,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
 ## Limits
 
 - A cell holds a node and has a trail, and that is all: it has no blueprint it is declared with,
-  no access or constructor recipe and no view. Those belong to stage 5.
+  no access or constructor recipe and no view.
 - A call or a `let` in the last position keeps no frame, and gives back the activations made
   since the frame it answers to unless an open choice, or the user of an implementation, could
   return to them. So a loop written as a recursion runs in the room of one round
@@ -1380,7 +1378,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - A recipe node holds no values: one that uses the arguments around it is closed over them when
   it is made (entries 105 and 106), and each closing is a node. A `let` is not a recipe: its
   body keeps the arguments it stands among.
-- Integer law is still question 6.1.11; the 64-bit bound is the floor's.
+- The 64-bit bound is the floor's.
 - The root cannot be built: its blueprint is nothing, and `pack` needs a blueprint.
 - An operation that evaluates its children first holds their values in hand, in the area
   `values`, so a call passes as many arguments as memory holds, and a recipe closes over as many.
@@ -1416,7 +1414,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
   answers it will discard.
 - Finding a leaf's runnable copy reads the born code from the oldest up, so it grows with how
   many leaves have been run. What runs a node is found through an index and does not.
-- What is not an operation has no binding yet: the store's own making of nodes and the host
+- What is not an operation has no binding: the store's own making of nodes and the host
   functions that reserve memory and make code runnable. A raw call passes eight arguments in
   the registers AArch64 has for them, so a host function that takes a varying number of them,
   `open` or `printf`, does not get the ones after its fixed ones through entry 98 alone; a row of

@@ -109,9 +109,11 @@ The predeclared margin allowed at most five percentage points more material-or-u
 
 The local evidence bundle `translation-lora-pilot.zip` includes the MLX adapter, its parent and tokenizer hashes, reviewed teaching pairs, protocol, recorded requests and replies, decoding traces, both locked ballots, paired scores and replay instructions. The study used seed commit `ac5998ff873898eec3c34c216e8eab84f0afac7d`. The adapter and conversations stay in the local bundle.
 
-## Remaining engineering gaps
+## Where the second fit stands
 
-The second fit still lost attributions, roles and conditions in fluent translations. The opt-in source-linked route now checks five kinds of meaning and can ask the 27B for a fresh translation. Direction-specific qualification needs independent evidence on longer conversations and more language pairs. Serving this MLX adapter as a GGUF also needs template-preserving conversion and a paired comparison of prompt tokens, termination and translations. Model distribution depends on the applicable artifact terms. [Source-linked routing](assisted-translation.md#routing-a-student-translation) · [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
+The second fit lost attributions, roles and conditions in fluent translations. The opt-in source-linked route checks five kinds of meaning and can ask the 27B for a fresh translation. Model distribution depends on the applicable artifact terms. [Source-linked routing](assisted-translation.md#routing-a-student-translation) · [Teacher model license](https://huggingface.co/Qwen/Qwen3.8-27B/blob/main/LICENSE) · [Student model license](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct/blob/main/LICENSE.txt)
+
+Open: `make ask Q='saved("open-parts") [.0 = "translation"]'`.
 
 ## Earlier feasibility evidence
 
