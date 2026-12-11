@@ -122,7 +122,7 @@ to the nearest ten and judged, not measured, so a line moving from one pile to a
 | Pile | Lines | What is in it |
 | --- | --- | --- |
 | 1. the sill: needed to start, or a door | about 1,400 | the includes, ABI and `die`/`put` (1-75); the host's functions: region, code pages, call, clock, symbol, guard, memory, and the doors of files, a local peer and a file in pieces (97-345, less what is in pile 2); `fb_open` and `fb_reset`, the layout rows read and the stack (347-420, 488-575); the digest leaf's call (about 12 lines of 576-624); the store's start (`store_init`, `catalogue`, `geti`, `mki`); `read_nodes`, `birth` (856-917); the walker: `push`, `enter`, `bound`, `callee`, `walk` and `apply` (918-1024, 1596-1659, 2061-2405); the operation surface a program names (`parts`, `base`: bind, bound, fast, hold, host, peek, close, fault; about 130 lines); `ask` and `serve` (2001-2060); notice, `file_node`, `open_image`; `command`, `main`, `ending` (2896-2999) |
-| 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept code's name and its read and write, which are no read of the start (`kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them; the folder and its check are `region/rest.ck`'s since builder 140); the program's leading libraries (`leading_steps`, `program_node`, about 35) |
+| 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept code's name and its read and write, which are no read of the start (`kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them; the folder and its check are `region/rest.ck`'s since builder 140); the program's leading libraries are `region/rest.ck`'s since builder 147 (`program_node` stays, 7 lines, the cut the C makes of the program's nodes) |
 | 3. waiting on the JIT | about 1,370 | the store's tables: `rule`, `utf8_ok`, `hash`, `found`, `make`, `publish`, `regrow`, `idmake`, `index_id`, `setid`, `idof`, `cbytes`, `from_bytes` (about 195); the memory accounting of `room`, `further`, `fits_growth`, `charge` (about 85); marks, reclaim, commit, adopt, `forwarded`, the calls not made yet, `code_holds` (1025-1418, about 390, with the trust of writers: `vouches`, `clean`, `wrote`); suspension, the journal and landing (1419-1595, about 175); rooms, the words of an area, arithmetic and the bit operations of `base` (about 115); images at rest, their snapshot, load and save (2483-2700, about 280); the walked ledger's ends and the call of its choice (`walked_over`, `walked_choose`, about 70) |
 
 What pile 2 holds that is here for convenience, as builder 62 (2026-12-07) found it by running. Every number is instructions retired
@@ -197,9 +197,34 @@ same kind of path for each (a long path costs a start about a million), spread u
   `region/rest.ck` and `region/save.ck` read it by name, checked against that blueprint (builder 141). The leaves the seed
   holds quote their constants by node handle in the seed they were made beside, so `make header` runs again while the
   seed it writes moves.
+- Moved (2026-12-11, builder 147): which of a program's first nodes are its start is `region/rest.ck`'s (`spread`). The C
+  hands recipe 0 the program's path beside the files it was given (`told`), and recipe 0 answers, as its last part, the
+  start spread out: the given files, the program's leading `(step (read (file "p")))` files, the given streams, and the
+  program itself when its nodes up to its last other load are a part of the start; with how many of its nodes are files and
+  how far that part reaches. The C takes that list in place of its own (`image_enter`) and still cuts the program's nodes
+  (`program_node`). `leading_steps`, its record parser and the C's ordering of streams went: `bootstrap/ck.c` 2,925 to
+  2,904 lines. Against the old C, with a print of the start each made (scratch builds of both trees): every one of the 869
+  node files of the tree as the program, images off, the same start (505 with loads); and 18 cases cold and warm (none,
+  2 and 16 leading steps, a 17th, a stream load, a load of another shape, an empty path, a bytes path, a step of two parts,
+  a later step, one node, a seq of one, a file that is not records, a stream given, a given file, no boot, no images) the
+  same answers and starts but two: a load whose path is shorter than `/dev/` and begins it (`"/de"`) is a load now, as any
+  other path is, where the C took it for a stream; and a program given as a stream (`ck run /dev/stdin < p`) is not read
+  for its loads now, where the C read it to the end through its `stat` and the program then read nothing.
+  What it costs, and why: instructions retired by `/usr/bin/time -l`, a warm start, the old and the new tree in turn under
+  paths of one length, five rounds: `(1 + 2)` 63.19-63.22 M before, 63.80-63.89 M after; a program with one leading step
+  and a later load 66.66-66.68 M, 67.89-67.93 M; one with 16 leading steps, a load and its last node 88.23-88.25 M,
+  91.53-91.60 M. The C read the program as records for 0.19 M; the same look walked costs more because `region/rest.ck` is
+  walked at every start, before any image: its top-level let is 1,544 steps (5.3 M) and recipe 0 about 9,000 (27 M) of a
+  64 M warm start, a step about 1,000 to 3,000 instructions, and one answer of a generator (`tuple` or `all` over `range`)
+  about 4,500 (`(count (tuple (range 0 10000)))` takes 45 M) to 6,800 (a list of 20 copied by `range`). The first form, which
+  grew its list of names by such a copy at each load and asked `/dev/` of a path by packing a range of its bytes, cost 5 M
+  more on the 16-step program; it counts now and gathers the names once at the end, and compares the bytes one by one
+  (`begins`). The 35 `place` lookups of `region/rest.ck`'s top are about 0.75 M of every start (measured by writing their
+  numbers in a scratch copy). What stays is a start's walk of Form that the C did once: compiled code for `region/rest.ck`
+  is what would take it away.
 - Not moved, with what keeps it: `/ck.seen` (21 lines) is written before the region exists and by every start, so a leaf is
   every start's, and it needs `kill` and `ftruncate`, 50,000 more; `CK_READS` (16) is asked by `getenv` for each read and its
-  note needs the descriptor's path; the leading libraries (35) are read as records before any node is made.
+  note needs the descriptor's path.
 
 What holds pile 3 in C, read from this page's own measurements, not new ones:
 
@@ -2291,7 +2316,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   recipe is named.
 
   The ledger counts the start's recipes, those bound before the program begins (`walked_begin`, `walked_over`). A
-  program's loads are its start (`leading_steps`, `program_node`, builder 145): its leading steps of files as those
+  program's loads are its start (`spread` of `region/rest.ck`, `program_node`, builder 145): its leading steps of files as those
   files, so programs that begin with them share an image, and its nodes up to the last other node before its last that
   takes a file's nodes first, `(F (read (file "p")) ..)`, as one part named by the program's path, so what it loads
   there in any form (`nums.load-search`, `part.load`, with `lens.ready` between) is held by its image and counted and
@@ -2415,6 +2440,37 @@ Each line here is held by a program in `make check-full`, or names how it was se
   many, a continuation that fails after the cut, nested and repeated cuts, a nothing, a self call): main's compiler
   gives 15 of them no code, now one has none (its other arm answers twice), no answer or held value differs, and how
   many cases ran as code is pinned.
+
+  **A root that answers more than once and marks keeps its marks across its answers, 2026-12-11 (builder 146).** A
+  function the walker calls that answers more than once is suspended at each answer, and the bootstrap writes what its
+  journal held (holds on the cells' trail, notes as kept) and empties it before the walker goes on. A root whose path
+  marks then had no journal to leave its path by when it was entered again, so `base.floor` refused it (`yields-marks`).
+  In a start's closed unit that was every root that reaches a computed call, since a computed call counts as reaching
+  every value of the unit and some value marks: the query's `q.run` (a method called through the row of who implements
+  it), and with it `q.go`, `q.below`, `q.given`, `q.product`, `q.sorted` and seven `reflect.` roots. Now such a root is
+  written the deep way (`base.yield-deep`), and at each answer it copies the journal onto the stack beneath the chain of
+  frames it keeps (`base.journal-out` in `base.suspend-kept`, `form/base.aarch64.ck`); entered again, with the chain
+  put back, it copies the journal back to where it stood, so every mark of its own frames and of its callees' is where
+  they took it, and going on to the next answer puts back what a fail would. A journal that holds a note declines at
+  that answer (`base.journal-scan`), since a note the walker made between the answers would be written over when the
+  path is left; the walker then runs the recipe and passes over the answers given. No C.
+  Measured in fresh folders, three runs each, the same answers (`saved("walked-share")` and `saved("declines")` of each
+  run's region): the query (`saved("bare-reads-by-file")` over the stored files) walks 3,246 steps in its third run
+  where it walked 10,986, `q.run` and `q.go` (7,740 of those) walk none, and none of the 13 roots declines. Its first
+  run (50.4 M steps, nothing compiled yet) and its second (17.7 M, most of them the start closing its unit:
+  `form.each`, `form.has?`, `form.recipe-of`) walk as before. The kind check walks 3.74 M steps warm as before
+  (`bin.write`, in one use); its `kinds.` roots had code in its start already. The 68 M and 16.6 M steps builder 144
+  counted for these roots are what a first run walks before anything is compiled, asked of `base.floor` without the
+  values a start adds; asked so, they meet `yields-root-pushed`, which no start meets.
+  `ground/running-path.ck` holds it against the walker in a fourth set: twelve roots called by walked consumers (a
+  computed call of the first set's holding values, a root that forwards it, a walk of a tree that asks it at each
+  leaf, an endless one under `first`, one that notes, the third set's generators) under twelve consumers (every answer
+  in order, `first`, a continuation that holds and filters, a fail after the first answer, two such roots nested, a
+  choice of the walker around them, a recursion 3,000 deep whose chain passes 64 KB): no answer or held value differs,
+  eight roots ran as code and never fell, and the one that notes and the 3,000-deep one fell to the walker. Main's
+  compiler gives them no code. A copy planted to leave the journal empty when entered again answers alike, since the
+  bootstrap refuses the stale mark and the walker takes over, and fails the set by its falls. Three of the third set's
+  roots, which call themselves before their last step, still get none (`pcall-marks`).
 
   **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
   that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
@@ -2546,7 +2602,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   program whose start reads it gets the code of its 46 recipes, kept once by content in the folder and entered by every later
   start of any program (`form.library` answers the recipes a stored file binds, read from the file's own nodes, with no word
   table, so a start without the lens takes it too; `translation/route-libs.ck` no longer names them for its one reader). A
-  program's libraries are its start only where they are its first nodes (`leading_steps`, `bootstrap/ck.c`):
+  program's libraries are its start only where they are its first nodes (`spread`, `region/rest.ck`):
   `ground/route-keep.ck`, `ground/assist-receipt.ck`, `translation/assist-replay.ck` and `translation/assist-live.ck` called
   `(lens.ready)` between them, so every library after it was read and walked anew in each run, and it now follows them.
   `form/keep.ck` leaves a start without code where `base.leaf` answers none for the roots, which was the fault `kind`.
@@ -2750,7 +2806,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `bin.write` 0.4 G. Most of the nums share was not the programs' work: a program that begins `(step (read (file "circle/local.ck")))`
   read its libraries again in each process, 2.5 G instructions where entering them is 0.06 (`ground/circle-exchange.ck`'s case
   was 2.500 G, all of it library, and is 0.141 G now). So the bootstrap takes a program's leading `(step (read (file "p")))`
-  nodes as its start, after the files the run is given (`leading_steps`, `program_node` in `bootstrap/ck.c`; a path under
+  nodes as its start, after the files the run is given (`spread` in `region/rest.ck`, `program_node` in `bootstrap/ck.c`; a path under
   `/dev/`, a node of another shape, or the program's last node ends them, and the program's nodes up to its last other
   load follow as one more part): their region at rest is saved once and entered by every later run that begins with the same files. The same flows then walk 4.5 G steps (337 M uses; `nums.fill-with` 69 M),
   and `make check-full` on fresh keys is 44 s by the clock and 287 s of the processor, against 90 s and 451 s for the binary
@@ -2801,7 +2857,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   run's 4,206 starts 22 hold the clock. The leaf is the same bytes in any start: the id of the 198,324 bytes of the lens's
   leaf is equal in two starts whose node numbers differ. So the code is kept by content (below), and the stage in the lanes is measured
   again.
-  Now done: a stream given to `ck` (`/dev/..`) is placed after the program's own leading libraries (`bootstrap/ck.c`), so the
+  Now done: a stream given to `ck` (`/dev/..`) is placed after the program's own leading libraries (`region/rest.ck`), so the
   clock's starts are saved up to the libraries and entered; `flow-signed-controls` and `flow-resume` pass. A start that holds a
   stream is not saved past it, which is by nature and not said on stderr (the notice would fire in every run). A file stepped
   twice in one start was tried as a notice: it fires in many programs that load a package twice on purpose, so it is not a refusal.
@@ -5739,6 +5795,11 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/content-index.ck`. A definition has an identity by its content (`form/content-name.ck`, `ident.*`), the same
   under other numbers or another order of a group (`ground/content-name.ck`); `ground/content-store.ck` stores
   definitions by identity and `ground/content-found.ck` binds them from that store alone in a fresh process.
+  What the bootstrap tells a start is a record of `rest.told`, whose number `region/header.ck` names for the C
+  (an entry past the first 128 is made by `catalogue`), and `region/rest.ck` and `region/save.ck` read it and the
+  start's given, a record of `rest.given`, by name and checked. The handle the start reaches the host through is a
+  record of `rest.handle`, read by name in `region/rest.ck`, `region/save.ck` and `region/trim.ck`. The `make check`
+  image flow enters a start this way, and its digest flow trims the kept digests through that handle.
 - **A default start on Linux.** `h_dlsym` in the bootstrap maps Apple's `RTLD_DEFAULT` (`-2`) to the host's, so a
   default start no longer faults inside the loader and exits after its answer. The walker's and digest's start leaves
   are kept by content beside the digests (`form/start-keep.ck`); `make check-native` holds that two runs of
