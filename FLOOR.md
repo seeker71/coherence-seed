@@ -2503,6 +2503,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
   bootstrap refuses the stale mark and the walker takes over, and fails the set by its falls. Three of the third set's
   roots, which call themselves before their last step, still get none (`pcall-marks`).
 
+  **A recipe bound by a let and only called is called as code, 2026-12-11 (builder 154).** `(let f {a | ..e..} ..
+  (call f x))` makes a closed recipe as it runs, and code asked to call it found it in no table of its unit and
+  declined there, so the walker ran the root again from its start. That was the largest share of what warm flows
+  walk: in the kind check's third run in a folder of its own, `kinds.value-expression?` (its `args?`) declined
+  inside `kinds.checked-parameter`, which took `kinds.projection-of` and `kinds.analyze-in` with it, 68 K of its
+  72,648 walked steps; the query and the tone reader declined nothing of that kind, and none of the three meets
+  `pcall-marks` (`saved("declines")` and `saved("walked")` of each run's region). Now `emit.nested`
+  (`form/baseline.aarch64.ck`) writes each such call as a call of the literal recipe, the values it closed over
+  first (`emit.lifted`), where the name is used only as the head of a call, the closed places are not bound again
+  and the recipe holds no `self`; the let then binds 0. The kind check's third run walks 1,509 steps, and its
+  instructions fall from 21.4 G to 21.0 G, its answer the same bytes; the query and the tone reader walk as
+  before. `ground/code-or-walker.ck` holds eleven roots against the walker over seven values: seven shapes taken
+  (closed over an argument, over a let, plain, in the tests of an if, recursive through a closure, one that
+  answers many, nested calls) run as code 7 times each and never fall, where main's compiler gives four of them no
+  code and lets three fall; four it does not take (passed as a value, `self`, a place bound again, a callee given
+  it) are as before. A copy planted not to rewrite fails the set by its falls; one planted to take a name also
+  used as a value answers otherwise.
+
   **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
   that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
   answered nothing kept its mark where the walker undoes it (both asked of `ground/code-or-walker.ck`, which now holds
