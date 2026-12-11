@@ -3463,6 +3463,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   walker handing the call of a binding that has code to a recipe with its arguments, the code kept (`watched()` hands such a
   call away but sets the code aside). Until that operation is there, the fence stays in C. Its eight lines were paid for by
   the port's guards (above, "One executable").
+- **A loop carries each argument in the kind its parameter has at its head, 2026-12-11 (builder 126).** `form.lowloop`
+  lowered a self tail call's arguments in whatever kind each came in, so a parameter read only as a node could be handed a
+  raw int at the back edge and given back as a node: `{x n | (let nx (wadd n 30) (if (0 < n) (call (self) nx (n - 1)) x))}`
+  answered `#30` from code where the walker answers 31 (builder 124 found it). The loop's context now holds the kinds at the
+  head (`form.head-nodes`, `form.head-ints`: the env's nodes, and the read parameters that are not nodes), and the back
+  edge lowers each argument to its kind with `form.lowargk`, as a real call does. Taken from the head and not from the
+  function's row, it holds for a loop inlined into its caller too, whose parameters take the kinds of the caller's
+  arguments. `ground/compiled-eval.ck` holds three shapes against the walker's answers pinned from a clean process: that
+  loop, the same loop inlined (`#126002`), and a loop that swaps a node and an int between two parameters; the lowering
+  before answers `#30`, `#30`, and `#7`, `#8` and a stray node there. Known by running: a scratch probe over the
+  lowering's loop shapes (exit arm first, a parameter never read as an int, one read only as a node, a value joined by an
+  `if`, a let that hides a parameter, a node handed to an int parameter), each walked and as code, over this compiler and
+  main's. Run with `CK_FENCE=64` in folders of their own, every ground path on this tree and on main's, and on this tree the
+  lens both ways, two queries, the tone reader and `flow-translation-delivery`, named nothing: no flow reaches these
+  shapes, so only a ground leaf holds them (`ground/compiles-its-own.ck` was stopped fenced before it ended, not seen).
+  A bound generator gets no code (`compile` answers `no` for `range`, `choice` and a `let` over two ranges), so nothing
+  was found behind the fence's first answer, and the fence still compares only that one.
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -6220,7 +6237,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   member as a process id together with the instant the host started it, in one word, asks the
   host for any process's start, retires the rows of members that are gone, buries a substrate
   with no member, unlinking a name only where the object of that name holds its own word, and
-  leaves at the run's end, also where the bootstrap ends the process from inside a run. The bootstrap keeps one
+  leaves at the run's end, also where the bootstrap ends the process from inside a run. A member asked to end by a
+  signal, or whose parent is gone, ends at its next step and leaves its lane at rest, also when an ask from outside
+  was answered before (ground-isolated holds both; spec/framebuffer.md, Leaving). The bootstrap keeps one
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
@@ -8998,7 +9017,10 @@ The same delivery and evidence boundaries now support these observed runs.
   touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
-  back. What is given back is the allowance's count; the pages stay with the object until it is
+  back: lane number 0 stands for "the maker" in three places, `adopt` (`lane ?` picks the joiner's
+  path), `remake.point` (`mine = 0` gives a zero floor and starts the nodes at 1) and `share.leave`
+  (lane 0 is not rested), and `share.claim` is called from 1. Taking it again needs a maker's mark
+  apart from the lane number, so a joiner in lane 0 starts above its settled mark. What is given back is the allowance's count; the pages stay with the object until it is
   buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check

@@ -422,8 +422,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   process itself from inside a run (a program it cannot read, a refusal, an answer it cannot
   write), with the machine put back as the run left it. A member also leaves at a signal that
   would end it (`SIGTERM`, `SIGINT`, `SIGHUP`): the bootstrap's handler, set by adopt, ends the
-  process there when no run is under way and otherwise marks `asked`, so that the walker ends it
-  between two steps; this is C, since a signal cannot be handed to the walker as a call. The
+  process there when no run is under way and otherwise marks that it was asked to end, so that the
+  walker ends it between two steps; this is C, since a signal cannot be handed to the walker as a call.
+  The mark is the bootstrap's own word, not the `asked` area, which an answer clears and beside which
+  `answered` stays set: an ask from outside, answered or being answered, does not hide it. A member whose parent is gone ends the same way, as one hung up on: the
+  walker looks at the parent at every look of the bindings' costs (every 4,096 steps or more). The
   package's leaving retires the member's row and buries the substrate if no member is left; while
   it runs, a lane's growth is not refused for the allowance, so a member of a full substrate
   leaves too, a page or so above it. A process alone runs nothing last and keeps the host's own
