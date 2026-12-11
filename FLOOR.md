@@ -2374,7 +2374,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   instructions retired of the second run, `/usr/bin/time -l`): `saved("bare-reads-by-file")` 51.5, 243, 0.19 M (13.7 s,
   302 G) and 51.5, 18.5, 0.19 M (4.5 s, 87 G); the kind check 253, 240, 0.11 M (11.9 s, 266 G) and 253, 14.8, 0.11 M
   (2.7 s, 51 G). `flow-walker` holds it: the query in a second folder walks less in its claiming run than in its first,
-  and a compiler planted under another key is not taken. A first run in a fresh folder still walks whole, and the first
+  and a compiler planted under another key is not taken. Finding the place is walked in `region/rest.ck` at every start:
+  a warm start of `(1 + 2)` retires 63.8 M instructions where it retired 62.8 M. A first run in a fresh folder still walks whole, and the first
   claim past the row on each content of the compiler still walks the compiler once for the user.
   The processes of a substrate
   (`CK_SHARE`) compile nothing, since code compiled in a member's start moves what the substrate adopts. Why no stage:
