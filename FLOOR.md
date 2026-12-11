@@ -9039,6 +9039,10 @@ The same delivery and evidence boundaries now support these observed runs.
   indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
   later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
   compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
+  A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
+  as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
+  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
+  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
 
 
 ## Guidance
