@@ -884,24 +884,29 @@ G = .ck-ground
 # The rows of $(SLOW) make the most nodes, and a member makes a node through the substrate's index: as members they take
 # more of the processor than the other 74 together. ground-isolated-slow runs them, members of a substrate of their own
 # whose maker then makes every settled node again; ground-isolated runs every other row.
-# Beside them a maker and a member of a substrate of their own each start from empty folders of kept code and images, so
-# both compile the walker's leaves: the start reads no clock, so the member's start makes the maker's nodes and it joins.
+# Beside them two makers of substrates of their own, with members, start from folders of kept code and images of their own:
+# a maker that compiles the walker's leaves, with a member that compiles them and then one that enters them kept, and a maker
+# that enters them kept, with a member that compiles them. Each member joins on its first start: every handle a start gives
+# names a node below where its start and the maker's part.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
-	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$name'.pair 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
-	  mkdir -m 700 "$$images/m" "$$images/j"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
-	  ( { $(call joined,$$name.pair); cold=$$(CK_SHARE=$$name.pair CK_DIGESTS="$$images/j/kept" CK_IMAGES="$$images/j" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; \
-	      [ "$$cold" = 'node (#33)' ] || echo "  a member that compiled beside a maker that compiled: $$cold" >&3; \
-	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; cat region/one-handle.ck; } | \
-	    CK_SHARE=$$name.pair CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/m" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || : ) 3> $(G).slow.cold & pair=$$!; \
+	  trap 'rc=$$?; set +e; rm -rf "$$images"; ./fb drop '$$name' 2>/dev/null; ./fb drop '$$name'.pair 2>/dev/null; ./fb drop '$$name'.kept 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
+	  mkdir -m 700 "$$images/m" "$$images/j" "$$images/b" "$$images/n" "$$images/k"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
+	  member() { got=$$(CK_SHARE=$$1 CK_DIGESTS="$$images/$$2/kept" CK_IMAGES="$$images/$$3" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$got" = 'node (#33)' ] || echo "  $$4: $$got" >&3; }; \
+	  ( { $(call joined,$$name.pair); member $$name.pair j j "a member that compiled beside a maker that compiled"; \
+	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; \
+	      member $$name.pair j b "a member that entered the leaves kept beside a maker that compiled"; cat region/one-handle.ck; } | \
+	    CK_SHARE=$$name.pair CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/m" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || :; \
+	    { $(call joined,$$name.kept); member $$name.kept k k "a member that compiled beside a maker that entered the leaves kept"; cat region/one-handle.ck; } | \
+	    CK_SHARE=$$name.kept CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/n" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || : ) 3> $(G).slow.cold & pair=$$!; \
 	  { $(call joined,$$name); \
 	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
 	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
 	  wait $$pair || :; cat $(G).slow.cold >> $(G).slow.differences; differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) echo "ground: over what the members left: $$held"; exit 1;; esac; \
-	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member that compiled beside a maker that compiled joined in one start and kept its leaves; over what they left: $$held"
+	  echo "ground: the $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') programs that make the most nodes ($$(echo $$paths)) passed as members of one substrate, and a member joined on its first start beside a maker in each order of compiling the walker's leaves and entering them kept; over what they left: $$held"
 
 # More members than a substrate has lanes come and go through one, six at a time, after one more was killed with working
 # nodes in its lane: each (ground/substrate-lane.ck) sees the settled nodes, settles its own in the lane it took and charges a

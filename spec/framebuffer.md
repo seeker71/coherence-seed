@@ -400,16 +400,21 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
   may give handles, as the compiling of the walker's leaves does: when a file of the start has
-  given one, the member record's `rested` holds how many nodes there were when that file came
-  to rest, the image of the start keeps it, and the door opens only when all of them lie in the
-  first lane as the maker's start made them, each at the handle it had. A joiner that reaches
+  given one, the member record's `rested` holds one past the highest handle the start gave,
+  counted when that file came to rest, the image of the start keeps it, and the door opens only
+  when every node below it lies in the first lane as the maker's start made it, each at the
+  handle it had; what the start made above is made again by content. A joiner that reaches
   the end of what the maker has settled before `rested` waits for the maker, which is still
   taking its own start into its lane. So a member walks with the leaves its start compiled,
   entered from the image of that start like any run, and a member whose start differs from the
   maker's before `rested` is refused. A start reads nothing of the host that differs from one run
-  to the next: the walker's leaves it compiled are kept without timing them, so a start that
-  compiled them beside a maker that compiled them too makes the same nodes and joins on its first
-  start. A start that compiled beside a maker that entered them kept is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  to the next: the walker's leaves it compiled are kept without timing them. A start that
+  compiles them makes nodes one that enters them kept does not (a fail keeps notes, and the
+  emitter keeps what it found in notes), but the handles the compiling gives name nodes below
+  where the two starts part. The walker's leaves name nodes by handle, all of them made before
+  the key of the first leaf (`walk.go`), so a start that holds them, compiled or entered kept,
+  gives that key's handle (`form/walk.ck`): a member joins on its first start beside a maker in
+  either order, and one whose start read the host below that key is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the
