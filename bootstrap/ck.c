@@ -377,7 +377,7 @@ static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBST
  * full. While a program runs that is its fault, full and the area's name, which it can
  * catch; the walker goes on from its loop. Before a run, or while a fault is being handled, it ends
  * the process. */
-static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking; static int full, parting, answering;   /* answering: the answer line may take SPARE past the allowance */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
+static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking, ended; static pid_t parent; static int full, parting, answering;   /* answering: the answer line may take SPARE past the allowance */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
@@ -2041,7 +2041,7 @@ COLD void under_all(void) {
     if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += since; }
     if (!k) break;
   }
-  for (gap = 4096; gap < 4 * depth; gap *= 2) {}
+  for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (shared && !parting && getppid() != parent) ended = SIGHUP;   /* a member whose parent is gone ends as one hung up on */
 }
 /* What a node answers where it stands, with no step of its own: data itself, a quote its part, an argument its value, self the recipe.
  * Nothing when a binding would run it, or it answers nothing or faults: then it is walked as any node is. */
@@ -2119,9 +2119,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     H bell = !ncp && !nafter && USED(A_CELLS, E(LANE)) && held[E(LANE)] != E(NO) ? held[E(LANE)] : 0; int64_t ba, bo; int bf; uint64_t *bw = 0, bv;   /* the cell of lane, (list area place recipe): a word this member is rung at, */
     if (bell) { if (!(nd[bell].comp && nd[bell].n == 3 && geti(KID(bell, 0), &ba) && geti(KID(bell, 1), &bo) && (bw = (uint64_t *)spot(ba, bo, 8, &bf, 0)))) { fault(S_RANGE); break; } if (*bw && (bv = __atomic_exchange_n(bw, 0, __ATOMIC_SEQ_CST))) { room(A_AFTER, 3); aft[0] = 2; aft[1] = KID(bell, 2); aft[2] = mki((int64_t)bv); nafter = 3; } }   /* what rang is taken */
     if (nafter && !ncp) { H q = due(); W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 1); W->x = q; W->env = W->one = 0; W->cut = 0; }   /* and handed to the recipe: anything runs, and what was held back for that, or rang, is done now */
-    if (N(A_ASKED) && !N(A_ANSWERED)) {   /* another process asks: its node is evaluated here, between two steps of the */
+    if (ended) { int s = ended; ended = 0; exit(128 + s); } if (N(A_ASKED) && !N(A_ANSWERED)) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
       uint64_t n = N(A_ASKED), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
-      if (n == ~0ull) { N(A_ASKED) = 0; exit(143); } if (n > fb->a[A_ASKED].cap) n = 0;
+      if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
       char *s = talloc((size_t)n + 1); memcpy(s, (uint8_t *)fb + fb->a[A_ASKED].off, n); s[n] = 0; N(A_ANSWERED) = 1;
       why = S_ID; q = numeric_io ? (n == 32 ? (catalogue_ids(), byid((uint8_t *)s)) : 0) : read_nodes((uint8_t *)s, n, &why);
@@ -2908,7 +2908,7 @@ static int command(int argc, char **argv) {
  * bootstrap ends the process from inside it; the machine then shows the run's own end again. */
 static void ending(int sig) {             /* outside a run nothing is half done, and the process ends here; inside one, the walker ends it between two steps */
   if (!pthread_equal(pthread_self(), walker)) { pthread_kill(walker, sig); return; }
-  if (!walking) exit(128 + sig); N(A_ASKED) = ~0ull;
+  if (!walking) exit(128 + sig); ended = sig;   /* not in the word of an ask: an answer clears that, and one left answered hides it */
 }
 static void leaving(void) {
   H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
@@ -2923,7 +2923,7 @@ static void *on_region(void *p) {
   kept_trimmed(); leaving(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
 }
 int main(int argc, char **argv) {
-  Start s = { argc, argv, 2 }; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
+  Start s = { argc, argv, 2 }; parent = getppid(); pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
 #ifdef __APPLE__                                                                                   /* the host has it, links followed */
   uint32_t size = sizeof raw; int got = !_NSGetExecutablePath(raw, &size);
 #else
