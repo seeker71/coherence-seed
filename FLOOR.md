@@ -89,7 +89,14 @@ spread of the runs with neither (9.0 to 9.5 s). Few runs, so a difference under 
 
 `CK_WALKED` now names a published region (`CK_FB=/ck.name ./ck run ground/run.ck`), not a file. A process that ends has the compiled
 leaf `ice/tally.ck` open it (`shm_open`, `mmap`), claim a row with `cas` on the area's counter, and fill it: pid, process group (the
-lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The Makefile lanes ask those rows at
+lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The leaf makes nodes (the names of
+the host functions it calls), so a member of a substrate tallies before it leaves its lane: made after, they lay past the lane's
+settled mark, the next member to take the lane made its own nodes at those handles, and the substrate's index still named the
+tally's (builder 136, 2026-12-11; four nodes for each member that tallied, `ground/region-describes-itself.ck` and the makers'
+`0 not found as themselves` saw them in the full runs of builders 117 to 133). `ground-isolated` tallies every member into its maker's region when no
+run names one, so the full run's condition is met wherever the target runs. A full run with a verdict folder of its own after
+the mend, on `31082ea0` with main's `23de0c14` merged in: every target passed, 179 s of the 213 at 98 % of a quiet pace, 624 s of
+the processor. The Makefile lanes ask those rows at
 the end of a run and rebuild the deep report's table and the `w.*` files from them. A process that never asks pays a `getenv`.
 Measured by `/usr/bin/time -l` on one warm start: a row costs +0.55 to +0.60 M instructions, where the file line cost 0.23 to
 0.40 M and the Form library 16 M. The delivery flow (1,111 processes), a fresh image folder each, interleaved, old tree and new, in two rounds at load 5 to 7
@@ -1280,10 +1287,19 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots,
     door-in-search); emit refuses; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by
     running: `ground/host-call-leaf-gap.ck`.
-    Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
-    dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
-    `host.door-room` answers `door-room-gap-held`. Known by running:
-    `ground/door-room-gap.ck` (26 meaning yeses).
+    Opening the host's doors makes no node of an address. `host.open` keeps the symbol door as
+    its row of the head, a `nat` that entry 98 calls through, and the cells and the berth as
+    places in the region; the guard reads the row of the choices open instead of calling
+    `getpid` by address, and Darwin is known by its door row of `clock_gettime_nsec_np`
+    (`form/doors.ck`) being filled, called through that row with a clock no host has (0 there,
+    nothing where the row is empty). Known by
+    running: `ground/door-room.ck`, run twice by `make check-native`: the ints opening made hold
+    no door word, no word of the head and no address of a place it keeps; a note of the symbol
+    word and an address resolved through the row are seen; two processes make the same nodes,
+    one entering the start in use and one from a folder of no images. The ground's own mark is
+    left out of what it collects: `handle` answers the mark's number, made as an int inside the
+    span, and that number counts the nodes the start brought, so it parted the two before.
+    Planted by hand, a note of the symbol word in `host.open` failed both.
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
@@ -2404,6 +2420,23 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   Known by running: `ground/walked-choice.ck` in `make check-native`, a planted ledger whose one recipe without code is found
   among a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe with code; and
   `make check-header`, where later runs choose, compile and enter the reader the first runs walked.
+- The choice weighs what compiling costs (builder 133, 2026-12-11). Each row given code keeps the steps it had walked by then
+  and its share of the steps the choice took (operation 7, `walked.compiled-at` and `walked.compile-steps-at` of
+  `form/walked-ledger.ck`). The chooser compiles the fresh rows, or a group compiled before, only when the steps they walked
+  since they were last compiled reach what compiling them was seen to cost: the runs seen since stand for the runs to come. A
+  row never compiled is taken to cost the start's nanoseconds a recipe over the rule's nanoseconds a step, as before. Before,
+  every group a start held was compiled again at every choice, and a full run's lanes share the user's ledger and make their
+  starts afresh, so `check-bare`'s ask compiled the bare-reads query's groups in its lane (820 M steps, 50 to 65 s) and the
+  start could not keep the code (the compile reads the host while the start is read), so it was put back and the next run
+  walked as one with no compile. With a copy of the user's ledger and three lanes' fresh images, the first lane compiles once
+  more and keeps the cost (723 M steps); the next two decline in 4.3 M steps and take 2.8 and 3.1 s where 48 s. A full run with a verdict folder of its own
+  (pace and walked rows copied in) on `3786b09d`: 174 s of the 213, 178 s by the clock at 97 % of a quiet pace, 574 s of
+  the processor; `nums/ask.ck` 80 s of the processor in 17 processes where builder 125 saw 180, with two compiles of 722 M
+  steps left: `flow-walker`'s, which it holds, and `check-bare`'s, the user's ledger then learning that group's cost.
+  `ground-isolated` failed in it on `ground/region-describes-itself.ck`: the tally's nodes, above. Known by
+  running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
+  that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
+  in `make check-native`.
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
@@ -3463,6 +3496,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   walker handing the call of a binding that has code to a recipe with its arguments, the code kept (`watched()` hands such a
   call away but sets the code aside). Until that operation is there, the fence stays in C. Its eight lines were paid for by
   the port's guards (above, "One executable").
+- **A loop carries each argument in the kind its parameter has at its head, 2026-12-11 (builder 126).** `form.lowloop`
+  lowered a self tail call's arguments in whatever kind each came in, so a parameter read only as a node could be handed a
+  raw int at the back edge and given back as a node: `{x n | (let nx (wadd n 30) (if (0 < n) (call (self) nx (n - 1)) x))}`
+  answered `#30` from code where the walker answers 31 (builder 124 found it). The loop's context now holds the kinds at the
+  head (`form.head-nodes`, `form.head-ints`: the env's nodes, and the read parameters that are not nodes), and the back
+  edge lowers each argument to its kind with `form.lowargk`, as a real call does. Taken from the head and not from the
+  function's row, it holds for a loop inlined into its caller too, whose parameters take the kinds of the caller's
+  arguments. `ground/compiled-eval.ck` holds three shapes against the walker's answers pinned from a clean process: that
+  loop, the same loop inlined (`#126002`), and a loop that swaps a node and an int between two parameters; the lowering
+  before answers `#30`, `#30`, and `#7`, `#8` and a stray node there. Known by running: a scratch probe over the
+  lowering's loop shapes (exit arm first, a parameter never read as an int, one read only as a node, a value joined by an
+  `if`, a let that hides a parameter, a node handed to an int parameter), each walked and as code, over this compiler and
+  main's. Run with `CK_FENCE=64` in folders of their own, every ground path on this tree and on main's, and on this tree the
+  lens both ways, two queries, the tone reader and `flow-translation-delivery`, named nothing: no flow reaches these
+  shapes, so only a ground leaf holds them (`ground/compiles-its-own.ck` was stopped fenced before it ended, not seen).
+  A bound generator gets no code (`compile` answers `no` for `range`, `choice` and a `let` over two ranges), so nothing
+  was found behind the fence's first answer, and the fence still compares only that one.
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -3584,7 +3634,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
   `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
   and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
-  in a search 150 M, which declines as `native-op` unless its leaf only reads ("A native is written in place"). What a function that answers more than once needs: its
+  in a search 150 M, which a function that answers more than once still declines as a mark unless its leaf only reads ("A native with an effect is done once"). What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
@@ -3699,7 +3749,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   definition held back only by them. `ground/code-hands-answers.ck` holds it against the walker, alone and wired: both
   recipes, a sum of two peeks, a peek in a search and in an `if`, over the region's head, address 0 (a crash in both)
   and a value that is no number; a leaf whose node differs from the one written declines; six values decline
-  `registers`, as any operation of seven parts does; `host.place-word` still declines `native-op`.
+  `registers`, as any operation of seven parts does.
+
+  **A native with an effect is done once.** A `native` whose leaf does more than read (a store, an atomic swap, a call
+  out), or whose leaf is named only when it runs, is asked of the bootstrap from code (`base.asked`), and so is every
+  other `native` of a unit that holds one (`base.asks?`), so that what code met the walker meets in the same order. The
+  bootstrap calls the leaf and keeps a row in the region's area `effects`: the leaf, the values as the leaf takes them,
+  and its answer. When that code declines, the walker runs its recipe again and passes over each row where it meets its
+  native, with the answer it had, so the leaf's effect is done once; a row met with other values faults
+  (`irreversible`). The rows go when no call of code is open that a walk could run again. A function that answers more
+  than once still declines such a native, as a mark. `host.place-word`, `share.swap`, `host.own-address` and the
+  doors' calls out get code, and so does every definition held back only by them (`native-op` is no longer met).
+  `ground/code-hands-answers.ck` holds it against the walker: a recipe that adds one to a word and then declines where
+  the walker faults moves the word by one each time it runs, walked and as code; with the pass taken out of the
+  bootstrap it moves by two. Not there: a row keeps a value that is a node by its handle, which the declined call may
+  have given back before the walker meets it; an answer that is not a number or a truth value is kept as nothing.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -6206,7 +6270,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   member as a process id together with the instant the host started it, in one word, asks the
   host for any process's start, retires the rows of members that are gone, buries a substrate
   with no member, unlinking a name only where the object of that name holds its own word, and
-  leaves at the run's end, also where the bootstrap ends the process from inside a run. The bootstrap keeps one
+  leaves at the run's end, also where the bootstrap ends the process from inside a run. A member asked to end by a
+  signal, or whose parent is gone, ends at its next step and leaves its lane at rest, also when an ask from outside
+  was answered before (ground-isolated holds both; spec/framebuffer.md, Leaving). The bootstrap keeps one
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
@@ -7929,10 +7995,17 @@ The same delivery and evidence boundaries now support these observed runs.
   behind another checkout's deep run 18 min old. With `-t 0` before the file the look answers in 0.02 s on a held turn
   and the line is printed. A make waiting so is what the process that sat 2 h 54 min on 2026-12-08 was described as;
   that one was gone before this work began, so this is a likeness and not a finding about it.
-  A wait on a run waits on the run (builder 119, 2026-12-10). An ask that reaches a run while a choice is open is
-  refused (`irreversible`) and leaves nothing: six notes asked during lean-swap's start were all refused, and none was
-  held after. `check-native`'s lean-swap and heat-care and `check-live` dropped such answers; they now ask again,
-  while the run lives, until it answers, and they read the outcome once the run's process has ended (`wait`), where
+  A wait on a run waits on the run (builder 119, 2026-12-10). An ask is kept and taken once, in its turn (builder 128,
+  2026-12-11). The refusal builder 119 saw during lean-swap's start (`irreversible`, nothing kept) was the asker's own:
+  its wait for the run's start, which calls `usleep`, was the test of an `if` and so ran under that `if`'s open choice;
+  it is bound in a `let` now. Under load the loss was the one request slot: sixteen asks at once on a started run, one
+  taken, fifteen dropped and all sixteen told its answer. Askers now take tickets in the run's `asks` area and wait
+  their turn (spec/framebuffer.md, the asker); `check-live` sends sixteen at once as its run starts and holds that the
+  run took each once, in ticket order. Under eight busy loops, with sixteen runs of sixteen askers eight at a time
+  (load 140), every ask was answered in ticket order. That held once an asker gave a run 0.2 s to show it lives and
+  kept the region it first mapped; before that, one in sixteen ended as `starting` or `no-region`. An ask waits for the start, its turn and its answer while the run lives, so
+  lean-swap, heat-care's `care-end`, `check-live` and the full run's `tell` ask once (the tell's lock is gone), and they
+  read the outcome once the run's process has ended (`wait`), where
   they read `fb show` at the first `mode done` and gave up after 30 s. Lean-swap's waits end with the run or after
   200 of its rounds, not after a number of looks. Its request to swap back is one ask that acts only inside a call begun
   in the lean form and not yet turned (`lean-busy`, `lean-at-start`, `lean-turned`); before, the check read two
@@ -7943,8 +8016,11 @@ The same delivery and evidence boundaries now support these observed runs.
   carry the ERR trap into it: a group that stopped under -e said nothing before. Not made to happen here, so not
   mended at a cause: `check-image`'s Metal decode answering empty (48 tries, 16 at once, load 22 to 47), the stop on
   `ground/first-enrollment-gap.ck` (64 tries, 32 at once) and `ground-together`'s CK_LIVE=16 `no room left for nodes`;
-  a line of theirs that ends now says itself. The full run's `tell` gave up on a row after five refused asks, so a
-  target's end could go unrecorded; it now asks again while its region's run lives.
+  a line of theirs that ends now says itself. Still: an ask that calls the host is refused by the run, always, since
+  the run evaluates every ask under `outcome` (`(list "fault" "irreversible")` for `(host "getpid")`). The asks area made
+  `fb.areas-n` 40 and `fb.substrate-head-area` 48, the contents of `fb.area-n` and `fb.area-record`, which `index.cap`
+  also calls: read back from its identity, it names one of each pair. `ground/content-name.ck` holds a definition
+  read back with its callees named by identity, not by the names it was written with.
   What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
   (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
   `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
@@ -8104,7 +8180,10 @@ The same delivery and evidence boundaries now support these observed runs.
 - **`check-live` waits on states, 2026-12-04.** It read a counter right after installing it and gave the asked run 10 s to open its
   region; at load 17 the first read found no addition yet, or the region was not up. The install now reads the counter in the same
   ask (so a read with no addition between is taken on every run), each later read waits for the count it expects, the wait for a
-  region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late.
+  region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late. The door's and
+  the HTTP route's peer says on a fifo that it listens, and the check opens the door when it has read that: it waited for the
+  socket file, which is there from `bind`, before `listen` (builder 128 saw `no-file` at load 30; builder 136 did not see it
+  in 240 rounds at load 25, so the wait is right by construction, not by a count).
 - **A check ends what it starts.** A recipe that starts runs begins its exit trap with `ends` (`$(ends_started)`), which takes
   everything its shell started, and a signal leaves by that trap. A shell killed outright runs no trap: `ground/long-held.ck`,
   `ground/heat-care.ck` and the endless member of `ground-isolated` therefore end when the process that started them is gone, and
@@ -8423,17 +8502,28 @@ The same delivery and evidence boundaries now support these observed runs.
   node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
   code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
   (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`) makes a warm maker's start of
-  54,469 nodes in 75.7 M instructions where the C loop it replaced takes 41.5 M: 1.82 times (2026-12-11, counted by
-  `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main before it, the
-  same way, 78.0 against 41.7). Where the rest goes, by stepping a smaller start (builder 115): copies between
-  registers 16 in 100, the raw guard (`tst` and branch before a raw access) 12, saves of x19 to x26 5, an add before
-  `ldar`/`stlr` 2, the hash constant made again each round 1. An answer takes its target's register when no branch
-  between them leads past the set (`form.closed?` in `form/compile.aarch64.ck`), and a call does not put back over
-  its answer the register it answers in; `ground/compiled-eval.ck` holds both against the walker (rooms' function of
-  many values with joined callee answers, and a loop whose exit arm reads the variable its back edge sets). Not cut:
-  the guards on bases no earlier guard saw (about three quarters of them), the saves in functions that call
-  nothing, and the hash constant kept across rounds, which waits for a renumbering: in `form.placed` a value's number
-  is its op's place (`form.fill-cn`, `form.sub`), so an op moved out of a loop answers for another value.
+  55,558 nodes in 73.5 M instructions where the C loop it replaced takes 42.0 M: 1.75 times (2026-12-11, builder 131,
+  counted by `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main
+  before it, the same way, 76.0 against 41.6 on 54,994 nodes). A raw access's guard (`tst` of the high bits and the
+  alignment, and a branch) is left out where `form.fill-proof` in `form/compile.aarch64.ck` proves it would pass: the
+  base is narrow and aligned by its own range (`form.range-of`: a constant, a load of under 8 bytes, a `band`, a
+  shift, and sums and products of these), or an access on that base ran before on every path to this one
+  (`form.covers?`: an earlier place in the same region or one holding it, and a condition's region for its then arm,
+  never its else, where a failing guard goes), or the base is such a base plus an offset its range keeps under 2^55.
+  An access that ran proves its base mapped, its low 56 bits under 2^52; this processor ignores the top byte (a load
+  at a base plus 2^62 read memory), so the offset stays under 2^55 to keep a carry out of it. A constant made in more
+  than one instruction is made once before a loop's head (`form.hoisted`): a value's number is no longer its op's
+  place, since `form.fill-cn` keys the copies of an op by its number. `ground/compiled-eval.ck` holds both: guards
+  proven by an arm and by a base, with bases misaligned and past 2^62 declining, against answers known by how the
+  memory was laid, and a loop whose arms share a wide constant against the walker; a guard dropped, the else arm
+  covered, an offset's alignment or width unchecked, and the numbering by place are each seen there. An answer takes
+  its target's register when no branch between them leads past the set (`form.closed?`), and a call does not put
+  back over its answer the register it answers in, both held there too. Where the rest goes, by stepping a start of
+  21,213 nodes (19.3 M, before the constant was kept): copies between registers 13 in 100, the guards still run 10 (a quarter fewer than before),
+  saves of x19 to x26 6, an add before `ldar`/`stlr` 4. Not cut: the guards in the loops over children and bytes,
+  whose index grows each round with no bound the compiler sees (a bound, or one guard of the loop's last address
+  before it, is not written), and the saves in functions that call nothing (2 in 100: a light function keeps its
+  answer in x19 and its fault word in x26, so both pairs are saved whatever it does).
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
@@ -8628,12 +8718,8 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is now six recipes of the
-  host's doors (`host.place-word`, `host.invoke-berth`, `host.apply-door`, `host.own-address`, `host.supervisor`,
-  `share.swap`), each a `native` of a leaf with an effect (a store, an atomic swap, a system call, a call out) or of a
-  leaf named only when it runs, and every definition that reaches one. Code that did such a leaf's effect and then
-  declined would have the walker do it again, and nothing tells code yet whether it has a recipe to fall back on, as
-  the bootstrap's own `host` ask knows;
+  runs and code has no instructions for (`control-op`, `op-parts`; a `native` with an effect is asked of the
+  bootstrap and done once, "A native with an effect is done once");
   a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
@@ -8981,7 +9067,10 @@ The same delivery and evidence boundaries now support these observed runs.
   touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
-  back. What is given back is the allowance's count; the pages stay with the object until it is
+  back: lane number 0 stands for "the maker" in three places, `adopt` (`lane ?` picks the joiner's
+  path), `remake.point` (`mine = 0` gives a zero floor and starts the nodes at 1) and `share.leave`
+  (lane 0 is not rested), and `share.claim` is called from 1. Taking it again needs a maker's mark
+  apart from the lane number, so a joiner in lane 0 starts above its settled mark. What is given back is the allowance's count; the pages stay with the object until it is
   buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
@@ -9006,15 +9095,17 @@ The same delivery and evidence boundaries now support these observed runs.
   address among them, different in each run; a map leaves one whenever the host hands it an
   address it had not met. `ground/metal-holds.ck` holds main's expectation, that twice the maps
   leave what half as many do, and beside it that what they leave are numbers only; the first
-  failed one run in twenty here. Keeping addresses in the door's room and out of the nodes is
-  not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
-  (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
-  `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
-  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
-  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
-  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
-  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
+  failed one run in twenty here. Opening the doors makes none (`ground/door-room.ck`); calling
+  through them still does. A process that joins and adds two makes them where it calls: `share.enter`'s
+  `getenv` and `calloc` answer pointers it keeps in `share.seat`; `host.resolve` notes each
+  function's address; a call through the berth or a cell makes the region's address and the
+  berth's or the cell's beside it, as `share.get` does for every record it reads; a buffer
+  passed to the host is `host.room-address`; `share.base-word` is where the substrate is mapped.
+  Each wants a row the code reads by its place, as the symbol door has now: resolving into a
+  cell without answering, and the berth leaf adding the region it is given. So two cold
+  members beside one maker still part, now at `share.enter`'s pointers. Seen with a copy of the
+  bootstrap that lists, at its end, every int node between 2^32 and 2^47 and what holds it, run
+  as two members beside a maker and compared; no check holds that list.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
@@ -9048,7 +9139,23 @@ The same delivery and evidence boundaries now support these observed runs.
   until it is due and answers that the due run and an entered one begin with the same nodes, leaf bytes, children,
   indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
   later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
-  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
+  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it. Since builder 133 the
+  ledger keeps what such a compile cost, so the choice is made again only when the steps walked without code since have
+  reached that cost (once per that many steps, where it was once per lane). Also not there: the due rule of the leaf
+  (`walked.over`) still weighs a start's steps against the rule's fixed cost of a recipe, not the seen one, so a start is still
+  claimed soon and its choice then declines; a row's share is the choice's steps over the rows it compiled, not its own; and
+  a full ledger gives up its rows walked least, a row's seen cost with them. The steps since a compile are counted from every
+  folder that shares the ledger, while code is kept only in the images of the folder that compiled it, so the user's ledger,
+  walked by every checkout, finds a group paid for again sooner than the runs that could use its code would: after that full
+  run, a lane with fresh images on a copy of the user's ledger still compiled 245 M steps once (the next lane declined). No query reads the ledger's file: its rows are
+  seen only through the leaf, or a scratch reader of the file outside the tree.
+  A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
+  as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
+  there and 53 MiB over the plain start. The default folder grows the same way: its ledger gathers the steps of every
+  run that starts from the seed, so the seed's start falls due, and the image saved with its code (23.4 MB against
+  16.2 MB) is what every later program begins from. `check-native` runs it in a folder of its own with its own
+  ledger, begun from the plain start's images when the run names them and from the files otherwise, so its 64 MiB
+  is measured over the start it was set against in every run (2026-12-11).
 
 
 ## Guidance
