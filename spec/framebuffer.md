@@ -400,16 +400,21 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
   may give handles, as the compiling of the walker's leaves does: when a file of the start has
-  given one, the member record's `rested` holds how many nodes there were when that file came
-  to rest, the image of the start keeps it, and the door opens only when all of them lie in the
-  first lane as the maker's start made them, each at the handle it had. A joiner that reaches
+  given one, the member record's `rested` holds one past the highest handle the start gave,
+  counted when that file came to rest, the image of the start keeps it, and the door opens only
+  when every node below it lies in the first lane as the maker's start made it, each at the
+  handle it had; what the start made above is made again by content. A joiner that reaches
   the end of what the maker has settled before `rested` waits for the maker, which is still
   taking its own start into its lane. So a member walks with the leaves its start compiled,
   entered from the image of that start like any run, and a member whose start differs from the
   maker's before `rested` is refused. A start reads nothing of the host that differs from one run
-  to the next: the walker's leaves it compiled are kept without timing them, so a start that
-  compiled them beside a maker that compiled them too makes the same nodes and joins on its first
-  start. A start that compiled beside a maker that entered them kept is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  to the next: the walker's leaves it compiled are kept without timing them. A start that
+  compiles them makes nodes one that enters them kept does not (a fail keeps notes, and the
+  emitter keeps what it found in notes), but the handles the compiling gives name nodes below
+  where the two starts part. The walker's leaves name nodes by handle, all of them made before
+  the key of the first leaf (`walk.go`), so a start that holds them, compiled or entered kept,
+  gives that key's handle (`form/walk.ck`): a member joins on its first start beside a maker in
+  either order, and one whose start read the host below that key is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the
@@ -467,9 +472,14 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   it is run over the four tables until two passes free nothing, since a count made in Form is
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
-  rested with its process gone, or gone with its process gone and quiet: charged less than 4 GiB,
-  and the record at its settled mark not marked settled, so no publishing was cut short in it.
-  Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
+  rested with its process gone, or gone with its process gone and charged less than 4 GiB.
+  Who takes a gone row first settles what its member published and did not live to mark
+  (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
+  it into the index by content, and raises `sw` once a commit is through, so the records marked
+  settled from `sw` up are published, all but perhaps the last. From the last of them down, one
+  the index does not find as itself (`share.indexed`, the bootstrap's hash and probe written in
+  Form) is marked not settled again and dropped; `sw` is raised over the rest, after the tide.
+  Then it finds by a scan what the leaf would have written (`share.resume`): the
   end of the last settled leaf and of the last settled composite, the last id record whose node
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
