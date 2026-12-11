@@ -254,6 +254,7 @@ table, by the layout's rows, and the member part after them.
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
+| asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
@@ -421,8 +422,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   process itself from inside a run (a program it cannot read, a refusal, an answer it cannot
   write), with the machine put back as the run left it. A member also leaves at a signal that
   would end it (`SIGTERM`, `SIGINT`, `SIGHUP`): the bootstrap's handler, set by adopt, ends the
-  process there when no run is under way and otherwise marks `asked`, so that the walker ends it
-  between two steps; this is C, since a signal cannot be handed to the walker as a call. The
+  process there when no run is under way and otherwise marks that it was asked to end, so that the
+  walker ends it between two steps; this is C, since a signal cannot be handed to the walker as a call.
+  The mark is the bootstrap's own word, not the `asked` area, which an answer clears and beside which
+  `answered` stays set: an ask from outside, answered or being answered, does not hide it. A member whose parent is gone ends the same way, as one hung up on: the
+  walker looks at the parent at every look of the bindings' costs (every 4,096 steps or more). The
   package's leaving retires the member's row and buries the substrate if no member is left; while
   it runs, a lane's growth is not refused for the allowance, so a member of a full substrate
   leaves too, a page or so above it. A process alone runs nothing last and keeps the host's own
@@ -677,9 +681,13 @@ puts a counter on every addition the program makes from then on, `(held #1002)` 
 the program runs, and `(unbind add)` takes it off. The asker maps the region through the host's
 own `shm_open` and `mmap`, called by name, writes with `memcpy`, and waits by looking at the
 count once a millisecond. It asks a program and not a start: until the region's `member.started`
-is set it writes nothing, looking once a millisecond, and after 5,000 looks it answers
-`(list "nothing" "starting")`. A start that is asked would not be at rest, and what the ask bound
-would stand under the start's own compiling.
+is set it writes nothing, looking once a millisecond while the run's process lives, and answers
+`(list "nothing" "starting")` when it ended first. A start that is asked would not be at rest, and what the ask bound
+would stand under the start's own compiling. Askers take turns: each takes a ticket by a swap on the count of the
+run's `asks` area, writes its row (ticket, pid, state: 1 waiting, 2 asking, 3 done, 4 passed) and asks once every ticket
+before it is done or passed; row 0's ticket is the last one done. A waiting asker passes a row whose asker has ended, or
+one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
+ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
 
 `region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
 each on a line. `count` binds a counter over the entry, which notes each use and then runs what
@@ -903,9 +911,10 @@ in it was complete when its count was read.
 - **Two statics lie outside the region**: where each keyed table's page bits begin and the key
   below which all its pages are used. Kept at the start of `touched` they cost the long recursion
   1.7% more instructions, measured, so they stay where they are.
-- **One asker at a time.** Two processes asking at once can overwrite each other's request. The
-  asker waits by looking, not by an event. A request is answered between two steps of the walker,
+- **One request at a time.** Askers take turns in the `asks` area, so the run holds one request
+  at a time. The asker waits by looking, not by an event. A request is answered between two steps of the walker,
   so code that runs long without returning to it, emitted or the host's, delays the answer; a
-  program that has ended answers nothing, and the asker gives up after five seconds.
+  program that has ended answers nothing, and the asker ends once its process has. A request that
+  calls the host is refused (`irreversible`), since the run evaluates it under `outcome`, a choice.
 - **Asking is not gated.** Any process that can map the region can ask it anything a program can
   do. Only the user that made the region can map it: it is created with mode 0600.
