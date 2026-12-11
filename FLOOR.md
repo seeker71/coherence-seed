@@ -6238,9 +6238,18 @@ Words are minted, a package is edited through its view and the rows are stored b
   making its table by content again for that span ran forever. That table is now refused, with
   the line `a lane's working nodes would begin below what it has settled`. Run by hand with that
   mistake planted, 30 members six at a time ended within 10 seconds, each with that line or a
-  fault, and the maker named 26 members not seen. In the channel's flow a lane that was left or
-  whose member was killed is taken by the next to join, so the sender joins while the victim
-  and the leaver stand, and looks until it has seen both go. Then a second substrate had its burying and one lane written in the name of a
+  fault, and the maker named 26 members not seen; planted again on a tree without that line, three
+  of 30 members were still running after six minutes. A lane whose member was killed between
+  publishing a commit and raising its settled mark is taken again: whoever takes it settles what
+  the index holds and drops what it does not (`share.mend`, [the framebuffer](spec/framebuffer.md),
+  A lane is used again). In ground-isolated `ground/substrate-published.ck` watches a member
+  that commits rounds of 20,000 nodes, stops it while one is half published (seen run: 1,066
+  records marked settled above the mark), marks the next record settled by hand so that the drop
+  is taken too, and kills it; the 300 members after it then leave every lane at rest and every
+  settled node answering its own handle, where before that lane was passed over for good. In the
+  channel's flow a lane that was left or whose member was killed is taken by the next to join, so
+  the sender joins while the victim and the leaver stand, waits on a pipe the recipe writes once
+  the leaver has ended, then kills the victim and looks once: a wait on an event, not the clock. Then a second substrate had its burying and one lane written in the name of a
   process that runs but was started at another instant, as a process id the host gave again
   leaves them, and every member of it was killed; the next process to open it took the burying
   over, retired the lane, buried it, made a new one and answered 42. Then a process kept a third
@@ -8931,8 +8940,7 @@ The same delivery and evidence boundaries now support these observed runs.
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
   back. What is given back is the allowance's count; the pages stay with the object until it is
-  buried. A lane whose member died between publishing a record and raising its settled mark, or
-  whose charge reached 4 GiB, is passed over for good. A member killed between the two writes of
+  buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
   kills one there. More than 255 members at one time are still refused. Only the Apple silicon
