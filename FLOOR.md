@@ -2613,8 +2613,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
-- **Code is held against the walker in the members of `ground-isolated`, a recipe in Form (builder 118, in Form by
-  builder 132).** The bootstrap hands a call: while the cell `hands` holds `(tuple R n)`, the first n calls of each
+- **Code is held against the walker in the members of `ground-isolated`, by a recipe in Form (builder 132).**
+  Builder 118 built the fence in C; it is Form now. The bootstrap hands a call: while the cell `hands` holds `(tuple R n)`, the first n calls of each
   binding that has code run the code, keep what it answered as an outcome and put back all it did (`landed`), and the
   walker enters the recipe R as the binding's own with the entry, that outcome and the call closed over its values
   (`apply`). R is `form/fence.ck`: it walks the call (`(call walk)`), compares the two outcomes, and faults by name on a
