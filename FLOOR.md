@@ -5780,8 +5780,8 @@ make ask Q='saved("open-parts") [.0 = "neutral-store"]'    # one group's items
 A group is added, taken or closed, and an item added or taken out, by changing its record through the lens (`./ck
 text lens/to-words.ck lens/all.ck < floor/records.ck`, then `lens/to-nodes.ck` back into a new file). `make
 test-inventory`, in `make check`, holds that every heading, ground program, saved query and group a record names is
-there, that every saved query and group a page quotes is there, and that no page says an open item in the words of a
-part: what is open is said there and asked for everywhere else. The weights are a judgement, and are there to be
+there, that every saved query and group a page quotes is there, and that no tracked file but the tracker holds the
+words of an open part: what is open is said there and asked for everywhere else. The weights are a judgement, and are there to be
 changed.
 
 ## Guidance
