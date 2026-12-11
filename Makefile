@@ -1318,10 +1318,10 @@ check-native: ck fb
 	  [ "$$hclgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "host-call-leaf gap: $$hclgap"; exit 1; }; \
 	  echo "host-call-leaf gap: host/call-leaf.ck owns FLOOR host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots, door-in-search); a varying slot is no part of it any more; emit refuse-not-yet; host-call-leaf-gap-held"; \
-	  drgap=$$(./ck run ground/door-room-gap.ck 2>&1); \
-	  [ "$$drgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "door-room gap: $$drgap"; exit 1; }; \
-	  echo "door-room gap: host/door-room.ck owns FLOOR dispatch address-in-nodes not-yet (door-room/map-new-address/keep-out-of-nodes); emit refuse-not-yet; door-room-gap-held"; \
+	  room1=$$(./ck run ground/door-room.ck 2>&1); room2=$$(./ck run ground/door-room.ck 2>&1); \
+	  case "$$room1" in 'node (#16 #33 #33 #33 #33 #33 #33 [#1 '*) ;; *) echo "door room: $$room1"; exit 1;; esac; \
+	  [ "$$room1" = "$$room2" ] || { echo "door room: two processes opened the same doors and made other nodes: $$room1 against $$room2"; exit 1; }; \
+	  echo "door room: opening the host's doors makes nodes, none of them an address: the symbol door is called through its row of the head, the cells and the berth are noted as places; a note of the symbol word and an address resolved through the row are seen as addresses; two processes that open the same doors make the same nodes"; \
 	  srgap=$$(./ck run ground/second-reader-gap.ck 2>&1); \
 	  [ "$$srgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "second-reader gap: $$srgap"; exit 1; }; \
