@@ -305,8 +305,8 @@ test-inventory: ck
 	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 	@set -e; $(SAID) gaps=$$(./ck run ground/floor-gaps.ck 2>&1); \
-	  [ "$$gaps" = 'node (#16 (#16) ^1 ^1 #33 #33 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a gap that is not there (its floor, seen-by and needs, in that order), or a planted record whose three references dangle was not seen at each: $$gaps"; exit 1; }; \
-	  echo "gaps: what is open is one tracker, floor/records.ck: every gap's FLOOR heading, ground program or saved query and needs are there, and a planted record whose three references dangle is seen at each (make ask Q='saved(\"open-gaps\")', 'saved(\"ready-gaps\")', 'saved(\"open-questions\")')"
+	  [ "$$gaps" = 'node (#16 (#16 (#16) ^2 ^2 #33 #33 #33) ^2 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a gap that is not there (its floor, seen-by and needs), FLOOR.md names a gap record that is not there, or a planted record or pointer that dangles was not seen: $$gaps"; exit 1; }; \
+	  echo "gaps: what is open is one tracker, floor/records.ck: every group's FLOOR heading, ground program or saved query and needs are there, every gap record FLOOR.md names is there, and planted references that dangle are seen (make ask Q='saved(\"open-gaps\")', 'saved(\"open-parts\")', 'saved(\"ready-gaps\")')"
 
 check-bml: ck
 	@got=$$(printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck | ./ck run /dev/stdin nums/run.ck) && \
@@ -588,18 +588,22 @@ METAL_ROUNDS ?= 2
 # A verdict is kept. A target that ended as expected leaves in $(VERDICTS) an entry of the files it read, each with its digest, and the
 # files it asked for that were not there. The bootstrap notes them (CK_READS): every file a process read, by the path the host
 # has for it, so a file given as the input is named as itself, and a file of a copy of the tree is the file it was copied
-# from. Beside them stands one digest of what every target stands on: the executables, the Makefiles, the files the start of
-# every run reads, the files the recipes read by other hands than the bootstrap's ($(ALSO_READ)), and the versions of the tools
-# found on this host. While all of that is as it was the target is not run again: its verdict is still true, and the run says
+# from. A file can reach a target by other hands than the bootstrap's: cat into a pipe, cmp, cc, codesign, or a process killed
+# before it wrote its notes. So beside them stand the files the target's recipe names, read from make's own database
+# ($(RECIPE_NAMES)): its lines, the values of the variables they call, and the recipes of the targets they make in turn, every
+# word of them that is a file of the checkout. Beside them stands one digest of what every target stands on: the executables,
+# the Makefiles, the files the start of every run reads, and the versions of the tools found on this host. While all of that is as it was the target is not run again: its verdict is still true, and the run says
 # so. An entry is named by the target, that digest and the digest of its own lines (v.TARGET.KEY.LINES), so each version stands
 # beside the others and none is written over: main and a branch, or two checkouts, keep their verdicts side by side, and one that
 # holds is marked used. A target that runs again at a content whose verdict holds, as the deep run does, ends that one first.
 # The folder is held to $(VERDICTS_BYTES) bytes by taking away the entries used longest ago. A target that runs gets an image
 # folder of its own, begun with the start's two images only, so every other start is made
 # once in it and its files are noted. What a verdict does not see: a file a program opens through the host's own rows by name
-# (the flows that do so read and write folders their check makes), and the time; each run plants a changed file, a file that
-# appears, a changed key and a second content kept beside the first, and each must end, or keep, the verdict it should; and it
-# plants three entries and a use, of which the bound must keep the two used last.
+# (the flows that do so read and write folders their check makes), a file another hand reads by a name the recipe computes as
+# it runs and the bootstrap never opens, and the time; each run plants a changed file, a file that appears, a file a recipe
+# hands a process through a pipe from a target it makes by a variable, a changed key and a second content kept beside the
+# first, and each must end, or keep, the verdict it should; and it plants three entries and a use, of which the bound must keep
+# the two used last.
 # What does not fit is left to the deep run. The targets are rows of the node ground/units.ck, which answers a line for each:
 # its lane, whether the full run runs it (full) or leaves it (deep), its name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
 # not the run says the target is left to `make check-deep`. The deep run has no budget and reuses nothing: it runs every
@@ -632,7 +636,12 @@ SHARDS := 8
 # content, as it shares the turn. An entry is a few kilobytes; 16 MB hold the verdicts of more than fifteen contents of every target.
 VERDICTS_BYTES := 16777216
 VERDICTS = $(if $(TURN),$(TURN_DIR)/verdicts,$(CURDIR)/.ck-verdicts)
-ALSO_READ := region/one-handle.ck ground/add.ck ground/intent-contract.ck ground/language-corpus.ck ground/intent-corpus.ck nums/kinds.ck nums/templates.ck region/places.ck
+# The files each target's recipe names: awk reads make's database (make -pq) and, for each target of goals, takes its lines, the
+# values of the variables they call and the recipes of the targets they make or stand on as phony ones, and writes every word of
+# them that names a file under root, or a planted one under V, to t/TARGET.named. A recipe line: Form has no reader of make yet.
+define RECIPE_NAMES
+/^# (makefile|environment|automatic|default|command line)/ { vsec = 1; next } vsec && /^[A-Za-z_.][A-Za-z0-9_.-]* :?= / { v = $$0; sub(/^[^=]*= ?/, "", v); val[$$1] = v; vsec = 0; next } { vsec = 0 } /^\.PHONY:/ { for (i = 2; i <= NF; i++) phony[$$i] = 1; next } /^[^#\t ][^=]*:([^=]|$$)/ && !/^[^:]*:=/ { cur = $$0; sub(/:.*/, "", cur); p = $$0; sub(/^[^:]*:+ */, "", p); pre[cur] = pre[cur] " " p; recipe[cur] = recipe[cur] ""; next } /^\t/ && cur != "" { recipe[cur] = recipe[cur] "\n" $$0; next } /^$$/ { cur = "" } function refs(s,   r) { gsub(/\$$\$$/, "", s); while (match(s, /\$$[({](call )?[A-Za-z_][A-Za-z0-9_.-]*/)) { r = substr(s, RSTART + 2, RLENGTH - 2); sub(/^call /, "", r); s = substr(s, RSTART + RLENGTH); if (!(r in seen) && (r in val)) { seen[r] = 1; text = text "\n" val[r]; refs(val[r]) } } } function closure(g,   n, l, i, k, w, j) { if (g in done) return; done[g] = 1; text = text "\n" recipe[g]; refs(recipe[g]); n = split(text, l, /\$$[({]MAKE[)}]/); for (i = 2; i <= n; i++) { sub(/[;|&<>].*/, "", l[i]); k = split(l[i], w, /[ \t"\\]+/); for (j = 1; j <= k; j++) if (w[j] !~ /^-|=/ && (w[j] in recipe)) closure(w[j]) } k = split(pre[g], w, / +/); for (j = 1; j <= k; j++) if (w[j] in phony) closure(w[j]) } END { n = split(goals, gs, / +/); for (i = 1; i <= n; i++) { if (gs[i] == "") continue; split("", done); split("", seen); split("", out); text = ""; closure(gs[i]); gsub(/\$$\$$/, "", text); k = split(text, w, /[^A-Za-z0-9_.\/+-]+/); for (j = 1; j <= k; j++) { f = w[j]; sub(/^\.\//, "", f); if (f ~ /^[A-Za-z0-9_+-][A-Za-z0-9_.\/+-]*\.[A-Za-z0-9]+$$/) out[root "/" f] = 1; else if (index(f, V "/") == 1) out[f] = 1 } file = t "/" gs[i] ".named"; for (f in out) print f > file; close(file) } }
+endef
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
 UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
@@ -642,18 +651,21 @@ define lanes_run
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
-  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(ALSO_READ) $(MAKEFILE_LIST); \
+  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
   V="$(VERDICTS)"; latest() { ls -t "$$V"/s.$$1.* 2> /dev/null | head -1; }; \
+  names() { awk -v t="$$t" -v root="$$root" -v V="$$V" -v goals="$$1" '$(RECIPE_NAMES)' "$$2"; }; \
+  ($(MAKE) -pq --no-print-directory .ck-no-such-target > "$$t/db" 2> /dev/null; grep -q '^lanes-full:' "$$t/db" && names "$$(cut -d' ' -f3 "$$t/units" | tr '\n' ' ')" "$$t/db" && : > "$$t/names.done") & \
   ref=$$(cat "$$V/pace" 2> /dev/null); (perl -MTime::HiRes=time,sleep -e '($$f, $$p, $$ref) = @ARGV; $$s = $$last = time; $$paced = 0; while (kill 0, $$p) { $$a = time; system $$^X, "-e", q{$$x = 0; $$x += $$_ for 1 .. $(PACE_WORK)}; $$now = time; $$d = $$now - $$a; $$paced += ($$now - $$last) * ($$ref > 0 ? $$ref / $$d : 1); $$last = $$now; open F, ">>", $$f or exit; printf F "%.3f %.3f %.4f\n", $$now - $$s, $$paced, $$d; close F; sleep 2.4 }' "$$t/pace" $$$$ "$${ref:-0}" > /dev/null 2>&1 &); \
   took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do s=$$(latest $$u); [ -z "$$s" ] || c=$$((c + $$(cat "$$s"))); done; echo $$c; }; \
   unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -n "$$(latest $$u)" ] || printf '%s ' $$u; done); \
   echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
   holds() { [ -z "$$(sed -n 's/^absent //p' "$$1" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '/^absent /d' "$$1" | shasum -a 256 -c --status - 2> /dev/null; }; \
   kept() { for v in $$(ls -t "$$V"/v.$$1.$$global.* 2> /dev/null); do if holds "$$v"; then touch "$$v"; return 0; fi; done; return 1; }; \
-  keep() { { sort -u "$$t/$$1.reads" 2> /dev/null | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
+  keep() { n=0; until [ -e "$$t/names.done" ] || [ $$n -gt 600 ]; do n=$$((n+1)); sleep 0.05; done; [ -e "$$t/names.done" ] || return 1; \
+      { cat "$$t/$$1.reads" "$$t/$$1.named" 2> /dev/null | sort -u | while IFS= read -r line; do case "$$line" in "?"*) q=1; p="$${line#?}";; *) q=0; p="$$line";; esac; \
         case "$$p" in "$$root"/*) r="$${p#$$root/}";; "$$V"/*) r="$$p";; *) r="$$p"; while :; do case "$$r" in */*) r="$${r#*/}";; *) r=; break;; esac; [ ! -f "$$r" ] || break; done;; esac; \
         case "$$r" in "") continue;; "$$V"/*) ;; .ck-*|*/.ck-*) continue;; esac; \
         if [ -f "$$r" ]; then echo "have $$r"; elif [ $$q = 1 ]; then echo "absent $$r"; fi; done | sort -u | (set --; while IFS= read -r line; do \
@@ -661,14 +673,17 @@ define lanes_run
         [ "$$#" -eq 0 ] || shasum -a 256 -- "$$@"); } > "$$t/$$1.verdict" && d=$$(shasum -a 256 < "$$t/$$1.verdict" | cut -c1-64) && \
         entry=$$1.$$global.$$d && mv "$$t/$$1.verdict" "$$V/v.$$entry"; }; \
   evict() { b=0; ls -t "$$1" | grep '^v\.' | while IFS= read -r v; do b=$$((b + $$(wc -c < "$$1/$$v"))); [ $$b -le $$2 ] || rm -f "$$1/$$v" "$$1/s.$${v#v.}" "$$1/w.$${v#v.}"; done; }; \
-  plant="$$V/plant.$$$$"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; first=$$entry; said=; \
+  plant="$$V/plant.$$$$"; echo p > "$$plant.piped"; printf '# makefile (from a plant)\nPIPED = %s\n\n%s: ck\n\t@$$(MAKE) --no-print-directory planted-pipe | ./ck run /dev/stdin\n\nplanted-pipe:\n\t@cat $$(PIPED)\n\n' "$$plant.piped" plant.$$$$ > "$$t/plant.db"; \
+  names plant.$$$$ "$$t/plant.db"; echo a > "$$plant.input"; printf '%s\n?%s\n' "$$plant.input" "$$plant.absent" > "$$t/plant.$$$$.reads"; keep plant.$$$$; first=$$entry; said=; \
   kept plant.$$$$ || said="a verdict just kept does not hold"; echo b > "$$plant.input"; ! kept plant.$$$$ || said="$$said; a changed file kept its verdict"; \
   keep plant.$$$$; kept plant.$$$$ || said="$$said; the verdict kept at a second content does not hold"; echo a > "$$plant.input"; kept plant.$$$$ || said="$$said; the verdict of the first content did not stand beside the second"; \
   [ "$$(ls -t "$$V"/v.plant.$$$$.* | head -1)" = "$$V/v.$$first" ] || said="$$said; a verdict that held was not marked used"; \
   mkdir "$$t/aged"; for k in 1 2 3; do echo $$k > "$$t/aged/v.a.k.$$k"; echo 9 > "$$t/aged/s.a.k.$$k"; touch -t 20260101000$$k "$$t/aged/v.a.k.$$k"; done; touch "$$t/aged/v.a.k.1"; evict "$$t/aged" 4; \
   [ "$$(ls "$$t/aged" | tr '\n' ' ')" = "s.a.k.1 s.a.k.3 v.a.k.1 v.a.k.3 " ] || said="$$said; what the bound kept is not the two entries used last"; \
   : > "$$plant.absent"; ! kept plant.$$$$ || said="$$said; a file that appeared kept its verdict"; rm -f "$$plant.absent"; was=$$global; global=$$(key planted); ! kept plant.$$$$ || said="$$said; a changed key kept its verdict"; global=$$was; \
-  rm -f "$$V"/v.plant.$$$$.* "$$plant.input"; [ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
+  echo q > "$$plant.piped"; ! kept plant.$$$$ || said="$$said; a file a recipe pipes into a process, from a target it makes, by a variable, changed and kept its verdict"; \
+  echo p > "$$plant.piped"; kept plant.$$$$ || said="$$said; the verdict did not hold again once the piped file was as it was"; \
+  rm -f "$$V"/v.plant.$$$$.* "$$plant.input" "$$plant.piped";[ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until ./fb show $$run > /dev/null 2>&1 || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
