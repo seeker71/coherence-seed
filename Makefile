@@ -1406,7 +1406,7 @@ check-native: ck fb
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: $$ndoor"; exit 1; }; \
-	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node, with the C again, and with a maker that asks the bootstrap to store into the working index before its last act (declined, nothing made by the asking), one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
+	    echo "node door: four flows answered alike with the C's make, with store.make held in the cell of node as the seed's compiler (base.floor) writes it, with the C again, and with a maker that asks the bootstrap to store into the working index before its last act (declined, nothing made by the asking), one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  vregs=$$(./ck run ground/vector-regs.ck 2>&1); \
 	  case "$$vregs" in 'node (#16 (#16) #33 #33 #33 #33 '*) echo "vector registers: f32.dot as emit.floor compiles it, its sum held in a saved vector register, answers as the walker and as the leaf written by hand over rows of 0, 1, 2, 5 and 9 columns; the sum over rows, held across the call, and eleven values alive at once, some in slots and some read as integers, answer as the walker; a callee that does not put the saved registers back is seen";; \
 	    'node [#2 6e6f742d61617263683634]') echo "vector registers: the class is written for AArch64, and this host is another: not run";; \

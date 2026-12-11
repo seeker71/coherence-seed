@@ -36,6 +36,11 @@ The settled table by content is first made large enough for what a start makes b
 catalogue and `region/rest.ck`. So a start hashes none of those nodes twice (builder 161: a warm `(1 + 2)` went
 from 54.8 M to 52.2 M instructions).
 
+The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
+holds it in the cell of node and four flows answer as they do with the C's make. No start holds it yet: a found
+one-byte int costs it about eight times the C's, and a start's makes come from C registers and the records a file
+read gives. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+
 ## What a process writes beside its region
 
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
