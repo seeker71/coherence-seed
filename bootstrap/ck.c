@@ -1269,9 +1269,9 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   if (nn > sw) commit();
   const Node *ond = nd; H top = (H)nn, same = 1, from = lane ? SEEDED + 1 : 1; uint64_t mark = ntext, made; int was = coding, over = 0;
   fm = 0; ftop = top; fw = talloc((size_t)top * 4);
-  int64_t b[30] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane };   /* the block the leaf reads (share/remake.ck) */
+  int64_t b[31] = { (int64_t)(intptr_t)fb, base, (int64_t)(intptr_t)nd, (int64_t)(intptr_t)kids, (int64_t)(intptr_t)bytes, (int64_t)(intptr_t)ids, (int64_t)(intptr_t)fw, from, 0, top, 0, fb->me.rested, lane, [30] = 100000 };   /* the block the leaf reads (share/remake.ck) */
   int64_t arg[8] = { (int64_t)(intptr_t)b, from, 2, 0, 0, 0, (int64_t)(intptr_t)fb, 3 };
-  for (int waited = 0; lane; waited++, usleep(100)) { if ((r = remade(remake, arg)).k) { ntext = mark; return no; } arg[1] = same = (H)r.v; if (!(r.v >> 32) || waited > 100000) break; }
+  if (lane && (r = remade(remake, arg)).k) { ntext = mark; return no; } else if (lane) same = (H)r.v;   /* the leaf waits for a maker still taking its start (remake.wait) */
   if (lane && same < fb->me.rested) { ntext = mark; return no; }   /* handles the start gave would name other nodes */
   coding = walking = 0; sub = to; shared = 1; strncpy((char *)fb->me.name, (const char *)(intptr_t)name, 31); arg[2] = 3; if (remade(remake, arg).k) die("the leaf did not point the tables at the lane");   /* the leaf points the process's tables at its part of the lane */
   LS = (uint32_t)__builtin_clz(sub->lanes) + 1; lb = (H)((uint64_t)lane << LS);
