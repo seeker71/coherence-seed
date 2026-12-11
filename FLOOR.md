@@ -5063,21 +5063,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
     them when `CK_READS` names a file, by the path the host has for what was opened, so a file
     given as the input, and a file of a copy of the tree, is named as itself. The runner hashes up to
     64 paths per process. Over 258 files and one absent path, the manifest matched byte for byte,
-    and user CPU time fell from 4.53 s to 0.17 s on the M4 Max. Beside the paths is one
-    digest of what every target stands on: the executables, the Makefiles, the files the start of
-    every run reads, eight files the recipes read by other hands, and the versions of the tools on
-    the host. While all of that is as it was, `make check-full` does not run the target again
+    and user CPU time fell from 4.53 s to 0.17 s on the M4 Max. A file can reach a target by other
+    hands than the bootstrap's (`cat` into a pipe or a fifo, `cmp`, `cc`, `codesign`, a process
+    killed before it writes its notes), so beside them stand the files the target's recipe names:
+    awk reads make's database (`make -pq`) and takes the recipe's lines, the variables they call
+    and the recipes of the targets they make in turn, every word that is a file of the checkout
+    (`RECIPE_NAMES` in the Makefile, a recipe line, since Form has no reader of make yet). Beside
+    the paths is one digest of what every target stands on: the executables, the Makefiles, the
+    files the start of every run reads, and the versions of the tools on the host. While all of that is as it was, `make check-full` does not run the target again
     and says it reused the verdict. An entry is named by the target, that digest and the digest of its
     own lines, so versions stand side by side and none is written over: main and a branch, or two
     checkouts, alternating, each keep what they judged. A verdict that holds is marked used, and the
     folder is held to 16 MB by taking away the entries used longest ago. Each run plants a changed
-    file, a file that appears, a changed key and a second content kept beside the first, and each
+    file, a file that appears, a file piped into a process by a target the recipe makes, named by a
+    variable, a changed key and a second content kept beside the first, and each
     must end, or keep, the verdict it should, and it plants three entries and a use, of which the
     bound must keep the two used last. Two keys and two contents alternating six times ran a
     target six times when one file stood for each target, and three times side by side; on
     2026-12-01 a run with every full verdict kept took 3 s, as did one from a second checkout. What a verdict does not see: a file a program opens
-    through the host's own rows by name, which the flows do on folders their check makes; and
-    time.
+    through the host's own rows by name, which the flows do on folders their check makes; a file
+    another hand reads by a name the recipe computes as it runs (`ground/$p.ck` in a loop), which the
+    bootstrap never opens; and time.
   - *Every cache keeps versions side by side.* Each entry is a file of its own named by all it stands on,
     none is written over, a hit is marked used, and each folder of `~/Library/Caches/coherence-seed` is held
     by taking away what was used longest ago: the verdicts (16 MB), the images (256 MB), the kinds answers
