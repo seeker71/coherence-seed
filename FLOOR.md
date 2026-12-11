@@ -222,6 +222,18 @@ same kind of path for each (a long path costs a start about a million), spread u
   (`begins`). The 35 `place` lookups of `region/rest.ck`'s top are about 0.75 M of every start (measured by writing their
   numbers in a scratch copy). What stays is a start's walk of Form that the C did once: compiled code for `region/rest.ck`
   is what would take it away.
+- Written again (2026-12-11, builder 153): `region/rest.ck` is its recipes bound by name in a layer (`rest.place`,
+  `rest.start`, ... 92 words minted) and its constants noted in cells after it (`(held rest.read-path)`), where it was one
+  let of 91 names; recipe 0 is `rest.start`, and recipes 1 and 2 are the saver and `rest.handle-of` as before. A
+  checkout's witness (`.seen`) is `CKREST2`, then the key's 32 bytes, then 7 numbers of 8 bytes for each file's stat,
+  zeros for a file that had none. It was `CKREST1` and the canonical print, which meant stepping `form/nodes.ck` to reach
+  `bin.write`, and a definition in a layer does not see what a step inside it binds. The file is 80.8 KB where it was
+  118 KB. Instructions retired by `/usr/bin/time -l`, warm, fresh folders, the C unchanged: `(1 + 2)` 60.91-61.06 M
+  before, 59.54-59.56 M after, with the same answer. Entering it as code was tried in a scratch tree and is not
+  there: the compiled code (95 roots, 60 to 88 compiled by `base.floor`) asks each leaf it names by its id (`node`), and a
+  start has hashed none of rest's nodes, so most recipes decline with `no-node`; hashing them is what costs (273 M for the
+  whole); a recipe that reaches `host` declines as irreversible, since the walker may run it again; and in one trial the
+  code answered another start than the walk did. Those are parts of the `starts` group.
 - Not moved, with what keeps it: `/ck.seen` (21 lines) is written before the region exists and by every start, so a leaf is
   every start's, and it needs `kill` and `ftruncate`, 50,000 more; `CK_READS` (16) is asked by `getenv` for each read and its
   note needs the descriptor's path.
