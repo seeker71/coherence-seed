@@ -7540,14 +7540,15 @@ the builders' notes, and are there to be changed. The entries below are the pros
   not lifted.
   A member under x86_64 joins through its own leaf: `x64.floor` (`nums/floor-x86.ck`) writes `share/remake.ck` as
   `ice/remake-x86.ck` (`share/remake-leaf-x86.ck`, `make header`), with raw loads and stores of `fb.memory-area`, a
-  `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
+  `lock cmpxchg` swap, `wmul`, a division that declines at zero, and door calls from inside a routine; `share/load.ck`
   holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
   beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
   are seen there. An 8-byte swap is held by `ground/compiled-eval.ck` on x86_64: code `x64.floor` writes stores 5,
   swaps it for a wide word and answers the old word plus the new one; planted to store nothing, it answers no.
-  `not` answering its opposite is seen by no ground, because no program reaches that branch of `x64.expression`:
-  the lens writes `(not x)` as `(x = no)`, and `x64.floor` answers nothing for a recipe holding the core `not`, in a
-  quoted recipe or under the core of an `if` (both tried).
+  `x64.expression` has no branch for the core `not`: no program reached the one it had, since the lens writes
+  `(not x)` as `(x = no)` and `x64.floor` answered nothing for a recipe holding the core `not`, quoted or under the
+  core of an `if`; a branch no ground could see was taken out, and the writer throws on a `not` as on any operation its rows of
+  binary operations do not hold.
   A maker is handed, for a node it makes by content, the handle a later member settled in its own lane, above the
   maker's count of nodes. Code `x64.floor` writes read such a node by asking the bootstrap, as the AArch64 lowering's
   slow path does (`x64.read-node`); it declined there, and a cold x86_64 maker with images on, whose frame leaf is
