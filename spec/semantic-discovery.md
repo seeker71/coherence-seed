@@ -70,7 +70,7 @@ These commands inspect the recorded relationship and locate the starting observa
 
 ```sh
 rg -A10 '^n: 5\.19\.(52|45)$' graph/5.19.kg
-./kg link 5.19.52
+make -s kg DO='link 5.19.52'
 ```
 
 The source link resolves to `ground/translation-reference.ck`. A resolved path identifies where evidence lives. The caller must read its contents before a model can cite what it says. This experiment supplied the first node and ran outside the translation commands. The starting address supplied in this run bypassed search.

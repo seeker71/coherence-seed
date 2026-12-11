@@ -11,7 +11,7 @@ make ask Q='saved("bare-reads")'                            # a query kept under
 git ls-files | make ask Q='saved("inventory")' IN=/dev/stdin    # `lines` are the lines of IN
 make ask Q='region("/ck.name") saved("heaviest") | take(8)'    # a region, going or kept, by its name
 printf '%s\n' 'file("lens/rows.ck") ** :hole | count' | ./ck text nums/ask.ck    # without make
-make save NAME=holes Q='lines open ** :hole | count'        # keeps it; saved("holes") asks it
+make save NAME=holes Q='lines open ** :hole | count'        # keeps it by its name, for saved() to ask
 ```
 
 ## What a query is
@@ -50,7 +50,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`) |
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
 | `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
-| `saved("name")` `node("text")` | the kept query, asked; the node a text is |
+| `saved("bare-reads")` `node("text")` | the kept query of that name, asked; the node a text is |
 | `by-id("hex")` | the node whose content id the 64 hex digits are, when the region holds it and its id has been made; nothing otherwise. A step that is given a node's id starts from that node without reading or printing it again |
 | `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
@@ -122,9 +122,7 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 - No arithmetic beyond `count` and `sum`.
 - One region to a query, watched before the search begins. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
-  A cell of a far region is found by the handle of a leaf key in its first lane. Areas that are tables of
-  words or bytes have no rows yet, and a recording is not a source.
-- The files of the tree are given to a query as its lines, by the Makefile's `find`: Form has no program that
-  lists a folder yet.
+  A cell of a far region is found by the handle of a leaf key in its first lane. A recording is not a source.
+- The files of the tree are given to a query as its lines, by the Makefile's `find`.
 - The engine walks a query: each step of a path costs a method call, about 10 walker
-  steps. A query made into one recipe once, with its parts closed over, would cost a call.
+  steps.

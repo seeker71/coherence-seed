@@ -426,9 +426,7 @@ width on both supported macOS process architectures. The maintained Metal image
 comparison drives two socket pairs through the same service and checks the
 ordinary predictions against an identity batch. A mapped prediction constructs
 a Metal input frame, runs a compiled NUMS polynomial, feeds back the result and
-returns its content ID while the other socket continues. Endpoint discovery, assignment beyond the
-provisioned sockets, variable-width panels, sharing complete prefix blocks and
-cross-worker memory reservations remain open.
+returns its content ID while the other socket continues.
 
 The word instance of subtraction is shared by signed and unsigned integer layouts. The layout
 recipe reads the operands and packs the result at its own width. The word recipe works on the
@@ -458,7 +456,7 @@ showed fusion, which can absorb several graph operations into one encoder call.
 | `FLASH_ATTN_EXT` | 28 | Each layer runs one Float16 vector attention dispatch and its reduction across the eight streams. |
 | `ADD` | 56 | The reference-shaped Seed image fuses the same 55 residual additions into the matrix stores and issues one separate add. |
 | `GLU` | 28 | Seed dispatches SwiGLU across each contiguous activation panel. |
-| `RESHAPE`, `VIEW`, `PERMUTE` | 168, 140, 84 | Seed expresses the measured layouts through allocation offsets, dimensions and strides. General tensor-view equivalence remains open. |
+| `RESHAPE`, `VIEW`, `PERMUTE` | 168, 140, 84 | Seed expresses the measured layouts through allocation offsets, dimensions and strides. |
 
 Sampling sits outside that ggml graph. The Seed token replay uses two argmax stages per
 stream. [Llama graph builder](https://github.com/ggml-org/llama.cpp/blob/620d2225cc436ab0b001e3200e590e3b286ef9ab/src/models/llama.cpp)
@@ -819,8 +817,7 @@ Four isolated replays per kernel family on populated NUMS buffers put the
 followed by 283 ms for the 1,091 remaining stages, 88 ms for the 32 Flash
 Attention and reduction stages, and 45 ms for the 48 gated delta stages.
 The products alone ranged from 291 to 981 ms. These measurements identify
-where Seed spends GPU time. Attributing the sustained difference to individual
-llama.cpp kernels remains open.
+where Seed spends GPU time.
 
 The local caches `2026-11-30-qwen27b-wide-matrices` and
 `2026-11-30-qwen27b-resident-framebuffer` hold the per-weight comparison and
@@ -1436,11 +1433,7 @@ The following paths run on that catalogue. The ground programs with the prefix
   `r.callee` as a value, which no rule takes: it runs on frames and its refusal notes
   `r.callee`.
 
-Lowering whole BML packages to executable declarations, a full Go grammar, execution of the
-rest of the recipe catalogue and regeneration of the bootstrap remain open. Members and objects run neither on
-frames nor in compiled code. The compiler takes no more than six parameters at a call from
-outside and eight between declarations, and does not write GPU code, unroll loops or trace
-compiled code; a function it refuses runs on frames.
+A function the compiler refuses runs on frames.
 
 ## BML and its BMF character cursor
 
@@ -1511,8 +1504,7 @@ receiver in the first parameter position. The declaration stays available for a 
 installation. In a local Java projection, the range declaration produced a two-field record
 implementing the projected interface. Its compiled method and Seed agreed on the capture
 and end position for eleven boundary cases, including EOF, U+FFFF and U+1F600. That
-projection covers the scalar terminal and its cursor accessor. A Java backend for the
-whole search package remains open.
+projection covers the scalar terminal and its cursor accessor.
 
 The cursor is a position between Unicode scalar values. The first position is zero. A choice
 saves that position. Failure can return to it across a token, a comment or a newline. BML
@@ -1617,8 +1609,7 @@ the constructor and the method. A method may take its own applied type as a rece
 a field may hold another declared generic class. Duplicate formal names and a known
 application with the wrong number of arguments fault during linking.
 
-The linker uses the supplied name resolver and declarations. General whole-file discovery
-and reading the entire writer's own emitted BML remain open.
+The linker uses the supplied name resolver and declarations.
 
 `bml.bmf` links a syntax block's rule references and formal parameters to numbers. Its
 linker indexes all rule signatures before resolving bodies. A reference carries its rule number
@@ -1650,7 +1641,6 @@ compares the linked grammar with independently written numeric rules.
 At the numeric API, `bmf.negated` performs zero-width negative lookahead,
 `bmf.tagged` groups a match under a numeric label, and `bmf.action` calls a resolved
 function from capture list to capture list. A transformation can offer several answers.
-Source linking for capture actions and literal whitespace annotations remains open.
 `ground/nums-lenses.ck` reads, shows, links and runs embedded rules in the same
 process as a BML definition.
 
@@ -1725,7 +1715,7 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   retain their list element types. Its integer and text constants rebuild as executable recipes.
   The writer's `Margin` blueprint and a version with a positional constructor template
   have distinct declaration IDs and identical BML. The blueprint reader supplies that
-  constructor. Rebuilding the whole writer and encoder from those sections remains open.
+  constructor.
 - **A method is called on its receiver.** `part.load` (`nums/part.ck`) binds each method a package
   declares to a recipe that calls the receiver's own method, held under `(CLASS nums.method-key METHOD)`, in one layer with
   the package's own declarations, so that a method can call the package's functions and they its

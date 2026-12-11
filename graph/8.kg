@@ -1,4 +1,4 @@
-# How this graph is written, read, checked and reviewed. The checker is tools/kg.c.
+# How this graph is written, read, checked and reviewed. The checker is tools/kg.ck, run by make kg.
 
 n: 8.1
 name: node
@@ -63,19 +63,19 @@ at: 2026-11-24
 n: 8.8
 name: review
 kind: term
-is: A review is a node under hub 9 with 're' (the address reviewed), 'saw' (the digest it read), 'ack: 1' and 'by': an independent reader opened the claim's sources and confirms that wording. A reader who cannot confirm a claim changes the claim or raises a question; the graph keeps no record of the disagreement. A review whose 'saw' no longer equals the claim's digest is taken out by './kg release', and the claim is unreviewed again, which is not a verdict.
+is: A review is a node under hub 9 with 're' (the address reviewed), 'saw' (the digest it read), 'ack: 1' and 'by': an independent reader opened the claim's sources and confirms that wording. A reader who cannot confirm a claim changes the claim or raises a question; the graph keeps no record of the disagreement. A review whose 'saw' no longer equals the claim's digest is taken out by 'make kg DO=release', and the claim is unreviewed again, which is not a verdict.
 status: inferred
 from: 1.5 1.7.19 8.3
-at: 2026-11-24
+at: 2026-12-11
 
 n: 8.9
 name: reduced-description
 kind: decision
-is: Each hub's 'is' line is a bounded summary of everything under it, so a part carries the shape of its whole at lower resolution. Reading node 0 and the hubs gives the entire graph in one screen; './kg brief' prints that view. This is what 'holographic' means here: a reduced description at every level, and the same node shape at every depth.
+is: Each hub's 'is' line is a bounded summary of everything under it, so a part carries the shape of its whole at lower resolution. Reading node 0 and the hubs gives the entire graph in one screen; 'make kg DO=brief' prints that view. This is what 'holographic' means here: a reduced description at every level, and the same node shape at every depth.
 status: inferred
 from: 4.3
 limit: In the vector sense of the word, a text file with fields is the opposite of a holographic representation; the claim here is self-similarity with summaries, nothing stronger.
-at: 2026-11-24
+at: 2026-12-11
 
 n: 8.10
 name: files
@@ -103,9 +103,9 @@ at: 2026-11-24
 n: 8.13
 name: writing-a-node
 kind: plan
-is: To add a claim: pick its parent, take the next free number, write the block with its source or its premises, and run './kg check'. To change a claim: edit it in place, set 'at' to today, and run './kg release', which takes out any review that no longer matches the new wording. A claim without a source or premises is written as assumed, never left unmarked.
+is: To add a claim: pick its parent, take the next free number, write the block with its source or its premises, and run 'make kg'. To change a claim: edit it in place, set 'at' to today, and run 'make kg DO=release', which takes out any review that no longer matches the new wording. A claim without a source or premises is written as assumed, never left unmarked.
 status: assumed
-at: 2026-11-24
+at: 2026-12-11
 
 n: 8.14
 name: only-what-is
@@ -118,21 +118,21 @@ at: 2026-11-25
 n: 8.16
 name: sources-resolve
 kind: observation
-is: The checker enforces that every source can be reached. A path starts with a repository's name; that repository is itself a source node carrying the web address and the revision it was read at; a path into this repository must be a file that exists. './kg link N' prints where the sources of node N can be read: a file here, or a web address pinned to a revision. Observed on 2026-11-25: a source file renamed away turned the check red.
+is: The checker enforces that every source can be reached. A path starts with a repository's name; that repository is itself a source node carrying the web address and the revision it was read at; a path into this repository must be a file that exists. "make kg DO='link N'" prints where the sources of node N can be read: a file here, or a web address pinned to a revision. Observed on 2026-11-25: a source file renamed away turned the check red.
 status: observed
 src: 2.30.1
 limit: NUMS.Go has no published home: its node says 'url: unpublished', and its files were read from a checkout on the first machine at the revision named. A link pinned to a revision breaks if that repository's history changes.
-at: 2026-11-25
+at: 2026-12-11
 
 n: 8.17
 name: kept-while-referred
 kind: decision
-is: The ground, the design, what is open, the path and these rules (hubs 0, 1, 5, 6, 7 and 8) are living. A source, a piece of evidence or a review stays only while something living refers to it, directly or through what it refers to. './kg release' takes out everything else and removes a file left without nodes. Evidence is therefore exactly what the design needs to stand on, and it shrinks when a decision stops citing it.
+is: The ground, the design, what is open, the path and these rules (hubs 0, 1, 5, 6, 7 and 8) are living. A source, a piece of evidence or a review stays only while something living refers to it, directly or through what it refers to. 'make kg DO=release' takes out everything else and removes a file left without nodes. Evidence is therefore exactly what the design needs to stand on, and it shrinks when a decision stops citing it.
 status: inferred
 from: 8.14 8.7
 src: 2.30.1
 conf: high
-at: 2026-11-25
+at: 2026-12-11
 
 n: 8.15
 name: checked-rules

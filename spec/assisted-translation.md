@@ -470,7 +470,7 @@ All four 3B traces stayed open. In one French passage the narrator wondered if L
 
 Across the four transfer passages, the 3B assisted path made nine model calls and generated 657 tokens, including the four direct drafts (189 tokens). Only one proposed source detail qualified for review. The 27B path made 33 calls and generated 1,387 tokens, including four direct drafts (139 tokens). Median direct-response generation rates reported by the local server were 164 tokens/s for the 3B and 16 tokens/s for the 27B. These figures cover decoding in this run. Loading, hashing, prompt evaluation and replay add separate costs.
 
-The transfer sample showed no gain or regression from selecting with NUMS. It exposed a gap at capture. When the 3B produced an unusable translation, its own capture and review could give the selector too little evidence to intervene. Recovering an omitted proposition or noticing that the model answered the passage instead of translating it remains open.
+The transfer sample showed no gain or regression from selecting with NUMS. It exposed a gap at capture. When the 3B produced an unusable translation, its own capture and review could give the selector too little evidence to intervene.
 
 A separate controlled test supplied a French draft that reversed “Please don't send a copy to anyone.” The live local 27B model reviewed the source, and the NUMS recipe requested a repair and selected the restored prohibition. The selected wording was “Vous pouvez lire la lettre ici. Veuillez ne pas envoyer de copie à quiconque.” The synthetic initial error makes this an exercise of the repair mechanism.
 

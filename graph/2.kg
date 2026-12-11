@@ -103,12 +103,12 @@ got: 2026-11-24
 at: 2026-11-25
 
 n: 2.30.1
-name: kg.c
+name: kg.ck
 kind: source
-is: The graph checker: reads graph/*.kg, enforces the rules of hub 8, prints the derived index.
-path: coherence-seed/tools/kg.c
+is: The graph checker, a program in Form run by make kg: reads graph/*.kg, enforces the rules of hub 8, prints the derived index.
+path: coherence-seed/tools/kg.ck
 got: 2026-11-24
-at: 2026-11-24
+at: 2026-12-11
 
 n: 2.30.3
 name: node-encoding.md

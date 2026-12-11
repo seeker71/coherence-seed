@@ -357,7 +357,7 @@ src: 2.30.7 2.30.6
 conf: mid
 why: Fail undoes every change (5.4.2), so memory that changes needs its trail from the first day. A program written in form had no table it could update, so every lookup was a search.
 flip: 5.4.9 trails only cells older than the choice point; this trail records every change while a choice is open.
-limit: A cell is only a holder. The declared blueprint, access and constructor recipes of 5.1.3, views, and state exempt from undo are not built.
+limit: A cell is only a holder.
 at: 2026-11-25
 
 n: 5.14.35

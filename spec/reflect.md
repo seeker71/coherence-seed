@@ -112,18 +112,12 @@ method `blueprint.lowers` returns the operation (`r.plus` gives `add`) or the te
 becomes, and `nums.lowerings` holds them, where a table `nums.search-ops` stood. The result tests of the search (`nums.gives` in `nums/search.ck`)
 read these declarations and the rows of the operations, where a table of their own stood.
 
-## What is not there
+## Asked by a query
 
-- The lens, the kind solver, the writers and the observer still read blueprints in their own ways.
-- A recipe says its parameters, result and arity. Its names, what it may leave behind, the operations
-  it steps and how often it answers are not methods yet: the names lie in `nums/names.ck`, the steps
-  are a query (`until(:quote) ^ | distinct` over its body), and how often it answers is the writer's.
-- A plain `recipe`, a `closed` one and a template are brought to a signature by a function with a case
-  for each, since they are entries of the bootstrap with no declaration to hold a method.
-- `emit.written` has no form for a language yet: the writers are a program over a whole package. The form
-  `(emit.code)` was not run: `nums/ask.ck` does not load the emitter. Seen by asking, 2026-11-30:
-  `{3} made('q.at)` answers `(q.at 3)`, `{"x"} made('q.at)` is refused `(list "part-kind" q.at 0 int "x")`,
-  `{1, 2} made('q.at)` `(list "part-count" q.at 1 2)`; `node(". .1") written('emit.words)` answers
-  `(q.then (q.self) (q.at 1))`, and the print and the records of a node are written the same way.
-- `emit.instance` is asked by the query engine only. The makes in the packages (`r.make`) are still
-  checked afterwards, by `nums/blueprint-check.ck`.
+`emit.instance` is asked by the query engine; the makes in the packages (`r.make`) are checked afterwards, by
+`nums/blueprint-check.ck`. Seen by asking, 2026-11-30: `{3} made('q.at)` answers `(q.at 3)`, `{"x"} made('q.at)` is
+refused `(list "part-kind" q.at 0 int "x")`, `{1, 2} made('q.at)` `(list "part-count" q.at 1 2)`;
+`node(". .1") written('emit.words)` answers `(q.then (q.self) (q.at 1))`, and the print and the records of a node are
+written the same way.
+
+Open: `make ask Q='saved("open-parts") [.0 = "kinds"]'`.

@@ -6,7 +6,7 @@ fixed: [`axioms/core-axioms.form`](axioms/core-axioms.form).
 
 - [`NORTH_STAR.md`](NORTH_STAR.md): where this is going.
 - [`FLOOR.md`](FLOOR.md): what stands today, with the date it was observed.
-- The [feature progress worksheet](spec/feature-progress.xlsx) tracks what has run, which architecture challenges remain open, and the evidence each next step needs.
+- The [feature progress worksheet](spec/feature-progress.xlsx) tracks what has run; what is open is asked of the tracker, `make ask Q='saved("open-gaps")'`.
 - [`AGENTS.md`](AGENTS.md): where a new session starts.
 
 It builds with a C compiler and `make`, and nothing else.
@@ -190,10 +190,10 @@ The walker's step is replaced the same way. This marks every node the program ev
 ## The knowledge graph
 
 What is known, decided and open is held as a graph of claims under [`graph/`](graph). Each claim
-carries its source, its date and how it is known. `make` builds its checker, `kg`.
+carries its source, its date and how it is known. Its checker is a program in Form, `tools/kg.ck`, run by `make kg`.
 
 ```bash
-./kg brief | less
+make -s kg DO=brief | less
 ```
 
 `graph/0.kg` is the root: ten hubs, each a one-line summary of everything under it.
@@ -216,9 +216,9 @@ A node is one block of `key: value` lines. Its address (`n`) is the handle other
 
 | Command | Does |
 | --- | --- |
-| `./kg check` | enforces the graph's rules and counts confirmed and unreviewed claims |
-| `./kg link N` | prints where the sources of node N can be read |
-| `./kg release` | takes out every source, piece of evidence and review that nothing living refers to |
+| `make kg` | enforces the graph's rules and counts confirmed and unreviewed claims |
+| `make kg DO='link N'` | prints where the sources of node N can be read |
+| `make kg DO=release` | takes out every source, piece of evidence and review that nothing living refers to |
 
 ## Layout
 
@@ -233,5 +233,5 @@ A node is one block of `key: value` lines. Its address (`n`) is the handle other
 | `objects/` | shapes, cells and references as nodes |
 | `ground/` | programs that witness the floor; `check.ck` runs them against the outcomes in `expect.ck` |
 | `form/` | operations written in form and as machine code, the reader and printer of the stored form, the emitter, and the watcher |
-| `tools/` | the graph checker `kg`, the observer `fb`; both are C until generated code replaces them |
+| `tools/` | the graph checker `kg.ck`, in Form, and the observer `fb`, in C until generated code replaces it |
 | `graph/` | the claims |

@@ -9,14 +9,14 @@ Everything a session needs is in this repository, and it builds with a C compile
 2. Build and look at the present state before asserting anything about it:
 
    ```bash
-   make && make check && ./kg check
+   make && make check && make kg
    ```
 
    Run these commands directly with the workspace's existing permissions. Reuse approved
    commands for host measurements and release checks. Request additional access only for
    the specific operation that requires it.
 
-3. Read the design you are about to touch: `./kg brief | grep '^5\.'` for the design, `'^7\.'` for
+3. Read the design you are about to touch: `make -s kg DO=brief | grep '^5\.'` for the design, `'^7\.'` for
    the path. What is open is one tracker, the records of `floor/records.ck`: `make ask Q='saved("open-gaps")'`,
    `'saved("open-parts")'` and `'saved("ready-gaps")'` (FLOOR.md, "Not there").
 4. Ask the nodes before trusting a page or a table about them ([`spec/query.md`](spec/query.md)):
@@ -39,7 +39,7 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   `make check` reads every tracked file against those rows. A helper in a shell, in C or in any
   other language lives in the session's scratchpad and is never committed: one worth keeping is
   first written in Form and stored as nodes, and what Form cannot do yet is a line of a Makefile
-  recipe, with the missing operation named in `FLOOR.md`.
+  recipe, with the missing operation a part in `floor/records.ck`.
 - **Components first.** New code is a component package: interfaces, classes with their
   members and methods, templates and functions (`bmf/items.ck`, `nums/write.ck`), written with
   names (`write.named`) and resolved by `nums/resolve.ck`, so the names stay beside the nodes.
@@ -67,7 +67,7 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
 - **The framebuffer is the memory.** What the runtime keeps lives in the shared region with its
   blueprint and its writer, so seeing it needs nothing added.
 - **The real work over the shortcut.** When the aligned way cannot run yet, build what it needs,
-  or say plainly in `FLOOR.md` that it is not there.
+  or record it as a part in `floor/records.ck`.
 - **Speak beside the reader.** A reply a session writes here, to a person, into a page or a commit, is read
   through the tone reader before it goes out: `make -s tone-feedback < reply` names the phrases that meet the
   reader from above, below or away, and each is said again from beside them ([`spec/tone.md`](spec/tone.md)).
@@ -111,13 +111,13 @@ Makefiles or the tools) and by leaving the targets `ground/units.ck` marks deep 
 which has no budget, reuses nothing and is run when one of those is touched and before a
 release. It prints its total, what it ran with each target's seconds by the clock and of the
 processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
-makes a target slower is seen there the day it lands: make it fast at its cause, or name the
-cut in `FLOOR.md`. A target still running after `LIMIT` seconds is stopped with everything it
+makes a target slower is seen there the day it lands: make it fast at its cause, or record the
+cut as a part in `floor/records.ck`. A target still running after `LIMIT` seconds is stopped with everything it
 started and counts as failed.
 A run is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
 rows: one for each thing that happens to a target (running, ok, kept, left, FAILED, stopped at
 its limit), with its seconds by the clock and of the processor and the key it was judged
-under, and at the end one named `machine` with the run's seconds by the clock and as counted at
+under; before a row that is not ok, one of what the target said last (`said: ...`); and at the end one named `machine` with the run's seconds by the clock and as counted at
 a quiet run's pace. The name is in `.ck-run`. While the run is in flight, and from any shell:
 
 ```bash
@@ -133,5 +133,5 @@ over its region is kept until the next run starts, and its last answer is the sa
 The kinds of a component package's fields are the solver's answer, `nums/kinds.ck`, which git does not hold: the targets
 that read it ask again when a node file is newer, and `make kinds` asks by name. What moved is asked of it:
 `make ask Q='saved("reasons-by-package")'` ([`spec/kinds.md`](spec/kinds.md)).
-`make check`, the affected comparisons and `./kg check` pass, and
+`make check`, the affected comparisons and `make kg` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

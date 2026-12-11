@@ -66,7 +66,7 @@ noun. Otherwise the text before it stands and the round says why.
 A hurry is real when the text names a danger as a fact (*a vulnerability*, *data loss*, the `hazard` sense):
 then an urgency beside it is turned by the operator `real` to a fifth, is not offered as pressure, and a
 rewording keeps a time (*today*, or the urgency itself). Where nothing is named, *immediately* stays pressure.
-This line between a real hurry and pressure is a guess, not yet confirmed by anyone (graph node 5.22.6).
+This line between a real hurry and pressure is a guess (graph node 5.22.6).
 
 A low reading is easy to reach without a rewording: the first run on a local model reached zero by an empty
 answer, an echo of the feedback, padding, an invented number, and *you should* turned into *you will*. Each of
@@ -100,8 +100,7 @@ positions is refused before any turn, and anchors that tell a direction in fewer
 The answer first places every anchor with the directions learned from the other topics only, and says how many land
 at their own direction and which do not. This shows the directions carry how a fact is said and not which fact it
 is: a topic they have not seen is read by what was learned from the rest. It is not a reading anyone has confirmed:
-the anchors were written in one session by one author, in English. Their bands are not read, and `tone.prefer` does
-not yet choose a rewording by them (graph node 6.1.32).
+the anchors were written in one session by one author, in English.
 
 ## The currents held against the dictionary
 

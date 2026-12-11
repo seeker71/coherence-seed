@@ -35,7 +35,7 @@ status: inferred
 from: 5.4.5 5.21.1
 conf: mid
 why: A kind that is wrong is worse than none: a language compiles against it and every other row stands on it. A review found rows built on declared kinds that a run falsified (a parameter declared node was given a number), so the declarations stopped being premises.
-limit: A declared kind the nodes cannot prove or contradict is a debt the caller owes; the check counts them and the language lenses pay each with a cast. A kind that holds only inside a branch that tests it is not yet said.
+limit: A declared kind the nodes cannot prove or contradict is a debt the caller owes; the check counts them and the language lenses pay each with a cast.
 at: 2026-11-29
 
 n: 5.21.4
