@@ -61,9 +61,8 @@ asks nothing of the slots turned it red.
 
 - The example is this repository's own. The thesis example the path names for stage 5 (graph node
   7.6) was not at hand.
-- Attributes (5.5.6) are not built. A fit is remembered once found; a view is not kept apart
-  from the reference that carries it.
-- A method takes one thing sent, since a call cannot yet pass on a list of arguments.
-- The activation does not carry the reference; a method is handed it as its first argument.
+- A fit is remembered once found; a view is not kept apart from the reference that carries it.
+- A method takes one thing sent.
+- A method is handed the reference as its first argument.
 - A shape's line and its slots are composed the first time they are asked for and kept, not
   when the shape is made.

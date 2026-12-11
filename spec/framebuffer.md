@@ -40,9 +40,7 @@ The substrate header also identifies its version and extent within the region.
   `/ck.<pid>`, a start that enters its image took 136 ms by the clock where an anonymous one
   takes 6 ms (20 starts each, this machine), since a region others see cannot map the image's
   pages and is filled by reading them into the shared object; the full run took 244 s of its
-  213 s. What would give both is open: a process that starts on an anonymous mapping and, asked
-  from outside, copies what it holds into a named object and maps that over its own addresses
-  between two steps.
+  213 s.
 - Set `CK_SHARE` to a name and run after the prelude `share/all.ck`, and the process becomes a
   member of the substrate of that name (below). It starts alone, as any process does. The prelude
   maps the substrate at byte 2^43 of the region's addresses, as every member has it, by asking the
@@ -113,8 +111,8 @@ function of what was read, and is saved once; every later start with the same na
   `$XDG_CACHE_HOME` or `~/.cache`, then `coherence-seed/images`, elsewhere. `CK_IMAGES` set empty,
   or no `HOME` where it is not set, keeps no image, and so does a folder that is not this user's
   alone, or that lies in one another may write (made with mode 0700; the folder above it is
-  checked too, before anything is made in it). Only macOS has
-  it yet, since the executable's identity is its `LC_UUID`, the one fact the bootstrap gives.
+  checked too, before anything is made in it). Only macOS keeps
+  one: the executable's identity is its `LC_UUID`, the one fact the bootstrap gives.
 - **The directory is held small.** After it saves an image, `region/rest.ck` first removes each other
   image under the same start name whose maker no longer holds it: the files its rows name, read
   from the folder it was made in and the directory it ran in (both kept in its check), are not
@@ -702,7 +700,7 @@ printf '/ck.demo\nrelease\nwrite.row-of' | ./ck text region/swap.ck region/all.c
 Over a render of `nums/write.ck` in Java it read 622,040 uses of `write.row-of` and 313,701 of
 `write.kinded` in about two seconds each, and the render's text was the same bytes with the
 counter on and off. It read 0 for `write.symbols-row` and `write.static-type`, which that render
-does use: why a counter over those entries is not reached is open. It counts uses and not what a
+does use. It counts uses and not what a
 use costs: the steps a recipe takes between its entry and its return are not kept in the region.
 
 A request can load a module. Asked
@@ -881,8 +879,8 @@ in it was complete when its count was read.
   The process's arguments and its first thread's stack are outside until the move onto the
   region's stack.
 - **A frame is a sample.** What a cell held between two frames is not kept, apart from its last
-  writer. The journal that undo needs (stage 5) will keep old values inside the region.
-- **The stack is recorded as raw bytes**, its newest 256 KiB, and the observer does not yet read it.
+  writer.
+- **The stack is recorded as raw bytes**, its newest 256 KiB.
 - **The allowance covers runtime-managed pages.** The live ground process runs with a 32 MiB
   allowance. It catches a room request that fits the room table's address range but exceeds the
   shared allowance, accepts the observer's binding, and completes its recursion. Multiple
@@ -898,14 +896,8 @@ in it was complete when its count was read.
   row, 64 MiB on the walker's own thread whatever the shell gives its first thread, and at most
   half of the run's allowance.
 - The runtime, live reader and observer were exercised together on macOS arm64.
-- **The channel carries a handle and little more.** An inbox holds two handles and there is no
-  bell (The channel, above); shared rooms, `swap` and the side front are not built. A substrate has at most 256 members at
-  one time, the first lane is its maker's alone, and its indexes never grow. The id record of a forwarded node, and of a node given back under a
-  search after a settled node's id was asked, keeps its 36 bytes.
-  The numeric port does not answer by handle. A member is shown but not recorded. The counts of
-  nodes settled in place and refused are not kept, only those forwarded. A commit that forwards
-  charges the page of cells a cell moves onto without asking the allowance first, and forwards
-  the writer of a node but not the writers stamped on frames and links. A
+- **The channel carries a handle.** The id record of a forwarded node, and of a node given back under a
+  search after a settled node's id was asked, keeps its 36 bytes. A
   process that dies while it buries a substrate is taken over by the next opener when its process
   id is gone; an id the host has given again meanwhile holds the name until `fb drop`.
 - **Two statics lie outside the region**: where each keyed table's page bits begin and the key

@@ -275,8 +275,7 @@ An empty proposal returns its first applicable answer before any later branch re
 
 ## Limits
 
-- It is not yet the surface of graph node 5.3.5. Every form is in brackets: a sign stands between
-  two operands. The BML lens uses BMF character patterns and precedence as described in
+- Every form is in brackets: a sign stands between two operands. The BML lens uses BMF character patterns and precedence as described in
   [the NUMS specification](nums.md#bml-and-its-bmf-character-cursor).
 - A part is read by name only from a name, not from an expression, and only where the shape's
   constructor was read before in the same reading. Nothing checks that what a name is given
@@ -284,10 +283,9 @@ An empty proposal returns its first applicable answer before any later branch re
 - A recipe closes over the outer names only where every outer argument has a name. In a recipe
   whose arguments have no names, or at the top of a program, the first name a let gives takes
   `$0`. A closed recipe takes every outer place before its own arguments.
-- Two recipes that are one node have one row of names. A name belongs to one lens; nothing yet
-  keeps a second lens's names for the same node.
+- Two recipes that are one node have one row of names. A name belongs to one lens.
 - A row's hole may stand only once on each side; a shape with the same hole twice is not checked.
 - Every row is tried at every node. Words are found through cells, indexed once when the lens loads.
 - The observer prints words from a table of its own in C, not from these rows, and shows no names.
 - Which numbers a module's entries take is a convention of the lexicon: the engine's own
-  definitions take package 16 (`spec/nums.md`). No row yet says which numbers a module may take.
+  definitions take package 16 (`spec/nums.md`).

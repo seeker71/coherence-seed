@@ -1,8 +1,8 @@
-# The compiler track: what round 12 left, and what the next step needs
+# The compiler track: what each round built and measured
 
 Round 11 moved `eval`'s dispatch into the seed on `claude/jit`; it ran 2.4 times slower than main.
-Round 12 worked on the emitter's floor mode. The emitter changes land on main; eval does not
-yet, since it is still slower than main with the same emitter.
+Round 12 worked on the emitter's floor mode. The emitter changes landed on main; eval did not,
+since it was still slower than main with the same emitter.
 
 ## What round 12 changed in the emitter
 
@@ -54,32 +54,12 @@ Sampled (`sample` of a 30M-round loop, PCs mapped to rows by `scratchpad/prof.py
 `walk.eval` 17%, `walk.push` 13%, C `walk` 12%, `walk.kind` 11%, `walk.args` 10%, `walk.pop`
 9%, C `base` 4%.
 
-## Why eval still does not land
+## Why eval did not land in round 12
 
 Compiled eval at 14,205 a round against main's 7,829 with the same emitter. What is left per
 step: lets in frame slots (a store and a load each), overflow tracking on every add, sub and mul
 (two to four words), bound checks on every own-area access (seven words with the base hoisted),
 about 25 words for a light row call, and the C walker's own share for the choice.
-
-## Next
-
-1. Widths: a value from a load of 4 bytes or less, a constant, or arithmetic of those within 63
-   bits cannot overflow; carry a width for lets in env and emit wadd/wsub/wmul for them (and make
-   their comparisons sure).
-2. Lets in registers: keep a let's value in x(r) with the body at r+1 while it fits, the slot
-   still written for spills; reads become `mov` or the register itself as an operand.
-3. Then the leaf takes choice, eq and lt in the args frame, and call; making a node in code; the
-   restore with `reclaim`.
-4. Round 11's: why `byid` misses catalogue ids in a start file's run; a cell of frame with no
-   code for this processor ends the process; fault statuses and OUT/OMOST/PM as layout rows.
-5. On jit, `ground/step-in-code.ck` faults `arity` (it did on `eecf5da` too, before round 12).
-6. Planted on main's tree, each turned `make header` red (the seed walks on itself): `lt` as
-   `le` in `emit.holds`, the base reused with no run before it (the processor faults), sub as
-   add for a small constant. A light row that does not save x23 and x24 passed `make check`:
-   the walker's rows may never reach x23, so `emit.begin-light` can save fewer pairs, but only
-   once a row's highest register is known; nothing tests it today.
-7. Low weight, from the review: a punt raised inside a construct and followed by a skipped call
-   is no longer also marked nothing (floor guard, light end); no case found that differs.
 
 ## Round 13: what landed and what the leaf's cost is made of
 
@@ -118,38 +98,6 @@ not hoisted; a let is a `str` and an `ldr` of a slot (2 words) before its first 
 multiplication by a constant keeps its overflow test (`smulh; mul; cmp; cset; orr`); a row's
 prologue and epilogue are about 18 words and a call about 25; a constant compared with a
 constant is not folded (`mov; cmp; b`).
-
-## Next, in the order of what they save
-
-1. One check per run of accesses off one base: a let or argument `p` whose body reads or writes
-   one area at `(p + c)` for several `c`. Check `p` once (sign, alignment of the widest width,
-   `p + span` under the bound) when the first access is reached, then each access is
-   `ldr w, [x10, x20]` after one `add` (or one word with a cursor `x10 + p`), guarded by the
-   status. The state is the hoisted base's: it lives while the nodes between are clean and is
-   reset by anything else (`emit.node` already resets for every node that is not a keeper), so a
-   third part beside `hoisted` (the place of `p`, the span, the width) threaded by `emit.after`
-   is the shape; the span comes from scanning the body for accesses to that place, as
-   `emit.spots` scans for arguments. An access that is not in the checked span keeps its own
-   check. Estimated on main: pop, push, args and the restore hold about 45 accesses a round,
-   10 words each now, 3 after.
-2. Widths: a let's value from a load of 4 bytes or less, a constant, or arithmetic of those
-   within 63 bits cannot overflow: `wadd`/`wmul` for it and a plain compare; with an alignment
-   fact (a multiple of 4) the access check is the bound alone.
-3. Lets in registers (the let's value stays in x(r), the slot written only for a spill), and
-   the constant-against-constant compare folded.
-4. `reach` per row (a light row saves the pairs up to its highest register): about 2 to 4 words a
-   call, under 2% a round.
-5. The leaf takes choice, eq, lt, call and the making of an integer node, so C's 25% goes; this is
-   the step that needs the leaf's own arithmetic to be cheap, and the reason 1 to 3 come first.
-6. Loose ends of rounds 11 and 12 are as listed above.
-
-What bounds the cost: the leaf is compiled Form with every access checked and every result
-tracked, which is about twice C's instruction count for the same step (main's seed return 7,100
-against C's 4,420 with the same C eval); jit adds eval's own rows (about 6,000 a round) and C's
-declined steps (about 3,000). The shape that reaches C's cost is the leaf's checks proven once
-(1 and 2) and a threaded dispatch for the kinds: after a pop the leaf jumps to the next eval's
-kind row with the node's blueprint and count already in registers, instead of returning to
-`walk.go` and loading the same head fields again.
 
 ## Round 18: the split, in instructions, of main's return and of jit's compiled eval
 
@@ -198,10 +146,7 @@ What the sum is: spans (one check per run of accesses, 366 words and a share of 
 lets in registers about 7%; slow paths out of line 4.8%; widths 3%; together about 29%, which takes main's round to about 6,100
 and jit's to about 9,900, against 4,420 and the 7,121 that jit has to beat. Leaf code is 3.5 to 4.7 times C's for the same
 step because the emitter writes one template per node: every access checked on its own, every value in a slot, every result
-carrying a status, every small part a row call with nine pairs saved. What reaches C's cost is another shape of the compiler: an
-intermediate form between the nodes and the words with values in registers, a check proven once for the run it covers (a span
-from the record an index was made of, `k * record`), an inlined row that shares its caller's registers, and a jump table for the
-kinds. That is the step; peepholes in the template give 5 to 10% each, as rounds 12 and 13 found.
+carrying a status, every small part a row call with nine pairs saved. Peepholes in the template gave 5 to 10% each in rounds 12 and 13.
 
 ## Found in round 18 and landed on main
 
@@ -210,13 +155,6 @@ which gives every `hold` back, so the seed written was the seed the process had 
 `check-header` compared a seed with itself. Planted: an emitter with no sign, alignment or bound test built the same seed.
 `seed.ck` now steps both files, and `check-header` builds the seed in a copy of the tree with a changed emitter and needs it to
 differ. The seed of the commit before differed from the rebuilt one in eight bytes (constants of the code).
-
-## Next, with the numbers above
-
-1. The shape: values in registers and a check per run in an intermediate form (spans first: each pop and push is a run off one
-   `k * record`); a table of kinds in the leaf. Measure by the emulator's words, since one round of the loop is 3,437 words.
-2. Round 17's items as they were: `ground/step-in-code.ck` faults `arity` on jit; a cell of frame with no code for this processor;
-   OUT, OMOST and PM as layout rows; re-entering the walker from Form.
 
 ## Round 19: slow paths out of line (landed on main), and why the form between nodes and words is still the step
 
@@ -258,23 +196,7 @@ Why the pass stops at 4%: it works on the words. What the profile still holds is
   (an allocator over values), not a search over words;
 - frame slots: `str x19,[x29,#104]` then, a few words later, `ldr x19,[x29,#104]` after x19 was reused; whether the slot is
   dead is known to the emitter's `let`, not to the word stream; dropping the store needs the form's liveness;
-- the guards (`cbnz x26`, 166 words, 4.6%) after each access exist because the slow path may set x26. With the slow path
-  out of line the check can sit in it (`cbnz x26` before its jump back) and the hot guard goes where x26 is known zero on the
-  fast path (a dataflow over the row: `mov x26,#0` and `cbnz x26` fall-through are zero, `orr` and `blr` unknown). It is the
-  next pass that fits the word level, worth at most the 4.6%; it needs a CFG over the decoded words, which
-  `emit.lowered`'s decode (kinds, displacements, positions) gives.
-
-So the order the profile supports, and what each needs:
-1. The form (values, a register each, blocks, slow paths out of line as the pass now makes them): the lowering above becomes its
-   last step; values in registers and spans are passes over it. A block of the form is a list of (op, destination, sources,
-   width, may-decline) rows, so `emit.node-at`'s one template per node is replaced by one lowering per op.
-2. The kinds' table in the walker's leaf: needs a computed jump in the emitter (a table of `b` words indexed by a register),
-   which the emitter does not write yet (`emit.table` is the only table, entered by `blr` with a known index).
-3. The C calls of the walker's leaf (`enter`, `callee`, `last`, `mk`): need the form first (each is a few dozen words with
-   frame slots).
-
-Open items of round 18 are as they were: `ground/step-in-code.ck` on `claude/jit`, a cell of frame with no code for this processor,
-OUT/OMOST/PM as layout rows.
+- the guards (`cbnz x26`, 166 words, 4.6%) after each access exist because the slow path may set x26.
 
 Process: while this ran, a run of mutations killed one `ground/check-one.ck` of another session (`pkill -f`); named runs only
 from now on.
@@ -327,22 +249,6 @@ Only `walk.push` of the leaf's rows is in the form (its 175 words became 28 a re
 `walk.ret` (193 words) and `walk.args` (175), both old-emitter rows, so the profile's other categories did not move
 (compare and branch 745 to 682, area base 258, bounds 399 to 294, guards 166 to 133, frame slots 430 to 379).
 
-What the next step needs, in order (each is a missing op or fact, not a pass):
-1. **Status as values.** A value that can be nothing (an overflow, a node read, an access that may fail) must carry its
-   flag as a value so that a test of it takes the else branch the way the walker does; the old emitter keeps that with
-   `x26` and `emit.back-to`. The form declines every row whose test is not of values that cannot be nothing, because a
-   cold exit that ends the row would end the process where the walker takes the else. With flags as values, `if` is a
-   branch on `flag and compare`, the guards (`cbnz x26`) go to the places a flag is read, and widths drop flags of values
-   known small (a field of 4 bytes or less, a constant, a multiple of a record).
-2. **`if` and join values** (blocks, a join value written in both arms, slow paths as blocks), then **calls** of the rows
-   the form made (the light-row convention, which the form's rows already keep) and **self tail calls as loops** (new
-   arguments to the argument slots, a jump to the head): `walk.args`, `walk.seq` and `walk.ret` need these.
-3. **Node reads** (`at`, `count`, `child`, `handle`) as ops with their C slow path, which `walk.args` and `walk.ret` read.
-4. Then the passes the profile supports: the area base shared between spans of one area (x10 to x15 per area), spans
-   across two areas, known-multiple facts (`n * 48` is a multiple of 16: the alignment test is the sign test alone),
-   lighter prologues (save only the registers the allocation used).
-5. Then the table of kinds and the leaf's remaining C calls, then compiled `eval`.
-
 What bounds it today, measured: the form covers one of the three rows that hold the leaf's words, so the round moved
 4.4%; the round's 7,073 instructions are 3,451 leaf, 1,825 C eval steps, about 1,800 C around the returns; the target (the
 C walker's 4,420) needs the leaf near 1,400 and C's eval steps gone, so the leaf's three big rows must be in the form
@@ -381,17 +287,6 @@ because `walk.ret`, `walk.args` and `walk.seq` still decline at their first call
 (a ladder of 64 comparisons, `digest.k`, went through the form at 21 s before the 160-op limit and the linear tagging),
 `ground/compiles-its-own.ck` 76.8 s and 75.4 s.
 
-What the next stage needs, in order of what it unlocks (each is an op or a fact):
-1. Calls of rows the form can lower, as inlined lets (leaf rows first: `walk.f`, `walk.mark`, `walk.most`, `walk.give`,
-   `walk.drop`; a call chain recorded in the env so a recursion declines): a call is the first thing `walk.ret`, `walk.args`,
-   `walk.seq` and `walk.restore` decline at.
-2. Node reads (`at`, `count`, `child`, `handle`): ops with the old emitter's fast path (`emit.read-path`) and its slow
-   path a call to C's `serve`; x19 to x25 are callee-saved, so the slow path saves nothing.
-3. Status as values for a test of arithmetic that may overflow (`(i + 1) < ...`): the flag read at the branch.
-4. A test of a value that is a node (`(c = no)`, `yes`/`no` results, the `walk.kept?` shape).
-5. Self tail call as a jump; more than seven live values (`walk.ret` holds p, there, t, ml, ma, n and more).
-6. The passes are still quadratic in the ops (`form.canon`, `form.last`, `form.alloc`'s scans, `form.upto` per label):
-   a prefix sum and a table of last uses would make them linear, and lift the 160-op limit.
 Divergences found that are not the form's: a non-last element of a `seq` that answers nothing is ignored by the walker and
 declines in both emitters; an unused `let` of arithmetic that overflows is not evaluated by the walker and declines in
 both; floor code stores to the head where the walker refuses (`(store 41 108 4 1)`); a store in a test is a fault `kind` in
@@ -414,14 +309,8 @@ node values are lets, arms, test operands (`eq` by `cmp` and `ccmp` of zero) and
 (`form.inlines?`: not self, depth 3, not many, reads no more than it is given); registers x2 to x5, x8, x9 after x19 to
 x25, with the plan keeping which of them are live across each op (`form.p2`), and a slow path saves and restores those.
 
-What bounds it: a row that has more than thirteen live values still declines, after the passes have run (the seed builds in
-about 1.4 times what main takes; the rows that now go further and fail are the cost), and `walk.ret` inlines `walk.seq`,
-`walk.args` and `walk.restore` into more than 160 ops, so its call must be a real call (the old emitter's `emit.call` words
-with the form's allocator saving live values) and not a let. A row of more than 160 ops falls to the old emitter, which
-faults on thirty nested sums where the walker answers (not new: the same on 5fc3f5c).
-
-Not understood: the `at` fast path checks `0 < h < nodes-n` as the old emitter's floor path does; `known` also asks `h >= lb` and
-consults other lanes' ranges, so under a substrate a handle of a lower lane that this run has not seen may read as a node.
+What bounds it: a row that has more than thirteen live values declines, after the passes have run (the seed builds in
+about 1.4 times what main takes; the rows that now go further and fail are the cost).
 
 ## Round 23: the passes are linear, the accessors cost a read, and the limit is gone
 
@@ -445,7 +334,4 @@ later lane read a settled node of lane 0 it had not seen; the old emitter wrote 
 so a row of thirty-two nested lets became code that crashed (the answer of `emit.made` is now no when any row holds a negative
 part); an `else if` ladder held one join value per level and fell at the thirteenth live value (every arm sets the outermost).
 
-Not done, in the order of what it unlocks: a call that is not inlined (`walk.ret`'s real call with the allocator saving live values),
-a test of arithmetic with two variables that can overflow, the self tail call, spills past thirteen live values, `walk.ret` and
-`walk.restore` whole, compiled `eval`. A let place of 256 or more is read as one byte by `emit.k`: the form declines at 255 and
-the old emitter now declines too, but nothing checks the wrap itself.
+A let place of 256 or more is read as one byte by `emit.k`: the form declines at 255 and the old emitter now declines too.

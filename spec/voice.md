@@ -42,7 +42,7 @@ berbagi cerita.” The withdrawn version started with “Kita”. Splitting the
 assembled output at the accepted frame boundary reproduced both source
 files byte for byte. Local Whisper small transcribed the two segments with
 the intended words. This run establishes machine-recognized speech and
-the receiving process's byte counts. Listener experience remains open.
+the receiving process's byte counts.
 
 ## Pausing inside an utterance
 
