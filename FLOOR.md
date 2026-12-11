@@ -6206,7 +6206,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   member as a process id together with the instant the host started it, in one word, asks the
   host for any process's start, retires the rows of members that are gone, buries a substrate
   with no member, unlinking a name only where the object of that name holds its own word, and
-  leaves at the run's end, also where the bootstrap ends the process from inside a run. The bootstrap keeps one
+  leaves at the run's end, also where the bootstrap ends the process from inside a run. A member asked to end by a
+  signal, or whose parent is gone, ends at its next step and leaves its lane at rest, also when an ask from outside
+  was answered before (ground-isolated holds both; spec/framebuffer.md, Leaving). The bootstrap keeps one
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
@@ -8981,7 +8983,10 @@ The same delivery and evidence boundaries now support these observed runs.
   touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
-  back. What is given back is the allowance's count; the pages stay with the object until it is
+  back: lane number 0 stands for "the maker" in three places, `adopt` (`lane ?` picks the joiner's
+  path), `remake.point` (`mine = 0` gives a zero floor and starts the nodes at 1) and `share.leave`
+  (lane 0 is not rested), and `share.claim` is called from 1. Taking it again needs a maker's mark
+  apart from the lane number, so a joiner in lane 0 starts above its settled mark. What is given back is the allowance's count; the pages stay with the object until it is
   buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
