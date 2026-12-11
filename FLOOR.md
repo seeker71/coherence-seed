@@ -1277,10 +1277,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
     `host.door-room` answers `door-room-gap-held`. Known by running:
     `ground/door-room-gap.ck` (26 meaning yeses).
-    Builder 91 (Cursor, 2026-12-07): substrate stage-5 gap. `share/stage5.ck` owns FLOOR's
-    stage-5 not-yet (lane-reuse / index-grow / charge-give-back); emit refuses;
-    `share.stage5` answers `substrate-stage5-gap-held`. Known by running:
-    `ground/substrate-stage5-gap.ck` (28 meaning yeses).
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
@@ -3420,6 +3416,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **Code is held against the walker in the members of `ground-isolated`, 2026-12-10 (builder 118).** With `CK_FENCE=n` the first n calls
+  of each binding that has code run the code, keep its answer and put back what it did, and the walker runs the same recipe;
+  where the two answer otherwise the process ends naming the entry (`code and the walker answer otherwise in #N`). The walk
+  the fence holds code against counts no cost (`uses`, `ran`, `fell` and the steps of every binding stay as the code's run
+  left them, so a program that reads them answers the same) and fences nothing inside it. A walk that applies a definition
+  that reads the machine is passed over and code's answer goes on: such a definition says so beside its binding,
+  `(note (join observes (tuple e)) yes)`, and the bootstrap reads that cell (`observes`, a word `fb.h` carries). Two say so
+  now, each found by a fenced run and not by reading: `fb.raw` (`region/region.ck`, the region's bytes, through `fb.get`) and
+  `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
+  `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
+  processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
+  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
+  Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
+  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
+  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
+  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
+  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
+  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
+  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
+  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
+  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -6152,7 +6170,11 @@ Words are minted, a package is edited through its view and the rows are stored b
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
   (`ice/remake.ck`, by `make header`); the same leaf first points the process's four laned tables at
   its part of the lane, with the lane row's count and the member's share and lane (`remake.point`),
-  and a count of a lane's nodes planted off by seven is seen by every joiner. It reads and writes the lane's tables, the two indexes, the
+  and `ground/remake.ck` calls that phase on a room laid out as a substrate and a head and holds every field it
+  leaves against a reference, for one lane and for the first, second and last of four; after the joins it asks the
+  region whether each lane's charge is the pages its tables' peaks reach past the lane's start. A peak planted
+  4,096 nodes high, a lane row's settled mark not written, a nodes' end one too far and a count off by seven are
+  each seen there (planted in scratch). It reads and writes the lane's tables, the two indexes, the
   lane's row and the tide by raw loads, stores and swaps and asks the bootstrap nothing; the door
   calls it with asking closed, so an ask would end the process and not make a node unseen.
   `ground/remake.ck` holds it against the bootstrap's maker (`make check-native`): a family of
@@ -6163,14 +6185,17 @@ Words are minted, a package is edited through its view and the rows are stored b
   child by its id, so a leaf built to leave an entry out ends the run, and one built to enter the
   next handle answers the by-id cases that differ (both seen by building such a leaf in scratch).
   The same recipe then starts a maker cold with images on in a fresh folder and two members beside
-  it, the first joining from the walk and the second from its image. A joiner whose own start
-  compiled the walker's leaves (its folder of kept code empty, or the maker still compiling) gave
-  handles above the first node where its start leaves the maker's, the clock `form/walk.ck` reads
-  before it compiles, and was refused, `the bootstrap would not adopt the substrate`; it now begins
-  again once before the door, enters what it kept and joins. `make ground-isolated-slow` (deep)
-  starts its three members together from an empty folder of kept code of their own; a joiner
-  started 0.3 s after a cold maker in one empty folder joins the same way (seen in scratch, where
-  it was refused before). A process of another
+  it, the first joining from the walk and the second from its image. A member whose start
+  compiles the walker's leaves beside a maker whose start compiled them joins on that start: the
+  start keeps the leaves it compiled without timing them, so it reads no clock, and the clock was
+  the first node where two such starts parted, below the handles the compiling gave. A start that
+  takes from the host is not saved, so with the clock gone a start that compiled the walker's
+  leaves is saved as an image, and the next start entering it walks none of them (an `add` start
+  again in the same folders: 0.24 s before, too short to time after).
+  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
+  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
+  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
+  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -6178,10 +6203,29 @@ Words are minted, a package is edited through its view and the rows are stored b
   with `CK_IMAGES` enters the loaded packages and opens and joins from there.
   `make check-full` holds this with three flows. In the first, the 77 ground programs ran as
   members of one substrate, six at a time, each walking with the leaves its start compiled before it joined, each ending as expected, while one more member, the
-  long recursion, was killed with `kill -9` in mid-run and its lane was retired by those that
-  joined after; the member that held the substrate open then made every settled node of all 79
-  lanes again from its parts, each answered its own handle; and when the last member left, the
-  name was gone. Then a second substrate had its burying and one lane written in the name of a
+  long recursion, was killed with `kill -9` in mid-run and its lane was retired, and taken again,
+  by those that joined after; the member that held the substrate open then made every settled
+  node of the lanes again from its parts, each answered its own handle; and when the last member
+  left, the name was gone.
+  A lane is used again, and what it charged above what it settled is given back
+  ([the framebuffer](spec/framebuffer.md), A lane is used again). In the same flow 300 members
+  came and went through one substrate of 64 MiB, six at a time, after one more was killed with
+  working nodes in its lane: each (`ground/substrate-lane.ck`) saw the settled nodes, settled
+  its own in the lane it took, and charged a sixty-fourth of the allowance with working nodes;
+  the maker then (`ground/substrate-lanes.ck`) found every member's node, every lane after the
+  first at rest with the four counts and the charge a scan of it finds, no byte charged beside
+  what the lanes hold, and every settled node answering its own handle. Six lanes after the first
+  held the 300. Run again by hand with `share/show.ck` asked before and after them, the
+  substrate's charge was 20,004,864 bytes after the maker and 20,774,912 after the 300: what a
+  lane settled stays, about 2.6 KB a member, so it is that and not less (the 54 MB the maker
+  names at its end is after its own scan). With the part of `remake.point` that goes on above a row's counts taken out (planted while it stood in `adopt`),
+  a member taking a lane used again began its working nodes below what the lane had settled, and
+  making its table by content again for that span ran forever. That table is now refused, with
+  the line `a lane's working nodes would begin below what it has settled`. Run by hand with that
+  mistake planted, 30 members six at a time ended within 10 seconds, each with that line or a
+  fault, and the maker named 26 members not seen. In the channel's flow a lane that was left or
+  whose member was killed is taken by the next to join, so the sender joins while the victim
+  and the leaver stand, and looks until it has seen both go. Then a second substrate had its burying and one lane written in the name of a
   process that runs but was started at another instant, as a process id the host gave again
   leaves them, and every member of it was killed; the next process to open it took the burying
   over, retired the lane, buried it, made a new one and answered 42. Then a process kept a third
@@ -6202,35 +6246,58 @@ Words are minted, a package is edited through its view and the rows are stored b
   substrate starts in 108 M instructions and 6.4 ms where the start in C took 135 M and 14 ms, and
   a joiner in 92 M and 6.8 ms against 133 M and 14 ms; their peak footprints rose, to 12.7 MB
   and 6.5 MB from 5.2 MB and 3.1 MB, with an allowance of 64 MiB (`spec/framebuffer.md`, Observed).
-- **A handle is carried between members.** A lane's row holds `inbox`, one word with two places
-  for handles. `share.channel-send` (`share/channel.ck`, a component package) puts the handle of
-  a settled node in the first free place of another lane's inbox by one compare-and-swap, and
-  `share.channel-recv` takes what waits, both places in one swap, and answers the node `at` gives
-  for the number: the node lies where its sender made it, and the letter is no node and no record
-  on either side. `share.channel-listen` (`share/inbox.ck`) binds a step that looks at the word
-  before each node is evaluated and, when a handle waits and no choice is open, calls the recipe
-  it was given with the node, so a member is served between its steps by a program that never
-  asks, until `share.channel-deaf`. `share.channel-wait` is for a member with nothing else to do:
-  it looks, sleeps half a millisecond and looks again.
+- **A handle is carried between members.** A letter is one word, a settled node's handle with the
+  sender's lane above it. `share.channel-send` (`share/channel.ck`, a component package) puts it
+  in the receiver's `inbox` by one compare-and-swap, or, when that is taken, leaves it in the
+  sender's own `post` with the receiver named, and rings the receiver's `bell`.
+  `share.channel-recv` takes the inbox, or a post addressed to it when the bell said one waits,
+  answers the node `at` gives for the number, and notes the sender's lane in
+  `share.channel-sender`; `share.channel-reply` sends there. The node lies where its sender made
+  it, and the letter is no node and no record on either side. `share.channel-listen`
+  (`share/inbox.ck`) notes the bell's place and a recipe in the cell of `lane`; the walker looks
+  at that word between two steps once no choice is open, takes what rang and calls the recipe as
+  a call held back, which serves every letter waiting, so a member is served between its steps by
+  a program that never asks, until `share.channel-deaf`. `share.channel-wait` sleeps on the bell
+  until it is rung or its time is over.
   The cases it does not take answer 0 from `share.channel-put` and `share.channel-next`, with
-  the reason in the note `share.channel-last`, and `send` and `recv` fail there: an inbox whose
-  two places are taken (`full`), a lane whose member left or was killed (`left`; the sender that
-  finds a killed one retires its row), a lane nobody claimed (`nobody`), nothing waiting
-  (`empty`), and a number this member may not see (`unseen`; it is dropped). A handle that is not
-  settled, a lane that is none and a process that is no member are faults of the caller. Both
-  ends swap shared memory, so under an open choice they are refused (`irreversible`) and a search
-  sends with `after`; the listening step leaves a letter where it waits while a choice is open
-  and serves it at the first step after.
-  Known by running: `make check-native` runs `ground/member-channel.ck` as four processes of one
-  substrate. The receiver walks a recursion and only listens; between rounds of it, a `fib` of 15,
-  it rests 4 ms (`usleep`), so while it waits for the others it no longer holds a core. The sender sends it a node for each
+  the reason in the note `share.channel-last`, and `send` and `recv` fail there: a sender whose
+  one post still waits for a member that stands (`full`), a lane whose member left or was killed
+  (`left`; the sender that finds a killed one retires its row, and a post of its own to such a
+  lane is taken back, noted in `share.channel-returned`), a lane nobody claimed (`nobody`),
+  nothing waiting (`empty`), and a number this member may not see (`unseen`; it is dropped). A
+  handle that is not settled, a lane that is none and a process that is no member are faults of
+  the caller. Both ends swap shared memory, so under an open choice they are refused
+  (`irreversible`) and a search sends with `after`; a bell rung while a choice is open is answered
+  at the first step after it closes.
+  On this Mac a walked `fib 20` took 6.5 to 8.5 ms alone and 138 to 177 ms listening with the
+  step in Form; with the walker's look, 5.5 to 7.7 ms alone and 5.6 to 7.5 ms listening, the same
+  within the spread of runs (clock readings in a scratch program, three to five runs each). A
+  member asleep on its bell for 2 s spent no processor time the host's `time` could tell from one
+  that exited at once (0.04 s user both), where looking every half millisecond for 2 s spent
+  0.19 s; a letter put was in the sleeper's hands about 1.0 ms after the sender read its clock,
+  the put's own looks included (five runs).
+  Known by running: `make check-native` runs `ground/member-channel.ck` as seven processes of one
+  substrate. Three posting members put a letter each for the receiver before it looks: one in
+  its inbox, two in their own posts, none told `full`; the receiver waits until
+  `share.channel-waiting-for` counts three, then listens, serves all three and replies to the
+  lane each came from, and each, asleep on its bell, was woken by the reply's ring. The receiver
+  walks a recursion and only listens; between rounds of it, a `fib` of 15, it rests 4 ms
+  (`usleep`), so while it waits for the others it no longer holds a core. The sender sends it a
+  node for each
   kind of leaf and of composite, the widest of 4,096 parts, a node of the receiver's own lane and
   a recipe; the receiver makes each again from its parts, is answered the handle that was sent,
-  calls the recipe, and sends back a node holding what it was sent. A letter put while the
+  calls the recipe, and sends back a node holding what it was sent, to the lane the channel names,
+  which is the lane the letter names. A letter put while the
   receiver held a choice open was served when it closed. On the sender, receiving the wide node
-  took the walker exactly the steps receiving a short text took. A member that left, one killed
-  with `kill -9`, an unclaimed lane, a full and an empty inbox, an unsettled handle and an unseen
-  one were each refused as above, and the substrate ended with its members. The program answers
+  took the walker exactly the steps receiving a short text took. The sender puts two letters for
+  a member that only sleeps, one into its inbox and one into the sender's post, kills it with
+  `kill`, and its next put takes the post back. A member that left, one killed, an unclaimed
+  lane, a sender's second letter while its post waits, an empty inbox, an unsettled handle and an unseen
+  one were each refused as above, and the substrate ended with its members. Planted in a copy of
+  the package, a ring put on the next lane left every letter unserved (the receiver, the three
+  posting members and the sender each said so), and a receiver that forgot a post waited after
+  taking one left two posting members without their reply and said a letter was lost. The
+  program answers
   what differs, by name, and how many cases it carried. The sender also asks `share.address` for
   every field of every record of `region/layout.ck` and compares it with the widths before the
   field: `share.locate` keeps a field's width in ten bits beside its offset, where four bits read
@@ -7855,7 +7922,14 @@ The same delivery and evidence boundaries now support these observed runs.
   runs as one call of compiled code keeps what it makes until the call answers, and the next step
   of the walker gives it back: `(compile churn)` in a scratch program, a loop making one list a
   round for 300,000 rounds, stood at 922,980 nodes at most on this engine as on the one before.
-  The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
+  A run whose start the ledger makes due compiles its chosen recipes and then runs its program in
+  the same store, which still holds what the choice left: with one full run's ledger,
+  `ground/store-bounded.ck` began at 190,184 nodes and 6.03 MB of leaf bytes where a run entering
+  the start saved after it began at 150,974 and 2.24 MB, and with 64 MiB the due run ran out of
+  room (`full` of `by-content` in a full run, of `nodes` alone) while every later run held. A
+  give-back right after the choice and a `layer` around its compiling each left those counts as
+  they were, so what holds them is not yet known; builder-104's note keeps the ledger that makes
+  it happen. The map, as read and run, not yet built. `(compile churn)` and `(lean.floor churn)` both end in
   the old emitter of `form/baseline.aarch64.ck`: the register-allocating `form.*` rows decline any
   body that builds with `tuple` (`form.y-searches`, read from the note `form.falls`), and outside
   `emit.floor` and `lean.floor` they are not asked at all. In the old emitter a self tail call puts
@@ -8389,8 +8463,8 @@ The same delivery and evidence boundaries now support these observed runs.
   `start.probe-drop`, and `start.kept-seal` (measure load, decide, write `ck:kept/…-start` only
   when load < recompile). Probes are removed after measure and after seal (empty
   `(file ck:kept/… store)` unlinks in the bootstrap) so they do not stay in the 32 MiB
-  digests-code bound. `form/walk.ck` and `form/digest.ck` pass the measured compile span into
-  `start.kept-seal` on miss. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
+  digests-code bound. `form/walk.ck` and `form/digest.ck` keep the walker's leaves with
+  `start.kept-write` on miss, unmeasured: a reading of the clock in a start is a number no other start makes. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
   absence, and comparison agreement — in `make check-native` with FB outcome carrying both costs.
   Start-keep warm≪cold still holds (load wins for walk/digest leaves). Not ELF images; not CFG.
   Builder 228 (Cursor, 2026-12-08): `form/seal-gate.ck` owns the remaining load-flaky seal-gate residual
@@ -8687,16 +8761,13 @@ The same delivery and evidence boundaries now support these observed runs.
   `float-slot-rows`, `door-call-in-search`); `call-leaf-emit` refuses with
   `refuse-not-yet`; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by running:
   `ground/host-call-leaf-gap.ck`, which also holds that a varying slot is no part of it any more.
-- **More of the channel between members.** A handle is carried and served between steps (A handle
-  is carried between members, above). Not there:
-  an inbox holds two handles and nothing queues behind them, so a third sender is told `full`
-  and tries again. There is no bell: a member that waits looks twice a millisecond, and one that
-  listens pays for its look at every step, in Form: on this Mac a walked `fib 20` took 4 to 7 ms
-  alone, 30 ms under a step that only hands on, and 95 to 130 ms listening (clock readings of
-  one run each, in a scratch program). The look as a leaf, or as the walker's own beside its
-  look at `asked`, is not built: an ask reaches a process through its own region, by name
-  (`region/ask.ck`), and a lane's row holds no such name, so a sender cannot ring there yet. A letter does not say who sent it; a reply needs the sender's
-  lane inside the node. A handle put for a member that then leaves stays in its row. The
+- **More of the channel between members.** A handle is carried, queued in its sender's row, rung
+  and served between steps (A handle is carried between members, above). Not there:
+  a sender has one post, so its second letter to a member that has not taken the first is told
+  `full`; the posts are found by reading every claimed lane's row, a cost that grows with the
+  lanes; a letter in the inbox of a member that then leaves stays in that row, and a lane used
+  again would find it there. The bell sleeps by `os_sync_wait_on_address`, which macOS has from
+  14.4 on and no other host here; on another host the channel's wait has no way to sleep. The
   recipe a listener is served by sees the words bound before `share/inbox.ck` was read and none
   bound after. Of what the design names,
   `swap`, `share`, shared rooms and the side front are not built, asking from outside still goes
@@ -8737,18 +8808,18 @@ The same delivery and evidence boundaries now support these observed runs.
   and `make check-native` sees that a whole start is still saved and entered with the refusal in place. A fresh
   folder mends a tree that answers so.
 - **The door of joining is still C, and the leaf that makes a start again costs more than the C it replaced.** The
-  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so is the pointing of the tables at the lane.
+  making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
+  and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
+  places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
   word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
   take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
-  (`further`), so the leaf returns for it. The moving of cells and bindings a leaf can do now, given the bits of the
-  touched pages, except where a new key's page is not yet charged: that is the same return for room. `forwarded`
+  (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
   and is shared with `commit` and `live`; a leaf of it waits on a row naming each part that holds a handle. The
-  leaving is `atexit` and the signals. A lane row's settled mark written at pointing is written again by the first
-  node the leaf settles, and a peak planted 4,096 nodes high is seen by no join (both planted in scratch): the
-  allowance a lane charges is held by nothing that joins. On this machine a warm maker's start is 181 M
+  leaving is `atexit` and the signals. On this machine a warm maker's start is 181 M
   instructions with the leaf against 152 M with the C it replaced, and a warm joiner's 135 M against 120 M, 12 ms
   against 11 (one scratch executable holding both, `/usr/bin/time -l`, on a quiet machine, 2026-12-10). Counted inside the start, making 36,900 nodes again is 62 M instructions in the leaf and 31 M
   in C, where it was 145 M: every function of the leaf had fallen to the baseline writer, because the lowering
@@ -8763,23 +8834,45 @@ The same delivery and evidence boundaries now support these observed runs.
   call no longer makes the rest of its caller test the fault word. `ground/compiled-eval.ck` holds the argument moves:
   a leaf whose function keeps eleven values across four calls of six arguments answers the walker's three answers, and
   with a later argument read from its register instead of the frame it answers none of them (planted in scratch).
-  Counted inside a warm maker's start (`proc_pid_rusage` around the leaf's call, a scratch build of the bootstrap,
-  2026-12-10), the leaf made 52,557 nodes again in 79.4 M instructions before (1,511 a node) and in 75.9 M after
-  (1,444 a node). The C it replaced took 31 M for 36,900 nodes (840 a node, builder 86's count; it is not in the tree
-  to count again). By an exact count of each instruction run over the first 19,000 nodes before the change: the
-  hashing is a quarter, at the C's cost (eight bytes in 43 instructions); the frames of calls about a fifth, of which
-  the change took the arguments' trips, the stack checks of frames that call nothing and some saves; what is left is
-  the guard of two before each raw access (`tst`, `b.ne`, about a tenth), copies between registers that an allocator
-  joining a move's two ends would take out (about a twentieth), an `add` before each ordered load or store, which
-  takes no offset (`ldar`, `stlr`: every load and store of the memory area is ordered), the same field of the block
-  read again in each branch, and the saves and restores of x19 to x26 in a function that calls nothing.
-  A callee's fault taken to the epilogue is held by no planted check: no ground program's leaf writes memory after a
-  call that faults.
-  A swap still keeps a function from being put inline in its caller (`form.inlines?`): with that lifted,
-  `ground/region-describes-itself.ck` as a maker with images on ran out of nodes under 64 MiB. That program's sample
-  met a large leaf when the start's handles moved, as a change of what is put inline moves them (A store area larger
-  than its reservation, above), and what it walks under its choice is now given back as it goes; lifting it has not
-  been tried again.
+  A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
+  become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
+  another whose last use is that set the other's register), and a value whose last use is a set into another takes
+  that other's register when nothing reads or sets the other between them and that set is the other's last use in
+  order (`form.into-of`), so a loop's back edge moves nothing; an arm's end still moves its answer, as a value set
+  into a target read after the arms gave wrong answers in `ground/rooms.ck`. A frame whose spill room fits a page
+  takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean
+  process: a loop of six
+  values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
+  or with no narrowing at a shift of 60, it answers none (planted in scratch); with a value given its target's
+  register while the target is still read, it answers none, and a function of many values whose callees' answers
+  join answers as the walker does, and with a target read after the set given to the value, it declines (both
+  planted in scratch). The allocator keeps, for each
+  register, the place until which the values joined in it live (`form.hold`), and handing out a register before that
+  place faults naming the register, the place and the value holding it: with the register of a joined value given
+  back at the set, the start faults as it is compiled, where before the seed's leaves ran on without end. It also holds a callee's fault taken to the epilogue: a
+  leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
+  taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
+  spills answers the walker 150,000 calls deep and declines 1,000,000 deep at that check; with the check turned
+  around the process ends naming the frame, and with a trap where the check branches the deep call answers a crash
+  (planted in scratch). The branch lands where the stack pointer is already the frame's, so a word more or less
+  before it changes no answer; a spill room past a page (its second word) is in no start and no ground program.
+  The cost against the C, on one start: a scratch build of the bootstrap (scratchpad, never committed) holds the C
+  loop builder 86 took out (`6a68c918^`, the maker's path: `make_far` and `setid` over the old tables) beside the
+  leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
+  (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
+  the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
+  times. On main's start of the evening (54,434 nodes, with the set's value given its target's register at a loop's
+  back edge alone) it takes 78.2 M (1,436 a node) against the C's 41.4 M (760), 1.89 times; giving it at an arm's
+  end too had taken it to 75.2 M, with wrong answers. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
+  back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
+  12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
+  (close to half of them in functions that call nothing), an `add` before each ordered load or store 2, and the constant of the
+  hash built again in each round of its loop 1.
+  A swap still keeps a function from being put inline in its caller (`form.inlines?`). Lifted over the giving back
+  under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
+  does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
+  not lifted.
   A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
   is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
   `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
@@ -8793,17 +8886,22 @@ The same delivery and evidence boundaries now support these observed runs.
   of addresses (the host's lookup, the stack, memory it gave), the process id and the member word made of it, and
   the instant of the start; a lane two nodes longer holds one more reading of the clock and its number, from a wait
   taken once more. Seen by printing the lanes of two runs side by side; it is what a start is, and no check pins it.
-- **More of the substrate.** A lane is never used again, so a named substrate has 255 members
-  after its maker in its life, and the next to come is refused; its indexes never grow, and a
-  member's first thousands of nodes touch nearly every page of them; what a lane charged is never
-  given back, so one member can use up the allowance for all that come after. These three are the
-  design's stage 5. Builder 91 (Cursor, 2026-12-07): `share/stage5.ck` owns that gap as Form
-  (`nums.load-search`): parts name lane-reuse / index-grow / charge-give-back; `stage5-emit` refuses with
-  `refuse-not-yet`; `share.stage5` answers `substrate-stage5-gap-held`. Stage 5 itself is not
-  written. Known by running: `ground/substrate-stage5-gap.ck` (28 meaning yeses). A process becomes a member only where the host's package has rows: macOS on
+- **More of the substrate.** Its indexes never grow, and a member's first thousands of nodes
+  touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
+  written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
+  first lane is never taken again, and what its maker charged above what it settled is not given
+  back. What is given back is the allowance's count; the pages stay with the object until it is
+  buried. A lane whose member died between publishing a record and raising its settled mark, or
+  whose charge reached 4 GiB, is passed over for good. A member killed between the two writes of
+  one charge leaves that growth counted in the substrate and not in its lane, which
+  `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
+  kills one there. More than 255 members at one time are still refused. Only the Apple silicon
+  rows have the leaf that leaves a lane at rest; where it is not held a lane is left gone and
+  taken up by the scan. A process becomes a member only where the host's package has rows: macOS on
   Apple silicon. A member the host kills outright does not leave; its row and, if it was the
-  last, the name stay until the next process looks. A member that leaves a full substrate takes
-  about a page above the allowance to do it.
+  last, the name stay until the next process looks, and what its lane charged above what it
+  settled stays charged until a member takes that lane, which the next to come does. A member
+  that leaves a full substrate takes about a page above the allowance to do it.
   A member's first start loads the two packages through the search, about 545 M instructions,
   where reading the door as one bound node took 109 M; every later one enters their image and
   makes a substrate in 98.9 M and 5.4 ms, or joins one in 77.5 M and 5.4 ms, against 109 M and 93 M
