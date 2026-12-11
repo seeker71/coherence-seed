@@ -1383,9 +1383,9 @@ check-native: ck fb
 	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
-	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: three sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker, and the consumers ran as code";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: four sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, and roots that answer more than once and mark, called by the walker) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots ran as code and kept their marks across each answer without falling, and a root whose answer stands on a note or on a chain over 64 KB fell to the walker";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: $$ndoor"; exit 1; }; \

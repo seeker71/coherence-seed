@@ -2441,6 +2441,37 @@ Each line here is held by a program in `make check-full`, or names how it was se
   gives 15 of them no code, now one has none (its other arm answers twice), no answer or held value differs, and how
   many cases ran as code is pinned.
 
+  **A root that answers more than once and marks keeps its marks across its answers, 2026-12-11 (builder 146).** A
+  function the walker calls that answers more than once is suspended at each answer, and the bootstrap writes what its
+  journal held (holds on the cells' trail, notes as kept) and empties it before the walker goes on. A root whose path
+  marks then had no journal to leave its path by when it was entered again, so `base.floor` refused it (`yields-marks`).
+  In a start's closed unit that was every root that reaches a computed call, since a computed call counts as reaching
+  every value of the unit and some value marks: the query's `q.run` (a method called through the row of who implements
+  it), and with it `q.go`, `q.below`, `q.given`, `q.product`, `q.sorted` and seven `reflect.` roots. Now such a root is
+  written the deep way (`base.yield-deep`), and at each answer it copies the journal onto the stack beneath the chain of
+  frames it keeps (`base.journal-out` in `base.suspend-kept`, `form/base.aarch64.ck`); entered again, with the chain
+  put back, it copies the journal back to where it stood, so every mark of its own frames and of its callees' is where
+  they took it, and going on to the next answer puts back what a fail would. A journal that holds a note declines at
+  that answer (`base.journal-scan`), since a note the walker made between the answers would be written over when the
+  path is left; the walker then runs the recipe and passes over the answers given. No C.
+  Measured in fresh folders, three runs each, the same answers (`saved("walked-share")` and `saved("declines")` of each
+  run's region): the query (`saved("bare-reads-by-file")` over the stored files) walks 3,246 steps in its third run
+  where it walked 10,986, `q.run` and `q.go` (7,740 of those) walk none, and none of the 13 roots declines. Its first
+  run (50.4 M steps, nothing compiled yet) and its second (17.7 M, most of them the start closing its unit:
+  `form.each`, `form.has?`, `form.recipe-of`) walk as before. The kind check walks 3.74 M steps warm as before
+  (`bin.write`, in one use); its `kinds.` roots had code in its start already. The 68 M and 16.6 M steps builder 144
+  counted for these roots are what a first run walks before anything is compiled, asked of `base.floor` without the
+  values a start adds; asked so, they meet `yields-root-pushed`, which no start meets.
+  `ground/running-path.ck` holds it against the walker in a fourth set: twelve roots called by walked consumers (a
+  computed call of the first set's holding values, a root that forwards it, a walk of a tree that asks it at each
+  leaf, an endless one under `first`, one that notes, the third set's generators) under twelve consumers (every answer
+  in order, `first`, a continuation that holds and filters, a fail after the first answer, two such roots nested, a
+  choice of the walker around them, a recursion 3,000 deep whose chain passes 64 KB): no answer or held value differs,
+  eight roots ran as code and never fell, and the one that notes and the 3,000-deep one fell to the walker. Main's
+  compiler gives them no code. A copy planted to leave the journal empty when entered again answers alike, since the
+  bootstrap refuses the stale mark and the walker takes over, and fails the set by its falls. Three of the third set's
+  roots, which call themselves before their last step, still get none (`pcall-marks`).
+
   **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
   that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
   answered nothing kept its mark where the walker undoes it (both asked of `ground/code-or-walker.ck`, which now holds
