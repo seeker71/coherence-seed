@@ -193,6 +193,10 @@ same kind of path for each (a long path costs a start about a million), spread u
   `send_fd` does, and the pieces of `h_file_piece` and `h_file_kept` are one `pread_all`.
 - The seed's `facts` the C keeps (`seed_facts`) are not the image's after an image is entered (155 with 2 children where the seed's
   stand at 234 with 34): a recipe of `region/rest.ck` called at the end is given the seed read again (`seed_node`).
+- The seed's facts are a record of `rest.facts`, whose lexicon row names its 34 parts; `fb.facts` makes it and
+  `region/rest.ck` and `region/save.ck` read it by name, checked against that blueprint (builder 141). The leaves the seed
+  holds quote their constants by node handle in the seed they were made beside, so `make header` runs again while the
+  seed it writes moves.
 - Not moved, with what keeps it: `/ck.seen` (21 lines) is written before the region exists and by every start, so a leaf is
   every start's, and it needs `kill` and `ftruncate`, 50,000 more; `CK_READS` (16) is asked by `getenv` for each read and its
   note needs the descriptor's path; the leading libraries (35) are read as records before any node is made.
