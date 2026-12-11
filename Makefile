@@ -1241,10 +1241,10 @@ check-native: ck fb
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
-	    if [ "$$runner" != ./ck ]; then r86=/ck.remake.$$cpu.$$$$; export CK_SHARE_BYTES=268435456; \
-	      alone=$$(CK_SHARE=$$r86 "$$runner" run ground/remake.ck 2>&1) || true; ./fb drop $$r86 2>/dev/null || :; \
-	      mkfifo "$$work/held.$$cpu"; CK_SHARE=$$r86.j ./ck run /dev/stdin $(MEMBER) < "$$work/held.$$cpu" > /dev/null 2>&1 & h86=$$!; exec 7> "$$work/held.$$cpu"; $(call joined,$$r86.j); \
-	      beside=$$(CK_SHARE=$$r86.j "$$runner" run ground/remake.ck 2>&1) || true; printf '(#33)' | $(NODES) >&7; exec 7>&-; wait $$h86 || true; ./fb drop $$r86.j 2>/dev/null || :; \
+	    if [ "$$runner" != ./ck ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
+	      alone=$$(CK_SHARE_BYTES=$$sb CK_SHARE=$$r86 "$$runner" run ground/remake.ck 2>&1) || true; ./fb drop $$r86 2>/dev/null || :; \
+	      mkfifo "$$work/held.$$cpu"; CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.j ./ck run /dev/stdin $(MEMBER) < "$$work/held.$$cpu" > /dev/null 2>&1 & h86=$$!; exec 7> "$$work/held.$$cpu"; $(call joined,$$r86.j); \
+	      beside=$$(CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.j "$$runner" run ground/remake.ck 2>&1) || true; printf '(#33)' | $(NODES) >&7; exec 7>&-; wait $$h86 || true; ./fb drop $$r86.j 2>/dev/null || :; \
 	      for got in "$$alone" "$$beside"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; fi; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, and a start is made again in a lane by this processor's remake leaf, alone and beside the host's maker"; done
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "walked ledger: ice/ledger.ck is code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; $(SAID) d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
