@@ -9110,8 +9110,11 @@ The same delivery and evidence boundaries now support these observed runs.
   seen only through the leaf, or a scratch reader of the file outside the tree.
   A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
   as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
-  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
-  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
+  there and 53 MiB over the plain start. The default folder grows the same way: its ledger gathers the steps of every
+  run that starts from the seed, so the seed's start falls due, and the image saved with its code (23.4 MB against
+  16.2 MB) is what every later program begins from. `check-native` runs it in a folder of its own with its own
+  ledger, begun from the plain start's images when the run names them and from the files otherwise, so its 64 MiB
+  is measured over the start it was set against in every run (2026-12-11).
 
 
 ## Guidance
