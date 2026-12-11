@@ -2384,6 +2384,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
   of a place answers the 260 wrongly. A start that enters an image does not choose the reader's recipes for code: it
   walked 12.4 M steps in each of 14 runs in a folder of its own, so these gains are seen where a compile is asked for.
 
+  **A first answer, and the rest where there is none, gets code, 2026-12-11 (builder 144).** `(choice (cut a) b)`,
+  a's first answer and b's where a has none, is how Form asks for what is held (`(choice (cut (need (held k))) no)`), among others in the recipes of
+  `nums/search.ck` that load a package (`make ask Q='lines open ** :choice [.0 :cut] [# > 1] | count'`). Code had no instruction for a `cut` standing as an arm, so such a recipe declined
+  `control-op`, and since a choice of two counted as answering more than once, a recipe that holds in b
+  (`nums.kind-test-of`, which keeps what it made under a key) was written as a generator and declined `yields-marks`,
+  with every caller. Now such a choice answers more than once only when its other arms do (`emit.cut-first?` in
+  `emit.many?`, `form/baseline.aarch64.ck`), and where they answer once `base.floor` writes it as the first answer of
+  `(choice a b ...)`, each arm's leading cut taken off (`emit.cut-folded`), which is the same search: only its first
+  answer is taken either way, and a mark of an arm that fails is put back before the next as in any search. Asked of
+  `base.floor` in the process of each flow, for the definitions it walked: of the tone reader's 77 (before builder
+  143's start compiles them), 61 got code before and 69 now, and the steps walked in those that decline fall from
+  92,917 to 27,449; of the 160 a fresh query walks, 132 before and 140 now. Over every definition
+  `form/compiler-asked.ck` asks, 1,803 got code before and 1,814 now (`pcall-marks` 5 to none, `yields-marks` 10 to
+  5, `control-op` 51 to 48; four of them now meet `marks-in-search`, an if whose condition marks and answers
+  more than once). Warm runs, where each flow's start
+  compiles what it chose, walk as before and answer the same: the tone reader 543 steps, the query 10,986, the lens
+  3, in the region of each third run (`saved("walked-share")`). `ground/code-or-walker.ck` holds 17 such recipes
+  against the walker over 30 cases each (a key held before or not, holds in either arm, a first arm that answers
+  many, a continuation that fails after the cut, nested and repeated cuts, a nothing, a self call): main's compiler
+  gives 15 of them no code, now one has none (its other arm answers twice), no answer or held value differs, and how
+  many cases ran as code is pinned.
+
   **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
   that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
   answered nothing kept its mark where the walker undoes it (both asked of `ground/code-or-walker.ck`, which now holds
