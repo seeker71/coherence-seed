@@ -105,7 +105,10 @@ STAGE = form/stage.aarch64.ck
 STAGE_BYTES := 134217728
 STAGED = env -u CK_IMAGES ./ck text
 STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
+# The leaves the seed holds quote their constants by node, counted in the seed loaded when they were made: a seed that
+# moved is the one they are made on again, until it stands.
 header: ck
+	cp ice/seed.ck .ck-seed-was
 	./ck text form/template-bindings.ck > .ck-templates && mv .ck-templates nums/templates.ck
 	./ck text region/header.ck > .ck-header && mv .ck-header bootstrap/fb.h
 	$(PLACES) > .ck-places && mv .ck-places region/places.ck && rm -f .ck-places.run
@@ -116,6 +119,7 @@ header: ck
 	$(TALLY) > .ck-tally && mv .ck-tally ice/tally.ck && rm -f .ck-tally.run
 	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
+	@if cmp -s .ck-seed-was ice/seed.ck; then rm -f .ck-seed-was; else rm -f .ck-seed-was; echo "header: the seed moved; its leaves are made again on it"; $(MAKE) header; fi
 
 # nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
 # was asked over, the kind rows, the conflicts, every field that has no proof with its reason, and the fields of each

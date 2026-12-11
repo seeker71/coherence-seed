@@ -6734,8 +6734,8 @@ the builders' notes, and are there to be changed. The entries below are the pros
   ms and read every page in. The node an image runs before it is entered may use only the
   operations of the bootstrap, the values it carries and the files beside the executable, since
   nothing is bound where it runs, so
-  `region/rest.ck` is a `let` of recipes and not a component package; what it still reads by a bare
-  number is the list C hands a start (`saved("bare-reads-by-file")`). With images of other checkouts under the same start name, an entry
+  `region/rest.ck` is a `let` of recipes and not a component package (what it reads by a bare number:
+  `make ask Q='saved("bare-reads-by-file") [.0 = "region/rest.ck"]'`). With images of other checkouts under the same start name, an entry
   gates them first in the order of their names: in this machine's folder a warm add start costs 60.1 M where its own image
   alone costs 49.4 M.
 - **Linux default boot used to hang after the answer.** On Linux x86_64 (cloud, 2026-12-03 Asia/Makassar),
