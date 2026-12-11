@@ -1705,10 +1705,13 @@ flow-walker: ck seed-run
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text nums/ask.ck < "$$d/in"); \
 	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
 	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true; }; \
-	  r1=$$(run); s1=$$(share); r2=$$(run); s2=$$(share); r3=$$(run); s3=$$(share); \
+	  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (if (first (choice (base.kept-read (base.key (base.staged)) (base.staged)) no)) "kept" "none"))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/kept.ck"; \
+	  kept() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" ./ck run "$$d/kept.ck"; }; \
+	  r1=$$(run); s1=$$(share); k1=$$(kept); r2=$$(run); s2=$$(share); k2=$$(kept); r3=$$(run); s3=$$(share); \
 	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$${s3#* }" -gt 0 ] && [ "$${s3% *}" -lt "$${s1% *}" ] && \
-	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $${s1% *} steps, the second compiled the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $${s3% *} with $${s3#* } uses by code, the walker's answer each time" || \
-	  { echo "walker: the query over the stored files did not fall, or answered what the walker does not (want $$want; $$r1, $$s1; $$r2, $$s2; $$r3, $$s3)"; exit 1; }
+	  [ "$$k1" = 'node [#2 6e6f6e65]' ] && [ "$$k2" = 'node [#2 6b657074]' ] && \
+	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $${s1% *} steps, the second compiled the compiler, kept it, and with it the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $${s3% *} with $${s3#* } uses by code, the walker's answer each time" || \
+	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, or its claim compiled with the walked compiler (want $$want; $$r1, $$s1, $$k1; $$r2, $$s2, $$k2; $$r3, $$s3)"; exit 1; }
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \

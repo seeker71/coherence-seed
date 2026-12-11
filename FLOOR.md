@@ -2348,7 +2348,16 @@ Each line here is held by a program in `make check-full`, or names how it was se
   taken has walked as much as `walked.compiler-repays` (5 s), that run first compiles the compiler itself (`base.leaf`
   of `base.staged`, 0.9 MB of code kept by content beside the rest) and compiles with that; a later claim of the folder
   attaches the kept compiler at once, whatever its own heat (`walked.stage`; it compiles the compiler only past the row,
-  `walked.stage-compiles`). The kept code's name is the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`
+  `walked.stage-compiles`). A claim under the row compiles the compiler too when its closed unit holds values (builder 148,
+  `form/keep.ck`, which now closes the unit before it chooses): a computed call reaches every value, so the walked compiler
+  meets a closure many times the roots. The query's claim (98 roots, 964 recipes in their closure against the compiler's
+  567) walked 827 M steps in 34 s compiling with the walked compiler; it now walks 243 M in 14 s, 238 M of them compiling the
+  compiler, which the folder keeps for every later claim. Fresh folders, three runs, the same bytes out, before and after:
+  `saved("bare-reads-by-file")` 51.6, 827, 0.19 M steps and 51.6, 243, 0.19 M; the kind check (heat past the row, no values)
+  253, 240, 0.11 M both; `tone/feedback.ck` 22.7, 220, 0.02 M both; `ground-files` 5 to 6 s both, where compiling the
+  compiler at every claim made it 7.7 s. In the full run, before and after: `check-bare` 39 and 18 s, `flow-walker` 63 and
+  56 s. `flow-walker` holds it: after the query's second run the folder keeps the compiler, and on main's
+  rule it does not. The kept code's name is the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`
   and the six it lists) and a word, not the hash of its closure: a changed `form/doors.ck` read the code kept before it when the
   name left it out, seen by a probe on a copy of the tree.
   The processes of a substrate
