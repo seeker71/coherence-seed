@@ -2916,7 +2916,7 @@ static void *on_region(void *p) {
   Start *s = p; walker = pthread_self(); room(A_TEXT, ntext + (1u << 17)); host.guard(crashed, text + ntext, 1u << 17); ntext += 1u << 17;   /* pages the host gives as zero */
   s->rc = command(s->argc, s->argv);
   walked_over();
-  kept_trimmed(); leaving(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
+  kept_trimmed(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); leaving(); W->mode = M_DONE; return NULL;   /* the tally makes nodes: in its lane before a member leaves it */
 }
 int main(int argc, char **argv) {
   Start s = { argc, argv, 2 }; parent = getppid(); pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
