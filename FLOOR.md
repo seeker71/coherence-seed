@@ -5409,6 +5409,20 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `region/ask.ck`, and a fail does not take them back. They found in two runs why the literal arguments made ten rows fall: the cause was
     the node `(arg)`, since `emit.moved-in` builds an argument again and `emit.argn` of 0 is not the argument 0 the reader makes; and then,
     for `walk.ret` alone, accesses that are not one span.
+  - Where a walked step's instructions go (builder 150, a CPU profile of `region/rest.ck`'s first recipe walked again and again, and
+    each leaf call counted by its thread's instruction counter in a scratch build): about a fifth in the seed's return leaf, which runs
+    once for about three steps; a seventh in the C `walk`; a quarter to a third in the C reads of values and parts it asks for; an eighth
+    in making nodes; a twentieth in `serve`, and as much in `dlsym`, which that recipe asks by name. The return leaf called `walk.f` and
+    `walk.mark`, a load each, as real calls with a full prologue, about 60 instructions apiece and twenty in the leaf, since `base.floor`
+    lowered every call of a row as a call. It now puts the body of a small row in place of its call (`base.inlines?`, `base.inline`):
+    one that answers once, calls nothing, makes no `self`, `recipe`, `lazy`, `close`, `take`, `store` or `cas`, takes at most six
+    arguments and 63 nodes, and whose result has the kind of the call. A return takes about 1,450 instructions where it took 2,040.
+    Counted with `/usr/bin/time -l` in fresh folders after four warm runs, the answers the same bytes: a warm start of `(1 + 2)` takes
+    60.6 M where it took 63.3 M (inside the runs, 2,585 a walked step where it was 2,811); a program of sixteen leading steps 85.6 M where
+    it took 91.1 M (2,572 a step, 2,824 before); an answer of a generator of 10,001 answers about 2,550 either way; `nums/ask.ck` over
+    every node file 1,297 M either way, its steps spent elsewhere. Held by `ground/code-or-walker.ck`, whose rows of small calls answer
+    the walker's answers, through a nothing, a fault of kind, an overflow and seven arguments; a shift of the inlined body's places
+    leaves the seed's return unable to pop its frame, and the start ends.
   - The seed-run port walks with the seed's own leaves, right and a few times slower. A member of a substrate makes or enters
     the start and joins after it.
   - `region/leaves.ck`, a program in Form, compares the walker's two leaves, the seed's and the one the run holds, with nothing added to the bootstrap. It runs a program
