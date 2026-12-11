@@ -8535,8 +8535,14 @@ The same delivery and evidence boundaries now support these observed runs.
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
   node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
-  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows and `nums/kind-infer.ck`
-  read that way (`saved("bare-reads-by-file")` says what is left and where); a name with one colon still
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, `nums/kind-infer.ck`,
+  `form/read.ck` (`rd.got`) and `form/sha256.ck` (`sha.state`) read that way, their producers building
+  the record they declare (`saved("bare-reads-by-file")` says what is left and where). The lens refused
+  `(join rd.got ..)` around `rd.back` as `record` because its `held` could answer nothing and that nothing
+  was handed back; `rd.back` now needs the held node and faults `forward` otherwise. The lens's four
+  reads of an operation of two (`emit.two`, an interface) sit behind `lens.infix?`, which is the member
+  test: the blueprint is a sign row (read in `lens.emit` and `lens.pretty`). Its one read of the head of any composite has no blueprint that names
+  that place, so a position is all it means. A name with one colon still
   stores the bare read, and the shape is then said only in the name beside the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
