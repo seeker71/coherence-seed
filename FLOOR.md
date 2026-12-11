@@ -9049,11 +9049,20 @@ The same delivery and evidence boundaries now support these observed runs.
   `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
   holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
   beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
-  are seen there; `not` answering its opposite and an 8-byte swap that stores nothing are not, since that ground
-  reaches neither (the swaps it takes are 4 bytes wide and `remake.identify`'s ids are not in its start).
-  A cold x86_64 maker with images on, beside a member of its own processor, ends with `the cell of frame holds no
-  return for this processor` (the walker's frame leaf, `form/walk.ck`, not the door's); with images off, or a member
-  of the other processor, it ends well.
+  are seen there. An 8-byte swap is held by `ground/compiled-eval.ck` on x86_64: code `x64.floor` writes stores 5,
+  swaps it for a wide word and answers the old word plus the new one; planted to store nothing, it answers no.
+  `not` answering its opposite is seen by no ground, because no program reaches that branch of `x64.expression`:
+  the lens writes `(not x)` as `(x = no)`, and `x64.floor` answers nothing for a recipe holding the core `not`, in a
+  quoted recipe or under the core of an `if` (both tried).
+  A maker is handed, for a node it makes by content, the handle a later member settled in its own lane, above the
+  maker's count of nodes. Code `x64.floor` writes read such a node by asking the bootstrap, as the AArch64 lowering's
+  slow path does (`x64.read-node`); it declined there, and a cold x86_64 maker with images on, whose frame leaf is
+  `walk.go` written by `x64.floor`, ended beside an x86_64 joiner with `the cell of frame holds no return for this
+  processor` (four runs of four; with the mend it ends with its answer beside two joiners, run by hand: a cold x86_64
+  start is about 28 s of processor under Rosetta, so no check runs that flow whole). `make check-native` holds the
+  read: an x86_64 maker is handed `ground/lane-read.ck` after an x86_64 joiner settled its nodes, and its count, child,
+  leaf, blueprint and byte, read by code `x64.floor` wrote, answer as walked over eleven cases; with the writer before
+  the mend all eleven differ.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
