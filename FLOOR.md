@@ -2360,6 +2360,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   rule it does not. The kept code's name is the files the compiler is made of (`base.sources`, `form/base.aarch64.ck`
   and the six it lists) and a word, not the hash of its closure: a changed `form/doors.ck` read the code kept before it when the
   name left it out, seen by a probe on a copy of the tree.
+
+  The compiled compiler is kept once for every folder of the user, too (builder 151, `form/once.ck`). Its code is the
+  same wherever the files it is made of are the same, so the claim that compiles it leaves its code and its lens also in
+  a folder that `region/rest.ck` makes and checks as it does the digests' folder (the user's own, written by no one else,
+  not a link): `CK_CODE`, or `coherence-seed/code` in the user's cache, whatever `CK_IMAGES` and `CK_DIGESTS` name. The
+  bootstrap reads and writes it under names `ck:once/NAME`, as it does `ck:kept/NAME` in the folder's own. A claim of any
+  folder looks there before it compiles. The compiler lies in one of `form.once-places` places, chosen by the first byte of
+  its key, and its lens holds that key, so a compiler of another content in the same place is refused by `base.kept-decode`
+  and compiled again. Why this place and not the build: every clone, folder and lane of the user finds it, `make` stays
+  as fast as it was, and the check that trusts it is the one the folder's own kept code already has. Measured in fresh
+  folders, three runs each, the shared place cleared and then kept, the same bytes out (walked steps; seconds and
+  instructions retired of the second run, `/usr/bin/time -l`): `saved("bare-reads-by-file")` 51.5, 243, 0.19 M (13.7 s,
+  302 G) and 51.5, 18.5, 0.19 M (4.5 s, 87 G); the kind check 253, 240, 0.11 M (11.9 s, 266 G) and 253, 14.8, 0.11 M
+  (2.7 s, 51 G). `flow-walker` holds it: the query in a second folder walks less in its claiming run than in its first,
+  and a compiler planted under another key is not taken. Finding the place is walked in `region/rest.ck` at every start:
+  a warm start of `(1 + 2)` retires 63.8 M instructions where it retired 62.8 M. A first run in a fresh folder still walks whole, and the first
+  claim past the row on each content of the compiler still walks the compiler once for the user.
   The processes of a substrate
   (`CK_SHARE`) compile nothing, since code compiled in a member's start moves what the substrate adopts. Why no stage:
   making one takes 9.0 s and 5.4 MB, and a start that holds it saves an image about 7 MB larger. `check-header` holds

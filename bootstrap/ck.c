@@ -1601,20 +1601,19 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * digests. What a program keeps there is code written once for what it was made from, entered by every start that makes the
  * same: the program names it by a key of what the code depends on, so a change of any of that reads another file and the old
  * one is never found. It is no read of the start (the image of a start that read it stands on what named it), it is held to
- * kept_code_most bytes by taking away those used longest ago. The folder is region/rest.ck's, made and found the user's own as
- * the digests' folder is (kept_code, empty when it is not), and a name is one of its files, not hidden. */
-static char kept_code[PATH_MAX]; static const uint64_t kept_code_most = 32u << 20;
+ * kept_code_most bytes by taking away those used longest ago. Its folder, and that of "ck:once/NAME" every folder shares, are region/rest.ck's,
+ * made and found the user's own (kept_code[0] and [1], empty when not), and a name is one of its files, not hidden. */
+static char kept_code[2][PATH_MAX]; static const uint64_t kept_code_most = 32u << 20;
 static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
-  if (strncmp(in, "ck:kept/", 8)) return 0;
-  return *kept_code && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", kept_code, in + 8) < PATH_MAX ? 1 : -1;
+  const char *at = !strncmp(in, "ck:kept/", 8) ? kept_code[0] : !strncmp(in, "ck:once/", 8) ? kept_code[1] : NULL;
+  return !at ? 0 : *at && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", at, in + 8) < PATH_MAX ? 1 : -1;
 }
 static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds, and marked used: its size, or -1 */
   struct stat st;
   if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size + 16 > byte_limit(A_TEXT) - ntext) return -1;
   uint64_t size = (uint64_t)st.st_size; room(A_TEXT, ntext + size + 16);
   if (!h_file_kept(path, text + ntext, size)) return -1;
-  if (ntext + size > fb->a[A_TEXT].peak) fb->a[A_TEXT].peak = ntext + size;
-  return (int64_t)size;
+  return (int64_t)size;                            /* room has raised the text's peak past what it holds */
 }
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
@@ -2518,7 +2517,7 @@ static void kept_trimmed(void) {
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
-  if (t && (kept_due & 2) && *kept_code) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
+  if (t && (kept_due & 2) && *kept_code[0]) { H a[3] = { h, txt(kept_code[0]), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
   kept_due = 0; m.ncode = W->ncode; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
@@ -2535,9 +2534,9 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     for (uint64_t i = 0; i < nd[ps].n; i++) w[start + i] = strndup((const char *)bytes + nd[KID(ps, i)].off, nd[KID(ps, i)].n);
     *files = w; *n = (int)nd[ps].n; program_skip = (int)v[0]; program_lead = (int)v[1]; }
   H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
-  if (kept && nd[kept].comp && nd[kept].n == 3 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
+  if (kept && nd[kept].comp && nd[kept].n == 4 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
     kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0;
-    H code = KID(kept, 2); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code, bytes + nd[code].off, nd[code].n); kept_code[nd[code].n] = 0; } }
+    for (int i = 0; i < 2; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code[i], bytes + nd[code].off, nd[code].n); kept_code[i][nd[code].n] = 0; } } }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
@@ -2758,12 +2757,12 @@ typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk
 typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
 static int64_t ledger_call(LedgerCall *c) {
   char path[PATH_MAX + 8]; int t = c->op == 5;               /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck; the seed holds both */
-  if (!t && (shared || !*kept_code)) return c->op ? 0 : -1;
+  if (!t && (shared || !*kept_code[0])) return c->op ? 0 : -1;
   void *leaf = cell_leaf(txt(t ? "walked.tally" : "walked.ledger"));   /* where its pages are now: a part of the start at rest lets the code born so far go */
   if (!leaf) { if (t) return -1; die("the seed, ice/seed.ck, holds no leaf of the ledger for this processor"); }
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
   if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
-  snprintf(path, sizeof path, "%s/walked", kept_code); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)ledger;
+  snprintf(path, sizeof path, "%s/walked", kept_code[0]); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)ledger;
   int64_t arg[8] = { (int64_t)(intptr_t)c, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; uint32_t open = ncp; ncp = 0;   /* a door declines under a choice */
   Ret r = host.call(leaf, arg); ncp = open;
   if (r.k) die("the leaf of the ledger did not run");
