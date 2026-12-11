@@ -52,8 +52,10 @@ ck: $(BOOT)
 	@echo "bootstrap: $$(cat $(BOOT) | wc -l | tr -d ' ') lines of C" >&2
 	$(CC) $(CFLAGS) -o ck bootstrap/ck.c $(LDLIBS)
 
-seed-run: ck $(BOOT)
-	$(CC) $(CFLAGS) -DNUMERIC_PORT -o $@ bootstrap/ck.c $(LDLIBS)
+# The numeric port is the bootstrap called with an image alone (`ck IMAGE`, as `ck execute IMAGE` with its start keyed apart):
+# seed-run is the same executable under the port's name, a file of its own that can be copied without ck beside it.
+seed-run: ck
+	cp -f ck $@
 
 # The observer: a second process that shows, records and replays a framebuffer.
 fb: tools/fb.c bootstrap/fb.h
