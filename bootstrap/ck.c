@@ -1602,24 +1602,12 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * digests. What a program keeps there is code written once for what it was made from, entered by every start that makes the
  * same: the program names it by a key of what the code depends on, so a change of any of that reads another file and the old
  * one is never found. It is no read of the start (the image of a start that read it stands on what named it), it is held to
- * kept_code_most bytes by taking away those used longest ago, and it answers nothing when the folder is not the user's own. */
-static char kept_code[PATH_MAX]; static const uint64_t kept_code_most = 32u << 20; static int kept_code_ok;
-static int kept_open(void) {      /* the folder, made beside the digests when they are, and the user's own: or none */
-  struct stat st;
-  if (kept_code_ok || !*kept_at) return kept_code_ok > 0;
-  kept_code_ok = -1;
-  if (snprintf(kept_code, sizeof kept_code, "%s-code", kept_at) >= (int)sizeof kept_code) return 0;
-  if (mkdir(kept_code, 0700) && errno != EEXIST) return 0;
-  if (lstat(kept_code, &st) || !S_ISDIR(st.st_mode) || st.st_uid != geteuid() || (st.st_mode & 022)) return 0;
-  kept_code_ok = 1; return 1;
-}
+ * kept_code_most bytes by taking away those used longest ago. The folder is region/rest.ck's, made and found the user's own as
+ * the digests' folder is (kept_code, empty when it is not), and a name is one of its files, not hidden. */
+static char kept_code[PATH_MAX]; static const uint64_t kept_code_most = 32u << 20;
 static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
   if (strncmp(in, "ck:kept/", 8)) return 0;
-  const char *n = in + 8; size_t m = strlen(n);
-  if (!m || m > 96 || n[0] == '.') return -1;
-  for (size_t i = 0; i < m; i++) if (!((n[i] >= '0' && n[i] <= '9') || (n[i] >= 'a' && n[i] <= 'z') || (n[i] >= 'A' && n[i] <= 'Z') || n[i] == '-' || n[i] == '_' || n[i] == '.')) return -1;
-  if (!kept_open()) return -1;
-  return snprintf(out, PATH_MAX, "%s/%s", kept_code, n) < PATH_MAX ? 1 : -1;
+  return *kept_code && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", kept_code, in + 8) < PATH_MAX ? 1 : -1;
 }
 static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds, and marked used: its size, or -1 */
   struct stat st;
@@ -2555,7 +2543,7 @@ static void kept_trimmed(void) {
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
-  if (t && (kept_due & 2) && kept_code_ok > 0) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
+  if (t && (kept_due & 2) && *kept_code) { H a[3] = { h, txt(kept_code), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
   kept_due = 0; m.ncode = W->ncode; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
@@ -2566,8 +2554,9 @@ static void kept_trimmed(void) {
 static int image_enter(int n, char **paths, char *entered, int *skip) {
   Area t = fb->a[A_TEXT]; H g = told(n, paths), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[4], s = optional;
   uint32_t parts = r && nd[r].comp ? (uint32_t)nd[r].n : 0; H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
-  if (kept && nd[kept].comp && nd[kept].n == 2 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
-    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0; kept_code_ok = 0; kept_open(); }
+  if (kept && nd[kept].comp && nd[kept].n == 3 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
+    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0;
+    H code = KID(kept, 2); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code, bytes + nd[code].off, nd[code].n); kept_code[nd[code].n] = 0; } }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
@@ -2789,7 +2778,7 @@ typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk
 typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
 static int64_t ledger_call(LedgerCall *c) {
   char path[PATH_MAX + 8]; int t = c->op == 5;               /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck; the seed holds both */
-  if (!t && (shared || !kept_open())) return c->op ? 0 : -1;
+  if (!t && (shared || !*kept_code)) return c->op ? 0 : -1;
   void *leaf = cell_leaf(txt(t ? "walked.tally" : "walked.ledger"));   /* where its pages are now: a part of the start at rest lets the code born so far go */
   if (!leaf) { if (t) return -1; die("the seed, ice/seed.ck, holds no leaf of the ledger for this processor"); }
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
