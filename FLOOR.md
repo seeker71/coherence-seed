@@ -89,7 +89,14 @@ spread of the runs with neither (9.0 to 9.5 s). Few runs, so a difference under 
 
 `CK_WALKED` now names a published region (`CK_FB=/ck.name ./ck run ground/run.ck`), not a file. A process that ends has the compiled
 leaf `ice/tally.ck` open it (`shm_open`, `mmap`), claim a row with `cas` on the area's counter, and fill it: pid, process group (the
-lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The Makefile lanes ask those rows at
+lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The leaf makes nodes (the names of
+the host functions it calls), so a member of a substrate tallies before it leaves its lane: made after, they lay past the lane's
+settled mark, the next member to take the lane made its own nodes at those handles, and the substrate's index still named the
+tally's (builder 136, 2026-12-11; four nodes for each member that tallied, `ground/region-describes-itself.ck` and the makers'
+`0 not found as themselves` saw them in the full runs of builders 117 to 133). `ground-isolated` tallies every member into its maker's region when no
+run names one, so the full run's condition is met wherever the target runs. A full run with a verdict folder of its own after
+the mend, on `31082ea0` with main's `23de0c14` merged in: every target passed, 179 s of the 213 at 98 % of a quiet pace, 624 s of
+the processor. The Makefile lanes ask those rows at
 the end of a run and rebuild the deep report's table and the `w.*` files from them. A process that never asks pays a `getenv`.
 Measured by `/usr/bin/time -l` on one warm start: a row costs +0.55 to +0.60 M instructions, where the file line cost 0.23 to
 0.40 M and the Form library 16 M. The delivery flow (1,111 processes), a fresh image folder each, interleaved, old tree and new, in two rounds at load 5 to 7
@@ -1263,10 +1270,6 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     flow). Known by running: `ground/hot-chooser-gap.ck`, the decision against its reference.
     Its open parts are the gap record `warm-start` (`floor/records.ck`).
     Builder 114 (Cursor, 2026-12-07): rest-of-NUMS gap. Its open parts are the gap record `rest-nums` (`floor/records.ck`).
-    Builder 116 (Cursor, 2026-12-07): expect-meaning gap. `form/expect-meaning.ck` owns FLOOR's
-    expectations-of-meaning-only not-yet (compiled-code-sizes / definition-counts /
-    emitter-label-pins / clock-time-pins); emit refuses; `form.expect-meaning` answers
-    `expect-meaning-gap-held`. Known by running: `ground/expect-meaning-gap.ck` (17 meaning yeses).
     Its open parts are the gap record `gone-rows` (`floor/records.ck`).
     Its open parts are the gap record `chooser-short` (`floor/records.ck`).
     Its open parts are the gap record `stage-asks` (`floor/records.ck`).
@@ -1726,7 +1729,7 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   (pace and walked rows copied in) on `3786b09d`: 174 s of the 213, 178 s by the clock at 97 % of a quiet pace, 574 s of
   the processor; `nums/ask.ck` 80 s of the processor in 17 processes where builder 125 saw 180, with two compiles of 722 M
   steps left: `flow-walker`'s, which it holds, and `check-bare`'s, the user's ledger then learning that group's cost.
-  `ground-isolated` failed in it on `ground/region-describes-itself.ck` (as in builder 125's runs on main) and passes alone. Known by
+  `ground-isolated` failed in it on `ground/region-describes-itself.ck`: the tally's nodes, above. Known by
   running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
   that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
   in `make check-native`.
