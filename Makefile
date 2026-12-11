@@ -1750,9 +1750,23 @@ flow-translation-delivery: ck seed-run
 flow-participant-account: ck seed-run
 	$(verify_participant_account)
 
+# The tone reader's gold; and its recipes, which its start steps (tone/libs.ck), chosen for code once the walked ledger finds
+# them due, so a later run in that folder walks less, with the walker's answer each time.
 flow-translation-reference: ck
 	@test "$$(./ck run ground/translation-reference.ck)" = 'node #33'
 	@test "$$(./ck run ground/tone-reads.ck)" = 'node #33' || { echo "tone: the reader missed its gold, or its sums or its check of a rewording moved (make tone-measure)"; exit 1; }
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.toned.$$$$ > /dev/null 2>&1 || true' EXIT; \
+	  mkdir -m 700 "$$d/images" "$$d/digests"; for k in 1 2 3 4 5 6 7 8; do printf '%s\n' 'You must fix this now; obviously the answer is simple.' \
+	    "I'm sorry, I might be wrong, but perhaps we could try again?" 'You should always read the page first.' 'We hold this together and look at the run beside each other.'; done > "$$d/in"; \
+	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text tone/feedback.ck < "$$d/in"); \
+	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.toned.$$$$ ./ck text tone/feedback.ck < "$$d/in"; }; \
+	  seen() { printf 'region("/ck.toned.%s") {member .chosen, saved("walked-share") .0, saved("walked-share") .1}\n' $$$$ | env -u CK_IMAGES ./ck text nums/ask.ck | tr '\t' ' '; ./fb drop /ck.toned.$$$$ > /dev/null 2>&1 || true; }; \
+	  bad() { echo "tone: the reader's recipes were not chosen for code when the ledger found them due, or answered what the walker does not ($$1; want $$want)"; exit 1; }; \
+	  [ -n "$$want" ] && [ "$$(run)" = "$$want" ] || bad "the run from the files"; first=; at=; i=2; \
+	  while [ -z "$$at" ] && [ $$i -le 12 ]; do [ "$$(run)" = "$$want" ] || bad "run $$i"; set -- $$(seen); [ -n "$$first" ] || first=$$2; [ "$$1" = 0 ] || at=$$i; i=$$((i + 1)); done; \
+	  [ -n "$$at" ] || bad "nothing chosen in $$((i - 1)) runs"; [ "$$(run)" = "$$want" ] || bad "the run after the choice"; set -- $$(seen); \
+	  [ "$$2" -lt "$$first" ] && [ "$$3" -gt 0 ] || bad "the first warm run walked $$first steps, the run after the choice $$2 with $$3 uses by code"; \
+	  echo "tone: the reader's recipes are its start's: in a folder of its own the first run that entered the image walked $$first steps, run $$at compiled them when the ledger found them due, and the next walked $$2 with $$3 uses by code, the walker's answer each time"
 
 flow-key-recovery: ck seed-run
 	$(verify_key_recovery)

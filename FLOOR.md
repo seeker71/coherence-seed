@@ -2290,6 +2290,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   doubles each time a start is taken up again, and a recipe that got no code is not tried again. No file, family or
   recipe is named.
 
+  The ledger counts the start's recipes, those bound before the program begins (`walked_begin`, `walked_over`); a recipe
+  a program binds in its body walks in every run and is never counted or chosen. So a program steps its libraries first,
+  as one file its start holds (`nums/ask-libs.ck`, `tone/libs.ck`). The tone reader loaded its packages in its body and
+  walked 18.8 M steps (19.4 G instructions, 0.77 s) over `NORTH_STAR.md` in every run; stepping `tone/libs.ck`, its
+  second run in a folder of its own compiles (9.1 s) and each later run walks 607 steps (1.85 G, 0.09 s), the same
+  bytes out. `flow-translation-reference` holds it in a folder of its own against the walker's answer; the reader as
+  it was is refused there, nothing chosen in twelve runs. The files that load a package at their top, starts and
+  programs alike: `make ask Q='lines [open * :nums.load-search]'`.
+
   When a start is taken up is one sum (`walked.over`, `form/walked-ledger.ck`): the steps its runs handed over, at the
   rule's 40 ns a step, against what saving it costs (40 ms until measured) and what compiling costs for each fresh
   recipe the run handed over (15 ms without a stage, 4 ms with one, until measured). The measured cost of a recipe is
