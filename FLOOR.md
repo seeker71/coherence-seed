@@ -125,7 +125,7 @@ to the nearest ten and judged, not measured, so a line moving from one pile to a
 | Pile | Lines | What is in it |
 | --- | --- | --- |
 | 1. the sill: needed to start, or a door | about 1,400 | the includes, ABI and `die`/`put` (1-75); the host's functions: region, code pages, call, clock, symbol, guard, memory, and the doors of files, a local peer and a file in pieces (97-345, less what is in pile 2); `fb_open` and `fb_reset`, the layout rows read and the stack (347-420, 488-575); the digest leaf's call (about 12 lines of 576-624); the store's start (`store_init`, `catalogue`, `geti`, `mki`); `read_nodes`, `birth` (856-917); the walker: `push`, `enter`, `bound`, `callee`, `walk` and `apply` (918-1024, 1596-1659, 2061-2405); the operation surface a program names (`parts`, `base`: bind, bound, fast, hold, host, peek, close, fault; about 130 lines); `ask` and `serve` (2001-2060); notice, `file_node`, `open_image`; `command`, `main`, `ending` (2896-2999) |
-| 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept-code folder, its name check and its read and write (`kept_open`, `kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them, about 88); the program's leading libraries (`leading_steps`, `program_node`, about 35) |
+| 2. convenience: Form could hold it today, or after a small addition | about 230 | `/ck.seen` rows (76-96, 21); the `CK_READS` notes (220-235, 16); the kept digests by a file's stat, their names and the folder bound (about 37 of 576-624, and `h_folder_bound`, `Kept`, about 30); the kept code's name and its read and write, which are no read of the start (`kept_file`, `kept_slurp`, and the branches of `(file ..)` that use them; the folder and its check are `region/rest.ck`'s since builder 140); the program's leading libraries (`leading_steps`, `program_node`, about 35) |
 | 3. waiting on the JIT | about 1,370 | the store's tables: `rule`, `utf8_ok`, `hash`, `found`, `make`, `publish`, `regrow`, `idmake`, `index_id`, `setid`, `idof`, `cbytes`, `from_bytes` (about 195); the memory accounting of `room`, `further`, `fits_growth`, `charge` (about 85); marks, reclaim, commit, adopt, `forwarded`, the calls not made yet, `code_holds` (1025-1418, about 390, with the trust of writers: `vouches`, `clean`, `wrote`); suspension, the journal and landing (1419-1595, about 175); rooms, the words of an area, arithmetic and the bit operations of `base` (about 115); images at rest, their snapshot, load and save (2483-2700, about 280); the walked ledger's ends and the call of its choice (`walked_over`, `walked_choose`, about 70) |
 
 What pile 2 holds that is here for convenience, as builder 62 (2026-12-07) found it by running. Every number is instructions retired
@@ -163,11 +163,19 @@ same kind of path for each (a long path costs a start about a million), spread u
   were not added, because a row still costs the 11,000 of its lookup at every start and nothing in Form calls them; each of the
   piles 2's pieces is every start's work (above), so they stay in C with that reason.
   Its open parts are in the gap record `host` (`floor/records.ck`).
-- A policy walked at every start costs as well: the kept-code folder's own check (`kept_open`: mkdir, lstat, uid and mode) written
-  as Form beside `owned-dir` in `region/rest.ck`, which already makes and checks the digests' folder the same way, took a start from
-  64.50 M to 64.84 M (0.34 M, nearly all of it `dlsym` by name for `mkdir` and `getuid` and the text joins), and 18 KB more of
-  `region/rest.ck` took 1.0 M (about 55 instructions a byte of file read and made into nodes at each start). So `kept_open`
-  stays in C. `region/rest.ck` grew 3.6 KB (recipe 2, the handle); a warm start takes 0.05 to 0.11 M more for it (64.49 M to 64.55-64.60 M, 0.1 %): that is the one cost this change puts on a process that asks nothing, left because the alternative was 5 more bare reads. Names for those reads defined at the top of the file cost another 0.2 M at each start, so they are bound inside the recipe that is called.
+- Moved (2026-12-11, builder 140): the kept-code folder's own check (`kept_open`: mkdir, lstat, uid and mode, 9 lines) is
+  `region/rest.ck`'s, which makes `DIGESTS-code` beside the digests' folder and finds it the user's own by the same `owned-dir`,
+  and answers it as the third part of the digests' row; the C copies it into `kept_code` and keeps of the name's rule only
+  that a kept name is one file of the folder, not hidden. `bootstrap/ck.c` went from 3,071 to 3,060 lines. What had kept it in C
+  (0.34 M a start when it was tried before, nearly all of it `dlsym` and the text joins) went at its cause: `mkdir` and `getuid`
+  are found once in the recipe and given to `owned-dir`, and `joined` packs the two texts as one (`pack text (tuple a b)`) where it
+  walked them byte by byte. A warm start of `(1 + 2)`, instructions retired by `/usr/bin/time -l`, old and new tree in turn under
+  paths of one length, five rounds: 66.82-66.85 M before, 63.17-63.22 M after; with the joins walked as before, the check in Form
+  was 67.21-67.28 M, so the walked joins were about 4 M of every start. Against the old C over eight states of the folder (absent, 700, 750, 720,
+  777, a file, a link, a digests' folder others may write) and nine names: the same answers and files, but for a name with a
+  space, which the C's list of characters refused and which is now kept. `make check-ice` holds the folder kept, and refused
+  when others may write it or it is a link.
+  `region/rest.ck` grew 3.6 KB (recipe 2, the handle); a warm start takes 0.05 to 0.11 M more for it (64.49 M to 64.55-64.60 M, 0.1 %): that is the one cost this change puts on a process that asks nothing, left because the alternative was 5 more bare reads. Names for those reads defined at the top of the file cost another 0.2 M at each start, so they are bound inside the recipe that is called.
   Its open parts are in the gap record `starts` (`floor/records.ck`).
 - Moved: the bound of a folder (`h_folder_bound`, `Kept`, a member of `Host`, 16 lines of C) is `region/trim.ck`, Form read and
   walked only by a process that wrote a digest or kept code, when that process ends (`kept_trimmed`); it calls the host by the
