@@ -8403,11 +8403,18 @@ The same delivery and evidence boundaries now support these observed runs.
   entry (an ask of `quote`, `emit.begin-tail`) 5.6 M at about 277 each, `held` 3.3 M at 446, `join` 2.4 M at 641, the
   node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
   code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
-  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`, a warm maker's start) is
-  61 M instructions over 157 calls where the C it replaced took 31 M, all in born code: moves 14 percent of them, the
-  raw guard (`tst` and branch before each raw access) 12, saves and restores of the frame 8, and arguments written to
-  the frame and read back into x0-x5 before each call (`form.k-parg`, `form.k-call` in `form/compile.aarch64.ck`). None
-  of the leaf's is cut yet.
+  (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`) makes a warm maker's start of
+  54,469 nodes in 75.7 M instructions where the C loop it replaced takes 41.5 M: 1.82 times (2026-12-11, counted by
+  `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main before it, the
+  same way, 78.0 against 41.7). Where the rest goes, by stepping a smaller start (builder 115): copies between
+  registers 16 in 100, the raw guard (`tst` and branch before a raw access) 12, saves of x19 to x26 5, an add before
+  `ldar`/`stlr` 2, the hash constant made again each round 1. An answer takes its target's register when no branch
+  between them leads past the set (`form.closed?` in `form/compile.aarch64.ck`), and a call does not put back over
+  its answer the register it answers in; `ground/compiled-eval.ck` holds both against the walker (rooms' function of
+  many values with joined callee answers, and a loop whose exit arm reads the variable its back edge sets). Not cut:
+  the guards on bases no earlier guard saw (about three quarters of them), the saves in functions that call
+  nothing, and the hash constant kept across rounds, which waits for a renumbering: in `form.placed` a value's number
+  is its op's place (`form.fill-cn`, `form.sub`), so an op moved out of a loop answers for another value.
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
@@ -8896,18 +8903,16 @@ The same delivery and evidence boundaries now support these observed runs.
   A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
   become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
   another whose last use is that set the other's register), and a value whose last use is a set into another takes
-  that other's register when nothing reads or sets the other between them and that set is the other's last use in
-  order (`form.into-of`), so a loop's back edge moves nothing; an arm's end still moves its answer, as a value set
-  into a target read after the arms gave wrong answers in `ground/rooms.ck`. A frame whose spill room fits a page
+  that other's register when nothing reads or sets the other between them and no branch between them leads past the
+  set (`form.into-of`, `form.closed?`). A frame whose spill room fits a page
   takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean
   process: a loop of six
   values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
   or with no narrowing at a shift of 60, it answers none (planted in scratch); with a value given its target's
-  register while the target is still read, it answers none, and a function of many values whose callees' answers
-  join answers as the walker does, and with a target read after the set given to the value, it declines (both
-  planted in scratch). The allocator keeps, for each
+  register while the target is still read, it answers none (planted in scratch). The allocator keeps, for each
   register, the place until which the values joined in it live (`form.hold`), and handing out a register before that
-  place faults naming the register, the place and the value holding it: with the register of a joined value given
+  place faults naming the register, the place and the value holding it (by the definition's name: a stored string in the
+  compiler is text in the image `ground/nums-resolved.ck` packs, which must hold none): with the register of a joined value given
   back at the set, the start faults as it is compiled, where before the seed's leaves ran on without end. It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
   taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
@@ -8920,9 +8925,7 @@ The same delivery and evidence boundaries now support these observed runs.
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
   (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
   the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
-  times. On main's start of the evening (54,434 nodes, with the set's value given its target's register at a loop's
-  back edge alone) it takes 78.2 M (1,436 a node) against the C's 41.4 M (760), 1.89 times; giving it at an arm's
-  end too had taken it to 75.2 M, with wrong answers. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  times; today's count is with the remake leaf above. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
   changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
   back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
