@@ -8500,17 +8500,28 @@ The same delivery and evidence boundaries now support these observed runs.
   node of a constant made after the seed (`emit.const`, an ask of `node` by its id each time) 1.4 M at 120, and C the
   code calls without an ask (`mki`, `base`, `mk`) 2.6 M. Marks were the largest (5.7 M at 88 each) and are no ask now
   (above, "A mark that changes nothing is no ask"). The remake leaf (`share/remake.ck`) makes a warm maker's start of
-  54,469 nodes in 75.7 M instructions where the C loop it replaced takes 41.5 M: 1.82 times (2026-12-11, counted by
-  `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main before it, the
-  same way, 78.0 against 41.7). Where the rest goes, by stepping a smaller start (builder 115): copies between
-  registers 16 in 100, the raw guard (`tst` and branch before a raw access) 12, saves of x19 to x26 5, an add before
-  `ldar`/`stlr` 2, the hash constant made again each round 1. An answer takes its target's register when no branch
-  between them leads past the set (`form.closed?` in `form/compile.aarch64.ck`), and a call does not put back over
-  its answer the register it answers in; `ground/compiled-eval.ck` holds both against the walker (rooms' function of
-  many values with joined callee answers, and a loop whose exit arm reads the variable its back edge sets). Not cut:
-  the guards on bases no earlier guard saw (about three quarters of them), the saves in functions that call
-  nothing, and the hash constant kept across rounds, which waits for a renumbering: in `form.placed` a value's number
-  is its op's place (`form.fill-cn`, `form.sub`), so an op moved out of a loop answers for another value.
+  55,558 nodes in 73.5 M instructions where the C loop it replaced takes 42.0 M: 1.75 times (2026-12-11, builder 131,
+  counted by `proc_pid_rusage` around the making in a scratch build that can make the same start by that C; main
+  before it, the same way, 76.0 against 41.6 on 54,994 nodes). A raw access's guard (`tst` of the high bits and the
+  alignment, and a branch) is left out where `form.fill-proof` in `form/compile.aarch64.ck` proves it would pass: the
+  base is narrow and aligned by its own range (`form.range-of`: a constant, a load of under 8 bytes, a `band`, a
+  shift, and sums and products of these), or an access on that base ran before on every path to this one
+  (`form.covers?`: an earlier place in the same region or one holding it, and a condition's region for its then arm,
+  never its else, where a failing guard goes), or the base is such a base plus an offset its range keeps under 2^55.
+  An access that ran proves its base mapped, its low 56 bits under 2^52; this processor ignores the top byte (a load
+  at a base plus 2^62 read memory), so the offset stays under 2^55 to keep a carry out of it. A constant made in more
+  than one instruction is made once before a loop's head (`form.hoisted`): a value's number is no longer its op's
+  place, since `form.fill-cn` keys the copies of an op by its number. `ground/compiled-eval.ck` holds both: guards
+  proven by an arm and by a base, with bases misaligned and past 2^62 declining, against answers known by how the
+  memory was laid, and a loop whose arms share a wide constant against the walker; a guard dropped, the else arm
+  covered, an offset's alignment or width unchecked, and the numbering by place are each seen there. An answer takes
+  its target's register when no branch between them leads past the set (`form.closed?`), and a call does not put
+  back over its answer the register it answers in, both held there too. Where the rest goes, by stepping a start of
+  21,213 nodes (19.3 M, before the constant was kept): copies between registers 13 in 100, the guards still run 10 (a quarter fewer than before),
+  saves of x19 to x26 6, an add before `ldar`/`stlr` 4. Not cut: the guards in the loops over children and bytes,
+  whose index grows each round with no bound the compiler sees (a bound, or one guard of the loop's last address
+  before it, is not written), and the saves in functions that call nothing (2 in 100: a light function keeps its
+  answer in x19 and its fault word in x26, so both pairs are saved whatever it does).
 
 - **The system chooses what is hot, 2026-12-09.** A binding's record has `coded` (`region/layout.ck`): the
   clock's nanoseconds in its code where the walker called it at the outermost call, written by the bootstrap on the
