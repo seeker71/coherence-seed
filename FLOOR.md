@@ -5100,9 +5100,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `nums/templates.ck` put back over their packages, which now bind only where nothing stands. Stepped the same way, the
     programs the suite and the Makefiles run name nothing more. Read across files that no load holds together,
     `form.metal-batch-decide` was also `form/stand-value.ck`'s reader of its parts (`form.stand-value-known-part` now), and
-    `mesh.reply` is a class in `mesh/routing.ck` and a recipe in `mesh/witness.ck` (open: no load holds both yet).
-    `form/interchange.ck` asks `(held wire.records)`, which nothing notes, so every step of it reads `form/read.ck` and wraps
-    `read` again (open).
+    `mesh.reply` was the class of a reply in `mesh/routing.ck` and `mesh/witness.ck`'s recipe that frames one
+    (`mesh.reply-frame` now).
+    `form/interchange.ck` asked `(held wire.records)`, which nothing notes, so a second step of it read `form/read.ck` and
+    wrapped `read` again; it asks whether `wire.records` is bound now. In `flow-derivative` and `flow-reconnection`, 116 of
+    220 processes bound `read` four times; each binds it twice now (334 bindings of `read` where 566), counted from each
+    process's kept region.
     `base.gen` alone as a root hands back on `0f1d2670` the same way (`base.floor` through the stage falls once and the walker
     takes 101 M steps) and does not with the mark renamed there or on main, nor does the stage's whole list of roots.
     The 4 G the seed through that folder still took above the parent is not one commit's: with the mark renamed on each tree and
@@ -6199,10 +6202,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   takes from the host is not saved, so with the clock gone a start that compiled the walker's
   leaves is saved as an image, and the next start entering it walks none of them (an `add` start
   again in the same folders: 0.24 s before, too short to time after).
-  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
-  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
-  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
-  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
+  The door reads the handles a start gave, not its nodes: `rested` is one past the highest, so a
+  member that compiles beside a maker that entered the leaves kept, and one that enters them kept
+  beside a maker that compiled, join on their first start; the compiling's nodes past where the
+  two starts part (its notes, which a fail keeps) are made again by content. A start that holds
+  the leaves gives the handle of the first one's key, since their code names nodes below it (the
+  highest handle a cold start gives lies below it), so a start that read the host below that key is refused in either order (seen by planting a
+  clock read at the top of `form/walk.ck` in scratch). Code that names a handle it computed, not
+  one `handle` gave, is not counted by the door.
+  `make ground-isolated-slow` (deep) holds both orders, each start from folders of its own. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -8957,7 +8965,11 @@ The same delivery and evidence boundaries now support these observed runs.
   not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
   (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
   `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses).
+  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
+  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
+  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
+  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
+  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
