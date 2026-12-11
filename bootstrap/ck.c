@@ -470,7 +470,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
-  *ln = (Lane){ E(LANE), 0, (uint64_t)fb->pid << 42 | 2, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
+  *ln = (Lane){ .bp = E(LANE), .who = (uint64_t)fb->pid << 42 | 2, .n = 1 }; sw = 1; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
@@ -1268,9 +1268,9 @@ COLD void commit(void) {
  * here. Lane 0 takes the catalogue with it, and any other finds it there. Once begun it cannot stop half way: a fault or a full
  * inside it ends the process.
  * A handle given as a number names the same node after only where the node keeps its handle. The leaf first answers the first
- * handle that does not: below it lies what this process made as the maker did, in the maker's order. A start that gave handles
- * (the member record's rested: how many nodes there were when the last file of the start that gave one came to rest) must lie
- * below it whole, or the door stays shut. A maker still taking its own start into the first lane is waited for. */
+ * handle that does not: below it lies what this process made as the maker did, in the maker's order. Every handle a start gave
+ * (the member record's rested: one past the highest, counted when the file that gave it came to rest) must lie below it, or the
+ * door stays shut; what the start made above them is made again by content. A maker still taking its own start into the first lane is waited for. */
 /* A choice point is about to be made. The first one open keeps in seen how far each lane was settled
  * when the search began: one moment for all of them, so the lanes are looked at again when the tide moved meanwhile. */
 static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
@@ -1400,7 +1400,8 @@ typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[6]; int64_t told; int64_t pc; Stood began; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
-static int fence, fencing, fenced, fence_saw; static uint32_t fence_at, fence_was; static H fence_v; static int quiet(void) { return fence_at && nfr > fence_at; }   /* CK_FENCE: what code answered, held against what the walker answers (fence_was 1 failed, 2 nothing), the frame beneath that walk, which counts no cost, and whether it read the machine */
+static int fence, fencing, fenced, fence_saw; static uint32_t fence_at, fence_was; static H fence_v;
+static int quiet(void) { return fence_at && nfr > fence_at; }   /* CK_FENCE: what code answered, held against what the walker answers (fence_was 1 failed, 2 nothing), the frame beneath that walk, which counts no cost, and whether it read the machine */
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
@@ -1460,7 +1461,8 @@ static void uncells(uint32_t from) {      /* the holds on the cells' trail since
 }
 static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : 0; }   /* a number or a truth value code answered */
 static int landed(void *fn, int64_t *arg, H leaf, int own) {
-  int fc = fencing; fencing = 0; arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
+  int fc = fencing; fencing = 0;
+  arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
   suspended = 0;
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
   if (!made) { stray(W->env); fb->me.unvouched++; }   /* landings of code no writer vouched for: a row of the region */
@@ -1563,7 +1565,8 @@ static void again_in(uint64_t at) {
   W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS);
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
-static int observes(H e) { Status why; H k = mk(1, catalogue(OBSERVES), &e, 1, &why); return k && USED(A_CELLS, k) && held[k]; }   /* a definition that reads the machine says so: (note (join observes (tuple e)) yes) */ static void fence_differs(uint32_t b, uint32_t was) { char m[128]; if (fence_saw) return; snprintf(m, sizeof m, "code and the walker answer otherwise in #%lld: code %s (CK_FENCE)", catn(B(b)->entry), was == 1 ? "failed" : was == 2 ? "answered nothing" : was == 3 ? "answered and the walker failed" : "answered"); die(m); }
+static int observes(H e) { Status why; H k = mk(1, catalogue(OBSERVES), &e, 1, &why); return k && USED(A_CELLS, k) && held[k]; }   /* a definition that reads the machine says so: (note (join observes (tuple e)) yes) */
+static void fence_differs(uint32_t b, uint32_t was) { char m[128]; if (fence_saw) return; snprintf(m, sizeof m, "code and the walker answer otherwise in #%lld: code %s (CK_FENCE)", catn(B(b)->entry), was == 1 ? "failed" : was == 2 ? "answered nothing" : was == 3 ? "answered and the walker failed" : was == 4 ? "answered and the walker faulted" : "answered"); die(m); }
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
 static int watched(void) {
@@ -1582,12 +1585,14 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     if (!r || !nd[B(r)->impl].comp) { fault(S_KIND); return 1; }
     H *t = in_hand((uint64_t)c + 1); t[0] = impl; if (c) memcpy(t + 1, a, sizeof(H) * c); a = t; c++; b = r; impl = B(r)->impl;
   }
-  uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet(); if (quiet() && !fence_saw) fence_saw = observes(B(b)->entry);   /* the walk the fence holds code against read the machine */
+  uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
+  if (quiet() && !fence_saw) fence_saw = observes(B(b)->entry);   /* the walk the fence holds code against read the machine */
   if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched()) {   /* a faster form is tried first: beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= 6) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
-    fencing = B(b)->uses <= (uint32_t)fence && !quiet() && !observes(B(b)->entry); fenced = 0; uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
+    fencing = B(b)->uses <= (uint32_t)fence && !quiet() && !observes(B(b)->entry); fenced = 0;
+    uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
     if (result == S_OK || result == S_NO_PATH) { B(b)->ran += !quiet(); W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     if (fenced) { W->k = push(F_ASIDE, fence_v, b, W->env, W->cut, fence_was, W->k, ASIDE_FENCE); fence_at = W->k; fence_saw = 0; B(b)->ran++; }   /* the walker's answer is held against it */
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
@@ -1871,7 +1876,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     int64_t o = 0, n = 0; uint64_t guard = fb->a[A_STACK].off;
     if (c != (op == PEEK ? 2u : 1u)) { fault(S_ARITY); return; }
     if (!a[0] || (op == PEEK && !a[1])) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
-    if (op == HANDLE) { if (a[0] > SEEDED && a[0] != W->handed) { W->handed = a[0]; W->handeds++; } if (live_floor && a[0] >= live_floor) live_floor = a[0] + 1; W->v = mki(a[0]); return; }   /* adopt asks what was given: the last handle above the catalogue, and how many */
+    if (op == HANDLE) { if (a[0] > SEEDED && a[0] != W->handed) { W->handed = a[0] > W->handed ? a[0] : W->handed; W->handeds++; } if (live_floor && a[0] >= live_floor) live_floor = a[0] + 1; W->v = mki(a[0]); return; }   /* adopt asks what was given: the highest handle above the catalogue, and how many changes */
     if (!geti(a[0], &o) || (op == PEEK && !geti(a[1], &n))) { fault(S_KIND); return; }
     if (op == AT && !known(o) && o > 0 && o >> 32 == 0 && (H)o < lsw((uint64_t)o >> LS, 0)) { fault(S_IRREVERSIBLE); return; }   /* settled since this search began */
     if (op == AT ? !known(o) : (o < 0 || n < 0 || ((uint64_t)o + (uint64_t)n > fb->bytes && ((uint64_t)o < fb->me.share || (uint64_t)o + (uint64_t)n > fb->me.share + sub->bytes))
@@ -2342,7 +2347,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     default: die("the cell of frame left a frame it takes itself");
     }
     } break; }
-  case M_FAILED: { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all(); if (fence_at && (!ncp || cp[ncp-1].mfr <= fence_at)) { if (fr[fence_at].i && fr[fence_at].vals != 1) fence_differs(fr[fence_at].i, 3); fence_at = 0; }   /* the walker failed where code had answered */
+  case M_FAILED: { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+    if (fence_at && (!ncp || cp[ncp-1].mfr <= fence_at)) { if (fr[fence_at].i && fr[fence_at].vals != 1) fence_differs(fr[fence_at].i, 3); fence_at = 0; }   /* the walker failed where code had answered */
     if (!ncp) { if (!W->reason) W->reason = notice(S_NO_PATH); W->v = 0; W->outcome = '0'; W->mode = M_DONE; return; }
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     void *fn = cell_leaf(E(CHOICE_POINT)); Ret r;
@@ -2375,12 +2381,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case M_FAULT: { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
     uint32_t j = W->k;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
+    if (fence_at && fence_at >= j) { if (fr[fence_at].i) fence_differs(fr[fence_at].i, fr[fence_at].vals == 1 ? 1 : 4); fence_at = 0; }   /* the walk faulted where code answered */
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
     Frame f = fr[j];
     if (f.t == F_OUTCOME) { if (ncp <= f.aux) die("an outcome's choice was closed under it");
       cp[f.aux].coll = seen_as(S_FAULT, W->reason); ncoll = f.i; ncp = f.aux + 1; W->mode = M_FAILED; break; }
     while (ncp && cp[ncp-1].mfr > j) ncp--;   /* the choices the body opened close, though a cut in it closed older ones */
-    nfr = j; if (fence_at >= nfr) fence_at = 0; if (f.mlink < nlink) nlink = f.mlink;     /* the faulted body's frames, values and calls are given back, */
+    nfr = j; if (f.mlink < nlink) nlink = f.mlink;     /* the faulted body's frames, values and calls are given back, */
     if (f.mact < nact) { nargp = act[f.mact].off; nact = f.mact; }
     nafter = f.i;                         /* what the faulted body held back is dropped with it */
     ncoll = f.vals;                       /* what the alls inside it had gathered goes with them */
@@ -2841,15 +2848,16 @@ static void walked_cost(uint64_t ns, uint64_t per) { LedgerCall c = { .op = 4, .
 /* The choice (form/walked.ck) is called with the ledger's rows of recipes that have not failed, as the leaf left them (op 6), and the
  * nanoseconds compiling a recipe is taken to cost for this start. It finds those this start holds, has its chooser take from the ones
  * without code, and answers a leaf: what it did, then the recipe and whether it has code now for each one taken afresh. The leaf marks
- * those rows (op 7) and gives the clock's time for each, which the start that is saved keeps. Answers whether one has code. */
-static int walked_choose(uint64_t *per) {
-  LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden;
+ * those rows (op 7). A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
+static int walked_choose(uint64_t *per, int starts) {
+  LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }, top = read_top; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (n = ledger_call(&c)) <= 0) return 0;
-  q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);
+  int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);   /* the region before the choice */
   c.ns = host.clock(); run(mk(1, E(CALL), q, 3, &why)); c.ns = host.clock() - c.ns; a = W->v;
   c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); n = ledger_call(&c);
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += fb->me.trodden - from;   /* the chooser's runs and steps are the region's */
-  *per = (uint64_t)c.ns; return n >> 1 & 1;
+  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; read_top = top; n = 0; }   /* what it read is not the start's */
+  let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
 #else
 #define walked_noted(program) ((void)0)
@@ -2901,16 +2909,16 @@ static int command(int argc, char **argv) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
     for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
-      if (W->handeds) { fb->me.rested = (uint32_t)nn; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
+      if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */
-    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0;   /* files, and over one entered that is due */
-    if (keyed && (warm < starts || again) && walked_choose(&per)) { settle(); image_rest(starts); } else again = 0;
+    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
-    fb->me.started = 1; if (getenv("CK_FENCE")) fence = atoi(getenv("CK_FENCE"));   /* code held against the walker in the first n calls of each binding */ if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
+    fb->me.started = 1; if (getenv("CK_FENCE")) fence = atoi(getenv("CK_FENCE"));   /* code held against the walker in the first n calls of each binding */
+    if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2])); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
