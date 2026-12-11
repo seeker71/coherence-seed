@@ -132,6 +132,36 @@ in `ground/async.ck`. In `ground/wait-events.ck` an external binding for
 `wait.sync` submits a worker request and resumes the calling expression from
 the kqueue completion. Both transports use the same evaluator boundary.
 
+### Measuring the Darwin host from Form
+
+Load `host/metrics.ck`. Both macOS ABIs use the host door already opened by the
+resource account. Each process takes one 512-byte scratch room on its first counter
+read. No background sampler runs. These calls consume observations at the caller's
+chosen boundary and are subject to the launching process's OS access.
+
+| Call | Result in field order |
+| --- | --- |
+| `(metric.system)` | CPU brand text, logical CPU count, physical RAM in bytes, kernel accounting ticks per second |
+| `(metric.load)` | System load averages over 1, 5 and 15 minutes as three f64 values |
+| `(metric.usage 0)` | Monotonic sample time in ns, user and system CPU time in µs, peak resident bytes, filesystem input and output block operations. Use −1 for reaped children. |
+| `(metric.process pid)` | PID, process-start Mach ticks, monotonic sample time in ns, current resident and physical footprint bytes, cumulative disk bytes read and written, lifetime peak physical footprint bytes, instructions, cycles, user CPU µs and system CPU µs. The counters come from Darwin RUSAGE_INFO_V4. CPU times use the physical kernel timebase from hw.tbfrequency, including under Rosetta. Availability of hardware counters depends on the host. |
+| `(metric.gpu)` | Default Metal device name, bytes currently allocated by this process on the device, recommended working-set bytes, unified-memory flag. Answers `no` when there is no device. |
+| `(metric.device device)` | The same snapshot for a caller-owned live MTLDevice. |
+| `(metric.command buffer)` | GPU start and end in f64 seconds for a caller-owned MTLCommandBuffer. Answers `no` until timing is available. A failed command faults. The query never commits or waits for a buffer. |
+
+Bind an observation before collecting it in a tuple. The named record fields are
+in `host/metric-types.ck`. Compare process samples only when PID and start ticks
+match. Divide known useful bytes by the elapsed interval to measure bandwidth.
+Use `clock` around the entire operation for caller latency. The GPU interval
+covers execution on the device. Load average counts runnable work, and the
+Metal working-set recommendation is a device budget.
+
+```text
+(seq (step (read (file "host/metrics.ck")))
+  (let machine-info (metric.system) cpu-use (metric.usage 0) gpu-info (metric.gpu)
+    (tuple machine-info cpu-use gpu-info)))
+```
+
 ### Waiting for a CPU or GPU slot
 
 Load `share/wait-events.ck` on macOS. The queue owner calls `(wait.open cpu-fd gpu-fd)`
@@ -691,12 +721,13 @@ can be reached only by what the run holds: the node being evaluated, the answer 
 frames, links, activations and arguments, every binding and its entry, every cell that holds a
 node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
 back, the rooms' blueprints, the files read, and any node whose id was asked for, since an id
-finds its node (`decode`, a record read later). Each time the nodes have doubled since the last
-time, the nodes that none of these reaches are given back as a fail gives back: what stays moves
+finds its node (`decode`, a record read later). When this lane reaches its reclamation threshold, the
+walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand. So a loop that counts, with no choice open, runs in the room of what it holds and
-twice that, however far it counts. The area `gives` counts it with the fails, and names the node
+twice that, however far it counts. The interval normally follows the lane’s population. Under memory pressure it shortens using
+the remaining process allowance and the average bytes already charged per node. The area `gives` counts it with the fails, and names the node
 that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
 givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes far more often
 and is how a holder the forwarding misses is found, and `CK_LIVE=0` never gives back this way,
