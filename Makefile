@@ -1699,17 +1699,21 @@ flow-walker: ck seed-run
 	  echo "walker: the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of seven programs; a seed written by a changed writer is told at a return"; \
 	  else echo "held back: the two leaves are not compared on $$(uname -sm): region/leaves.ck has rows for macOS on AArch64 only"; fi
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true' EXIT; \
-	  mkdir -m 700 "$$d/images" "$$d/digests"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
+	  mkdir -m 700 "$$d/first" "$$d/again" "$$d/once" "$$d/planted"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text nums/ask.ck < "$$d/in"); \
-	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
-	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3}'; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true; }; \
-	  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (if (first (choice (base.kept-read (base.key (base.staged)) (base.staged)) no)) "kept" "none"))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/kept.ck"; \
-	  kept() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" ./ck run "$$d/kept.ck"; }; \
-	  r1=$$(run); s1=$$(share); k1=$$(kept); r2=$$(run); s2=$$(share); k2=$$(kept); r3=$$(run); s3=$$(share); \
-	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$${s3#* }" -gt 0 ] && [ "$${s3% *}" -lt "$${s1% *}" ] && \
-	  [ "$$k1" = 'node [#2 6e6f6e65]' ] && [ "$$k2" = 'node [#2 6b657074]' ] && \
-	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $${s1% *} steps, the second compiled the compiler, kept it, and with it the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $${s3% *} with $${s3#* } uses by code, the walker's answer each time" || \
-	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, or its claim compiled with the walked compiler (want $$want; $$r1, $$s1, $$k1; $$r2, $$s2, $$k2; $$r3, $$s3)"; exit 1; }
+	  run() { env CK_IMAGES="$$d/$$1/images" CK_DIGESTS="$$d/$$1/digests" CK_CODE="$$d/once" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
+	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3, $$NF}'; ./fb drop /ck.asked.$$$$ > /dev/null 2>&1 || true; }; \
+	  part() { printf '%s\n' "$$1" | cut -d' ' -f$$2; }; \
+	  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (step (read (file "form/once.ck"))) (tuple (if (first (choice (base.kept-read (base.key (base.staged)) (base.staged)) no)) "kept" "none") (if (first (choice (form.once-read (base.key (base.staged)) (base.staged)) no)) "kept" "none")))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/kept.ck"; \
+	  kept() { env CK_IMAGES="$$d/$$1/images" CK_DIGESTS="$$d/$$1/digests" CK_CODE="$$d/$$2" ./ck run "$$d/kept.ck"; }; \
+	  r1=$$(run first); s1=$$(share); r2=$$(run first); s2=$$(share); k2=$$(kept first once); r3=$$(run first); s3=$$(share); \
+	  a1=$$(run again); t1=$$(share); a2=$$(run again); t2=$$(share); ka=$$(kept again once); \
+	  cp "$$d"/once/* "$$d/planted"/; for f in "$$d"/planted/*-lens; do dd if=/dev/zero of="$$f" bs=1 seek=8 count=32 conv=notrunc 2> /dev/null; done; kp=$$(kept again planted); \
+	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$$a1" = "$$want" ] && [ "$$a2" = "$$want" ] && \
+	  [ "$$(part "$$s3" 2)" -gt 0 ] && [ "$$(part "$$s3" 1)" -lt "$$(part "$$s1" 1)" ] && [ "$$(part "$$t2" 3)" -lt "$$(part "$$t1" 3)" ] && \
+	  [ "$$k2" = 'node (#16 [#2 6b657074] ^1)' ] && [ "$$ka" = 'node (#16 [#2 6e6f6e65] [#2 6b657074])' ] && [ "$$kp" = 'node (#16 [#2 6e6f6e65] ^1)' ] && \
+	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $$(part "$$s1" 1) steps, the second compiled the compiler, kept it in its folder and in the place every folder shares, and with it the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $$(part "$$s3" 1) with $$(part "$$s3" 2) uses by code; a second folder's claim took the shared compiler and walked $$(part "$$t2" 3) steps where its first run walked $$(part "$$t1" 3), and a compiler kept there under another content's key is not taken; the walker's answer each time" || \
+	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, its claim compiled with the walked compiler, or the shared compiler was not taken or a planted one was (want $$want; $$r1, $$s1; $$r2, $$s2, $$k2; $$r3, $$s3; $$a1, $$t1; $$a2, $$t2, $$ka; planted $$kp)"; exit 1; }
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
