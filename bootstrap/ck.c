@@ -71,9 +71,7 @@ static int send_fd(int fd, const uint8_t *p, uint64_t n) {   /* a write takes at
 }
 static void put(int fd, const char *s) { if (!send_fd(fd, (const uint8_t *)s, strlen(s))) exit(2); }
 static void die(const char *m) { put(2, "ck: "); put(2, m); put(2, "\n"); exit(2); }
-#ifndef NUMERIC_PORT
 static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n"); }
-#endif
 
 /* Every process stands in /ck.seen, a row each with the name its region is published under or none (spec/framebuffer.md, "The processes
  * seen"): a start takes away the rows of processes now gone, and writes its own; the row goes when the process ends by exit. */
@@ -624,13 +622,7 @@ static int utf8_ok(const uint8_t *s, size_t n) {
 /* The statuses are rows of region/layout.ck (fb.statuses), made into fb.h: a number for each, S_OK the first, and its word. */
 typedef int Status;
 /* spec/node-encoding.md sections 4 and 5: the rule a node with this blueprint breaks, or NULL. */
-#ifdef NUMERIC_PORT
-#define numeric_io 1
-#define NUMERIC_PORT_FLAG 1
-#else
-#define NUMERIC_PORT_FLAG 0
-static int numeric_io;
-#endif
+static int numeric_io, ported;             /* ids in and out (ck execute IMAGE); ported: the numeric port, called with the image alone (seed-run IMAGE) */
 static H notice(Status status); static H make_far(int comp, H bp, const void *payload, uint64_t n);
 static Status rule(int comp, H bp, const void *payload, uint64_t n) {
   const uint8_t *b = payload;
@@ -699,13 +691,13 @@ COLD H publish(H h, uint64_t s) { Node *x = &nd[h]; H o, e = 0; x->settled = 1; 
   for (;; e = 0) { if ((o = met(&s, x->comp, x->bp, payload_of(h), x->n)) && o != h) { x->settled = 0; seenp(o, 1); return o; } if (o || CAS(ftab[s], &e, h)) return h; }
 }
 /* The cell of node makes a node under a choice in a process alone (form/store.ck, store.make): its leaf, given the content as the last of its area, answers the node it found;
- * or its place in the working index, one more, above the record it wrote, and the C makes it seen; or 0 or a decline, and the C makes. A make inside its call is the C's. */
+ * or its place in the working index, one more, above the record it wrote, and the C makes it seen; or 0, a failure or a decline, and the C makes. A make inside its call is the C's. */
 static H node_door; static void *node_fn;
 COLD H through_node(int comp, H bp, const void *payload, uint64_t n) { H door = USED(A_CELLS, E(NODE)) ? held[E(NODE)] : 0; uint64_t was = nn, top = comp ? nkids : nbytes;
   if (door != node_door) { node_fn = NULL; node_door = door; node_fn = door && local_code(door) ? birth(door) : NULL; } if (!node_fn) return 0;
   room(A_NODES, nn + 1); if (comp) { room(A_CHILDREN, top + n); memcpy(kids + top, payload, n * sizeof(H)); nkids = top + n; } else { room(A_LEAF_BYTES, top + n); memcpy(bytes + top, payload, n); nbytes = top + n; }
   void *fn = node_fn; int64_t arg[8] = { comp, bp, (int64_t)(comp ? top * 4 : top), (int64_t)n, 0, 0, (int64_t)(intptr_t)fb, 4 }; node_fn = NULL; Ret r = host.call(fn, arg); node_fn = fn;
-  uint64_t at = r.k == 3 ? 0 : (uint64_t)r.v >> 32; H h = r.k == 3 ? 0 : (H)r.v; if ((r.k && r.k != 3) || nn != was || (at ? h != was || at > tcap || tab[at - 1] : h >= was)) die("the cell of node holds no maker for this processor, or it answered no node of this content");
+  int no = r.k == 3 || r.k == 7; uint64_t at = no ? 0 : (uint64_t)r.v >> 32; H h = no ? 0 : (H)r.v; if ((r.k && !no) || nn != was || (at ? h != was || at > tcap || tab[at - 1] : h >= was)) die("the cell of node holds no maker for this processor, or it answered no node of this content");
   if (at) { tab[at - 1] = h; nn++; charged->made++; } else if (comp) nkids = top; else nbytes = top; return h; }
 /* The one node with this content. Refused content sets *why and answers nothing. A node made while
  * no choice is open, and none made under one still stands, is settled at once: no fail can reach
@@ -2405,7 +2397,6 @@ static H notice(Status status) {
   uint8_t ordinal[8] = { (uint8_t)status, 0, 0, 0, 3, 0, 2, 16 }; Status why;
   return mk(0, ROOT, ordinal, sizeof ordinal, &why);
 }
-#ifndef NUMERIC_PORT
 static H file_node(const char *path) {      /* a node file: its records */
   size_t len; Status why; uint8_t *b = load(path, &len);
   H x = read_nodes(b, len, &why);
@@ -2449,7 +2440,6 @@ static H program_node(const char *path) {                  /* the program, less 
   if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", SAYS(why)); exit(1); }
   return x;
 }
-#endif
 /* The numeric port accepts resolved content ids. A frozen graph already contains its links. */
 static const uint8_t ice_header[8] = { 67, 75, 73, 67, 69, 49, 10, 0 };
 static void put4(uint8_t *p, uint32_t value) {
@@ -2544,7 +2534,7 @@ static H told(int n, char **paths) {
   Status why; H g[5]; if (!n || !rest_path || !seed_facts) return 0;
   H *v = in_hand((uint64_t)n);
   for (int i = 0; i < n; i++) v[i] = txt(paths[i]);
-  g[0] = mki(numeric_io + 2 * NUMERIC_PORT_FLAG); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home); g[4] = mki(optional);
+  g[0] = mki(numeric_io + 2 * ported); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home); g[4] = mki(optional);
   return mk(1, E(LIST), g, 5, &why);
 }
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
@@ -2676,11 +2666,9 @@ static int image_save(int n, char **paths, const char *prior, char *saved) {
 }
 /* What a start leaves in the cell under the entry after runs once it is over, in this process, whether the start ran or
  * was entered: so a package's opening, the door, the device, the join, follows its loading and is not saved with it. */
-#ifndef NUMERIC_PORT
 static H after_seen;                      /* what the start's files left under after so far: each new one runs after the last */
 static void after_join(void) { H now = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0, p[2] = { after_seen, now }; Status why;
   if (now && after_seen && now != after_seen) now = held[E(AFTER)] = mk(1, E(SEQ), p, 2, &why); after_seen = now; }
-#endif
 static int reborn(void) { H r = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0; if (r) run(r); return !r || W->outcome == 'n'; }
 /* A reply: the status, the value's id, the size of what follows, then the value's closure as records, each part before what holds it.
  * It is written at out when it fits in cap bytes, and its size answered either way. A part may lie in any lane, above its holder's too, so the closure is found from the value:
@@ -2734,7 +2722,6 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   fb->me.started = 1; return port(0, 0);                  /* the image was the start, and it is over: a request is the program's */
 }
-#ifndef NUMERIC_PORT
 /* The answer line: a word and the node's canonical print, made by the recipe form/print.ck beside the executable answers.
  * It runs after the program, in its region, on the bootstrap's code alone, so nothing the program bound is seen, and
  * nothing it held back for later runs; the machine then shows the program's end again. */
@@ -2748,7 +2735,6 @@ static void show(const char *word, H v) {
   if (!t) die("form/print.ck beside the executable did not print the answer");
   put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
 }
-#endif
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
  * and, before them, the layout's facts that region/rest.ck is told. An image entered has the nodes it was saved with: the file is read again there. */
 static char seed_path[PATH_MAX];
@@ -2784,7 +2770,6 @@ static void sow(int seen) {
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }
-#ifndef NUMERIC_PORT
 /* What walked, handed over and chosen from (form/walked.ck). A start with the stage notes a rule under "walked.rule": the fewest
  * steps of a binding a run hands over, the nanoseconds a walked step takes, the nanoseconds that compiling a recipe and saving a
  * start again are taken to cost until measured, and the recipe that chooses. A run that ends adds what the start's recipes walked
@@ -2864,11 +2849,9 @@ static int walked_choose(uint64_t *per, int starts) {
   if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; read_top = top; n = 0; }   /* what it read is not the start's */
   let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
-#else
-#define walked_noted(program) ((void)0)
-#endif
 static int command(int argc, char **argv) {
-#ifndef NUMERIC_PORT
+  char *as_port[3] = { argv[0], (char *)"execute", argc == 2 ? argv[1] : NULL };   /* the image alone (seed-run IMAGE) is the numeric port: */
+  if ((ported = argc == 2)) { argv = as_port; argc = 3; }                          /* ck execute IMAGE, its start keyed apart and its process untallied */
   const char *cmd = argc > 1 ? argv[1] : "";
   numeric_io = argc == 3 && !strcmp(cmd, "execute");
   /* The seed's leaves are the baseline's: every run starts with the files that compile the walker's return and restore and the digest again,
@@ -2890,14 +2873,9 @@ static int command(int argc, char **argv) {
       for (int i = 3; i < argc; i++) if (!strncmp(argv[i], "/dev/", 5)) av[k++] = argv[i];   /* a stream is read once and is no start's: it comes after the libraries, so the start before it is saved and entered */
       argv = av; argc = k; }
   }
-#endif
   text_base = ntext; store_init(); sow(0);
   char entered[PATH_MAX] = "";                              /* the start: the image seed-run opens, or the files before the program */
-#ifdef NUMERIC_PORT
-  int start = 1, starts = argc == 2;
-#else
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
-#endif
   int skip = 0, keyed = image_enter(starts, argv + start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
   if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
   optional = 0;
@@ -2906,9 +2884,6 @@ static int command(int argc, char **argv) {
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));
   if (!warm) sow(1);
-#ifdef NUMERIC_PORT
-  return argc == 2 ? execute_image(argv[1], warm, keyed, argv + start) : 2;
-#else
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
@@ -2933,7 +2908,6 @@ static int command(int argc, char **argv) {
   }
   put(2, "usage: ck execute IMAGE | run F [B..] | text F [B..]\n");
   return 2;
-#endif
 }
 /* A member leaves: the node adopt was given runs once, last, on the walker's thread, whether the run came to its end or the
  * bootstrap ends the process from inside it; the machine then shows the run's own end again. */
@@ -2950,10 +2924,8 @@ typedef struct { int argc; char **argv; int rc; } Start;
 static void *on_region(void *p) {
   Start *s = p; walker = pthread_self(); room(A_TEXT, ntext + (1u << 17)); host.guard(crashed, text + ntext, 1u << 17); ntext += 1u << 17;   /* pages the host gives as zero */
   s->rc = command(s->argc, s->argv);
-#ifndef NUMERIC_PORT
   walked_over();
-#endif
-  kept_trimmed(); leaving(); walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
+  kept_trimmed(); leaving(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
 }
 int main(int argc, char **argv) {
   Start s = { argc, argv, 2 }; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
