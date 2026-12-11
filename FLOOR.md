@@ -3597,7 +3597,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
   `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
   and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
-  in a search 150 M, which declines as `native-op` unless its leaf only reads ("A native is written in place"). What a function that answers more than once needs: its
+  in a search 150 M, which a function that answers more than once still declines as a mark unless its leaf only reads ("A native with an effect is done once"). What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
@@ -3712,7 +3712,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   definition held back only by them. `ground/code-hands-answers.ck` holds it against the walker, alone and wired: both
   recipes, a sum of two peeks, a peek in a search and in an `if`, over the region's head, address 0 (a crash in both)
   and a value that is no number; a leaf whose node differs from the one written declines; six values decline
-  `registers`, as any operation of seven parts does; `host.place-word` still declines `native-op`.
+  `registers`, as any operation of seven parts does.
+
+  **A native with an effect is done once.** A `native` whose leaf does more than read (a store, an atomic swap, a call
+  out), or whose leaf is named only when it runs, is asked of the bootstrap from code (`base.asked`), and so is every
+  other `native` of a unit that holds one (`base.asks?`), so that what code met the walker meets in the same order. The
+  bootstrap calls the leaf and keeps a row in the region's area `effects`: the leaf, the values as the leaf takes them,
+  and its answer. When that code declines, the walker runs its recipe again and passes over each row where it meets its
+  native, with the answer it had, so the leaf's effect is done once; a row met with other values faults
+  (`irreversible`). The rows go when no call of code is open that a walk could run again. A function that answers more
+  than once still declines such a native, as a mark. `host.place-word`, `share.swap`, `host.own-address` and the
+  doors' calls out get code, and so does every definition held back only by them (`native-op` is no longer met).
+  `ground/code-hands-answers.ck` holds it against the walker: a recipe that adds one to a word and then declines where
+  the walker faults moves the word by one each time it runs, walked and as code; with the pass taken out of the
+  bootstrap it moves by two. Not there: a row keeps a value that is a node by its handle, which the declined call may
+  have given back before the walker meets it; an answer that is not a number or a truth value is kept as nothing.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -6219,7 +6233,9 @@ Words are minted, a package is edited through its view and the rows are stored b
   member as a process id together with the instant the host started it, in one word, asks the
   host for any process's start, retires the rows of members that are gone, buries a substrate
   with no member, unlinking a name only where the object of that name holds its own word, and
-  leaves at the run's end, also where the bootstrap ends the process from inside a run. The bootstrap keeps one
+  leaves at the run's end, also where the bootstrap ends the process from inside a run. A member asked to end by a
+  signal, or whose parent is gone, ends at its next step and leaves its lane at rest, also when an ask from outside
+  was answered before (ground-isolated holds both; spec/framebuffer.md, Leaving). The bootstrap keeps one
   function of it, `adopt`, reached through a door in the head: the mapped substrate becomes the
   process's, every node it had made alone is made again there, and all the run holds is
   forwarded. The making again is written in Form (`share/remake.ck`) and compiled to a leaf
@@ -8641,12 +8657,8 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is now six recipes of the
-  host's doors (`host.place-word`, `host.invoke-berth`, `host.apply-door`, `host.own-address`, `host.supervisor`,
-  `share.swap`), each a `native` of a leaf with an effect (a store, an atomic swap, a system call, a call out) or of a
-  leaf named only when it runs, and every definition that reaches one. Code that did such a leaf's effect and then
-  declined would have the walker do it again, and nothing tells code yet whether it has a recipe to fall back on, as
-  the bootstrap's own `host` ask knows;
+  runs and code has no instructions for (`control-op`, `op-parts`; a `native` with an effect is asked of the
+  bootstrap and done once, "A native with an effect is done once");
   a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
@@ -8994,7 +9006,10 @@ The same delivery and evidence boundaries now support these observed runs.
   touch nearly every page of them: of the design's stage 5 this is what is open, and nothing is
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
-  back. What is given back is the allowance's count; the pages stay with the object until it is
+  back: lane number 0 stands for "the maker" in three places, `adopt` (`lane ?` picks the joiner's
+  path), `remake.point` (`mine = 0` gives a zero floor and starts the nodes at 1) and `share.leave`
+  (lane 0 is not rested), and `share.claim` is called from 1. Taking it again needs a maker's mark
+  apart from the lane number, so a joiner in lane 0 starts above its settled mark. What is given back is the allowance's count; the pages stay with the object until it is
   buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
@@ -9068,6 +9083,10 @@ The same delivery and evidence boundaries now support these observed runs.
   claimed soon and its choice then declines; a row's share is the choice's steps over the rows it compiled, not its own; and
   a full ledger gives up its rows walked least, a row's seen cost with them. No query reads the ledger's file: its rows are
   seen only through the leaf, or a scratch reader of the file outside the tree.
+  A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
+  as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
+  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
+  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
 
 
 ## Guidance
