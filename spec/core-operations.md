@@ -721,12 +721,13 @@ can be reached only by what the run holds: the node being evaluated, the answer 
 frames, links, activations and arguments, every binding and its entry, every cell that holds a
 node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
 back, the rooms' blueprints, the files read, and any node whose id was asked for, since an id
-finds its node (`decode`, a record read later). Each time the nodes have doubled since the last
-time, the nodes that none of these reaches are given back as a fail gives back: what stays moves
+finds its node (`decode`, a record read later). When this lane reaches its reclamation threshold, the
+walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand. So a loop that counts, with no choice open, runs in the room of what it holds and
-twice that, however far it counts. The area `gives` counts it with the fails, and names the node
+twice that, however far it counts. The interval normally follows the lane’s population. Under memory pressure it shortens using
+the remaining process allowance and the average bytes already charged per node. The area `gives` counts it with the fails, and names the node
 that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
 givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes far more often
 and is how a holder the forwarding misses is found, and `CK_LIVE=0` never gives back this way,

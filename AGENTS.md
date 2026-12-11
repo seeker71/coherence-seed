@@ -12,6 +12,10 @@ Everything a session needs is in this repository, and it builds with a C compile
    make && make check && ./kg check
    ```
 
+   Run these commands directly with the workspace's existing permissions. Reuse approved
+   commands for host measurements and release checks. Request additional access only for
+   the specific operation that requires it.
+
 3. Read the design you are about to touch: `./kg brief | grep '^5\.'` for the design, `'^7\.'` for
    the path, `'^6\.'` for what is open.
 4. Ask the nodes before trusting a page or a table about them ([`spec/query.md`](spec/query.md)):

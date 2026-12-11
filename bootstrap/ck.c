@@ -372,12 +372,7 @@ static Frame *fr; static Link *lk; static Activation *act; static ChoicePoint *c
 #define IDREC 36                          /* a node's id: whose it is, and its 32 bytes */
 #define NID(h) (ids + (uint64_t)nd[h].ida * IDREC + 4)
 static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBSTRATE_AREA_NAMES };
-/* An area's peak is the most it has held, and room goes further only past it. The areas together
- * take what the host can give: each time they have reached a further step of the host's, it is
- * asked how much it can spare, and a growth it has no room for, or one past an area's count, is
- * full. While a program runs that is its fault, full and the area's name, which it can
- * catch; the walker goes on from its loop. Before a run, or while a fault is being handled, it ends
- * the process. */
+/* Peaks charge touched pages. Growth beyond the allowance faults in the walker or exits before it can handle faults. */
 static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking; static int full, parting, answering;   /* answering: the answer line may take SPARE past the allowance */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
@@ -1200,9 +1195,20 @@ static uint64_t code_gives(uint64_t mark) {
 /* A store bounded by what is live (spec/core-operations.md, What a fail gives back). Between two steps of the program's own run, no code running, the nodes from live_floor up and above the newest
  * open choice's mark that nothing the run holds reaches (forwarded; a suspended call's record names only nodes below its choice's mark) are given back each time the nodes have doubled (CK_LIVE=n: grown by an nth; 0: never), at a step where at least half of what lies above the floor lies above that mark, and the kept
  * move down. What could be full is asked for first; with no choice open the settled indexes are made again whole, where no table grows; a member gives back only under a choice. A handle given as a number lifts the floor above it (base). */
+/* Schedule from this lane's live population and the bytes still available for growth. */
+static uint64_t next_collection(void) {
+  uint64_t nodes = nn - lb;
+  uint64_t used = used_in(fb, sub), available = used < fb->me.allowance ? fb->me.allowance - used : 0;
+  uint64_t interval = nodes / (live_every ? live_every : 1);
+  if (nodes && used && available < used) {
+    uint64_t affordable = available / (used / nodes + 1);
+    if (affordable < interval) interval = affordable;
+  }
+  return nn + (interval ? interval : 1);
+}
 #define LIVE_DUE (live_floor && (ncp || !shared) && !coding && nn >= live_next)
-static void live(void) { H f = ncp && cp[ncp-1].mnode > live_floor ? cp[ncp-1].mnode : live_floor; if (2 * (nn - f) < nn - live_floor) return; live_next = nn + nn / live_every; if (!ncp && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (!ncp) sw = live_floor; living = 1; give_since(f, (uint32_t)ntk);
-  living = 0; if (!ncp) { sw = (uint32_t)nn; regrow(SA(S_BY_CONTENT), stab, 1, (H)nn, nn); if (sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } live_next = nn + nn / live_every; }   /* under a choice: what was made since its mark, all of it working */
+static void live(void) { H f = ncp && cp[ncp-1].mnode > live_floor ? cp[ncp-1].mnode : live_floor; if (2 * (nn - f) < nn - live_floor) return; live_next = next_collection(); if (!ncp && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (!ncp) sw = live_floor; living = 1; give_since(f, (uint32_t)ntk);
+  living = 0; if (!ncp) { sw = (uint32_t)nn; regrow(SA(S_BY_CONTENT), stab, 1, (H)nn, nn); if (sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
 static void forwarded(void) {   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(W->reason); FW(W->at); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
   for (uint32_t i = 0; i < ncp; i++) { FW(cp[i].node); FW(cp[i].by); if (cp[i].all == 2 || cp[i].all == 3) FW(cp[i].coll); if (cp[i].all == 3) FW(cp[i].i); } for (uint32_t i = 0; i < nrtrail; i++) FW(rtrail[i].by);
@@ -1259,17 +1265,10 @@ COLD void commit(void) {
   ntext = mark; if (shared) { TIDE; ST(sw, top); } else sw = top;
   if (over) area_full(A_CELLS);            /* the cells a forwarding moved took pages past the allowance: all is forwarded, and the run is told full */
 }
-/* The one door by which a process alone becomes a member of a named substrate; share/share.ck does everything else through the
- * host's rows. The substrate mapped at base becomes its substrate and lane its lane of it. Every node it had made is made
- * again there, oldest first, so content the substrate already holds answers with the handle every member knows it by; then all
- * the run holds is forwarded onto those. The making again is not C: it is the leaf of share/remake.ck, which the member's start
- * holds in the cell of substrate, run on the addresses of the tables. It comes back where the lane must grow, and room is asked
- * here. Lane 0 takes the catalogue with it, and any other finds it there. Once begun it cannot stop half way: a fault or a full
- * inside it ends the process.
- * A handle given as a number names the same node after only where the node keeps its handle. The leaf first answers the first
- * handle that does not: below it lies what this process made as the maker did, in the maker's order. A start that gave handles
- * (the member record's rested: how many nodes there were when the last file of the start that gave one came to rest) must lie
- * below it whole, or the door stays shut. A maker still taking its own start into the first lane is waited for. */
+/* Adopt maps a private start into a substrate lane. The target's remake leaf interns each node oldest first,
+ * then forwards the member's roots. Lane zero supplies the catalogue. Handles already given to the program
+ * must match the maker's start; a joiner waits for an unfinished maker and declines an incompatible start.
+ * Once forwarding starts, an unrecoverable fault must terminate the member. */
 /* A choice point is about to be made. The first one open keeps in seen how far each lane was settled
  * when the search began: one moment for all of them, so the lanes are looked at again when the tide moved meanwhile. */
 static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
@@ -1864,7 +1863,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     int64_t o = 0, n = 0; uint64_t guard = fb->a[A_STACK].off;
     if (c != (op == PEEK ? 2u : 1u)) { fault(S_ARITY); return; }
     if (!a[0] || (op == PEEK && !a[1])) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
-    if (op == HANDLE) { if (a[0] > SEEDED && a[0] != W->handed) { W->handed = a[0]; W->handeds++; } if (live_floor && a[0] >= live_floor) live_floor = a[0] + 1; W->v = mki(a[0]); return; }   /* adopt asks what was given: the last handle above the catalogue, and how many */
+    if (op == HANDLE) { if (a[0] > SEEDED && a[0] != W->handed) { W->handed = a[0]; W->handeds++; } if (live_floor && a[0] >= live_floor && a[0] < nn) live_floor = a[0] + 1; W->v = mki(a[0]); return; }   /* adopt asks what was given: the last handle above the catalogue, and how many */
     if (!geti(a[0], &o) || (op == PEEK && !geti(a[1], &n))) { fault(S_KIND); return; }
     if (op == AT && !known(o) && o > 0 && o >> 32 == 0 && (H)o < lsw((uint64_t)o >> LS, 0)) { fault(S_IRREVERSIBLE); return; }   /* settled since this search began */
     if (op == AT ? !known(o) : (o < 0 || n < 0 || ((uint64_t)o + (uint64_t)n > fb->bytes && ((uint64_t)o < fb->me.share || (uint64_t)o + (uint64_t)n > fb->me.share + sub->bytes))
@@ -2915,7 +2914,7 @@ static int command(int argc, char **argv) {
     walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     walked_begin();
-    fb->me.started = 1; if (getenv("CK_FENCE")) fence = atoi(getenv("CK_FENCE"));   /* code held against the walker in the first n calls of each binding */ if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
+    fb->me.started = 1; if (getenv("CK_FENCE")) fence = atoi(getenv("CK_FENCE"));   /* code held against the walker in the first n calls of each binding */ if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = next_collection();   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2])); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
@@ -2945,7 +2944,7 @@ static void *on_region(void *p) {
 #ifndef NUMERIC_PORT
   walked_over();
 #endif
-  kept_trimmed(); leaving(); walked_noted(s->argc > 2 ? s->argv[2] : ""); W->mode = M_DONE; return NULL;
+  kept_trimmed(); walked_noted(s->argc > 2 ? s->argv[2] : ""); leaving(); /* The tally may intern nodes; retire the lane last. */ W->mode = M_DONE; return NULL;
 }
 int main(int argc, char **argv) {
   Start s = { argc, argv, 2 }; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
