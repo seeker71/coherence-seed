@@ -1028,8 +1028,8 @@ ground-isolated: ck fb
 	  n=0; until [ -e $(G).staled ] || [ $$n -gt 2400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  cat ground/add.ck >&8; exec 8>&-; n=0; while $(call shown,$$stale) > /dev/null 2>&1 && [ $$n -lt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
-	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1) || :; alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1) || :; \
-	  [ "$$direct" = "$$alone" ] || { echo "ground: $(STORE), a member making with no choice open, answered: $$(printf %s "$$direct" | cut -c1-300); alone it answered: $$(printf %s "$$alone" | cut -c1-300)"; exit 1; }; \
+	  for store in $(STORE) ground/store-bounded.ck; do printf '%s\n' "$$paths" | grep -Fxq "$$store" || continue; \
+	    direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run "$$store" $(MEMBER) 2>&1) && alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run "$$store" 2>&1) && [ "$$direct" = "$$alone" ] || { echo "ground: $$store as a member: $$(printf %s "$$direct" | cut -c1-300); alone: $$(printf %s "$${alone:-}" | cut -c1-300)"; exit 1; }; done; \
 	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate under the fence of the first $$fence calls of each binding, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; a member stopped and killed between publishing a commit and raising its settled mark ($$published) had its lane taken again; a member asked to end by a signal after an ask from outside was answered, and one whose parent was killed outright, each ended within 10 s and left its lane at rest; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
@@ -1037,25 +1037,27 @@ ground-isolated: ck fb
 # the process before it; the image must be the one that process saved, not one made again: so each expectation is held cold,
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
 TOGETHER := 3
-# Then each alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
+# Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
-# ground/region-describes-itself.ck waits for a second process and is left apart.
-LIVE_APART := ground/region-describes-itself.ck
+# The groups and both collection settings share six workers. Start the known slow programs first.
+# Each setting has its own working directory for files the witness creates.
+# The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
+LIVE_APART := $(STORE) ground/store-bounded.ck
 ground-together: ck
-	@$(ends_started); d=$(IMAGES); mkdir -p "$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
-	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
-	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
-	    ./ck run ground/add.ck region/all.ck "$$start" > /dev/null; saved=$$(ls -i "$$d/$$1"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
-	    if [ "$$got" = "node (#16)" ] && [ -n "$$saved" ] && [ "$$saved" = "$$(ls -i "$$d/$$1")" ]; then : > "$$d/$$1.ok"; \
-	    else echo "one run: part $$1 of $(TOGETHER): path and outcome of each program that ends otherwise in one process: $$got; the image before '$$saved', after '$$(ls -i "$$d/$$1")'"; fi; }; \
-	  k=0; while [ $$k -lt $(TOGETHER) ]; do part $$k & k=$$((k + 1)); done; wait; \
-	  [ "$$(ls "$$d"/*.ok 2>/dev/null | wc -l | tr -d ' ')" = $(TOGETHER) ] || exit 1; \
-	  echo "one run: the rows dealt into $(TOGETHER) parts, each part's programs in one process, entered from the image of its start, end as expected, since a fail gives back what it returns past"
-	@set -e; $(SAID) d=$(IMAGES); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/0" "$$d/16" "$$d/k0" "$$d/k16"; export LIVE_D="$$d"; \
-	  ./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(LIVE_APART),-e $(s)) | tr '\n' '\0' \
-	    | xargs -0 -n 1 -P 6 sh -c 'n=$$(basename "$$0" .ck); for v in 0 16; do CK_LIVE=$$v CK_IMAGES="$$LIVE_D/$$v" CK_DIGESTS="$$LIVE_D/k$$v" ./ck run "$$0" < /dev/null > "$$LIVE_D/$$n.$$v" 2>&1 || echo "exit $$?" >> "$$LIVE_D/$$n.$$v"; done; cmp -s "$$LIVE_D/$$n.0" "$$LIVE_D/$$n.16" || echo "  $$0: never $$(head -c 300 "$$LIVE_D/$$n.0" | tr "\n" " "), at every sixteenth $$(head -c 300 "$$LIVE_D/$$n.16" | tr "\n" " ")"' > "$$d/differ"; \
-	  if [ -s "$$d/differ" ]; then echo "live: these answer otherwise when the run gives back at every sixteenth of growth (CK_LIVE=16) than when it never does (CK_LIVE=0):"; cat "$$d/differ"; exit 1; fi; \
-	  echo "live: each of the $$(ls "$$d"/*.16 | wc -l | tr -d ' ') programs of the ground expectations, run alone, answers byte for byte the same when the run gives back what is not live at every sixteenth of growth as when it never does"
+	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
+	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
+	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
+	  test -s "$$d/live"; for v in 0 16; do mkdir "$$d/live$$v" "$$d/k$$v" "$$d/cwd$$v"; $(call begun,"$$d/live$$v"); for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
+	  { k=0; while [ $$k -lt $(TOGETHER) ]; do printf 'part\0%s\0' "$$k"; k=$$((k+1)); done; \
+	    while IFS= read -r path; do printf '%s\0%s\0' 0 "$$path" 16 "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
+	  xargs -0 -n 2 -P 6 sh -ec 'd=$$LIVE_D; mode=$$1; path=$$2; \
+	    if [ "$$mode" = part ]; then start="$$d/$$path.ck"; export CK_IMAGES="$$d/$$path"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
+	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
+	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
+	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
+	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
+	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" || { echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16"; diff -u "$$d/$$n.0" "$$d/$$n.16"; exit 1; }; done < "$$d/live"; \
+	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree
@@ -1332,6 +1334,9 @@ check-native: ck fb
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
 	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
+	    if [ -n "$${CK_DEEP:-}" ]; then printf pinned | ./ck text ground/independent-deep.ck > "$$work/recursion.expected"; \
+	      (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) "$$runner" text ground/independent-deep.ck > "$$work/recursion.$$cpu"); \
+	      cmp "$$work/recursion.expected" "$$work/recursion.$$cpu" || { echo "native: $$cpu deep recursion differs"; exit 1; }; fi; \
 	    if [ "$$host" = Darwin ]; then region=/ck.remake.$$cpu.$$$$; export CK_SHARE_BYTES=268435456; \
 	      alone=$$(CK_SHARE=$$region "$$runner" run ground/remake.ck 2>&1) || true; ./fb drop $$region 2>/dev/null || :; \
 	      value='(tuple "settled peer payload" 746182)'; printf '(let b %s (tuple (handle (child b 0)) (handle b)))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/publish"; \
@@ -1340,7 +1345,7 @@ check-native: ck fb
 	        beside=$$(CK_SHARE=$$region.j ./ck run ground/remake.ck 2>&1) || true; reused=$$(CK_SHARE=$$region.j "$$runner" run ground/remake.ck 2>&1) || true; \
 	        CK_SHARE=$$region.j "$$peer" run "$$work/publish" $(MEMBER) > "$$work/published"; cat "$$work/resume" >&7; exec 7>&-; wait $$holder || { cat "$$work/resumed"; exit 1; }; cmp "$$work/published" "$$work/resumed" || { cat "$$work/published" "$$work/resumed"; exit 1; }; rm "$$work/held.$$cpu"; \
 	        for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; [ "$$runner" != ./ck ] || break; done; fi; \
-	    if [ "$$runner" != ./ck ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
+	    if [ "$$cpu" = x86_64 ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
 	      mkfifo "$$work/lane.$$cpu"; printf '(tuple "lane read" 134 (tuple 1 2 3))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/lane-joiner.ck"; \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; $(call joined,$$r86.l); \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; ./fb drop $$r86.l 2>/dev/null || :; \

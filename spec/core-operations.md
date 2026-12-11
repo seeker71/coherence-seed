@@ -631,7 +631,10 @@ a `recover` inside x still catches first.
 So a program can run another and judge how it ended. `ground/check.ck` does that for every
 program under `ground/`: it reads `ground/expect.ck`, a list of each program's path and expected
 outcome, runs each one, and answers the list of those that ended otherwise, which is empty when
-all is well. `ground/observe.ck` answers the same list filled with what the programs do now: the
+all is well. A row can name the ABIs that execute its witness and give an alternative
+witness and expected outcome for another ABI. `ground/for-host.ck` picks the first applicable
+row. This lets the native-code and substrate checks use the emitter for the running CPU.
+`ground/observe.ck` answers the same list filled with what the programs do now: the
 node to store when an expected outcome is meant to change.
 
 ## Entries 87 and 88: the encoding as operations
@@ -1176,7 +1179,9 @@ room trail, with the room's writer and count, and a fail puts them back; with no
 nothing is kept. A room taken since a choice point is given back when a fail returns to it,
 unless a node that stays names it. `ground/rooms.ck` stores, loads, has two
 stores undone by a fail and is refused outside a room and for a width of three, and reads, writes
-and swaps words of areas walked and as code at every edge of what they hold.
+and swaps words of areas. Both CPU emitters read and write the same owned room at each word width
+and the walker supplies the reference. The AArch64 lowering and register-allocation sweep also checks
+its emitted code against the walker in `ground/rooms-aarch64.ck`.
 
 `load`, `store` and `cas` also take, in place of a room, an integer naming an area of the region:
 its number in the layout's rows (`region/layout.ck`: the process's own areas, then the

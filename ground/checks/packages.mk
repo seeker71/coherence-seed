@@ -118,7 +118,8 @@ endif
 GO_TRIM = sh -c 'b=0; if stat -f "%m %z %N" "$$1" >/dev/null 2>&1; then find "$$1" -type f -name "*-[ad]" -exec stat -f "%m %z %N" {} +; else find "$$1" -type f -name "*-[ad]" -exec stat -c "%Y %s %n" {} +; fi | sort -rn | while read -r m z f; do b=$$((b + z)); [ $$b -le $$2 ] || rm -f "$$f"; done' trim
 # What the walker needs for the three deep lines of ground/independent-deep.ck when the deep run asks it (CK_DEEP): an allowance
 # of its own, since a million frames in the walker hold about 1.4 GB (the packages' own 128 MB and 1.25 GB are too little).
-# The full run does not ask the walker: it reads the answers someone decided from the same program.
+# A runaway call grows both the activation and argument areas. The walker names the one that fills first;
+# the independent evaluators represent both in their activation stack. The full run reads the pinned answers.
 DEEP_MEMORY := 1610612736
 RUST_DRIVER = rustc --edition 2021 -C opt-level=0 -C debug-assertions=off
 # The one driver that runs the deep lines is optimised: a million frames of the evaluator take 75 s at level 0 and 27 s at level 2.

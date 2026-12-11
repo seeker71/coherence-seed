@@ -366,7 +366,7 @@ static uint64_t *fx, passing, passend; enum { FX = 11 };   /* the rows of effect
 #define NID(h) (ids + (uint64_t)nd[h].ida * IDREC + 4)
 static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBSTRATE_AREA_NAMES };
 /* Peaks charge touched pages. Growth beyond the allowance faults in the walker or exits before it can handle faults. */
-static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking, ended; static pid_t parent; static int full, parting, answering;   /* answering: the answer line may take SPARE past the allowance */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
+static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking, ended; static pid_t parent; static int full, parting, answering, finishing;   /* answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
@@ -393,15 +393,15 @@ static uint64_t used_in(const Head *h, const Substrate *s) {   /* what a region 
     const Area *a = i < A_COUNT ? &h->a[i] : &s->a[i - A_COUNT]; used += pages_for(area_extent(a, a->peak)); }
   return used;
 }
-static uint64_t remaining_memory(void) { uint64_t used = used_in(fb, sub); return used < fb->me.allowance ? fb->me.allowance - used : 0; }
+static uint64_t remaining_memory(void) { uint64_t used = used_in(fb, sub), limit = fb->me.allowance + (answering || finishing ? SPARE : 0); return used < limit ? limit - used : 0; }
 static int fits_growth(uint64_t old, uint64_t next) {
   uint64_t extra = pages_for(next) - pages_for(old);
-  return !extra || (extra <= remaining_memory() + (answering ? SPARE : 0) && host_has_growth(old, next));
+  return !extra || (extra <= remaining_memory() && host_has_growth(old, next));
 }
 static void further(int a, uint64_t need) {
   Area *area = AR(a); uint64_t old = area_extent(area, area->peak), next = area_extent(area, need), extra = pages_for(next) - pages_for(old); int s = shared && a < A_COUNT && LANED[a];   /* a lane's growth is charged to the named substrate by whole pages: */
   if (s && extra && need <= area->cap) { uint64_t c = LD(sub->charged);    /* asked of what stands and taken by one swap, so a growth that has no room never counts against another's */
-    do if ((c + extra > sub->allowance + (answering ? SPARE : 0) && !parting) || !host_has_growth(old, next)) { need = ~0ull; break; } while (!CAS(sub->charged, &c, c + extra)); }   /* but for a member that is leaving */
+    do if ((c + extra > sub->allowance + (answering || finishing ? SPARE : 0) && !parting) || !host_has_growth(old, next)) { need = ~0ull; break; } while (!CAS(sub->charged, &c, c + extra)); }   /* but for a member that is leaving */
   if (need > area->cap || (!s && !fits_growth(old, next))) area_full(s ? SA(LANED[a] - 1) : a);
   uint64_t whole = a < A_COUNT && LANED[a] ? (pages_for(area_extent(area, need)) - area->off % FB_PAGE) / area->size : 0;   /* a lane's last page is charged */
   area->peak = whole > need && whole <= area->cap ? whole : need; if (s) ln->charged += extra;   /* whole: a node made in form writes into the rest of it */
@@ -515,7 +515,7 @@ static void kept(H kind, uint32_t key, H v) {
 }
 static uint64_t byte_limit(int a) {          /* how far a table of bytes, the text or a process's own leaf bytes, may reach: its pages and what the allowance has left */
   const Area *t = &fb->a[a];
-  uint64_t extent = pages_for(area_extent(t, t->peak)) + remaining_memory() + (answering ? SPARE : 0);
+  uint64_t extent = pages_for(area_extent(t, t->peak)) + remaining_memory();
   uint64_t skip = t->off % FB_PAGE, limit = extent > skip ? extent - skip : 0;
   return limit < t->cap ? limit : t->cap;
 }
@@ -2880,7 +2880,7 @@ static void leaving(void) {
 typedef struct { int argc; char **argv; int rc; } Start;
 static void *on_region(void *p) {
   Start *s = p; walker = pthread_self(); room(A_TEXT, ntext + (1u << 17)); host.guard(crashed, text + ntext, 1u << 17); ntext += 1u << 17;   /* pages the host gives as zero */
-  s->rc = command(s->argc, s->argv);
+  s->rc = command(s->argc, s->argv); finishing = 1;
   walked_over();
   kept_trimmed(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); leaving(); W->mode = M_DONE; return NULL;   /* the tally makes nodes: in its lane before a member leaves it */
 }
