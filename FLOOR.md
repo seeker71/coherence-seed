@@ -3601,7 +3601,7 @@ Each line here is held by a program in `make check-full`, or names how it was se
   unattributed): `yields-marks` 20.4 M and `push-marks` 19.1 M (a `hold` in a function that answers more than once),
   `pcall-marks` 3.1 M (its callers; 14.3 M of the Java render's 18 M declined), `pcall-in-yield` 53 M (not a marks cause,
   and closed since: "A suspended function calls one that hands its answers on", below), and a `native`
-  in a search 150 M, which declines as `native-op` unless its leaf only reads ("A native is written in place"). What a function that answers more than once needs: its
+  in a search 150 M, which a function that answers more than once still declines as a mark unless its leaf only reads ("A native with an effect is done once"). What a function that answers more than once needs: its
   suspend to keep the journal up to the innermost open mark (the entries before it go on the cells' trail before the
   choice point's mark, the ones after are put back on resume), a mark closed where its construct ends, and a
   continuation that marks undone at the place that hands on. Mid-call exchange of code for code is not built: a call
@@ -3716,7 +3716,21 @@ Each line here is held by a program in `make check-full`, or names how it was se
   definition held back only by them. `ground/code-hands-answers.ck` holds it against the walker, alone and wired: both
   recipes, a sum of two peeks, a peek in a search and in an `if`, over the region's head, address 0 (a crash in both)
   and a value that is no number; a leaf whose node differs from the one written declines; six values decline
-  `registers`, as any operation of seven parts does; `host.place-word` still declines `native-op`.
+  `registers`, as any operation of seven parts does.
+
+  **A native with an effect is done once.** A `native` whose leaf does more than read (a store, an atomic swap, a call
+  out), or whose leaf is named only when it runs, is asked of the bootstrap from code (`base.asked`), and so is every
+  other `native` of a unit that holds one (`base.asks?`), so that what code met the walker meets in the same order. The
+  bootstrap calls the leaf and keeps a row in the region's area `effects`: the leaf, the values as the leaf takes them,
+  and its answer. When that code declines, the walker runs its recipe again and passes over each row where it meets its
+  native, with the answer it had, so the leaf's effect is done once; a row met with other values faults
+  (`irreversible`). The rows go when no call of code is open that a walk could run again. A function that answers more
+  than once still declines such a native, as a mark. `host.place-word`, `share.swap`, `host.own-address` and the
+  doors' calls out get code, and so does every definition held back only by them (`native-op` is no longer met).
+  `ground/code-hands-answers.ck` holds it against the walker: a recipe that adds one to a word and then declines where
+  the walker faults moves the word by one each time it runs, walked and as code; with the pass taken out of the
+  bootstrap it moves by two. Not there: a row keeps a value that is a node by its handle, which the declined call may
+  have given back before the walker meets it; an answer that is not a number or a truth value is kept as nothing.
 
   **A closure over any number of values gets code.** An ask of the bootstrap takes six words, so a `close` over more
   than the registers hold, of a literal recipe and of arguments and constants, is written through the gathering
@@ -5148,6 +5162,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
+  - *Where it stands, 2026-12-11.* Two full runs with a verdict folder of their own (`make check-full VERDICTS=DIR`, the
+    pace and the walked rows copied in, so nothing is reused and each lane begins as on a shared folder), on `c59397c3` and
+    `e3ede46c`: 178 s and 190 s of the 213, 402 s and 315 s by the clock at 44 % and 60 % of a quiet pace, 939 s and 889 s of
+    the processor. Both failed `ground-isolated` (`ground/nums-resolved.ck`, `ground/region-describes-itself.ck`; run alone on `e3ede46c`, `nums-resolved` still; alone on `360035da`, with builder 115's mend, it passes) and
+    `check-native` (`store bounded: fault`, then a fault after the channel's three senders), so lane 8 ended early and the
+    whole run is some 30 to 60 s short of a passing one. The longest lanes by the clock: `check-header`, `check-image` and
+    `flow-dispatch` (254 s); `flow-walker` and the translation flow (228 s). The heaviest program of the run is
+    `nums/ask.ck` (180 s of the processor in 17 processes): `check-bare`'s ask of the base and `flow-walker`'s second run
+    each walk some 705 M steps in their start, which the ledger made due, to compile the bare-reads query (15 M steps after
+    it); in `flow-walker` that compile is what it holds, in `check-bare` it is paid by a run at a new content (alone, after a run had compiled it, the same ask took 18 M steps
+    in all).
+    The translation flow is 70 to 78 s of the processor in a full run and walks 234 M steps after its starts in 1,115
+    processes, begun in the stage; begun with the start's images alone it takes twice the processor (165 s where 82 s at a
+    load of 16). The verdicts of 2026-12-10 16:21 to 17:27 kept a second mode, 274 to 337 s of the processor and 3.74 G
+    steps where 216 M, begun in the stage too; their files are those of trees before `4e9c8b61` (builder 109), but that tree
+    and its parent, begun as a lane in folders made fresh, with `CK_WALKED` and `CK_READS` set as a run sets them, walk
+    231 M and take 80 s, so what made that mode was the state of those checkouts' folders and is not there now.
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
@@ -8628,12 +8659,8 @@ The same delivery and evidence boundaries now support these observed runs.
 - **A compiler worth the name.** `base.floor` gives code to most definitions and not to all:
   `./ck text form/compiler-asked.ck` asks it for each definition alone and counts what each gets, by cause (it compiles
   every definition, so it takes minutes). What holds the others back, as that ask names it: an operation the bootstrap
-  runs and code has no instructions for (`native-op`, `control-op`, `op-parts`); `native-op` is now six recipes of the
-  host's doors (`host.place-word`, `host.invoke-berth`, `host.apply-door`, `host.own-address`, `host.supervisor`,
-  `share.swap`), each a `native` of a leaf with an effect (a store, an atomic swap, a system call, a call out) or of a
-  leaf named only when it runs, and every definition that reaches one. Code that did such a leaf's effect and then
-  declined would have the walker do it again, and nothing tells code yet whether it has a recipe to fall back on, as
-  the bootstrap's own `host` ask knows;
+  runs and code has no instructions for (`control-op`, `op-parts`; a `native` with an effect is asked of the
+  bootstrap and done once, "A native with an effect is done once");
   a call of a held recipe in a function
   that answers more than once, where the unit names no recipe that code may call as a value (`yields-root-pushed`: most
   of the register emitter's own forms are called this way, and compiled with their table as values they were not tried);
@@ -8896,10 +8923,14 @@ The same delivery and evidence boundaries now support these observed runs.
   making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
   and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
   places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
-  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch). The wait
+  for a maker still taking its start is the leaf's too (`remake.wait`): it sleeps through a door, a row of
+  `form/doors.ck` the seed binds to the host's `usleep`, for as many tries as the door gives it. `ground/remake.ck`
+  gives it three on a room whose maker is still taking its start, outside any choice (a door that is not pure
+  refuses under one), and holds that it answers still waiting after at least 300 microseconds; a sleep taken out
+  and a retry taken out are each seen there.
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
-  word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
-  take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
+  word of the walker that is not in the region. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
   (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
@@ -8954,10 +8985,16 @@ The same delivery and evidence boundaries now support these observed runs.
   under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
   does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
   not lifted.
-  A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
-  is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
-  `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
-  a writer of `share/remake.ck` for x86_64 needs both and is not written.
+  A member under x86_64 joins through its own leaf: `x64.floor` (`nums/floor-x86.ck`) writes `share/remake.ck` as
+  `ice/remake-x86.ck` (`share/remake-leaf-x86.ck`, `make header`), with raw loads and stores of `fb.memory-area`, a
+  `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
+  holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
+  beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
+  are seen there; `not` answering its opposite and an 8-byte swap that stores nothing are not, since that ground
+  reaches neither (the swaps it takes are 4 bytes wide and `remake.identify`'s ids are not in its start).
+  A cold x86_64 maker with images on, beside a member of its own processor, ends with `the cell of frame holds no
+  return for this processor` (the walker's frame leaf, `form/walk.ck`, not the door's); with images off, or a member
+  of the other processor, it ends well.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
@@ -9039,6 +9076,10 @@ The same delivery and evidence boundaries now support these observed runs.
   indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
   later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
   compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
+  A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
+  as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
+  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
+  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
 
 
 ## Guidance
