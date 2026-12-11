@@ -6711,9 +6711,10 @@ the builders' notes, and are there to be changed. The entries below are the pros
   start; the opening itself is not saved, so a warm Metal image start still asks the device (839 M
   instructions and 29.7 ms against 1,360 M and 51.7 ms cold). A start that runs any code is cold,
   compiled code too: nothing yet tells code the compiler made, which reads only what it is given,
-  from code that reads anything. Its open parts are in the gap record `starts` (`floor/records.ck`). The layout facts an image is checked against (offsets, sizes, counts: the
-  first 28 of a row `fb.facts` of the layout nodes) are the second part of the seed `ice/seed.ck`; `region/rest.ck`
-  fills in what this process decides (the share, the places of the text, the rooms and the stack, the allowance)
+  from code that reads anything. Its open parts are in the gap record `starts` (`floor/records.ck`). The layout facts an image is checked against (offsets, sizes, counts) are a
+  record of `rest.facts`, whose lexicon row names its 34 parts, made by `fb.facts` of the layout nodes and carried as the
+  second part of the seed `ice/seed.ck`; `region/rest.ck` and `region/save.ck` read them by name, checked against that
+  blueprint, and `region/rest.ck` fills in what this process decides (the share, the places of the text, the rooms and the stack, the allowance)
   from the head, and reads the identity itself, which costs a start 2.6 M instructions more (warm 54.8 M
   against 52.2 M). The name, the gate, the saver and the directory's size are
   recipes of `region/rest.ck`, which every start with files before its program reads, and the saver
@@ -6725,8 +6726,8 @@ the builders' notes, and are there to be changed. The entries below are the pros
   ms and read every page in. The node an image runs before it is entered may use only the
   operations of the bootstrap, the values it carries and the files beside the executable, since
   nothing is bound where it runs, so
-  `region/rest.ck` is a `let` of recipes and not a component package; its 139 reads by a bare
-  number are among those `make check-bare` counts. With images of other checkouts under the same start name, an entry
+  `region/rest.ck` is a `let` of recipes and not a component package; what it still reads by a bare
+  number is the list C hands a start (`saved("bare-reads-by-file")`). With images of other checkouts under the same start name, an entry
   gates them first in the order of their names: in this machine's folder a warm add start costs 60.1 M where its own image
   alone costs 49.4 M.
 - **Linux default boot used to hang after the answer.** On Linux x86_64 (cloud, 2026-12-03 Asia/Makassar),
@@ -7200,7 +7201,8 @@ the builders' notes, and are there to be changed. The entries below are the pros
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
   node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
-  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, `nums/kind-infer.ck`,
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, the layout's facts a start is
+  told (`rest.facts`, the seed's second part, read by `region/rest.ck` and `region/save.ck`), `nums/kind-infer.ck`,
   `form/read.ck` (`rd.got`) and `form/sha256.ck` (`sha.state`) read that way, their producers building
   the record they declare (`saved("bare-reads-by-file")` says what is left and where). The lens refused
   `(join rd.got ..)` around `rd.back` as `record` because its `held` could answer nothing and that nothing
