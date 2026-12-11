@@ -2632,12 +2632,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `/usr/bin/time -l`: the fence at 1 retires about 0.8% more instructions than no fence, as the C fence it replaced
   did. The start is not handed (`hands` is read after it), and the member that makes with no choice open runs without
   it, since the walk's nodes fill its 64 MB substrate.
-  The deep run does not pass now: at 64, `ground/code-hands-answers.ck` names `host.peek-word` (code 4, walked 2), and
-  the C fence on main names it too. It began with builder 114's effects (f57a7500; its parent passes): the walk a trial
-  hands on meets the effect rows the trial's code left, and the word that case moves is in the region, which a trial
-  puts back. Marking `host.peek-word` as an observer only moves it: the member's own answer then differs (the faulting
-  call moves the word by 3 where 4 is expected). Read by running both fences at 64 over the trees on each side of that
-  commit; the cause beneath is not read yet.
+  The deep run passes at 64 (builder 139). A walk that passes over the rows of effects a declined call of code left
+  walks its callees too: while rows wait (`passing` below `passend`), `apply` tries no faster form, since code reads a
+  word in place and so goes past the row that holds what the declined code read. Before, the callee's code read the word
+  the declined code had already moved, the next row then met other values, and the store was done a second time.
+  `ground/code-hands-answers.ck` holds it with no fence: `#1275` places a word between two reads through `#1274`, whose
+  code reads in place and has never fallen; the walk after `#1275` declines moved the word by 5 where 4 is right.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
   no other difference. What is not seen: the answers after the first of a generator (R compares the first and is
   then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
