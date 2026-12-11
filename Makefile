@@ -691,6 +691,8 @@ define lanes_run
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until ./fb show $$run > /dev/null 2>&1 || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; ./fb drop $$run 2> /dev/null; \
+    echo "full run: the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; }; \
   echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \

@@ -5679,9 +5679,10 @@ The same delivery and evidence boundaries now support these observed runs.
   patience of 1 ns (every device call late, each answered with the reference's bytes) and of 150 ms (none late).
 - **An ask is kept and taken once, in its turn.** Askers take tickets in the run's `asks` area (`region/layout.ck`,
   spec/framebuffer.md) and wait for the run's start (`region/asking.ck` writes nothing before `member.started`), their
-  turn and their answer while the run lives. A run that lives and does not start within `ask.start-patience` rounds
-  (60,000, 97 s by hand against a start that never ends) is answered `nothing "starting"`, and the full run fails
-  naming its run and what it was told (builder 145). `check-live` sends sixteen asks at once as its run starts and holds that
+  turn and their answer while the run lives. A run that lives and does not start within `ask.start-patience`
+  (120 s on the clock) is answered `nothing "starting"`; the full run asks its run first and fails
+  naming that run when it does not start, and names it again for any row it was told and did not take (builder 145).
+  `check-live` sends sixteen asks at once as its run starts and holds that
   the run took each once, in ticket order (builders 119 and 128).
 - **A lean tier for a hot part, swapped back on request, 2026-12-06 Asia/Makassar.** `form/lean.ck` makes a second
   implementation of a recipe with the baseline emitter and binds either form by `fast` (`lean.put`, `lean.use`,
