@@ -5113,9 +5113,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `nums/templates.ck` put back over their packages, which now bind only where nothing stands. Stepped the same way, the
     programs the suite and the Makefiles run name nothing more. Read across files that no load holds together,
     `form.metal-batch-decide` was also `form/stand-value.ck`'s reader of its parts (`form.stand-value-known-part` now), and
-    `mesh.reply` is a class in `mesh/routing.ck` and a recipe in `mesh/witness.ck` (open: no load holds both yet).
-    `form/interchange.ck` asks `(held wire.records)`, which nothing notes, so every step of it reads `form/read.ck` and wraps
-    `read` again (open).
+    `mesh.reply` was the class of a reply in `mesh/routing.ck` and `mesh/witness.ck`'s recipe that frames one
+    (`mesh.reply-frame` now).
+    `form/interchange.ck` asked `(held wire.records)`, which nothing notes, so a second step of it read `form/read.ck` and
+    wrapped `read` again; it asks whether `wire.records` is bound now. In `flow-derivative` and `flow-reconnection`, 116 of
+    220 processes bound `read` four times; each binds it twice now (334 bindings of `read` where 566), counted from each
+    process's kept region.
     `base.gen` alone as a root hands back on `0f1d2670` the same way (`base.floor` through the stage falls once and the walker
     takes 101 M steps) and does not with the mark renamed there or on main, nor does the stage's whole list of roots.
     The 4 G the seed through that folder still took above the parent is not one commit's: with the mark renamed on each tree and
@@ -6212,10 +6215,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   takes from the host is not saved, so with the clock gone a start that compiled the walker's
   leaves is saved as an image, and the next start entering it walks none of them (an `add` start
   again in the same folders: 0.24 s before, too short to time after).
-  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
-  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
-  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
-  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
+  The door reads the handles a start gave, not its nodes: `rested` is one past the highest, so a
+  member that compiles beside a maker that entered the leaves kept, and one that enters them kept
+  beside a maker that compiled, join on their first start; the compiling's nodes past where the
+  two starts part (its notes, which a fail keeps) are made again by content. A start that holds
+  the leaves gives the handle of the first one's key, since their code names nodes below it (the
+  highest handle a cold start gives lies below it), so a start that read the host below that key is refused in either order (seen by planting a
+  clock read at the top of `form/walk.ck` in scratch). Code that names a handle it computed, not
+  one `handle` gave, is not counted by the door.
+  `make ground-isolated-slow` (deep) holds both orders, each start from folders of its own. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -6243,9 +6251,18 @@ Words are minted, a package is edited through its view and the rows are stored b
   making its table by content again for that span ran forever. That table is now refused, with
   the line `a lane's working nodes would begin below what it has settled`. Run by hand with that
   mistake planted, 30 members six at a time ended within 10 seconds, each with that line or a
-  fault, and the maker named 26 members not seen. In the channel's flow a lane that was left or
-  whose member was killed is taken by the next to join, so the sender joins while the victim
-  and the leaver stand, and looks until it has seen both go. Then a second substrate had its burying and one lane written in the name of a
+  fault, and the maker named 26 members not seen; planted again on a tree without that line, three
+  of 30 members were still running after six minutes. A lane whose member was killed between
+  publishing a commit and raising its settled mark is taken again: whoever takes it settles what
+  the index holds and drops what it does not (`share.mend`, [the framebuffer](spec/framebuffer.md),
+  A lane is used again). In ground-isolated `ground/substrate-published.ck` watches a member
+  that commits rounds of 20,000 nodes, stops it while one is half published (seen run: 1,066
+  records marked settled above the mark), marks the next record settled by hand so that the drop
+  is taken too, and kills it; the 300 members after it then leave every lane at rest and every
+  settled node answering its own handle, where before that lane was passed over for good. In the
+  channel's flow a lane that was left or whose member was killed is taken by the next to join, so
+  the sender joins while the victim and the leaver stand, waits on a pipe the recipe writes once
+  the leaver has ended, then kills the victim and looks once: a wait on an event, not the clock. Then a second substrate had its burying and one lane written in the name of a
   process that runs but was started at another instant, as a process id the host gave again
   leaves them, and every member of it was killed; the next process to open it took the burying
   over, retired the lane, buried it, made a new one and answered 42. Then a process kept a third
@@ -8548,8 +8565,14 @@ The same delivery and evidence boundaries now support these observed runs.
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
   node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
-  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows and `nums/kind-infer.ck`
-  read that way (`saved("bare-reads-by-file")` says what is left and where); a name with one colon still
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, `nums/kind-infer.ck`,
+  `form/read.ck` (`rd.got`) and `form/sha256.ck` (`sha.state`) read that way, their producers building
+  the record they declare (`saved("bare-reads-by-file")` says what is left and where). The lens refused
+  `(join rd.got ..)` around `rd.back` as `record` because its `held` could answer nothing and that nothing
+  was handed back; `rd.back` now needs the held node and faults `forward` otherwise. The lens's four
+  reads of an operation of two (`emit.two`, an interface) sit behind `lens.infix?`, which is the member
+  test: the blueprint is a sign row (read in `lens.emit` and `lens.pretty`). Its one read of the head of any composite has no blueprint that names
+  that place, so a position is all it means. A name with one colon still
   stores the bare read, and the shape is then said only in the name beside the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
@@ -8927,8 +8950,7 @@ The same delivery and evidence boundaries now support these observed runs.
   written for it. Of lanes used again (Two processes, one substrate, above) these are open. The
   first lane is never taken again, and what its maker charged above what it settled is not given
   back. What is given back is the allowance's count; the pages stay with the object until it is
-  buried. A lane whose member died between publishing a record and raising its settled mark, or
-  whose charge reached 4 GiB, is passed over for good. A member killed between the two writes of
+  buried. A lane whose charge reached 4 GiB is passed over for good. A member killed between the two writes of
   one charge leaves that growth counted in the substrate and not in its lane, which
   `ground/substrate-lanes.ck` would name as bytes charged beside what the lanes hold; no check
   kills one there. More than 255 members at one time are still refused. Only the Apple silicon
@@ -8956,7 +8978,11 @@ The same delivery and evidence boundaries now support these observed runs.
   not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
   (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
   `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses).
+  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
+  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
+  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
+  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
+  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
