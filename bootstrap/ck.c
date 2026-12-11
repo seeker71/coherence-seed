@@ -164,12 +164,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
 /* Apple's RTLD_DEFAULT is (void *)-2; Linux's is NULL. region/rest.ck passes -2 (its stats
  * rows and symbol-of). Map it here so a Linux start does not fault inside dlsym with the
  * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
-static void *h_dlsym(void *handle, const char *name) {
-#ifndef __APPLE__
-  if (handle == (void *)(intptr_t)-2) handle = RTLD_DEFAULT;
-#endif
-  return dlsym(handle, name);
-}
+static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
 static void *h_symbol(const char *name) {
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
@@ -1838,7 +1833,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     return;
   }
   if (op == HOST) {                   /* one raw call of what the host knows by a name: integers go as they are, */
-    int64_t arg[9] = {0}; uint64_t mark = ntext; int raw = !numeric_io || (c && a[0] && geti(a[0], arg));   /* an integer first is the address itself; */
+    int64_t arg[9] = {0}; uint64_t mark = ntext; int raw = !numeric_io || (c && a[0] && (geti(a[0], arg) || nd[a[0]].bp == E(NAT)));   /* an integer first is the address itself; */
     if (c < 1 || (raw && c > 9)) { fault(S_ARITY); return; }      /* any other leaf goes as the address of its bytes with a zero after; eight registers */
     if (ncp) { fault(S_IRREVERSIBLE); return; }        /* what cannot be undone is refused while a choice is open */
     if (!raw) {
@@ -1853,6 +1848,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     for (uint32_t j = 0; j < c && W->mode != M_FAULT; j++) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
       if (geti(a[j], &arg[j])) continue;
+      if (!j && nd[a[0]].bp == E(NAT)) { uint64_t o = 0; for (uint32_t i = (uint32_t)nd[a[0]].n; i-- > 0; ) o = o << 8 | bytes[nd[a[0]].off + i]; if (nd[a[0]].n > 8 || o % 8 || o + 8 > sizeof(Head)) { fault(S_RANGE); return; } memcpy(&arg[0], (uint8_t *)fb + o, 8); continue; }   /* a nat first is a row of the head: the address is the word it holds, and no node holds it */
       char *s = talloc((size_t)nd[a[j]].n + 1); memcpy(s, bytes + nd[a[j]].off, nd[a[j]].n);
       arg[j] = (int64_t)(intptr_t)(j ? (void *)s : host.symbol(s));
     }

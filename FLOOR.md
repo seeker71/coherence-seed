@@ -1280,10 +1280,16 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots,
     door-in-search); emit refuses; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by
     running: `ground/host-call-leaf-gap.ck`.
-    Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
-    dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
-    `host.door-room` answers `door-room-gap-held`. Known by running:
-    `ground/door-room-gap.ck` (26 meaning yeses).
+    Opening the host's doors makes no node of an address. `host.open` keeps the symbol door as
+    its row of the head, a `nat` that entry 98 calls through, and the cells and the berth as
+    places in the region; the guard reads the row of the choices open instead of calling
+    `getpid` by address, and Darwin is known by its door row of `clock_gettime_nsec_np`
+    (`form/doors.ck`) being filled, called through that row with a clock no host has (0 there,
+    nothing where the row is empty). Known by
+    running: `ground/door-room.ck`, run twice by `make check-native`: the ints opening made hold
+    no door word, no word of the head and no address of a place it keeps; a note of the symbol
+    word and an address resolved through the row are seen; two processes make the same nodes.
+    Planted by hand, a note of the symbol word in `host.open` failed both.
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
@@ -9055,15 +9061,17 @@ The same delivery and evidence boundaries now support these observed runs.
   address among them, different in each run; a map leaves one whenever the host hands it an
   address it had not met. `ground/metal-holds.ck` holds main's expectation, that twice the maps
   leave what half as many do, and beside it that what they leave are numbers only; the first
-  failed one run in twenty here. Keeping addresses in the door's room and out of the nodes is
-  not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
-  (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
-  `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
-  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
-  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
-  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
-  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
+  failed one run in twenty here. Opening the doors makes none (`ground/door-room.ck`); calling
+  through them still does. A process that joins and adds two makes them where it calls: `share.enter`'s
+  `getenv` and `calloc` answer pointers it keeps in `share.seat`; `host.resolve` notes each
+  function's address; a call through the berth or a cell makes the region's address and the
+  berth's or the cell's beside it, as `share.get` does for every record it reads; a buffer
+  passed to the host is `host.room-address`; `share.base-word` is where the substrate is mapped.
+  Each wants a row the code reads by its place, as the symbol door has now: resolving into a
+  cell without answering, and the berth leaf adding the region it is given. So two cold
+  members beside one maker still part, now at `share.enter`'s pointers. Seen with a copy of the
+  bootstrap that lists, at its end, every int node between 2^32 and 2^47 and what holds it, run
+  as two members beside a maker and compared; no check holds that list.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
