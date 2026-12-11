@@ -107,7 +107,7 @@ in this tree than in the one it came from, with the warm image 17.6 KB larger; t
 
 ## The bootstrap's size
 
-`bootstrap/ck.c` is 2,991 lines (2026-12-07, `wc -l`; 2,998 before builder 62). There is no size it is meant to reach: a count of lines is not what the
+How many lines `bootstrap/ck.c` has is asked of the file (`wc -l`, or `make check-c` against the tree it came from). There is no size it is meant to reach: a count of lines is not what the
 cut is for. C keeps what Form cannot start without, and the doors; C that is there for convenience, or because the compiled path
 could not yet do the thing, is to go, by making the compiled path able. `make check-c` (run by `make check-bare`) keeps one
 direction: a tree holds no more lines than the tree it came from, so it moves only down. Everything else about the C is asked of
@@ -193,6 +193,13 @@ same kind of path for each (a long path costs a start about a million), spread u
   equal-time-name-order; `bound-end-emit` refuses with `refuse-not-yet`; `form.bound-end`
   answers `bound-end-gap-held`. Trimming during a write, pinning killed-process trim, and settling
   equal-time order are not written. Known by running: `ground/bound-end-gap.ck` (17 meaning yeses).
+- One executable (2026-12-11, builder 127): `seed-run` was the same file compiled a second time with `-DNUMERIC_PORT`, which
+  kept the text side out; its guards and its own start were 28 lines of C. The bootstrap called with an image alone is the
+  numeric port now (`ck IMAGE` runs as `ck execute IMAGE`, its start keyed apart from that one as before, and its process
+  tallies nothing under `CK_WALKED`, as before), and `make` copies `ck` to `seed-run`. `make check-image` gives the same
+  bytes cold, saved and entered, from a folder with the copy alone and as a member of a substrate. Instructions retired by
+  `/usr/bin/time -l` for its requests against `ground/nums-image.ck`, old and new port in turn: cold 6.124-6.133 G old,
+  6.131-6.132 G new; entered 0.487-0.490 G both. The port's file grew from 177 KB to 194 KB.
 - Unified: `kept_slurp` read a file to the text as `h_file_kept` does; it asks `h_file_kept` now. `h_file_write` wrote its loop as
   `send_fd` does, and the pieces of `h_file_piece` and `h_file_kept` are one `pread_all`.
 - The seed's `facts` the C keeps (`seed_facts`) are not the image's after an image is entered (155 with 2 children where the seed's
@@ -3447,9 +3454,15 @@ Each line here is held by a program in `make check-full`, or names how it was se
   over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
   inside the code reads the failed bit or compares with a status saved in the same place, so a 6 meets no reader that tells
   it from 4.
-  The fence is C: eight statements on lines of their own (2,965 to 2,973 lines). `make check-c` holds a tree to no more lines
-  than the one it came from and refuses this one by eight; no line of convenience could be taken out beside them today (the
-  port's guards, `#ifndef NUMERIC_PORT`, keep out four definitions the port never calls, and `-Werror` refuses them unused).
+  The fence is C, part by part (read against Form by builder 127): its state and `quiet()` read the walker's frames; code's
+  answer is kept where its registers are read (`landed`), the call is picked and the frame pushed in `apply`, and the three
+  comparisons stand where the walker returns, fails and faults (`walk`). It ends the process with `die`, since no recipe can
+  run inside a walk under way (`run` is not re-entered). What a recipe does today is the
+  comparison for one call: `ground/code-or-walker.ck` walks a recipe, runs its code (`native`) and compares, and a fail gives
+  back what code did while a note keeps its answer. What it lacks to hold the fence over every call is one operation: the
+  walker handing the call of a binding that has code to a recipe with its arguments, the code kept (`watched()` hands such a
+  call away but sets the code aside). Until that operation is there, the fence stays in C. Its eight lines were paid for by
+  the port's guards (above, "One executable").
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
