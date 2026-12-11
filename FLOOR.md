@@ -3427,17 +3427,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
   `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
   processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
-  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  recipe is named, one beside it that says it observes is not, and one whose recipe faults where the code answers is named
+  (`code answered and the walker faulted`). The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
   it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
-  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
-  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
-  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
-  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
-  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
-  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
-  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
-  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
+  no other difference. What is not seen: the answers after the first of a generator (the frame compares the first and is
+  then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
+  callee's code, where no binding is applied.
+  A root the fuller compiler made answers its failure from code (2026-12-10, builder 118): its end is written as
+  `base.floor`'s is (`emit.end` with `fails`), so a call that fails is no longer declined and walked again. Its `need` lets a
+  nothing made inside it stand instead of turning it into a failure, as the walker does; a status that is not a plain failure
+  still declines. `ground/code-or-walker.ck` holds it: twelve calls of a compiled root, six failing, answer as walked, with no
+  `fell` and twelve `ran` (on the tree before, six fell). A nothing made by code (a division by zero, an overflow) still
+  declines and is walked again. Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
+  bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an overflowing immediate gave
+  the walker's answers while roots declined, and seven again once they answer failure from code (`tuple`, `let`, `seq`
+  over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
+  inside the code reads the failed bit or compares with a status saved in the same place, so a 6 meets no reader that tells
+  it from 4.
+  The fence is C: eight statements on lines of their own (2,965 to 2,973 lines). `make check-c` holds a tree to no more lines
+  than the one it came from and refuses this one by eight; no line of convenience could be taken out beside them today (the
+  port's guards, `#ifndef NUMERIC_PORT`, keep out four definitions the port never calls, and `-Werror` refuses them unused).
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
