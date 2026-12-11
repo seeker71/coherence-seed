@@ -164,12 +164,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
 /* Apple's RTLD_DEFAULT is (void *)-2; Linux's is NULL. region/rest.ck passes -2 (its stats
  * rows and symbol-of). Map it here so a Linux start does not fault inside dlsym with the
  * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
-static void *h_dlsym(void *handle, const char *name) {
-#ifndef __APPLE__
-  if (handle == (void *)(intptr_t)-2) handle = RTLD_DEFAULT;
-#endif
-  return dlsym(handle, name);
-}
+static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
 static void *h_symbol(const char *name) {
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
@@ -1838,7 +1833,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     return;
   }
   if (op == HOST) {                   /* one raw call of what the host knows by a name: integers go as they are, */
-    int64_t arg[9] = {0}; uint64_t mark = ntext; int raw = !numeric_io || (c && a[0] && geti(a[0], arg));   /* an integer first is the address itself; */
+    int64_t arg[9] = {0}; uint64_t mark = ntext; int raw = !numeric_io || (c && a[0] && (geti(a[0], arg) || nd[a[0]].bp == E(NAT)));   /* an integer first is the address itself; */
     if (c < 1 || (raw && c > 9)) { fault(S_ARITY); return; }      /* any other leaf goes as the address of its bytes with a zero after; eight registers */
     if (ncp) { fault(S_IRREVERSIBLE); return; }        /* what cannot be undone is refused while a choice is open */
     if (!raw) {
@@ -1853,6 +1848,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     for (uint32_t j = 0; j < c && W->mode != M_FAULT; j++) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
       if (geti(a[j], &arg[j])) continue;
+      if (!j && nd[a[0]].bp == E(NAT)) { uint64_t o = 0; for (uint32_t i = (uint32_t)nd[a[0]].n; i-- > 0; ) o = o << 8 | bytes[nd[a[0]].off + i]; if (nd[a[0]].n > 8 || o % 8 || o + 8 > sizeof(Head)) { fault(S_RANGE); return; } memcpy(&arg[0], (uint8_t *)fb + o, 8); continue; }   /* a nat first is a row of the head: the address is the word it holds, and no node holds it */
       char *s = talloc((size_t)nd[a[j]].n + 1); memcpy(s, bytes + nd[a[j]].off, nd[a[j]].n);
       arg[j] = (int64_t)(intptr_t)(j ? (void *)s : host.symbol(s));
     }
@@ -2831,16 +2827,16 @@ static int walked_claim(void) {                             /* this run entered 
 }
 static void walked_cost(uint64_t ns, uint64_t per) { LedgerCall c = { .op = 4, .ns = (int64_t)ns, .sum = (int64_t)per }; if (ns | per) ledger_call(&c); }   /* what saving the start again and compiling a recipe took, measured, kept by that start */
 /* The choice (form/walked.ck) is called with the ledger's rows of recipes that have not failed, as the leaf left them (op 6), and the
- * nanoseconds compiling a recipe is taken to cost for this start. It finds those this start holds, has its chooser take from the ones
- * without code, and answers a leaf: what it did, then the recipe and whether it has code now for each one taken afresh. The leaf marks
- * those rows (op 7). A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
+ * nanoseconds compiling a recipe is taken to cost for this start. It finds those this start holds, compiles the ones without code whose
+ * steps walked since they were last compiled pay for compiling them, and answers a leaf: what it did, then each recipe it compiled and
+ * whether it has code now. The leaf marks those rows (op 7) with their share of the choice's steps. A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
 static int walked_choose(uint64_t *per, int starts) {
   LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }, top = read_top; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (n = ledger_call(&c)) <= 0) return 0;
   int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);   /* the region before the choice */
   c.ns = host.clock(); run(mk(1, E(CALL), q, 3, &why)); c.ns = host.clock() - c.ns; a = W->v;
-  c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); n = ledger_call(&c);
-  fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += fb->me.trodden - from;   /* the chooser's runs and steps are the region's */
+  c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); c.sum = (int64_t)(fb->me.trodden - from); n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
+  fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += (uint64_t)c.sum;   /* the chooser's runs and steps are the region's */
   if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; read_top = top; n = 0; }   /* what it read is not the start's */
   let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }

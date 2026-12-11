@@ -1280,10 +1280,19 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     host.call-as-leaf not-yet (host.call itself, a text that arrives as a value, float slots,
     door-in-search); emit refuses; `host.call-leaf` answers `host-call-leaf-gap-held`. Known by
     running: `ground/host-call-leaf-gap.ck`.
-    Builder 90 (Cursor, 2026-12-07): door-room gap. `host/door-room.ck` owns FLOOR's
-    dispatch address-in-nodes not-yet (door-room / map-new-address / keep-out-of-nodes); emit refuses;
-    `host.door-room` answers `door-room-gap-held`. Known by running:
-    `ground/door-room-gap.ck` (26 meaning yeses).
+    Opening the host's doors makes no node of an address. `host.open` keeps the symbol door as
+    its row of the head, a `nat` that entry 98 calls through, and the cells and the berth as
+    places in the region; the guard reads the row of the choices open instead of calling
+    `getpid` by address, and Darwin is known by its door row of `clock_gettime_nsec_np`
+    (`form/doors.ck`) being filled, called through that row with a clock no host has (0 there,
+    nothing where the row is empty). Known by
+    running: `ground/door-room.ck`, run twice by `make check-native`: the ints opening made hold
+    no door word, no word of the head and no address of a place it keeps; a note of the symbol
+    word and an address resolved through the row are seen; two processes make the same nodes,
+    one entering the start in use and one from a folder of no images. The ground's own mark is
+    left out of what it collects: `handle` answers the mark's number, made as an int inside the
+    span, and that number counts the nodes the start brought, so it parted the two before.
+    Planted by hand, a note of the symbol word in `host.open` failed both.
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
     `form.second-reader` answers `second-reader-gap-held`. Known by running:
@@ -2404,6 +2413,23 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   Known by running: `ground/walked-choice.ck` in `make check-native`, a planted ledger whose one recipe without code is found
   among a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe with code; and
   `make check-header`, where later runs choose, compile and enter the reader the first runs walked.
+- The choice weighs what compiling costs (builder 133, 2026-12-11). Each row given code keeps the steps it had walked by then
+  and its share of the steps the choice took (operation 7, `walked.compiled-at` and `walked.compile-steps-at` of
+  `form/walked-ledger.ck`). The chooser compiles the fresh rows, or a group compiled before, only when the steps they walked
+  since they were last compiled reach what compiling them was seen to cost: the runs seen since stand for the runs to come. A
+  row never compiled is taken to cost the start's nanoseconds a recipe over the rule's nanoseconds a step, as before. Before,
+  every group a start held was compiled again at every choice, and a full run's lanes share the user's ledger and make their
+  starts afresh, so `check-bare`'s ask compiled the bare-reads query's groups in its lane (820 M steps, 50 to 65 s) and the
+  start could not keep the code (the compile reads the host while the start is read), so it was put back and the next run
+  walked as one with no compile. With a copy of the user's ledger and three lanes' fresh images, the first lane compiles once
+  more and keeps the cost (723 M steps); the next two decline in 4.3 M steps and take 2.8 and 3.1 s where 48 s. A full run with a verdict folder of its own
+  (pace and walked rows copied in) on `3786b09d`: 174 s of the 213, 178 s by the clock at 97 % of a quiet pace, 574 s of
+  the processor; `nums/ask.ck` 80 s of the processor in 17 processes where builder 125 saw 180, with two compiles of 722 M
+  steps left: `flow-walker`'s, which it holds, and `check-bare`'s, the user's ledger then learning that group's cost.
+  `ground-isolated` failed in it on `ground/region-describes-itself.ck` (as in builder 125's runs on main) and passes alone. Known by
+  running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
+  that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
+  in `make check-native`.
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
@@ -9048,15 +9074,17 @@ The same delivery and evidence boundaries now support these observed runs.
   address among them, different in each run; a map leaves one whenever the host hands it an
   address it had not met. `ground/metal-holds.ck` holds main's expectation, that twice the maps
   leave what half as many do, and beside it that what they leave are numbers only; the first
-  failed one run in twenty here. Keeping addresses in the door's room and out of the nodes is
-  not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
-  (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
-  `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
-  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
-  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
-  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
-  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
+  failed one run in twenty here. Opening the doors makes none (`ground/door-room.ck`); calling
+  through them still does. A process that joins and adds two makes them where it calls: `share.enter`'s
+  `getenv` and `calloc` answer pointers it keeps in `share.seat`; `host.resolve` notes each
+  function's address; a call through the berth or a cell makes the region's address and the
+  berth's or the cell's beside it, as `share.get` does for every record it reads; a buffer
+  passed to the host is `host.room-address`; `share.base-word` is where the substrate is mapped.
+  Each wants a row the code reads by its place, as the symbol door has now: resolving into a
+  cell without answering, and the berth leaf adding the region it is given. So two cold
+  members beside one maker still part, now at `share.enter`'s pointers. Seen with a copy of the
+  bootstrap that lists, at its end, every int node between 2^32 and 2^47 and what holds it, run
+  as two members beside a maker and compared; no check holds that list.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
@@ -9090,11 +9118,23 @@ The same delivery and evidence boundaries now support these observed runs.
   until it is due and answers that the due run and an entered one begin with the same nodes, leaf bytes, children,
   indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
   later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
-  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
+  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it. Since builder 133 the
+  ledger keeps what such a compile cost, so the choice is made again only when the steps walked without code since have
+  reached that cost (once per that many steps, where it was once per lane). Also not there: the due rule of the leaf
+  (`walked.over`) still weighs a start's steps against the rule's fixed cost of a recipe, not the seen one, so a start is still
+  claimed soon and its choice then declines; a row's share is the choice's steps over the rows it compiled, not its own; and
+  a full ledger gives up its rows walked least, a row's seen cost with them. The steps since a compile are counted from every
+  folder that shares the ledger, while code is kept only in the images of the folder that compiled it, so the user's ledger,
+  walked by every checkout, finds a group paid for again sooner than the runs that could use its code would: after that full
+  run, a lane with fresh images on a copy of the user's ledger still compiled 245 M steps once (the next lane declined). No query reads the ledger's file: its rows are
+  seen only through the leaf, or a scratch reader of the file outside the tree.
   A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
   as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
-  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
-  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
+  there and 53 MiB over the plain start. The default folder grows the same way: its ledger gathers the steps of every
+  run that starts from the seed, so the seed's start falls due, and the image saved with its code (23.4 MB against
+  16.2 MB) is what every later program begins from. `check-native` runs it in a folder of its own with its own
+  ledger, begun from the plain start's images when the run names them and from the files otherwise, so its 64 MiB
+  is measured over the start it was set against in every run (2026-12-11).
 
 
 ## Guidance
