@@ -3427,17 +3427,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
   `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
   processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
-  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  recipe is named, one beside it that says it observes is not, and one whose recipe faults where the code answers is named
+  (`code answered and the walker faulted`). The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
   it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
-  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
-  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
-  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
-  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
-  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
-  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
-  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
-  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
+  no other difference. What is not seen: the answers after the first of a generator (the frame compares the first and is
+  then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
+  callee's code, where no binding is applied.
+  A root the fuller compiler made answers its failure from code (2026-12-10, builder 118): its end is written as
+  `base.floor`'s is (`emit.end` with `fails`), so a call that fails is no longer declined and walked again. Its `need` lets a
+  nothing made inside it stand instead of turning it into a failure, as the walker does; a status that is not a plain failure
+  still declines. `ground/code-or-walker.ck` holds it: twelve calls of a compiled root, six failing, answer as walked, with no
+  `fell` and twelve `ran` (on the tree before, six fell). A nothing made by code (a division by zero, an overflow) still
+  declines and is walked again. Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
+  bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an overflowing immediate gave
+  the walker's answers while roots declined, and seven again once they answer failure from code (`tuple`, `let`, `seq`
+  over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
+  inside the code reads the failed bit or compares with a status saved in the same place, so a 6 meets no reader that tells
+  it from 4.
+  The fence is C: eight statements on lines of their own (2,965 to 2,973 lines). `make check-c` holds a tree to no more lines
+  than the one it came from and refuses this one by eight; no line of convenience could be taken out beside them today (the
+  port's guards, `#ifndef NUMERIC_PORT`, keep out four definitions the port never calls, and `-Werror` refuses them unused).
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -7879,6 +7889,22 @@ The same delivery and evidence boundaries now support these observed runs.
   behind another checkout's deep run 18 min old. With `-t 0` before the file the look answers in 0.02 s on a held turn
   and the line is printed. A make waiting so is what the process that sat 2 h 54 min on 2026-12-08 was described as;
   that one was gone before this work began, so this is a likeness and not a finding about it.
+  A wait on a run waits on the run (builder 119, 2026-12-10). An ask that reaches a run while a choice is open is
+  refused (`irreversible`) and leaves nothing: six notes asked during lean-swap's start were all refused, and none was
+  held after. `check-native`'s lean-swap and heat-care and `check-live` dropped such answers; they now ask again,
+  while the run lives, until it answers, and they read the outcome once the run's process has ended (`wait`), where
+  they read `fb show` at the first `mode done` and gave up after 30 s. Lean-swap's waits end with the run or after
+  200 of its rounds, not after a number of looks. Its request to swap back is one ask that acts only inside a call begun
+  in the lean form and not yet turned (`lean-busy`, `lean-at-start`, `lean-turned`); before, the check read two
+  cells through `nums/ask.ck` (about 5 s each) and then asked, so the ask could meet a call begun in the full form or
+  one past its last loop head. Under eight spinning loops beside sixteen tries at once (load 53 to 77), the old flow
+  failed 6 of 128: 5 that way and 1 with an empty outcome. Under the same load the new one passed 64 of 64, and side
+  by side it takes 12 s where the old took 23. A `( ... )` group of a recipe sets `SAID` again as it begins, since bash does not
+  carry the ERR trap into it: a group that stopped under -e said nothing before. Not made to happen here, so not
+  mended at a cause: `check-image`'s Metal decode answering empty (48 tries, 16 at once, load 22 to 47), the stop on
+  `ground/first-enrollment-gap.ck` (64 tries, 32 at once) and `ground-together`'s CK_LIVE=16 `no room left for nodes`;
+  a line of theirs that ends now says itself. The full run's `tell` gave up on a row after five refused asks, so a
+  target's end could go unrecorded; it now asks again while its region's run lives.
   What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
   (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
   `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
@@ -8518,8 +8544,14 @@ The same delivery and evidence boundaries now support these observed runs.
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
   node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
-  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows and `nums/kind-infer.ck`
-  read that way (`saved("bare-reads-by-file")` says what is left and where); a name with one colon still
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, `nums/kind-infer.ck`,
+  `form/read.ck` (`rd.got`) and `form/sha256.ck` (`sha.state`) read that way, their producers building
+  the record they declare (`saved("bare-reads-by-file")` says what is left and where). The lens refused
+  `(join rd.got ..)` around `rd.back` as `record` because its `held` could answer nothing and that nothing
+  was handed back; `rd.back` now needs the held node and faults `forward` otherwise. The lens's four
+  reads of an operation of two (`emit.two`, an interface) sit behind `lens.infix?`, which is the member
+  test: the blueprint is a sign row (read in `lens.emit` and `lens.pretty`). Its one read of the head of any composite has no blueprint that names
+  that place, so a position is all it means. A name with one colon still
   stores the bare read, and the shape is then said only in the name beside the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
@@ -8950,6 +8982,16 @@ The same delivery and evidence boundaries now support these observed runs.
   (`nums.load-search`): parts name independent-headroom / foreign-host-alloc / observer-four-bytes; `accounting-emit` refuses with
   `refuse-not-yet`; `host.accounting` answers `host-accounting-gap-held`. Shared headroom and foreign cover are not
   written. Known by running: `ground/host-accounting-gap.ck` (26 meaning yeses).
+- **Code a due start compiled that no image can hold, 2026-12-10 (builder 120).** A start whose choice (`form/walked.ck`)
+  compiled code is saved with it when the start can be saved; when it cannot (a lean read the host, or the start had already
+  taken from it), `walked_choose` puts the region back as it was before the choice, so the program begins in the store an
+  entered start's program begins in. Before, it began with all the compiling left (a working index of 2 M places, 27,000
+  nodes, 3.6 MB of leaf bytes), and `ground/store-bounded.ck` ran out of 64 MiB in a full run whose shared ledger made its
+  start due. Known by running: the second half of `make store-past-reservation` (deep, about 9 s) runs a start of its own
+  until it is due and answers that the due run and an entered one begin with the same nodes, leaf bytes, children,
+  indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
+  later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
+  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
 
 
 ## Guidance
