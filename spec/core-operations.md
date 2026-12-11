@@ -1340,6 +1340,13 @@ different. It keeps its arguments, fourteen places for them and for the parts a 
 the registers it uses in a frame of 208 bytes on the machine stack, and a node's result in a
 register chosen by its depth, x19 to x25.
 
+A recipe that only does arithmetic and loads, calls itself only in tail place and calls others
+small enough to place in line, takes the loop path of `base.floor` instead. Its arguments and lets
+stay in registers. Each area's start and limit are read once before the loop, and each load is
+checked against them in three to five instructions. Constants are set before the loop, and a test
+branches without making a value. What it cannot hold, it declines, as above. `store.hash` runs
+there in about 46 instructions per 8 bytes.
+
 `ground/code-or-walker.ck` runs twenty-nine recipes on the walker and again after asking for
 their code, and holds the two outcomes equal: every shape above, the largest and the most
 negative numbers, a division by zero, a shift too far, tests with a nothing inside, and two
@@ -1347,7 +1354,10 @@ the emitter must refuse. Its last lines show an entry's code used by another def
 aside while `add` is watched from outside and back after; an entry bound outside a layer left on
 the walker; two definitions that call each other and a loop that calls a third, compiled
 together; that loop run for thirty million rounds; and a recursion deeper than the machine stack
-answered by the walker. Nine faults planted in the emitter each turned it red.
+answered by the walker. Nine faults planted in the emitter each turned it red. Its loop-path
+section runs `store.hash` at lengths 0, 5 and 13 and at several offsets, loads at the edge of an
+area, past it and below it, and a nothing in range. It turns red when a load guard is planted one
+byte too wide from outside.
 `ground/code-on-nodes.ck` does the same for eighty recipes over nodes: reading, comparing
 and building them, texts, lists and entries as constants, comparisons as values, notes written and
 read, a nothing and a fault at each place one
