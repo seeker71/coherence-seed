@@ -2598,12 +2598,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `/usr/bin/time -l`: the fence at 1 retires about 0.8% more instructions than no fence, as the C fence it replaced
   did. The start is not handed (`hands` is read after it), and the member that makes with no choice open runs without
   it, since the walk's nodes fill its 64 MB substrate.
-  The deep run does not pass now: at 64, `ground/code-hands-answers.ck` names `host.peek-word` (code 4, walked 2), and
-  the C fence on main names it too. It began with builder 114's effects (f57a7500; its parent passes): the walk a trial
-  hands on meets the effect rows the trial's code left, and the word that case moves is in the region, which a trial
-  puts back. Marking `host.peek-word` as an observer only moves it: the member's own answer then differs (the faulting
-  call moves the word by 3 where 4 is expected). Read by running both fences at 64 over the trees on each side of that
-  commit; the cause beneath is not read yet.
+  The deep run passes at 64 (builder 139). A walk that passes over the rows of effects a declined call of code left
+  walks its callees too: while rows wait (`passing` below `passend`), `apply` tries no faster form, since code reads a
+  word in place and so goes past the row that holds what the declined code read. Before, the callee's code read the word
+  the declined code had already moved, the next row then met other values, and the store was done a second time.
+  `ground/code-hands-answers.ck` holds it with no fence: `#1275` places a word between two reads through `#1274`, whose
+  code reads in place and has never fallen; the walk after `#1275` declines moved the word by 5 where 4 is right.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
   no other difference. What is not seen: the answers after the first of a generator (R compares the first and is
   then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
@@ -7549,14 +7549,15 @@ the builders' notes, and are there to be changed. The entries below are the pros
   not lifted.
   A member under x86_64 joins through its own leaf: `x64.floor` (`nums/floor-x86.ck`) writes `share/remake.ck` as
   `ice/remake-x86.ck` (`share/remake-leaf-x86.ck`, `make header`), with raw loads and stores of `fb.memory-area`, a
-  `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
+  `lock cmpxchg` swap, `wmul`, a division that declines at zero, and door calls from inside a routine; `share/load.ck`
   holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
   beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
   are seen there. An 8-byte swap is held by `ground/compiled-eval.ck` on x86_64: code `x64.floor` writes stores 5,
   swaps it for a wide word and answers the old word plus the new one; planted to store nothing, it answers no.
-  `not` answering its opposite is seen by no ground, because no program reaches that branch of `x64.expression`:
-  the lens writes `(not x)` as `(x = no)`, and `x64.floor` answers nothing for a recipe holding the core `not`, in a
-  quoted recipe or under the core of an `if` (both tried).
+  `x64.expression` has no branch for the core `not`: no program reached the one it had, since the lens writes
+  `(not x)` as `(x = no)` and `x64.floor` answered nothing for a recipe holding the core `not`, quoted or under the
+  core of an `if`; a branch no ground could see was taken out, and the writer throws on a `not` as on any operation its rows of
+  binary operations do not hold.
   A maker is handed, for a node it makes by content, the handle a later member settled in its own lane, above the
   maker's count of nodes. Code `x64.floor` writes read such a node by asking the bootstrap, as the AArch64 lowering's
   slow path does (`x64.read-node`); it declined there, and a cold x86_64 maker with images on, whose frame leaf is
