@@ -305,8 +305,8 @@ test-inventory: ck
 	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 	@set -e; $(SAID) gaps=$$(./ck run ground/floor-gaps.ck 2>&1); \
-	  [ "$$gaps" = 'node (#16 (#16) ^1 ^1 #33 #33 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a gap that is not there (its floor, seen-by and needs, in that order), or a planted record whose three references dangle was not seen at each: $$gaps"; exit 1; }; \
-	  echo "gaps: what is open is one tracker, floor/records.ck: every gap's FLOOR heading, ground program or saved query and needs are there, and a planted record whose three references dangle is seen at each (make ask Q='saved(\"open-gaps\")', 'saved(\"ready-gaps\")', 'saved(\"open-questions\")')"
+	  [ "$$gaps" = 'node (#16 (#16 (#16) ^2 ^2 #33 #33 #33) ^2 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a gap that is not there (its floor, seen-by and needs), FLOOR.md names a gap record that is not there, or a planted record or pointer that dangles was not seen: $$gaps"; exit 1; }; \
+	  echo "gaps: what is open is one tracker, floor/records.ck: every group's FLOOR heading, ground program or saved query and needs are there, every gap record FLOOR.md names is there, and planted references that dangle are seen (make ask Q='saved(\"open-gaps\")', 'saved(\"open-parts\")', 'saved(\"ready-gaps\")')"
 
 check-bml: ck
 	@got=$$(printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck | ./ck run /dev/stdin nums/run.ck) && \
