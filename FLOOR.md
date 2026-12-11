@@ -8896,10 +8896,14 @@ The same delivery and evidence boundaries now support these observed runs.
   making again is a leaf now (`ice/remake.ck`, under "What runs"), and so are the pointing of the tables at the lane
   and the moving of each node's bindings and cell to its new handle (`remake.carry`: it counts them, gathers them and
   places them, and comes back to the door only where a new key's page is not yet charged). A cell not placed, bindings
-  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch).
+  not gathered and a page not charged each end the joiners of `make check-native` (planted in scratch). The wait
+  for a maker still taking its start is the leaf's too (`remake.wait`): it sleeps through a door, a row of
+  `form/doors.ck` the seed binds to the host's `usleep`, for as many tries as the door gives it. `ground/remake.ck`
+  gives it three on a room whose maker is still taking its start, outside any choice (a door that is not pure
+  refuses under one), and holds that it answers still waiting after at least 300 microseconds; a sleep taken out
+  and a retry taken out are each seen there.
   What `adopt` keeps in C is the rest of its frame, each part with what it waits on. The refusals read `coding`, a
-  word of the walker that is not in the region; the wait for a maker still taking its start needs a sleep a leaf can
-  take. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
+  word of the walker that is not in the region. The C's own pointers to the tables are read again from the region after the leaf, and go only when the walker
   reads the tables by place. The growing of a table charges pages against the allowance and asks the host
   (`further`), so the leaf returns for it. `forwarded`
   walks the walker's working tables, with record kinds of their own (a frame set aside, the after-list, the rooms),
@@ -8954,10 +8958,16 @@ The same delivery and evidence boundaries now support these observed runs.
   under an open choice, `ground/region-describes-itself.ck` as a maker with images on, in a fresh folder, answers as it
   does alone, but the maker's start costs more by the same count (about 72.2 M instructions became 72.9 M), so it is
   not lifted.
-  A member under another processor no longer joins: the C it replaced let a process built for x86_64 in, and the leaf
-  is AArch64's alone, so that process ends with `it cannot join`. The tree's x86_64 writer (`nums/floor-x86.ck`,
-  `x64.floor`) compiles `walk.eval` and reads memory, but has no swap and no calling convention of the lowering's;
-  a writer of `share/remake.ck` for x86_64 needs both and is not written.
+  A member under x86_64 joins through its own leaf: `x64.floor` (`nums/floor-x86.ck`) writes `share/remake.ck` as
+  `ice/remake-x86.ck` (`share/remake-leaf-x86.ck`, `make header`), with raw loads and stores of `fb.memory-area`, a
+  `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
+  holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
+  beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
+  are seen there; `not` answering its opposite and an 8-byte swap that stores nothing are not, since that ground
+  reaches neither (the swaps it takes are 4 bytes wide and `remake.identify`'s ids are not in its start).
+  A cold x86_64 maker with images on, beside a member of its own processor, ends with `the cell of frame holds no
+  return for this processor` (the walker's frame leaf, `form/walk.ck`, not the door's); with images off, or a member
+  of the other processor, it ends well.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
