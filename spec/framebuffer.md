@@ -254,6 +254,7 @@ table, by the layout's rows, and the member part after them.
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
+| asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
@@ -400,24 +401,32 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   for a lane other than the first, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
   may give handles, as the compiling of the walker's leaves does: when a file of the start has
-  given one, the member record's `rested` holds how many nodes there were when that file came
-  to rest, the image of the start keeps it, and the door opens only when all of them lie in the
-  first lane as the maker's start made them, each at the handle it had. A joiner that reaches
+  given one, the member record's `rested` holds one past the highest handle the start gave,
+  counted when that file came to rest, the image of the start keeps it, and the door opens only
+  when every node below it lies in the first lane as the maker's start made it, each at the
+  handle it had; what the start made above is made again by content. A joiner that reaches
   the end of what the maker has settled before `rested` waits for the maker, which is still
   taking its own start into its lane. So a member walks with the leaves its start compiled,
   entered from the image of that start like any run, and a member whose start differs from the
   maker's before `rested` is refused. A start reads nothing of the host that differs from one run
-  to the next: the walker's leaves it compiled are kept without timing them, so a start that
-  compiled them beside a maker that compiled them too makes the same nodes and joins on its first
-  start. A start that compiled beside a maker that entered them kept is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
+  to the next: the walker's leaves it compiled are kept without timing them. A start that
+  compiles them makes nodes one that enters them kept does not (a fail keeps notes, and the
+  emitter keeps what it found in notes), but the handles the compiling gives name nodes below
+  where the two starts part. The walker's leaves name nodes by handle, all of them made before
+  the key of the first leaf (`walk.go`), so a start that holds them, compiled or entered kept,
+  gives that key's handle (`form/walk.ck`): a member joins on its first start beside a maker in
+  either order, and one whose start read the host below that key is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
   bootstrap runs it once on the walker's thread, after the run's own end or when it ends the
   process itself from inside a run (a program it cannot read, a refusal, an answer it cannot
   write), with the machine put back as the run left it. A member also leaves at a signal that
   would end it (`SIGTERM`, `SIGINT`, `SIGHUP`): the bootstrap's handler, set by adopt, ends the
-  process there when no run is under way and otherwise marks `asked`, so that the walker ends it
-  between two steps; this is C, since a signal cannot be handed to the walker as a call. The
+  process there when no run is under way and otherwise marks that it was asked to end, so that the
+  walker ends it between two steps; this is C, since a signal cannot be handed to the walker as a call.
+  The mark is the bootstrap's own word, not the `asked` area, which an answer clears and beside which
+  `answered` stays set: an ask from outside, answered or being answered, does not hide it. A member whose parent is gone ends the same way, as one hung up on: the
+  walker looks at the parent at every look of the bindings' costs (every 4,096 steps or more). The
   package's leaving retires the member's row and buries the substrate if no member is left; while
   it runs, a lane's growth is not refused for the allowance, so a member of a full substrate
   leaves too, a page or so above it. A process alone runs nothing last and keeps the host's own
@@ -467,9 +476,14 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   it is run over the four tables until two passes free nothing, since a count made in Form is
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
-  rested with its process gone, or gone with its process gone and quiet: charged less than 4 GiB,
-  and the record at its settled mark not marked settled, so no publishing was cut short in it.
-  Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
+  rested with its process gone, or gone with its process gone and charged less than 4 GiB.
+  Who takes a gone row first settles what its member published and did not live to mark
+  (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
+  it into the index by content, and raises `sw` once a commit is through, so the records marked
+  settled from `sw` up are published, all but perhaps the last. From the last of them down, one
+  the index does not find as itself (`share.indexed`, the bootstrap's hash and probe written in
+  Form) is marked not settled again and dropped; `sw` is raised over the rest, after the tide.
+  Then it finds by a scan what the leaf would have written (`share.resume`): the
   end of the last settled leaf and of the last settled composite, the last id record whose node
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
@@ -667,9 +681,13 @@ puts a counter on every addition the program makes from then on, `(held #1002)` 
 the program runs, and `(unbind add)` takes it off. The asker maps the region through the host's
 own `shm_open` and `mmap`, called by name, writes with `memcpy`, and waits by looking at the
 count once a millisecond. It asks a program and not a start: until the region's `member.started`
-is set it writes nothing, looking once a millisecond, and after 5,000 looks it answers
-`(list "nothing" "starting")`. A start that is asked would not be at rest, and what the ask bound
-would stand under the start's own compiling.
+is set it writes nothing, looking once a millisecond while the run's process lives, and answers
+`(list "nothing" "starting")` when it ended first. A start that is asked would not be at rest, and what the ask bound
+would stand under the start's own compiling. Askers take turns: each takes a ticket by a swap on the count of the
+run's `asks` area, writes its row (ticket, pid, state: 1 waiting, 2 asking, 3 done, 4 passed) and asks once every ticket
+before it is done or passed; row 0's ticket is the last one done. A waiting asker passes a row whose asker has ended, or
+one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
+ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
 
 `region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
 each on a line. `count` binds a counter over the entry, which notes each use and then runs what
@@ -893,9 +911,10 @@ in it was complete when its count was read.
 - **Two statics lie outside the region**: where each keyed table's page bits begin and the key
   below which all its pages are used. Kept at the start of `touched` they cost the long recursion
   1.7% more instructions, measured, so they stay where they are.
-- **One asker at a time.** Two processes asking at once can overwrite each other's request. The
-  asker waits by looking, not by an event. A request is answered between two steps of the walker,
+- **One request at a time.** Askers take turns in the `asks` area, so the run holds one request
+  at a time. The asker waits by looking, not by an event. A request is answered between two steps of the walker,
   so code that runs long without returning to it, emitted or the host's, delays the answer; a
-  program that has ended answers nothing, and the asker gives up after five seconds.
+  program that has ended answers nothing, and the asker ends once its process has. A request that
+  calls the host is refused (`irreversible`), since the run evaluates it under `outcome`, a choice.
 - **Asking is not gated.** Any process that can map the region can ask it anything a program can
   do. Only the user that made the region can map it: it is created with mode 0600.

@@ -813,7 +813,7 @@ read, and its writer neither knows nor waits. 97, where `look` stood, is `cas` n
 
 | N | name | children | what it does |
 | --- | --- | --- | --- |
-| 98 | host | a name or an address, up to eight arguments | calls it: a name is looked up in the host, an `int` is the address itself; answers what it returns, as an integer |
+| 98 | host | a name, an address or a row, up to eight arguments | calls it: a name is looked up in the host, an `int` is the address itself, a `nat` is the place of a word of the region's head that holds the address; answers what it returns, as an integer |
 
 One lookup and one raw call reach everything the host offers, the C library and a framework
 alike (graph node 5.8.3). An `int` argument goes as it is; any other leaf goes as the address of
@@ -822,13 +822,16 @@ know answers nothing with the reason `no-symbol`, and so does the address 0. A c
 where no code lies is the fault `crash`, like a crash inside code.
 
 The address of the host's own lookup, `dlsym`, is the word `symbol` of the region's head
-(`spec/framebuffer.md`). With `symbol` bound to that word, `(host symbol -2 name)` answers the
-address of the function the host knows by that name: -2 is what this host calls the default
+(`spec/framebuffer.md`). With `symbol` bound to the place of that row as a `nat`, `(host symbol -2
+name)` calls the lookup through its row, so the lookup's address is never a node, and answers
+the address of the function the host knows by that name: -2 is what this host calls the default
 handle, every library loaded so far, and the package `host/` holds it as a row
 (`host.default-handle`) since another host has another number. So a program that holds no name
-as text can still reach the host. On the numeric port a first value that is not an `int` is, as
-before, a call of the entry bound to it; an `int` is an address there too, run by hand under
-`seed-run` (`FLOOR.md`).
+as text can still reach the host. `host.open` keeps the row so, and `ground/door-room.ck` asks
+that opening the doors makes no node of an address. A place that is not a whole word inside the
+head is the fault `range`. On the numeric port a first value that is an `int` or a `nat` is
+called as here, and any other is, as before, a call of the entry bound to it; an `int` is run by
+hand under `seed-run` (`FLOOR.md`).
 
 What the eight registers cannot carry is carried by the package `host/` (graph node 5.14.60): a
 host function is a row with a slot for each value, and one machine-code leaf, the berth, lays
