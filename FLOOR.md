@@ -3439,7 +3439,9 @@ Each line here is held by a program in `make check-full`, or names how it was se
   nothing made inside it stand instead of turning it into a failure, as the walker does; a status that is not a plain failure
   still declines. `ground/code-or-walker.ck` holds it: twelve calls of a compiled root, six failing, answer as walked, with no
   `fell` and twelve `ran` (on the tree before, six fell). A nothing made by code (a division by zero, an overflow) still
-  declines and is walked again. Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
+  declines and is walked again. Such a root answers a status that is not a plain failure as itself (kind 7), not as a
+  decline (kind 3): the cell of node takes both as "the C makes", and `thread.judged` (`host/thread.ck`) reads kind 7 as `landed` does, a failure when its value is 4 and declined otherwise (a maker that asks the bootstrap,
+  held in `ground/code-or-walker.ck`, ended the process there before). Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
   bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an overflowing immediate gave
   the walker's answers while roots declined, and seven again once they answer failure from code (`tuple`, `let`, `seq`
   over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
