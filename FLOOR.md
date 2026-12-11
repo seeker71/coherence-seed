@@ -1288,7 +1288,10 @@ Builder 67 (2026-12-07): integer-node packing for a constant int leaf no longer
     nothing where the row is empty). Known by
     running: `ground/door-room.ck`, run twice by `make check-native`: the ints opening made hold
     no door word, no word of the head and no address of a place it keeps; a note of the symbol
-    word and an address resolved through the row are seen; two processes make the same nodes.
+    word and an address resolved through the row are seen; two processes make the same nodes,
+    one entering the start in use and one from a folder of no images. The ground's own mark is
+    left out of what it collects: `handle` answers the mark's number, made as an int inside the
+    span, and that number counts the nodes the start brought, so it parted the two before.
     Planted by hand, a note of the symbol word in `host.open` failed both.
     Builder 92 (Cursor, 2026-12-07): second-reader gap. `form/second-reader.ck` owns FLOOR's
     second reader / second hand not-yet (6.1.30; encoding-reader / form-id-slow); emit refuses;
