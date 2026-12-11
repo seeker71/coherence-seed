@@ -5129,6 +5129,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
     Mended on the way: `check-header`
     asks the walker each of its five prints once (28 starts where 34, 30 G fewer), and the channel's receiver rests 4 ms between
     rounds of its recursion (24 G where 33 G, and no longer more the longer the others take).
+  - *Where it stands, 2026-12-11.* Two full runs with a verdict folder of their own (`make check-full VERDICTS=DIR`, the
+    pace and the walked rows copied in, so nothing is reused and each lane begins as on a shared folder), on `c59397c3` and
+    `e3ede46c`: 178 s and 190 s of the 213, 402 s and 315 s by the clock at 44 % and 60 % of a quiet pace, 939 s and 889 s of
+    the processor. Both failed `ground-isolated` (`ground/nums-resolved.ck`, `ground/region-describes-itself.ck`; run alone on `e3ede46c`, `nums-resolved` still; alone on `360035da`, with builder 115's mend, it passes) and
+    `check-native` (`store bounded: fault`, then a fault after the channel's three senders), so lane 8 ended early and the
+    whole run is some 30 to 60 s short of a passing one. The longest lanes by the clock: `check-header`, `check-image` and
+    `flow-dispatch` (254 s); `flow-walker` and the translation flow (228 s). The heaviest program of the run is
+    `nums/ask.ck` (180 s of the processor in 17 processes): `check-bare`'s ask of the base and `flow-walker`'s second run
+    each walk some 705 M steps in their start, which the ledger made due, to compile the bare-reads query (15 M steps after
+    it); in `flow-walker` that compile is what it holds, in `check-bare` it is paid by a run at a new content (alone, after a run had compiled it, the same ask took 18 M steps
+    in all).
+    The translation flow is 70 to 78 s of the processor in a full run and walks 234 M steps after its starts in 1,115
+    processes, begun in the stage; begun with the start's images alone it takes twice the processor (165 s where 82 s at a
+    load of 16). The verdicts of 2026-12-10 16:21 to 17:27 kept a second mode, 274 to 337 s of the processor and 3.74 G
+    steps where 216 M, begun in the stage too; their files are those of trees before `4e9c8b61` (builder 109), but that tree
+    and its parent, begun as a lane in folders made fresh, with `CK_WALKED` and `CK_READS` set as a run sets them, walk
+    231 M and take 80 s, so what made that mode was the state of those checkouts' folders and is not there now.
   - *The packages check, alone, in a folder of images begun as a lane's is.* 308 s of the processor
     and 70 s by the clock on a tree that is `origin/main`'s own, 488 s and 76 s on one that is not,
     where the base is asked for its counts beside it. Of the 308, `ck` took 188 (the 109 renders
