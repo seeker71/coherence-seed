@@ -1573,7 +1573,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched()) {   /* a faster form is tried first: beneath one */
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched() && passing >= passend) {   /* a faster form is tried first, not while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= 6) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }

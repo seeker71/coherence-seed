@@ -9,7 +9,7 @@ at: 2026-11-25
 n: 6.1.2
 name: one-or-node
 kind: question
-is: Its text is the record "one-or-node" of floor/records.ck: make ask Q='saved("questions") [.name = "one-or-node"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.3.4.10 5.4.2
 at: 2026-11-24
@@ -17,7 +17,7 @@ at: 2026-11-24
 n: 6.1.29
 name: edges-of-the-three-states
 kind: question
-is: Its text is the record "edges-of-the-three-states" of floor/records.ck: make ask Q='saved("questions") [.name = "edges-of-the-three-states"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.6.2 3.14
 at: 2026-11-24
@@ -25,7 +25,7 @@ at: 2026-11-24
 n: 6.1.30
 name: what-counts-as-a-second-hand
 kind: question
-is: Its text is the record "what-counts-as-a-second-hand" of floor/records.ck: make ask Q='saved("questions") [.name = "what-counts-as-a-second-hand"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 7.2 7.13 8.8
 at: 2026-11-25
@@ -33,7 +33,7 @@ at: 2026-11-25
 n: 6.1.31
 name: who-asked-for-sha-256
 kind: question
-is: Its text is the record "who-asked-for-sha-256" of floor/records.ck: make ask Q='saved("questions") [.name = "who-asked-for-sha-256"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.2 6.1.4 6.1.18 7.2
 at: 2026-11-25
@@ -41,7 +41,7 @@ at: 2026-11-25
 n: 6.1.32
 name: who-hears-a-spectrum
 kind: question
-is: Its text is the record "who-hears-a-spectrum" of floor/records.ck: make ask Q='saved("questions") [.name = "who-hears-a-spectrum"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.22 5.22.2 6.3.4
 at: 2026-12-05
@@ -49,7 +49,7 @@ at: 2026-12-05
 n: 6.1.4
 name: id-shape
 kind: question
-is: Its text is the record "id-shape" of floor/records.ck: make ask Q='saved("questions") [.name = "id-shape"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.6 5.2.1 3.1.8.1 3.4.2.2
 at: 2026-11-24
@@ -57,7 +57,7 @@ at: 2026-11-24
 n: 6.1.5
 name: literals-in-identity
 kind: question
-is: Its text is the record "literals-in-identity" of floor/records.ck: make ask Q='saved("questions") [.name = "literals-in-identity"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.5 3.1.3.3 3.1.4.2
 at: 2026-11-24
@@ -65,7 +65,7 @@ at: 2026-11-24
 n: 6.1.6
 name: nominal-or-structural
 kind: question
-is: Its text is the record "nominal-or-structural" of floor/records.ck: make ask Q='saved("questions") [.name = "nominal-or-structural"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.8 3.1.2.7 5.2.4
 at: 2026-11-24
@@ -73,7 +73,7 @@ at: 2026-11-24
 n: 6.1.7
 name: default-choice
 kind: question
-is: Its text is the record "default-choice" of floor/records.ck: make ask Q='saved("questions") [.name = "default-choice"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.4.7 3.5.2.5
 at: 2026-11-24
@@ -81,7 +81,7 @@ at: 2026-11-24
 n: 6.1.9
 name: breach-prevented-or-observed
 kind: question
-is: Its text is the record "breach-prevented-or-observed" of floor/records.ck: make ask Q='saved("questions") [.name = "breach-prevented-or-observed"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 1.9.4 5.8.4
 at: 2026-11-24
@@ -89,7 +89,7 @@ at: 2026-11-24
 n: 6.1.10
 name: seed-form
 kind: question
-is: Its text is the record "seed-form" of floor/records.ck: make ask Q='saved("questions") [.name = "seed-form"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.9.5 5.3.4 3.6.4.3
 at: 2026-11-24
@@ -97,7 +97,7 @@ at: 2026-11-24
 n: 6.1.11
 name: integer-model
 kind: question
-is: Its text is the record "integer-model" of floor/records.ck: make ask Q='saved("questions") [.name = "integer-model"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.1.4 3.4.2.6 3.5.8.8
 at: 2026-11-24
@@ -114,7 +114,7 @@ at: 2026-12-09
 n: 6.1.13
 name: does-the-walker-stay
 kind: question
-is: Its text is the record "does-the-walker-stay" of floor/records.ck: make ask Q='saved("questions") [.name = "does-the-walker-stay"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.10.3 3.7.4.6 3.7.2.1
 at: 2026-11-24
@@ -122,7 +122,7 @@ at: 2026-11-24
 n: 6.1.14
 name: cycles-in-a-hashed-store
 kind: question
-is: Its text is the record "cycles-in-a-hashed-store" of floor/records.ck: make ask Q='saved("questions") [.name = "cycles-in-a-hashed-store"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.2 5.7.1 4.5.3.1
 at: 2026-11-24
@@ -130,7 +130,7 @@ at: 2026-11-24
 n: 6.1.15
 name: effects-that-left
 kind: question
-is: Its text is the record "effects-that-left" of floor/records.ck: make ask Q='saved("questions") [.name = "effects-that-left"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.4.8 4.5.1.4
 at: 2026-11-24
@@ -138,7 +138,7 @@ at: 2026-11-24
 n: 6.1.16
 name: store-in-the-request
 kind: question
-is: Its text is the record "store-in-the-request" of floor/records.ck: make ask Q='saved("questions") [.name = "store-in-the-request"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.5.2.7
 needs: guide
@@ -147,7 +147,7 @@ at: 2026-11-24
 n: 6.1.17
 name: home-lens-syntax
 kind: question
-is: Its text is the record "home-lens-syntax" of floor/records.ck: make ask Q='saved("questions") [.name = "home-lens-syntax"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.3.5 5.3.2
 at: 2026-11-24
@@ -155,7 +155,7 @@ at: 2026-11-24
 n: 6.1.18
 name: collision-resistance-inside
 kind: question
-is: Its text is the record "collision-resistance-inside" of floor/records.ck: make ask Q='saved("questions") [.name = "collision-resistance-inside"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.2 3.15
 at: 2026-11-24
@@ -163,7 +163,7 @@ at: 2026-11-24
 n: 6.1.19
 name: first-human-language-lens
 kind: question
-is: Its text is the record "first-human-language-lens" of floor/records.ck: make ask Q='saved("questions") [.name = "first-human-language-lens"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.3.7 3.10
 at: 2026-11-24
@@ -171,7 +171,7 @@ at: 2026-11-24
 n: 6.1.20
 name: executable-nums
 kind: question
-is: Its text is the record "executable-nums" of floor/records.ck: make ask Q='saved("questions") [.name = "executable-nums"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.1.1.8 3.8
 needs: guide
@@ -180,7 +180,7 @@ at: 2026-11-24
 n: 6.1.21
 name: fault-at-a-recover-point
 kind: question
-is: Its text is the record "fault-at-a-recover-point" of floor/records.ck: make ask Q='saved("questions") [.name = "fault-at-a-recover-point"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.4.5 3.7.3.3
 at: 2026-11-24
@@ -188,7 +188,7 @@ at: 2026-11-24
 n: 6.1.22
 name: branching-on-nothing
 kind: question
-is: Its text is the record "branching-on-nothing" of floor/records.ck: make ask Q='saved("questions") [.name = "branching-on-nothing"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.4.1.1 5.4.1
 at: 2026-11-24
@@ -196,7 +196,7 @@ at: 2026-11-24
 n: 6.1.23
 name: speculative-tier-shape
 kind: question
-is: Its text is the record "speculative-tier-shape" of floor/records.ck: make ask Q='saved("questions") [.name = "speculative-tier-shape"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.10.6 4.2.2.1 4.2.2.3
 at: 2026-11-24
@@ -204,7 +204,7 @@ at: 2026-11-24
 n: 6.1.24
 name: held-work-at-the-leaf
 kind: question
-is: Its text is the record "held-work-at-the-leaf" of floor/records.ck: make ask Q='saved("questions") [.name = "held-work-at-the-leaf"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.13 3.3.4.8 1.7.17
 at: 2026-11-24
@@ -212,7 +212,7 @@ at: 2026-11-24
 n: 6.1.25
 name: are-live-nodes-interned
 kind: question
-is: Its text is the record "are-live-nodes-interned" of floor/records.ck: make ask Q='saved("questions") [.name = "are-live-nodes-interned"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.2.3 3.15
 at: 2026-11-24
@@ -226,7 +226,7 @@ at: 2026-11-24
 n: 6.2.1
 name: first-machine
 kind: assumption
-is: Its text is the record "first-machine" of floor/records.ck: make ask Q='saved("questions") [.name = "first-machine"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 4.2.4.1
 at: 2026-11-24
@@ -234,7 +234,7 @@ at: 2026-11-24
 n: 6.2.2
 name: small-walker-suffices
 kind: assumption
-is: Its text is the record "small-walker-suffices" of floor/records.ck: make ask Q='saved("questions") [.name = "small-walker-suffices"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 5.9.3 3.13
 at: 2026-11-24
@@ -242,7 +242,7 @@ at: 2026-11-24
 n: 6.2.3
 name: lens-rows-scale
 kind: assumption
-is: Its text is the record "lens-rows-scale" of floor/records.ck: make ask Q='saved("questions") [.name = "lens-rows-scale"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 5.3.2 3.11
 at: 2026-11-24
@@ -250,7 +250,7 @@ at: 2026-11-24
 n: 6.2.4
 name: delegation-and-undo-compose
 kind: assumption
-is: Its text is the record "delegation-and-undo-compose" of floor/records.ck: make ask Q='saved("questions") [.name = "delegation-and-undo-compose"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 5.5.2 3.12
 at: 2026-11-24
@@ -258,7 +258,7 @@ at: 2026-11-24
 n: 6.2.5
 name: canonical-print-stays-a-serialization
 kind: assumption
-is: Its text is the record "canonical-print-stays-a-serialization" of floor/records.ck: make ask Q='saved("questions") [.name = "canonical-print-stays-a-serialization"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 5.3.4 3.4.9.1
 at: 2026-11-24
@@ -266,7 +266,7 @@ at: 2026-11-24
 n: 6.2.6
 name: budget-is-enough
 kind: assumption
-is: Its text is the record "budget-is-enough" of floor/records.ck: make ask Q='saved("questions") [.name = "budget-is-enough"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 5.9.2 3.13 3.6.4.3
 at: 2026-11-24
@@ -274,7 +274,7 @@ at: 2026-11-24
 n: 6.2.7
 name: references-inform-nothing-is-imported
 kind: assumption
-is: Its text is the record "references-inform-nothing-is-imported" of floor/records.ck: make ask Q='saved("questions") [.name = "references-inform-nothing-is-imported"]'.
+is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
 status: assumed
 see: 3.13 5.9.8
 at: 2026-11-24
@@ -288,7 +288,7 @@ at: 2026-11-25
 n: 6.3.1
 name: nums-executes-nothing
 kind: limit
-is: Its text is the record "nums-executes-nothing" of floor/records.ck: make ask Q='saved("questions") [.name = "nums-executes-nothing"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.1.1.2 3.1.1.3 3.1.1.5 3.1.1.8 3.2.1.1 3.2.4.1 3.8.2.4 3.1.3.2
 conf: high
@@ -297,7 +297,7 @@ at: 2026-11-24
 n: 6.3.2
 name: object-model-records
 kind: limit
-is: Its text is the record "object-model-records" of floor/records.ck: make ask Q='saved("questions") [.name = "object-model-records"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.12.4.1 3.12.4.2 3.12.4.8 3.12.4.4 3.12.4.5 3.12.2.4 3.5.3.3 3.5.3.5
 conf: high
@@ -306,7 +306,7 @@ at: 2026-11-24
 n: 6.3.3
 name: bml-is-several-things
 kind: limit
-is: Its text is the record "bml-is-several-things" of floor/records.ck: make ask Q='saved("questions") [.name = "bml-is-several-things"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.5.1.1 3.5.1.2 3.5.1.3 3.5.2.4 3.5.2.7
 conf: high
@@ -315,7 +315,7 @@ at: 2026-11-24
 n: 6.3.4
 name: human-language-evidence
 kind: limit
-is: Its text is the record "human-language-evidence" of floor/records.ck: make ask Q='saved("questions") [.name = "human-language-evidence"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.10.1.8 3.10.2.1 3.10.2.6
 conf: high
@@ -324,7 +324,7 @@ at: 2026-11-24
 n: 6.3.5
 name: shared-identity-across-languages
 kind: limit
-is: Its text is the record "shared-identity-across-languages" of floor/records.ck: make ask Q='saved("questions") [.name = "shared-identity-across-languages"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.11.3.2 3.11.4.4 3.11.4.10 3.11.9.6
 conf: high
@@ -333,7 +333,7 @@ at: 2026-11-24
 n: 6.3.6
 name: web-claims-are-relayed
 kind: limit
-is: Its text is the record "web-claims-are-relayed" of floor/records.ck: make ask Q='saved("questions") [.name = "web-claims-are-relayed"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 4.5.4 4.3.3.6
 conf: high
@@ -342,7 +342,7 @@ at: 2026-11-24
 n: 6.3.7
 name: records-not-runs
 kind: limit
-is: Its text is the record "records-not-runs" of floor/records.ck: make ask Q='saved("questions") [.name = "records-not-runs"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.5.1.4 3.10 3.12
 conf: high
@@ -351,7 +351,7 @@ at: 2026-11-24
 n: 6.3.8
 name: one-noisy-machine
 kind: limit
-is: Its text is the record "one-noisy-machine" of floor/records.ck: make ask Q='saved("questions") [.name = "one-noisy-machine"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.15.1.2 3.15.1.3
 conf: high
@@ -360,7 +360,7 @@ at: 2026-11-24
 n: 6.3.9
 name: open-fault-in-the-old-emitter-path
 kind: limit
-is: Its text is the record "open-fault-in-the-old-emitter-path" of floor/records.ck: make ask Q='saved("questions") [.name = "open-fault-in-the-old-emitter-path"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.7.2.3 3.9.5.5 3.9.5.3
 conf: mid
@@ -369,7 +369,7 @@ at: 2026-11-24
 n: 6.3.10
 name: evidence-is-unreviewed
 kind: limit
-is: Its text is the record "evidence-is-unreviewed" of floor/records.ck: make ask Q='saved("questions") [.name = "evidence-is-unreviewed"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: observed
 src: 2.30.1
 at: 2026-11-24
@@ -377,7 +377,7 @@ at: 2026-11-24
 n: 6.1.26
 name: unseen-node-choice
 kind: question
-is: Its text is the record "unseen-node-choice" of floor/records.ck: make ask Q='saved("questions") [.name = "unseen-node-choice"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.12.3 3.16.9
 at: 2026-11-24
@@ -385,7 +385,7 @@ at: 2026-11-24
 n: 6.1.27
 name: which-layers-can-learn
 kind: question
-is: Its text is the record "which-layers-can-learn" of floor/records.ck: make ask Q='saved("questions") [.name = "which-layers-can-learn"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 3.16.8 3.16.7
 at: 2026-11-24
@@ -393,7 +393,7 @@ at: 2026-11-24
 n: 6.1.28
 name: model-as-cell
 kind: question
-is: Its text is the record "model-as-cell" of floor/records.ck: make ask Q='saved("questions") [.name = "model-as-cell"]'.
+is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
 status: open
 see: 5.12.9 3.16.16
 at: 2026-11-24
@@ -401,7 +401,7 @@ at: 2026-11-24
 n: 6.3.11
 name: model-hub-is-arithmetic
 kind: limit
-is: Its text is the record "model-hub-is-arithmetic" of floor/records.ck: make ask Q='saved("questions") [.name = "model-hub-is-arithmetic"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 3.16.3 3.16.4 3.16.5
 conf: high
@@ -410,7 +410,7 @@ at: 2026-11-24
 n: 6.3.12
 name: a-frame-is-a-sample
 kind: limit
-is: Its text is the record "a-frame-is-a-sample" of floor/records.ck: make ask Q='saved("questions") [.name = "a-frame-is-a-sample"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 5.7.8 5.14.10
 conf: high
@@ -419,7 +419,7 @@ at: 2026-11-25
 n: 6.3.13
 name: free-recording-is-not-a-free-layout
 kind: limit
-is: Its text is the record "free-recording-is-not-a-free-layout" of floor/records.ck: make ask Q='saved("questions") [.name = "free-recording-is-not-a-free-layout"]'.
+is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
 status: inferred
 from: 5.14.13 5.7.6
 conf: mid
