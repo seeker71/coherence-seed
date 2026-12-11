@@ -472,9 +472,14 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   it is run over the four tables until two passes free nothing, since a count made in Form is
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
-  rested with its process gone, or gone with its process gone and quiet: charged less than 4 GiB,
-  and the record at its settled mark not marked settled, so no publishing was cut short in it.
-  Who takes a gone row finds by a scan what the leaf would have written (`share.resume`): the
+  rested with its process gone, or gone with its process gone and charged less than 4 GiB.
+  Who takes a gone row first settles what its member published and did not live to mark
+  (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
+  it into the index by content, and raises `sw` once a commit is through, so the records marked
+  settled from `sw` up are published, all but perhaps the last. From the last of them down, one
+  the index does not find as itself (`share.indexed`, the bootstrap's hash and probe written in
+  Form) is marked not settled again and dropped; `sw` is raised over the rest, after the tide.
+  Then it finds by a scan what the leaf would have written (`share.resume`): the
   end of the last settled leaf and of the last settled composite, the last id record whose node
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
