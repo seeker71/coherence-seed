@@ -89,7 +89,14 @@ spread of the runs with neither (9.0 to 9.5 s). Few runs, so a difference under 
 
 `CK_WALKED` now names a published region (`CK_FB=/ck.name ./ck run ground/run.ck`), not a file. A process that ends has the compiled
 leaf `ice/tally.ck` open it (`shm_open`, `mmap`), claim a row with `cas` on the area's counter, and fill it: pid, process group (the
-lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The Makefile lanes ask those rows at
+lane's target), steps, uses, ran, fell, coded, timed, processor, `trodden` and the program. The leaf makes nodes (the names of
+the host functions it calls), so a member of a substrate tallies before it leaves its lane: made after, they lay past the lane's
+settled mark, the next member to take the lane made its own nodes at those handles, and the substrate's index still named the
+tally's (builder 136, 2026-12-11; four nodes for each member that tallied, `ground/region-describes-itself.ck` and the makers'
+`0 not found as themselves` saw them in the full runs of builders 117 to 133). `ground-isolated` tallies every member into its maker's region when no
+run names one, so the full run's condition is met wherever the target runs. A full run with a verdict folder of its own after
+the mend, on `31082ea0` with main's `23de0c14` merged in: every target passed, 179 s of the 213 at 98 % of a quiet pace, 624 s of
+the processor. The Makefile lanes ask those rows at
 the end of a run and rebuild the deep report's table and the `w.*` files from them. A process that never asks pays a `getenv`.
 Measured by `/usr/bin/time -l` on one warm start: a row costs +0.55 to +0.60 M instructions, where the file line cost 0.23 to
 0.40 M and the Form library 16 M. The delivery flow (1,111 processes), a fresh image folder each, interleaved, old tree and new, in two rounds at load 5 to 7
@@ -2426,7 +2433,7 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   (pace and walked rows copied in) on `3786b09d`: 174 s of the 213, 178 s by the clock at 97 % of a quiet pace, 574 s of
   the processor; `nums/ask.ck` 80 s of the processor in 17 processes where builder 125 saw 180, with two compiles of 722 M
   steps left: `flow-walker`'s, which it holds, and `check-bare`'s, the user's ledger then learning that group's cost.
-  `ground-isolated` failed in it on `ground/region-describes-itself.ck` (as in builder 125's runs on main) and passes alone. Known by
+  `ground-isolated` failed in it on `ground/region-describes-itself.ck`: the tally's nodes, above. Known by
   running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
   that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
   in `make check-native`.
@@ -8182,7 +8189,10 @@ The same delivery and evidence boundaries now support these observed runs.
 - **`check-live` waits on states, 2026-12-04.** It read a counter right after installing it and gave the asked run 10 s to open its
   region; at load 17 the first read found no addition yet, or the region was not up. The install now reads the counter in the same
   ask (so a read with no addition between is taken on every run), each later read waits for the count it expects, the wait for a
-  region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late.
+  region is the 60 s the wait for the run's end has, and under `make check-deep` the asked run starts 11 s late. The door's and
+  the HTTP route's peer says on a fifo that it listens, and the check opens the door when it has read that: it waited for the
+  socket file, which is there from `bind`, before `listen` (builder 128 saw `no-file` at load 30; builder 136 did not see it
+  in 240 rounds at load 25, so the wait is right by construction, not by a count).
 - **A check ends what it starts.** A recipe that starts runs begins its exit trap with `ends` (`$(ends_started)`), which takes
   everything its shell started, and a signal leaves by that trap. A shell killed outright runs no trap: `ground/long-held.ck`,
   `ground/heat-care.ck` and the endless member of `ground-isolated` therefore end when the process that started them is gone, and
@@ -9037,11 +9047,20 @@ The same delivery and evidence boundaries now support these observed runs.
   `lock cmpxchg` swap, `wmul`, a division that declines at zero, `not` and door calls from inside a routine; `share/load.ck`
   holds it on `amd64-sysv`. `make check-native` runs `ground/remake.ck` built for x86_64 under Rosetta, alone and
   beside an AArch64 maker. Planted in scratch, a 4-byte swap that stores nothing and a door call that calls nothing
-  are seen there; `not` answering its opposite and an 8-byte swap that stores nothing are not, since that ground
-  reaches neither (the swaps it takes are 4 bytes wide and `remake.identify`'s ids are not in its start).
-  A cold x86_64 maker with images on, beside a member of its own processor, ends with `the cell of frame holds no
-  return for this processor` (the walker's frame leaf, `form/walk.ck`, not the door's); with images off, or a member
-  of the other processor, it ends well.
+  are seen there. An 8-byte swap is held by `ground/compiled-eval.ck` on x86_64: code `x64.floor` writes stores 5,
+  swaps it for a wide word and answers the old word plus the new one; planted to store nothing, it answers no.
+  `not` answering its opposite is seen by no ground, because no program reaches that branch of `x64.expression`:
+  the lens writes `(not x)` as `(x = no)`, and `x64.floor` answers nothing for a recipe holding the core `not`, in a
+  quoted recipe or under the core of an `if` (both tried).
+  A maker is handed, for a node it makes by content, the handle a later member settled in its own lane, above the
+  maker's count of nodes. Code `x64.floor` writes read such a node by asking the bootstrap, as the AArch64 lowering's
+  slow path does (`x64.read-node`); it declined there, and a cold x86_64 maker with images on, whose frame leaf is
+  `walk.go` written by `x64.floor`, ended beside an x86_64 joiner with `the cell of frame holds no return for this
+  processor` (four runs of four; with the mend it ends with its answer beside two joiners, run by hand: a cold x86_64
+  start is about 28 s of processor under Rosetta, so no check runs that flow whole). `make check-native` holds the
+  read: an x86_64 maker is handed `ground/lane-read.ck` after an x86_64 joiner settled its nodes, and its count, child,
+  leaf, blueprint and byte, read by code `x64.floor` wrote, answer as walked over eleven cases; with the writer before
+  the mend all eleven differ.
   A joiner beside a cold maker answered `not bound: after` on the tree that first held the leaf: after `adopt` the
   member's marks of what it had seen of each lane were still those of its life alone, so the maker's longer lane was
   not known to it. `adopt` takes the marks now, and on that tree this alone mends it (seen there, three runs each
