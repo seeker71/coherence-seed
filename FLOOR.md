@@ -55,7 +55,7 @@ released together also finished sooner on both architectures.
 | Programs | [`ground/`](ground) | The ground expectation table is exercised by a program in Form under `make check-full` |
 | Observer | [`tools/fb.c`](tools/fb.c) | in C, from a second process: records a run in motion and replays it. A named substrate and its lanes are shown by `share/show.ck`, in Form |
 | Substrate | [`share/`](share) | written in form, a component package over the host's rows: making or joining a named substrate, claiming a lane, telling whether a member stands, retiring, burying, leaving, and listing one; and carrying a handle from one member to another's inbox (`share/channel.ck`, `share/inbox.ck`) |
-| Claim graph | [`graph/`](graph) | the ground, the design, what is open, the path and their evidence |
+| Claim graph | [`graph/`](graph) | the ground, the design, what is open, the path and their evidence; `make kg` checks it with [`tools/kg.ck`](tools/kg.ck), a program in Form |
 | Tone | [`spec/tone.md`](spec/tone.md), [`tone/`](tone) | written in form, a component package: a text's phrases read as senses with a wave on each of twelve bands, turned by who they bind, the feedback a speaker rewords from, and the check that takes a rewording only when it is not empty, an echo, grown, or short of or adding a number or name; English, German, French and Spanish surfaces share the senses. `make tone-measure` shows it against the gold of its corpus |
 
 ## What a process writes beside its region
@@ -1664,6 +1664,11 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `make held-back-packages` runs the packages check alone.
   - `make merge-nodes BASE=.. OURS=.. THEIRS=..` merges two changes of one stored file through their views. The
     lens shows and reads in Form; the joining of three texts by lines is `git merge-file`, a line of the recipe.
+  - `make kg` (`tools/kg.ck`) checks the claim graph, and with `DO=` prints its index, its brief, its disputed claims,
+    where a node's sources can be read, or releases what nothing living refers to. It reads `graph/*.kg` as the text it
+    is; Form lists no folder, so the recipe hands it the names `ls -f` gives. Over the graph and over planted faults it
+    gave the bytes the C checker gave, but for one choice the C left to qsort: of two nodes at one address, the one read
+    first is named first. `make test-inventory` holds its verdicts over a planted graph.
   - `region/leaves.ck` does what `tools/seeddiff.c` did, from inside the run and through the host's rows. The macro by which the C tool put itself between the walker and its leaves is gone from `bootstrap/ck.c`, 2,098 lines from 2,101.
 
 **Asking the nodes**
@@ -5746,7 +5751,7 @@ and `make check-native` passes run after run in one pair of folders.
   first Indonesian offer kept it out of the stream. After both roles accepted
   the correction, local transcription of the received PCM recovered the English
   sentence and the corrected Indonesian pronoun. [Spoken turns](spec/voice.md)
-- **The graph holds.** `./kg check` reports structural errors, warnings and the review state
+- **The graph holds.** `make kg` reports structural errors, warnings and the review state
   of the claims. The sibling experiments above are behavioral comparisons.
 
 The same delivery and evidence boundaries now support these observed runs.

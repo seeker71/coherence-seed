@@ -46,7 +46,7 @@ STAGE_IMAGES := $(CURDIR)/.ck-stage-images
 STAGE_DECIDE = printf '(seq (note "stage.steps" %s) (note "stage.keep" %s) (note "stage.coded" %s) (note "stage.plain" %s))' $(1) $(2) $(3) $(4) | ./ck text lens/to-nodes.ck lens/all.ck | CK_NO_BOOT=1 ./ck run ground/stage-decide.ck /dev/stdin
 begun = { [ -z "$${CK_START_IMAGES:-}" ] || cp -Rp "$$CK_START_IMAGES/." $(1)/; }
 
-all: ck fb kg seed-run
+all: ck fb seed-run
 
 ck: $(BOOT)
 	@echo "bootstrap: $$(cat $(BOOT) | wc -l | tr -d ' ') lines of C" >&2
@@ -61,9 +61,11 @@ seed-run: ck
 fb: tools/fb.c bootstrap/fb.h
 	$(CC) $(CFLAGS) -o fb tools/fb.c $(LDLIBS)
 
-# The claim graph's checker.
-kg: tools/kg.c
-	$(CC) $(CFLAGS) -o kg tools/kg.c
+# The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
+# of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
+# another folder. Form lists no folder yet, so the recipe hands it the folder's names as ls -f gives them, in the host's order.
+kg: ck
+	@{ printf '%s\n%s\n' "$${DO:-check}" "$${GRAPH:-graph}"; ls -f "$${GRAPH:-graph}" 2> /dev/null; } | ./ck text tools/kg.ck
 
 # Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens. Run once per clone.
 views: ck
@@ -308,6 +310,13 @@ test-inventory: ck
 	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
 	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
+	@set -e; $(SAID) work=$$(mktemp -d "$$PWD/.ck-graph.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	  real=$$({ printf 'check\ngraph\n'; ls -f graph; } | ./ck text tools/kg.ck 2>&1) || { echo "graph: a rule of hub 8 is broken:"; echo "$$real"; exit 1; }; \
+	  mkdir "$$work/g"; long=$$(printf '%0601d' 0 | tr 0 a); \
+	  printf 'n: 0\nname: root\nkind: hub\nis: r\nat: 2026-12-11\n\nn: 1\nname: h\nkind: hub\nis: h\nstatus: open\nat: 2026-12-11\n\nn: 1.1\nname: a\nkind: gadget\nis: x\nat: 2026-12-11\n\nn: 1.2\nname: b\nkind: finding\nstatus: given\nat: 2026-12-11\n\nn: 1.3\nname: c\nkind: finding\nstatus: given\nis: x\nsee: 1.9\nat: 2026-12-11\n\nn: 1.4\nname: d\nkind: finding\nstatus: given\nis: %s\nat: 2026-12-11\n' "$$long" > "$$work/g/0.kg"; \
+	  if planted=$$(cd "$$work" && { printf 'check\ng\n'; ls -f g; } | "$(CURDIR)/ck" text "$(CURDIR)/tools/kg.ck" 2>&1); then echo "graph: a graph with planted faults was passed: $$planted"; exit 1; fi; \
+	  [ "$$(printf '%s' "$$planted" | tr '\n' ';')" = "g/0.kg:7: 1: a hub carries no status;g/0.kg:14: 1.1: unknown kind: gadget;g/0.kg:20: 1.2: needs an 'is' statement;g/0.kg:26: 1.3: reference does not resolve: '1.9' in see;g/0.kg:34: 1.4: statement is over 600 bytes: split it (warning);kg: 6 nodes in 1 files; 4 errors, 1 warnings; of 4 claims: 0 confirmed, 0 disputed, 0 stale, 4 unreviewed" ] || { echo "graph: the planted faults were not the five named:"; echo "$$planted"; exit 1; }; \
+	  echo "graph: $$(printf '%s' "$$real" | sed 's/^kg: //'); a hub with a status, an unknown kind, a missing statement, a reference to no node and a statement over 600 bytes are named (make kg, tools/kg.ck)"
 	@set -e; $(SAID) gaps=$$(printf "0\n1\n2\n3\n" | xargs -P4 -I{} sh -c "git ls-files | awk 'NR%4=={}' | ./ck run ground/floor-gaps.ck 2>&1" | sort -u); \
 	  [ "$$gaps" = 'node (#16 (#16 (#16) ^2 ^2 #33 #33 #33) ^2 ^2 ^2 #33 #33 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a group that is not there (its floor, seen-by and needs); a page quotes a saved query or a group that is not there; a tracked file says an open item in the words of a part of floor/records.ck (file and part), read in four parts at once; or a planted reference, quote or page was not seen: $$gaps"; exit 1; }; \
 	  echo "gaps: what is open is said only in floor/records.ck: every group's FLOOR heading, ground program or saved query and needs are there, every saved query and group a page quotes is there, no tracked file but the tracker says an open item in a part's words, and planted ones of each are seen (make ask Q='saved(\"open-gaps\")', 'saved(\"open-parts\")', 'saved(\"ready-gaps\")')"
@@ -655,7 +664,7 @@ define lanes_run
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
-  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb kg ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(MAKEFILE_LIST); \
+  key() { { grep -v '^?' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run fb ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
   ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
@@ -759,10 +768,10 @@ else
 turn = @$(MAKE) --no-print-directory $(1)
 endif
 
-check-full: ck fb kg seed-run test-inventory $(KINDS)
+check-full: ck fb seed-run test-inventory $(KINDS)
 	$(call turn,lanes-full)
 
-check-deep: ck fb kg seed-run test-inventory $(KINDS)
+check-deep: ck fb seed-run test-inventory $(KINDS)
 	$(call turn,lanes-deep)
 
 lanes-full:
@@ -1881,7 +1890,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
 .PHONY: translate-local
 translate-local: ck

@@ -9,10 +9,10 @@ Everything a session needs is in this repository, and it builds with a C compile
 2. Build and look at the present state before asserting anything about it:
 
    ```bash
-   make && make check && ./kg check
+   make && make check && make kg
    ```
 
-3. Read the design you are about to touch: `./kg brief | grep '^5\.'` for the design, `'^7\.'` for
+3. Read the design you are about to touch: `make -s kg DO=brief | grep '^5\.'` for the design, `'^7\.'` for
    the path. What is open is one tracker, the records of `floor/records.ck`: `make ask Q='saved("open-gaps")'`,
    `'saved("open-parts")'` and `'saved("ready-gaps")'` (FLOOR.md, "Not there").
 4. Ask the nodes before trusting a page or a table about them ([`spec/query.md`](spec/query.md)):
@@ -129,5 +129,5 @@ over its region is kept until the next run starts, and its last answer is the sa
 The kinds of a component package's fields are the solver's answer, `nums/kinds.ck`, which git does not hold: the targets
 that read it ask again when a node file is newer, and `make kinds` asks by name. What moved is asked of it:
 `make ask Q='saved("reasons-by-package")'` ([`spec/kinds.md`](spec/kinds.md)).
-`make check`, the affected comparisons and `./kg check` pass, and
+`make check`, the affected comparisons and `make kg` pass, and
 `git log --format=%ae | sort -u` shows only the address the existing commits carry.

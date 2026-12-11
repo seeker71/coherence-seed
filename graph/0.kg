@@ -1,4 +1,4 @@
-# Root. Read this file first, then './kg brief' for every hub and node in one pass.
+# Root. Read this file first, then 'make kg DO=brief' for every hub and node in one pass.
 
 n: 0
 name: coherence-seed
