@@ -2410,6 +2410,19 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   Known by running: `ground/walked-choice.ck` in `make check-native`, a planted ledger whose one recipe without code is found
   among a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe with code; and
   `make check-header`, where later runs choose, compile and enter the reader the first runs walked.
+- The choice weighs what compiling costs (builder 133, 2026-12-11). Each row given code keeps the steps it had walked by then
+  and its share of the steps the choice took (operation 7, `walked.compiled-at` and `walked.compile-steps-at` of
+  `form/walked-ledger.ck`). The chooser compiles the fresh rows, or a group compiled before, only when the steps they walked
+  since they were last compiled reach what compiling them was seen to cost: the runs seen since stand for the runs to come. A
+  row never compiled is taken to cost the start's nanoseconds a recipe over the rule's nanoseconds a step, as before. Before,
+  every group a start held was compiled again at every choice, and a full run's lanes share the user's ledger and make their
+  starts afresh, so `check-bare`'s ask compiled the bare-reads query's groups in its lane (820 M steps, 50 to 65 s) and the
+  start could not keep the code (the compile reads the host while the start is read), so it was put back and the next run
+  walked as one with no compile. With a copy of the user's ledger and three lanes' fresh images, the first lane compiles once
+  more and keeps the cost (723 M steps); the next two decline in 4.3 M steps and take 2.8 and 3.1 s where 48 s. Known by
+  running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
+  that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
+  in `make check-native`.
 
 No area passes through an entry yet (builder 56): what the measurement above says is that the entry stands and the emitter is what
 is missing. The one change in C names the entry the walker already makes at a cell (`cell_leaf`, three sites, `ck.c` 2,999 to 2,998).
@@ -9088,7 +9101,13 @@ The same delivery and evidence boundaries now support these observed runs.
   until it is due and answers that the due run and an entered one begin with the same nodes, leaf bytes, children,
   indexes, bindings, cells and ids. Not there: that code reaching any program. It is dropped with the choice, and a
   later start runs the choice again or goes without, so a start whose compiling always reads the host never runs
-  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it.
+  compiled; the choice of what to compile cannot yet ask whether the start will be savable with it. Since builder 133 the
+  ledger keeps what such a compile cost, so the choice is made again only when the steps walked without code since have
+  reached that cost (once per that many steps, where it was once per lane). Also not there: the due rule of the leaf
+  (`walked.over`) still weighs a start's steps against the rule's fixed cost of a recipe, not the seen one, so a start is still
+  claimed soon and its choice then declines; a row's share is the choice's steps over the rows it compiled, not its own; and
+  a full ledger gives up its rows walked least, a row's seen cost with them. No query reads the ledger's file: its rows are
+  seen only through the leaf, or a scratch reader of the file outside the tree.
   A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
   as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
   there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
