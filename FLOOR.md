@@ -7880,6 +7880,22 @@ The same delivery and evidence boundaries now support these observed runs.
   behind another checkout's deep run 18 min old. With `-t 0` before the file the look answers in 0.02 s on a held turn
   and the line is printed. A make waiting so is what the process that sat 2 h 54 min on 2026-12-08 was described as;
   that one was gone before this work began, so this is a likeness and not a finding about it.
+  A wait on a run waits on the run (builder 119, 2026-12-10). An ask that reaches a run while a choice is open is
+  refused (`irreversible`) and leaves nothing: six notes asked during lean-swap's start were all refused, and none was
+  held after. `check-native`'s lean-swap and heat-care and `check-live` dropped such answers; they now ask again,
+  while the run lives, until it answers, and they read the outcome once the run's process has ended (`wait`), where
+  they read `fb show` at the first `mode done` and gave up after 30 s. Lean-swap's waits end with the run or after
+  200 of its rounds, not after a number of looks. Its request to swap back is one ask that acts only inside a call begun
+  in the lean form and not yet turned (`lean-busy`, `lean-at-start`, `lean-turned`); before, the check read two
+  cells through `nums/ask.ck` (about 5 s each) and then asked, so the ask could meet a call begun in the full form or
+  one past its last loop head. Under eight spinning loops beside sixteen tries at once (load 53 to 77), the old flow
+  failed 6 of 128: 5 that way and 1 with an empty outcome. Under the same load the new one passed 64 of 64, and side
+  by side it takes 12 s where the old took 23. A `( ... )` group of a recipe sets `SAID` again as it begins, since bash does not
+  carry the ERR trap into it: a group that stopped under -e said nothing before. Not made to happen here, so not
+  mended at a cause: `check-image`'s Metal decode answering empty (48 tries, 16 at once, load 22 to 47), the stop on
+  `ground/first-enrollment-gap.ck` (64 tries, 32 at once) and `ground-together`'s CK_LIVE=16 `no room left for nodes`;
+  a line of theirs that ends now says itself. The full run's `tell` gave up on a row after five refused asks, so a
+  target's end could go unrecorded; it now asks again while its region's run lives.
   What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
   (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
   `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
