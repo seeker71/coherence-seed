@@ -2727,6 +2727,23 @@ Each line here is held by a program in `make check-full`, or names how it was se
   holds the rows of a recipe of too many arguments, of one that calls a host operation and of its caller, as compiled
   and as read from kept code.
 
+  **A make of many parts gets code, 2026-12-11 (builder 138).** A package's `r.make` of n parts is lowered to a call of
+  a literal recipe with n arguments, and `base.floor` writes such a call as lets at the places 1 to n. A row of more
+  than 30 parts put a let on place 32, which the code keeps for its own entry, and declined `let-place`; places past
+  that overlapped the code's temporaries; and a place past 255 was read back as its low byte (`emit.k`, `emit.argn`
+  in `form/baseline.aarch64.ck`). The tone reader's tables (`tone.surfaces`, 350 rows, and `tone.role-words`,
+  `tone.senses`) are such makes. Now a let at place 32 or above that would stand among the temporaries is moved, with
+  everything its body binds after it, to the first free temporary (`base.let-slot`, `base.lifted`); a function that
+  does not fit a 1,024-byte frame is tried once more in one of 4,080 (`base.fn-wide`, `base.vast`); and a place is
+  read and written with two bytes. Seen by asking `base.floor` for the 86 definitions the tone reader walks
+  (`./ck text tone/feedback.ck` over 40 lines of this page), wiring them and reading the same text again in one
+  process: before, 60 got code and the second reading walked 7.4 M steps in them; now 70 get code and it walks none,
+  with the same answer. The 16 left decline as before (`control-op`, `yields-marks`, `pcall-marks`, and
+  `generator-shape` for `nums.load-search`), and run only while the reader loads. `ground/code-or-walker.ck` holds
+  lists of 40, 130 and 260 parts against the walker; the compiler before declines all three, and the old reading
+  of a place answers the 260 wrongly. A start that enters an image does not choose the reader's recipes for code: it
+  walked 12.4 M steps in each of 14 runs in a folder of its own, so these gains are seen where a compile is asked for.
+
   **What code marks is done once, and put back where the walker puts it back.** On the commit before, a call of code
   that declined after a `hold` or a binding made it again in the walker, and a condition of an `if` that marked and
   answered nothing kept its mark where the walker undoes it (both asked of `ground/code-or-walker.ck`, which now holds
