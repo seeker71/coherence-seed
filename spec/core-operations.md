@@ -1340,12 +1340,15 @@ different. It keeps its arguments, fourteen places for them and for the parts a 
 the registers it uses in a frame of 208 bytes on the machine stack, and a node's result in a
 register chosen by its depth, x19 to x25.
 
-A recipe that only does arithmetic and loads, calls itself only in tail place and calls others
-small enough to place in line, takes the loop path of `base.floor` instead. Its arguments and lets
+A program that notes `base.loops` asks `base.floor` for its loop path. The path takes a recipe
+that only does arithmetic and loads, reaches a loop, calls itself only in tail place and calls
+others small enough to place in line. Its arguments and lets
 stay in registers. Each area's start and limit are read once before the loop, and each load is
 checked against them in three to five instructions. Constants are set before the loop, and a test
 branches without making a value. What it cannot hold, it declines, as above. `store.hash` runs
-there in about 46 instructions per 8 bytes.
+there in about 46 instructions per 8 bytes. The path is asked for only by a note, because the stage's
+compiled `base.floor` does not run it yet. It declines or answers nothing-in where the walker's
+`base.floor` answers code.
 
 `ground/code-or-walker.ck` runs twenty-nine recipes on the walker and again after asking for
 their code, and holds the two outcomes equal: every shape above, the largest and the most
