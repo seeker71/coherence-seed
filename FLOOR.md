@@ -2422,7 +2422,11 @@ Held by `claim-sweep` in `ground/code-on-nodes.ck`: what `base.floor` makes (the
   starts afresh, so `check-bare`'s ask compiled the bare-reads query's groups in its lane (820 M steps, 50 to 65 s) and the
   start could not keep the code (the compile reads the host while the start is read), so it was put back and the next run
   walked as one with no compile. With a copy of the user's ledger and three lanes' fresh images, the first lane compiles once
-  more and keeps the cost (723 M steps); the next two decline in 4.3 M steps and take 2.8 and 3.1 s where 48 s. Known by
+  more and keeps the cost (723 M steps); the next two decline in 4.3 M steps and take 2.8 and 3.1 s where 48 s. A full run with a verdict folder of its own
+  (pace and walked rows copied in) on `3786b09d`: 174 s of the 213, 178 s by the clock at 97 % of a quiet pace, 574 s of
+  the processor; `nums/ask.ck` 80 s of the processor in 17 processes where builder 125 saw 180, with two compiles of 722 M
+  steps left: `flow-walker`'s, which it holds, and `check-bare`'s, the user's ledger then learning that group's cost.
+  `ground-isolated` failed in it on `ground/region-describes-itself.ck` (as in builder 125's runs on main) and passes alone. Known by
   running: `ground/walked-choice.ck` (three groups compiled once: one paid, one not, one with no cost seen; a planted rule
   that always compiles differs) and `ground/walked-ledger.ck` (a fifth planted reference, one that keeps no cost, differs), both
   in `make check-native`.
@@ -9109,12 +9113,18 @@ The same delivery and evidence boundaries now support these observed runs.
   reached that cost (once per that many steps, where it was once per lane). Also not there: the due rule of the leaf
   (`walked.over`) still weighs a start's steps against the rule's fixed cost of a recipe, not the seen one, so a start is still
   claimed soon and its choice then declines; a row's share is the choice's steps over the rows it compiled, not its own; and
-  a full ledger gives up its rows walked least, a row's seen cost with them. No query reads the ledger's file: its rows are
+  a full ledger gives up its rows walked least, a row's seen cost with them. The steps since a compile are counted from every
+  folder that shares the ledger, while code is kept only in the images of the folder that compiled it, so the user's ledger,
+  walked by every checkout, finds a group paid for again sooner than the runs that could use its code would: after that full
+  run, a lane with fresh images on a copy of the user's ledger still compiled 245 M steps once (the next lane declined). No query reads the ledger's file: its rows are
   seen only through the leaf, or a scratch reader of the file outside the tree.
   A lane the full run begins from the stage's images (`STAGE_DECIDE`) gives its programs a start that holds the stage
   as well: 13,000 more nodes, 2.3 MB more leaf bytes and 1.5 MB more ids, so `ground/store-bounded.ck` needs 66 MiB
-  there and 53 MiB over the plain start. `check-native` runs it in a folder begun from the plain start's images, so its
-  64 MiB is measured over the start it was set against, whichever folder the lane was begun from (2026-12-11).
+  there and 53 MiB over the plain start. The default folder grows the same way: its ledger gathers the steps of every
+  run that starts from the seed, so the seed's start falls due, and the image saved with its code (23.4 MB against
+  16.2 MB) is what every later program begins from. `check-native` runs it in a folder of its own with its own
+  ledger, begun from the plain start's images when the run names them and from the files otherwise, so its 64 MiB
+  is measured over the start it was set against in every run (2026-12-11).
 
 
 ## Guidance
