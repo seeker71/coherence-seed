@@ -38,10 +38,13 @@ from 54.8 M to 52.2 M instructions).
 
 The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
 holds it in the cell of node and four flows answer as they do with the C's make. The compiler's loop path places
-its helpers in line ten deep, keeps an area's start and limit in registers only when they fit, and calls a helper
-past its registers with a frame (builder 163: a found one-byte int went from about 1,570 instructions to about
-370, where the C's make takes about 190). No start holds it yet: a start's makes come from C registers and the
-records a file read gives. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own
+area it reads most), reads the head and the substrate's head at a fixed place in one instruction, decides a
+comparison of two constants as it compiles, and calls a helper past its registers with a frame (builder 164: a found
+one-byte int takes about 330 instructions, where the C's make takes about 190). The compiler finds a function of
+its list by name in one pass of a generator, so a walked compile of the stage takes about 343 G instructions. No
+start holds the make yet: a start's makes come from C registers and the records a file read gives, and through
+store.make each would cost more. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
 
 ## What a process writes beside its region
 
