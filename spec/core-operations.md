@@ -1254,7 +1254,9 @@ under entry 52. What it knows:
   the bootstrap's catalogue by its handle, which is the same in every run, and any other by its
   id, written into the leaf and looked up by the bootstrap where it is used;
 - `let`: the part is kept in the frame at its argument's place. What was there is put back
-  after the body only where something outside the let could read it, which costs a register;
+  after the body only where something outside the let could read it, which costs a register.
+  A place from thirty-two up that a search already holds a part in is moved past it, with the
+  places of the lets inside it and nothing else (`base.places-in`);
 - `add`, `sub`, `mul`, `div` and `mod`, with an overflow or a division by zero collected in one
   register, and the five operations on bits;
 - the parts of a node and the building of one: `blueprint`, `count`, `leaf`, `child`, `byte`,
@@ -1288,7 +1290,9 @@ not at all, and what is not compiled stays on the walker.
 **Every value has a kind, a number or a node**, and the emitter knows it as it writes. A
 parameter that is used as a number, in arithmetic, in a comparison with a number or as an index,
 is taken as a number, and the code declines a call that gives it anything else. A use in the arm
-of an `if` whose test is that the parameter is a number or a leaf says nothing of it. A parameter
+of an `if` whose test is that the parameter is a number or a leaf says nothing of it, and so does
+one whose test is a call to a definition of the unit that tests its own parameter so, as
+`(base.loop-int? x)` does (`emit.int-tested-in`). A parameter
 the definition asks about in a way no arm follows, keeping its blueprint in a `let` or comparing
 it with a constant that is no number, as `(p = no)`, is taken as a node wherever it is used, and
 turned into a number there. Every other parameter is taken as a node and takes anything: a number
@@ -1340,15 +1344,14 @@ different. It keeps its arguments, fourteen places for them and for the parts a 
 the registers it uses in a frame of 208 bytes on the machine stack, and a node's result in a
 register chosen by its depth, x19 to x25.
 
-A program that notes `base.loops` asks `base.floor` for its loop path. The path takes a recipe
+`base.floor` tries its loop path first. The path takes a recipe
 that only does arithmetic and loads, reaches a loop, calls itself only in tail place and calls
 others small enough to place in line. Its arguments and lets
 stay in registers. Each area's start and limit are read once before the loop, and each load is
 checked against them in three to five instructions. Constants are set before the loop, and a test
 branches without making a value. What it cannot hold, it declines, as above. `store.hash` runs
-there in about 46 instructions per 8 bytes. The path is asked for only by a note, because the stage's
-compiled `base.floor` does not run it yet. It declines or answers nothing-in where the walker's
-`base.floor` answers code.
+there in about 46 instructions per 8 bytes. The stage's compiled `base.floor` runs the path as code
+and writes what the walked one writes, so the stage stands at its fixed point with it.
 
 `ground/code-or-walker.ck` runs twenty-nine recipes on the walker and again after asking for
 their code, and holds the two outcomes equal: every shape above, the largest and the most
@@ -1359,8 +1362,10 @@ the walker; two definitions that call each other and a loop that calls a third, 
 together; that loop run for thirty million rounds; and a recursion deeper than the machine stack
 answered by the walker. Nine faults planted in the emitter each turned it red. Its loop-path
 section runs `store.hash` at lengths 0, 5 and 13 and at several offsets, loads at the edge of an
-area, past it and below it, and a nothing in range. It turns red when a load guard is planted one
-byte too wide from outside.
+area, past it and below it, and a nothing in range, each written once by the walked
+`base.floor` and once by `base.loop-fn` compiled. It turns red when a load guard is planted one
+byte too wide from outside, when a let's move past a search's parts moves the search's parts too,
+and when a test through a definition is not read as a test of the parameter.
 `ground/code-on-nodes.ck` does the same for eighty recipes over nodes: reading, comparing
 and building them, texts, lists and entries as constants, comparisons as values, notes written and
 read, a nothing and a fault at each place one
