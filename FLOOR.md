@@ -94,7 +94,9 @@ the host functions it calls), so a member of a substrate tallies before it leave
 settled mark, the next member to take the lane made its own nodes at those handles, and the substrate's index still named the
 tally's (builder 136, 2026-12-11; four nodes for each member that tallied, `ground/region-describes-itself.ck` and the makers'
 `0 not found as themselves` saw them in the full runs of builders 117 to 133). `ground-isolated` tallies every member into its maker's region when no
-run names one, so the full run's condition is met wherever the target runs. The Makefile lanes ask those rows at
+run names one, so the full run's condition is met wherever the target runs. A full run with a verdict folder of its own after
+the mend, on `31082ea0` with main's `23de0c14` merged in: every target passed, 179 s of the 213 at 98 % of a quiet pace, 624 s of
+the processor. The Makefile lanes ask those rows at
 the end of a run and rebuild the deep report's table and the `w.*` files from them. A process that never asks pays a `getenv`.
 Measured by `/usr/bin/time -l` on one warm start: a row costs +0.55 to +0.60 M instructions, where the file line cost 0.23 to
 0.40 M and the Form library 16 M. The delivery flow (1,111 processes), a fresh image folder each, interleaved, old tree and new, in two rounds at load 5 to 7
