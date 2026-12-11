@@ -3474,6 +3474,10 @@ Each line here is held by a program in `make check-full`, or names how it was se
   puts back. Marking `host.peek-word` as an observer only moves it: the member's own answer then differs (the faulting
   call moves the word by 3 where 4 is expected). Read by running both fences at 64 over the trees on each side of that
   commit; the cause beneath is not read yet.
+  The full run does not pass `ground-isolated` either, with or without a fence: inside `make check-full`, and not when
+  `make ground-isolated` runs alone (three times), `ground/region-describes-itself.ck` finds nodes of its lane that the
+  store answers as another node (`store.finds-all`: from 3 to 31 over four runs where 0 is expected). Read by running
+  main's tree at 23de0c14 under `check-full` with its C fence at 1 and with no fence, and this one with the fence in Form; why the full run's company changes it is not read.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
   no other difference. What is not seen: the answers after the first of a generator (R compares the first and is
   then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
