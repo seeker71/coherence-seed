@@ -2482,8 +2482,8 @@ static void image_load(const Extent *e, uint32_t n) {   /* in their order: an im
     if (i + 1 == n || e[i + 1].fd != e[i].fd) close(fd); }
   put_own();
 }
-/* What region/rest.ck is told of a start: the port, the start's paths, the layout's facts, which the seed carries as its
- * second part, and the executable's folder, where the files it reads lie. It finds the executable's identity itself. */
+/* What region/rest.ck is told of a start, a record of rest.told: the port, the start's paths, the layout's facts, which the
+ * seed carries as its second part, and the executable's folder, where the files it reads lie. It finds the executable's identity itself. */
 static H seed_facts, seed_node(void);
 static int optional;                                       /* how many of the start's first files it may begin without */
 static H told(int n, char **paths) {
@@ -2492,7 +2492,7 @@ static H told(int n, char **paths) {
   for (int i = 0; i < n; i++) v[i] = txt(paths[i]);
   g[0] = mki(numeric_io + 2 * ported); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home); g[4] = mki(optional);
   g[5] = program_path ? txt(program_path) : E(NO);         /* the program whose loads region/rest.ck spreads into the start, or none */
-  return mk(1, E(LIST), g, 6, &why);
+  return mk(1, catalogue(REST_TOLD), g, 6, &why);
 }
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;

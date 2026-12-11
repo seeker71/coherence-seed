@@ -5795,6 +5795,9 @@ The same delivery and evidence boundaries now support these observed runs.
   `ground/content-index.ck`. A definition has an identity by its content (`form/content-name.ck`, `ident.*`), the same
   under other numbers or another order of a group (`ground/content-name.ck`); `ground/content-store.ck` stores
   definitions by identity and `ground/content-found.ck` binds them from that store alone in a fresh process.
+  What the bootstrap tells a start is a record of `rest.told`, whose number `region/header.ck` names for the C
+  (an entry past the first 128 is made by `catalogue`), and `region/rest.ck` and `region/save.ck` read it and the
+  start's given, a record of `rest.given`, by name and checked. The `make check` image flow enters a start this way.
 - **A default start on Linux.** `h_dlsym` in the bootstrap maps Apple's `RTLD_DEFAULT` (`-2`) to the host's, so a
   default start no longer faults inside the loader and exits after its answer. The walker's and digest's start leaves
   are kept by content beside the digests (`form/start-keep.ck`); `make check-native` holds that two runs of
