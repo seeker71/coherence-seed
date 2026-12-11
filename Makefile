@@ -691,7 +691,8 @@ define lanes_run
   run=/ck.run.$$$$; [ ! -s .ck-run ] || ./fb drop "$$(cat .ck-run)" 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   n=0; until ./fb show $$run > /dev/null 2>&1 || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
-  tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > /dev/null; }; \
+  tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
+    grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; }; \
   echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  ./fb show $$run | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
@@ -735,6 +736,7 @@ define lanes_run
       awk 'BEGIN { printf "  %-34s %6s %10s %10s %9s %9s %6s %8s %8s\n", "target", "starts", "M steps", "M all", "k uses", "k by code", "code%", "runs%", "cpu s" } { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", $$1, $$2, $$3 / 1e6, $$9 / 1e6, $$4 / 1e3, $$5 / 1e3, ($$7 ? 100 * $$6 / $$7 : 0), ($$8 ? 100 * $$7 / $$8 : 0), $$8 / 1e3; p += $$2; s += $$3; a += $$9; u += $$4; r += $$5; c += $$6; m += $$7; q += $$8 } END { printf "  %-34s %6d %10.1f %10.1f %9.0f %9.0f %6.1f %8.1f %8.1f\n", "all", p, s / 1e6, a / 1e6, u / 1e3, r / 1e3, (m ? 100 * c / m : 0), (q ? 100 * m / q : 0), q / 1e3 }'; \
     cat "$$t"/*.walked 2> /dev/null | awk '{ s[$$9] += $$1; u[$$9] += $$2; r[$$9] += $$3; a[$$9] += $$8; p[$$9]++ } END { for (k in s) printf "%s %d %d %d %d %d\n", k, p[k], s[k], u[k], r[k], a[k] }' | sort -k6 -rn | head -12 | \
       awk 'BEGIN { printf "  %-44s %6s %10s %10s %9s %9s\n", "program", "starts", "M steps", "M all", "k uses", "k by code" } { printf "  %-44s %6d %10.1f %10.1f %9.0f %9.0f\n", $$1, $$2, $$3 / 1e6, $$6 / 1e6, $$4 / 1e3, $$5 / 1e3 }'; fi; \
+  [ ! -s "$$t/untold" ] || { echo "$$name: the run $$run ($$(cat "$$t/run.pid")) took no row it was told, so an ask of it answered nothing (region/asking.ck, ask.start-patience): $$(tr '\n' ';' < "$$t/untold")"; exit 1; }; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   if [ -z "$$deep" ] && [ -z "$$reused" ]; then mean=$$(awk '{ s += $$3 } END { if (NR) printf "%.4f", s / NR }' "$$t/pace" 2> /dev/null); if [ -n "$$mean" ] && awk -v m=$$mean -v r="$${ref:-0}" 'BEGIN { exit !(r == 0 || m < r) }'; then echo $$mean > "$$V/pace"; fi; fi; \
   echo "$$name: every target that ran ended within its $(LIMIT) s, counted at the pace of a quiet run, and left no process of its group behind"
@@ -1744,8 +1746,9 @@ flow-translation-delivery: ck seed-run
 flow-participant-account: ck seed-run
 	$(verify_participant_account)
 
-# The tone reader's gold; and its recipes, which its start steps (tone/libs.ck), chosen for code once the walked ledger finds
-# them due, so a later run in that folder walks less, with the walker's answer each time.
+# The tone reader's gold; and its recipes, which tone/feedback.ck loads at its own top (every node before its last is its
+# start), chosen for code once the walked ledger finds them due, so a later run in that folder walks less, with the
+# walker's answer each time.
 flow-translation-reference: ck
 	@test "$$(./ck run ground/translation-reference.ck)" = 'node #33'
 	@test "$$(./ck run ground/tone-reads.ck)" = 'node #33' || { echo "tone: the reader missed its gold, or its sums or its check of a rewording moved (make tone-measure)"; exit 1; }
@@ -1760,7 +1763,7 @@ flow-translation-reference: ck
 	  while [ -z "$$at" ] && [ $$i -le 12 ]; do [ "$$(run)" = "$$want" ] || bad "run $$i"; set -- $$(seen); [ -n "$$first" ] || first=$$2; [ "$$1" = 0 ] || at=$$i; i=$$((i + 1)); done; \
 	  [ -n "$$at" ] || bad "nothing chosen in $$((i - 1)) runs"; [ "$$(run)" = "$$want" ] || bad "the run after the choice"; set -- $$(seen); \
 	  [ "$$2" -lt "$$first" ] && [ "$$3" -gt 0 ] || bad "the first warm run walked $$first steps, the run after the choice $$2 with $$3 uses by code"; \
-	  echo "tone: the reader's recipes are its start's: in a folder of its own the first run that entered the image walked $$first steps, run $$at compiled them when the ledger found them due, and the next walked $$2 with $$3 uses by code, the walker's answer each time"
+	  echo "tone: the reader's recipes, loaded at the top of its program, are its start's: in a folder of its own the first run that entered the image walked $$first steps, run $$at compiled them when the ledger found them due, and the next walked $$2 with $$3 uses by code, the walker's answer each time"
 
 flow-key-recovery: ck seed-run
 	$(verify_key_recovery)

@@ -33,7 +33,6 @@
 #endif
 #include <sys/stat.h>
 #include <sys/file.h>
-#include <dirent.h>
 #include <sys/socket.h>
 #include <poll.h>
 #include <sys/un.h>
@@ -1689,7 +1688,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
       if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
     else { int a = c < 2 && !shared ? A_LEAF_BYTES : A_TEXT; int64_t got = c >= 2 ? read_text(a, s, bytes + nd[l].off, nd[l].n, within, c == 4) : read_text(a, s, 0, 0, 0, 0);   /* a file read whole by a process alone lies */
       if (got == -2) area_full(a);                                                                                                                         /* where its leaf takes it: once, not twice */
-      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(a, N(a) + (uint64_t)got); W->v = mk(0, E(BYTES), (a == A_TEXT ? text : bytes) + N(a), (uint64_t)got, &why); read_seen(0, 0, 0, c >= 2 ? 0 : x, c >= 2 ? 0 : W->v); if (c < 2) stranger(s, W->v); } }
+      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(a, N(a) + (uint64_t)got); W->v = mk(0, E(BYTES), (a == A_TEXT ? text : bytes) + N(a), (uint64_t)got, &why); int once = c >= 2 || !strncmp(s, "/dev/", 5); read_seen(0, 0, 0, once ? 0 : x, once ? 0 : W->v); if (c < 2) stranger(s, W->v); } }   /* a stream or a peer's answer is no image's */
     ntext = m; return;
   }
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */
@@ -2388,12 +2387,12 @@ static H file_node(const char *path) {      /* a node file: its records */
   if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
-/* A program that begins with `(step (read (file "p")))` begins by reading its libraries, and a run that reads them again each time
- * pays for them each time. They are taken as the program's start, after the files the run is given: the region at rest after them is
- * saved and entered by the next run of any program that begins with the same files, and the program runs from the node after them.
+/* A program's loads are its start, after the files the run is given: its leading `(step (read (file "p")))` as those files, so any
+ * program that begins with them enters one image, and its nodes up to the last other load before its last node as one part named by
+ * its path, so what it loads in any form is held by its image and chosen. A node after its last load waits and serves as the program.
  * Only the program's own first nodes are read here, as records and not as nodes: a file given as a stream (`/dev/..`) is not one. */
 #define PROGRAM_STEPS 16
-static int program_skip;                                   /* how many of the program's first nodes its start has stepped */
+static int program_skip, program_lead;                     /* how many of the program's first nodes its start steps as files; and up to its last load */
 static int leading_steps(const char *path, char names[][PATH_MAX]) {
   struct stat st; size_t len; uint64_t mark = ntext; int found = 0;
   if (stat(path, &st) || !S_ISREG(st.st_mode)) return 0;
@@ -2411,17 +2410,18 @@ static int leading_steps(const char *path, char names[][PATH_MAX]) {
   uint8_t *root = b + rec[count - 1];
   if (root[0] && LE4(root + 1) == SEQ) {
     uint32_t kids = LE4(root + 5);
-    for (uint32_t k = 0; k + 1 < kids && found < PROGRAM_STEPS; k++) {   /* the last node is the program's own */
-      uint8_t *x = RECORD(LE4(root + 9 + 4 * k)), *y = SHAPE(x, STEP) ? RECORD(LE4(x + 9)) : NULL, *z = SHAPE(y, READ) ? RECORD(LE4(y + 9)) : NULL,
+    for (uint32_t k = 0; k + 1 < kids; k++) {                /* the last node is the program's own; a load takes a file's nodes first */
+      uint8_t *x = RECORD(LE4(root + 9 + 4 * k)), *y = x && x[0] && LE4(x + 5) ? RECORD(LE4(x + 9)) : NULL, *z = SHAPE(y, READ) ? RECORD(LE4(y + 9)) : NULL,
               *t = SHAPE(z, FILE_OP) ? RECORD(LE4(z + 9)) : NULL; uint32_t n = t && !t[0] && LE4(t + 1) == TEXT ? LE4(t + 5) : 0;
-      if (!n || n >= PATH_MAX || !memcmp(t + 9, "/dev/", n < 5 ? n : 5)) break;
-      memcpy(names[found], t + 9, n); names[found++][n] = 0; } }
+      if (!n || n >= PATH_MAX || !memcmp(t + 9, "/dev/", n < 5 ? n : 5)) continue;
+      if (found == (int)k && found < PROGRAM_STEPS && SHAPE(x, STEP)) { memcpy(names[found], t + 9, n); names[found++][n] = 0; } else program_lead = (int)k + 1; }
+    if (program_lead <= found) program_lead = 0; }
   ntext = mark; return found;
 }
-static H program_node(const char *path) {                  /* the program, less the first nodes its start has stepped */
-  H x = file_node(path); if (!program_skip) return x;
-  uint64_t n = nd[x].n - (uint64_t)program_skip; H *rest = talloc(n * sizeof *rest); Status why;
-  for (uint64_t i = 0; i < n; i++) rest[i] = KID(x, (uint64_t)program_skip + i);
+static H program_node(const char *path, int from, int to) {   /* the program's nodes from one to before another (0: its end) */
+  H x = file_node(path); if (!from && !to) return x;
+  uint64_t n = (to ? (uint64_t)to : nd[x].n) - (uint64_t)from; H *rest = talloc(n * sizeof *rest); Status why;
+  for (uint64_t i = 0; i < n; i++) rest[i] = KID(x, (uint64_t)from + i);
   if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", SAYS(why)); exit(1); }
   return x;
 }
@@ -2710,7 +2710,6 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
  * nothing it held back for later runs; the machine then shows the program's end again. */
 static void show(const char *word, H v) {
   answering = 1; char path[PATH_MAX]; size_t len; Status why; Machine m = *W; uint64_t later = nafter; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
-  if (!*home) die("the host does not say where the executable lies, so form/print.ck is not found");
   snprintf(path, sizeof path, "%sform/print.ck", home); uint8_t *b = load(path, &len);
   nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
@@ -2851,6 +2850,7 @@ static int command(int argc, char **argv) {
       for (int i = 3; i < argc; i++) if (strncmp(argv[i], "/dev/", 5)) av[k++] = argv[i];
       program_skip = leading_steps(argv[2], steps); for (int i = 0; i < program_skip; i++) av[k++] = steps[i];
       for (int i = 3; i < argc; i++) if (!strncmp(argv[i], "/dev/", 5)) av[k++] = argv[i];   /* a stream is read once and is no start's: it comes after the libraries, so the start before it is saved and entered */
+      if (program_lead) av[k++] = argv[2];   /* the program before its last node, after the streams it may read */
       argv = av; argc = k; }
   }
   text_base = ntext; store_init(); sow(0);
@@ -2868,7 +2868,7 @@ static int command(int argc, char **argv) {
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
-    for (int i = 3 + warm; i < argc; i++) { run(file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
+    for (int i = 3 + warm; i < argc; i++) { run(argv[i] == argv[2] ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */
@@ -2879,7 +2879,7 @@ static int command(int argc, char **argv) {
     walked_begin();
     fb->me.started = 1; hand_e = catalogue(HANDS);   /* a call is handed from here on, not in the start */
     if (getenv("CK_LIVE")) live_every = (uint32_t)atoi(getenv("CK_LIVE")); live_floor = live_every ? (H)nn : 0; live_next = nn + nn / (live_every + !live_every);   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
-    run(program_node(argv[2])); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
+    run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
     }

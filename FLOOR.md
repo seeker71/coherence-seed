@@ -2290,14 +2290,24 @@ Each line here is held by a program in `make check-full`, or names how it was se
   doubles each time a start is taken up again, and a recipe that got no code is not tried again. No file, family or
   recipe is named.
 
-  The ledger counts the start's recipes, those bound before the program begins (`walked_begin`, `walked_over`); a recipe
-  a program binds in its body walks in every run and is never counted or chosen. So a program steps its libraries first,
-  as one file its start holds (`nums/ask-libs.ck`, `tone/libs.ck`). The tone reader loaded its packages in its body and
-  walked 18.8 M steps (19.4 G instructions, 0.77 s) over `NORTH_STAR.md` in every run; stepping `tone/libs.ck`, its
-  second run in a folder of its own compiles (9.1 s) and each later run walks 607 steps (1.85 G, 0.09 s), the same
-  bytes out. `flow-translation-reference` holds it in a folder of its own against the walker's answer; the reader as
-  it was is refused there, nothing chosen in twelve runs. The files that load a package at their top, starts and
-  programs alike: `make ask Q='lines [open * :nums.load-search]'`.
+  The ledger counts the start's recipes, those bound before the program begins (`walked_begin`, `walked_over`). A
+  program's loads are its start (`leading_steps`, `program_node`, builder 145): its leading steps of files as those
+  files, so programs that begin with them share an image, and its nodes up to the last other node before its last that
+  takes a file's nodes first, `(F (read (file "p")) ..)`, as one part named by the program's path, so what it loads
+  there in any form (`nums.load-search`, `part.load`, with `lens.ready` between) is held by its image and counted and
+  chosen. A node after its last load is the program's: `ground/run.ck`'s loop that serves asks waits there, since a
+  start takes no ask. A part that read a stream or asked the host is not saved. No program needs a file of
+  its libraries to be chosen: the tone programs load their packages at their own top again. Measured in a folder of
+  its own, six runs each, the same bytes out every run, before and after: `tone/feedback.ck` over 32 lines walked
+  8.67 M steps and 8.97 G instructions each warm run and chose nothing; now run 3 compiles (9.8 s) and later runs walk
+  753 steps, 0.85 G. `nums/ask.ck` with `nums/ask-libs.ck`'s nodes written at its own top, asked
+  `saved("bare-reads-by-file") | take(3)` over the tracked node files, walked 4.03 M and 4.73 G and chose nothing;
+  now run 3 compiles (34.7 s) and later runs walk 13,185 steps, 1.32 G, as `nums/ask.ck` stepping the file does.
+  `nums/runtime-go.ck` walked 2.09 M (2.35 G) each warm run, now 0.23 M (0.56 G), not yet due. `nums/ask-libs.ck`
+  stays: two ground programs name it as a library root and four programs share its image. `flow-translation-reference`
+  holds it in a folder of its own against the walker's answer; with the bootstrap before this change the same check is
+  refused, nothing chosen in twelve runs. The files that load a package, starts and programs alike:
+  `make ask Q='lines [open * :nums.load-search]'`; what is still walked every run is in the tracker's `hot-choosing`.
 
   When a start is taken up is one sum (`walked.over`, `form/walked-ledger.ck`): the steps its runs handed over, at the
   rule's 40 ns a step, against what saving it costs (40 ms until measured) and what compiling costs for each fresh
@@ -2719,8 +2729,8 @@ Each line here is held by a program in `make check-full`, or names how it was se
   read its libraries again in each process, 2.5 G instructions where entering them is 0.06 (`ground/circle-exchange.ck`'s case
   was 2.500 G, all of it library, and is 0.141 G now). So the bootstrap takes a program's leading `(step (read (file "p")))`
   nodes as its start, after the files the run is given (`leading_steps`, `program_node` in `bootstrap/ck.c`; a path under
-  `/dev/`, a node of another shape, or the program's last node ends them): their region at rest is saved once and entered by
-  every later run that begins with the same files. The same flows then walk 4.5 G steps (337 M uses; `nums.fill-with` 69 M),
+  `/dev/`, a node of another shape, or the program's last node ends them, and the program's nodes up to its last other
+  load follow as one more part): their region at rest is saved once and entered by every later run that begins with the same files. The same flows then walk 4.5 G steps (337 M uses; `nums.fill-with` 69 M),
   and `make check-full` on fresh keys is 44 s by the clock and 287 s of the processor, against 90 s and 451 s for the binary
   before it, run second the same hour. `nums/ask.ck` begins by stepping `nums/ask-libs.ck`, the libraries and the three
   `part.load`s, so an empty query is 0.072 G (it was 0.94: 0.53 of it was `part.load`) and `saved("compiled")` 0.19 G
@@ -5669,7 +5679,9 @@ The same delivery and evidence boundaries now support these observed runs.
   patience of 1 ns (every device call late, each answered with the reference's bytes) and of 150 ms (none late).
 - **An ask is kept and taken once, in its turn.** Askers take tickets in the run's `asks` area (`region/layout.ck`,
   spec/framebuffer.md) and wait for the run's start (`region/asking.ck` writes nothing before `member.started`), their
-  turn and their answer while the run lives. `check-live` sends sixteen asks at once as its run starts and holds that
+  turn and their answer while the run lives. A run that lives and does not start within `ask.start-patience` rounds
+  (60,000, 97 s by hand against a start that never ends) is answered `nothing "starting"`, and the full run fails
+  naming its run and what it was told (builder 145). `check-live` sends sixteen asks at once as its run starts and holds that
   the run took each once, in ticket order (builders 119 and 128).
 - **A lean tier for a hot part, swapped back on request, 2026-12-06 Asia/Makassar.** `form/lean.ck` makes a second
   implementation of a recipe with the baseline emitter and binds either form by `fast` (`lean.put`, `lean.use`,
