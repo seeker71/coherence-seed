@@ -210,15 +210,14 @@ of the run reads with `held`, and which a query over a region can read. One run 
 fault shows the first. Going on past a refusal runs code on a value it did not expect, so what follows a first
 refusal in one function is read with care (a later refusal can be its consequence).
 
-Not there: `fb show` and `fb list` do not print these cells, and a region is asked (`region/ask.ck`) only while its
-process runs, so after a run the cells are read by the run's own last step. The witness (`nums/kind-observe.ck`)
-still rebinds functions from outside to see kinds; it is the same question and should read these cells.
+A region is asked (`region/ask.ck`) only while its process runs, so after a run the cells are read by the run's own
+last step.
 
 Every such parameter is tested, also the 1,090 that every caller in the closed world already pays
 (`printf 'paid\n' | ./ck text nums/kind-check.ck` lists them). Entering those without their test was built and taken
 out again: the table of them, read by `nums/search.ck` at its start, made the start depend on the directory it runs
 in and on a file `make kinds` writes with that same start, and a cold start of the image no longer replied as one
-entered from it. The test of a paid parameter is what is left to save.
+entered from it.
 
 The check is written so the emitter compiles it (`choice`, `seq`, `cut`, `need`, `eq`, `blueprint`, `fault`): the image's
 `compile bmf.width` answers code as before. What it does not reach: an `r.function` compiled from its declaration
@@ -431,53 +430,13 @@ are owed, with the maker named), and each is either a key that wants a blueprint
 its second form.
 
 One conflict is of kinds, where there were eleven: `stream.flush-panel` gives `nums.run-panel` its panel, bytes or
-`no`, in the branch where it has tested that it is not `no`. It is true in the run and waits for a kind per place. The
+`no`, in the branch where it has tested that it is not `no`. It is true in the run. The
 others were mended in the declarations ("Checked where a function is entered"), and two were the solver's: a literal
 recipe is a `recipe`, and a union meets itself.
 
-## What stays open
+## Tools
 
-- **What a function answers.** A generic result can now be established when a caller supplies the element kind
-  of a list or the literal blueprint of a guarded result. Calls with unknown operands and functions whose bodies
-  do not establish a projection retain the general result. Six generic results have reasons in `nums/reasons.ck`.
-- **`b.anything` is wide.** 83 fields are declared any value. Some are narrower in truth (a leaf or a node of a few
-  shapes, as the BML items are) and want their union; `b.leaf` is declared and tested and no signature uses it yet.
-  The locals and members declared `node` were not gone through, only signatures.
-- **The signals are not shown from outside.** `fb show` and `fb list` do not print the refusals a run noted, and the
-  witness is still a second mechanism.
-- **The tests are rows of the loader.** What a kind is tested as (`nums.entry-tests`) and what an expression is known
-  to give (`nums.result-gives`) are rows in `nums/search.ck`, and the solver has its own reading of the same
-  (`kinds.entry-checkable?`, `kinds.operation`). They are one fact about a kind and about an operation, and belong on
-  the blueprint and the recipe's own declaration, where reflecting on it answers them.
-- **What `nums/kinds.ck` stores is an answer, not a decision.** Its rows, conflicts, reasons and counts are what the
-  solver computes from the nodes; each is a question a query over the nodes can ask (which fields have no proof and
-  why, how many by package, which uses contradict a declaration). Only `nums/reasons.ck`'s open reasons and the
-  declarations are decided by someone. The check still compares with the stored copy.
-- **A kind per place.** After a test of a blueprint, of `leaf` or against `no`, a value is narrower in that branch. The
-  one conflict of kinds left is such a place, and so are the functions that validate what they are given.
-- **The cost of the tests**: 12.1% more steps on the writer's render, 8.8% of it the parameters. A parameter every
-  caller pays needs no test; that saving is not taken.
-- **A composite made with a computed blueprint** is still not checked where it is made.
-- **The lenses do not print the reason yet.** The reasons are stored beside the nodes with their keys; no language
-  writes one beside the `any` it writes.
-- **No record per shape.** The runtimes still read every part as a `Node`; `kinds.nameable` is where a shape's name
-  is given up for `node`. The one proved row kept from the languages (`bml.field-read`) is still kept.
-- **`nums/search.ck` reads by name and has no bare read**, and its entry tests are rows; its ladder over
-  `(blueprint tree)` in `nums.search-expression` and its hand-written kind tests are as they were.
-- **The makes of another count** (23): keys built on `r.type` and `b.method`, `x64.label`, `x64.relative`,
-  `stream.slot`, `bmf.cut`, `bmf.stop`.
-- The conformance functions and the solver are Form bound by name (`kinds.*`), not a component package.
-- A kind per place inside a function, and a typed run against an untyped one, as before.
-- The heavier BML functions as components: `bml.lower`, `bml.scope-local`, `bml.function-locals`,
-  `bml.index-rules`, `bml.invocation-type` and `-path`, `bml.show`, `lens.emit`. The helper chain (`bml.leaves`,
-  `bml.item`, `bml.unquote`, `bml.digits-end`, `bml.integer`) is done. Each port is compared with the form-level
-  definition it replaces, over the edges of what it takes, with a planted fault (`ground/bml-captures.ck` does it
-  for the tree readers). `lens.ch`, `lens.digit?`, `lens.hexval` and `nums.expect-token` are still form-level; the
-  methods package already holds `bml.char-at` and `bml.digit-value` for the same work. A package that passes a
-  blueprint constant (`bml.numeric`) needs the writer to say it as a value.
-- The loaders (`searchFunction`, `loadSearch`, `searchPlace`, `readTree`, `showArchive`) cannot be packages:
-  `nums/search.ck` is what makes recipes run. Each language's runtime row is a lookup in a registry of rendered
-  functions by name, which the writer generates beside that language's output.
+Open: `make ask Q='saved("open-parts") [.0 = "kinds"]'`.
 
 Tools, each a program in Form that the Makefile runs: `make mint NAMES="a.b c.d"` gives the names the lexicon
 lacks their numbers and takes away only the second row of a word written twice (`lens/mint.ck`);

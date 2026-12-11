@@ -185,7 +185,7 @@ save: ck
 	  mv .ck-queries nums/queries.ck
 
 # make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file through their views and stores the
-# result in OURS. The lens shows and reads; the joining of three texts by lines is git's, which Form has no program for yet.
+# result in OURS. The lens shows and reads; the joining of three texts by lines is git's.
 # Where the two changes meet, OURS.view is left with both for a person to settle. In a git merge the three are
 # `git show :1:F`, `:2:F` and `:3:F`. Where two lexicons meet, their rows stand and each word we added is minted on theirs:
 # its number is derived from the word, so it is the one our files already hold, and a word that took another is named.
@@ -304,9 +304,9 @@ test-inventory: ck
 	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
 	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
-	@set -e; $(SAID) gaps=$$(./ck run ground/floor-gaps.ck 2>&1); \
-	  [ "$$gaps" = 'node (#16 (#16 (#16) ^2 ^2 #33 #33 #33) ^2 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a gap that is not there (its floor, seen-by and needs), FLOOR.md names a gap record that is not there, or a planted record or pointer that dangles was not seen: $$gaps"; exit 1; }; \
-	  echo "gaps: what is open is one tracker, floor/records.ck: every group's FLOOR heading, ground program or saved query and needs are there, every gap record FLOOR.md names is there, and planted references that dangle are seen (make ask Q='saved(\"open-gaps\")', 'saved(\"open-parts\")', 'saved(\"ready-gaps\")')"
+	@set -e; $(SAID) gaps=$$(git ls-files '*.md' | ./ck run ground/floor-gaps.ck 2>&1); \
+	  [ "$$gaps" = 'node (#16 (#16 (#16) ^2 ^2 #33 #33 #33) ^2 ^2 ^2 #33 #33 #33)' ] || { echo "gaps: a record of floor/records.ck names a FLOOR heading, a ground program or saved query, or a group that is not there (its floor, seen-by and needs); a page quotes a saved query or a group that is not there; a page says an open item in the words of a part of floor/records.ck (page and part); or a planted reference, quote or page was not seen: $$gaps"; exit 1; }; \
+	  echo "gaps: what is open is said only in floor/records.ck: every group's FLOOR heading, ground program or saved query and needs are there, every saved query and group a page quotes is there, no page says an open item in a part's words, and planted ones of each are seen (make ask Q='saved(\"open-gaps\")', 'saved(\"open-parts\")', 'saved(\"ready-gaps\")')"
 
 check-bml: ck
 	@got=$$(printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck | ./ck run /dev/stdin nums/run.ck) && \
@@ -638,7 +638,7 @@ VERDICTS_BYTES := 16777216
 VERDICTS = $(if $(TURN),$(TURN_DIR)/verdicts,$(CURDIR)/.ck-verdicts)
 # The files each target's recipe names: awk reads make's database (make -pq) and, for each target of goals, takes its lines, the
 # values of the variables they call and the recipes of the targets they make or stand on as phony ones, and writes every word of
-# them that names a file under root, or a planted one under V, to t/TARGET.named. A recipe line: Form has no reader of make yet.
+# them that names a file under root, or a planted one under V, to t/TARGET.named.
 define RECIPE_NAMES
 /^# (makefile|environment|automatic|default|command line)/ { vsec = 1; next } vsec && /^[A-Za-z_.][A-Za-z0-9_.-]* :?= / { v = $$0; sub(/^[^=]*= ?/, "", v); val[$$1] = v; vsec = 0; next } { vsec = 0 } /^\.PHONY:/ { for (i = 2; i <= NF; i++) phony[$$i] = 1; next } /^[^#\t ][^=]*:([^=]|$$)/ && !/^[^:]*:=/ { cur = $$0; sub(/:.*/, "", cur); p = $$0; sub(/^[^:]*:+ */, "", p); pre[cur] = pre[cur] " " p; recipe[cur] = recipe[cur] ""; next } /^\t/ && cur != "" { recipe[cur] = recipe[cur] "\n" $$0; next } /^$$/ { cur = "" } function refs(s,   r) { gsub(/\$$\$$/, "", s); while (match(s, /\$$[({](call )?[A-Za-z_][A-Za-z0-9_.-]*/)) { r = substr(s, RSTART + 2, RLENGTH - 2); sub(/^call /, "", r); s = substr(s, RSTART + RLENGTH); if (!(r in seen) && (r in val)) { seen[r] = 1; text = text "\n" val[r]; refs(val[r]) } } } function closure(g,   n, l, i, k, w, j) { if (g in done) return; done[g] = 1; text = text "\n" recipe[g]; refs(recipe[g]); n = split(text, l, /\$$[({]MAKE[)}]/); for (i = 2; i <= n; i++) { sub(/[;|&<>].*/, "", l[i]); k = split(l[i], w, /[ \t"\\]+/); for (j = 1; j <= k; j++) if (w[j] !~ /^-|=/ && (w[j] in recipe)) closure(w[j]) } k = split(pre[g], w, / +/); for (j = 1; j <= k; j++) if (w[j] in phony) closure(w[j]) } END { n = split(goals, gs, / +/); for (i = 1; i <= n; i++) { if (gs[i] == "") continue; split("", done); split("", seen); split("", out); text = ""; closure(gs[i]); gsub(/\$$\$$/, "", text); k = split(text, w, /[^A-Za-z0-9_.\/+-]+/); for (j = 1; j <= k; j++) { f = w[j]; sub(/^\.\//, "", f); if (f ~ /^[A-Za-z0-9_+-][A-Za-z0-9_.\/+-]*\.[A-Za-z0-9]+$$/) out[root "/" f] = 1; else if (index(f, V "/") == 1) out[f] = 1 } file = t "/" gs[i] ".named"; for (f in out) print f > file; close(file) } }
 endef

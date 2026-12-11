@@ -109,7 +109,7 @@ two word-order vectors. It restored 24/24 on the same recipient-first gallery.
 The fruit-first gallery was frozen and embedded after both fits; it tested a new
 word order for those same 24 meanings. Both fits distinguished positive from
 negative in every gallery. These results cover one verb and object and six
-familiar people. New verbs, speakers and unrestricted prose remain open.
+familiar people.
 
 Each fit was exported and replayed in a fresh process with the checkpoint,
 training data and network inaccessible. An example held-out NUMS record produced
