@@ -7984,7 +7984,10 @@ The same delivery and evidence boundaries now support these observed runs.
   mended at a cause: `check-image`'s Metal decode answering empty (48 tries, 16 at once, load 22 to 47), the stop on
   `ground/first-enrollment-gap.ck` (64 tries, 32 at once) and `ground-together`'s CK_LIVE=16 `no room left for nodes`;
   a line of theirs that ends now says itself. Still: an ask that calls the host is refused by the run, always, since
-  the run evaluates every ask under `outcome` (`(list "fault" "irreversible")` for `(host "getpid")`).
+  the run evaluates every ask under `outcome` (`(list "fault" "irreversible")` for `(host "getpid")`). The asks area made
+  `fb.areas-n` 40 and `fb.substrate-head-area` 48, the contents of `fb.area-n` and `fb.area-record`, which `index.cap`
+  also calls: read back from its identity, it names one of each pair. `ground/content-name.ck` holds a definition
+  read back with its callees named by identity, not by the names it was written with.
   What is not there: a bound on a forced GPU call (`matvec.use` is `matvec.gpu`), on the map path
   (`(code metal-map64)`), on a batch asked directly and on the resident worker's `metal.advance`, all of which leave
   `metal.until` unset; the map path has a CPU form (the recipe `fast` is installed over) and no chooser, and a
