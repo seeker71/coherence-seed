@@ -3416,6 +3416,28 @@ Each line here is held by a program in `make check-full`, or names how it was se
 
 **The walker**
 
+- **Code is held against the walker in the members of `ground-isolated`, 2026-12-10 (builder 118).** With `CK_FENCE=n` the first n calls
+  of each binding that has code run the code, keep its answer and put back what it did, and the walker runs the same recipe;
+  where the two answer otherwise the process ends naming the entry (`code and the walker answer otherwise in #N`). The walk
+  the fence holds code against counts no cost (`uses`, `ran`, `fell` and the steps of every binding stay as the code's run
+  left them, so a program that reads them answers the same) and fences nothing inside it. A walk that applies a definition
+  that reads the machine is passed over and code's answer goes on: such a definition says so beside its binding,
+  `(note (join observes (tuple e)) yes)`, and the bootstrap reads that cell (`observes`, a word `fb.h` carries). Two say so
+  now, each found by a fenced run and not by reading: `fb.raw` (`region/region.ck`, the region's bytes, through `fb.get`) and
+  `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
+  `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
+  processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
+  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
+  Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
+  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
+  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
+  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
+  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
+  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
+  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
+  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
+  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -6160,14 +6182,17 @@ Words are minted, a package is edited through its view and the rows are stored b
   child by its id, so a leaf built to leave an entry out ends the run, and one built to enter the
   next handle answers the by-id cases that differ (both seen by building such a leaf in scratch).
   The same recipe then starts a maker cold with images on in a fresh folder and two members beside
-  it, the first joining from the walk and the second from its image. A joiner whose own start
-  compiled the walker's leaves (its folder of kept code empty, or the maker still compiling) gave
-  handles above the first node where its start leaves the maker's, the clock `form/walk.ck` reads
-  before it compiles, and was refused, `the bootstrap would not adopt the substrate`; it now begins
-  again once before the door, enters what it kept and joins. `make ground-isolated-slow` (deep)
-  starts its three members together from an empty folder of kept code of their own; a joiner
-  started 0.3 s after a cold maker in one empty folder joins the same way (seen in scratch, where
-  it was refused before). A process of another
+  it, the first joining from the walk and the second from its image. A member whose start
+  compiles the walker's leaves beside a maker whose start compiled them joins on that start: the
+  start keeps the leaves it compiled without timing them, so it reads no clock, and the clock was
+  the first node where two such starts parted, below the handles the compiling gave. A start that
+  takes from the host is not saved, so with the clock gone a start that compiled the walker's
+  leaves is saved as an image, and the next start entering it walks none of them (an `add` start
+  again in the same folders: 0.24 s before, too short to time after).
+  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
+  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
+  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
+  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -8435,8 +8460,8 @@ The same delivery and evidence boundaries now support these observed runs.
   `start.probe-drop`, and `start.kept-seal` (measure load, decide, write `ck:kept/…-start` only
   when load < recompile). Probes are removed after measure and after seal (empty
   `(file ck:kept/… store)` unlinks in the bootstrap) so they do not stay in the 32 MiB
-  digests-code bound. `form/walk.ck` and `form/digest.ck` pass the measured compile span into
-  `start.kept-seal` on miss. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
+  digests-code bound. `form/walk.ck` and `form/digest.ck` keep the walker's leaves with
+  `start.kept-write` on miss, unmeasured: a reading of the clock in a start is a number no other start makes. `ground/seal-kept-write.ck` pins store/skip, start presence, probe
   absence, and comparison agreement — in `make check-native` with FB outcome carrying both costs.
   Start-keep warm≪cold still holds (load wins for walk/digest leaves). Not ELF images; not CFG.
   Builder 228 (Cursor, 2026-12-08): `form/seal-gate.ck` owns the remaining load-flaky seal-gate residual
@@ -8809,21 +8834,33 @@ The same delivery and evidence boundaries now support these observed runs.
   A field read as `(band (shr w k) mask)` is one instruction (`ubfx`, `form.lowfield`); a loop function's arguments
   become its loop's values in the registers they came in (`form.join-of`: the allocator gives a value set from
   another whose last use is that set the other's register), and a value whose last use is a set into another takes
-  that other's register when nothing reads or sets the other between them (`form.into-of`), so a loop's back edge and
-  an arm's end move nothing; a frame whose spill room fits a page takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean process: a loop of six
+  that other's register when nothing reads or sets the other between them and that set is the other's last use in
+  order (`form.into-of`), so a loop's back edge moves nothing; an arm's end still moves its answer, as a value set
+  into a target read after the arms gave wrong answers in `ground/rooms.ck`. A frame whose spill room fits a page
+  takes it in one instruction. `ground/compiled-eval.ck` holds them against answers the walker gave in a clean
+  process: a loop of six
   values with fields read at shifts 3, 8 and 60 answers the walker's three answers, and with the field one bit wider,
-  or with no narrowing at a shift of 60, it answers none (planted in scratch); with the register of a joined value
-  given back at the set, the same leaf runs on without end, and with a value given its target's register while the
-  target is still read, it answers none (planted in scratch). It also holds a callee's fault taken to the epilogue: a
+  or with no narrowing at a shift of 60, it answers none (planted in scratch); with a value given its target's
+  register while the target is still read, it answers none, and a function of many values whose callees' answers
+  join answers as the walker does, and with a target read after the set given to the value, it declines (both
+  planted in scratch). The allocator keeps, for each
+  register, the place until which the values joined in it live (`form.hold`), and handing out a register before that
+  place faults naming the register, the place and the value holding it: with the register of a joined value given
+  back at the set, the start faults as it is compiled, where before the seed's leaves ran on without end. It also holds a callee's fault taken to the epilogue: a
   leaf that stores after a call whose callee faulted leaves the word it stored before the call, and with that branch
-  taken out the later store is made (planted in scratch).
+  taken out the later store is made (planted in scratch). And it runs a spill room's stack check: a function that
+  spills answers the walker 150,000 calls deep and declines 1,000,000 deep at that check; with the check turned
+  around the process ends naming the frame, and with a trap where the check branches the deep call answers a crash
+  (planted in scratch). The branch lands where the stack pointer is already the frame's, so a word more or less
+  before it changes no answer; a spill room past a page (its second word) is in no start and no ground program.
   The cost against the C, on one start: a scratch build of the bootstrap (scratchpad, never committed) holds the C
   loop builder 86 took out (`6a68c918^`, the maker's path: `make_far` and `setid` over the old tables) beside the
   leaf, and counts each with `proc_pid_rusage` around the making in a warm maker's start. On the start of 2026-12-10
   (52,808 nodes) the leaf took 75.0 M instructions (1,420 a node) and the C 38.7 M (733 a node), 1.94 times; with
   the first three changes above (52,955 nodes) the leaf took 71.5 M (1,350 a node) against the C's 38.9 M (735), 1.84
-  times; with the set's value given its target's register (53,143 nodes) it takes 69.6 M (1,310 a node) against the
-  C's 39.1 M (735), 1.78 times. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
+  times. On main's start of the evening (54,434 nodes, with the set's value given its target's register at a loop's
+  back edge alone) it takes 78.2 M (1,436 a node) against the C's 41.4 M (760), 1.89 times; giving it at an arm's
+  end too had taken it to 75.2 M, with wrong answers. By an exact count of each instruction run over a smaller start (19,448 nodes, 20.3 M stepped, before the
   changes): copies between registers are 16 in 100 (arguments taken at a function's entry, values set at a loop's
   back edge or an arm's end, a span's address copied when its offset is 0), the guard of two before each raw access
   12 (nearly three quarters of them on an address no earlier guard in the function saw), the saves and restores of x19 to x26 5
