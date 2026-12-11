@@ -3427,17 +3427,27 @@ Each line here is held by a program in `make check-full`, or names how it was se
   `store.nn` (`form/store.ck`, the count of nodes, which the walk itself moves: `store.finds-all` answered -1 walked).
   `ground-isolated` runs every member with `CK_FENCE=1` in the full run and 64 in the deep run (about 9% more of the
   processor at 1, measured on a busy machine: 113 s against 105 s), and a plant: a binding given the code of another
-  recipe is named, and one beside it that says it observes is not. The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
+  recipe is named, one beside it that says it observes is not, and one whose recipe faults where the code answers is named
+  (`code answered and the walker faulted`). The deep run's 64 passed too (127 s against 113 s). The start is not fenced (the fence is read after
   it), and the member that makes with no choice open runs without it, since the walk's nodes fill its 64 MB substrate.
   Builder 100 found the fuller compiler's `if` over a condition with many answers by this fence; over today's tree it finds
-  no other difference. What is not seen: a walk that faults where code answered (the fault stands), the answers after the
-  first of a generator, and an observer a fenced walk reaches only inside a callee's code, where no binding is applied.
-  Read, not made to happen: the fuller compiler's immediate `add` and `sub` (`emit.math`, and `form.words` at a `k-bini`)
-  set the nothing bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an
-  overflowing immediate (in `tuple`, `let`, `seq`, `first`, `choice`, `all`, as an operand) gave the walker's answers with
-  or without a guard: a root `compile` made declines whenever it fails (`(native (compile f) ..)` answers `nothing declined`,
-  so every failing call of such a root is walked again and counted in `fell`), and inside its code each test reads the failed
-  bit or compares with a status saved in the same place, so a 6 meets no reader that tells it from 4.
+  no other difference. What is not seen: the answers after the first of a generator (the frame compares the first and is
+  then done; code's later answers would have to be kept beside it), and an observer a fenced walk reaches only inside a
+  callee's code, where no binding is applied.
+  A root the fuller compiler made answers its failure from code (2026-12-10, builder 118): its end is written as
+  `base.floor`'s is (`emit.end` with `fails`), so a call that fails is no longer declined and walked again. Its `need` lets a
+  nothing made inside it stand instead of turning it into a failure, as the walker does; a status that is not a plain failure
+  still declines. `ground/code-or-walker.ck` holds it: twelve calls of a compiled root, six failing, answer as walked, with no
+  `fell` and twelve `ran` (on the tree before, six fell). A nothing made by code (a division by zero, an overflow) still
+  declines and is walked again. Read, not made to happen: the fuller compiler's immediate `add` and `sub` set the nothing
+  bit with no guard for a failed status, as builder 100 read. Fifteen shapes of failing before an overflowing immediate gave
+  the walker's answers while roots declined, and seven again once they answer failure from code (`tuple`, `let`, `seq`
+  over `need`, `first` over `choice`, `if`, an operand of `+` and of `-`): a failure jumps past the add, and each test
+  inside the code reads the failed bit or compares with a status saved in the same place, so a 6 meets no reader that tells
+  it from 4.
+  The fence is C: eight statements on lines of their own (2,965 to 2,973 lines). `make check-c` holds a tree to no more lines
+  than the one it came from and refuses this one by eight; no line of convenience could be taken out beside them today (the
+  port's guards, `#ifndef NUMERIC_PORT`, keep out four definitions the port never calls, and `-Werror` refuses them unused).
 - **What walked gets compiled, 2026-12-06.** In an AArch64 folder, a run that ends adds what its program walked in the
   start's recipes to a ledger beside the kept code (`<digests>-code/walked`: 512 rows of 128 bytes under a lock of the
   file, keyed by the id of the recipe walked, and one row for each start). When a start's walking passes what compiling
@@ -5090,9 +5100,12 @@ Each line here is held by a program in `make check-full`, or names how it was se
     `nums/templates.ck` put back over their packages, which now bind only where nothing stands. Stepped the same way, the
     programs the suite and the Makefiles run name nothing more. Read across files that no load holds together,
     `form.metal-batch-decide` was also `form/stand-value.ck`'s reader of its parts (`form.stand-value-known-part` now), and
-    `mesh.reply` is a class in `mesh/routing.ck` and a recipe in `mesh/witness.ck` (open: no load holds both yet).
-    `form/interchange.ck` asks `(held wire.records)`, which nothing notes, so every step of it reads `form/read.ck` and wraps
-    `read` again (open).
+    `mesh.reply` was the class of a reply in `mesh/routing.ck` and `mesh/witness.ck`'s recipe that frames one
+    (`mesh.reply-frame` now).
+    `form/interchange.ck` asked `(held wire.records)`, which nothing notes, so a second step of it read `form/read.ck` and
+    wrapped `read` again; it asks whether `wire.records` is bound now. In `flow-derivative` and `flow-reconnection`, 116 of
+    220 processes bound `read` four times; each binds it twice now (334 bindings of `read` where 566), counted from each
+    process's kept region.
     `base.gen` alone as a root hands back on `0f1d2670` the same way (`base.floor` through the stage falls once and the walker
     takes 101 M steps) and does not with the mark renamed there or on main, nor does the stage's whole list of roots.
     The 4 G the seed through that folder still took above the parent is not one commit's: with the mark renamed on each tree and
@@ -6189,10 +6202,15 @@ Words are minted, a package is edited through its view and the rows are stored b
   takes from the host is not saved, so with the clock gone a start that compiled the walker's
   leaves is saved as an image, and the next start entering it walks none of them (an `add` start
   again in the same folders: 0.24 s before, too short to time after).
-  `make ground-isolated-slow` (deep) holds a maker and a member, each from empty folders of its own.
-  Open: a member that compiles beside a maker that entered the leaves kept is still refused. The
-  two starts part at the first node the compiling makes (handle 21,706 here, `rested` 36,538), so
-  only a start that gives no handle, or compiles outside the nodes it keeps, joins such a maker. A process of another
+  The door reads the handles a start gave, not its nodes: `rested` is one past the highest, so a
+  member that compiles beside a maker that entered the leaves kept, and one that enters them kept
+  beside a maker that compiled, join on their first start; the compiling's nodes past where the
+  two starts part (its notes, which a fail keeps) are made again by content. A start that holds
+  the leaves gives the handle of the first one's key, since their code names nodes below it (the
+  highest handle a cold start gives lies below it), so a start that read the host below that key is refused in either order (seen by planting a
+  clock read at the top of `form/walk.ck` in scratch). Code that names a handle it computed, not
+  one `handle` gave, is not counted by the door.
+  `make ground-isolated-slow` (deep) holds both orders, each start from folders of its own. A process of another
   processor finds no leaf of its own in the cell of `substrate` and ends by name, `it cannot
   join`, leaving the name usable (seen with the bootstrap built for x86_64 under Rosetta, and an
   arm64 maker taking the same name after). A member's start, `share/all.ck`, loads the two packages (`share/load.ck`), which is
@@ -8532,8 +8550,14 @@ The same delivery and evidence boundaries now support these observed runs.
   read a part by a bare number (`make ask Q='saved("bare-reads")'`), within the budget
   `make check-bare` holds. A name written with two colons, `row::rest.stat`, puts the shape in the
   node: `row.size` is stored as `(child row 7 rest.stat)`, which faults on a record of any other
-  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows and `nums/kind-infer.ck`
-  read that way (`saved("bare-reads-by-file")` says what is left and where); a name with one colon still
+  blueprint and is not counted. The lens itself, `region/rest.ck`'s stat rows, `nums/kind-infer.ck`,
+  `form/read.ck` (`rd.got`) and `form/sha256.ck` (`sha.state`) read that way, their producers building
+  the record they declare (`saved("bare-reads-by-file")` says what is left and where). The lens refused
+  `(join rd.got ..)` around `rd.back` as `record` because its `held` could answer nothing and that nothing
+  was handed back; `rd.back` now needs the held node and faults `forward` otherwise. The lens's four
+  reads of an operation of two (`emit.two`, an interface) sit behind `lens.infix?`, which is the member
+  test: the blueprint is a sign row (read in `lens.emit` and `lens.pretty`). Its one read of the head of any composite has no blueprint that names
+  that place, so a position is all it means. A name with one colon still
   stores the bare read, and the shape is then said only in the name beside the node. The files store the
   lowered core, so an `if` is four nested nodes. The emitter's other cases, the lens and the
   reader are still programs and not rows. Builder 108 (Cursor, 2026-12-07): `form/neutral-store.ck`
@@ -8936,7 +8960,11 @@ The same delivery and evidence boundaries now support these observed runs.
   not built. Builder 90 (Cursor, 2026-12-07): `host/door-room.ck` owns that gap as Form
   (`nums.load-search`): parts name the missing room path; `door-room-emit` refuses with
   `refuse-not-yet`; `host.door-room` answers `door-room-gap-held`. Addresses still enter nodes.
-  Known by running: `ground/door-room-gap.ck` (26 meaning yeses).
+  Known by running: `ground/door-room-gap.ck` (26 meaning yeses). Every member makes some: its
+  `share.open-door`, run in `after`, reads the host's symbol door from the region's `doors`
+  record with `host.peek-word`, and `host.open` notes it beside the others (`host.symbol-word`,
+  `host.guard-word`, `host.berth-word`, `host.cells-word`) as integer nodes. Two cold members
+  part first at that 5-byte number; it lies past the start, so the door of joining reads none.
 - **A stack that grows as it is used.** The native stack is a row of the layout, 64 MiB, charged
   whole against the allowance from the start, and the code base.floor writes takes 368 bytes a
   frame, so machine code recurses about 180,000 deep (150,000 runs, 200,000 declines, seen by
