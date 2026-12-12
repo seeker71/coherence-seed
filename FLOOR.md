@@ -36,6 +36,15 @@ The settled table by content is first made large enough for what a start makes b
 catalogue and `region/rest.ck`. So a start hashes none of those nodes twice (builder 161: a warm `(1 + 2)` went
 from 54.8 M to 52.2 M instructions).
 
+Placing nodes in a table by content and taking them out of it are Form. The seed holds `store.table-op`
+(`form/store.ck`) in the cell of word-table, written by `base.floor` for AArch64 and by `x64.floor` for x86-64, which now
+reads the substrate's areas too. The C calls it where it once looped: when a table is made again, when a fail puts
+the kept nodes back, and when a collection makes the settled table again (builder 180). `ground/node-door.ck` makes
+9,000 nodes under choices; the C's make and `store.content-of` each find every one where the leaf put it, and a
+planted leaf that masks with half the table is seen. A warm `(1 + 2)` stays within its noise (50.8 M against 50.9 M
+instructions); `ground/store-bounded.ck`, which collects all the time, goes from 45.0 G to 46.9 G, since a node a
+take moves is hashed by the Form hash.
+
 The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
 holds it in the cell of node and four flows answer as they do with the C's make. The compiler's loop path places
 its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own

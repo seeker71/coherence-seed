@@ -539,7 +539,7 @@ static uint8_t *load(const char *path, size_t *len) {      /* a file read straig
 /* The leaf the seed holds in the cell of id (form/digest.ck) hashes in the text: it is given the message's place, its
  * length and a scratch of 480 bytes, and leaves the digest first in it. A message lying elsewhere is copied there a piece at a time. */
 #define PIECE (1u << 20)
-static int local_code(H leaf); static void *birth(H leaf);
+static int local_code(H leaf); static void *birth(H leaf); static Ret remade(void *leaf, int64_t *arg);
 static void *cell_leaf(H cell) { H door = USED(A_CELLS, cell) ? held[cell] : 0; return door && local_code(door) ? birth(door) : NULL; }   /* what the seed holds in a cell is a leaf the walker calls straight, host.call and no landing */
 static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
   void *fn = cell_leaf(E(ID)); if (!fn) die("the cell of id holds no digest for this processor");
@@ -655,15 +655,13 @@ static uint64_t hash(int comp, H bp, const void *payload, uint64_t n) {   /* FNV
   return h;
 }
 static const void *payload_of(H h) { return nd[h].comp ? (const void *)(kids + nd[h].off) : (const void *)(bytes + nd[h].off); }
-static void tab_put(H *t, uint64_t c, H h) {
-  uint64_t i = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n) & (c - 1);
-  while (t[i]) i = (i + 1) & (c - 1);
-  t[i] = h;
-}
+static void *table_leaf(void) { void *fn = cell_leaf(E(WORD_TABLE)); if (!fn) die("the cell of word-table holds no leaf for this processor that puts nodes in a table by content"); return fn; }
+static void tables(void *fn, int op, int a, H from, H to) {   /* the seed's leaf (form/store.ck, store.table-op): 0, the nodes [from, to) enter the table by content of area a, each at the first */
+  int64_t arg[8] = { op, a, (int64_t)AR(a)->n, from, to, 0, (int64_t)(intptr_t)fb, 5 }; Ret r = remade(fn, arg);   /* free place from its hash; 1, they leave the settled one, the newest first, what probed past each moving up */
+  if (r.k || r.v != (int64_t)to) die("the leaf of word-table did not put the nodes in their table, or take them out"); }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
   if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 16384; while (want * 2 > c) c *= 2;
-  sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
-  for (H h = from; h < to; h++) tab_put(t, c, h);
+  sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c; if (to > from) tables(table_leaf(), 0, a, from, to);
 }
 static inline H found(const H *t, uint64_t c, uint64_t *i, int comp, H bp, const void *payload, uint64_t n, int far) {   /* or where it would go; */
   size_t sz = comp ? (size_t)n * sizeof(H) : n; H v;                                                  /* far: other members write this table */
@@ -1071,9 +1069,6 @@ static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
   if (!h || nd[h].comp || nd[h].bp != E(ROOM) || nd[h].n != 8) return;
   uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
   if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
-static void unput(H *t, uint64_t c, H h) {   /* a table by content forgets h, whenever it was put in, what probed past its place moving up into it */
-  uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (c - 1), j; while (t[i] && t[i] != h) i = (i + 1) & (c - 1); if (!t[i]) return;
-  for (j = (i + 1) & (c - 1); t[j]; j = (j + 1) & (c - 1)) if (((j - hash(nd[t[j]].comp, nd[t[j]].bp, payload_of(t[j]), nd[t[j]].n)) & (c - 1)) >= ((j - i) & (c - 1))) { t[i] = t[j]; i = j; } t[i] = 0; }
 static uint64_t forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0;   /* the working indexes forget h, newest first: its hash */
   if (nd[h].ida) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } return s; }
 static void rekey(int a, uint32_t *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
@@ -1109,7 +1104,7 @@ static void reclaim(ChoicePoint *q) {
     fw[h - fm] = to++; }
   if (living) fnode = fwd(fnode);       /* the writer of a kept node whose own was given back: the node now running, where it comes to lie */
   if (pages && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + pages) * FB_PAGE)) { ntext = mark; return; }
-  room(A_GIVES, 4);                       /* nothing past here can be full until every kept node is put back */
+  void *put = table_leaf(); room(A_GIVES, 4);   /* nothing past here can be full until every kept node is put back */
   for (H h = ftop; h-- > fm; ) {          /* the working indexes forget them all; living, they are settled, and their indexes are made again whole */
     if (!living || ncp || shared) forgot(h);
     if (!fw[h - fm]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
@@ -1135,8 +1130,8 @@ static void reclaim(ChoicePoint *q) {
   }
   nids = w;
   if (living) { living = 2; forwarded(); if (!ncp && !shared) { ntext = mark; return; } }   /* all the run holds is forwarded there, each once; live makes the settled indexes again, or with a choice open the working ones are made here */
-  for (H h = fm; h < nn; h++) { tab_put(tab, tcap, h);   /* back where they were found, in places they had */
-    if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; } }
+  tables(put, 0, A_BY_CONTENT, fm, (H)nn);   /* back where they were found, in places they had */
+  for (H h = fm; h < nn; h++) if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; }
   if (icap && (uint64_t)W->ids * 2 >= icap) idmake(A_BY_ID, idtab, sw, nn, 0); if (living) { ntext = mark; return; }
   if (q->all == 2 || q->all == 3) q->coll = fwd(q->coll); if (q->all == 3) q->i = fwd(q->i);
   W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0);
@@ -1192,8 +1187,8 @@ static uint64_t next_collection(void) {
   return nn + (interval ? interval : 1);
 }
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
-static void live(void) { H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if (2 * (nn - f) < nn - low) return; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) for (H h = (H)nn, to = sw = live_floor; h-- > to; ids_above |= nd[h].ida != 0) unput(stab, scap, h); living = 1; give_since(f, (uint32_t)ntk);
-  living = 0; if (alone) { for (H h = sw; h < nn; h++) tab_put(stab, scap, h); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
+static void live(void) { H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if (2 * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } living = 1; give_since(f, (uint32_t)ntk);
+  living = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
 static void forwarded(void) {   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(hand_e); FW(W->reason); FW(W->at); for (uint64_t i = 0; i < nhand; i++) FW(hand[i]); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
   for (uint32_t i = 0; i < ncp; i++) { FW(cp[i].node); FW(cp[i].by); if (cp[i].all == 2 || cp[i].all == 3) FW(cp[i].coll); if (cp[i].all == 3) FW(cp[i].i); } for (uint32_t i = 0; i < nrtrail; i++) FW(rtrail[i].by);
