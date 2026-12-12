@@ -293,9 +293,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
   back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
   letter another member put for this one; `bell`, what rang this lane since its member last
-  looked; `post`, a letter of this lane's waiting for another (The channel, below); and `nodes`,
+  looked; `post`, a letter of this lane's waiting for another (The channel, below); `nodes`,
   `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
-  rest (A lane is used again, below).
+  rest (A lane is used again, below); and `turn`, how many times the lane has been taken.
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made, but for what a member's walked program makes (The commit,
@@ -442,12 +442,17 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   with `CK_IMAGES` enters the loaded packages from their image; there is no second copy of their
   bindings to keep in step with them. `share/door.ck` loads and opens in one, for a program that
   needs the door and is not a member.
-- **The channel.** A member hands another a settled node by its handle. A letter is one word:
-  the handle in its low 32 bits and the sender's lane, one up, above them, so the channel and
-  not the letter's content says who sent it. A sender looks whether the lane's member stands,
-  asking the host when the row says live, and puts the letter in the receiver's `inbox` by a
-  compare-and-swap from nothing. When the inbox is taken, the letter waits in the sender's own
-  `post`, with the receiver's lane one up above the handle; a sender has one letter waiting
+- **The channel.** A member hands another a settled node by its handle. A member's address is
+  its lane plus 256 times the lane's `turn`, so the one who takes a lane next has another
+  address; a bare lane number names whoever holds the lane now. A letter is one word: the handle
+  in its low 32 bits and the sender's address above them, so the channel and not the letter's
+  content says who sent it, and a reply reaches that member or is refused as `left`. A sender
+  looks whether the lane's member stands, asking the host when the row says live, and puts the
+  letter in the receiver's `inbox` by a compare-and-swap from the empty word, which holds the
+  lane's turn, so a swap meant for an earlier member fails. A member that takes a lane empties
+  its `inbox`, `post` and `bell` before its row says live. When the inbox is full, the letter
+  waits in the sender's own `post`, with the receiver's address above the handle; a sender has
+  one letter waiting
   there, and a post for a member that stands no more is taken back before another is put. Either
   way the sender then rings the receiver's `bell`, a word of bits (1 the inbox, 2 a post), and
   when the bell was silent it wakes whoever sleeps on that word (`os_sync_wake_by_address_all`,
