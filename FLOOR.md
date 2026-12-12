@@ -39,12 +39,14 @@ from 54.8 M to 52.2 M instructions).
 Placing nodes in a table by content and taking them out of it are Form. The seed holds `store.table-op`
 (`form/store.ck`) in the cell of word-table, written by `base.floor` for AArch64 and by `x64.floor` for x86-64, which now
 reads the substrate's areas too. The C calls it where it once looped: when a table is made again, when a fail puts
-the kept nodes back, and when a collection makes the settled table again (builder 180). `ground/node-door.ck` makes
-9,000 nodes under choices; the C's make and `store.content-of` each find every one where the leaf put it, and a
-planted leaf that masks with half the table is seen. A warm `(1 + 2)` goes from 50.8 M to 51.0 M instructions:
-half of that is the seed, larger by the leaf's records for two processors, and half the leaf's calls. A cold one goes
-from 123.6 G to 123.7 G. `ground/store-bounded.ck`, which collects all the time, goes from 45.0 G to 46.9 G, since
-each node a take moves is hashed by the Form hash.
+the kept nodes back, and when a collection takes out what it moves or gives back (builder 180). The settled table is
+filled in the order of node numbers (a commit settles oldest first), so the newest nodes leave it by their places
+alone: a take hashes the node, finds it and empties its place, about 220 instructions where the take that moved later
+nodes up took about 450 and the C's about 130 (builder 183, `ground/store-bounded.ck`, 4.3 million takes, counted
+around the call). That ground, warm, goes from 36.1 G to 35.2 G; with the take in C it is 34.3 G. `ground/node-door.ck`
+makes 9,000 nodes under choices; the C's make and `store.content-of` each find every one where the leaf put it, a
+planted leaf that masks with half the table is seen, and the newest 4,000 taken out and put back leave the table as it
+was, which a commit settling newest first does not.
 
 The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
 holds it in the cell of node and four flows answer as they do with the C's make. The compiler's loop path places

@@ -657,7 +657,7 @@ static uint64_t hash(int comp, H bp, const void *payload, uint64_t n) {   /* FNV
 static const void *payload_of(H h) { return nd[h].comp ? (const void *)(kids + nd[h].off) : (const void *)(bytes + nd[h].off); }
 static void *table_leaf(void) { void *fn = cell_leaf(E(WORD_TABLE)); if (!fn) die("the cell of word-table holds no leaf for this processor that puts nodes in a table by content"); return fn; }
 static void tables(void *fn, int op, int a, H from, H to) {   /* the seed's leaf (form/store.ck, store.table-op): 0, the nodes [from, to) enter the table by content of area a, each at the first */
-  int64_t arg[8] = { op, a, (int64_t)AR(a)->n, from, to, 0, (int64_t)(intptr_t)fb, 5 }; Ret r = remade(fn, arg);   /* free place from its hash; 1, they leave the settled one, the newest first, what probed past each moving up */
+  int64_t arg[8] = { op, a, (int64_t)AR(a)->n, from, to, 0, (int64_t)(intptr_t)fb, 5 }; Ret r = remade(fn, arg);   /* free place from its hash; 1, those from from up leave the settled one, which is filled in the order of node numbers */
   if (r.k || r.v != (int64_t)to) die("the leaf of word-table did not put the nodes in their table, or take them out"); }
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
   if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 16384; while (want * 2 > c) c *= 2;
@@ -1069,8 +1069,8 @@ static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
   if (!h || nd[h].comp || nd[h].bp != E(ROOM) || nd[h].n != 8) return;
   uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
   if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
-static uint64_t forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0;   /* the working indexes forget h, newest first: its hash */
-  if (nd[h].ida) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } return s; }
+static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0;   /* the working indexes forget h, newest first */
+  if (nd[h].ida) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, uint32_t *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint32_t v = later(a, h) ? t[h] : 0; if (v) { t[h] = 0; charge(a, n); t[n] = values ? fwd(v) : v; } }
 static void reclaim(ChoicePoint *q) {
@@ -1211,23 +1211,23 @@ COLD void commit(void) {
   else if (nn * 2 > scap) regrow(SA(S_BY_CONTENT), stab, 1, sw, nn);   /* both settled indexes have for them, before any moves, so a full leaves */
   for (H h = from; !shared && h < top; h++) m += nd[h].ida != 0;       /* nothing half done */
   if (m && (!sicap || (sub->ids + m) * 2 >= sicap)) idmake(SA(S_BY_ID), sidt, 1, top, 0);
-  for (H h = top; h-- > from; ) { uint64_t s = forgot(h); if (shared) continue;
-    if (found(stab, scap, &s, nd[h].comp, nd[h].bp, payload_of(h), nd[h].n, 0)) die("a commit met content already settled");
-    nd[h].settled = 1; stab[s] = h; if (nd[h].ida) index_id(h); }
-  /* A member settles oldest first, since another may have settled equal content since the search began. A node that
+  for (H h = top; h-- > from; ) forgot(h);
+  /* Settling goes oldest first: the settled table is filled in the order of node numbers, so the newest leave it by
+   * their places alone. A lone process meets nothing settled; a member may meet content another has settled since the search began. A node that
    * meets it is forwarded to the settled one and gives its place back: those made after it move down, as a fail's
    * giving back moves what it keeps, with their parts, their cells, their bindings and their ids, and are settled
    * where they come to lie. k and b: where the next kept children and bytes go, once a node of each kind was met. */
   H to = from; uint64_t k = ~0ull, b = ~0ull;
-  for (H h = from; shared && h < top; h++) {
-    Node x = nd[h]; H o; uint32_t z = 0; uint64_t *c = x.comp ? &k : &b;
+  for (H h = from; h < top; h++) {
+    Node x = nd[h]; H o = to; uint32_t z = 0; uint64_t *c = x.comp ? &k : &b;
     if (*c == ~0ull) *c = x.off;
     if (any) {
       FW(x.bp); FW(x.by); for (uint64_t i = 0; x.comp && i < x.n; i++) FW(kids[x.off + i]);
       if (x.comp) memmove(kids + k, kids + x.off, (size_t)x.n * sizeof(H)); else memmove(bytes + b, bytes + x.off, x.n);
       x.off = *c; nd[to] = x;
     }
-    if ((o = publish(to, hash(x.comp, x.bp, payload_of(to), x.n))) == to) *c += x.n; else ln->forwarded++;
+    uint64_t s = hash(x.comp, x.bp, payload_of(to), x.n); if (shared) o = publish(to, s); else if (found(stab, scap, &s, x.comp, x.bp, payload_of(to), x.n, 0)) die("a commit met content already settled"); else { nd[to].settled = 1; stab[s] = to; }
+    if (o == to) *c += x.n; else ln->forwarded++;
     if (o != h) {
       if (!any) { any = 1; room(A_GIVES, 4); gives[0]++; gives[1] = 0; gives[2] = fm; gives[3] = ftop; N(A_GIVES) = 4; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
       fw[h - fm] = o;
