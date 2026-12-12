@@ -168,7 +168,7 @@ mint: ck
 # and after, checked here for each file, and nothing is moved until all of them are read. A definition whose content is another's
 # (a twin: the same recipe under two words) has no number of its own and keeps the one it has. Node files the lens itself runs from
 # are not for PACKAGES: a running lens would be read half renumbered.
-# The node files whose definitions hold the numbers their content derives: check-header holds each to it.
+# The node files whose definitions hold the numbers their content derives: check-bare holds each to it.
 SETTLED = translation/json.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
@@ -843,8 +843,6 @@ LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' 
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
-	@rows=$$(printf '%s\n' $(SETTLED) | ./ck text lens/derive.ck) || { printf '%s\n' "$$rows"; exit 1; }; \
-	  printf '%s\n' "$$rows" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print "header: " $$1 " is settled and its number is not the one its content derives: make settle"; n = 1 } END { exit n }'
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
@@ -1939,7 +1937,9 @@ check-c:
 	  elif [ "$$n" -lt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
 	  else echo "bootstrap size: $$n lines of C, as many as the tree this came from ($(BASE), $$short)"; fi
 check-bare: ck check-c
-	@set -e; $(SAID) work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	@rows=$$(printf '%s\n' $(SETTLED) | ./ck text lens/derive.ck) || { printf '%s\n' "$$rows"; exit 1; }; \
+	  printf '%s\n' "$$rows" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print "settled numbers: " $$1 " is settled and its number is not the one its content derives: make settle"; n = 1 } END { exit n }'
+	@set -e;$(SAID) work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
 	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
