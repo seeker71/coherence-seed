@@ -691,7 +691,9 @@ it loads. `ground/cells.ck` runs each kind of undo.
 Code that answers more than once leaves a choice too: a function `base.floor` writes for such a
 recipe is kept, with its frame and the calls it has not made, in the area `suspended` at each
 answer, and a fail back to that choice enters it again, to its next answer or its fail. When it declines after an answer, the
-walker runs the recipe from its start and passes over the answers already given.
+walker runs the recipe from its start and passes over the answers already given. That walk must meet what the first run met. Holds,
+bindings, rooms and host calls are put back or passed over; a note stands. So a call of code that has written a note does not suspend
+where it has a recipe: it declines there, its notes are put back, and the walker runs the recipe.
 
 A choice point marks where the nodes, their parts, what was gathered and the rooms stood when it
 was made. A fail that returns to it gives back every node made since, as a machine for a
