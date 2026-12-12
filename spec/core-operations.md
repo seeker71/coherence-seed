@@ -819,8 +819,8 @@ when no choice is open. Becoming a member makes every node the process had again
 substrate, so a number taken as a handle before that names nothing after. A handle
 means nothing in a stored node. `peek` reaches the member's region and, from the head's `share`
 on, the substrate. A handle goes from one member to another through the lane's inbox:
-`(share.channel-send lane x)` and `(share.channel-recv)`, after `share/inbox.ck`
-(`spec/framebuffer.md`, The channel).
+`(share.channel-send to x)`, where `to` is a lane or a member's address, and
+`(share.channel-recv)`, after `share/inbox.ck` (`spec/framebuffer.md`, The channel).
 
 Another process's region is not read by an operation. `region/far.ck` maps it to be read only
 through the host's rows (`shm_open`, `fstat`, `mmap`), refuses with `no-region` an object that
