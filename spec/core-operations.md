@@ -742,7 +742,8 @@ which is the engine to compare against. A program's answer is the same at every 
 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
-node afterwards. So that the floor lifts over nothing but what the run holds, a lone process asked a
+node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
+back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
 handle with no choice open gives back first what was made since the floor or the last giving back,
 and the node is handed out where it then lies. A handle asked under a choice lifts the floor past
 what was made before the choice opened, which only a giving back made before then reaches, so from
@@ -753,8 +754,8 @@ of a named substrate gives back what it has not settled: what a walked step of i
 working, its own, until it is collected like this and what stands is settled, or until a number or a
 leaf needs it settled (`handle`, `at`, `native`), or the run ends. It is collected first there with
 256 or more nodes working, and with any once an eighth of the substrate's allowance is charged and
-the lane holds 4096 nodes; a member that has made fewer settles them, since many short members each
-collecting filled a 64 MiB substrate that they pass through without it. What a member has settled is every member's and stays, so `handle` lifts no
+the lane holds 4096 nodes; a member that has made fewer settles them, since collecting before every
+native call makes a short member slow enough that one watching another acts late. What a member has settled is every member's and stays, so `handle` lifts no
 floor there. A number
 read out of the region with `peek`, and not given by `handle`, names a place for the step it was
 read in and no longer, as it always did across a fail. While a choice is open only what was made
