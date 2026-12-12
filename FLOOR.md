@@ -86,15 +86,19 @@ kept run). Their walked steps lie mostly in the runs before the code is there.
 The compiler runs as code wherever it has been kept, whatever files a start was given: `form/base.aarch64.ck` ends by
 taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
 Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
-steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In a folder of new
-images, digests and kept code (builder 171, `/usr/bin/time` and `saved("walked-share")`):
+steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In folders of new
+images, digests and kept code (builder 190, `/usr/bin/time -l`, instructions retired):
 
 | | first run | second run | third run |
 |---|---|---|---|
-| kind check, before | 13.3 s | 14.1 s, 279 M steps | 1.5 s |
-| kind check, now | 12.5 s | 7.6 s, 104 M | 1.4 s |
-| query `saved("bare-reads-by-file")`, before | 6.7 s | 16.9 s, 282 M | 1.2 s |
-| query, now | 6.0 s | 9.4 s, 107 M | 1.2 s |
+| `(add 1 2)` | 0.9 s, 23 G | 51 M | 51 M |
+| kind check | 1.1 s, 27 G | 81 M | 81 M |
+| query `saved("bare-reads-by-file")` | 2.8 s, 75 G | 4.6 s, 87 G | 1.1 s, 17 G |
+
+A first run is the walker walking the start, in the Form walker the seed holds. It finds the binding of an entry as the
+C's walker does, from bound-by-node along the bindings' previous ones; where it scanned every binding, newest first,
+twice a node, the first runs above took 126 G, 130 G and 179 G. `ground/compiled-eval.ck` holds it on a rebinding, an
+unbinding and a definition that sees only what was bound before it.
 
 `flow-walker` holds that a program which only steps the compiler's files runs the shared compiler as code, and that the
 code writes itself. A first run still compiles nothing.
