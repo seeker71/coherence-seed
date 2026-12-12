@@ -660,8 +660,8 @@ static void tab_put(H *t, uint64_t c, H h) {
   while (t[i]) i = (i + 1) & (c - 1);
   t[i] = h;
 }
-static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to) */
-  if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 4096; while (want * 2 > c) c *= 2;
+static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
+  if (from > to) die("a lane's working nodes would begin below what it has settled: the table by content cannot be made again over them"); uint64_t c = AR(a)->n ? AR(a)->n : 16384; while (want * 2 > c) c *= 2;
   sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
   for (H h = from; h < to; h++) tab_put(t, c, h);
 }

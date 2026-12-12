@@ -128,7 +128,7 @@ A failed row is there the moment its target ends, so act on the first one. When 
 over its region is kept until the next run starts, and its last answer is the same rows:
 
 ```bash
-./fb show "$(cat .ck-run)" | grep '^outcome'
+make -s fb DO="show $(cat .ck-run)" | grep '^outcome'
 ```
 The kinds of a component package's fields are the solver's answer, `nums/kinds.ck`, which git does not hold: the targets
 that read it ask again when a node file is newer, and `make kinds` asks by name. What moved is asked of it:

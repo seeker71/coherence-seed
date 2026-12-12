@@ -57,10 +57,10 @@ got: 2026-11-25
 at: 2026-11-25
 
 n: 2.30.10
-name: fb.c
+name: fb.ck
 kind: source
-is: The observer: a second process that maps a framebuffer read-only, shows one frame, records frames as page differences and replays a recording, printing any node with the program node that wrote it.
-path: coherence-seed/tools/fb.c
+is: The observer, a program in Form: a second process that maps a framebuffer read-only, shows one frame, records frames as page differences and replays a recording, printing any node with the program node that wrote it.
+path: coherence-seed/tools/fb.ck
 date: 2026-11-25
 got: 2026-11-25
 at: 2026-11-25

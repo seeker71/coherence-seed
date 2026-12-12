@@ -6,7 +6,8 @@ the runtime and played back to see what happened, when and where. The blueprint 
 each object, and a record can name who last wrote it.
 
 This page fixes how the bootstrap does that. `bootstrap/fb.h` is the layout in C, `bootstrap/ck.c`
-is the only writer, and `tools/fb.c` is the observer.
+is the only writer, and `tools/fb.ck`, a program in Form, is the observer: `make -s fb DO='show NAME'`
+runs it by hand and `$(call fb,show NAME)` in a recipe, and `fb show NAME` on this page stands for either.
 
 The observer reads the layout version and area count before following any region offsets.
 Live regions and recordings from another layout close with an incompatibility message.

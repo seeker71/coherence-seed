@@ -152,7 +152,7 @@ packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 define verify_packages
 @set -eu; $(SAID) \
   work=$$(mktemp -d); \
-  $(ends_started); trap 'ends $$$$; ./fb drop /ck.write.$$$$ > /dev/null 2>&1 || :; ./fb drop /ck.read.$$$$ > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
+  $(ends_started); trap 'ends $$$$; $(call fb,drop /ck.write.$$$$) > /dev/null 2>&1 || :; $(call fb,drop /ck.read.$$$$) > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
   if $(packages_arm); then \
     mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; \

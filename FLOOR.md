@@ -10,7 +10,7 @@ Form stores programs and data as numeric nodes. The bootstrap runs them, and the
 | Execution | The walker evaluates recipes, closes over bindings, backtracks to an open choice and resumes continuations. The compiler can install machine code for supported recipes. A declined operation retains its evaluator path. | [Core operations](spec/core-operations.md) · [Compiled evaluation](ground/compiled-eval.ck) |
 | Components and languages | NUMS resolves named packages, applies inferred kinds and writes supported packages through language-specific views. Blueprints and recipes expose their structure to reflection and queries. | [NUMS](spec/nums.md) · [Kinds](spec/kinds.md) · [Reflection](spec/reflect.md) · [Objects](spec/objects.md) |
 | Source and queries | The lens reads words into nodes and prints stored records. Queries can inspect stored files and the contents of a named execution region. The claim graph records design decisions and open work. | [Lens](spec/lens.md) · [Queries](spec/query.md) · `make -s kg DO=brief` |
-| Images and the shared region | An image can preserve a start across processes. Members of a named substrate use lanes and a shared content index. The region exposes the owning lane, settled marks, choices and process state. | [Framebuffer](spec/framebuffer.md) · `make check-image` · `make ground-isolated` |
+| Images and the shared region | An image can preserve a start across processes. Members of a named substrate use lanes and a shared content index. The region exposes the owning lane, settled marks, choices and process state. A second process, the observer `tools/fb.ck` in Form, lists the processes and shows, costs, records and replays a region. | [Framebuffer](spec/framebuffer.md) · `make check-image` · `make ground-isolated` · `make check-replay` · `make -s fb DO='show NAME'` |
 | Host calls and resource choice | Form calls typed host functions. On macOS, synchronous and asynchronous waiters share the event-driven CPU/GPU admission path. It handles preference, an absolute deadline, cancellation and ordering among waiting requests. | [Host operations and waits](spec/core-operations.md) · [Event comparisons](ground/wait-events.ck) |
 | Knowledge and participation | Form can follow references from a permitted root, preserve the evidence for a claim, replay a scoped invitation and recover a key. Retrieval and delivery depend on the caller's scope. | [Witness and teaching](spec/witness-and-teaching.md) · [Semantic discovery](spec/semantic-discovery.md) · [Delivery](spec/cell-mesh.md) · [Recovery](spec/key-recovery.md) |
 | Learning and inference | A local learner fits parameters that a separate process can load. A resident worker can replay model turns with provisioned weights, including a turn whose tool result changes the next prediction. | [Local learning](spec/local-learning.md) · [Adapter evaluation](spec/rank-adapter.md) · [Resident inference](spec/resident-inference.md) |
@@ -31,6 +31,20 @@ witness (`.seen`) holds `CKREST2`, the key, and 7 numbers of 8 bytes for each fi
 `form/nodes.ck` (builder 153). A warm `(1 + 2)` took 59.5 M instructions with this form, where the one let it replaced
 took 60.9 M. Entering the file as code is not there yet; what stands in its way is in the `starts` group of
 `floor/records.ck`.
+
+The settled table by content is first made large enough for what a start makes before it enters an image: the
+catalogue and `region/rest.ck`. So a start hashes none of those nodes twice (builder 161: a warm `(1 + 2)` went
+from 54.8 M to 52.2 M instructions).
+
+The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
+holds it in the cell of node and four flows answer as they do with the C's make. The compiler's loop path places
+its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own
+area it reads most), reads the head and the substrate's head at a fixed place in one instruction, decides a
+comparison of two constants as it compiles, and calls a helper past its registers with a frame (builder 164: a found
+one-byte int takes about 330 instructions, where the C's make takes about 190). The compiler finds a function of
+its list by name in one pass of a generator, so a walked compile of the stage takes about 343 G instructions. No
+start holds the make yet: a start's makes come from C registers and the records a file read gives, and through
+store.make each would cost more. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
 
 ## What a process writes beside its region
 
