@@ -69,6 +69,18 @@ one adds a lens row and no rule, so no node written under version 1 becomes malf
 
 A node whose blueprint is not a catalogue entry is any leaf or any composite.
 
+**Where numbers come from.** Below 128 an entry is declared: the bootstrap's operations and the encoding's own, which a part
+names without a record (section 8). From 2^56 to 2^62 lie the packed coordinates of `spec/nums.md`. An entry that names a
+definition, a recipe or a lazy one bound in a node file, takes its number from what the definition is: the first seven bytes of
+its content identity (`form/content-name.ck`, the id of the recipe with what it calls named by their identities, a group that
+calls itself named whatever its order) and the low six bits of the eighth, added to 2^62, so it lies from 2^62 to 2^63 - 1 and
+is one number of the 63 bits a signed word holds. The word is a row beside it and no part of it: changing a word changes no
+number, and changing what a definition is changes its number and those of the definitions that call it. An entry that names no
+definition (a record's tag, an area, a blueprint) has no content to derive from and keeps the number it was given; two
+definitions whose content is the same (a recipe that answers 4, under two words) are one definition by content and have one
+number between them, so they keep theirs until their content tells them apart. `make settle` derives the numbers of the node
+files it is given, renumbers the lexicon and reads every stored file back through it with the same words.
+
 ## 5. Leaf rules
 
 All integers and floats are little-endian.

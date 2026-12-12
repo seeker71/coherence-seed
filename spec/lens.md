@@ -46,6 +46,10 @@ has a showing, and reading it gives back that node.
 
 `lens/words.ck` binds `lens.words` to a list of rows, each a word and the entry it names. A word
 is a row beside the node and no part of it: changing a word changes no id.
+A definition's entry takes its number from its content (`spec/node-encoding.md`, section 4; `make settle` writes it into the
+lexicon and every file), and a word new to the lexicon is minted from the word (`make mint`) until its definition is settled.
+`lens/hands.ck` shows each row with how its number came: declared, by hand, minted from its word, a coordinate or derived from
+its content.
 
 The signs are rows too: `lens/rows.ck` binds `lens.ops` to a list of them, each a sign and the
 entry it stands for. `(n < 2)` is `(lt n 2)` and `((a + b) * c)` is `(mul (add a b) c)`. A sign
