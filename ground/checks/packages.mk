@@ -463,7 +463,7 @@ define verify_packages
     gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
     gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
     gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
-    gomutate absent '/^func CharAt/,/^}/ s/return -1/return 0/' methods/a.go; \
+    gomutate absent '/^func Octet(/,/^}/ s/return -1/return 0/' methods/a.go; \
     gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
     gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
     gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
@@ -616,7 +616,7 @@ define verify_packages
     rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
     rustmutate unsigned 's/Val::Bool((int(&a\.into()) as u64) < (int(&b\.into()) as u64))/Val::Bool(int(\&a.into()) < int(\&b.into()))/'; \
     rustmutate udiv 's/Val::Int((a \/ b) as i64)/Val::Int(((a as i64) \/ (b as i64)) as i64)/'; \
-    rustmutate absent '/^pub fn char_at/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
+    rustmutate absent '/^pub fn octet(/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
     rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
     rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
     rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
@@ -757,7 +757,7 @@ define verify_packages
     mutate wide 's/return back(wide(a) + wide(b));/return back(wide(a) | wide(b));/'; \
     mutate unsigned 's/return wide(a) < wide(b);/return BigInt.asIntN(64, wide(a)) < BigInt.asIntN(64, wide(b));/'; \
     mutate udiv 's/return back(wide(a) \/ wide(b));/return back(BigInt.asIntN(64, wide(a)) \/ BigInt.asIntN(64, wide(b)));/'; \
-    mutate absent '/export function charAt/,/^}/ s/return -1;/return 0;/' nums-bml-methods.ts; \
+    mutate absent '/^export function octet(/,/^}/ s/return -1;/return 0;/' bmf-items.ts; \
     mutate escape 's/escaped === 110/escaped === 111/' nums-bml-methods.ts; \
     mutate radix 's/prefix === 120 ? 16 : 10/prefix === 120 ? 8 : 10/' nums-bml-methods.ts; \
     mutate lowest 's/if (place < count(chars) - 1) {/if (place < count(chars)) {/' nums-bml-methods.ts; \

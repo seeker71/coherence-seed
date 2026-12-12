@@ -1413,6 +1413,9 @@ static void restood(const Stood *s) {     /* bindings, rooms and their bytes put
 }
 static uint32_t *journal(uint32_t kind) {
   room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = fb->keep; return e; }
+static int noting(void) { uint32_t j = 0; while (j < nnoted && noted[j] != J_NOTE) j += J_WORDS; return j < nnoted; }   /* a note the walker's run of the recipe would meet */
+static void unsuspended(uint64_t from) {  /* the records of suspended functions from byte from on given up, with the calls they had not made */
+  uint64_t top; Suspended over; while (N(A_SUSPENDED) && (memcpy(&top, susp + N(A_SUSPENDED) - 8, 8), top >= from)) { memcpy(&over, susp + top, sizeof over); pend_list_dropped(over.pend); N(A_SUSPENDED) = top; } }
 static void unjournal(uint32_t from) {    /* latest first: the cells as they were, and what stood at each mark */
   for (uint32_t j = nnoted; j > from; ) { uint32_t *e = noted + (j -= J_WORDS);
     if (e[0] != J_MARK) held[e[1]] = e[2];
@@ -1464,8 +1467,8 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   if (fc && (r.k <= 1 || (r.k == 4 && r.v && known(r.v)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED))) {   /* a call tried keeps its answer and declines */ H v = r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : r.k == 4 ? (H)r.v : 0; tried = v ? seen_as(S_NODE, v) : seen_as(S_NOTHING, notice(failed ? S_NO_PATH : NOTHING_WHY(r.v))); r.k = 3; }
-  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {
-    unjournal(0); nnoted = 0; restood(&stands); codex = had; if (who->impl) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
+  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed) || (r.k == 9 && who->impl && noting())) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
+    if (r.k == 9) unsuspended((suspended - 1) * 8); unjournal(0); nnoted = 0; restood(&stands); codex = had; if (who->impl) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
     if (!coding && !tried && ntrail == trailed && nbind + nout == bindings && nafter == held_back) give_since(began, gathering);   /* needs, */
     return 0; }                                                                           /* so the nodes made here are given back */
   if (!ncp && r.k != 9) nrtrail = 0;                               /* a function suspended keeps what puts back all it marked */
@@ -1531,10 +1534,7 @@ static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
 /* A fail came back to a choice of a suspended function: it is entered again where it was. When it declines, what it marked
  * since it began is put back, and the walker runs its recipe and passes over the answers given. */
 static void again_in(uint64_t at) {
-  while (N(A_SUSPENDED)) {                /* the records above it are of choices the fail passed */
-    uint64_t top; Suspended over; memcpy(&top, susp + N(A_SUSPENDED) - 8, 8); if (top <= at) break;
-    memcpy(&over, susp + top, sizeof over); pend_list_dropped(over.pend); N(A_SUSPENDED) = top; }
-  Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at; pend_given = s.pend;
+  unsuspended(at + 1); Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at; pend_given = s.pend;   /* those above it are of choices the fail passed */
   Suspended as = s, *outer = who; as.given++;
   uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
   if (!fn) die("a suspended function is no longer code");
