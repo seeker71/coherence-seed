@@ -1383,13 +1383,15 @@ check-ice: ck
 
 # A file past the 4 GiB the store's leaf bytes reserved until layout version 49, read whole in a process alone: deep, for the
 # 4 GiB it takes for about 20 s of a core. Then the store a program begins with when its start was due and compiled in that
-# run, against the one it begins with entered: a start of its own (a note lowers the heat that leans a recipe, so what is
+# run, against the one it begins with entered. It keeps its images in a folder of its own, since a stage image kept by any run
+# in a shared folder is entered by every start there, and a start through the stage takes another cost for saving, so it is due
+# at other runs. A start of its own (a note lowers the heat that leans a recipe, so what is
 # compiled is code no image holds), a ledger of its own, a run that walks the lens enough to make the start due. Deep for the
 # 9 s of a core its fresh ledger and compiling take.
 store-past-reservation: ck
 	$(call area_whole,4296015873,5368709120)
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "store begun: the walked rule is code for AArch64, and this host is another: not run"; exit 0;; esac; \
-	  set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/d"; words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/d" "$$d/i"; export CK_IMAGES="$$d/i"; words() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  words "(seq (note \"walked.lean-heat\" 1) (note \"store-begun.folder\" \"$$d\"))" > "$$d/lean.ck"; \
 	  words '(seq (step (read (file "region/all.ck"))) (count (all (let k (range 0 30000) (lens.show (tuple k "a" (tuple k k)))))))' > "$$d/heat.ck"; \
 	  words '(seq (step (read (file "region/all.ck"))) (let sz {name | (fb.get "area" "n" (fb.area (fb.named (fb.areas) name)))} mem ((fb.area (count (fb.areas))) + (fb.size "doors")) (tuple ((fb.get "member" "chosen" mem) = 1) (all (call sz (choice "nodes" "leaf-bytes" "children" "by-content" "by-id" "bindings" "cells" "ids"))))))' > "$$d/begun.ck"; \
@@ -1496,9 +1498,9 @@ check-native: ck
 	    || { echo "running path: $$rpath"; exit 1; }; \
 	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: four sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, and roots that answer more than once and mark, called by the walker) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots ran as code and kept their marks across each answer without falling, and a root whose answer stands on a note or on a chain over 64 KB fell to the walker";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
-	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \
-	    echo "node door: 9,000 nodes made under choices, put in the table by content by the seed's leaf of word-table (store.table-op) as fails give back and the table grows, are each found again by the C's make and by store.content-of; the newest taken out of the settled table and put back leave it as it was, and none of them is left while out; a planted leaf that masks with half the table is seen, and the cell holds the seed's leaf again; four flows answered alike with the C's make, with store.make held in the cell of node as the seed's compiler (base.floor) writes it, with the C again, and with a maker that asks the bootstrap to store into the working index before its last act (declined, nothing made by the asking), one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
+	    echo "node door: 9,000 nodes made under choices, put in the table by content by the seed's leaf of word-table (store.table-op) as fails give back and the table grows, are each found again by the C's make and by store.content-of; the newest taken out of the settled table and put back leave it as it was, and none of them is left while out; a planted leaf that masks with half the table is seen, and the cell holds the seed's leaf again; a planted loop whose value is yes is seen to ask the walker, as the seed build refuses (form/bare-leaf.ck), and the leaf of word-table as base.floor writes it asks for nothing but a load, a store or a hand-back; four flows answered alike with the C's make, with store.make held in the cell of node as the seed's compiler (base.floor) writes it, with the C again, and with a maker that asks the bootstrap to store into the working index before its last act (declined, nothing made by the asking), one of them swapping in the middle; a planted maker that skips the working index seen";; esac; \
 	  vregs=$$(./ck run ground/vector-regs.ck 2>&1); \
 	  case "$$vregs" in 'node (#16 (#16) #33 #33 #33 #33 '*) echo "vector registers: f32.dot as emit.floor compiles it, its sum held in a saved vector register, answers as the walker and as the leaf written by hand over rows of 0, 1, 2, 5 and 9 columns; the sum over rows, held across the call, and eleven values alive at once, some in slots and some read as integers, answer as the walker; a callee that does not put the saved registers back is seen";; \
 	    'node [#2 6e6f742d61617263683634]') echo "vector registers: the class is written for AArch64, and this host is another: not run";; \
