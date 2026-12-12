@@ -2482,13 +2482,13 @@ static void image_load(const Extent *e, uint32_t n) {   /* in their order: an im
 }
 /* What region/rest.ck is told of a start, a record of rest.told: the port, the start's paths, the layout's facts, which the
  * seed carries as its second part, and the executable's folder, where the files it reads lie. It finds the executable's identity itself. */
-static H seed_facts, seed_node(void);
+static H facts(void) { H k = catalogue(REST_TOLD); return USED(A_CELLS, k) ? held[k] : 0; }   /* the seed's facts, in the cell of rest.told: an image carries them */
 static int optional;                                       /* how many of the start's first files it may begin without */
 static H told(int n, char **paths) {
-  Status why; H g[6]; if (!n || !rest_path || !seed_facts) return 0;
+  Status why; H g[6], seed = facts(); if (!n || !rest_path || !seed) return 0;
   H *v = in_hand((uint64_t)n);
   for (int i = 0; i < n; i++) v[i] = txt(paths[i]);
-  g[0] = mki(numeric_io + 2 * ported); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed_facts; g[3] = txt(home); g[4] = mki(optional);
+  g[0] = mki(numeric_io + 2 * ported); g[1] = mk(1, E(LIST), v, (uint64_t)n, &why); g[2] = seed; g[3] = txt(home); g[4] = mki(optional);
   g[5] = program_path ? txt(program_path) : E(NO);         /* the program whose loads region/rest.ck spreads into the start, or none */
   return mk(1, catalogue(REST_TOLD), g, 6, &why);
 }
@@ -2512,7 +2512,7 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 static void kept_trimmed(void) {
   char path[PATH_MAX]; size_t len; Status why;
   if (!kept_due || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
-  Machine m = *W; seed_node(); H v = rest_load(), h = v ? rest_call(v, 2, &seed_facts, 1) : 0, t = h ? read_nodes(load(path, &len), len, &why) : 0;   /* the seed's facts again: an image entered has its own nodes */
+  Machine m = *W; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0, t = h ? read_nodes(load(path, &len), len, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
@@ -2613,7 +2613,7 @@ static int image_save(int n, char **paths, const char *prior, char *saved) {
     pair[0] = reads[i].path ? txt(reads[i].path) : reads[i].name; pair[1] = reads[i].content ? reads[i].content : mk(0, E(BYTES), text + reads[i].at, reads[i].n, &why);
     list[c++] = mk(1, E(LIST), pair, 2, &why); }
   for (int i = 0; got && i < rested.m; i++) { pair[0] = mki((int64_t)rested.from[i]); pair[1] = mki((int64_t)rested.to[i]); span[i] = mk(1, E(LIST), pair, 2, &why); }
-  q[0] = mki((int64_t)(uintptr_t)rested.snap); q[1] = mk(1, E(LIST), span, (uint64_t)rested.m, &why); q[2] = mki(rested.k); if (prior) seed_node(); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
+  q[0] = mki((int64_t)(uintptr_t)rested.snap); q[1] = mk(1, E(LIST), span, (uint64_t)rested.m, &why); q[2] = mki(rested.k); q[3] = told(n, paths); q[5] = prior ? txt(prior) : E(NO);
   signal(SIGXFSZ, SIG_IGN);                                 /* a file too large is refused, not a signal */
   int was = reading; reading = 0;                           /* what the saver reads is not the start's: its nodes go with the pages below */
   H v = got && q[3] ? rest_load() : 0;                      /* region/rest.ck writes it */
@@ -2697,17 +2697,14 @@ static void show(const char *word, H v) {
   put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
 }
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
- * and, before them, the layout's facts that region/rest.ck is told. An image entered has the nodes it was saved with: the file is read again there. */
+ * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
 static char seed_path[PATH_MAX];
-static H seed_node(void) {
+static void sow(int seen) {
   size_t len; Status why; snprintf(seed_path, sizeof seed_path, "%sice/seed.ck", home);   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
-  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why); int64_t v = 0;
+  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why), k = catalogue(REST_TOLD); int64_t v = 0;
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
-  seed_facts = KID(x, 1); return x;
-}
-static void sow(int seen) {
-  int was = reading; H x = seed_node(); reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was;
+  int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
     H c = KID(r, 0); int64_t k = -1; char name[64]; void *fn;
