@@ -77,7 +77,7 @@ The lens turns what is written that way into a node to store:
 All of the bootstrap's memory is one shared region, the **framebuffer**
 ([`spec/framebuffer.md`](spec/framebuffer.md)): every node, every frame, the walker's registers and
 the machine stack. Each record starts with its blueprint and the program node that last wrote it.
-A second process, [`tools/fb.c`](tools/fb.c), reads the region without the bootstrap knowing.
+A second process, [`tools/fb.ck`](tools/fb.ck), a program in Form, reads the region without the bootstrap knowing.
 
 ```bash
 make watch
@@ -91,7 +91,7 @@ CK_FB=/ck.demo ./ck run ground/recursion.ck
 ```
 
 ```bash
-./fb show /ck.demo
+make -s fb DO='show /ck.demo'
 ```
 
 or, from a program written in form, with every binding shown in the lens's words:
@@ -233,5 +233,5 @@ A node is one block of `key: value` lines. Its address (`n`) is the handle other
 | `objects/` | shapes, cells and references as nodes |
 | `ground/` | programs that witness the floor; `check.ck` runs them against the outcomes in `expect.ck` |
 | `form/` | operations written in form and as machine code, the reader and printer of the stored form, the emitter, and the watcher |
-| `tools/` | the graph checker `kg.ck`, in Form, and the observer `fb`, in C until generated code replaces it |
+| `tools/` | the graph checker `kg.ck` and the observer `fb.ck`, both in Form |
 | `graph/` | the claims |
