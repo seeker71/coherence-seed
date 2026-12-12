@@ -163,30 +163,49 @@ mint: ck
 
 # make settle PACKAGES="a.ck b.ck" gives each definition those node files bind the number its content identity derives
 # (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word changes no number and
-# an edit that changes what a definition is gives it another). Every stored file is shown through the lens with the lexicon it has,
-# the lexicon is renumbered (lens/renumber.ck), and every file is read back through the new one: a file's words are the same before
-# and after, checked here for each file, and nothing is moved until all of them are read. A definition whose content is another's
-# (a twin: the same recipe under two words) has no number of its own and keeps the one it has. Node files the lens itself runs from
-# are not for PACKAGES: a running lens would be read half renumbered.
-# The node files whose definitions hold the numbers their content derives: make check holds each to it.
-SETTLED = translation/json.ck
+# an edit that changes what a definition is gives it another). Every stored file, the lexicon and the lens's own among them, is
+# renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
+# before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
+# another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data.
+# The node files whose definitions hold the numbers their content derives: held-back-packages (make check-deep) holds each.
+SETTLED = translation/json.ck \
+  form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
+  form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
+  form/store.ck form/walked-ledger.ck form/word-binary.ck ice/ice.ck region/asking.ck region/header.ck region/index.ck \
+  region/profiling.ck region/region.ck region/rest.ck \
+  circle/local.ck circle/peers.ck continuation/local.ck host/metrics.ck host/thread.ck host/wait-kqueue.ck \
+  learning/assessment.ck learning/authority.ck learning/intent-dual.ck learning/intent-lex.ck \
+  learning/intent-network.ck learning/intent-program.ck learning/intent-rules.ck learning/network.ck \
+  learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
+  model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
+  nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck objects/objects.ck \
+  participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
+  recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
+  tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
+  translation/gguf-local.ck translation/http.ck translation/live.ck translation/local.ck \
+  translation/mlx-local.ck translation/receipt-rx.ck translation/route.ck translation/sanskrit-local.ck \
+  translation/sanskrit-scan-local.ck translation/sanskrit-turn-local.ck translation/semantic-reader-local.ck \
+  translation/turn-judge.ck translation/unicode-classes.ck translation/wire.ck value/local.ck voice/local.ck \
+  world/local.ck \
+  form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
+  form/nodes.ck form/once.ck form/operations.ck form/walk-eval.ck form/walk-recipes.ck lens/lens.ck lens/rows.ck \
+  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
-	  : "$${PACKAGES:?the node files whose definitions are numbered by their content}"; \
+	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
 	  printf '%s\n' $(PACKAGES) | ./ck text lens/derive.ck > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
 	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
 	  if [ ! -s "$$work/map" ]; then echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
 	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
-	  while IFS= read -r f; do mkdir -p "$$work/was/$$(dirname "$$f")" "$$work/new/$$(dirname "$$f")"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$work/was/$$f"; done < "$$work/files"; \
-	  { echo lens/words.ck; tr '\n' ' ' < "$$work/map"; echo; } | ./ck text lens/renumber.ck lens/all.ck > "$$work/lexicon" || { cat "$$work/lexicon"; exit 1; }; \
-	  cp lens/words.ck "$$work/lexicon-was"; cp "$$work/lexicon" lens/words.ck; \
-	  back() { cp "$$work/lexicon-was" lens/words.ck; echo "settle: $$1; the lexicon is as it was"; exit 1; }; \
-	  while IFS= read -r f; do [ "$$f" = lens/words.ck ] && continue; \
-	    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/was/$$f" > "$$work/new/$$f" || back "$$f is not read back"; \
-	    ./ck text lens/to-words.ck lens/all.ck < "$$work/new/$$f" | cmp -s - "$$work/was/$$f" || back "$$f shows other words after"; done < "$$work/files"; \
-	  moved=0; while IFS= read -r f; do [ "$$f" = lens/words.ck ] && continue; cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
-	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files and the lexicon read back with the same words"
+	  pairs=$$(tr '\n' ' ' < "$$work/map"); mkdir -p "$$work/new"; cp ck "$$work/new/ck"; \
+	  while IFS= read -r f; do mkdir -p "$$work/new/$$(dirname "$$f")"; \
+	    printf '%s\n%s\n' "$$f" "$$pairs" | ./ck text lens/renumber.ck lens/all.ck > "$$work/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 1; }; done < "$$work/files"; \
+	  while IFS= read -r f; do ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$work/was"; \
+	    ( cd "$$work/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$work/was"|| { echo "settle: $$f shows other words after; nothing is moved"; exit 1; }; done < "$$work/files"; \
+	  moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
+	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files, the lexicon among them, show the same words"
 
 # printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
 # OLD must stand in exactly one place. With a fourth line, the first OLD after that text is changed instead, so
@@ -1243,14 +1262,14 @@ check-ice: ck
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that ran code'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/code.ck")" ] || { echo "  two starts read one count of the clock in code: one was entered"; fail=1; }; \
 	    printf '(#89 [#2 74] (#51 (#69 #52 (#16 [#4 40] [#4 e000] [#4 3b] [#4 d500] [#4 01] [#4] [#4 8000] [#4 d200] [#4 c000] [#4 03] [#4 5f] [#4 d600]))))' | $(NODES) > "$$d/packed.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/packed.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that packed bytes it holds'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/packed.ck")" ] || { echo "  two starts read one count of the clock in code they packed: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #323 (#36 (#40 [#4 40e03bd500] [#4 010080d200] [#4 c0035fd600]))) (#89 [#2 74] (#51 (#37 (#66 (#66 (#66 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b])) [#4 01]) ^21) [#4])) ^21)))' | $(NODES) > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
+	    printf '(seq (step (read (file "form/compile.aarch64.ck"))) (bind emit.word {| (choice 0xd53be040 0xd2800001 0xd65f03c0)}) (hold "t" (native (call (child (child (child (read (file "form/step.leaf.aarch64.ck")) 1) 1) 0)) 1)))' | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that bound a name a writer calls'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/rebound.ck")" ] || { echo "  two starts read one count of the clock in code the stepper's row packed after the start bound emit.word: one was entered"; fail=1; }; \
 	    printf '[#52 40e03bd5010080d2c0035fd6]' | $(NODES) > "$$d/leaf.ck"; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f6e6f6465732e636b]))) (#89 [#2 74] (#51 (#623 (#79 [#2 %s])))))' "$$(printf %s "$$d/leaf.ck" | ./ck text translation/hex-stdin.ck)" | $(NODES) > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
+	    printf '(seq (step (read (file "form/nodes.ck"))) (hold "t" (native (bin.read (file "%s")))))' "$$d/leaf.ck" | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that read code through the Form reader'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/reader.ck")" ] || { echo "  two starts read one count of the clock in code the Form reader read: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#100 ^8 #4096 (#100 (#35 [#3 01]) (#102 ^8) (#100 (#35 [#3 02]) (#66 ^13 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^17 (#34 (#16 [#4] ^20 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^35 #32)))) ^31) (#100 (#35 [#3 04]) (#468 (#851 (#468 ^22 [#4 08])) ^42) (#100 (#35 [#3 05]) (#39 (#92 #883 #33) (#100 ^44 (#1772 ^37 ^31) (#39 (#92 #883 #32) ^44))) (#100 (#35 [#3 06]) (#66 ^44 ^31) (#100 (#35 [#3 07]) (#70 #16 (#43 (#40 (#70 #16 (#43 (#40 (#66 ^53 ^31) [#4 53e03bd500] [#4 100080d200] (#66 ^53 ^33)))) (#66 ^44 ^20) (#66 ^44 ^32) (#66 ^44 ^33)))) (#39 (#89 (#1892 ^37 ^31) (#70 #16 (#43 (#40 ^57)))) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^20)))))))))))))))' | $(NODES) > "$$d/cell.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/cell.ck"); \
+	    printf '(seq\n  (step (read (file "form/compile.aarch64.ck")))\n  (bind #4096 {| ($$0 + 5)})\n  (let\n    $$0 #4096\n    $$1 (bound $$0)\n    $$2 (child $$1 1)\n    $$3 (emit.gather (tuple (emit.row $$0 $$2 (quote (list 0 1 2 3 4 5)) no (list) (list) no)) 0)\n    $$4 (emit.settle (emit.ungive (emit.settle $$3 8)) 8)\n    $$5 (seq (note emit.under yes) (let $$5 (form.row $$4 0) (seq (note emit.under no) $$5)))\n    $$6 (child $$5 0)\n    $$7 (tuple\n         (tuple (child $$6 0) 0xd53be053 0xd2800010 (child $$6 3))\n         (child $$5 1)\n         (child $$5 2)\n         (child $$5 3))\n    (seq (hold (form.rowc $$4 0) (tuple $$7)) (hold "t" (tuple (compile $$0) (#4096 1))))))' | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/cell.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/cell.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that held a cell a writer reads'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/cell.ck")" ] || { echo "  two starts read one count of the clock in code compile wrote from the row the start held in form.rowc: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #4096 (#36 (#46 (#35 [#3]) [#4 05]))) (#71 #4097 (#36 (#89 (#1892 ^8 (#35 [#3 01])) (#40 (#39 (#42 (#44 (#35 [#3 04]))) (#70 #16 (#43 (#40 ^21)))) (#70 #16 (#43 (#40))))))) (#100 ^8 #4096 (#100 ^15 (#102 ^8) (#100 (#35 [#3 02]) (#66 ^15 [#4 01]) (#100 (#35 [#3 03]) (#447 (#70 #16 (#43 (#40 (#505 ^8 ^33 (#34 (#16 [#4] ^36 [#4 02] [#4 03] [#4 04] ^10)) #32 (#16) ^51 #32)))) ^47) (#100 ^21 (#468 (#851 (#468 ^38 [#4 08])) ^56) (#100 (#35 [#3 05]) (#34 (#16 (#16 [#4 b33340f900] [#4 53e03bd500] [#4 100080d200] [#4 5a0710aa00]) (#16 [#4 5a037fb200] [#4 ecffff17]) ^47 ^47)) (#39 (#4097 ^21 ^47 #32 #32 ^58) (#89 [#2 74] (#70 #16 (#43 (#40 (#128 ^8) (#4096 ^36)))))))))))))' | $(NODES) > "$$d/same.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/same.ck"); \
+	    printf '(seq\n  (step (read (file "form/compile.aarch64.ck")))\n  (bind #4096 {| ($$0 + 5)})\n  (bind #4097 {| (hold (form.rowc $$0 $$1) (if $$4 (tuple $$4) (tuple)))})\n  (let\n    $$0 #4096\n    $$1 (bound $$0)\n    $$2 (child $$1 1)\n    $$3 (emit.gather (tuple (emit.row $$0 $$2 (quote (list 0 1 2 3 4 5)) no (list) (list) no)) 0)\n    $$4 (emit.settle (emit.ungive (emit.settle $$3 8)) 8)\n    $$5 (quote\n         (list (list 0xf94033b3 0xd53be053 0xd2800010 0xaa10075a) (list 0xb27f035a 0x17ffffec) 0 0))\n    (seq (#4097 $$4 0 no no $$5) (hold "t" (tuple (compile $$0) (#4096 1))))))' | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/same.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/same.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that held a cell through a node the writer holds'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/same.ck")" ] || { echo "  two starts read one count of the clock in code compile wrote from a row held by the writer's own hold node in a recipe of the start: one was entered"; fail=1; }; \
 	    printf '(#89 [#2 6d] (#51 (#81 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b]))) [#4 01]))' | $(NODES) > "$$d/made.ck"; printf '(#90 [#2 6d])' | $(NODES) > "$$d/m.ck"; \
 	    is "$$(CK_IMAGES="$$d/made" ./ck run "$$d/m.ck" "$$d/made.ck")" 'node #0' 'a start that ran code a writer wrote'; made=$$(ls -i "$$d/made"/*/*.image 2>/dev/null); [ -n "$$made" ] || { echo "  a start that ran code a writer wrote was not saved"; fail=1; }; \
@@ -1923,7 +1942,7 @@ check-c:
 	  elif [ "$$n" -lt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
 	  else echo "bootstrap size: $$n lines of C, as many as the tree this came from ($(BASE), $$short)"; fi
 check-bare: ck check-c
-	@set -e; $(SAID) work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	@set -e;$(SAID) work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
 	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
 	  if [ -z "$$base" ]; then echo "parts by name: $$n reads of a part by a bare number in the stored nodes; git names no $(BASE) here, so the count is held against nothing"; exit 0; fi; \
