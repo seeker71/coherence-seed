@@ -272,7 +272,8 @@ blueprint, `(code abi)`, is bound to a recipe, `native` calls that recipe with t
 the list of the values. With no binding the answer is nothing, `no-native`. A leaf that is not
 code is the fault `kind` under `native`, bound blueprint or not. As a binding's
 implementation such a leaf declines, and the binding continues with the recipe beneath; a map
-is reached by `native`. This is how a target is added without C: `metal-map64` is bound to
+is reached by `native`. `native` runs the leaf it is given and binds nothing: `fast` is what
+makes code the faster form of a binding. This is how a target is added without C: `metal-map64` is bound to
 `metal.map` of the package `host/metal.ck`, which runs a compiled single-kernel Metal library
 through the rows of the package `host/` ([Metal word maps](nums.md#metal-word-maps)). Its two
 values are byte leaves of equal length containing little-endian 64-bit words, and it answers

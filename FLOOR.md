@@ -53,6 +53,22 @@ walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes ou
 declines it (`control-op`), since such code called with `native` has no recipe to run again.
 `ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
 
+The compiler runs as code wherever it has been kept, whatever files a start was given: `form/base.aarch64.ck` ends by
+taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
+Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
+steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In a folder of new
+images, digests and kept code (builder 171, `/usr/bin/time` and `saved("walked-share")`):
+
+| | first run | second run | third run |
+|---|---|---|---|
+| kind check, before | 13.3 s | 14.1 s, 279 M steps | 1.5 s |
+| kind check, now | 12.5 s | 7.6 s, 104 M | 1.4 s |
+| query `saved("bare-reads-by-file")`, before | 6.7 s | 16.9 s, 282 M | 1.2 s |
+| query, now | 6.0 s | 9.4 s, 107 M | 1.2 s |
+
+`flow-walker` holds that a program which only steps the compiler's files runs the shared compiler as code, and that the
+code writes itself. A first run still compiles nothing.
+
 ## What a process writes beside its region
 
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
