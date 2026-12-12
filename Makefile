@@ -161,6 +161,33 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
+# make settle PACKAGES="a.ck b.ck" gives each definition those node files bind the number its content identity derives
+# (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word changes no number and
+# an edit that changes what a definition is gives it another). Every stored file is shown through the lens with the lexicon it has,
+# the lexicon is renumbered (lens/renumber.ck), and every file is read back through the new one: a file's words are the same before
+# and after, checked here for each file, and nothing is moved until all of them are read. A definition whose content is another's
+# (a twin: the same recipe under two words) has no number of its own and keeps the one it has. Node files the lens itself runs from
+# are not for PACKAGES: a running lens would be read half renumbered.
+# The node files whose definitions hold the numbers their content derives: make check holds each to it.
+SETTLED = translation/json.ck
+PACKAGES ?= $(SETTLED)
+settle: ck
+	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
+	  : "$${PACKAGES:?the node files whose definitions are numbered by their content}"; \
+	  printf '%s\n' $(PACKAGES) | ./ck text lens/derive.ck > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
+	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
+	  if [ ! -s "$$work/map" ]; then echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
+	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
+	  while IFS= read -r f; do mkdir -p "$$work/was/$$(dirname "$$f")" "$$work/new/$$(dirname "$$f")"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$work/was/$$f"; done < "$$work/files"; \
+	  { echo lens/words.ck; tr '\n' ' ' < "$$work/map"; echo; } | ./ck text lens/renumber.ck lens/all.ck > "$$work/lexicon" || { cat "$$work/lexicon"; exit 1; }; \
+	  cp lens/words.ck "$$work/lexicon-was"; cp "$$work/lexicon" lens/words.ck; \
+	  back() { cp "$$work/lexicon-was" lens/words.ck; echo "settle: $$1; the lexicon is as it was"; exit 1; }; \
+	  while IFS= read -r f; do [ "$$f" = lens/words.ck ] && continue; \
+	    ./ck text lens/to-nodes.ck lens/all.ck < "$$work/was/$$f" > "$$work/new/$$f" || back "$$f is not read back"; \
+	    ./ck text lens/to-words.ck lens/all.ck < "$$work/new/$$f" | cmp -s - "$$work/was/$$f" || back "$$f shows other words after"; done < "$$work/files"; \
+	  moved=0; while IFS= read -r f; do [ "$$f" = lens/words.ck ] && continue; cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
+	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files and the lexicon read back with the same words"
+
 # printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
 # OLD must stand in exactly one place. With a fourth line, the first OLD after that text is changed instead, so
 # '(r.type NAME' retypes one function of a package. The request comes on the input, since make would read a $ in it.

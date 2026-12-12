@@ -192,6 +192,15 @@ define verify_packages
   test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #602396 "d" #645482 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
+  held=$$(printf '%s\n' $(SETTLED) | ./ck text lens/derive.ck); test -n "$$held" || { echo "settled: no definition of $(SETTLED) was asked"; exit 1; }; \
+  stale=$$(printf '%s\n' "$$held" | awk -F'\t' '$$4 != "settled" && $$4 != "twin" { print $$1 }'); \
+  test -z "$$stale" || { echo "a definition of $(SETTLED) has not the number its content derives (make settle): $$(printf '%s\n' "$$stale" | head -3 | tr '\n' ' ')"; exit 1; }; \
+  printf '%s\n' "$$held" | awk -F'\t' '$$4 != "twin" && (length($$3) != 19 || $$3 < "4611686018427387904" || $$3 > "9223372036854775807") { bad = 1 } END { exit bad }' || { echo "a number derived from content lies outside 2^62 and 2^63"; exit 1; }; \
+  test -z "$$(printf '%s\n' "$$held" | awk -F'\t' '$$4 != "twin" { print $$3 }' | sort | uniq -d)" || { echo "two definitions took one derived number"; exit 1; }; \
+  test "$$(./ck text lens/hands.ck | awk -F'\t' '$$1 == "json.peek" || $$1 == "root" { printf "%s: %s; ", $$1, $$3 }')" = "root: declared; json.peek: derived from its content; " || { echo "lens/hands.ck did not say how a declared and a derived row came by its number"; exit 1; }; \
+  printf '%s\n%s\n%s\n%s' translation/json.ck -1 -2 '(bind json.peek' | ./ck text lens/replace.ck lens/all.ck > "$$work/json-edited.ck"; \
+  edited=$$(printf '%s\n' "$$work/json-edited.ck" | ./ck text lens/derive.ck); \
+  test "$$(printf '%s\n' "$$edited" | awk -F'\t' '$$1 == "json.peek" || $$1 == "json.digit?" { printf "%s %s ", $$1, $$4 }')" = "json.peek ok json.digit? settled " || { echo "an edit of json.peek did not move exactly the numbers of what it changes: $$(printf '%s\n' "$$edited" | awk -F'\t' '$$4 == "ok" { print $$1 }' | head -3 | tr '\n' ' ')"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
   cp nums/bml-tree.ck "$$work/unlisted.ck"; \
   printf '%s\n' "$$work/unlisted.ck" nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
