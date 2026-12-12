@@ -46,6 +46,13 @@ its list by name in one pass of a generator, so a walked compile of the stage ta
 start holds the make yet: a start's makes come from C registers and the records a file read gives, and through
 store.make each would cost more. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
 
+`recover` has code where the chooser compiles, so a chosen recipe that catches its faults runs as code: the lens
+reading words into nodes is one. The code is the body alone; a fault in it ends the whole call of code, and the walker
+runs the recipe again with the `recover` in place (builder 169: reading `form/base.aarch64.ck` went from 1.68 million
+walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes out). `base.floor` asked on its own
+declines it (`control-op`), since such code called with `native` has no recipe to run again.
+`ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
+
 ## What a process writes beside its region
 
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
