@@ -41,10 +41,13 @@ holds it in the cell of node and four flows answer as they do with the C's make.
 its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own
 area it reads most), reads the head and the substrate's head at a fixed place in one instruction, decides a
 comparison of two constants as it compiles, and calls a helper past its registers with a frame (builder 164: a found
-one-byte int takes about 330 instructions, where the C's make takes about 190). The compiler finds a function of
-its list by name in one pass of a generator, so a walked compile of the stage takes about 343 G instructions. No
-start holds the make yet: a start's makes come from C registers and the records a file read gives, and through
-store.make each would cost more. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+one-byte int takes about 330 instructions, where the C's make takes about 190). A tail call computes a changed
+variable in its own register where no later argument reads it, so a loop that changes three variables runs three
+register moves a round fewer; `ground/code-or-walker.ck` holds such loops to the walker and sees a planted writer
+that does not look at the later arguments (builder 174). The compiler finds a function of its list by name in one
+pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
+start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
+What stands in its way is in the `c-leaving` group of `floor/records.ck`.
 
 `recover` has code where the chooser compiles, so a chosen recipe that catches its faults runs as code: the lens
 reading words into nodes is one. The code is the body alone; a fault in it ends the whole call of code, and the walker

@@ -190,7 +190,10 @@ SETTLED = translation/json.ck \
   world/local.ck \
   form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
   form/nodes.ck form/once.ck form/operations.ck form/walk-eval.ck form/walk-recipes.ck lens/lens.ck lens/rows.ck \
-  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck
+  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck \
+  host/matvec.ck host/matvec-choose.ck host/metal-all.ck host/metal-batch.ck host/metal-bind.ck host/metal.ck \
+  provider/resume.ck region/warm.ck share/inbox.ck tone/relational-axes.ck tone/relational-say.ck \
+  tone/relational-scores.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
