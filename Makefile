@@ -848,12 +848,14 @@ check-header: ck
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
 	    printf '%s\n' "$$words" >"$$work/want"; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/protocol" | cmp - "$$work/want"; \
 	  done; \
+	  printf '%s\n' '(layer (seq (bind bmf.octet {input position | -1}) (step (read (file "form/read.ck"))) ((outcome (read "#33")) = (outcome (fail "syntax")))))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/cursor.ck"; \
+	  test "$$(./ck run "$$work/cursor.ck" lens/all.ck)" = 'node #33'; \
 	  printf 'junk' >"$$work/invalid"; printf '#33\n(#16)\nextra' >"$$work/trailing"; \
 	  for input in invalid trailing; do rc=0; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/$$input" >"$$work/refusal" || rc=$$?; \
 	    test "$$rc" = 1; case "$$input" in invalid) expected='fault [#2 73796e746178]';; trailing) expected='fault [#2 747261696c696e67]';; esac; \
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
+	  cp -R form region lens ice nums bmf "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
 	  sed 's/(a64.word 0x9b407c10 (list (a64.to 5 5 0) (a64.to 16 5 1)))/(a64.word 0x9b407c10 (list (a64.to 5 5 1) (a64.to 16 5 0)))/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
@@ -1768,7 +1770,7 @@ flow-walker: ck seed-run
 	  if [ "$$(uname -sm)" = "Darwin arm64" ]; then \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
 	    got=$$(printf 'ground/%s.ck' "$$p" | ./ck text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
-	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
+	  cp -R form region lens ice nums bmf "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
 	  sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$d/base.txt" >"$$d/planted.txt"; \
 	  if cmp -s "$$d/base.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/base.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
