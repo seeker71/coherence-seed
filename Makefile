@@ -196,11 +196,11 @@ settle: ck
 	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
 	  if [ ! -s "$$work/map" ]; then echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
 	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
-	  pairs=$$(tr '\n' ' ' < "$$work/map"); cp ck "$$work/ck"; \
+	  pairs=$$(tr '\n' ' ' < "$$work/map"); mkdir -p "$$work/new"; cp ck "$$work/new/ck"; \
 	  while IFS= read -r f; do mkdir -p "$$work/new/$$(dirname "$$f")"; \
 	    printf '%s\n%s\n' "$$f" "$$pairs" | ./ck text lens/renumber.ck lens/all.ck > "$$work/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 1; }; done < "$$work/files"; \
 	  while IFS= read -r f; do ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$work/was"; \
-	    ( cd "$$work/new" && ../ck text lens/to-words.ck lens/all.ck < "$$f" ) | cmp -s - "$$work/was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 1; }; done < "$$work/files"; \
+	    ( cd "$$work/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$work/was"|| { echo "settle: $$f shows other words after; nothing is moved"; exit 1; }; done < "$$work/files"; \
 	  moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
 	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files, the lexicon among them, show the same words"
 
