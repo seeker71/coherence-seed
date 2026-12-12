@@ -12,8 +12,8 @@ core the walker runs, and back.
 
 Form grammar and lens readers use the BMF cursor for text and binary input. The words
 and query lenses keep byte offsets into the original leaf. The words lens installs the
-BMF `bmf.octet` declaration as `lens.ch` once when it loads. The same declaration handles
-packed leaves for `bmf.at`. Both return −1 outside the input. The canonical text
+BMF `bmf.octet` declaration as `lens.ch` once when it loads. The grammar cursor
+`bmf.at` reads packed leaves directly. Both return −1 outside the input. The canonical text
 lens uses this accessor too. The standalone reader can still start from the seed.
 The NUMS projection and archive lenses match their literal delimiters through `bmf.exact-end`.
 BML uses Unicode scalar positions. Its terminal callback receives the current BMF

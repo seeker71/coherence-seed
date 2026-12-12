@@ -1440,9 +1440,11 @@ A function the compiler refuses runs on frames.
 The BML productions are numeric nodes in `nums/bml.ck`. Each production refers to other
 productions by number. The BMF cursor in `bmf/cursor.ck` serves both those productions
 and the rules a BML program declares inside `syntax { … }`. The language-specific terminals
-and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.lexer` returns
-the BML terminal callback. BMF supplies that callback with the pattern, input and
-position each time it tries a terminal.
+and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.terminal-matcher`
+returns the callback BMF invokes with the expected terminal, input and position.
+It skips BML whitespace and comments, then matches a literal, identifier, number,
+quoted string or other BML terminal. It caches each answer with its end position so
+a choice can retry the same terminal under the same reserved words.
 
 ### Parse items and the search protocol
 
@@ -1461,9 +1463,8 @@ Its method invokes the repetition algorithm shared with unbounded repetition. Th
 tries another repetition before yielding the current match. It visits the child's answers
 in their declared order and carries each answer's captures into the recursive call.
 The range terminal declares its bounds and implements its own method. It reads one
-input unit through `bmf.vector-at` and emits its value when it falls within the closed
-interval. The projected range matcher needs only this indexed read. The general
-`bmf.at` selects the indexed read or `bmf.octet` for a packed leaf.
+input unit through `bmf.at` and emits its value when it falls within the closed
+interval. The same accessor reads a scalar from a vector or an octet from a packed leaf.
 
 A grammar can declare its own `b.object` with `(b.interface bmf.item)` and a typed
 `b.method` for `bmf.match-item`. `nums.construct-value` constructs the immutable value
@@ -1510,11 +1511,13 @@ implementing the projected interface. Its compiled method and Seed agreed on the
 and end position for eleven boundary cases, including EOF, U+FFFF and U+1F600. That
 projection covers the scalar terminal and its cursor accessor.
 
-The input leaf determines the unit of a grammar match. `bmf.run` decodes a `text` leaf
-into Unicode scalars. It reads a `bytes` leaf as octets, including zero and values above 127.
-Both supply the same vector of integers to grammar items. For example, UTF-8 `é` occupies
+The grammar input type, `bmf.input`, holds a scalar vector or a packed bytes leaf.
+`bmf.run` decodes text into Unicode scalars and passes binary input through as the
+original leaf. Matchers use `bmf.at` with a position. A binary span copies the octets
+of that span, including zero and values above 127. For example, UTF-8 `é` occupies
 one position in text. Its two encoded octets occupy two positions in binary and match
-`(bmf.exact 195 169)`. `ground/bmf-items.ck` exercises all 256 octets and both evaluators.
+`(bmf.exact 195 169)`. `ground/bmf-items.ck` checks that a grammar receives the
+original packed input and exercises all 256 octets through both evaluators.
 
 The first position is zero. A choice
 saves that position. Failure can return to it across a token, a comment or a newline. BML
