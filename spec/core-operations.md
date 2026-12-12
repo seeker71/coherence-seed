@@ -360,8 +360,9 @@ holds the operation's number.
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
   `all` and the next round of such a loop. A function that fits its frame only without the places
-  for the marks gives nothing back, nor does a suspended function entered again, nor a member of a
-  named substrate where no choice is open, since what it makes there is settled at once. A call
+  for the marks gives nothing back, nor does a suspended function entered again, nor code a member
+  of a named substrate runs where no choice is open and nothing it holds is working, since what
+  code makes there is settled at once. A call
   that declines and leaves no note, binding or hold behind has its nodes given back before the
   walker runs it, where no code stands above it.
 - 253 keeps the calls a recipe that calls itself more than once has still to make, outside the
@@ -740,8 +741,11 @@ which is the engine to compare against. A program's answer is the same at every 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards, and a run that asks the handle of each node it makes gives nothing back. A member
-of a named substrate gives back only under a choice: its settled handles are every member's, and
-what a choice made is its own. A number
+of a named substrate gives back what it has not settled: what a walked step of its program makes is
+working, its own, until it is collected like this and what stands is settled, or until a number or a
+leaf needs it settled (`handle`, `at`, `native`; with 256 or more nodes working it is collected
+first), or the run ends. What a member has settled is every member's and stays, so `handle` lifts no
+floor there. A number
 read out of the region with `peek`, and not given by `handle`, names a place for the step it was
 read in and no longer, as it always did across a fail. While a choice is open only what was made
 since the newest choice's mark is given back, and the trail and the open choices are forwarded

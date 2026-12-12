@@ -1018,6 +1018,9 @@ ground-isolated-slow: ck
 # end: one by a signal after an ask from outside was answered, one by its parent killed outright; each ends within 10 s and
 # leaves its lane at rest.
 MANY := 300
+# Two more of them then run a loop whose nodes, kept as they are made, do not fit the allowance: a member walking collects what it
+# made before it settles it, and takes a number out (handle) and in (at) on the way; each answers the sum, with no number wrong.
+KEEPS := (call {n sum wrong | (if (n < 800000) (call (self) (n + 1) (sum + n) (if ((n % 20000) = 0) (let made (tuple "kept" n sum) there (at (handle made)) (if (there = made) wrong (wrong + 1))) wrong)) (tuple sum wrong))} 0 0 0)
 # Each member runs under the fence, form/fence.ck, the last file of its start: the first call of each binding as code is handed to
 # a recipe with what the code answered, and the recipe walks the call and holds the two answers to agree, unless the walk read the machine through a definition
 # that says it does (observes); the deep run fences the first 64. FENCE_PLANT gives a binding the code of another recipe, one more that
@@ -1058,7 +1061,9 @@ ground-isolated: ck
 	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") ;; *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; \
 	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
-	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :; differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
+	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
+	  [ "$$got|$$(cat $(G).o.keeps1)" = 'node (#16 [#4 806576814a] [#4])|node (#16 [#4 806576814a] [#4])' ] || echo "  two members whose loop does not fit the allowance unless collected: $$got; $$(cat $(G).o.keeps1)" >> $(G).differences; \
+	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :;differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
 	  if [ -n "$$differences" ]; then printf 'ground: members through the lanes of one substrate:\n%s\n' "$$differences" | head -9; exit 1; fi; \
 	  case "$$rested" in *" settled nodes, 0 not found as themselves, "*"members not seen: 0; lanes not at rest as a scan finds them: 0; bytes charged beside what the lanes hold: 0; fewer lanes than members: yes; "*) ;; *) echo "ground: after $(MANY) members came and went through one substrate: $$rested"; exit 1;; esac; \
 	  ! $(call shown,$$name.l) > /dev/null 2>&1 || { echo "ground: the substrate of the many outlived its last member"; exit 1; }; \
