@@ -187,7 +187,10 @@ SETTLED = translation/json.ck \
   translation/mlx-local.ck translation/receipt-rx.ck translation/route.ck translation/sanskrit-local.ck \
   translation/sanskrit-scan-local.ck translation/sanskrit-turn-local.ck translation/semantic-reader-local.ck \
   translation/turn-judge.ck translation/unicode-classes.ck translation/wire.ck value/local.ck voice/local.ck \
-  world/local.ck
+  world/local.ck \
+  form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
+  form/nodes.ck form/once.ck form/operations.ck form/walk-eval.ck form/walk-recipes.ck lens/lens.ck lens/rows.ck \
+  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
@@ -1257,10 +1260,10 @@ check-ice: ck
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that ran code'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/code.ck")" ] || { echo "  two starts read one count of the clock in code: one was entered"; fail=1; }; \
 	    printf '(#89 [#2 74] (#51 (#69 #52 (#16 [#4 40] [#4 e000] [#4 3b] [#4 d500] [#4 01] [#4] [#4 8000] [#4 d200] [#4 c000] [#4 03] [#4 5f] [#4 d600]))))' | $(NODES) > "$$d/packed.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/packed.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that packed bytes it holds'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/packed.ck")" ] || { echo "  two starts read one count of the clock in code they packed: one was entered"; fail=1; }; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f636f6d70696c652e616172636836342e636b]))) (#71 #323 (#36 (#40 [#4 40e03bd500] [#4 010080d200] [#4 c0035fd600]))) (#89 [#2 74] (#51 (#37 (#66 (#66 (#66 (#76 (#79 [#2 666f726d2f737465702e6c6561662e616172636836342e636b])) [#4 01]) ^21) [#4])) ^21)))' | $(NODES) > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
+	    printf '(seq (step (read (file "form/compile.aarch64.ck"))) (bind emit.word {| (choice 0xd53be040 0xd2800001 0xd65f03c0)}) (hold "t" (native (call (child (child (child (read (file "form/step.leaf.aarch64.ck")) 1) 1) 0)) 1)))' | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/rebound.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/rebound.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that bound a name a writer calls'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/rebound.ck")" ] || { echo "  two starts read one count of the clock in code the stepper's row packed after the start bound emit.word: one was entered"; fail=1; }; \
 	    printf '[#52 40e03bd5010080d2c0035fd6]' | $(NODES) > "$$d/leaf.ck"; \
-	    printf '(#39 (#81 (#76 (#79 [#2 666f726d2f6e6f6465732e636b]))) (#89 [#2 74] (#51 (#623 (#79 [#2 %s])))))' "$$(printf %s "$$d/leaf.ck" | ./ck text translation/hex-stdin.ck)" | $(NODES) > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
+	    printf '(seq (step (read (file "form/nodes.ck"))) (hold "t" (native (bin.read (file "%s")))))' "$$d/leaf.ck" | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/reader.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/reader.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that read code through the Form reader'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/reader.ck")" ] || { echo "  two starts read one count of the clock in code the Form reader read: one was entered"; fail=1; }; \
 	    printf '(seq\n  (step (read (file "form/compile.aarch64.ck")))\n  (bind #4096 {| ($$0 + 5)})\n  (let\n    $$0 #4096\n    $$1 (bound $$0)\n    $$2 (child $$1 1)\n    $$3 (emit.gather (tuple (emit.row $$0 $$2 (quote (list 0 1 2 3 4 5)) no (list) (list) no)) 0)\n    $$4 (emit.settle (emit.ungive (emit.settle $$3 8)) 8)\n    $$5 (seq (note emit.under yes) (let $$5 (form.row $$4 0) (seq (note emit.under no) $$5)))\n    $$6 (child $$5 0)\n    $$7 (tuple\n         (tuple (child $$6 0) 0xd53be053 0xd2800010 (child $$6 3))\n         (child $$5 1)\n         (child $$5 2)\n         (child $$5 3))\n    (seq (hold (form.rowc $$4 0) (tuple $$7)) (hold "t" (tuple (compile $$0) (#4096 1))))))' | env CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck > "$$d/cell.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/cell.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that held a cell a writer reads'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/cell.ck")" ] || { echo "  two starts read one count of the clock in code compile wrote from the row the start held in form.rowc: one was entered"; fail=1; }; \
