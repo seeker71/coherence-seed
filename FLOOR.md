@@ -57,7 +57,10 @@ register moves a round fewer; `ground/code-or-walker.ck` holds such loops to the
 that does not look at the later arguments (builder 174). A self call at the end of a `seq`, in a `let` or an arm of an
 `if`, is a tail call: the parts before it run, and it loops. `ground/code-or-walker.ck` holds four such loops to the
 walker on both sides of the stack's depth, up to 20,000 rounds; with the compiler before, none of them looped and those
-at 9,000 rounds or more declined (builder 181). The compiler finds a function of its list by name in one
+at 9,000 rounds or more declined (builder 181). A `let` in tail position takes the register just above the ones its body
+still reads, with one move when its value was computed higher, so a chain of values that each replace the last keeps a
+few registers: chains of 24 loop, where the compiler before declined them, and a planted reuse that does not look at the
+body gives a wrong answer and is seen. The compiler finds a function of its list by name in one
 pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
 start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
 What stands in its way is in the `c-leaving` group of `floor/records.ck`.
