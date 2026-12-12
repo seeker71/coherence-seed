@@ -1130,7 +1130,7 @@ and checks the record shape and resulting position. Missing or repeated keys and
 or beyond a variadic field are refused. The local inbox uses this for records shared between
 its control and receiving processes.
 
-The BML lexer calls the typed predicates in `nums/bml-alphabet.ck`. Both the lexer and
+The BML terminal matcher calls the typed predicates in `nums/bml-alphabet.ck`. Both the matcher and
 the BMF range matcher use `bmf.in-range` from `bmf/items.ck`. The interval has two
 declared members and a positional constructor. The alphabet declares its three constant
 intervals and composes the start and continuation predicates from them.
@@ -1438,16 +1438,18 @@ A function the compiler refuses runs on frames.
 ## BML and its BMF character cursor
 
 The BML productions are numeric nodes in `nums/bml.ck`. Each production refers to other
-productions by number. The character matcher in `bmf/cursor.ck` serves both those productions
+productions by number. The BMF cursor in `bmf/cursor.ck` serves both those productions
 and the rules a BML program declares inside `syntax { … }`. The language-specific terminals
-and the translation to NUMS live in `nums/bml-reader.ck`.
+and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.lexer` returns
+the BML terminal callback. BMF supplies that callback with the pattern, input and
+position each time it tries a terminal.
 
 ### Parse items and the search protocol
 
 `bmf/items.ck` is a NUMS package of declarations. `bmf/cursor.ck` loads the package and
 its execution support. The package runs independently of BML. The JBMF `ParseItem.match`,
 `next` and `undo` protocol appears as one method, `bmf.match-item`. Its receiver is the
-item. Its other parameters are the parser, the scalar vector, the cursor position and the
+item. Its other parameters are the parser, the input units, the cursor position and the
 active rule path. Each answer is a pair of captured nodes and an end position. Asking for
 the next answer resumes Form's choice point. Failing back over the answer restores trailed
 writes. `bmf.match` exposes those ordered answers. `bmf.run-stream` selects the first
@@ -1458,14 +1460,16 @@ three-hole constructor template builds the value `(bmf.between element lower upp
 Its method invokes the repetition algorithm shared with unbounded repetition. The algorithm
 tries another repetition before yielding the current match. It visits the child's answers
 in their declared order and carries each answer's captures into the recursive call.
-The range terminal declares its bounds and implements its own method. A range reads one
-scalar and emits that scalar only when it falls within the closed interval.
+The range terminal declares its bounds and implements its own method. It reads one
+input unit through `bmf.vector-at` and emits its value when it falls within the closed
+interval. The projected range matcher needs only this indexed read. The general
+`bmf.at` selects the indexed read or `bmf.octet` for a packed leaf.
 
 A grammar can declare its own `b.object` with `(b.interface bmf.item)` and a typed
 `b.method` for `bmf.match-item`. `nums.construct-value` constructs the immutable value
 from the declared fields and constructor. Sequence, branch and exact-string nodes take
 variadic fields. An operand can be an item, rule number, terminal word, literal or formal
-slot. `bmf.external` passes an application's terminal value to the parser's lexer.
+slot. `bmf.external` passes an application's terminal value, input and current position to its terminal matcher.
 `bmf.match`, `bmf.walk` and the repetition recipes take this operand union. Registration and
 execution use the same `bmf.match-key` recipe. A rule number selects the reference matcher,
 an entry selects its own matcher, and a composite selects its blueprint's matcher. The parser's
@@ -1506,7 +1510,13 @@ implementing the projected interface. Its compiled method and Seed agreed on the
 and end position for eleven boundary cases, including EOF, U+FFFF and U+1F600. That
 projection covers the scalar terminal and its cursor accessor.
 
-The cursor is a position between Unicode scalar values. The first position is zero. A choice
+The input leaf determines the unit of a grammar match. `bmf.run` decodes a `text` leaf
+into Unicode scalars. It reads a `bytes` leaf as octets, including zero and values above 127.
+Both supply the same vector of integers to grammar items. For example, UTF-8 `é` occupies
+one position in text. Its two encoded octets occupy two positions in binary and match
+`(bmf.exact 195 169)`. `ground/bmf-items.ck` exercises all 256 octets and both evaluators.
+
+The first position is zero. A choice
 saves that position. Failure can return to it across a token, a comment or a newline. BML
 terminals skip whitespace and comments, including nested block comments. An embedded BMF
 rule sees each character, including spaces. `EndOfLine` consumes LF or CRLF. CRLF occupies
@@ -1530,10 +1540,10 @@ with different arguments remain available. Grammars that grow a result through l
 still need to express that growth as repetition or consuming recursion.
 
 `bmf.on` associates a pattern kind with a numeric recipe in a trailed cell. The recipe takes
-the parser, pattern, scalar stream, position and active rule chain, and yields matches in order.
+the parser, pattern, input stream, position and active rule chain, and yields matches in order.
 A literal entry is registered as `(bmf.atom entry)`, so a terminal and a blueprint may
-share the same number. An unregistered terminal goes to the parser's lexer. The optional
-matcher lookup keeps its own outcome, so the caller receives the lexer's rejection reason. In
+share the same number. An unregistered terminal goes to the grammar's terminal matcher
+at the same cursor position. The caller receives that matcher's rejection reason. In
 `ground/nums-lenses.ck`, an alternate range matcher accepts the character `2` through an existing word rule. Leaving the trial restores
 the original range matcher and the same word rule declines that input.
 
