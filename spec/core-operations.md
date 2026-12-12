@@ -730,7 +730,7 @@ finds its node (`decode`, a record read later). When this lane reaches its recla
 walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
-that stand. So a loop that counts, with no choice open, runs in the room of what it holds and
+that stand: a process alone takes the given-back nodes out of them and puts the moved ones in. So a loop that counts, with no choice open, runs in the room of what it holds and
 twice that, however far it counts. The interval normally follows the lane’s population. Under memory pressure it shortens using
 the remaining process allowance and the average bytes already charged per node. The area `gives` counts it with the fails, and names the node
 that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
@@ -740,11 +740,19 @@ which is the engine to compare against. A program's answer is the same at every 
 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
-node afterwards, and a run that asks the handle of each node it makes gives nothing back. A member
+node afterwards. So that the floor lifts over nothing but what the run holds, a lone process asked a
+handle with no choice open gives back first what was made since the floor or the last giving back,
+and the node is handed out where it then lies. A handle asked under a choice lifts the floor past
+what was made before the choice opened, which only a giving back made before then reaches, so from
+the first such handle on, a step with no choice open gives back each 4096 nodes made, and past an
+eighth of the allowance each 256. A run that keeps a handle of each node it makes gives nothing
+back. A member
 of a named substrate gives back what it has not settled: what a walked step of its program makes is
 working, its own, until it is collected like this and what stands is settled, or until a number or a
-leaf needs it settled (`handle`, `at`, `native`; with 256 or more nodes working it is collected
-first), or the run ends. What a member has settled is every member's and stays, so `handle` lifts no
+leaf needs it settled (`handle`, `at`, `native`), or the run ends. It is collected first there with
+256 or more nodes working, and with any once an eighth of the substrate's allowance is charged and
+the lane holds 4096 nodes; a member that has made fewer settles them, since many short members each
+collecting filled a 64 MiB substrate that they pass through without it. What a member has settled is every member's and stays, so `handle` lifts no
 floor there. A number
 read out of the region with `peek`, and not given by `handle`, names a place for the step it was
 read in and no longer, as it always did across a fail. While a choice is open only what was made
@@ -753,7 +761,9 @@ with the rest, so a fail puts back what it would have. What lies below that mark
 choice closes, so the store gives back at a step where at least half of what lies above the floor
 lies above the newest mark, not inside a `tuple` whose mark is a few nodes down. A run that keeps
 an id of everything it makes keeps everything.
-`ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, finds the nodes
+`ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, takes a handle
+every 2000 rounds through 400,000 more, outside and inside a `tuple`, which fill that allowance if
+a handle keeps what was made before it, and finds the nodes
 in use within twice what stood before the count, and finds a binding, the frames of a recursion 200
 deep, a cell and a note by keys made again, a handle kept as a number, an id and a recovered fault
 as they were. Under each alternative of an `all` it loops 150,000 rounds within twice what stood

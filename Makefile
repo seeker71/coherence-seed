@@ -1022,8 +1022,9 @@ ground-isolated-slow: ck
 # leaves its lane at rest.
 MANY := 300
 # Two more of them then run a loop whose nodes, kept as they are made, do not fit the allowance: a member walking collects what it
-# made before it settles it, and takes a number out (handle) and in (at) on the way; each answers the sum, with no number wrong.
-KEEPS := (call {n sum wrong | (if (n < 800000) (call (self) (n + 1) (sum + n) (if ((n % 20000) = 0) (let made (tuple "kept" n sum) there (at (handle made)) (if (there = made) wrong (wrong + 1))) wrong)) (tuple sum wrong))} 0 0 0)
+# made before it settles it, and takes a number out (handle) and in (at) on the way, every 100 rounds, which past an eighth of the
+# allowance collects first however few nodes work; each answers the sum, with no number wrong.
+KEEPS := (call {n sum wrong | (if (n < 800000) (call (self) (n + 1) (sum + n) (if ((n % 100) = 0) (let made (tuple "kept" n sum) there (at (handle made)) (if (there = made) wrong (wrong + 1))) wrong)) (tuple sum wrong))} 0 0 0)
 # Each member runs under the fence, form/fence.ck, the last file of its start: the first call of each binding as code is handed to
 # a recipe with what the code answered, and the recipe walks the call and holds the two answers to agree, unless the walk read the machine through a definition
 # that says it does (observes); the deep run fences the first 64. FENCE_PLANT gives a binding the code of another recipe, one more that
@@ -1378,7 +1379,7 @@ store-past-reservation: ck
 	  [ "$${due#node (#16 #33 }" = "$${entered#node (#16 #32 }" ] || { echo "store begun: a start that was due and compiled code no image holds left its program another store than an entered start's (entered $$entered; due $$due)"; exit 1; }; \
 	  echo "store begun: a start that was due, chose and compiled code no image can hold was put back as it was before the choice, and its program began with the nodes, leaf bytes, children, working indexes, bindings, cells and ids an entered start's program begins with"
 
-STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
+STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 check-native: ck
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
