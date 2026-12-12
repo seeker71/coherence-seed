@@ -56,6 +56,12 @@ walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes ou
 declines it (`control-op`), since such code called with `native` has no recipe to run again.
 `ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
 
+`form/compiler-asked.ck` asks each definition alone, and some causes it counts come from that. A generator that calls a
+held recipe declines `yields-root-pushed` where the unit holds no recipe as a value; asked with one, each of those
+definitions gets code. In the kind check and the query, run three times each in new folders, the chooser declined
+nothing for that cause and no code fell back after it was attached (`saved("declines")` and `saved("walked")` over a
+kept run). Their walked steps lie mostly in the runs before the code is there.
+
 The compiler runs as code wherever it has been kept, whatever files a start was given: `form/base.aarch64.ck` ends by
 taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
 Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
