@@ -78,8 +78,10 @@ is one number of the 63 bits a signed word holds. The word is a row beside it an
 number, and changing what a definition is changes its number and those of the definitions that call it. An entry that names no
 definition (a record's tag, an area, a blueprint) has no content to derive from and keeps the number it was given; two
 definitions whose content is the same (a recipe that answers 4, under two words) are one definition by content and have one
-number between them, so they keep theirs until their content tells them apart. `make settle` derives the numbers of the node
-files it is given, renumbers the lexicon and reads every stored file back through it with the same words.
+number between them, so they keep theirs until their content tells them apart. A definition whose content holds its own word
+as data (a quoted self-name, or a table that names the recipe reading it) keeps its number too, since no number could satisfy
+it, and an entry of the catalogue keeps its coordinate. `make settle` derives the numbers of the node files it is given,
+renumbers every stored file into a stage, and moves them in when each shows the same words there as before.
 
 ## 5. Leaf rules
 
