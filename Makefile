@@ -190,7 +190,10 @@ SETTLED = translation/json.ck \
   world/local.ck \
   form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
   form/nodes.ck form/once.ck form/operations.ck form/walk-eval.ck form/walk-recipes.ck lens/lens.ck lens/rows.ck \
-  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck
+  nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck \
+  host/matvec.ck host/matvec-choose.ck host/metal-all.ck host/metal-batch.ck host/metal-bind.ck host/metal.ck \
+  provider/resume.ck region/warm.ck share/inbox.ck tone/relational-axes.ck tone/relational-say.ck \
+  tone/relational-scores.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
@@ -848,12 +851,14 @@ check-header: ck
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
 	    printf '%s\n' "$$words" >"$$work/want"; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/protocol" | cmp - "$$work/want"; \
 	  done; \
+	  printf '%s\n' '(layer (seq (bind bmf.octet {input position | -1}) (step (read (file "form/read.ck"))) ((outcome (read "#33")) = (outcome (fail "syntax")))))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/cursor.ck"; \
+	  test "$$(./ck run "$$work/cursor.ck" lens/all.ck)" = 'node #33'; \
 	  printf 'junk' >"$$work/invalid"; printf '#33\n(#16)\nextra' >"$$work/trailing"; \
 	  for input in invalid trailing; do rc=0; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/$$input" >"$$work/refusal" || rc=$$?; \
 	    test "$$rc" = 1; case "$$input" in invalid) expected='fault [#2 73796e746178]';; trailing) expected='fault [#2 747261696c696e67]';; esac; \
 	    test "$$(cat "$$work/refusal")" = "$$expected"; done
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
-	  cp -R form region lens ice nums "$$work"/; cp ck "$$work/ck"; \
+	  cp -R form region lens ice nums bmf "$$work"/; cp ck "$$work/ck"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/baseline.aarch64.ck >"$$work/baseline.txt"; \
 	  ./ck text lens/to-words.ck lens/all.ck <form/compile.aarch64.ck >"$$work/emitter.txt"; \
 	  sed 's/(a64.word 0x9b407c10 (list (a64.to 5 5 0) (a64.to 16 5 1)))/(a64.word 0x9b407c10 (list (a64.to 5 5 1) (a64.to 16 5 0)))/' "$$work/baseline.txt" >"$$work/baseline.planted"; \
@@ -1018,6 +1023,9 @@ ground-isolated-slow: ck
 # end: one by a signal after an ask from outside was answered, one by its parent killed outright; each ends within 10 s and
 # leaves its lane at rest.
 MANY := 300
+# Two more of them then run a loop whose nodes, kept as they are made, do not fit the allowance: a member walking collects what it
+# made before it settles it, and takes a number out (handle) and in (at) on the way; each answers the sum, with no number wrong.
+KEEPS := (call {n sum wrong | (if (n < 800000) (call (self) (n + 1) (sum + n) (if ((n % 20000) = 0) (let made (tuple "kept" n sum) there (at (handle made)) (if (there = made) wrong (wrong + 1))) wrong)) (tuple sum wrong))} 0 0 0)
 # Each member runs under the fence, form/fence.ck, the last file of its start: the first call of each binding as code is handed to
 # a recipe with what the code answered, and the recipe walks the call and holds the two answers to agree, unless the walk read the machine through a definition
 # that says it does (observes); the deep run fences the first 64. FENCE_PLANT gives a binding the code of another recipe, one more that
@@ -1058,7 +1066,9 @@ ground-isolated: ck
 	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") ;; *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; \
 	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
-	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :; differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
+	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
+	  [ "$$got|$$(cat $(G).o.keeps1)" = 'node (#16 [#4 806576814a] [#4])|node (#16 [#4 806576814a] [#4])' ] || echo "  two members whose loop does not fit the allowance unless collected: $$got; $$(cat $(G).o.keeps1)" >> $(G).differences; \
+	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :;differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
 	  if [ -n "$$differences" ]; then printf 'ground: members through the lanes of one substrate:\n%s\n' "$$differences" | head -9; exit 1; fi; \
 	  case "$$rested" in *" settled nodes, 0 not found as themselves, "*"members not seen: 0; lanes not at rest as a scan finds them: 0; bytes charged beside what the lanes hold: 0; fewer lanes than members: yes; "*) ;; *) echo "ground: after $(MANY) members came and went through one substrate: $$rested"; exit 1;; esac; \
 	  ! $(call shown,$$name.l) > /dev/null 2>&1 || { echo "ground: the substrate of the many outlived its last member"; exit 1; }; \
@@ -1080,8 +1090,8 @@ ground-isolated: ck
 	  n=0; until [ -e $(G).staled ] || [ $$n -gt 2400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  cat ground/add.ck >&8; exec 8>&-; n=0; while $(call shown,$$stale) > /dev/null 2>&1 && [ $$n -lt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  [ "$$(cat $(G).stale)" = 'node (#16)' ] && ! $(call shown,$$stale) > /dev/null 2>&1 || { echo "ground: burying through a stale mapping: $$(cat $(G).stale)"; exit 1; }; \
-	  direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run $(STORE) $(MEMBER) 2>&1) || :; alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run $(STORE) 2>&1) || :; \
-	  [ "$$direct" = "$$alone" ] || { echo "ground: $(STORE), a member making with no choice open, answered: $$(printf %s "$$direct" | cut -c1-300); alone it answered: $$(printf %s "$$alone" | cut -c1-300)"; exit 1; }; \
+	  for store in $(STORE) ground/store-bounded.ck; do printf '%s\n' "$$paths" | grep -Fxq "$$store" || continue; \
+	    direct=$$(CK_SHARE=$$name.d CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run "$$store" $(MEMBER) 2>&1) && alone=$$(env -u CK_SHARE CK_MEMORY_BYTES=268435456 ./ck run "$$store" 2>&1) && [ "$$direct" = "$$alone" ] || { echo "ground: $$store as a member: $$(printf %s "$$direct" | cut -c1-300); alone: $$(printf %s "$${alone:-}" | cut -c1-300)"; exit 1; }; done; \
 	  echo "ground: $$(printf '%s\n' "$$paths" | wc -l | tr -d ' ') applicable programs, all but the $(words $(SLOW)) that ground-isolated-slow runs, passed as members of one substrate under the fence of the first $$fence calls of each binding, each walking with the leaves its start compiled before it joined, while one more member was killed in mid-run; over what they left: $$held; a member stopped and killed between publishing a commit and raising its settled mark ($$published) had its lane taken again; a member asked to end by a signal after an ask from outside was answered, and one whose parent was killed outright, each ended within 10 s and left its lane at rest; after every member of a second substrate was killed, its burying and a lane left in the name of a process that runs but was started at another instant, the next to open it buried it and made a new one; a process that buried through its mapping of a substrate already ended left the live one of that name alone; and a member running $(STORE) with no choice open, whose leaf publishes what it makes, answered what a process alone answers"
 
 # Many of them in one process. The rows are dealt into $(TOGETHER) parts by their place, the parts run beside each other, and
@@ -1089,25 +1099,27 @@ ground-isolated: ck
 # the process before it; the image must be the one that process saved, not one made again: so each expectation is held cold,
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
 TOGETHER := 3
-# Then each alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
+# Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
-# ground/region-describes-itself.ck waits for a second process and is left apart.
-LIVE_APART := ground/region-describes-itself.ck
+# The groups and both collection settings share six workers. Start the known slow programs first.
+# Each setting has its own working directory for files the witness creates.
+# The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
+LIVE_APART := $(STORE) ground/store-bounded.ck
 ground-together: ck
-	@$(ends_started); d=$(IMAGES); mkdir -p "$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
-	  part() { mkdir "$$d/$$1"; $(call begun,"$$d/$$1"); export CK_IMAGES="$$d/$$1"; start="$$d/$$1.ck"; \
-	    printf '(seq (note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck"))) (note "part" (quote (list %s $(TOGETHER)))))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
-	    ./ck run ground/add.ck region/all.ck "$$start" > /dev/null; saved=$$(ls -i "$$d/$$1"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
-	    if [ "$$got" = "node (#16)" ] && [ -n "$$saved" ] && [ "$$saved" = "$$(ls -i "$$d/$$1")" ]; then : > "$$d/$$1.ok"; \
-	    else echo "one run: part $$1 of $(TOGETHER): path and outcome of each program that ends otherwise in one process: $$got; the image before '$$saved', after '$$(ls -i "$$d/$$1")'"; fi; }; \
-	  k=0; while [ $$k -lt $(TOGETHER) ]; do part $$k & k=$$((k + 1)); done; wait; \
-	  [ "$$(ls "$$d"/*.ok 2>/dev/null | wc -l | tr -d ' ')" = $(TOGETHER) ] || exit 1; \
-	  echo "one run: the rows dealt into $(TOGETHER) parts, each part's programs in one process, entered from the image of its start, end as expected, since a fail gives back what it returns past"
-	@set -e; $(SAID) d=$(IMAGES); trap 'rm -rf "$$d"' EXIT; mkdir -m 700 "$$d/0" "$$d/16" "$$d/k0" "$$d/k16"; export LIVE_D="$$d"; \
-	  ./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(LIVE_APART),-e $(s)) | tr '\n' '\0' \
-	    | xargs -0 -n 1 -P 6 sh -c 'n=$$(basename "$$0" .ck); for v in 0 16; do CK_LIVE=$$v CK_IMAGES="$$LIVE_D/$$v" CK_DIGESTS="$$LIVE_D/k$$v" ./ck run "$$0" < /dev/null > "$$LIVE_D/$$n.$$v" 2>&1 || echo "exit $$?" >> "$$LIVE_D/$$n.$$v"; done; cmp -s "$$LIVE_D/$$n.0" "$$LIVE_D/$$n.16" || echo "  $$0: never $$(head -c 300 "$$LIVE_D/$$n.0" | tr "\n" " "), at every sixteenth $$(head -c 300 "$$LIVE_D/$$n.16" | tr "\n" " ")"' > "$$d/differ"; \
-	  if [ -s "$$d/differ" ]; then echo "live: these answer otherwise when the run gives back at every sixteenth of growth (CK_LIVE=16) than when it never does (CK_LIVE=0):"; cat "$$d/differ"; exit 1; fi; \
-	  echo "live: each of the $$(ls "$$d"/*.16 | wc -l | tr -d ' ') programs of the ground expectations, run alone, answers byte for byte the same when the run gives back what is not live at every sixteenth of growth as when it never does"
+	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
+	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
+	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
+	  test -s "$$d/live"; for v in 0 16; do mkdir "$$d/live$$v" "$$d/k$$v" "$$d/cwd$$v"; $(call begun,"$$d/live$$v"); for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
+	  { k=0; while [ $$k -lt $(TOGETHER) ]; do printf 'part\0%s\0' "$$k"; k=$$((k+1)); done; \
+	    while IFS= read -r path; do printf '%s\0%s\0' 0 "$$path" 16 "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
+	  xargs -0 -n 2 -P 6 sh -ec 'd=$$LIVE_D; mode=$$1; path=$$2; \
+	    if [ "$$mode" = part ]; then start="$$d/$$path.ck"; export CK_IMAGES="$$d/$$path"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
+	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
+	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
+	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
+	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
+	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" || { echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16"; diff -u "$$d/$$n.0" "$$d/$$n.16"; exit 1; }; done < "$$d/live"; \
+	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree
@@ -1384,6 +1396,9 @@ check-native: ck
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
 	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
+	    if [ -n "$${CK_DEEP:-}" ]; then printf pinned | ./ck text ground/independent-deep.ck > "$$work/recursion.expected"; \
+	      (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) "$$runner" text ground/independent-deep.ck > "$$work/recursion.$$cpu"); \
+	      cmp "$$work/recursion.expected" "$$work/recursion.$$cpu" || { echo "native: $$cpu deep recursion differs"; exit 1; }; fi; \
 	    if [ "$$host" = Darwin ]; then region=/ck.remake.$$cpu.$$$$; export CK_SHARE_BYTES=268435456; \
 	      alone=$$(CK_SHARE=$$region "$$runner" run ground/remake.ck 2>&1) || true; $(call fb,drop $$region) 2>/dev/null || :; \
 	      value='(tuple "settled peer payload" 746182)'; printf '(let b %s (tuple (handle (child b 0)) (handle b)))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/publish"; \
@@ -1392,7 +1407,7 @@ check-native: ck
 	        beside=$$(CK_SHARE=$$region.j ./ck run ground/remake.ck 2>&1) || true; reused=$$(CK_SHARE=$$region.j "$$runner" run ground/remake.ck 2>&1) || true; \
 	        CK_SHARE=$$region.j "$$peer" run "$$work/publish" $(MEMBER) > "$$work/published"; cat "$$work/resume" >&7; exec 7>&-; wait $$holder || { cat "$$work/resumed"; exit 1; }; cmp "$$work/published" "$$work/resumed" || { cat "$$work/published" "$$work/resumed"; exit 1; }; rm "$$work/held.$$cpu"; \
 	        for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; [ "$$runner" != ./ck ] || break; done; fi; \
-	    if [ "$$runner" != ./ck ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
+	    if [ "$$cpu" = x86_64 ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
 	      mkfifo "$$work/lane.$$cpu"; printf '(tuple "lane read" 134 (tuple 1 2 3))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/lane-joiner.ck"; \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; $(call joined,$$r86.l); \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
@@ -1763,7 +1778,7 @@ flow-walker: ck seed-run
 	  if [ "$$(uname -sm)" = "Darwin arm64" ]; then \
 	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
 	    got=$$(printf 'ground/%s.ck' "$$p" | ./ck text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
-	  cp -R form region lens ice nums "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
+	  cp -R form region lens ice nums bmf "$$d"/; cp ck "$$d"/; ./ck text lens/to-words.ck lens/all.ck <form/base.aarch64.ck >"$$d/base.txt"; \
 	  sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$d/base.txt" >"$$d/planted.txt"; \
 	  if cmp -s "$$d/base.txt" "$$d/planted.txt"; then echo "held back: the planted writer is not a change"; exit 1; fi; \
 	  (cd "$$d" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck form/base.aarch64.ck && ./ck text form/seed.ck >seed.planted); \
@@ -1772,21 +1787,22 @@ flow-walker: ck seed-run
 	  echo "walker: the leaf held at the start and the seed's leave every byte of a copy of the region the same after each return and restore, walked down from the states at the additions and fails of seven programs; a seed written by a changed writer is told at a return"; \
 	  else echo "held back: the two leaves are not compared on $$(uname -sm): region/leaves.ck has rows for macOS on AArch64 only"; fi
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.asked.$$$$) > /dev/null 2>&1 || true' EXIT; \
-	  mkdir -m 700 "$$d/first" "$$d/again" "$$d/once" "$$d/planted"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
+	  mkdir -m 700 "$$d/first" "$$d/again" "$$d/once" "$$d/planted" "$$d/fresh"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text nums/ask.ck < "$$d/in"); \
 	  run() { env CK_IMAGES="$$d/$$1/images" CK_DIGESTS="$$d/$$1/digests" CK_CODE="$$d/once" CK_FB=/ck.asked.$$$$ ./ck text nums/ask.ck < "$$d/in"; }; \
 	  share() { printf '%s\n' "region(\"/ck.asked.$$$$\") saved(\"walked-share\")" | env -u CK_IMAGES ./ck text nums/ask.ck | awk -F'\t' '{print $$1, $$3, $$NF}'; $(call fb,drop /ck.asked.$$$$) > /dev/null 2>&1 || true; }; \
 	  part() { printf '%s\n' "$$1" | cut -d' ' -f$$2; }; \
 	  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (step (read (file "form/once.ck"))) (tuple (if (first (choice (base.kept-read (base.key (base.staged)) (base.staged)) no)) "kept" "none") (if (first (choice (form.once-read (base.key (base.staged)) (base.staged)) no)) "kept" "none")))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/kept.ck"; \
 	  kept() { env CK_IMAGES="$$d/$$1/images" CK_DIGESTS="$$d/$$1/digests" CK_CODE="$$d/$$2" ./ck run "$$d/kept.ck"; }; \
-	  r1=$$(run first); s1=$$(share); r2=$$(run first); s2=$$(share); k2=$$(kept first once); r3=$$(run first); s3=$$(share); \
+	  printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (note emit.chosen yes) (let had (first (choice (need (form.once-read (base.key (base.staged)) (base.staged))) no)) (tuple (fast (child (base.staged) 0)) (if had (if (had = (base.floor (base.staged))) "fixed point" "moved") "none"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/fixed.ck"; \
+	  r1=$$(run first); s1=$$(share); r2=$$(run first); s2=$$(share); k2=$$(kept first once); fx=$$(env CK_IMAGES="$$d/fresh/images" CK_DIGESTS="$$d/fresh/digests" CK_CODE="$$d/once" ./ck run "$$d/fixed.ck"); r3=$$(run first); s3=$$(share); \
 	  a1=$$(run again); t1=$$(share); a2=$$(run again); t2=$$(share); ka=$$(kept again once); \
 	  cp "$$d"/once/* "$$d/planted"/; for f in "$$d"/planted/*-lens; do dd if=/dev/zero of="$$f" bs=1 seek=8 count=32 conv=notrunc 2> /dev/null; done; kp=$$(kept again planted); \
 	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$$a1" = "$$want" ] && [ "$$a2" = "$$want" ] && \
 	  [ "$$(part "$$s3" 2)" -gt 0 ] && [ "$$(part "$$s3" 1)" -lt "$$(part "$$s1" 1)" ] && [ "$$(part "$$t2" 3)" -lt "$$(part "$$t1" 3)" ] && \
-	  [ "$$k2" = 'node (#16 [#2 6b657074] ^1)' ] && [ "$$ka" = 'node (#16 [#2 6e6f6e65] [#2 6b657074])' ] && [ "$$kp" = 'node (#16 [#2 6e6f6e65] ^1)' ] && \
-	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $$(part "$$s1" 1) steps, the second compiled the compiler, kept it in its folder and in the place every folder shares, and with it the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $$(part "$$s3" 1) with $$(part "$$s3" 2) uses by code; a second folder's claim took the shared compiler and walked $$(part "$$t2" 3) steps where its first run walked $$(part "$$t1" 3), and a compiler kept there under another content's key is not taken; the walker's answer each time" || \
-	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, its claim compiled with the walked compiler, or the shared compiler was not taken or a planted one was (want $$want; $$r1, $$s1; $$r2, $$s2, $$k2; $$r3, $$s3; $$a1, $$t1; $$a2, $$t2, $$ka; planted $$kp)"; exit 1; }
+	  [ "$$k2" = 'node (#16 [#2 6b657074] ^1)' ] && [ "$$ka" = 'node (#16 [#2 6e6f6e65] [#2 6b657074])' ] && [ "$$kp" = 'node (#16 [#2 6e6f6e65] ^1)' ] && [ "$$fx" = 'node (#16 #33 [#2 666978656420706f696e74])' ] && \
+	  echo "walker: a query over the stored files falls as the lens does: in a folder of its own the first run walked $$(part "$$s1" 1) steps, the second compiled the compiler, kept it in its folder and in the place every folder shares, and with it the query's recipes with the methods their calls reach and who gathers them as one unit, and the third walked $$(part "$$s3" 1) with $$(part "$$s3" 2) uses by code; a second folder's claim took the shared compiler and walked $$(part "$$t2" 3) steps where its first run walked $$(part "$$t1" 3), and a compiler kept there under another content's key is not taken; a program that only steps the compiler's files, in another folder, ran the shared compiler as code, and that code writes itself; the walker's answer each time" || \
+	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, its claim compiled with the walked compiler, or the shared compiler was not taken or a planted one was (want $$want; $$r1, $$s1; $$r2, $$s2, $$k2; $$r3, $$s3; $$a1, $$t1; $$a2, $$t2, $$ka; planted $$kp; stepped $$fx)"; exit 1; }
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \

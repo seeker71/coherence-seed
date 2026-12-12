@@ -298,15 +298,18 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   rest (A lane is used again, below).
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
-  stands, is settled as it is made. Any other is working: it is found by the process's own
+  stands, is settled as it is made, but for what a member's walked program makes (The commit,
+  below). Any other is working: it is found by the process's own
   by-content and by-id, no other member can hold it, and a fail gives it back as it always did. A
   settled node lies below every choice point's mark, so no fail reaches it, and the substrate's
   by-content and by-id find it. That holds because no choice opens again once closed: a cut stops
   at a running outcome's choice point, which the outcome's end fails into. A fail that would reach
-  a settled node ends the process. In a process alone, between two steps of a program's run with no
+  a settled node ends the process. A member keeps what the walked steps of its program make
+  working, and gives back what is not live among it as a process alone does, before it settles the
+  rest. In a process alone, between two steps of a program's run with no
   choice open, the settled nodes above the run's floor that nothing live reaches are given back and
-  the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member of a named
-  substrate never does this.
+  the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member never moves
+  a node it has settled.
 - **Entering the index.** In a named substrate the two indexes are made once, for twice the nodes
   the allowance can hold, and never grow. A settled record is written whole above the lane's
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place
@@ -320,7 +323,10 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 - **The commit.** When no choice is open and working nodes stand, they are settled where they
   stand. A process alone does this at the top of the next evaluation step, the newest first as the
   working index forgets them, and ends if it finds equal content already settled, which nothing in
-  it can cause. A member does it at once where its last choice closes, and oldest first, because
+  it can cause. A member does it when its working nodes are due to be collected, after giving back
+  those not live; before `handle`, `at` or `native`, so that a number leaves or enters and a leaf
+  publishes only over settled nodes (code that asks `handle` or `at` with nodes working declines);
+  and at the end of its run. It settles oldest first, because
   another member may have settled equal content since the search began: such a node is forwarded
   to the settled one and gives its place back. The nodes made after it move down, as a fail's
   giving back moves what it keeps, with their parts, cells, bindings and ids, their blueprint,
@@ -663,7 +669,8 @@ The node is evaluated as `(outcome (outside x))` (`spec/core-operations.md`, ent
 101), with no arguments. So a request can read any cell and call anything the program has
 bound; what it binds is bound from outside the run, seen at every layer and kept; and nothing
 else it did stays but its notes, whether it answered, failed or faulted. The writer is given the
-same 16 MiB past the allowance as the answer line, and a request that is not a writer and a node is
+same 16 MiB past the allowance as the answer line and the final cache and tally writes.
+A request that is not a writer and a node is
 refused with `kind`. The answer is what `outcome` gives: `(list "node" v)`, `(list "nothing" reason)` or
 `(list "fault" reason)`. A request that cannot be read, or one whose writing fails or does not fit
 in `answered`, is answered with no bytes, and the asker answers `(list "nothing" "unanswered")`.

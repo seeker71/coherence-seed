@@ -272,7 +272,8 @@ blueprint, `(code abi)`, is bound to a recipe, `native` calls that recipe with t
 the list of the values. With no binding the answer is nothing, `no-native`. A leaf that is not
 code is the fault `kind` under `native`, bound blueprint or not. As a binding's
 implementation such a leaf declines, and the binding continues with the recipe beneath; a map
-is reached by `native`. This is how a target is added without C: `metal-map64` is bound to
+is reached by `native`. `native` runs the leaf it is given and binds nothing: `fast` is what
+makes code the faster form of a binding. This is how a target is added without C: `metal-map64` is bound to
 `metal.map` of the package `host/metal.ck`, which runs a compiled single-kernel Metal library
 through the rows of the package `host/` ([Metal word maps](nums.md#metal-word-maps)). Its two
 values are byte leaves of equal length containing little-endian 64-bit words, and it answers
@@ -359,8 +360,9 @@ holds the operation's number.
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
   `all` and the next round of such a loop. A function that fits its frame only without the places
-  for the marks gives nothing back, nor does a suspended function entered again, nor a member of a
-  named substrate where no choice is open, since what it makes there is settled at once. A call
+  for the marks gives nothing back, nor does a suspended function entered again, nor code a member
+  of a named substrate runs where no choice is open and nothing it holds is working, since what
+  code makes there is settled at once. A call
   that declines and leaves no note, binding or hold behind has its nodes given back before the
   walker runs it, where no code stands above it.
 - 253 keeps the calls a recipe that calls itself more than once has still to make, outside the
@@ -631,7 +633,10 @@ a `recover` inside x still catches first.
 So a program can run another and judge how it ended. `ground/check.ck` does that for every
 program under `ground/`: it reads `ground/expect.ck`, a list of each program's path and expected
 outcome, runs each one, and answers the list of those that ended otherwise, which is empty when
-all is well. `ground/observe.ck` answers the same list filled with what the programs do now: the
+all is well. A row can name the ABIs that execute its witness and give an alternative
+witness and expected outcome for another ABI. `ground/for-host.ck` picks the first applicable
+row. This lets the native-code and substrate checks use the emitter for the running CPU.
+`ground/observe.ck` answers the same list filled with what the programs do now: the
 node to store when an expected outcome is meant to change.
 
 ## Entries 87 and 88: the encoding as operations
@@ -686,7 +691,9 @@ it loads. `ground/cells.ck` runs each kind of undo.
 Code that answers more than once leaves a choice too: a function `base.floor` writes for such a
 recipe is kept, with its frame and the calls it has not made, in the area `suspended` at each
 answer, and a fail back to that choice enters it again, to its next answer or its fail. When it declines after an answer, the
-walker runs the recipe from its start and passes over the answers already given.
+walker runs the recipe from its start and passes over the answers already given. That walk must meet what the first run met. Holds,
+bindings, rooms and host calls are put back or passed over; a note stands. So a call of code that has written a note does not suspend
+where it has a recipe: it declines there, its notes are put back, and the walker runs the recipe.
 
 A choice point marks where the nodes, their parts, what was gathered and the rooms stood when it
 was made. A fail that returns to it gives back every node made since, as a machine for a
@@ -736,8 +743,11 @@ which is the engine to compare against. A program's answer is the same at every 
 Three things stay where they are. What the start made lies below a floor and is never moved.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards, and a run that asks the handle of each node it makes gives nothing back. A member
-of a named substrate gives back only under a choice: its settled handles are every member's, and
-what a choice made is its own. A number
+of a named substrate gives back what it has not settled: what a walked step of its program makes is
+working, its own, until it is collected like this and what stands is settled, or until a number or a
+leaf needs it settled (`handle`, `at`, `native`; with 256 or more nodes working it is collected
+first), or the run ends. What a member has settled is every member's and stays, so `handle` lifts no
+floor there. A number
 read out of the region with `peek`, and not given by `handle`, names a place for the step it was
 read in and no longer, as it always did across a fail. While a choice is open only what was made
 since the newest choice's mark is given back, and the trail and the open choices are forwarded
@@ -1176,7 +1186,9 @@ room trail, with the room's writer and count, and a fail puts them back; with no
 nothing is kept. A room taken since a choice point is given back when a fail returns to it,
 unless a node that stays names it. `ground/rooms.ck` stores, loads, has two
 stores undone by a fail and is refused outside a room and for a width of three, and reads, writes
-and swaps words of areas walked and as code at every edge of what they hold.
+and swaps words of areas. Both CPU emitters read and write the same owned room at each word width
+and the walker supplies the reference. The AArch64 lowering and register-allocation sweep also checks
+its emitted code against the walker in `ground/rooms-aarch64.ck`.
 
 `load`, `store` and `cas` also take, in place of a room, an integer naming an area of the region:
 its number in the layout's rows (`region/layout.ck`: the process's own areas, then the

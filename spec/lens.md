@@ -10,6 +10,15 @@ It has three parts. Words and leaves turn text into nodes and back. Names stand 
 arguments and for the parts a `let` gives a place. Rows turn the surface a person writes into the
 core the walker runs, and back.
 
+Form grammar and lens readers use the BMF cursor for text and binary input. The words
+and query lenses keep byte offsets into the original leaf. The words lens installs the
+BMF `bmf.octet` declaration as `lens.ch` once when it loads. The grammar cursor
+`bmf.at` reads packed leaves directly. Both return −1 outside the input. The canonical text
+lens uses this accessor too. The standalone reader can still start from the seed.
+The NUMS projection and archive lenses match their literal delimiters through `bmf.exact-end`.
+BML uses Unicode scalar positions. Its terminal callback receives the current BMF
+position, including when a choice retries.
+
 ## Words and leaves
 
 ```

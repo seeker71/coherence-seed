@@ -81,6 +81,8 @@ Written this way, code holds the first time and is not written again (graph node
 - **Facts are rows, choices are choices.** A target, a template, a rule or a relation is a row
   that code reads, written once. Where there is more than one way, ordered choice takes the
   first that holds.
+- **Parse through the BMF cursor.** Grammar and lens readers share its input and position.
+  Match Unicode scalars for text grammars and octets for binary grammars or byte-addressed formats.
 - **Name the parts.** A record's parts are read by name; a jump names its label.
 - **Bind before use.** A part that can fail or answer nothing is bound in a `let` before it is
   used: `all`, and so `tuple`, keeps neither and puts back what was done inside it.

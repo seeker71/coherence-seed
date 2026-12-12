@@ -10,7 +10,7 @@ Form stores programs and data as numeric nodes. The bootstrap runs them, and the
 | Execution | The walker evaluates recipes, closes over bindings, backtracks to an open choice and resumes continuations. The compiler can install machine code for supported recipes. A declined operation retains its evaluator path. | [Core operations](spec/core-operations.md) · [Compiled evaluation](ground/compiled-eval.ck) |
 | Components and languages | NUMS resolves named packages, applies inferred kinds and writes supported packages through language-specific views. Blueprints and recipes expose their structure to reflection and queries. | [NUMS](spec/nums.md) · [Kinds](spec/kinds.md) · [Reflection](spec/reflect.md) · [Objects](spec/objects.md) |
 | Source and queries | The lens reads words into nodes and prints stored records. Queries can inspect stored files and the contents of a named execution region. The claim graph records design decisions and open work. | [Lens](spec/lens.md) · [Queries](spec/query.md) · `make -s kg DO=brief` |
-| Images and the shared region | An image can preserve a start across processes. Members of a named substrate use lanes and a shared content index. The region exposes the owning lane, settled marks, choices and process state. A second process, the observer `tools/fb.ck` in Form, lists the processes and shows, costs, records and replays a region. | [Framebuffer](spec/framebuffer.md) · `make check-image` · `make ground-isolated` · `make check-replay` · `make -s fb DO='show NAME'` |
+| Images and the shared region | An image can preserve a start across processes. Members of a named substrate use lanes and a shared content index. A member gives back what it has not settled, so a long walked loop runs in a bounded substrate. The region exposes the owning lane, settled marks, choices and process state. A second process, the observer `tools/fb.ck` in Form, lists the processes and shows, costs, records and replays a region. | [Framebuffer](spec/framebuffer.md) · `make check-image` · `make ground-isolated` · `make check-replay` · `make -s fb DO='show NAME'` |
 | Host calls and resource choice | Form calls typed host functions. On macOS, synchronous and asynchronous waiters share the event-driven CPU/GPU admission path. It handles preference, an absolute deadline, cancellation and ordering among waiting requests. | [Host operations and waits](spec/core-operations.md) · [Event comparisons](ground/wait-events.ck) |
 | Knowledge and participation | Form can follow references from a permitted root, preserve the evidence for a claim, replay a scoped invitation and recover a key. Retrieval and delivery depend on the caller's scope. | [Witness and teaching](spec/witness-and-teaching.md) · [Semantic discovery](spec/semantic-discovery.md) · [Delivery](spec/cell-mesh.md) · [Recovery](spec/key-recovery.md) |
 | Learning and inference | A local learner fits parameters that a separate process can load. A resident worker can replay model turns with provisioned weights, including a turn whose tool result changes the next prediction. | [Local learning](spec/local-learning.md) · [Adapter evaluation](spec/rank-adapter.md) · [Resident inference](spec/resident-inference.md) |
@@ -41,10 +41,36 @@ holds it in the cell of node and four flows answer as they do with the C's make.
 its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own
 area it reads most), reads the head and the substrate's head at a fixed place in one instruction, decides a
 comparison of two constants as it compiles, and calls a helper past its registers with a frame (builder 164: a found
-one-byte int takes about 330 instructions, where the C's make takes about 190). The compiler finds a function of
-its list by name in one pass of a generator, so a walked compile of the stage takes about 343 G instructions. No
-start holds the make yet: a start's makes come from C registers and the records a file read gives, and through
-store.make each would cost more. What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+one-byte int takes about 330 instructions, where the C's make takes about 190). A tail call computes a changed
+variable in its own register where no later argument reads it, so a loop that changes three variables runs three
+register moves a round fewer; `ground/code-or-walker.ck` holds such loops to the walker and sees a planted writer
+that does not look at the later arguments (builder 174). The compiler finds a function of its list by name in one
+pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
+start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
+What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+
+`recover` has code where the chooser compiles, so a chosen recipe that catches its faults runs as code: the lens
+reading words into nodes is one. The code is the body alone; a fault in it ends the whole call of code, and the walker
+runs the recipe again with the `recover` in place (builder 169: reading `form/base.aarch64.ck` went from 1.68 million
+walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes out). `base.floor` asked on its own
+declines it (`control-op`), since such code called with `native` has no recipe to run again.
+`ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
+
+The compiler runs as code wherever it has been kept, whatever files a start was given: `form/base.aarch64.ck` ends by
+taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
+Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
+steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In a folder of new
+images, digests and kept code (builder 171, `/usr/bin/time` and `saved("walked-share")`):
+
+| | first run | second run | third run |
+|---|---|---|---|
+| kind check, before | 13.3 s | 14.1 s, 279 M steps | 1.5 s |
+| kind check, now | 12.5 s | 7.6 s, 104 M | 1.4 s |
+| query `saved("bare-reads-by-file")`, before | 6.7 s | 16.9 s, 282 M | 1.2 s |
+| query, now | 6.0 s | 9.4 s, 107 M | 1.2 s |
+
+`flow-walker` holds that a program which only steps the compiler's files runs the shared compiler as code, and that the
+code writes itself. A first run still compiles nothing.
 
 ## What a process writes beside its region
 
