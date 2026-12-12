@@ -54,7 +54,10 @@ comparison of two constants as it compiles, and calls a helper past its register
 one-byte int takes about 330 instructions, where the C's make takes about 190). A tail call computes a changed
 variable in its own register where no later argument reads it, so a loop that changes three variables runs three
 register moves a round fewer; `ground/code-or-walker.ck` holds such loops to the walker and sees a planted writer
-that does not look at the later arguments (builder 174). The compiler finds a function of its list by name in one
+that does not look at the later arguments (builder 174). A self call at the end of a `seq`, in a `let` or an arm of an
+`if`, is a tail call: the parts before it run, and it loops. `ground/code-or-walker.ck` holds four such loops to the
+walker on both sides of the stack's depth, up to 20,000 rounds; with the compiler before, none of them looped and those
+at 9,000 rounds or more declined (builder 181). The compiler finds a function of its list by name in one
 pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
 start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
 What stands in its way is in the `c-leaving` group of `floor/records.ck`.
