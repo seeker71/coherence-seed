@@ -1143,9 +1143,10 @@ ground-together: ck
 # the parts hold every path once.
 # The member a check kills cannot end by itself: a call of itself with no base, which runs in the room of one round and makes
 # no node. So the kill finds it running on a quiet machine and on a loaded one, and the check's own end stops it if no kill did.
-# A member that commits rounds of nodes it keeps until it is killed: ground/substrate-published.ck stops it while a commit
-# has published and not yet raised its settled mark, marks the next node settled by hand, and kills it.
-COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) (call (self) (round + 1)))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
+# A member that commits rounds of nodes it keeps, stopping itself after each, until it is killed: ground/substrate-published.ck
+# resumes it for one round at a time and stops it while a commit has published and not yet raised its settled mark, marks the
+# next node settled by hand, and kills it. A round is made only when asked for, so a slow watcher fills nothing.
+COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (call (self) (round + 1)))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
 ENDLESS = printf '(let by (host "getppid") (call {n by | (if (n < 100) (call (self) (n + 1) by) (let now (host "getppid") (if (now = by) (call (self) 0 by) no)))} 0 by))' | ./ck text lens/to-nodes.ck lens/all.ck
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
@@ -1457,19 +1458,25 @@ check-native: ck
 	    work=$$(mktemp -d); name=/ck.channel.$$$$; over() { $(call fb,drop $$name) 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
 	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
-	    for role in receiver victim poster leaver sender; do printf '(seq (note "role" "%s") (note "left" "%s"))' $$role "$$work/left" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; mkfifo "$$work/left"; \
+	    for role in receiver victim poster leaver sender answers asks tells heir; do printf '(seq (note "role" "%s") (note "left" "%s") (note "after" "%s"))' $$role "$$work/left" "$$work/after" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; mkfifo "$$work/left" "$$work/after"; \
 	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	    for k in 1 2 3; do $$as "$$work/poster" $(MEMBER) > "$$work/posted.$$k" 2>&1 & eval "q$$k=$$!"; done; \
 	    $$as "$$work/sender" $(MEMBER) > "$$work/sent" 2>&1 & sender=$$!; n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$sender " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; { printf left > "$$work/left"; } & told=$$!; wait $$sender || :; kill $$told 2> /dev/null || :; sent=$$(cat "$$work/sent"); kill -9 $$victim 2> /dev/null || :; wait $$victim 2> /dev/null || :; \
-	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; over; \
+	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; \
+	    in_lane() { n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$1 " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; }; \
+	    $$as "$$work/answers" $(MEMBER) > "$$work/answered" 2>&1 & answers=$$!; in_lane $$answers; $$as "$$work/asks" $(MEMBER) > /dev/null 2>&1 & asks=$$!; in_lane $$asks; \
+	    tells=$$($$as "$$work/tells" $(MEMBER) 2>&1) || :; kill -9 $$asks 2> /dev/null || :; wait $$asks 2> /dev/null || :; \
+	    $$as "$$work/heir" $(MEMBER) > "$$work/inherited" 2>&1 & heir=$$!; in_lane $$heir; { printf in > "$$work/left"; } & told=$$!; wait $$answers || :; kill $$told 2> /dev/null || :; \
+	    { printf replied > "$$work/after"; } & told=$$!; wait $$heir || :; kill $$told 2> /dev/null || :; answered=$$(cat "$$work/answered"); inherited=$$(cat "$$work/inherited"); over; \
+	    for got in "$$tells" "$$answered" "$$inherited"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "channel: a member after a killed one found: $$(words "$$got")"; exit 1;; esac; done; \
 	    [ "$$(printf '%s\n' "$$posted" | grep -c '^node (#16 (#16) ')" = 3 ] || { echo "channel: the three senders to one inbox found: $$posted"; exit 1; }; \
 	    case "$$left" in "nothing "*) ;; *) echo "channel: a member that received from its empty inbox answered: $$left"; exit 1;; esac; \
 	    case "$$sent" in 'node (#16 (#16) '*) ;; *) echo "channel: the sender found: $$(words "$$sent")"; exit 1;; esac; \
 	    case "$$heard" in 'node (#16 (#16) '*) ;; *) echo "channel: the receiver found: $$(words "$$heard")"; exit 1;; esac; \
 	    [ $$stands = no ] || { echo "channel: the substrate outlived its members"; exit 1; }; \
-	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; three members put a letter each before the receiver looked, none was told full, each was answered at the lane the channel named and woken by the bell it slept on; a member killed while a letter waited for it had the letter taken back; a second letter while a post waits, an empty inbox, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault"; fi; \
+	    echo "channel: one member sent handles to another process, which was served them between the steps of a recursion it walked and read each node where its sender made it: every case made again from its parts answered the handle that was sent, a node of the receiver's own lane came back to it, and a recipe that was carried was called; a letter that waited while a choice was open was served when it closed, and receiving a wide node took the steps a small one takes; three members put a letter each before the receiver looked, none was told full, each was answered at the lane the channel named and woken by the bell it slept on; a member killed while a letter waited for it had the letter taken back; a second letter while a post waits, an empty inbox, a member that left, one the host killed, a lane nobody claimed, a handle not settled and one the receiver may not see were each refused with their note or their fault; a member that took the lane of a killed one was given neither the letter left in its inbox nor the reply to it, and the replier was told it had left"; fi; \
 	  roomi=$$(mktemp -d); room1=$$(./ck run ground/door-room.ck 2>&1); room2=$$(CK_IMAGES="$$roomi" ./ck run ground/door-room.ck 2>&1); rm -rf "$$roomi"; \
 	  case "$$room1" in 'node (#16 #33 #33 #33 #33 #33 #33 [#1 '*) ;; *) echo "door room: $$room1"; exit 1;; esac; \
 	  [ "$$room1" = "$$room2" ] || { echo "door room: two processes opened the same doors, one from the start in use and one from a folder of no images, and made other nodes: $$room1 against $$room2"; exit 1; }; \
