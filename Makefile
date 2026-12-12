@@ -167,7 +167,7 @@ mint: ck
 # renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
 # before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
 # another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data.
-# The node files whose definitions hold the numbers their content derives: check-bare holds each to it.
+# The node files whose definitions hold the numbers their content derives: held-back-packages (make check-deep) holds each.
 SETTLED = translation/json.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
@@ -1937,8 +1937,6 @@ check-c:
 	  elif [ "$$n" -lt "$$m" ]; then echo "bootstrap size: $$n lines of C, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
 	  else echo "bootstrap size: $$n lines of C, as many as the tree this came from ($(BASE), $$short)"; fi
 check-bare: ck check-c
-	@rows=$$(printf '%s\n' $(SETTLED) | ./ck text lens/derive.ck) || { printf '%s\n' "$$rows"; exit 1; }; \
-	  printf '%s\n' "$$rows" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print "settled numbers: " $$1 " is settled and its number is not the one its content derives: make settle"; n = 1 } END { exit n }'
 	@set -e;$(SAID) work=$$(mktemp -d "$$PWD/.ck-bare.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  n=$$({ printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } | ./ck text nums/ask.ck); [ -n "$$n" ] || { echo "parts by name: the count was not answered"; exit 1; }; \
 	  base=$$(git merge-base HEAD "$(BASE)" 2> /dev/null || git rev-parse -q --verify "$(BASE)^{commit}" 2> /dev/null || true); \
