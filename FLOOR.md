@@ -102,10 +102,10 @@ with the compiler kept already; the kind check by builder 190):
 The query's second run is the chooser compiling what the first run walked: 16 recipes, the callers of those that reach
 a method, and 80 method bodies, as one unit of 3.2 MB. Who belongs to the unit is found by walking the recipes'
 calls, and membership in its sets is one cell read (`form/keep.ck`); `flow-walker` holds the sets to a search of the
-list. While it compiles, the compiled compiler calls into the C about 92 M times. It does three things itself where
+list. While it compiles, the compiled compiler calls into the C about 97 M times (91 M asks and 6 M direct makes). It does three things itself where
 each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builder 193): it adds a node to what an `all` gathers, reads
 how much is gathered, and reads the number an integer node holds; it boxes a number by the C's `mki` directly. That took
-the calls from 142 M and the run from 74 G to 72 G, and a compile of the compiler from 188 G to 193 G, its code being
+the calls from 142 M to 97 M and the run from 74 G to 72 G, and a compile of the compiler from 188 G to 193 G, its code being
 longer. The calls left are mostly a node asked by its id (21 M asks of 148 nodes), a chain's push and pop, making a
 list or a node, and reading a cell. `ground/code-or-walker.ck` holds what the compiler does itself to the walker on
 integers of every width. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler.
