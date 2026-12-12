@@ -168,12 +168,16 @@ mint: ck
 # and after, checked here for each file, and nothing is moved until all of them are read. A definition whose content is another's
 # (a twin: the same recipe under two words) has no number of its own and keeps the one it has. Node files the lens itself runs from
 # are not for PACKAGES: a running lens would be read half renumbered.
-# The node files whose definitions hold the numbers their content derives: make check holds each to it.
-SETTLED = translation/json.ck
+# The node files whose definitions hold the numbers their content derives: check-header holds each to it.
+SETTLED = translation/json.ck \
+  form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
+  form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
+  form/store.ck form/walked-ledger.ck form/word-binary.ck ice/ice.ck region/asking.ck region/header.ck region/index.ck \
+  region/profiling.ck region/region.ck region/rest.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
-	  : "$${PACKAGES:?the node files whose definitions are numbered by their content}"; \
+	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
 	  printf '%s\n' $(PACKAGES) | ./ck text lens/derive.ck > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
 	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
 	  if [ ! -s "$$work/map" ]; then echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
@@ -824,6 +828,8 @@ LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' 
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
+	@rows=$$(printf '%s\n' $(SETTLED) | ./ck text lens/derive.ck) || { printf '%s\n' "$$rows"; exit 1; }; \
+	  printf '%s\n' "$$rows" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print "header: " $$1 " is settled and its number is not the one its content derives: make settle"; n = 1 } END { exit n }'
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
 	    printf %s "$$words" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/protocol"; \
