@@ -1532,7 +1532,8 @@ still need to express that growth as repetition or consuming recursion.
 `bmf.on` associates a pattern kind with a numeric recipe in a trailed cell. The recipe takes
 the parser, pattern, scalar stream, position and active rule chain, and yields matches in order.
 A literal entry is registered as `(bmf.atom entry)`, so a terminal and a blueprint may
-share the same number. An unregistered terminal goes to the parser's lexer. In
+share the same number. An unregistered terminal goes to the parser's lexer. The optional
+matcher lookup keeps its own outcome, so the caller receives the lexer's rejection reason. In
 `ground/nums-lenses.ck`, an alternate range matcher accepts the character `2` through an existing word rule. Leaving the trial restores
 the original range matcher and the same word rule declines that input.
 
