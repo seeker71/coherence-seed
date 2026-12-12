@@ -337,7 +337,11 @@ TEST_LIMIT := 86
 ifneq ($(word 4,$(CHECK_FLOWS)),)
 $(error make check has room for three flows)
 endif
-check: test-inventory $(CHECK_FLOWS)
+# The flows run one after another and the settled numbers are derived beside them (settled-held, ground/checks/packages.mk).
+check: ck seed-run test-inventory
+	@set -e; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  $(MAKE) --no-print-directory settled-held > "$$work/settled" 2>&1 & settled=$$!; \
+	  r=0; $(MAKE) --no-print-directory $(CHECK_FLOWS) || r=1; wait $$settled || r=1; cat "$$work/settled"; exit $$r
 
 # One slot per ground expectation or named Makefile check, including host-specific checks. With them, what the repository
 # holds: two queries of nums/queries.ck ask the tracked files against the rows of ground/repository.ck, which file has no
@@ -823,10 +827,10 @@ else
 turn = @$(MAKE) --no-print-directory $(1)
 endif
 
-check-full: ck seed-run test-inventory $(KINDS)
+check-full: ck seed-run test-inventory $(KINDS) settled-held
 	$(call turn,lanes-full)
 
-check-deep: ck seed-run test-inventory $(KINDS)
+check-deep: ck seed-run test-inventory $(KINDS) settled-held
 	$(call turn,lanes-deep)
 
 lanes-full:
@@ -1036,9 +1040,10 @@ LATE_NATIVE = (let lf (host.code share.swap-leaf) both (tuple "made by both" "na
 # Each member runs under the fence, form/fence.ck, the last file of its start: the first call of each binding as code is handed to
 # a recipe with what the code answered, and the recipe walks the call and holds the two answers to agree, unless the walk read the machine through a definition
 # that says it does (observes); the deep run fences the first 64. FENCE_PLANT gives a binding the code of another recipe, one more that
-# says it observes, and one whose recipe faults, and answers yes when the fence names the first and the last as they differ.
+# says it observes, one whose recipe faults, and one that calls itself 8000 deep, and answers yes when the fence names the first
+# and the third as they differ and the last is answered.
 FENCE = printf '(hold hands (tuple (step (read (file "form/fence.ck"))) %s))' $(1) | ./ck text lens/to-nodes.ck lens/all.ck
-FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (bind \#7863 {a | (fault "planted")}) (note (join observes (tuple \#7862)) yes) (let made (compile \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) f3 (fast \#7863 made) fenced (hold hands (tuple (step (read (file "form/fence.ck"))) 1)) named (outcome (tuple (\#7862 1) (\#7860 5) (\#7861 1))) faulted (outcome (\#7863 1)) broke (child (outcome (fault 0)) 0) (if (named = (tuple broke (tuple fence.differs \#7861 (outcome 2) (outcome 3)))) (faulted = (tuple broke (tuple fence.differs \#7863 (outcome 2) (outcome (fault "planted"))))) no)))))
+FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (bind \#7863 {a | (fault "planted")}) (bind \#7864 {n | (if (n < 1) 0 (1 + (call (self) (n - 1))))}) (note (join observes (tuple \#7862)) yes) (let made (compile \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) f3 (fast \#7863 made) f4 (fast \#7864 (compile \#7864)) fenced (hold hands (tuple (step (read (file "form/fence.ck"))) 1)) named (outcome (tuple (\#7862 1) (\#7860 5) (\#7861 1))) faulted (outcome (\#7863 1)) broke (child (outcome (fault 0)) 0) (if (named = (tuple broke (tuple fence.differs \#7861 (outcome 2) (outcome 3)))) (if (faulted = (tuple broke (tuple fence.differs \#7863 (outcome 2) (outcome (fault "planted"))))) ((\#7864 8000) = 8000) no) no)))))
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
@@ -1054,7 +1059,7 @@ ground-isolated: ck
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  if [ -n "$$differences" ]; then printf 'ground: the lanes of the substrate when its members had ended, each with the member that held it last:\n%s\nground differences:\n%s\n' "$$(lanes)" "$$differences"; exit 1; fi; \
-	  wait $$planting; [ "$$(cat $(G).planted)" = 'node #33' ] || { echo "ground: the fence, given a binding whose code answers otherwise than its recipe and one whose recipe faults where its code answers, did not name each: $$(cat $(G).planted)"; exit 1; }; \
+	  wait $$planting; [ "$$(cat $(G).planted)" = 'node #33' ] || { echo "ground: the fence, given a binding whose code answers otherwise than its recipe and one whose recipe faults where its code answers, did not name each, or did not answer the one that calls itself: $$(cat $(G).planted)"; exit 1; }; \
 	  [ -f $(G).killed ] && ! grep -q " pid $$victim  *runs" $(G).lanes || { echo "ground: the member to kill had ended, or a lane still runs in its name"; exit 1; }; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\nground: over what the members left: %s\n' "$$(lanes)" "$$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
@@ -1988,7 +1993,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
+.PHONY: all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
 .PHONY: translate-local
 translate-local: ck

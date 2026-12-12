@@ -192,9 +192,7 @@ define verify_packages
   test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #602396 "d" #645482 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
-  numbered=$$(printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 ./ck text lens/derive.ck) || { printf '%s\n' "$$numbered" | head -3; echo "settled: the numbers of SETTLED were not derived"; exit 1; }; \
-  stale=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print $$1 }'); \
-  test -z "$$stale" || { echo "a definition of SETTLED has not the number its content derives (make settle): $$(printf '%s\n' "$$stale" | head -3 | tr '\n' ' ')"; exit 1; }; \
+  $(SETTLED_NUMBERED); \
   printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "settled" && (length($$3) != 19 || $$3 < "4611686018427387904" || $$3 > "9223372036854775807") { bad = 1 } END { exit bad }' || { echo "a number derived from content lies outside 2^62 and 2^63"; exit 1; }; \
   test -z "$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "settled" { print $$3 }' | sort | uniq -d)" || { echo "two definitions took one derived number"; exit 1; }; \
   test "$$(./ck text lens/hands.ck | awk -F'\t' '$$1 == "json.peek" || $$1 == "root" { printf "%s: %s; ", $$1, $$3 }')" = "root: declared; json.peek: derived from its content; " || { echo "lens/hands.ck did not say how a declared and a derived row came by its number"; exit 1; }; \
@@ -883,3 +881,18 @@ define verify_packages
   echo "packages: the BML of the writer, as written here, read back into a syntax tree: its constant signatures are the nodes', and its integer and text recipes rebuilt from it answer as the originals; a constant changed in the BML is found"; \
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
+
+# Every definition of SETTLED has the number its content derives: the answer of lens/derive.ck, left in the shell's numbered, has
+# no row that settle would move (ok) and none whose derived number another holds (used). The packages check reads the rows further.
+SETTLED_NUMBERED = numbered=$$(printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 ./ck text lens/derive.ck) || { printf '%s\n' "$$numbered" | head -3; echo "settled: the numbers of SETTLED were not derived"; exit 1; }; \
+  stale=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print $$1 }'); \
+  test -z "$$stale" || { echo "a definition of SETTLED has not the number its content derives (make settle): $$(printf '%s\n' "$$stale" | head -3 | tr '\n' ' ')($$(printf '%s\n' "$$stale" | wc -l | tr -d ' ') in all)"; exit 1; }
+
+# The same question beside make check's flows, and before the full and deep runs. Deriving takes most of a minute of one core,
+# so a tree that held is noted under the digest of ck, every node file and the list SETTLED, beside the kept kinds, and is not
+# derived again while they are as they were.
+settled-held: ck
+	@set -e; $(SAID) key=$$({ $(KINDS_KEY); echo '$(SETTLED)'; } | shasum -a 256 | cut -c1-64); kept="$(KINDS_KEPT)/settled.$$key"; \
+	  if [ -f "$$kept" ]; then touch "$$kept"; echo "settled: each definition of SETTLED has the number its content derives (as derived before at this content)"; exit 0; fi; \
+	  $(SETTLED_NUMBERED); \
+	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: each definition of SETTLED has the number its content derives"
