@@ -87,13 +87,20 @@ The compiler runs as code wherever it has been kept, whatever files a start was 
 taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
 Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
 steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In folders of new
-images, digests and kept code (builder 190, `/usr/bin/time -l`, instructions retired):
+images, digests and kept code (`/usr/bin/time -l`, instructions retired; the query row by builder 192, with the folder
+every folder shares holding the compiler; the others by builder 190):
 
 | | first run | second run | third run |
 |---|---|---|---|
 | `(add 1 2)` | 0.9 s, 23 G | 51 M | 51 M |
 | kind check | 1.1 s, 27 G | 81 M | 81 M |
-| query `saved("bare-reads-by-file")` | 2.8 s, 75 G | 4.6 s, 87 G | 1.1 s, 17 G |
+| query `saved("bare-reads-by-file")` | 2.8 s, 75 G | 4.2 s, 74 G | 1.1 s, 17 G |
+
+The query's second run is the chooser compiling what the first run walked: 16 recipes, the callers of those that reach
+a method, and 80 method bodies, as one unit of 3.2 MB. Who belongs to the unit is found by walking the recipes'
+calls, and membership in its sets is one cell read (`form/keep.ck`); where each was a search of a whole list, the second
+run took 87 G. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler and takes
+9.4 s and 188 G, against 200 G before. `flow-walker` holds the sets to a search of the list.
 
 A first run is the walker walking the start, in the Form walker the seed holds. It finds the binding of an entry as the
 C's walker does, from bound-by-node along the bindings' previous ones; where it scanned every binding, newest first,
