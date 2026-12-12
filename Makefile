@@ -173,7 +173,22 @@ SETTLED = translation/json.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
   form/store.ck form/walked-ledger.ck form/word-binary.ck ice/ice.ck region/asking.ck region/header.ck region/index.ck \
-  region/profiling.ck region/region.ck region/rest.ck
+  region/profiling.ck region/region.ck region/rest.ck \
+  circle/local.ck circle/peers.ck continuation/local.ck host/metrics.ck host/thread.ck host/wait-kqueue.ck \
+  learning/assessment.ck learning/authority.ck learning/intent-dual.ck learning/intent-lex.ck \
+  learning/intent-network.ck learning/intent-program.ck learning/intent-rules.ck learning/network.ck \
+  learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
+  model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
+  nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck objects/objects.ck \
+  participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
+  recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
+  tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
+  translation/gguf-local.ck translation/http.ck translation/live.ck translation/local.ck \
+  translation/mlx-local.ck translation/receipt-rx.ck translation/route.ck translation/sanskrit-local.ck \
+  translation/sanskrit-scan-local.ck translation/sanskrit-turn-local.ck translation/semantic-reader-local.ck \
+  translation/turn-judge.ck translation/unicode-classes.ck translation/wire.ck value/local.ck voice/local.ck \
+  world/local.ck
 PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
