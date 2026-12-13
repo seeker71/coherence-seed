@@ -4,7 +4,7 @@ A direct translation is the first candidate. The model sees the complete origina
 
 ## Translate and inspect
 
-The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Each live invocation starts an offline `llama-server` on a private Unix socket and uses OpenSSL. Replay uses the recorded identity.
+The live GGUF commands use Qwen 27B Q4_K_M by default. Install the checkpoint at `~/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf`, or set `MEANING_GGUF` to an installed checkpoint. The evaluated default file has SHA-256 `14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3`. Live translation connects to the selected [local chat provider](resident-inference.md#using-an-existing-local-provider). Replay uses the recorded identity.
 
 The local text boundary uses the NUMS `text` blueprint to validate UTF-8. In a live 27B review an apostrophe (U+2019) began at byte offset 1,023 of a 2,533-byte JSON response. The platform converter classified the valid response as malformed. Form accepts those exact bytes. A maintained provider fixture places the same scalar across that boundary and follows the resulting correction through receipt and replay. The validator checks 4 KiB windows with cuts at UTF-8 sequence boundaries. An invalid response byte remains in the receipt’s base64 evidence envelope. A failure to read or validate the input stops the run with a diagnostic of its own.
 
@@ -31,14 +31,9 @@ For wording immediately, `make -s translate-assist-local < original.nums` writes
 
 The direct, assisted and reviewed translation commands use the 27B by default. For a reviewed delivery, run `make -s translate-route-local` with an attributed occurrence on stdin and `ASSIST_TARGET` set. With a local student server, the router first checks the 3B draft. A referral starts a fresh 27B translation of the original. The same final review applies to a teacher-first answer and a fallback.
 
-The student is asked on a unix socket, as the shared model server is: the door to a local peer opens no port. Serve it with llama-server on a socket beside the model server's, with `STUDENT` set to the GGUF of the evaluated student (Llama 3.2 3B Instruct with its selected adapter merged):
+Set `ROUTE_STUDENT_SOCKET` to the private socket of the selected local student peer.
 
-```sh
-llama-server --offline --no-webui -np 1 -c 8192 -m "$STUDENT" \
-  --host "$HOME/Library/Caches/coherence-seed/meaning/student.sock"
-```
-
-In another terminal, use the attributed `original.nums` from the example above. Give each new receipt its own private filename:
+Use the attributed `original.nums` from the example above. Give each new receipt its own private filename:
 
 ```sh
 export ROUTE_STUDENT_SOCKET="$HOME/Library/Caches/coherence-seed/meaning/student.sock" ASSIST_TARGET=fr

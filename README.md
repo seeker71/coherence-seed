@@ -132,16 +132,11 @@ Its [agent workers](https://github.com/Generated-Computers/GCPU/blob/main/sandbo
 claim jobs, encode tool replies and submit resumed requests. Here the CPU
 still launches each batch. The GPU has no process lane of its own.
 
-### Resident inference on CUDA and Metal
+### Resident inference
 
-`make resident-infer` starts one local llama.cpp server on a private Unix socket.
-Set `MEANING_GGUF` to the checkpoint and put a GPU build of `llama-server` on
-`PATH` with support for `--backend-sampling`. On macOS the queue needs Xcode's
-Metal tools. On Windows use the MSYS shell and Windows curl as below.
-Set `CK_GPU_LAYERS` to the offload count or leave it at `auto`.
+`make resident-infer` mounts the provisioned Llama 3.2 3B Metal graph in one Form worker. Set the paths to its GGUF and manifest as in the [resident replay](spec/resident-inference.md#replaying-the-neural-turn). The worker reads the vocabulary once, keeps the model mounted across directories, and waits on a pipe between batches. The native entry point runs on macOS arm64 and x86_64.
 
-Feed one directory path per line. Each directory holds one to 32 llama.cpp
-`/completion` requests named `01.json`, `02.json` and so on. Write one byte per
+Feed one directory path per line. Each directory holds one to 32 JSON completion requests named `01.json`, `02.json` and so on. Write one byte per
 request to `groups` with no trailing newline. Use the same byte for requests
 sharing a prompt prefix. The GPU ranks requests by that byte, breaking ties
 by input position. On Metal each request sends one key byte and the GPU writes
@@ -154,16 +149,11 @@ the group bytes repeat. It still runs inference for every request. A single
 request needs no sorting. Responses retain their input names in a new
 `replies` directory. Existing reply directories are refused.
 
-By default requests run serially. Set `CK_INFER_SLOTS=2`, `4` or `8` to keep
-that many requests in flight. One curl process submits the planned requests
-and admits the next when a transfer finishes. The next directory starts after
-the current directory finishes. The slots share the 8192-token context budget. Allow room for both
-prompt and reply in each slot. Concurrent evaluation can change the generated
-text even with temperature zero. Keep one slot for comparisons that depend
-on the original output. If a request fails, the session stops before publishing
-that batch.
+`CK_INFER_SLOTS` selects 1, 2, 4 or 8 active histories. Each active history gets one position per Metal turn. A completed history releases its lane for the next waiting request. The supplied graph computes eight lanes, including any inactive lanes. Each history has 256 positions. The worker accepts a UTF-8 prompt or an array of token IDs, a positive `n_predict`, and greedy decoding. Set `return_tokens` to include generated IDs and `ignore_eos` to continue across end tokens. The native graph recomputes each prompt. A failed request stops publication of the directory.
 
 ```bash
+export RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf"
+export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck"
 d=$(mktemp -d)
 printf ABAB > "$d/groups"
 printf '%s' '{"prompt":"Count by ones: 1, 2,","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/01.json"
@@ -173,68 +163,7 @@ printf '%s' '{"prompt":"Translate to French: Good evening.","n_predict":8,"tempe
 printf '%s\n' "$d" | make -s resident-infer
 ```
 
-Keep stdin open for further batches. EOF stops the server. Weights, reusable
-execution graphs and the server's context cache live for the session.
-Cache hits depend on the model, prompt tokens and backend. The queue kernel
-ends after ranking each batch. The host runs the request and token loops.
-Backend sampling requests offload where supported. A partially offloaded
-model can still sample on the CPU. For an arrival-order comparison, repeat
-with fresh directories and `CK_INFER_ORDER=fifo`. Compare elapsed time
-from `ready` to `done` and the `timings` fields of corresponding replies.
-This target runs raw completions outside the translation evidence cache.
-
-### Local CUDA model calls
-
-In PowerShell install or upgrade the Microsoft x64 runtime with
-`winget install -e --id Microsoft.VCRedist.2015+.x64`. An older runtime here
-exited with `0xc0000005` before printing the server version. From
-[llama.cpp b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
-extract the Windows CUDA 12.4 x64 archive and its matching cudart archive into
-the same directory. Verify the release digests before extracting. In MSYS set
-the directory and checkpoint paths, for example
-
-```bash
-models="$(cygpath -u "$LOCALAPPDATA")/coherence-seed/models"
-export PATH="$models/llama:$PATH"
-export MEANING_GGUF="$models/Qwen3.8-27B-Q4_K_M.gguf"
-sha256sum "$MEANING_GGUF"
-llama-completion.exe -m "$MEANING_GGUF" -ngl auto -c 512 -n 24 --verbosity 4 -p "Once upon a time"
-```
-
-Check the log for the RTX device and the number of layers offloaded. A 4 GiB GPU
-shares a 27B Q4 model with the CPU. Compare the checksum with
-[the translation checkpoint](spec/assisted-translation.md) before comparing results.
-The same file name can identify different weights.
-
-The Windows `LOCAL_MODEL_CALL` recipe uses Windows curl and a private Win32 Unix
-socket. It starts a server for the recipe and stops it on exit. Set
-`CK_GPU_LAYERS` to override automatic placement. The small
-[stories15M test model](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
-can exercise transport and CUDA. Its output cannot validate translation quality.
-The Form socket client sends the same local requests through Winsock when the
-server path starts with a Windows drive letter.
-
-For the local translation call on a 4 GiB RTX 3050, the checkpoint used here is
-[LM Studio Community Qwen3.8 27B Q4_K_M](https://huggingface.co/lmstudio-community/Qwen3.8-27B-GGUF/blob/e5219952fac956963e391fb54888cc8ae679550c/Qwen3.8-27B-Q4_K_M.gguf)
-with SHA-256 `e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520`.
-It differs from the checkpoint in the translation evaluation. With the paths above
-set, try
-
-```bash
-export CK_GPU_LAYERS=5 ASSIST_TARGET=fr LOCAL_MODEL_TIMEOUT=600
-work=$(mktemp -d)
-printf 'Good morning.' | make -s meaning-utterance MEANING_LANGUAGE=en \
-  MEANING_OWNER=reader MEANING_OCCURRENCE=turn-1 > "$work/original.nums"
-make -s translate-direct-local < "$work/original.nums"
-export ASSIST_RECEIPT="$work/exchanges.json"
-make -s translate-assist-record-local < "$work/original.nums" > "$work/trace.nums"
-make -s translate-assist-verify ASSIST_TRACE="$work/trace.nums" < "$work/original.nums"
-make -s translate-assist-replay < "$work/original.nums"
-```
-
-The recipe uses OpenSSL for the Windows SHA-256 checks. It reads the whole model
-before starting the server and again before releasing the result. Allow time for
-both reads and keep the server and weights on a local disk.
+Use `CK_INFER_ORDER=fifo` to compare arrival order with GPU ranking. The mounted model and queue planner close at end of input. The [local provider contract](spec/resident-inference.md#using-an-existing-local-provider) covers other checkpoints, chat requests and Windows CUDA deployments.
 
 ## Build and run
 

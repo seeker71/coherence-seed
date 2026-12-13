@@ -678,10 +678,8 @@ check-live: ck
 	    [ $$n -gt 100 ] || { base64 <"$$work/piece" | tr -d '\n' | ./ck text translation/base64-decode.ck >"$$work/decoded" && cmp -s "$$work/decoded" "$$work/piece" || { echo "digest: the base64 of $$n bytes was not decoded to them"; exit 1; } }; done; \
 	  head -c 40 /dev/urandom >"$$work/w"; head -c 32 /dev/urandom >"$$work/r"; printf 'a request\n' >"$$work/q"; \
 	  [ "$$(./ck text translation/answer-key.ck 3<"$$work/w" 4<"$$work/r" 5<"$$work/q")" = "$$(cat "$$work/w" "$$work/r" "$$work/q" | shasum -a 256 | cut -c1-64)" ] || { echo "digest: the key of an answer is not the SHA-256 of the three files laid end to end"; exit 1; }; \
-	  head -c 32 /dev/urandom >"$$work/w"; \
-	  [ "$$(./ck text translation/socket-name.ck 3<"$$work/w" 4<"$$work/r")" = "$$(od -An -tx1 -v "$$work/w" | tr -d ' \n' | cut -c1-16)-$$(od -An -tx1 -v "$$work/r" | tr -d ' \n' | cut -c1-16)" ] || { echo "digest: the name of a socket is not the first 16 hex digits of each of the two digests"; exit 1; }; \
 	  for s in 'A' 'AAA' 'AA=A' 'A=AA' 'AAAA=AAA' 'AA==AAAA' 'A===' 'AA!A' 'AAAA ' 'A.AA' '@@@@'; do printf %s "$$s" | ./ck text translation/base64-decode.ck >/dev/null && { echo "digest: base64-decode took '$$s'"; exit 1; }; done; \
-	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key and name a socket answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
+	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
 	  perl -MIO::Socket::UNIX -MIO::Select -e 'alarm 10; my ($$path,$$need,$$ans,$$posted)=@ARGV; unlink $$path if -e $$path; my $$listener=IO::Socket::UNIX->new(Type=>SOCK_STREAM,Local=>$$path,Listen=>1) or die $$!; print STDOUT "listening\n"; close STDOUT; my $$peer=$$listener->accept or die $$!; my ($$got,$$chunk)=("",""); while (length($$got)<$$need) { my $$n=sysread($$peer,$$chunk,$$need-length($$got)); die "short request" unless $$n; $$got.=$$chunk; } open my $$out, ">", $$posted or die $$!; binmode $$out; print {$$out} $$got; close $$out; die "request stream closed before the response" if IO::Select->new($$peer)->can_read(0.1); open my $$in, "<", $$ans or die $$!; binmode $$in; local $$/; print {$$peer} <$$in>; close $$peer or die $$!;' "$$work/door" "$$(wc -c <"$$work/post")" "$$work/answered" "$$work/posted" >"$$work/listening" & \
@@ -2008,6 +2006,17 @@ resident-replay: ck seed-run
 	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 "$$native/seed-run" "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  for batch in a b; do mkdir "$$work/$$batch"; printf BAB >"$$work/$$batch/groups"; \
+	    i=0; for history in 128000 128000,20 128000,22; do i=$$((i+1)); \
+	      printf '{"prompt":[%s],"temperature":0,"n_predict":1,"return_tokens":true}' "$$history" >"$$work/$$batch/0$$i.json"; done; done; \
+	  mkdir "$$work/bad"; printf X >"$$work/bad/groups"; printf '{"prompt":[-1],"n_predict":1}' >"$$work/bad/01.json"; \
+	  if printf '%s\n' "$$work/a" "$$work/b" "$$work/bad" | env -u LOCAL_MODEL_SOCKET CK_INFER_ORDER=fifo CK_INFER_SLOTS=2 $(MAKE) -s resident-infer >"$$work/log" 2>&1; then echo 'invalid token accepted' >&2; exit 1; fi; \
+	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; \
+	  for batch in a b; do i=0; for token in 128006 14 56012; do i=$$((i+1)); \
+	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$work/$$batch/replies/0$$i.json"); \
+	    test "$$result" = "[$$token]" || { cat "$$work/log" >&2; exit 1; }; done; done; \
+	  echo 'resident inference: two batches retained request ownership through lane reuse; a bad token left its batch unpublished'
 
 # Texts given to the resident model and each one's final state read back. In a recipe with $$work, from the node file
 # $$work/texts (a list of texts) to the node file $$work/states (for each text its next token and the 3,072 Float32 values
@@ -2041,6 +2050,14 @@ resident-states: ck seed-run
 	  out=$$(./ck text ground/resident-states.ck < "$$work/states" 3<ground/resident-states-rows.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
 	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values)";; \
 	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac
+
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \
+	  printf 'Hello world' | $(MAKE) -s relay-tokenize >"$$work/tokens"; \
+	  $(MAKE) -s relay-embed <"$$work/tokens" >"$$work/embedding"; \
+	  RELAY_TOKENS="$$work/tokens" $(MAKE) -s relay-embedding-vector <"$$work/embedding" >"$$work/vector"; \
+	  test "$$(./ck run ground/resident-pooled.ck <"$$work/vector")" = 'node #33'; \
+	  echo 'resident mean pooling: the native vector agrees with the sampled reference and has unit norm'
 
 # The resident model's tokenizer in Form (model/bpe.ck): its vocabulary read from the GGUF's own records, Llama 3's split
 # and its merges, held against the ids llama.cpp gives the same texts (ground/resident-tokens.ck). The GGUF is the input.

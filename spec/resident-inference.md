@@ -51,19 +51,15 @@ Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary
 RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" make resident-tokens
 ```
 
-To repeat the reference locally, launch `llama-server --offline -m "$RESIDENT_GGUF" --host "$socket" --no-webui -np 1 -c 512` on a private path ending in `.sock`. Wait for its local `/health` response. Posting these three token histories to the completion endpoint returns the first token and each continuation.
+The reference token histories are also valid JSON prompts for `make resident-infer`. With `"n_predict":1,"return_tokens":true`, the histories `[128000]`, `[128000,20]` and `[128000,22]` return `[128006]`, `[14]` and `[56012]`.
 
-```sh
-printf '%s' '["tokens"]' >path.json
-for prompt_ids in 128000 128000,20 128000,22; do
-  printf '{"prompt":[%s],"n_predict":1,"temperature":0,"return_tokens":true}' "$prompt_ids" |
-    curl --fail --silent --show-error --unix-socket "$socket" \
-      -H 'Content-Type: application/json' --data-binary @- http://localhost/completion |
-    ./ck text translation/receipt-at.ck 3<path.json
-done
-```
+## Using an existing local provider
 
-The expected ordered outputs are `[128006]`, `[14]` and `[56012]`.
+The mounted Form graph handles the specified 3B model. A caller with another inference backend can select an existing private Unix socket using `LOCAL_MODEL_SOCKET`. Set `LOCAL_MODEL_RUNTIME` to the executable and `MEANING_GGUF` to its checkpoint. The caller owns that peer and its lifetime. Windows clients in MSYS use Windows curl for Win32 Unix sockets.
+
+On macOS and Linux a chat caller checks the socket owner, mapped checkpoint, executable and libraries using the OS. Other chat clients, raw completion peers and external embedding peers use the following identity exchange. The peer serves `GET /identity` with a stable JSON object for the lifetime of a request. Its `weights_sha256` and `runtime_sha256` strings must match the hexadecimal SHA-256 digests of the supplied local files. A raw completion peer also declares a positive integer `gpu_layers` and accepts `POST /completion`. A translation peer accepts `POST /v1/chat/completions` with the requested chat template and JSON schema. The identity describes the configuration the trusted peer declares. Clients check it before sending model input and again before publishing an answer. Answer caches use the identity, weights, runtime and request.
+
+For an external embedding encoder set `RELAY_GGUF` to its checkpoint. The peer declares `pooling` as `"mean"`, `normalization` as `2` and `context_size` equal to `RELAY_EMBED_CONTEXT`. It supplies build and geometry through `/props` and `/v1/models`, token IDs through `/tokenize`, and base64 little-endian Float32 vectors through `/v1/embeddings`. The native 3B tokenizer and encoder use the GGUF and Metal manifest directly. External embedding peers on macOS and Linux also undergo the process mapping check.
 
 ## Feeding a text and reading its state
 

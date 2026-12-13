@@ -59,7 +59,7 @@ endef
 
 meaning-discover-local: ck
 	@$(LOCAL_MODEL_WORK); $(MATCH_INPUTS); case "$${MATCH_EDITION:-default}" in default) edition=1;; direct) edition=2;; *) echo 'Use default or direct for MATCH_EDITION.' >&2; exit 1;; esac; $(MATCH_POLICY); replay=no; \
-	  $(LOCAL_MODEL_START); $(MATCH_COMPARE); $(LOCAL_MODEL_CHECK); \
+	  $(LOCAL_MODEL_ATTACH); $(MATCH_COMPARE); $(LOCAL_MODEL_CHECK); \
 	  if test -n "$${MATCH_RECEIPT:-}"; then \
 	    printf %s "$$edition" >"$$work/edition"; wire receipt-make <"$$work/records" 4<"$$work/edition" 5<"$$work/weights" 6<"$$work/runtime" >"$$work/complete"; \
 	    ( dest=$$(dirname "$$MATCH_RECEIPT"); stage=$$(mktemp "$$dest/.discovery.XXXXXXXX"); trap 'rm -f "$$stage"' EXIT; \
