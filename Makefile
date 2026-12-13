@@ -568,7 +568,7 @@ check-image: seed-run
 	      case "$$runner" in /*) image_runner=$$runner;; *) image_runner="$$root/$$runner";; esac; \
 	      (cd "$$work/run" && CK_IMAGES= "$$image_runner" execute image) < "$$work/requests" > "$$work/reply-$$cpu"; \
 	      cmp "$$work/replies" "$$work/reply-$$cpu" || { echo "Metal: $$cpu image replies differ from seed-run"; exit 1; }; \
-	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal: $$cpu maps or release after a fault differed: $$got"; exit 1; }; \
+	      holds=/ck.holds.$$cpu.$$$$; got=$$(CK_NO_BOOT=1 CK_FB=$$holds "$$runner" run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal: $$cpu maps or release after a fault differed: $$got"; $(call fb,show $$holds) | sed '/^areas/,/^activation /{/^activation /!d;}' | head -60 | cut -c1-240; echo "kept: make -s fb DO='show $$holds'"; exit 1; }; $(call fb,drop $$holds) > /dev/null; \
 	      echo "Metal: $$cpu by-ID image replies match NUMS frames and resources are released after a fault"; \
 	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
 	      case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: $$cpu CPU, Metal, admission or planted error differed: $$got"; exit 1;; esac; \
