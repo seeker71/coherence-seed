@@ -404,62 +404,12 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
   }
   return read_to_end(fd, to, cap, written, 0);
 }
-#ifdef __CYGWIN__
-/* Win32 AF_UNIX paths are reparse points. MSYS sockets use a different protocol. */
-static int64_t win_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap,
-                            uint64_t *written, int64_t until, int keep_write) {
-  struct { uint16_t family; char path[108]; } at = { 1, {0} };
-  if (strlen(path) >= sizeof at.path) return -1;
-  strcpy(at.path, path);
-  void *ws = LoadLibraryExA("ws2_32.dll", NULL, 0x800);
-  if (!ws) return -1;
-  __declspec(dllimport) int FreeLibrary(void *);
-  int64_t result = -1; uintptr_t fd = UINTPTR_MAX; uint64_t data[64], sent = 0;
-#define WS(name, ret, args) ret (*w_##name) args = (void *)GetProcAddress(ws, #name); if (!w_##name) goto done
-  WS(WSAStartup, int, (uint16_t, void *)); WS(WSACleanup, int, (void)); WS(WSAGetLastError, int, (void));
-  WS(socket, uintptr_t, (int, int, int)); WS(connect, int, (uintptr_t, void *, int));
-  WS(setsockopt, int, (uintptr_t, int, int, void *, int)); WS(shutdown, int, (uintptr_t, int));
-  WS(send, int, (uintptr_t, const void *, int, int)); WS(recv, int, (uintptr_t, void *, int, int));
-  WS(closesocket, int, (uintptr_t));
-#undef WS
-  if (w_WSAStartup(0x202, data)) goto done;
-  fd = w_socket(at.family, 1, 0);
-  if (fd == UINTPTR_MAX || w_connect(fd, &at, sizeof at)) goto close_peer;
-  uint8_t buffer[16384];
-  for (;;) {
-    int writing = sent < n;
-    if (until) {
-      int64_t left = until - h_clock();
-      if (left <= 0) { result = -3; break; }
-      unsigned ms = left / 1000000 >= INT_MAX ? INT_MAX : (unsigned)((left + 999999) / 1000000);
-      if (w_setsockopt(fd, 0xffff, writing ? 0x1005 : 0x1006, &ms, sizeof ms)) break;
-    }
-    if (!writing && !keep_write) { w_shutdown(fd, 1); keep_write = 1; }
-    int k = writing ? w_send(fd, out + sent, n - sent > INT_MAX ? INT_MAX : (int)(n - sent), 0)
-                    : w_recv(fd, buffer, sizeof buffer, 0);
-    if (k < 0) { if (w_WSAGetLastError() == 10060) result = -3; break; }
-    if (!k) { if (!writing) result = (int64_t)*written; break; }
-    if (writing) sent += k;
-    else if ((uint64_t)k > cap - *written) { result = -2; break; }
-    else { memcpy(to + *written, buffer, k); *written += k; }
-  }
-close_peer:
-  if (fd != UINTPTR_MAX) w_closesocket(fd);
-  w_WSACleanup();
-done:
-  FreeLibrary(ws); return result;
-}
-#endif
 /* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
  * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. Given seconds, a peer that
  * has not taken the request and ended its answer by then has not answered: -3. */
 static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
   int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
-#ifdef __CYGWIN__
-  if (*path && path[1] == ':' && path[2] == '\\')
-    return win_exchange(path, out, n, to, cap, written, until, keep_write);
-#endif
   if (strlen(path) >= sizeof at.sun_path) return -1;
   memcpy(at.sun_path, path, strlen(path) + 1);
   int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
