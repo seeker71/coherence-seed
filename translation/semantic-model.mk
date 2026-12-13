@@ -90,10 +90,10 @@ resident-infer: ck
 	    : "$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST to the resident Metal manifest}"; \
 	    model=$${RESIDENT_GGUF:-$${MEANING_GGUF:?set RESIDENT_GGUF to the manifest checkpoint}}; \
 	    printf %s "$$model" | ./ck run model/resident-gguf.ck >/dev/null; printf %s "$$model" >"$$work/model"; \
-	    printf %s "$$work/batch" >"$$work/source"; printf %s "$$work/rows" >"$$work/result"; printf %s "$$slots" >"$$work/slots"; \
+	    printf %s "$$work" >"$$work/source"; printf %s "$$work/rows" >"$$work/result"; printf %s "$$slots" >"$$work/slots"; \
 	    mkfifo "$$work/go" "$$work/events"; \
-	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec ./ck text model/resident-infer.ck) 3<"$$RESIDENT_MANIFEST" 4<"$$work/model" \
-	      5<"$$work/go" 6<"$$work/source" 7<"$$work/result" 8<"$$work/slots" >"$$work/events" & worker=$$!; \
+	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec ./ck text model/resident-infer.ck) 5<"$$work/go" >"$$work/events" \
+	      3<"$$RESIDENT_MANIFEST" 4<"$$work/model" 6<"$$work/source" 7<"$$work/result" 8<"$$work/slots" & worker=$$!; \
 	    exec 7>"$$work/go" 8<"$$work/events"; \
 	    event() { IFS= read -r seen <&8 && test "$$seen" = "$$1" || { echo "resident worker: $${seen:-closed} (expected $$1)" >&2; return 1; }; }; event ready; \
 	  fi; \
@@ -116,7 +116,7 @@ resident-infer: ck
 	    test ! -e "$$dir/replies"; echo "order $$order"; \
 	    stage=$$(mktemp -d "$$dir/.resident.XXXXXXXX"); \
 	    if test -n "$$worker"; then \
-	      { printf '['; sep=; for id in $$order; do printf '%s' "$$sep"; cat "$$dir/$$id.json"; sep=,; done; printf ']'; } >"$$work/batch"; \
+	      printf %s "$$dir" >"$$work/directory"; printf %s $$order >"$$work/order"; \
 	      printf x >&7; event done; \
 	      { for id in $$order; do IFS= read -r reply; printf '%s\n' "$$reply" >"$$stage/$$id.json"; done; \
 	        if IFS= read -r extra; then echo 'unexpected resident reply' >&2; exit 1; fi; } <"$$work/rows"; \
