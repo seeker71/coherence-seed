@@ -130,21 +130,7 @@ __declspec(dllimport) void *CreateFileMappingW(void *, void *, unsigned, unsigne
 __declspec(dllimport) void *MapViewOfFileEx(void *, unsigned, unsigned, unsigned, size_t, void *);
 __declspec(dllimport) int UnmapViewOfFile(void *);
 __declspec(dllimport) int CloseHandle(void *);
-__declspec(dllimport) void *OpenProcess(unsigned, int, unsigned);
-__declspec(dllimport) int GetProcessTimes(void *, uint64_t *, uint64_t *, uint64_t *, uint64_t *);
-#include <sys/cygwin.h>
 __declspec(dllimport) void *GetProcAddress(void *, const char *);
-__declspec(dllimport) unsigned GetLastError(void);
-static int64_t win_started(int pid) {
-  unsigned id = cygwin_internal(CW_CYGWIN_PID_TO_WINPID, pid);
-  if (!id || id == UINT_MAX) return 0;
-  void *process = OpenProcess(0x1000, 0, id);
-  if (!process) return GetLastError() == 87 ? 0 : -1;
-  uint64_t start, end, kernel, user;
-  int ok = GetProcessTimes(process, &start, &end, &kernel, &user);
-  CloseHandle(process);
-  return !ok ? -1 : end ? 0 : (int64_t)(start / 10);
-}
 /* An NTFS sparse file keeps the named region available after its owner exits. */
 static void *win_view(int fd, uint64_t n, int writing, int create, void *place) {
   void *file = (void *)(intptr_t)_get_osfhandle(fd);
@@ -282,10 +268,7 @@ static int64_t win_open(const char *path, int flags, mode_t mode) { return open(
 static int64_t win_shm_open(const char *name, int flags, mode_t mode) { return shm_open(name, flags, mode); }
 /* Direct Seed door leaves still enter with System V registers. The Form
  * host package emits its own native call and uses ordinary DLL addresses. */
-static int64_t CK_LEAF_ABI typed_open(const char *path, int flags, int mode) { return open(path, flags, mode); }
 static int64_t CK_LEAF_ABI typed_close(int fd) { return close(fd); }
-static int64_t CK_LEAF_ABI typed_create(const char *path, int mode) { return creat(path, mode); }
-static int64_t CK_LEAF_ABI typed_shm_open(const char *name, int flags, int mode) { return shm_open(name, flags, mode); }
 static int64_t CK_LEAF_ABI typed_write(int fd, const void *data, size_t n) { return write(fd, data, n); }
 static int64_t win_read(int fd, void *data, size_t n) {
   if (n && (uintptr_t)data >= sparse_base && (uintptr_t)data < sparse_end &&
@@ -302,13 +285,12 @@ static int64_t CK_LEAF_ABI typed_seek(int fd, int64_t at, int origin) { return l
 static void *CK_LEAF_ABI typed_map(void *p, size_t n, int prot, int flags, int fd, int64_t at) {
   return mmap(p, n, prot, flags, fd, at);
 }
-static int64_t CK_LEAF_ABI typed_unmap(void *p, size_t n) { return munmap(p, n); }
 static const struct { const char *name; void *address; } files[] = {
-    {"snprintf", NULL}, /* variadic text needs the Form argument layout */
-    {"shm_open", typed_shm_open},
+    {"snprintf", NULL}, /* NULL: no x86 code calls it (the inline call declines a row with a text, the port calls read, write, calloc, free) */
+    {"shm_open", NULL},
     {"calloc", typed_calloc}, {"free", typed_free}, {"ck_freeze", typed_freeze},
-    {"open", typed_open}, {"close", typed_close}, {"lseek", typed_seek},
-    {"mmap", typed_map}, {"munmap", typed_unmap}, {"creat", typed_create},
+    {"open", NULL}, {"close", typed_close}, {"lseek", typed_seek},
+    {"mmap", typed_map}, {"creat", NULL},
     {"write", typed_write}, {"read", typed_read}
   };
 static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f, int64_t g, int64_t h) {
@@ -325,7 +307,6 @@ static void *h_symbol(const char *name) {
   if (!strcmp(name, "_exit")) return (void *)_Exit;
   if (!strcmp(name, "__errno_location")) return win_errno;
   if (!strcmp(name, "read")) return win_read;
-  if (!strcmp(name, "ck_win_started")) return win_started;
   if (!strcmp(name, "open")) return win_open;
   if (!strcmp(name, "shm_open")) return win_shm_open;
   if (!strcmp(name, "mmap")) return win_mmap;
