@@ -53,15 +53,15 @@ export CK_INFER_ORDER CK_GPU_LAYERS CK_INFER_SLOTS
 resident-infer: ck
 	@set -eu; umask 077; export LC_ALL=C CK_NO_BOOT=1; \
 	  slots=$${CK_INFER_SLOTS:-1}; case "$$slots" in 1|2|4|8) ;; *) echo "CK_INFER_SLOTS must be 1, 2, 4 or 8" >&2; exit 1;; esac; \
-	  work=$$(mktemp -d); pid=; workers=; \
-	  trap 'for p in $$workers $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
+	  work=$$(mktemp -d); pid=; transfer=; \
+	  trap 'for p in $$transfer $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
 	  trap 'exit 1' HUP INT TERM; \
 	  sock="$$work/infer.sock"; model="$$MEANING_GGUF"; test -f "$$model"; \
 	  $(GPU_QUEUE_BACKEND); \
 	  case "$$(uname -s)" in \
-	    Darwin) server=$$(command -v llama-server); client=curl;; \
+	    Darwin) server=$$(command -v llama-server); client=curl; client_path() { printf '%s' "$$1"; };; \
 	    MSYS*|MINGW*|CYGWIN*) server=$$(command -v llama-server.exe); client=/c/Windows/System32/curl.exe; \
-	      model=$$(cygpath -aw "$$model"); sock=$$(cygpath -aw "$$sock");; \
+	      client_path() { cygpath -am "$$1"; }; model=$$(cygpath -aw "$$model"); sock=$$(cygpath -aw "$$sock");; \
 	    *) echo "resident-infer requires macOS Metal or Windows CUDA" >&2; exit 1;; esac; \
 	  http() { "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" "$$@"; }; \
 	  case "$${CK_INFER_ORDER:-gpu}" in gpu|fifo) ;; *) exit 1;; esac; \
@@ -72,8 +72,7 @@ resident-infer: ck
 	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 1800; then tail -40 "$$work/log" >&2; exit 1; fi; \
 	    attempts=$$((attempts+1)); sleep 0.1; done; \
 	  grep -E 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' "$$work/log" || { echo "GPU offload unconfirmed" >&2; exit 1; }; \
-	  drain() { failed=0; for p in $$workers; do wait "$$p" || failed=1; done; workers=; pending=0; test "$$failed" = 0; }; \
-	  echo ready; pending=0; \
+	  output=$$(client_path "$$work"); echo ready; \
 	  while IFS= read -r dir; do \
 	    n=$$(wc -c <"$$dir/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
 	    expected=; i=1; while test "$$i" -le "$$n"; do \
@@ -83,11 +82,14 @@ resident-infer: ck
 	    else cp "$$dir/groups" "$$work/keys"; order=$$(plan "$$work/keys"); previous=$$order; fi; \
 	    test "$$(printf '%s\n' $$order | sort)" = "$$(printf '%s\n' $$expected)" || { echo "invalid GPU permutation" >&2; exit 1; }; \
 	    test ! -e "$$dir/replies"; echo "order $$order"; \
+	    input=$$(client_path "$$dir"); set --; \
 	    for id in $$order; do \
-	      "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 \
-	        -H 'Content-Type: application/json' --data-binary @- http://localhost/completion <"$$dir/$$id.json" >"$$work/$$id.json" & \
-	      workers="$$workers $$!"; pending=$$((pending+1)); if test "$$pending" = "$$slots"; then drain; fi; \
-	    done; drain; mkdir "$$dir/replies"; \
+	      if test "$$#" -gt 0; then set -- "$$@" --next; fi; \
+	      set -- "$$@" -fsS --noproxy '*' --unix-socket "$$sock" --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 \
+	        -H 'Content-Type: application/json' --data-binary "@$$input/$$id.json" --output "$$output/$$id.json" http://localhost/completion; \
+	    done; \
+	    "$$client" -q --fail-early --parallel --parallel-immediate --parallel-max "$$slots" "$$@" & transfer=$$!; \
+	    wait "$$transfer"; transfer=; mkdir "$$dir/replies"; \
 	    for id in $$order; do cp "$$work/$$id.json" "$$dir/replies/$$id.json"; done; echo "done $$dir"; \
 	  done
 

@@ -423,6 +423,8 @@ gpu-queue: ck
 	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1; \
 	  $(GPU_QUEUE_BACKEND); \
 	  got=$$(run_queue); test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$got"; exit 1; }; \
+	  : >"$$work/groups"; if plan "$$work/groups" >/dev/null 2>&1; then echo 'empty GPU queue accepted'; exit 1; fi; \
+	  printf '\377' >"$$work/groups"; test "$$(plan "$$work/groups")" = '01 ' || { echo 'single GPU key differs'; exit 1; }; \
 	  printf '\377A\000A\377' >"$$work/groups"; \
 	  test "$$(plan "$$work/groups")" = '03 02 04 01 05 ' || { echo 'GPU prefix order differs'; exit 1; }; \
 	  printf '%032d' 0 >"$$work/groups"; \

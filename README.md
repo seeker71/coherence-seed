@@ -134,14 +134,17 @@ Feed one directory path per line. Each directory holds one to 32 llama.cpp
 `/completion` requests named `01.json`, `02.json` and so on. Write one byte per
 request to `groups` with no trailing newline. Use the same byte for requests
 sharing a prompt prefix. The GPU ranks requests by that byte, breaking ties
-by input position. The host checks the permutation and reuses the plan when
+by input position. On Metal each request sends one key byte and the GPU writes
+its three-byte order entry directly. CUDA uses the queue format above.
+The host checks the permutation and reuses the plan when
 the group bytes repeat. It still runs inference for every request. A single
 request needs no sorting. Responses retain their input names in a new
 `replies` directory. Existing reply directories are refused.
 
-By default requests run serially. Set `CK_INFER_SLOTS=2`, `4` or `8` to submit
-concurrent groups in the planned order. Each group finishes before the next
-starts. The slots share the 8192-token context budget. Allow room for both
+By default requests run serially. Set `CK_INFER_SLOTS=2`, `4` or `8` to keep
+that many requests in flight. One curl process submits the planned requests
+and admits the next when a transfer finishes. The next directory starts after
+the current directory finishes. The slots share the 8192-token context budget. Allow room for both
 prompt and reply in each slot. Concurrent evaluation can change the generated
 text even with temperature zero. Keep one slot for comparisons that depend
 on the original output. If a request fails, the session stops before publishing
@@ -196,8 +199,7 @@ socket. It starts a server for the recipe and stops it on exit. Set
 [stories15M test model](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
 can exercise transport and CUDA. Its output cannot validate translation quality.
 The Form socket client sends the same local requests through Winsock when the
-server path starts with a Windows drive letter. The resident Metal inference
-path requires separate validation.
+server path starts with a Windows drive letter.
 
 For the local translation call on a 4 GiB RTX 3050, the checkpoint used here is
 [LM Studio Community Qwen3.8 27B Q4_K_M](https://huggingface.co/lmstudio-community/Qwen3.8-27B-GGUF/blob/e5219952fac956963e391fb54888cc8ae679550c/Qwen3.8-27B-Q4_K_M.gguf)
