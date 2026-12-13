@@ -73,9 +73,10 @@ For NVIDIA, check the device with `nvidia-smi`. Run
 The expected answer is `node #33`. Form loads PTX through the driver, launches a block,
 copies the results back and compares each 32-bit square with its own calculation.
 `CK_CUDA=1 make check-native` runs this comparison and the dispatch test before the CPU matrix test.
-The raw host name `cuda.cuInit` resolves `cuInit` from
-the system driver DLL. The raw host door takes up to eight words. For a kernel
-launch, load [host/cuda.ck](host/cuda.ck) and call the Form recipe
+Load [host/cuda.ck](host/cuda.ck); `(cuda.at "cuInit")`
+is the address of `cuInit` in the system driver DLL, loaded once from System32, and
+`(host (cuda.at "cuInit") 0)` calls it. The raw host door takes up to eight words. For a kernel
+launch, call the Form recipe
 `(call (held "cuda.launch1d") fn grid block shared stream args)`.
 It supplies the remaining dimensions and calls the driver's eleven-argument
 `cuLaunchKernel` through the typed host JIT. See [the square comparison](ground/cuda-square.ck)

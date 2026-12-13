@@ -130,7 +130,6 @@ __declspec(dllimport) void *CreateFileMappingW(void *, void *, unsigned, unsigne
 __declspec(dllimport) void *MapViewOfFileEx(void *, unsigned, unsigned, unsigned, size_t, void *);
 __declspec(dllimport) int UnmapViewOfFile(void *);
 __declspec(dllimport) int CloseHandle(void *);
-__declspec(dllimport) void *GetProcAddress(void *, const char *);
 /* An NTFS sparse file keeps the named region available after its owner exits. */
 static void *win_view(int fd, uint64_t n, int writing, int create, void *place) {
   void *file = (void *)(intptr_t)_get_osfhandle(fd);
@@ -163,7 +162,6 @@ static int win_munmap(void *p, size_t n) {
   return munmap(p, n);
 }
 __declspec(dllimport) void *AddVectoredExceptionHandler(unsigned, int (*)(WinFault **));
-__declspec(dllimport) void *LoadLibraryExA(const char *, void *, unsigned int);
 enum { MEM_COMMIT = 4096, MEM_RESERVE = 8192, PAGE_READWRITE = 4 };
 static uintptr_t sparse_base, sparse_end, sparse_guard;
 static int commit_page(WinFault **e) {
@@ -259,9 +257,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
 #if defined(__CYGWIN__) && defined(__x86_64__)
-/* Windows x64 uses one calling convention for DLL exports. Keep Windows header
- * macros out of the numeric catalogue. Load the driver once from System32. */
-static void *cuda_driver;
+/* Windows x64 uses one calling convention for DLL exports. */
 static int *win_errno(void) { return &errno; }
 /* A raw host call reads all 64 bits of RAX. An int failure needs its sign. */
 static int64_t win_open(const char *path, int flags, mode_t mode) { return open(path, flags, mode); }
@@ -298,8 +294,6 @@ static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int6
   typedef int64_t (*Raw)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);
   return (Ret){ ((Raw)(intptr_t)a[0])(a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8]), 0 };
 }
-static pthread_once_t cuda_once = PTHREAD_ONCE_INIT;
-static void cuda_open(void) { cuda_driver = LoadLibraryExA("nvcuda.dll", NULL, 0x800); }
 #endif
 static void *h_symbol(const char *name) {
 #if defined(__CYGWIN__) && defined(__x86_64__)
@@ -311,11 +305,6 @@ static void *h_symbol(const char *name) {
   if (!strcmp(name, "shm_open")) return win_shm_open;
   if (!strcmp(name, "mmap")) return win_mmap;
   if (!strcmp(name, "munmap")) return win_munmap;
-  if (!strncmp(name, "cuda.", 5)) {
-    pthread_once(&cuda_once, cuda_open);
-    if (!cuda_driver) return NULL;
-    return GetProcAddress(cuda_driver, name + 5);
-  }
 #endif
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
@@ -404,62 +393,12 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
   }
   return read_to_end(fd, to, cap, written, 0);
 }
-#ifdef __CYGWIN__
-/* Win32 AF_UNIX paths are reparse points. MSYS sockets use a different protocol. */
-static int64_t win_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap,
-                            uint64_t *written, int64_t until, int keep_write) {
-  struct { uint16_t family; char path[108]; } at = { 1, {0} };
-  if (strlen(path) >= sizeof at.path) return -1;
-  strcpy(at.path, path);
-  void *ws = LoadLibraryExA("ws2_32.dll", NULL, 0x800);
-  if (!ws) return -1;
-  __declspec(dllimport) int FreeLibrary(void *);
-  int64_t result = -1; uintptr_t fd = UINTPTR_MAX; uint64_t data[64], sent = 0;
-#define WS(name, ret, args) ret (*w_##name) args = (void *)GetProcAddress(ws, #name); if (!w_##name) goto done
-  WS(WSAStartup, int, (uint16_t, void *)); WS(WSACleanup, int, (void)); WS(WSAGetLastError, int, (void));
-  WS(socket, uintptr_t, (int, int, int)); WS(connect, int, (uintptr_t, void *, int));
-  WS(setsockopt, int, (uintptr_t, int, int, void *, int)); WS(shutdown, int, (uintptr_t, int));
-  WS(send, int, (uintptr_t, const void *, int, int)); WS(recv, int, (uintptr_t, void *, int, int));
-  WS(closesocket, int, (uintptr_t));
-#undef WS
-  if (w_WSAStartup(0x202, data)) goto done;
-  fd = w_socket(at.family, 1, 0);
-  if (fd == UINTPTR_MAX || w_connect(fd, &at, sizeof at)) goto close_peer;
-  uint8_t buffer[16384];
-  for (;;) {
-    int writing = sent < n;
-    if (until) {
-      int64_t left = until - h_clock();
-      if (left <= 0) { result = -3; break; }
-      unsigned ms = left / 1000000 >= INT_MAX ? INT_MAX : (unsigned)((left + 999999) / 1000000);
-      if (w_setsockopt(fd, 0xffff, writing ? 0x1005 : 0x1006, &ms, sizeof ms)) break;
-    }
-    if (!writing && !keep_write) { w_shutdown(fd, 1); keep_write = 1; }
-    int k = writing ? w_send(fd, out + sent, n - sent > INT_MAX ? INT_MAX : (int)(n - sent), 0)
-                    : w_recv(fd, buffer, sizeof buffer, 0);
-    if (k < 0) { if (w_WSAGetLastError() == 10060) result = -3; break; }
-    if (!k) { if (!writing) result = (int64_t)*written; break; }
-    if (writing) sent += k;
-    else if ((uint64_t)k > cap - *written) { result = -2; break; }
-    else { memcpy(to + *written, buffer, k); *written += k; }
-  }
-close_peer:
-  if (fd != UINTPTR_MAX) w_closesocket(fd);
-  w_WSACleanup();
-done:
-  FreeLibrary(ws); return result;
-}
-#endif
 /* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
  * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. Given seconds, a peer that
  * has not taken the request and ended its answer by then has not answered: -3. */
 static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
   int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
-#ifdef __CYGWIN__
-  if (*path && path[1] == ':' && path[2] == '\\')
-    return win_exchange(path, out, n, to, cap, written, until, keep_write);
-#endif
   if (strlen(path) >= sizeof at.sun_path) return -1;
   memcpy(at.sun_path, path, strlen(path) + 1);
   int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
