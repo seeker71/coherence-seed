@@ -550,12 +550,12 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
   return read_to_end(fd, to, cap, written, until);
 }
 /* A file written whole: the bytes go to a name of their own in the same folder, which is then renamed to the path, so a
- * reader sees the file before or after, never half of it. */
+ * reader sees the file before or after, never half of it. A stream (`/dev/..`) has no name beside it: it takes them as they come. */
 static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
-  char part[PATH_MAX]; if (snprintf(part, sizeof part, "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
-  int fd = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) return -1;
-  if (!send_fd(fd, b, n)) { close(fd); unlink(part); return -1; }
-  if (close(fd) || rename(part, path)) { unlink(part); return -1; }
+  char part[PATH_MAX]; int stream = !strncmp(path, "/dev/", 5); if (snprintf(part, sizeof part, stream ? "%s" : "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
+  int fd = open(part, stream ? O_WRONLY | O_APPEND : O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) return -1;
+  if (!send_fd(fd, b, n)) { close(fd); if (!stream) unlink(part); return -1; }
+  if (close(fd) || (!stream && rename(part, path))) { unlink(part); return -1; }
   return (int64_t)n;
 }
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until) {   /* until: a time of h_clock, or 0 */
@@ -1941,7 +1941,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
-    ntext = m; if (!kept) read_seen(0, 0, 0, 0, 0); else if (put >= 0) kept_due |= 2;
+    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept && put >= 0) kept_due |= 2; ntext = m;   /* a line on stderr is what this run met, not part of the start */
     if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
     return;
   }

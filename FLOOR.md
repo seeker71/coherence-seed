@@ -115,10 +115,12 @@ longer. The calls left are mostly a node asked by its id (21 M asks of 148 nodes
 list or a node, and reading a cell. `ground/code-or-walker.ck` holds what the compiler does itself to the walker on
 integers of every width. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler.
 
-`fast` is handed no recipe a kept compiler has no code for (`form/base.aarch64.ck`, `form/keep.ck`). Where it was, the
-chooser faulted on every run and compiled nothing, and a query took 49 G a run for good. That was seen on the tree of
-builder 194 with the shared kept folder of this machine, which held under this key a compiler of 192 KB against the
-usual 2 MB; which run wrote it has not been found. With the guard the next run compiled the compiler and kept it whole.
+A compiler is kept and taken only with code for each of its three parts (`form/base.aarch64.ck`). A writer whose
+compile gave a part none says so on stderr and keeps nothing; a reader that meets such an entry, or one that does not
+match its code, says which file it is, leaves it, and a later compile writes it over whole. `flow-walker` plants a
+short one in a folder and in the shared place and holds all of this. A short one was once taken as whole: builder 193
+met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
+kept compiler holds its compile sources and not `ck`.
 
 A first run is the walker walking the start, in the Form walker the seed holds. It finds the binding of an entry as the
 C's walker does, from bound-by-node along the bindings' previous ones; where it scanned every binding, newest first,
