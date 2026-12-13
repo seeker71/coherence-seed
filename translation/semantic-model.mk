@@ -53,11 +53,13 @@ export CK_INFER_ORDER CK_GPU_LAYERS CK_INFER_SLOTS
 resident-infer: ck
 	@set -eu; umask 077; export LC_ALL=C CK_NO_BOOT=1; \
 	  slots=$${CK_INFER_SLOTS:-1}; case "$$slots" in 1|2|4|8) ;; *) echo "CK_INFER_SLOTS must be 1, 2, 4 or 8" >&2; exit 1;; esac; \
-	  work=$$(mktemp -d); pid=; transfer=; \
-	  trap 'for p in $$transfer $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
+	  work=$$(mktemp -d); pid=; transfer=; planner=; \
+	  trap 'for p in $$transfer $$planner $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
 	  trap 'exit 1' HUP INT TERM; \
 	  sock="$$work/infer.sock"; model="$$MEANING_GGUF"; test -f "$$model"; \
-	  $(GPU_QUEUE_BACKEND); \
+	  start_planner() { $(GPU_QUEUE_BACKEND); mkfifo "$$work/requests" "$$work/orders"; \
+	    serve_plans 3<"$$work/requests" >"$$work/orders" & planner=$$!; \
+	    exec 5>"$$work/requests" 6<"$$work/orders"; }; \
 	  case "$$(uname -s)" in \
 	    Darwin) server=$$(command -v llama-server); client=curl; client_path() { printf '%s' "$$1"; };; \
 	    MSYS*|MINGW*|CYGWIN*) server=$$(command -v llama-server.exe); client=/c/Windows/System32/curl.exe; \
@@ -74,12 +76,15 @@ resident-infer: ck
 	  grep -E 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' "$$work/log" || { echo "GPU offload unconfirmed" >&2; exit 1; }; \
 	  output=$$(client_path "$$work"); echo ready; \
 	  while IFS= read -r dir; do \
-	    n=$$(wc -c <"$$dir/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
+	    head -c 33 <"$$dir/groups" >"$$work/groups"; \
+	    n=$$(wc -c <"$$work/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
 	    expected=; i=1; while test "$$i" -le "$$n"; do \
 	      id=$$(printf '%02d' "$$i"); test -s "$$dir/$$id.json"; expected="$$expected $$id"; i=$$((i+1)); done; \
 	    if test "$${CK_INFER_ORDER:-gpu}" = fifo || test "$$n" = 1; then order=$$expected; \
-	    elif test -f "$$work/keys" && cmp -s "$$dir/groups" "$$work/keys"; then order=$$previous; \
-	    else cp "$$dir/groups" "$$work/keys"; order=$$(plan "$$work/keys"); previous=$$order; fi; \
+	    elif test -f "$$work/keys" && cmp -s "$$work/groups" "$$work/keys"; then order=$$previous; \
+	    else test -n "$$planner" || start_planner; mv "$$work/groups" "$$work/keys"; \
+	      printf '%b' "\\0$$(printf '%03o' "$$n")" >&5; cat "$$work/keys" >&5; \
+	      IFS= read -r order <&6 || { echo 'GPU planner closed before answering' >&2; exit 1; }; previous=$$order; fi; \
 	    test "$$(printf '%s\n' $$order | sort)" = "$$(printf '%s\n' $$expected)" || { echo "invalid GPU permutation" >&2; exit 1; }; \
 	    test ! -e "$$dir/replies"; echo "order $$order"; \
 	    input=$$(client_path "$$dir"); set --; \
@@ -91,7 +96,7 @@ resident-infer: ck
 	    "$$client" -q --fail-early --parallel --parallel-immediate --parallel-max "$$slots" "$$@" & transfer=$$!; \
 	    wait "$$transfer"; transfer=; mkdir "$$dir/replies"; \
 	    for id in $$order; do cp "$$work/$$id.json" "$$dir/replies/$$id.json"; done; echo "done $$dir"; \
-	  done
+	  done; if test -n "$$planner"; then exec 5>&-; wait "$$planner"; planner=; exec 6<&-; fi
 
 define LOCAL_MODEL_CALL
 asked="$$shared/answers/$$(./ck text translation/answer-key.ck 3<"$$work/weights" 4<"$$work/runtime" 5<"$$work/request")"; \

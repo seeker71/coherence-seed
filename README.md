@@ -135,8 +135,10 @@ Feed one directory path per line. Each directory holds one to 32 llama.cpp
 request to `groups` with no trailing newline. Use the same byte for requests
 sharing a prompt prefix. The GPU ranks requests by that byte, breaking ties
 by input position. On Metal each request sends one key byte and the GPU writes
-its three-byte order entry directly. Form saves the static Metal bindings in
-a start image and opens the device in each process. CUDA uses the queue format above.
+its three-byte order entry directly. One Form worker starts on the first batch
+that needs ranking and serves the session on its owning thread. It blocks on
+the request pipe between batches and exits at EOF. On Metal it can enter a
+saved start for its static bindings. CUDA uses the queue format above.
 The host checks the permutation and reuses the plan when
 the group bytes repeat. It still runs inference for every request. A single
 request needs no sorting. Responses retain their input names in a new

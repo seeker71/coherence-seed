@@ -412,9 +412,11 @@ define GPU_QUEUE_BACKEND
 	      xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/queue.metal" -o "$$work/queue.air"; \
 	      xcrun -sdk macosx metallib "$$work/queue.air" -o "$$work/queue.metallib"; \
 	      run_queue() { ./ck run ground/cuda-dispatch.ck host/metal-queue-start.ck "$$@" < "$$work/queue.metallib"; }; \
-	      plan() { ./ck text model/queue-order.ck host/metal-queue-start.ck 3<"$$1" <"$$work/queue.metallib"; };; \
+	      plan() { ./ck text model/queue-order.ck host/metal-queue-start.ck 3<"$$1" <"$$work/queue.metallib"; }; \
+	      serve_plans() { exec ./ck text model/queue-worker.ck host/metal-queue-start.ck <"$$work/queue.metallib"; };; \
 	    MSYS*|MINGW*|CYGWIN*) run_queue() { ./ck run ground/cuda-dispatch.ck "$$@"; }; \
-	      plan() { ./ck text model/queue-order.ck 3<"$$1" </dev/null; };; \
+	      plan() { ./ck text model/queue-order.ck 3<"$$1" </dev/null; }; \
+	      serve_plans() { exec ./ck text model/queue-worker.ck </dev/null; };; \
 	    *) echo "gpu-queue requires macOS Metal or Windows CUDA" >&2; exit 1;; esac
 endef
 .PHONY: gpu-queue
@@ -429,6 +431,10 @@ gpu-queue: ck
 	  printf '%032d' 0 >"$$work/groups"; \
 	  test "$$(plan "$$work/groups")" = '01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 ' || exit 1; \
 	  printf X >>"$$work/groups"; if plan "$$work/groups" >/dev/null 2>&1; then echo 'GPU queue overflow accepted'; exit 1; fi; \
+	  printf '\005\377A\000A\377\002BA' >"$$work/requests"; \
+	  printf '03 02 04 01 05 \n02 01 \n' >"$$work/expected"; \
+	  (serve_plans 3<"$$work/requests") >"$$work/orders"; cmp "$$work/orders" "$$work/expected"; \
+	  printf '\003AB' >"$$work/requests"; if (serve_plans 3<"$$work/requests") >/dev/null 2>&1; then echo 'truncated GPU request accepted'; exit 1; fi; \
 	  echo "GPU: prefix order, ties and capacity match the reference"; \
 	  echo "GPU: separate and batched queues match Form"; \
 	  if test "$${QUEUE_TIMING:-0}" = 1; then \
