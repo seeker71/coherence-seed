@@ -1498,7 +1498,7 @@ check-native: ck
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
-	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33)' ground/host-parameters.ck; \
+	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33 #33)' ground/host-parameters.ck; \
 	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
 	    if [ -n "$${CK_DEEP:-}" ]; then printf pinned | ./ck text ground/independent-deep.ck > "$$work/recursion.expected"; \
 	      (ulimit -s 65520; printf walk | CK_MEMORY_BYTES=$(DEEP_MEMORY) "$$runner" text ground/independent-deep.ck > "$$work/recursion.$$cpu"); \
