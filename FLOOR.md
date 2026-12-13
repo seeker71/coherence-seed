@@ -80,6 +80,11 @@ walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes ou
 declines it (`control-op`), since such code called with `native` has no recipe to run again.
 `ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
 
+A recipe made where it is called that calls itself, the loop most of the tree's table walks are written as, is
+lifted into a function of its unit: what it read around it becomes arguments, and each self call hands them on.
+`ground/code-or-walker.ck` holds five such shapes to the walker. In a second run of `ground/account-claims.ck`,
+`account.spot`, `where`, `set` and `count` run as code with no decline for `yields-root-pushed`.
+
 `form/compiler-asked.ck` asks each definition alone, and some causes it counts come from that. A generator that calls a
 held recipe declines `yields-root-pushed` where the unit holds no recipe as a value; asked with one, each of those
 definitions gets code. In the kind check and the query, run three times each in new folders, the chooser declined
