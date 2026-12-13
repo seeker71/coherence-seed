@@ -1267,6 +1267,9 @@ check-ice: ck
 	  is "$$(head -c 32 "$$one" | tail -c 16 | ./ck text translation/hex-stdin.ck)" "$$(otool -l ck | awk '/LC_UUID/ {f=1} f && /uuid/ {print $$2; exit}' | tr -d - | tr A-F a-f)" 'the identity an image is saved under'; \
 	  cp "$$one" "$$d/first"; is "$$(ask)" 'node [#4 01]' 'entered'; cmp -s "$$one" "$$d/first" || { echo "  an entered image changed"; fail=1; }; \
 	  rm -f "$$one"; is "$$(ask)" 'node [#4 01]' 'built again'; cmp -s "$$one" "$$d/first" || { echo "  two builds of one start differ"; fail=1; }; \
+	  entries=$$(od -An -tu4 -j 12 -N 4 "$$one"); header=$$((88 + entries * 24)); \
+	  digest=$$({ head -c "$$header" /dev/zero; tail -c "+$$((header + 1))" "$$one"; } | shasum -a 256 | cut -c1-32); \
+	  is "$$(od -An -tx1 -j 48 -N 16 "$$one" | tr -d ' \n')" "$$digest" 'the digest of the bytes this save can supply to a layer'; \
 	  CK_READS="$$d/reads" ask > /dev/null; is "$$(grep -c '/start.ck$$' "$$d/reads")" 1 'the file an entered start stands on, among what it read'; cmp -s "$$one" "$$d/first" || { echo "  the image entered to read its files changed"; fail=1; }; \
 	  pages() { low=$$(od -A n -t u8 -j 104 -N 8 "$$1" | tr -d ' '); spot=$$(od -A n -t u8 -j 72 -N 8 "$$1" | tr -d ' '); n=$$(od -A n -t u4 -j 12 -N 4 "$$1" | tr -d ' '); \
 	    od -A n -t u8 -j 88 -N $$((n * 24)) "$$1"; dd if="$$1" bs=16384 skip=$$((low / 16384)) count=$$(((spot - low + 16383) / 16384)) 2>/dev/null | head -c $$((spot - low)); }; \
@@ -1363,6 +1366,10 @@ check-ice: ck
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap with an image of the stage'; is "$$(kept | wc -l | tr -d ' ')" 3 'the start through the stage, saved'; staged=$$(kept); whole=$$(ls -t "$$B/coherence-seed-images"/*.image | head -1); \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap through the stage again'; is "$$(kept)" "$$staged" 'the start through the stage, entered'; \
 	  is "$$(LC_ALL=C grep -ac "$$(basename "$$stage")" "$$whole")" 1 'the start through the stage, saved over the image of the stage'; \
+	  cp "$$whole" "$$d/first-layer"; printf 'other base pages' | dd of="$$stage" bs=1 seek=48 conv=notrunc 2>/dev/null; \
+	  is "$$(booted)" 'node [#4 09]' 'the start rebuilt over the same layout with a different base digest'; \
+	  if cmp -s "$$d/first-layer" "$$whole"; then echo '  the old layer entered over a different save of its base'; fail=1; fi; \
+	  staged=$$(kept); is "$$(booted)" 'node [#4 09]' 'the rebuilt layer entered'; is "$$(kept)" "$$staged" 'the rebuilt layer kept'; \
 	  rm -f "$$whole"; is "$$(CK_IMAGES_BYTES=1 booted)" 'node [#4 09]' 'the start through the stage, saved over a cap of one byte'; \
 	  [ -e "$$stage" ] || { echo "  eviction removed the image another image is saved over"; fail=1; }; is "$$(kept | wc -l | tr -d ' ')" 2 'over a cap of one byte, the image saved and the image it is saved over'; staged=$$(kept); \
 	  is "$$(booted)" 'node [#4 09]' 'the start entered through the image it is saved over'; is "$$(kept)" "$$staged" 'the image saved over the stage, entered'; \

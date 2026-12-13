@@ -121,7 +121,7 @@ function of what was read, and is saved once; every later start with the same na
   and removes the images used longest ago, never the one just saved nor one another kept image is
   saved over, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
-  `CKREST1\n`; a builder's temporary file of that name older than ten seconds goes too. They are
+  with an image signature (`CKREST3\n` or `CKREST1\n` for an older image). A builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
   no more than 256 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
   read) and a sixteenth of the disk's free space.
@@ -130,7 +130,8 @@ function of what was read, and is saved once; every later start with the same na
 - **The image** is a head, its extents, the region's pages that hold anything, each at its place,
   the bytes of every file the start read, and the check as stored records: the executable's folder it was
   made in, a row for each file and the directory the start ran in; a row is its path, whether that is named from the executable's folder, its
-  device, inode, size and both times, and where its bytes lie. The head repeats the second half's whole id, the layout version and the
+  device, inode, size and both times, and where its bytes lie. The head holds the 16 bytes of content ID used in the
+  filename, the first 16 bytes of the saved file's SHA-256 with the header and extent table zeroed, the layout version and the
   executable's `LC_UUID`. The words of `fb.own` are saved as 0; the born-code table, the working
   indexes and the text past the guard's stack are saved empty, so code is born again at its first
   call. An image of a start that entered another image is saved over that one, its base (or over the
@@ -162,7 +163,9 @@ function of what was read, and is saved once; every later start with the same na
   file's bytes must be those the image keeps, and then the witness is written. An image made in this
   folder whose files no longer hold is removed. Of the images under the first half of the name, the
   first that holds is entered. An image saved over a base is entered only when the base's head and
-  extent table are the bytes its check keeps. It answers the open file and the
+  extent table are the bytes its check keeps, including the digest of the base's saved contents.
+  The saver hashes once before writing the header. Exact copies and identical rebuilds can share a layer.
+  Older standalone images can still be entered, and older layers are rebuilt. It answers the open file and the
   extents, and the base's file and extents before them, and only then does the bootstrap make the region zero again and map the pages
   copy-on-write (`CK_FB`: read into the shared object instead), and the words of `fb.own` are
   this process's again. Any other answer makes the region what `fb_open` made, and the start
