@@ -1127,8 +1127,15 @@ ground-isolated: ck
 	  [ -f $(G).killed ] && ! grep -q " pid $$victim  *runs" $(G).lanes || { echo "ground: the member to kill had ended, or a lane still runs in its name"; exit 1; }; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\nground: over what the members left: %s\n' "$$(lanes)" "$$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
-	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; mkfifo $(G).hold; \
+	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; $(COMMITS) > $(G).commits; capture_start=$$(date +%s); \
+	  while :; do mkfifo $(G).hold; \
 	  CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many < $(G).hold > $(G).rested 2>&1 & maker=$$!; exec 8> $(G).hold; $(call joined,$$name.l); \
+	  ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 8>&- & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
+	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") break;; \
+	    "publication completed before the stop") exec 8>&-; wait $$maker || :; rm -f $(G).hold; \
+	      [ $$(( $$(date +%s) - capture_start )) -lt $(LIMIT) ] || { echo "ground: the observer missed publication within $(LIMIT) seconds"; exit 1; };; \
+	    *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; done; \
 	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 8>&- & v=$$!; \
 	  n=0; until $(call shown,$$name.l) 2> /dev/null | awk -v p=$$v '$$5 == p && $$8 - $$10 > 9999 { f = 1 } END { exit !f }' || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  kill -9 $$v; wait $$v 2> /dev/null || :; [ $$n -le 400 ] || { echo "ground: the member to kill was not seen with working nodes in its lane"; exit 1; }; \
@@ -1137,9 +1144,6 @@ ground-isolated: ck
 	  CK_FB=$$name.o sh -c 'printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).orphan; wait' 8>&- & p=$$!; asked $$name.o; \
 	  o=$$(cat $(G).orphan); kill -9 $$p; wait $$p 2> /dev/null || :; n=0; while kill -0 $$o 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; kill -9 $$o 2> /dev/null || ! rested $$o || ended=$$((ended + 1)); \
 	  [ $$ended = 2 ] || { echo "ground: of 2 members asked to end (by a signal after an ask from outside was answered, by its parent killed outright), $$ended ended within 10 s and left their lanes at rest"; exit 1; }; \
-	  $(COMMITS) > $(G).commits; ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 8>&- & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
-	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") ;; *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; \
 	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
 	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
@@ -1212,10 +1216,9 @@ ground-together: ck
 # the parts hold every path once.
 # The member a check kills cannot end by itself: a call of itself with no base, which runs in the room of one round and makes
 # no node. So the kill finds it running on a quiet machine and on a loaded one, and the check's own end stops it if no kill did.
-# A member that commits rounds of nodes it keeps, stopping itself after each, until it is killed: ground/substrate-published.ck
-# resumes it for one round at a time and stops it while a commit has published and not yet raised its settled mark, marks the
-# next node settled by hand, and kills it. A round is made only when asked for, so a slow watcher fills nothing.
-COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (call (self) (round + 1)))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
+# The writer stops at each of two rounds. When the observer misses publication, its next
+# attempt uses a fresh substrate so missed commits cannot consume later members' space.
+COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (if (round = 0) (call (self) (round + 1)) yes))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
 ENDLESS = printf '(let by (host "getppid") (call {n by | (if (n < 100) (call (self) (n + 1) by) (let now (host "getppid") (if (now = by) (call (self) 0 by) no)))} 0 by))' | ./ck text lens/to-nodes.ck lens/all.ck
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
