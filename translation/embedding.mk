@@ -1,37 +1,45 @@
-# Token IDs belong to the GGUF's embedded vocabulary. Each invocation owns a
-# private offline worker; no external service can select a different model.
+# The selected local peer owns the checkpoint. Bind tokens and vectors to its
+# observed file identities and declared pooling settings.
 RELAY_EMBED_CONTEXT ?= 4096
 export RELAY_GGUF RELAY_EMBED_CONTEXT RELAY_TOKENS
 
 define GGUF_EMBED_WORKER
 set -eu; $(SAID) umask 077; export LC_ALL=C; \
   model=$${RELAY_GGUF:?set RELAY_GGUF to the local model}; test -f "$$model"; \
-  server=$$(command -v llama-server); work=$$(mktemp -d); \
-  pid=; trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
-  trap 'exit 1' HUP INT TERM; sock="$$work/worker.sock"; ctx=$$RELAY_EMBED_CONTEXT; \
+  work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM; \
+  ctx=$$RELAY_EMBED_CONTEXT; \
   case "$$ctx" in ''|*[!0-9]*) echo "Expected a positive context size." >&2; exit 1;; esac; test "$$ctx" -gt 0; \
-  get() { curl -qfsS --noproxy '*' --unix-socket "$$sock" "http://localhost/$$1"; }; \
-  post() { curl -qfsS --noproxy '*' --unix-socket "$$sock" -H 'Content-Type: application/json' --data-binary @"$$2" "http://localhost/$$1"; }; \
+  get() { model_http "http://localhost/$$1"; }; \
+  post() { model_http -H 'Content-Type: application/json' --data-binary @- "http://localhost/$$1" <"$$2"; }; \
   wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
   codec() { printf %s "$$1" >"$$work/mode"; \
     ./ck text translation/gguf-codec.ck 3<"$$work/mode" >"$$work/codec.result" || { cat "$$work/codec.result" >&2; return 1; }; cat "$$work/codec.result"; }; \
   hash() { printf %s "$$1" >"$$work/hash-path"; ./ck text translation/digest-path.ck 3<"$$work/hash-path"; }; \
   hash "$$model" >"$$work/weights"; \
-  "$$server" --offline --no-webui --host "$$sock" --alias seed -m "$$model" --embedding --pooling mean --embd-normalize 2 \
-    -np 1 -c "$$ctx" -b "$$ctx" -ub "$$ctx" >"$$work/server.log" 2>&1 & pid=$$!; \
-  until get health >"$$work/health" 2>/dev/null; do \
-    kill -0 "$$pid" 2>/dev/null || { cat "$$work/server.log" >&2; exit 1; }; sleep 0.1; \
-  done; \
-  get props >"$$work/props"; get v1/models >"$$work/models"; \
-  wire embed-geometry <"$$work/models" >"$$work/geometry"; read -r vocab context width <"$$work/geometry"; \
+  if test -z "$${LOCAL_MODEL_SOCKET:-}"; then \
+    : "$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST to the resident Metal manifest}"; \
+    printf %s "$$model" >"$$work/model"; ./ck run model/resident-gguf.ck <"$$work/model" >/dev/null; \
+    inputs() { printf %s "$$1" >"$$work/query"; ./ck text model/relay-input.ck 3<"$$RESIDENT_MANIFEST" 4<"$$work/model" 5<"$$work/query"; }; \
+    inputs geometry >"$$work/geometry"; \
+    source_root=$$(dirname "$$(realpath Makefile)"); \
+    engine() { hash ./ck; hash "$$RESIDENT_MANIFEST"; sw_vers -buildVersion; \
+      (cd "$$source_root"; git ls-files -z -- 'bmf/*.ck' 'form/*.ck' 'host/*.ck' 'ice/*.ck' 'lens/*.ck' 'model/*.ck' 'nums/*.ck' 'region/*.ck' 'share/*.ck' 'translation/unicode*.ck' translation/json.ck translation/embedding.mk >"$$work/files" && test -s "$$work/files" && xargs -0 shasum -a 256 <"$$work/files"); }; \
+    tokenize() { inputs tokens <"$$work/text" >"$$work/reply"; }; \
+    embed() { CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944} ./ck text model/resident-embedding.ck 3<"$$RESIDENT_MANIFEST" 4<"$$work/model" <"$$work/ids" >"$$work/vector"; }; \
+  else \
+    $(LOCAL_MODEL_PEER); runtime=$${LOCAL_MODEL_RUNTIME:?set LOCAL_MODEL_RUNTIME to the provider executable}; \
+    hash "$$runtime" >"$$work/runtime-file"; $(LOCAL_MODEL_IDENTITY); \
+    digest() { hash "$$1"; }; case "$$(uname -s)" in Darwin|Linux) $(LOCAL_MODEL_MAPPINGS);; *) observe_peer() { cat "$$work/identity"; };; esac; \
+    require_field pooling mean; require_field normalization 2; require_field context_size "$$ctx"; \
+    get props >"$$work/props"; get v1/models >"$$work/models"; wire embed-geometry <"$$work/models" >"$$work/geometry"; \
+    engine() { hash "$$runtime"; get identity >"$$work/observed"; cmp "$$work/identity" "$$work/observed" || return 1; \
+      get props >"$$work/props"; hash "$$work/identity"; observe_peer || return 1; wire embed-engine <"$$work/props"; }; \
+    tokenize() { wire tokenize-request <"$$work/text" >"$$work/request"; post tokenize "$$work/request" >"$$work/reply"; }; \
+    embed() { wire embed-request <"$$work/ids" >"$$work/request"; post v1/embeddings "$$work/request" >"$$work/reply"; \
+      wire embed-vector <"$$work/reply" 4<"$$work/ids" >"$$work/base64"; ./ck text translation/base64-decode.ck <"$$work/base64" >"$$work/vector"; }; \
+  fi; \
+  read -r vocab context width <"$$work/geometry"; test "$$context" -le "$$ctx" || context=$$ctx; \
   for pair in "vocab $$vocab" "context $$context" "width $$width"; do set -- $$pair; printf '%s' "$$2" | ./ck text lens/to-canonical.ck lens/all.ck >"$$work/$$1"; done; \
-  if test -r "/proc/$$pid/maps"; then sed -n 's/^[^/]*\(\/.*\)/\1/p' "/proc/$$pid/maps" >"$$work/mapped"; \
-  else lsof -n -p "$$pid" -Fn | sed -n 's/^n\(\/.*\)/\1/p' >"$$work/mapped"; fi; \
-  awk 'tolower($$0) ~ /\.gguf$$/ {print}' "$$work/mapped" | sort -u >"$$work/models-mapped"; \
-  test "$$(cat "$$work/models-mapped")" = "$$(realpath "$$model")" || { echo "The worker must map the one complete GGUF named by RELAY_GGUF." >&2; exit 1; }; \
-  awk -F/ '$$NF ~ /^lib(llama|ggml|mtmd)/ {print}' "$$work/mapped" | sort -u >"$$work/libraries"; \
-  engine() { hash "$$server"; wire embed-engine <"$$work/props"; \
-    while IFS= read -r lib; do hash "$$lib"; done <"$$work/libraries"; }; \
   engine >"$$work/runtime"; hash "$$work/runtime" >"$$work/engine"; \
   codec policy 4<"$$work/weights" 5<"$$work/engine" 6<"$$work/vocab" 7<"$$work/context" <"$$work/width" >"$$work/profile"; \
   publish() { hash "$$model" >"$$work/end-weights"; cmp "$$work/weights" "$$work/end-weights"; \
@@ -42,8 +50,7 @@ endef
 relay-tokenize: ck
 	@$(GGUF_EMBED_WORKER); \
 	  cat >"$$work/text"; $(call REQUIRE_TRANSLATION_TEXT,$$work/text); \
-	  wire tokenize-request <"$$work/text" >"$$work/request"; \
-	  post tokenize "$$work/request" >"$$work/reply"; \
+	  tokenize; \
   printf %s "$$context" >"$$work/limit"; printf %s "$$vocab" >"$$work/size"; \
 	  wire tokenize-words <"$$work/reply" 4<"$$work/limit" 5<"$$work/size" >"$$work/words" || { echo "Input exceeds the selected context or tokenizer returned invalid IDs." >&2; exit 1; }; \
 	  ./ck text lens/to-canonical.ck lens/all.ck <"$$work/words" >"$$work/tokens"; \
@@ -52,9 +59,7 @@ relay-tokenize: ck
 relay-embed: ck
 	@$(GGUF_EMBED_WORKER); \
 	  cat >"$$work/sequence"; codec input 4<"$$work/profile" <"$$work/sequence" >"$$work/ids"; \
-	  wire embed-request <"$$work/ids" >"$$work/request"; \
-	  post v1/embeddings "$$work/request" >"$$work/reply"; \
-	  wire embed-vector <"$$work/reply" 4<"$$work/ids" >"$$work/base64"; ./ck text translation/base64-decode.ck <"$$work/base64" >"$$work/vector"; \
+	  embed; \
 	  codec embed 4<"$$work/profile" 5<"$$work/sequence" <"$$work/vector" >"$$work/output"; publish
 
 relay-embedding-vector: ck
