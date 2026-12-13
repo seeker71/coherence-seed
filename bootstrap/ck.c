@@ -10,6 +10,9 @@
 #if !defined(__APPLE__)
 #define _GNU_SOURCE
 #endif
+#ifdef __CYGWIN__
+#include <io.h>
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,6 +59,9 @@
 /* Code leaves name the Seed calling convention and the processor that implements it. */
 #if defined(__aarch64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
 #define HOST_ABI TARGET_AAPCS64
+#elif defined(__CYGWIN__) && defined(__x86_64__)
+#define HOST_ABI TARGET_AMD64_SYSV
+#define CK_LEAF_ABI __attribute__((sysv_abi))
 #elif defined(__x86_64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
 #define HOST_ABI TARGET_AMD64_SYSV
 #else
@@ -113,19 +119,111 @@ typedef struct {
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
 } Host;
 static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
+#ifdef __CYGWIN__
+/* Windows x64 exception record prefix. The SDK's BYTE, INT and HANDLE
+ * names collide with the catalogue. */
+typedef struct { uint32_t code, flags; void *nested, *address; uint32_t count; uintptr_t args[15]; } WinFault;
+__declspec(dllimport) void *VirtualAlloc(void *, size_t, unsigned, unsigned);
+__declspec(dllimport) int VirtualFree(void *, size_t, unsigned);
+__declspec(dllimport) int DeviceIoControl(void *, unsigned, void *, unsigned, void *, unsigned, unsigned *, void *);
+__declspec(dllimport) void *CreateFileMappingW(void *, void *, unsigned, unsigned, unsigned, const void *);
+__declspec(dllimport) void *MapViewOfFileEx(void *, unsigned, unsigned, unsigned, size_t, void *);
+__declspec(dllimport) int UnmapViewOfFile(void *);
+__declspec(dllimport) int CloseHandle(void *);
+__declspec(dllimport) void *OpenProcess(unsigned, int, unsigned);
+__declspec(dllimport) int GetProcessTimes(void *, uint64_t *, uint64_t *, uint64_t *, uint64_t *);
+#include <sys/cygwin.h>
+__declspec(dllimport) void *GetProcAddress(void *, const char *);
+__declspec(dllimport) unsigned GetLastError(void);
+static int64_t win_started(int pid) {
+  unsigned id = cygwin_internal(CW_CYGWIN_PID_TO_WINPID, pid);
+  if (!id || id == UINT_MAX) return 0;
+  void *process = OpenProcess(0x1000, 0, id);
+  if (!process) return GetLastError() == 87 ? 0 : -1;
+  uint64_t start, end, kernel, user;
+  int ok = GetProcessTimes(process, &start, &end, &kernel, &user);
+  CloseHandle(process);
+  return !ok ? -1 : end ? 0 : (int64_t)(start / 10);
+}
+/* An NTFS sparse file keeps the named region available after its owner exits. */
+static void *win_view(int fd, uint64_t n, int writing, int create, void *place) {
+  void *file = (void *)(intptr_t)_get_osfhandle(fd);
+  unsigned done;
+  if (create && !DeviceIoControl(file, 0x900c4, NULL, 0, NULL, 0, &done, NULL)) return MAP_FAILED;
+  void *mapping = CreateFileMappingW(file, NULL, writing ? 4 : 2, n >> 32, (unsigned)n, NULL);
+  if (!mapping) return MAP_FAILED;
+  /* Leave the low MSYS process table slots free for later joins. */
+  void *view = place ? MapViewOfFileEx(mapping, writing ? 2 : 4, 0, 0, n, place) : NULL;
+  for (uintptr_t at = 0x300000000000ULL; !place && !view && at < 0x700000000000ULL; at += 0x40000000000ULL)
+    view = MapViewOfFileEx(mapping, writing ? 2 : 4, 0, 0, n, (void *)at);
+  CloseHandle(mapping);
+  return view ? view : MAP_FAILED;
+}
+static void *win_mmap(void *p, size_t n, int prot, int flags, int fd, off_t offset) {
+  /* The observer requests a sparse private copy using Linux MAP_NORESERVE. */
+  if (!p && !offset && flags == 16418 && fd == -1 && prot == (PROT_READ | PROT_WRITE)) {
+    FILE *scratch = tmpfile();
+    if (!scratch) return MAP_FAILED;
+    void *copy = win_view(fileno(scratch), n, 1, 1, NULL);
+    fclose(scratch);
+    return copy;
+  }
+  if (!offset && flags == MAP_SHARED && fd >= 0 && n > UINT32_MAX)
+    return win_view(fd, n, prot & PROT_WRITE, 0, p);
+  return mmap(p, n, prot, flags, fd, offset);
+}
+static int win_munmap(void *p, size_t n) {
+  if (n > UINT32_MAX && UnmapViewOfFile(p)) return 0;
+  return munmap(p, n);
+}
+__declspec(dllimport) void *AddVectoredExceptionHandler(unsigned, int (*)(WinFault **));
+__declspec(dllimport) void *LoadLibraryExA(const char *, void *, unsigned int);
+enum { MEM_COMMIT = 4096, MEM_RESERVE = 8192, PAGE_READWRITE = 4 };
+static uintptr_t sparse_base, sparse_end, sparse_guard;
+static int commit_page(WinFault **e) {
+  WinFault *r = *e;
+  if (r->code != 0xc0000005u || r->count < 2 || r->args[0] > 1) return 0;
+  uintptr_t p = r->args[1] & ~(uintptr_t)(FB_PAGE - 1);
+  if (p < sparse_base || p >= sparse_end || p == sparse_guard) return 0;
+  return VirtualAlloc((void *)p, FB_PAGE, MEM_COMMIT, PAGE_READWRITE) ? -1 : 0;
+}
+#endif
 static void *h_region(const char *name, uint64_t n) {   /* the tables reserve addresses; room() admits their touched pages */
+#ifdef __CYGWIN__
+  if (!name) {
+    sparse_base = (uintptr_t)VirtualAlloc((void *)0x200000000000ULL, n, MEM_RESERVE, PAGE_READWRITE);
+    sparse_end = sparse_base + n;
+    return sparse_base && AddVectoredExceptionHandler(1, commit_page) ? (void *)sparse_base : NULL;
+  }
+#endif
   char own[32]; int fd = -1;
-#ifndef __linux__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
+#ifdef __APPLE__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
   if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped */
 #endif
   if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
-  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)   /* a host that gives no object */
+#ifdef __CYGWIN__
+  if (fd >= 0) {
+    void *view = win_view(fd, n, 1, 1, NULL); close(fd);
+    if (view == MAP_FAILED) { shm_unlink(name); return NULL; }
+    return view;
+  }
+#endif
+#ifdef __CYGWIN__
+  int anonymous = MAP_PRIVATE;  /* reserve sparse address space without a shared backing file */
+#else
+  int anonymous = MAP_SHARED;
+#endif
+  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, anonymous | MAP_ANON | MAP_NORESERVE, -1, 0)
     : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (fd >= 0) close(fd);
   if (fd >= 0 && (p == MAP_FAILED || name == own)) shm_unlink(name);
+  if (p == MAP_FAILED) { fprintf(stderr, "region %llu: %s\n", (unsigned long long)n, strerror(errno)); }
   return p == MAP_FAILED ? NULL : p;
 }
 static void *h_code_map(size_t n) {
+#ifdef __CYGWIN__
+  return VirtualAlloc((void *)0x100000000000ULL, n, MEM_RESERVE, PAGE_READWRITE);
+#endif
 #ifdef __APPLE__
   int flags = MAP_PRIVATE | MAP_ANON | MAP_JIT, protection = PROT_READ | PROT_WRITE | PROT_EXEC;
 #else
@@ -135,7 +233,14 @@ static void *h_code_map(size_t n) {
   return p == MAP_FAILED ? NULL : p;
 }
 static int h_code_publish(void *p, const void *source, size_t n) {
-#ifdef __APPLE__
+#ifdef __CYGWIN__
+  __declspec(dllimport) int VirtualProtect(void *, size_t, unsigned, unsigned *);
+  unsigned old;
+  if (!VirtualAlloc(p, n, MEM_COMMIT, PAGE_READWRITE) || !VirtualProtect(p, n, PAGE_READWRITE, &old)) return 0;
+  memcpy(p, source, n);
+  if (!VirtualProtect(p, n, 0x20, &old)) die("cannot seal executable pages");
+  __builtin___clear_cache((char *)p, (char *)p + n);
+#elif defined(__APPLE__)
 #if defined(__aarch64__)
   pthread_jit_write_protect_np(0);
 #endif
@@ -156,19 +261,143 @@ static int h_code_publish(void *p, const void *source, size_t n) {
 #endif
   return 1;
 }
+#ifndef CK_LEAF_ABI
+#define CK_LEAF_ABI
+#endif
 static Ret h_call(void *fn, const int64_t *a) {
-  return ((Ret (*)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t))fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+  return ((Ret (CK_LEAF_ABI *)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t))fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
 }
 static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap);
 /* Apple's RTLD_DEFAULT is (void *)-2; Linux's is NULL. region/rest.ck passes -2 (its stats
  * rows and symbol-of). Map it here so a Linux start does not fault inside dlsym with the
  * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
+#if defined(__CYGWIN__) && defined(__x86_64__)
+/* Windows x64 uses one calling convention for DLL exports. Keep Windows header
+ * macros out of the numeric catalogue. Load the driver once from System32. */
+static void *cuda_driver;
+static int *win_errno(void) { return &errno; }
+/* A raw host call reads all 64 bits of RAX. An int failure needs its sign. */
+static int64_t win_open(const char *path, int flags, mode_t mode) { return open(path, flags, mode); }
+static int64_t win_shm_open(const char *name, int flags, mode_t mode) { return shm_open(name, flags, mode); }
+/* Seed's typed x64 file calls arrive in System V registers. Only the
+ * raw host door can call the MSYS exports directly. */
+static int64_t CK_LEAF_ABI typed_open(const char *path, int flags, int mode) { return open(path, flags, mode); }
+static int64_t CK_LEAF_ABI typed_close(int fd) { return close(fd); }
+static int64_t CK_LEAF_ABI typed_create(const char *path, int mode) { return creat(path, mode); }
+static int64_t CK_LEAF_ABI typed_shm_open(const char *name, int flags, int mode) { return shm_open(name, flags, mode); }
+static int64_t CK_LEAF_ABI typed_write(int fd, const void *data, size_t n) { return write(fd, data, n); }
+static int64_t CK_LEAF_ABI typed_read(int fd, void *data, size_t n) {
+  if (n && (uintptr_t)data >= sparse_base && (uintptr_t)data < sparse_end &&
+      (n > sparse_end - (uintptr_t)data || !VirtualAlloc(data, n, MEM_COMMIT, PAGE_READWRITE))) return -1;
+  return read(fd, data, n);
+}
+static void *CK_LEAF_ABI typed_calloc(size_t count, size_t size) { return calloc(count, size); }
+static void CK_LEAF_ABI typed_free(void *p) { free(p); }
+static int64_t CK_LEAF_ABI typed_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap) {
+  return ck_freeze(value, status, out, cap);
+}
+/* Repack the scalar variadic arguments from the Seed register banks into
+ * the contiguous eight-byte slots used by the Windows x64 va_list. */
+static int64_t CK_LEAF_ABI typed_format(char *out, size_t cap, const char *fmt, ...) {
+  __builtin_sysv_va_list ap;
+  uint64_t slots[16]; size_t n = 0;
+  __builtin_sysv_va_start(ap, fmt);
+  for (const char *s = fmt; *s; s++) {
+    if (*s != '%') continue;
+    if (*++s == '%') continue;
+    s += strspn(s, "-+ #0");
+    for (int part = 0; part < 2; part++) {
+      if (part && *s != '.') break;
+      if (part) s++;
+      if (*s == '*') {
+        if (n == 16) goto bad;
+        slots[n++] = __builtin_va_arg(ap, int); s++;
+      } else s += strspn(s, "0123456789");
+    }
+    s += strspn(s, "hljzt");
+    if (!*s || n == 16) goto bad;
+    if (strchr("fFeEgGaA", *s)) {
+      double v = __builtin_va_arg(ap, double); memcpy(&slots[n++], &v, sizeof v);
+    } else if (strchr("diouxXcsp", *s)) slots[n++] = __builtin_va_arg(ap, uint64_t);
+    else goto bad;
+  }
+  __builtin_sysv_va_end(ap);
+  return vsnprintf(out, cap, fmt, (va_list)(void *)slots);
+bad:
+  __builtin_sysv_va_end(ap); errno = EINVAL; return -1;
+}
+/* host.supervisor uses Linux x64 service numbers on non-Darwin amd64. */
+static int64_t win_service(int64_t service) {
+  if (service == 39) return getpid();
+  if (service == 110) return getppid();
+  errno = ENOSYS; return -1;
+}
+static int64_t CK_LEAF_ABI typed_seek(int fd, int64_t at, int origin) { return lseek(fd, at, origin); }
+static void *CK_LEAF_ABI typed_map(void *p, size_t n, int prot, int flags, int fd, int64_t at) {
+  return mmap(p, n, prot, flags, fd, at);
+}
+static int64_t CK_LEAF_ABI typed_unmap(void *p, size_t n) { return munmap(p, n); }
+static const struct { const char *name; void *address; } files[] = {
+    {"snprintf", typed_format},
+    {"shm_open", typed_shm_open},
+    {"calloc", typed_calloc}, {"free", typed_free}, {"ck_freeze", typed_freeze},
+    {"open", typed_open}, {"close", typed_close}, {"lseek", typed_seek},
+    {"mmap", typed_map}, {"munmap", typed_unmap}, {"creat", typed_create},
+    {"write", typed_write}, {"read", typed_read}
+  };
+static void *raw_address(void *fn) {
+  if (fn == (void *)typed_map) return win_mmap;
+  if (fn == (void *)typed_unmap) return win_munmap;
+  for (size_t i = 0; i < sizeof files / sizeof *files; i++)
+    if (fn == files[i].address) return fn == (void *)typed_freeze ? (void *)ck_freeze : h_dlsym(RTLD_DEFAULT, files[i].name);
+  return fn;
+}
+static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f, int64_t g, int64_t h) {
+  (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h;
+  typedef int64_t (*Raw)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);
+  return (Ret){ ((Raw)(intptr_t)a[0])(a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8]), 0 };
+}
+static void *typed_symbol(void *handle, const char *name) {
+  if (!strcmp(name, "ck_win_started")) return win_started;
+  if (!handle && !strcmp(name, "ck_msys_stat")) return stat;
+  if (!strcmp(name, "syscall") && handle == (void *)(intptr_t)-2) return win_service;
+  if (handle == (void *)(intptr_t)-2 || handle == RTLD_DEFAULT)
+    for (size_t i = 0; i < sizeof files / sizeof *files; i++)
+      if (!strcmp(name, files[i].name)) return files[i].address;
+  return h_dlsym(handle, name);
+}
+static pthread_once_t cuda_once = PTHREAD_ONCE_INIT;
+static void cuda_open(void) { cuda_driver = LoadLibraryExA("nvcuda.dll", NULL, 0x800); }
+/* The raw host door takes eight words. Supply unit y/z and no extra options. */
+static int64_t cuda_launch(void *fn, unsigned grid, unsigned block, unsigned shared, void *stream, void **args) {
+  typedef int (*Launch)(void *, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, void *, void **, void **);
+  Launch launch = (Launch)GetProcAddress(cuda_driver, "cuLaunchKernel");
+  return launch ? launch(fn, grid, 1, 1, block, 1, 1, shared, stream, args, NULL) : -1;
+}
+#endif
 static void *h_symbol(const char *name) {
+#if defined(__CYGWIN__) && defined(__x86_64__)
+  if (!strcmp(name, "exit")) return (void *)exit;
+  if (!strcmp(name, "_exit")) return (void *)_Exit;
+  if (!strcmp(name, "__errno_location")) return win_errno;
+  if (!strcmp(name, "open")) return win_open;
+  if (!strcmp(name, "shm_open")) return win_shm_open;
+  if (!strcmp(name, "mmap")) return win_mmap;
+  if (!strcmp(name, "munmap")) return win_munmap;
+  if (!strncmp(name, "cuda.", 5)) {
+    pthread_once(&cuda_once, cuda_open);
+    if (!cuda_driver) return NULL;
+    return !strcmp(name + 5, "launch1d") ? (void *)cuda_launch : GetProcAddress(cuda_driver, name + 5);
+  }
+#endif
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
+#ifdef RTLD_NEXT
   void *found = dlsym(RTLD_NEXT, name);   /* the libraries after this program: 11,000 instructions a name where the default scope takes 26,000 */
-  return found ? found : dlsym(RTLD_DEFAULT, name);
+  if (found) return found;
+#endif
+  return dlsym(RTLD_DEFAULT, name);
 }
 static void h_guard(void (*on)(int), void *stack, size_t n) {
   stack_t ss; struct sigaction sa; memset(&sa, 0, sizeof sa); memset(&ss, 0, sizeof ss);
@@ -221,7 +450,19 @@ static void read_noted(int fd, const char *path) {
 }
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until);
 static char home[PATH_MAX];                             /* the executable's folder: a name that is not in the folder a run was started in is the tree's own, beside it */
-static int tree_open(const char *path) { int fd = open(path, O_RDONLY); char at[PATH_MAX]; if (fd < 0 && path[0] != '/' && *home && snprintf(at, sizeof at, "%s%s", home, path) < (int)sizeof at) { read_noted(-1, path); fd = open(at, O_RDONLY); } return fd; }
+static int tree_fd(const char *path) {
+#ifdef __CYGWIN__
+  if (!strcmp(path, "/dev/stdin")) return STDIN_FILENO;
+  if (!strncmp(path, "/dev/fd/", 8) && path[8] >= '0' && path[8] <= '9' && !path[9]) return path[8] - '0';
+#else
+  (void)path;
+#endif
+  return -1;
+}
+static int tree_open(const char *path) {
+  int inherited = tree_fd(path);
+  if (inherited >= 0) return dup(inherited);
+  int fd = open(path, O_RDONLY); char at[PATH_MAX]; if (fd < 0 && path[0] != '/' && *home && snprintf(at, sizeof at, "%s%s", home, path) < (int)sizeof at) { read_noted(-1, path); fd = open(at, O_RDONLY); } return fd; }
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) { int fd = tree_open(path); read_noted(fd, path);
   if (fd < 0) return -1;
   struct stat st;
@@ -231,12 +472,62 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
   }
   return read_to_end(fd, to, cap, written, 0);
 }
+#ifdef __CYGWIN__
+/* Win32 AF_UNIX paths are reparse points. MSYS sockets use a different protocol. */
+static int64_t win_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap,
+                            uint64_t *written, int64_t until, int keep_write) {
+  struct { uint16_t family; char path[108]; } at = { 1, {0} };
+  if (strlen(path) >= sizeof at.path) return -1;
+  strcpy(at.path, path);
+  void *ws = LoadLibraryExA("ws2_32.dll", NULL, 0x800);
+  if (!ws) return -1;
+  __declspec(dllimport) int FreeLibrary(void *);
+  int64_t result = -1; uintptr_t fd = UINTPTR_MAX; uint64_t data[64], sent = 0;
+#define WS(name, ret, args) ret (*w_##name) args = (void *)GetProcAddress(ws, #name); if (!w_##name) goto done
+  WS(WSAStartup, int, (uint16_t, void *)); WS(WSACleanup, int, (void)); WS(WSAGetLastError, int, (void));
+  WS(socket, uintptr_t, (int, int, int)); WS(connect, int, (uintptr_t, void *, int));
+  WS(setsockopt, int, (uintptr_t, int, int, void *, int)); WS(shutdown, int, (uintptr_t, int));
+  WS(send, int, (uintptr_t, const void *, int, int)); WS(recv, int, (uintptr_t, void *, int, int));
+  WS(closesocket, int, (uintptr_t));
+#undef WS
+  if (w_WSAStartup(0x202, data)) goto done;
+  fd = w_socket(at.family, 1, 0);
+  if (fd == UINTPTR_MAX || w_connect(fd, &at, sizeof at)) goto close_peer;
+  uint8_t buffer[16384];
+  for (;;) {
+    int writing = sent < n;
+    if (until) {
+      int64_t left = until - h_clock();
+      if (left <= 0) { result = -3; break; }
+      unsigned ms = left / 1000000 >= INT_MAX ? INT_MAX : (unsigned)((left + 999999) / 1000000);
+      if (w_setsockopt(fd, 0xffff, writing ? 0x1005 : 0x1006, &ms, sizeof ms)) break;
+    }
+    if (!writing && !keep_write) { w_shutdown(fd, 1); keep_write = 1; }
+    int k = writing ? w_send(fd, out + sent, n - sent > INT_MAX ? INT_MAX : (int)(n - sent), 0)
+                    : w_recv(fd, buffer, sizeof buffer, 0);
+    if (k < 0) { if (w_WSAGetLastError() == 10060) result = -3; break; }
+    if (!k) { if (!writing) result = (int64_t)*written; break; }
+    if (writing) sent += k;
+    else if ((uint64_t)k > cap - *written) { result = -2; break; }
+    else { memcpy(to + *written, buffer, k); *written += k; }
+  }
+close_peer:
+  if (fd != UINTPTR_MAX) w_closesocket(fd);
+  w_WSACleanup();
+done:
+  FreeLibrary(ws); return result;
+}
+#endif
 /* The door to a local peer: a stream socket at a path, the request written whole and the peer's answer read to its end,
  * as a file's bytes are. Nothing else of the network: no address, no port, no name to look up. Given seconds, a peer that
  * has not taken the request and ended its answer by then has not answered: -3. */
 static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
   int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
+#ifdef __CYGWIN__
+  if (*path && path[1] == ':' && path[2] == '\\')
+    return win_exchange(path, out, n, to, cap, written, until, keep_write);
+#endif
   if (strlen(path) >= sizeof at.sun_path) return -1;
   memcpy(at.sun_path, path, strlen(path) + 1);
   int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
@@ -282,6 +573,11 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
       if (ready < 0 && errno == EINTR) continue;
       if (ready <= 0) { result = -3; break; }
     }
+#ifdef __CYGWIN__
+    if (chunk > 65536) chunk = 65536;
+    if (chunk && (uintptr_t)(to+n) >= sparse_base && (uintptr_t)(to+n) < sparse_end &&
+        !VirtualAlloc(to+n, chunk, MEM_COMMIT, PAGE_READWRITE)) { result = -2; break; }
+#endif
     ssize_t r = read(fd, chunk ? to + n : &extra, chunk ? (size_t)chunk : 1);
     if (r < 0 && errno == EINTR) continue;
     if (r <= 0 || !chunk) { result = r < 0 ? -1 : r == 0 ? (int64_t)n : -2; break; }
@@ -302,7 +598,19 @@ static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t
   struct timespec m = STAMP(st, m), c = STAMP(st, c);
   says[0] = (uint64_t)st.st_dev; says[1] = (uint64_t)st.st_ino; says[2] = (uint64_t)st.st_size;
   says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
-  got = pread_all(fd, to, n, at); if (!S_ISREG(st.st_mode)) says[2] = at + got + (got == n);   /* a stream (a pipe, a terminal) is read in order and stays open while each piece comes whole */
+#ifdef __CYGWIN__
+  if (n && sparse_base && !VirtualAlloc(to, n, MEM_COMMIT, PAGE_READWRITE)) return -1;
+  if (!S_ISREG(st.st_mode)) {
+    while (got < n) {
+      ssize_t k = read(fd, to + got, n - got);
+      if (k < 0 && errno == EINTR) continue;
+      if (k <= 0) break;
+      got += k;
+    }
+  } else
+#endif
+  got = pread_all(fd, to, n, at);
+  if (!S_ISREG(st.st_mode)) says[2] = at + got + (got == n);
   if (at + got >= says[2]) { close(fd); fd = -1; }
   return (int64_t)got;
 }
@@ -444,6 +752,11 @@ static Read *reads; static uint32_t nreads, nreads_cap; static H read_top;   /* 
 static void leaving(void); static void ending(int sig);
 static const uint64_t SPAN = (uint64_t)1 << 32;   /* a named substrate: the handles its lanes share */
 static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave);
+#ifdef __CYGWIN__
+static int64_t win_adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
+  return adopt(base, lane, name, leave).v;
+}
+#endif
 static const struct { uint32_t of, size; uint64_t reserve; } L[A_COUNT + S_COUNT] = { FB_AREA_ROWS };   /* region/layout.ck */
 /* Each table has stable addresses into which it can grow, reserved as region/layout.ck says, so the layout is the same
  * in every process and does not follow the memory it may use: that is the allowance, a word of its own. After the
@@ -455,6 +768,10 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   for (int i = 0; i < A_COUNT + S_COUNT; i++) *AR(i) = (Area){ E(AREA), 0, E(L[i].of), L[i].size, 0, off[i] - (i < A_COUNT ? 0 : share), cap[i], 0 };
   fb->bp = E(FRAMEBUFFER); fb->version = FB_VERSION; fb->floor = (uint32_t)(off[A_STACK] / FB_PAGE) + 1; fb->areas = A_COUNT; fb->pid = (uint32_t)getpid(); fb->bytes = at; W->bp = E(MACHINE);
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
+#ifdef __CYGWIN__
+  fb->d.symbol = (uint64_t)(uintptr_t)typed_symbol;
+  fb->d.adopt = (uint64_t)(uintptr_t)win_adopt;
+#endif
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
   *ln = (Lane){ .bp = E(LANE), .who = (uint64_t)fb->pid << 42 | 2, .n = 1 }; sw = 1; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
@@ -498,6 +815,9 @@ static void fb_open(void) {
   lk = AT(A_LINKS); act = AT(A_ACTIVATIONS); argp = AT(A_ARGUMENTS); cp = AT(A_CHOICE_POINTS); coll = AT(A_GATHERED); born = AT(A_BORN_CODE); bd = AT(A_BINDINGS); out = AT(A_OUTSIDE); aft = AT(A_AFTER); noted = AT(A_NOTED); bykey = AT(A_BOUND_BY_NODE); held = AT(A_CELLS); trail = AT(A_TRAIL); rooms = AT(A_ROOMS); rtrail = AT(A_ROOM_TRAIL); susp = AT(A_SUSPENDED); pend = AT(A_PENDING); fx = AT(A_EFFECTS);
   opened = AT(A_READER_OPENED); tk = AT(A_GATHERING_CHILDREN); tb = AT(A_GATHERING_BYTES); pnum = AT(A_PRINT_NUMBERS); text = AT(A_TEXT); gives = AT(A_GIVES); ids = AT(A_IDS); hand = AT(A_VALUES);
   seen = AT(A_SEEN); tbits = AT(A_TOUCHED); fcell = AT(A_FOREIGN_CELLS); stab = AT(SA(S_BY_CONTENT)); sidt = AT(SA(S_BY_ID)); ln = lanes = AT(SA(S_LANES));
+#ifdef __CYGWIN__
+  if (sparse_base) sparse_guard = sparse_base + off[A_STACK] - FB_PAGE; else
+#endif
   mprotect((uint8_t *)fb + off[A_STACK] - FB_PAGE, FB_PAGE, PROT_NONE);
   fb->me.allowance = sub->allowance = mem; fb_reset();
 }
@@ -808,7 +1128,7 @@ static int geti(H h, int64_t *out) {
   for (uint32_t i = n; i > 0; i--) u = u << 8 | b[i-1];
   *out = (int64_t)u; return 1;
 }
-static H mki(int64_t v) {
+static H CK_LEAF_ABI mki(int64_t v) {
   uint8_t b[8]; uint32_t n = 8; Status why;
   for (int i = 0; i < 8; i++) b[i] = (uint8_t)((uint64_t)v >> (8 * i));
   while (n > 1 && ((b[n-1] == 0x00 && !(b[n-2] & 0x80)) || (b[n-1] == 0xff && (b[n-2] & 0x80)))) n--;
@@ -1652,7 +1972,8 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (nd[x].comp || nd[l].bp != E(LIST) || nd[l].n != 2 || !geti(KID(l, 0), &at) || !geti(KID(l, 1), &n) || at < 0 || n < 0) { fault(S_KIND); return; }
     uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); struct stat st;
     static char open_path[PATH_MAX]; static uint64_t open_file[2];   /* the piece reader keeps a file open while pieces of it are read */
-    int64_t got = stat(s, &st) || S_ISDIR(st.st_mode) ? -1 : 0;     /* the path is asked each time: a file put in its place is read anew */
+    int inherited = tree_fd(s);
+    int64_t got = (inherited >= 0 ? fstat(inherited, &st) : stat(s, &st)) || S_ISDIR(st.st_mode) ? -1 : 0;
     uint64_t size = got < 0 ? 0 : S_ISREG(st.st_mode) ? (uint64_t)st.st_size : (uint64_t)at + (uint64_t)n, want = (uint64_t)at >= size ? 0 : size - (uint64_t)at < (uint64_t)n ? size - (uint64_t)at : (uint64_t)n;
     if (want > byte_limit(A_TEXT) - ntext - 16) { ntext = m; area_full(A_TEXT); }
     room(A_TEXT, ntext + want + 16);
@@ -1837,7 +2158,16 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (!arg[0]) { W->v = 0; W->reason = notice(S_NO_SYMBOL); ntext = mark; return; }
     Ret r;
     ntext = mark;                     /* given back before the call, since a crash does not return here */
-    r = called((void *)(intptr_t)arg[0], arg + 1, 0); W->v = mki(r.v);
+#ifdef __CYGWIN__
+    void *address = raw_address((void *)(intptr_t)arg[0]);
+    if (!address) { W->v = 0; W->reason = notice(S_NO_SYMBOL); return; }
+    arg[0] = (int64_t)(intptr_t)address;
+    int64_t block[8] = { (int64_t)(intptr_t)arg };
+    r = called(win_dispatch, block, 0);
+#else
+    r = called((void *)(intptr_t)arg[0], arg + 1, 0);
+#endif
+    W->v = mki(r.v);
     return;
   }
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
@@ -1996,7 +2326,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
 }
 /* The machine's value is the walker's: the leaf of the cell of frame reads it between two asks, so an ask leaves it as it found it. An
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
-static Ret serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
+static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
   if ((op & 255) == ASK_PEND) return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3), 0 };
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
@@ -2447,6 +2777,9 @@ static int as_saved(uint64_t o, uint64_t n) {   /* bytes an image keeps as they 
  * back is no longer resident; a region others see keeps its object and is written. */
 #define HANDED (1u << 16)
 static void zeroed(uint8_t *p, uint64_t n) {
+#ifdef __CYGWIN__
+  if (sparse_base) { memset(p, 0, (size_t)n); return; }
+#endif
   uint8_t *low = (uint8_t *)(((uintptr_t)p + FB_PAGE - 1) & ~(uintptr_t)(FB_PAGE - 1)), *high = (uint8_t *)(((uintptr_t)p + n) & ~(uintptr_t)(FB_PAGE - 1));
   if (!seen_name && n >= HANDED && mmap(low, (size_t)(high - low), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_FIXED, -1, 0) != MAP_FAILED) {
     memset(p, 0, (size_t)(low - p)); memset(high, 0, (size_t)(p + n - high)); }
@@ -2469,8 +2802,13 @@ static void image_load(const Extent *e, uint32_t n) {   /* in their order: an im
   keep_own(); wipe();
   for (uint32_t i = 0; i < n; i++) {
     int fd = (int)e[i].fd;
+#ifdef __CYGWIN__
+    if ((!seen_name && !VirtualAlloc((uint8_t *)fb + e[i].off, e[i].n, MEM_COMMIT, PAGE_READWRITE)) ||
+        pread_all(fd, (uint8_t *)fb + e[i].off, e[i].n, e[i].at) != e[i].n) die("an image could not be read");
+#else
     if (seen_name ? pread(fd, (uint8_t *)fb + e[i].off, (size_t)e[i].n, (off_t)e[i].at) != (ssize_t)e[i].n     /* a region others see is filled */
         : mmap((uint8_t *)fb + e[i].off, (size_t)e[i].n, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_FIXED, fd, (off_t)e[i].at) == MAP_FAILED) die("an image could not be mapped");
+#endif
     if (i + 1 == n || e[i + 1].fd != e[i].fd) close(fd); }
   put_own();
 }
@@ -2506,7 +2844,8 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 static void kept_trimmed(void) {
   char path[PATH_MAX]; size_t len; Status why;
   if (!kept_due || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
-  Machine m = *W; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0, t = h ? read_nodes(load(path, &len), len, &why) : 0;
+  Machine m = *W; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
+  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
@@ -2562,6 +2901,16 @@ static int snapshot(Rest *s, int at_rest) {
   got = s->snap != MAP_FAILED;                              /* each part it holds, not the addresses between: the host walks every page of an object it copies */
   for (int i = 0; got && i < m; i++) got = vm_copy(mach_task_self(), (vm_address_t)(uintptr_t)fb + from[i], (vm_size_t)(to[i] - from[i]), (vm_address_t)(uintptr_t)s->snap + from[i]) == KERN_SUCCESS;
   if (!got && s->snap != MAP_FAILED) { munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
+#elif defined(__CYGWIN__)
+  s->snap = VirtualAlloc((void *)(s == &rested ? 0x400000000000ULL : 0x480000000000ULL),
+                         s->top, MEM_RESERVE, PAGE_READWRITE);
+  got = s->snap != NULL;
+  for (int i = 0; got && i < m; i++) {
+    size_t n = to[i] - from[i];
+    got = VirtualAlloc(s->snap + from[i], n, MEM_COMMIT, PAGE_READWRITE) != NULL;
+    if (got) memcpy(s->snap + from[i], (uint8_t *)fb + from[i], n);
+  }
+  if (!got) { if (s->snap) VirtualFree(s->snap, 0, 0x8000); s->snap = MAP_FAILED; }
 #endif
   put_own(); fb->a[A_TEXT] = t;                            /* as 0 and the text as it was before the start, however far it reached */
   return got;
@@ -2575,7 +2924,15 @@ static void put_back(Rest *s) {                             /* the region as the
     memcpy(to, from, n); }
   put_own();
 }
-static void let_go(Rest *s) { if (s->snap != MAP_FAILED) munmap(s->snap, (size_t)s->top); s->snap = MAP_FAILED; }
+static void let_go(Rest *s) {
+  if (s->snap == MAP_FAILED) return;
+#ifdef __CYGWIN__
+  VirtualFree(s->snap, 0, 0x8000);
+#else
+  munmap(s->snap, (size_t)s->top);
+#endif
+  s->snap = MAP_FAILED;
+}
 /* A part of the start is over and nothing is open: what was given back above each area's count is given back to the host
  * too, as zeros, no longer resident and no longer charged, so a start run here holds what one entered from its image holds. */
 static void settle(void) {
@@ -2658,7 +3015,7 @@ static H turn(H code, H status, H why, H more) {
 }
 static int port(int status, H why) {
   char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; snprintf(path, sizeof path, "%sice/port.ck", home);
-  H code = read_nodes(load(path, &len), len, &w), r = code ? turn(code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO)) : 0;
+  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w), r = code ? turn(code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO)) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
@@ -2716,6 +3073,9 @@ static void sow(int seen) {
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
       memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);
+#ifdef __CYGWIN__
+      fn = typed_symbol(RTLD_DEFAULT, name);
+#endif
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }
@@ -2887,6 +3247,9 @@ int main(int argc, char **argv) {
     snprintf(rest_buf, sizeof rest_buf, "%sregion/rest.ck", home); rest_path = access(rest_buf, R_OK) ? 0 : rest_buf; }
   fb_open();
   pthread_attr_init(&at);
+#ifdef __CYGWIN__
+  if (sparse_base && !VirtualAlloc((uint8_t *)fb + off[A_STACK], cap[A_STACK], MEM_COMMIT, PAGE_READWRITE)) die("cannot commit stack");
+#endif
   if (pthread_attr_setstack(&at, (uint8_t *)fb + fb->a[A_STACK].off, fb->a[A_STACK].cap)
       || pthread_create(&t, &at, on_region, &s) || pthread_join(t, NULL)) die("cannot run on the framebuffer's stack");
   return s.rc;

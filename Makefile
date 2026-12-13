@@ -3,6 +3,10 @@
 # Nothing here needs more than a C compiler: no part of the old kernel builds or runs this repository.
 CC ?= cc
 CFLAGS = -std=c99 -O2 -Wall -Wextra -Werror
+ifneq (,$(filter MSYS% CYGWIN% MINGW%,$(shell uname -s)))
+CFLAGS += -Wno-misleading-indentation -Wno-format-truncation
+LDLIBS ?= -fno-use-linker-plugin
+endif
 ifeq ($(shell uname -s),Linux)
 LDLIBS ?= -pthread -ldl -lrt
 endif
@@ -109,7 +113,19 @@ TALLY = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read
 # machine wrote for that writer and does not write it again (5 s of a core).
 # A stage folder, the stage's leaves and the passes made in an empty image folder, is made under STAGE_BYTES: check-header
 # makes one under that bound, with the machine stack of the full run, which is charged with it, and builds the seed through it.
+ifeq ($(shell uname -m),x86_64)
+# The x64 baseline compiles return and restore directly. Run the optimizing
+# walker and digest under those leaves and compare their code to a cold build.
+STAGE = form/plain.ck
+STAGE_PRELUDE = $(CURDIR)/$(STAGE)
+STAGE_WARM = $(STAGE_PRELUDE) $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck
+STAGE_QUERY = (let abi (join code (tuple (host-target))) (tuple ((blueprint (held frame)) = abi) ((blueprint (held choice-point)) = abi)))
+else
 STAGE = form/stage.aarch64.ck
+STAGE_PRELUDE = $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck
+STAGE_WARM = $(STAGE_PRELUDE)
+STAGE_QUERY = (count (held form.passes))
+endif
 STAGE_BYTES := 134217728
 STAGED = env -u CK_IMAGES ./ck text
 STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
@@ -390,6 +406,35 @@ check-bml: ck
 
 # Build-time lens and Apple toolchain. The resulting image runs on its own.
 export METAL_RECIPE METAL_INPUTS METAL_APPLICATION METAL_IMAGE METAL_LIBRARY
+define GPU_QUEUE_BACKEND
+	  case "$$(uname -s)" in \
+	    Darwin) ./ck text host/metal-queue-source.ck > "$$work/queue.metal"; \
+	      xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/queue.metal" -o "$$work/queue.air"; \
+	      xcrun -sdk macosx metallib "$$work/queue.air" -o "$$work/queue.metallib"; \
+	      printf '(note "metal queue" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/backend"; \
+	      run_queue() { ./ck run ground/cuda-dispatch.ck "$$work/backend" "$$@" < "$$work/queue.metallib"; }; \
+	      plan() { ./ck text model/queue-order.ck "$$work/backend" 3<"$$1" <"$$work/queue.metallib"; };; \
+	    MSYS*|MINGW*|CYGWIN*) run_queue() { ./ck run ground/cuda-dispatch.ck "$$@"; }; \
+	      plan() { ./ck text model/queue-order.ck 3<"$$1" </dev/null; };; \
+	    *) echo "gpu-queue requires macOS Metal or Windows CUDA" >&2; exit 1;; esac
+endef
+.PHONY: gpu-queue
+gpu-queue: ck
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1; \
+	  $(GPU_QUEUE_BACKEND); \
+	  got=$$(run_queue); test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$got"; exit 1; }; \
+	  printf '\377A\000A\377' >"$$work/groups"; \
+	  test "$$(plan "$$work/groups")" = '03 02 04 01 05 ' || { echo 'GPU prefix order differs'; exit 1; }; \
+	  printf '%032d' 0 >"$$work/groups"; \
+	  test "$$(plan "$$work/groups")" = '01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 ' || exit 1; \
+	  printf X >>"$$work/groups"; if plan "$$work/groups" >/dev/null 2>&1; then echo 'GPU queue overflow accepted'; exit 1; fi; \
+	  echo "GPU: prefix order, ties and capacity match the reference"; \
+	  echo "GPU: separate and batched queues match Form"; \
+	  if test "$${QUEUE_TIMING:-0}" = 1; then \
+	    printf '(note "queue timing" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/timing"; \
+	    run_queue "$$work/timing"; \
+	  fi
+
 metal-image: ck
 	@set -eu; $(SAID) : "$${METAL_RECIPE:?set METAL_RECIPE to a NUMS declaration}" "$${METAL_INPUTS:?set METAL_INPUTS to a list of byte leaves}" "$${METAL_IMAGE:?set METAL_IMAGE to the output path}"; \
 	  work=$$(mktemp -d); out=; trap 'rm -rf "$$work"; if [ -n "$$out" ]; then rm -f "$$out"; fi' EXIT; \
@@ -496,6 +541,7 @@ check-image: seed-run
 	  if [ "$$(uname -s)" = Darwin ] && xcrun -sdk macosx metal -v >/dev/null 2>&1; then \
 	    printf '(has-target metal-map64)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/target"; \
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \
+	    $(MAKE) --no-print-directory gpu-queue; \
 	    $(MAKE) --no-print-directory metal-image METAL_RECIPE=ground/metal-polynomial.ck METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck METAL_IMAGE="$$work/run/image"; \
 	    ./ck text ground/metal-requests.ck > "$$work/requests"; \
 	    rm -f "$$images"/*.image; (cd "$$work/run" && CK_IMAGES= "$$root/seed-run" image) < "$$work/requests" > "$$work/cold"; \
@@ -761,7 +807,9 @@ define lanes_run
   rm -f "$$V"/v.plant.$$$$.* "$$plant.input" "$$plant.piped";[ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
   run=/ck.run.$$$$; [ ! -s .ck-run ] || $(call fb,drop "$$(cat .ck-run)") 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
   ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
-  n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+  n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
+    if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
+    n=$$((n+1)); sleep 0.05; done; \
   begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
     echo "full run: the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
@@ -888,30 +936,37 @@ check-header: ck
 	  if cmp -s seed.baseline ice/seed.ck; then echo "header: a seed built under a changed baseline is the seed it was"; exit 1; fi; \
 	  mkdir images; export CK_IMAGES="$$PWD/images"; \
 	  cp baseline.kept form/baseline.aarch64.ck; \
+	  case "$$(uname -m)" in x86_64) \
+	    cp nums/floor-x86.ck x86.kept; ./ck text lens/to-words.ck lens/all.ck <x86.kept >x86.txt; \
+	    sed 's/\[bytes 524d89fb\]/[bytes 90524d89fb]/' x86.txt >x86.planted; \
+	    cmp -s x86.txt x86.planted && { echo "header: the x86 routine did not gain a nop"; exit 1; }; \
+	    ./ck text lens/to-nodes.ck lens/all.ck <x86.planted >x86.changed;; esac; \
 	  was=$$(./ck text leaf.ck | shasum -a 256); [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ]; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <baseline.planted >planted.ck && mv planted.ck form/baseline.aarch64.ck; \
+	  if test -f x86.kept; then cp x86.changed nums/floor-x86.ck; fi; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" != "$$was" ] || { echo "header: the walker's leaf is the one an image of the compiler before its change holds"; exit 1; }; \
+	  if test -f x86.kept; then cp x86.kept nums/floor-x86.ck; fi; \
 	  cp baseline.kept form/baseline.aarch64.ck; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
 	@staged=$$(mktemp -d); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
-	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck 2>&1 | tail -n 1); \
+	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(STAGE_WARM) 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
 	  rm -rf .ck-header-stage; cp -R "$$staged" .ck-header-stage; \
 	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && $(REMAKE) | cmp -s - ice/remake.ck && $(REMAKE_X86) | cmp -s - ice/remake-x86.ck && $(TALLY) | cmp -s - ice/tally.ck && \
 	  case "$$($(STAGE_FIXED))" in "fixed point") ;; walked) case "$$(uname -m)" in arm64|aarch64) false;; esac;; *) false;; esac && rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-tally.run .ck-fixed.run && echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, the seed ice/seed.ck and the port ice/port.ck, the leaves ice/ledger.ck and ice/tally.ck are what the nodes generate, the seed built again on itself the same bytes through the stage, whose leaf of base.floor writes itself on AArch64" || \
 	  { rm -f .ck-places.run .ck-printer.run .ck-port.run .ck-ledger.run .ck-remake.run .ck-remake-x86.run .ck-tally.run .ck-fixed.run; echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck, ice/ledger.ck, ice/remake.ck, ice/remake-x86.ck or ice/tally.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
-	  printf '(count (held form.passes))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
+	  printf '%s\n' '$(STAGE_QUERY)' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \
 	  walked=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run form/walk.ck form/digest.ck); \
-	  n=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-passes.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck); \
-	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(CURDIR)/$(STAGE) $(CURDIR)/form/passes.aarch64.ck $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); \
+	  n=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-passes.run $(STAGE_PRELUDE)); \
+	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(STAGE_PRELUDE) $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.started-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-started.run; \
 	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); started=$$(env -u CK_IMAGES ./ck run .ck-started.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run .ck-started.run; \
 	  [ "$$started" = 'node [#4 01]' ] || { echo "header: a program does not see member.started set ($$started)"; exit 1; }; \
-	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 05]' ];; *) true;; esac && [ "$$passed" = "$$walked" ] && \
-	  echo "header: the passes the stage writes, $$n, attached when the compiler is read again, write the walker's return and restore and the digest the same bytes as walked; the bootstrap's start through them is saved and entered, its four files and region/places.ck, the library the program begins with and its start holds" || \
-	  { echo "header: with the stage's passes ($$n) the walker's and the digest's leaves are not the walked ones, or the start through them was not saved and entered ($$entered of its four files and the program's library)"; exit 1; }
+	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 05]' ];; x86_64) [ "$$n" = 'node (#16 #33 #33)' ] && [ "$$entered" = 'node [#4 03]' ];; *) true;; esac && [ -n "$$walked" ] && [ "$$passed" = "$$walked" ] && \
+	  echo "header: the staged walker and digest match the walked bytes and the bootstrap entered the saved start" || \
+	  { echo "header: stage probe $$n, saved start $$entered, or walker and digest bytes differ from the reference"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
 	  got=$$(env -u CK_IMAGES CK_FB=/ck.keep.$$$$ ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
@@ -1407,8 +1462,15 @@ store-past-reservation: ck
 STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 check-native: ck
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
-	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
+	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
+	  if [ "$${CK_CUDA:-0}" = 1 ]; then \
+	    printf '%s' '((host "cuda.cuInit" 0) = 0)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/cuda-init"; \
+	    got=$$(./ck run "$$work/cuda-init"); test "$$got" = 'node #33' || { echo "CUDA initialization returned $$got"; exit 1; }; \
+	    got=$$(./ck run ground/cuda-square.ck); test "$$got" = 'node #33' || { echo "CUDA squares returned $$got"; exit 1; }; \
+	    got=$$(./ck run ground/cuda-dispatch.ck); test "$$got" = 'node #33' || { echo "CUDA dispatch returned $$got"; exit 1; }; \
+	    echo "CUDA: squares and dependency queues match Form"; \
+	  fi; \
 	  printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
 	  printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$work/start.ck"; printf '(#4096)' | $(NODES) > "$$work/program.ck"; \
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
@@ -1433,7 +1495,10 @@ check-native: ck
 	        for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; [ "$$runner" != ./ck ] || break; done; fi; \
 	    if [ "$$cpu" = x86_64 ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
 	      mkfifo "$$work/lane.$$cpu"; printf '(tuple "lane read" 134 (tuple 1 2 3))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/lane-joiner.ck"; \
-	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; $(call joined,$$r86.l); \
+	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; \
+	      n=0; until $(call shown,$$r86.l) > /dev/null 2>&1; do \
+	        if ! kill -0 $$l86 2>/dev/null; then cat "$$work/lane-read.$$cpu" >&2; exit 1; fi; \
+	        n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
 	      [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, a start is made again in a lane by this processor's remake leaf, alone and beside the host's maker, and on x86_64 code x64.floor writes reads the nodes a later member settled and takes numbers, truths, node values, parameters and answers of calls by name and by (self), ult and mod as the walker does, declining what it cannot tell apart, with an ask in it seen and none in its hash leaf"; done
@@ -1512,7 +1577,8 @@ check-native: ck
 	  [ "$$cname" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] || { echo "content name: $$cname"; exit 1; }; \
 	  named=$$(mktemp -d); CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/content-store.ck > "$$named/store"; \
 	  cindex=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck < "$$named/store" 2>&1); \
-	  ccode=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck form/compile.aarch64.ck < "$$named/store" 2>&1); rm -rf "$$named"; \
+	  case "$$(uname -m)" in x86_64) compiler=ground/compile-unary-x86.ck;; *) compiler=form/compile.aarch64.ck;; esac; \
+	  ccode=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/content-found.ck "$$compiler" < "$$named/store" 2>&1); rm -rf "$$named"; \
 	  [ "$$cindex" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #32)' ] \
 	  || { echo "content index, its definitions found by their content: $$cindex"; exit 1; }; \
 	  [ "$$ccode" = 'node (#16 (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33) #33)' ] \

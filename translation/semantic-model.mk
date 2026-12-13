@@ -46,6 +46,51 @@ test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { pri
 endef
 
 LOCAL_MODEL_TIMEOUT ?= 180
+
+# Read one request directory per line. EOF retires the private session.
+.PHONY: resident-infer
+export CK_INFER_ORDER CK_GPU_LAYERS CK_INFER_SLOTS
+resident-infer: ck
+	@set -eu; umask 077; export LC_ALL=C CK_NO_BOOT=1; \
+	  slots=$${CK_INFER_SLOTS:-1}; case "$$slots" in 1|2|4|8) ;; *) echo "CK_INFER_SLOTS must be 1, 2, 4 or 8" >&2; exit 1;; esac; \
+	  work=$$(mktemp -d); pid=; workers=; \
+	  trap 'for p in $$workers $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
+	  trap 'exit 1' HUP INT TERM; \
+	  sock="$$work/infer.sock"; model="$$MEANING_GGUF"; test -f "$$model"; \
+	  $(GPU_QUEUE_BACKEND); \
+	  case "$$(uname -s)" in \
+	    Darwin) server=$$(command -v llama-server); client=curl;; \
+	    MSYS*|MINGW*|CYGWIN*) server=$$(command -v llama-server.exe); client=/c/Windows/System32/curl.exe; \
+	      model=$$(cygpath -aw "$$model"); sock=$$(cygpath -aw "$$sock");; \
+	    *) echo "resident-infer requires macOS Metal or Windows CUDA" >&2; exit 1;; esac; \
+	  http() { "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" "$$@"; }; \
+	  case "$${CK_INFER_ORDER:-gpu}" in gpu|fifo) ;; *) exit 1;; esac; \
+	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
+	    -m "$$model" -ngl "$${CK_GPU_LAYERS:-auto}" -np "$$slots" -c 8192 --cont-batching --cache-prompt --backend-sampling -lv 4 \
+	    </dev/null >"$$work/log" 2>&1 & pid=$$!; \
+	  attempts=0; until http --max-time 2 http://localhost/health >/dev/null 2>&1; do \
+	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 1800; then tail -40 "$$work/log" >&2; exit 1; fi; \
+	    attempts=$$((attempts+1)); sleep 0.1; done; \
+	  grep -E 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' "$$work/log" || { echo "GPU offload unconfirmed" >&2; exit 1; }; \
+	  drain() { failed=0; for p in $$workers; do wait "$$p" || failed=1; done; workers=; pending=0; test "$$failed" = 0; }; \
+	  echo ready; pending=0; \
+	  while IFS= read -r dir; do \
+	    n=$$(wc -c <"$$dir/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
+	    expected=; i=1; while test "$$i" -le "$$n"; do \
+	      id=$$(printf '%02d' "$$i"); test -s "$$dir/$$id.json"; expected="$$expected $$id"; i=$$((i+1)); done; \
+	    if test "$${CK_INFER_ORDER:-gpu}" = fifo || test "$$n" = 1; then order=$$expected; \
+	    elif test -f "$$work/keys" && cmp -s "$$dir/groups" "$$work/keys"; then order=$$previous; \
+	    else cp "$$dir/groups" "$$work/keys"; order=$$(plan "$$work/keys"); previous=$$order; fi; \
+	    test "$$(printf '%s\n' $$order | sort)" = "$$(printf '%s\n' $$expected)" || { echo "invalid GPU permutation" >&2; exit 1; }; \
+	    test ! -e "$$dir/replies"; echo "order $$order"; \
+	    for id in $$order; do \
+	      "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 \
+	        -H 'Content-Type: application/json' --data-binary @- http://localhost/completion <"$$dir/$$id.json" >"$$work/$$id.json" & \
+	      workers="$$workers $$!"; pending=$$((pending+1)); if test "$$pending" = "$$slots"; then drain; fi; \
+	    done; drain; mkdir "$$dir/replies"; \
+	    for id in $$order; do cp "$$work/$$id.json" "$$dir/replies/$$id.json"; done; echo "done $$dir"; \
+	  done
+
 define LOCAL_MODEL_CALL
 asked="$$shared/answers/$$(./ck text translation/answer-key.ck 3<"$$work/weights" 4<"$$work/runtime" 5<"$$work/request")"; \
 	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; touch "$$asked"; else \
@@ -53,6 +98,30 @@ asked="$$shared/answers/$$(./ck text translation/answer-key.ck 3<"$$work/weights
 	      -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \
 	    cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); fi; touch "$$sock.used"
 endef
+
+ifneq (,$(filter MSYS%,$(shell uname -s)))
+# Win32 AF_UNIX and MSYS sockets use different backing files. The recipe
+# owns one native server and its socket for the lifetime of the call.
+export CK_GPU_LAYERS
+define LOCAL_MODEL_START
+test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}"; \
+  digest() { openssl dgst -sha256 -binary "$$1"; }; \
+  server=$$(command -v llama-server.exe); sock="$$work/model.sock"; \
+  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$server" >"$$work/runtime"; \
+  native=$$(cygpath -aw "$$sock"); sock=$$native; \
+  "$$server" --offline --no-webui --no-context-shift --host "$$native" --alias local-meaning \
+    -m "$$(cygpath -aw "$$MEANING_GGUF")" -ngl "$${CK_GPU_LAYERS:-auto}" -np 1 -c 8192 \
+    </dev/null >"$$work/server.log" 2>&1 & pid=$$!; \
+  model_http() { /c/Windows/System32/curl.exe -qfsS --noproxy '*' --unix-socket "$$native" "$$@"; }; \
+  attempts=0; until model_http --max-time 2 http://localhost/health >"$$work/health" 2>/dev/null; do \
+    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 1800; then cat "$$work/server.log" >&2; exit 1; fi; \
+    attempts=$$((attempts+1)); sleep 0.1; done
+endef
+define LOCAL_MODEL_CALL
+model_http --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 -H 'Content-Type: application/json' \
+  --data-binary @- http://localhost/v1/chat/completions <"$$work/request" >"$$work/reply"
+endef
+endif
 
 define LOCAL_MODEL_CHECK
 digest "$$MEANING_GGUF" >"$$work/weights-after"; digest "$$server" >"$$work/runtime-after"; \

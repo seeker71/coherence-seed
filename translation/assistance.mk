@@ -34,7 +34,7 @@ translate-direct-local translate-assist-local translate-assist-record-local: ck
 	  : "$${MEANING_GGUF:=$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf}"; \
 	  $(LOCAL_MODEL_START); \
 	  want=words; case "$@" in translate-direct-local) want=direct;; translate-assist-record-local) want=trace;; esac; printf %s "$$want" >"$$work/want"; \
-	  printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; printf '%s\n%s' "$$MEANING_GGUF" "$$server" >"$$work/digests"; printf %s "$$shared/answers" >"$$work/answers"; \
+	  printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; printf %s "$$shared/answers" >"$$work/answers"; \
 	  ./ck text translation/assist-live.ck 3<"$$work/want" 4<"$$work/model" 5<"$$work/target" 8<"$$work/answers" 9<"$$work/digests" <"$$work/utterance" >"$$work/answer" \
 	    || { sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1; }; \
 	  bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); $(LOCAL_MODEL_CHECK); \

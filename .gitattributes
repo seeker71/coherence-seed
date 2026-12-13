@@ -1,1 +1,2 @@
-*.ck -text diff=ck
+* text=auto eol=lf
+*.ck -text !eol diff=ck

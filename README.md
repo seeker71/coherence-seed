@@ -9,7 +9,217 @@ fixed: [`axioms/core-axioms.form`](axioms/core-axioms.form).
 - The [feature progress worksheet](spec/feature-progress.xlsx) tracks what has run; what is open is asked of the tracker, `make ask Q='saved("open-gaps")'`.
 - [`AGENTS.md`](AGENTS.md): where a new session starts.
 
-It builds with a C compiler and `make`, and nothing else.
+## Windows 11 x86-64
+
+The experimental Windows build produces PE executables that depend on `msys-2.0.dll`.
+The bootstrap uses Windows x64 for raw host calls and a System V bridge for Seed code.
+Compiled evaluation, the CPU matrix comparison and typed host calls run on this bridge.
+The framebuffer uses sparse NTFS files for named regions. Keep the MSYS installation
+on NTFS. Startup image reuse, cross-process lanes and the run monitor work here.
+On x86-64 the header check builds the return and restore code with
+`form/plain.ck`, then runs the walker and digest under the same startup memory
+limit as AArch64. The AArch64 compiler still has its own self-hosting stage.
+The native lean-swap comparison depends on AArch64 code, and the Windows
+bootstrap additions exceed the repository's C line budget. Use
+`make check-full` for the release verdict.
+
+Install MSYS2 from PowerShell with `winget install -e --id MSYS2.MSYS2`. Open **MSYS2 MSYS**
+and run `pacman -Syu`. If the update asks you to close the shell, reopen it and repeat the update.
+Use the MSYS compiler for the POSIX headers. From the MSYS shell run
+
+```bash
+pacman -S --needed gcc make git time diffutils procps-ng openssl mingw-w64-ucrt-x86_64-libsodium
+mkdir -p /ck-tmp
+mount | grep -q ' on /ck-tmp ' || mount -o acl,binary "$(cygpath -am /ck-tmp)" /ck-tmp
+export TMPDIR=/ck-tmp
+cd /c/source/coherence-seed
+gcc -dumpmachine  # x86_64-pc-cygwin
+make
+CK_NO_BOOT=1 ./ck run ground/recursion.ck
+CK_NO_BOOT=1 ./ck run ground/host-parameters.ck
+CK_NO_BOOT=1 ./ck run ground/intel-arithmetic.ck
+make check
+make kg
+make check-native
+```
+
+Repeat the mount check and export when starting a new session. The default MSYS
+temporary directory ignores Unix permissions. Some tests create private directories
+with mode 700. Keep LF endings for tracked pages so the tracker reads their headings.
+If a previous experimental build left an incompatible startup image, compare
+`printf hello | ./ck text translation/hex-stdin.ck` with the same command
+using `CK_NO_BOOT=1 ./ck`. Both should print `68656c6c6f`. To test a fresh
+cache without changing the previous one, set `XDG_CACHE_HOME` to a new
+directory under your home, create it and rerun the command twice.
+Adjust the checkout path as needed. The arithmetic program uses the x86-64 emitter.
+Its tuple reports agreement (`#33`), then elapsed nanoseconds for the compiled and
+walked loops as little-endian integers. Both include Form call overhead. The clock
+starts after compilation. This comparison does not measure retired instructions.
+
+If the build succeeds but starting `ck.exe` returns
+“Permission denied”, check Event Viewer under Applications and Services Logs → Microsoft →
+Windows → CodeIntegrity → Operational. Event 3077 naming the executable means Windows
+blocked it. Use an approved signing or application control process before running the checks.
+
+For NVIDIA, check the device with `nvidia-smi`. Run
+`CK_NO_BOOT=1 ./ck run ground/cuda-square.ck` on an Ampere or newer GPU.
+The expected answer is `node #33`. Form loads PTX through the driver, launches a block,
+copies the results back and compares each 32-bit square with its own calculation.
+`CK_CUDA=1 make check-native` runs this comparison and the dispatch test before the CPU matrix test.
+The raw host name `cuda.cuInit` resolves `cuInit` from
+the system driver DLL. Other `cuda.` names resolve driver exports subject to the host
+door's eight integer or pointer arguments. `cuda.launch1d` takes a function handle,
+grid width, block width, shared bytes, stream and kernel argument pointer array.
+The caller owns the CUDA context, module and device memory. This interface does not
+run Metal images or select CUDA for model inference.
+
+### GPU queues on Windows CUDA and macOS Metal
+
+Run `make gpu-queue`. On macOS this uses Xcode's `metal` and `metallib`
+tools through `xcrun`, then submits the library through `metal.submit`.
+On Windows it uses the NVIDIA driver. Both run the same Form comparison in
+`ground/cuda-dispatch.ck`. A missing device or compiler fails this target.
+
+`QUEUE_TIMING=1 make gpu-queue` also prints six little-endian nanosecond
+values. The first warms the backend. Sum the next four (chain, fan-out,
+mixed, idle) and compare with the last (all four together). Each interval
+includes backend setup, submission, synchronization and readback, excluding
+fixture generation and comparison. It measures host-visible dispatch cost.
+
+Run `CK_FB=/ck.rtx ./ck run ground/cuda-dispatch.ck` from MSYS2. A passing run
+prints `node #33`. Inspect it with `make -s fb DO="show /ck.rtx"` and release
+the saved region with `make -s fb DO="drop /ck.rtx"`.
+
+The recipes in `host/cuda-dispatch.ck` and `host/metal-dispatch.ck` accept
+one to four contiguous 1024-byte queues. Dependencies stay inside each queue.
+Metal uses one 32-thread group per queue. Each round snapshots the previous
+results in threadgroup memory before any lane updates its state. The group
+runs 32 rounds, enough for the longest acyclic chain.
+
+On Windows, Form copies the queues into a page of framebuffer memory, registers
+the page with CUDA and launches one warp per queue on device 0. Each warp selects ready
+jobs, exchanges results between lanes and repeats until no job can advance.
+Every productive round finishes at least one job. Form synchronizes once,
+unregisters the page and returns its bytes. The caller can submit another batch.
+
+Each of 32 slots holds eight little-endian unsigned 32-bit words.
+
+| Input words | Meaning |
+| --- | --- |
+| Operation | 0 idle, 1 add, 2 multiply, with arithmetic modulo 2³² |
+| Left, right | Operands |
+| Dependency | 0 uses left, 1 through 32 replaces left with that slot's result |
+
+The last four words receive the result, status, completion round and zero-based
+lane. Status 1 means complete, 2 invalid, 3 blocked and 4 idle. Unfinished slots
+have zero result and round. The ground comparison covers a reverse chain,
+fan-out, overflowing arithmetic, cycles, malformed jobs and an empty queue.
+
+This adapts GPU scheduling from [GCPU](https://github.com/Generated-Computers/GCPU)
+to bounded batches. Its [engine](https://github.com/Generated-Computers/GCPU/blob/main/core/csrc/engine.cu)
+selects inference work inside a conditional CUDA graph and samples tokens on device.
+Its [agent workers](https://github.com/Generated-Computers/GCPU/blob/main/sandbox/csrc/agentd.cu)
+claim jobs, encode tool replies and submit resumed requests. Here the CPU
+still launches each batch. The GPU has no process lane of its own.
+
+### Resident inference on CUDA and Metal
+
+`make resident-infer` starts one local llama.cpp server on a private Unix socket.
+Set `MEANING_GGUF` to the checkpoint and put a GPU build of `llama-server` on
+`PATH` with support for `--backend-sampling`. On macOS the queue needs Xcode's
+Metal tools. On Windows use the MSYS shell and Windows curl as below.
+Set `CK_GPU_LAYERS` to the offload count or leave it at `auto`.
+
+Feed one directory path per line. Each directory holds one to 32 llama.cpp
+`/completion` requests named `01.json`, `02.json` and so on. Write one byte per
+request to `groups` with no trailing newline. Use the same byte for requests
+sharing a prompt prefix. The GPU ranks requests by that byte, breaking ties
+by input position. The host checks the permutation and reuses the plan when
+the group bytes repeat. It still runs inference for every request. A single
+request needs no sorting. Responses retain their input names in a new
+`replies` directory. Existing reply directories are refused.
+
+By default requests run serially. Set `CK_INFER_SLOTS=2`, `4` or `8` to submit
+concurrent groups in the planned order. Each group finishes before the next
+starts. The slots share the 8192-token context budget. Allow room for both
+prompt and reply in each slot. Concurrent evaluation can change the generated
+text even with temperature zero. Keep one slot for comparisons that depend
+on the original output. If a request fails, the session stops before publishing
+that batch.
+
+```bash
+d=$(mktemp -d)
+printf ABAB > "$d/groups"
+printf '%s' '{"prompt":"Count by ones: 1, 2,","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/01.json"
+printf '%s' '{"prompt":"Translate to French: Good morning.","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/02.json"
+printf '%s' '{"prompt":"Count by ones: 5, 6,","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/03.json"
+printf '%s' '{"prompt":"Translate to French: Good evening.","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/04.json"
+printf '%s\n' "$d" | make -s resident-infer
+```
+
+Keep stdin open for further batches. EOF stops the server. Weights, reusable
+execution graphs and the server's context cache live for the session.
+Cache hits depend on the model, prompt tokens and backend. The queue kernel
+ends after ranking each batch. The host runs the request and token loops.
+Backend sampling requests offload where supported. A partially offloaded
+model can still sample on the CPU. For an arrival-order comparison, repeat
+with fresh directories and `CK_INFER_ORDER=fifo`. Compare elapsed time
+from `ready` to `done` and the `timings` fields of corresponding replies.
+This target runs raw completions outside the translation evidence cache.
+
+### Local CUDA model calls
+
+In PowerShell install or upgrade the Microsoft x64 runtime with
+`winget install -e --id Microsoft.VCRedist.2015+.x64`. An older runtime here
+exited with `0xc0000005` before printing the server version. From
+[llama.cpp b13171](https://github.com/ggml-org/llama.cpp/releases/tag/b13171)
+extract the Windows CUDA 12.4 x64 archive and its matching cudart archive into
+the same directory. Verify the release digests before extracting. In MSYS set
+the directory and checkpoint paths, for example
+
+```bash
+models="$(cygpath -u "$LOCALAPPDATA")/coherence-seed/models"
+export PATH="$models/llama:$PATH"
+export MEANING_GGUF="$models/Qwen3.8-27B-Q4_K_M.gguf"
+sha256sum "$MEANING_GGUF"
+llama-completion.exe -m "$MEANING_GGUF" -ngl auto -c 512 -n 24 --verbosity 4 -p "Once upon a time"
+```
+
+Check the log for the RTX device and the number of layers offloaded. A 4 GiB GPU
+shares a 27B Q4 model with the CPU. Compare the checksum with
+[the translation checkpoint](spec/assisted-translation.md) before comparing results.
+The same file name can identify different weights.
+
+The Windows `LOCAL_MODEL_CALL` recipe uses Windows curl and a private Win32 Unix
+socket. It starts a server for the recipe and stops it on exit. Set
+`CK_GPU_LAYERS` to override automatic placement. The small
+[stories15M test model](https://huggingface.co/ggml-org/models/tree/main/tinyllamas)
+can exercise transport and CUDA. Its output cannot validate translation quality.
+The Form socket client sends the same local requests through Winsock when the
+server path starts with a Windows drive letter. The resident Metal inference
+path requires separate validation.
+
+For the local translation call on a 4 GiB RTX 3050, the checkpoint used here is
+[LM Studio Community Qwen3.8 27B Q4_K_M](https://huggingface.co/lmstudio-community/Qwen3.8-27B-GGUF/blob/e5219952fac956963e391fb54888cc8ae679550c/Qwen3.8-27B-Q4_K_M.gguf)
+with SHA-256 `e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520`.
+It differs from the checkpoint in the translation evaluation. With the paths above
+set, try
+
+```bash
+export CK_GPU_LAYERS=5 ASSIST_TARGET=fr LOCAL_MODEL_TIMEOUT=600
+work=$(mktemp -d)
+printf 'Good morning.' | make -s meaning-utterance MEANING_LANGUAGE=en \
+  MEANING_OWNER=reader MEANING_OCCURRENCE=turn-1 > "$work/original.nums"
+make -s translate-direct-local < "$work/original.nums"
+export ASSIST_RECEIPT="$work/exchanges.json"
+make -s translate-assist-record-local < "$work/original.nums" > "$work/trace.nums"
+make -s translate-assist-verify ASSIST_TRACE="$work/trace.nums" < "$work/original.nums"
+make -s translate-assist-replay < "$work/original.nums"
+```
+
+The recipe uses OpenSSL for the Windows SHA-256 checks. It reads the whole model
+before starting the server and again before releasing the result. Allow time for
+both reads and keep the server and weights on a local disk.
 
 ## Build and run
 
