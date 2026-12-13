@@ -130,7 +130,6 @@ __declspec(dllimport) void *CreateFileMappingW(void *, void *, unsigned, unsigne
 __declspec(dllimport) void *MapViewOfFileEx(void *, unsigned, unsigned, unsigned, size_t, void *);
 __declspec(dllimport) int UnmapViewOfFile(void *);
 __declspec(dllimport) int CloseHandle(void *);
-__declspec(dllimport) void *GetProcAddress(void *, const char *);
 /* An NTFS sparse file keeps the named region available after its owner exits. */
 static void *win_view(int fd, uint64_t n, int writing, int create, void *place) {
   void *file = (void *)(intptr_t)_get_osfhandle(fd);
@@ -163,7 +162,6 @@ static int win_munmap(void *p, size_t n) {
   return munmap(p, n);
 }
 __declspec(dllimport) void *AddVectoredExceptionHandler(unsigned, int (*)(WinFault **));
-__declspec(dllimport) void *LoadLibraryExA(const char *, void *, unsigned int);
 enum { MEM_COMMIT = 4096, MEM_RESERVE = 8192, PAGE_READWRITE = 4 };
 static uintptr_t sparse_base, sparse_end, sparse_guard;
 static int commit_page(WinFault **e) {
@@ -259,9 +257,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
 #if defined(__CYGWIN__) && defined(__x86_64__)
-/* Windows x64 uses one calling convention for DLL exports. Keep Windows header
- * macros out of the numeric catalogue. Load the driver once from System32. */
-static void *cuda_driver;
+/* Windows x64 uses one calling convention for DLL exports. */
 static int *win_errno(void) { return &errno; }
 /* A raw host call reads all 64 bits of RAX. An int failure needs its sign. */
 static int64_t win_open(const char *path, int flags, mode_t mode) { return open(path, flags, mode); }
@@ -298,8 +294,6 @@ static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int6
   typedef int64_t (*Raw)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);
   return (Ret){ ((Raw)(intptr_t)a[0])(a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8]), 0 };
 }
-static pthread_once_t cuda_once = PTHREAD_ONCE_INIT;
-static void cuda_open(void) { cuda_driver = LoadLibraryExA("nvcuda.dll", NULL, 0x800); }
 #endif
 static void *h_symbol(const char *name) {
 #if defined(__CYGWIN__) && defined(__x86_64__)
@@ -311,11 +305,6 @@ static void *h_symbol(const char *name) {
   if (!strcmp(name, "shm_open")) return win_shm_open;
   if (!strcmp(name, "mmap")) return win_mmap;
   if (!strcmp(name, "munmap")) return win_munmap;
-  if (!strncmp(name, "cuda.", 5)) {
-    pthread_once(&cuda_once, cuda_open);
-    if (!cuda_driver) return NULL;
-    return GetProcAddress(cuda_driver, name + 5);
-  }
 #endif
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
