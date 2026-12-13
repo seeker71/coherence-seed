@@ -864,60 +864,22 @@ static long long catn(H h) {              /* catalogue number of h, or -1 */
   long long v = 0; for (uint32_t i = nd[h].n; i > 0; i--) v = v << 8 | bytes[nd[h].off + i - 1];
   return v;
 }
-static int utf8_ok(const uint8_t *s, size_t n) {
-  for (size_t i = 0; i < n; ) {
-    uint8_t c = s[i]; uint32_t cp_; size_t k;
-    if (c < 0x80) { i++; continue; }
-    else if ((c & 0xe0) == 0xc0) { k = 1; cp_ = c & 0x1f; }
-    else if ((c & 0xf0) == 0xe0) { k = 2; cp_ = c & 0x0f; }
-    else if ((c & 0xf8) == 0xf0) { k = 3; cp_ = c & 0x07; }
-    else return 0;
-    if (i + k >= n) return 0;
-    for (size_t j = 1; j <= k; j++) { if ((s[i+j] & 0xc0) != 0x80) return 0; cp_ = cp_ << 6 | (s[i+j] & 0x3f); }
-    if ((k == 1 && cp_ < 0x80) || (k == 2 && cp_ < 0x800) || (k == 3 && cp_ < 0x10000)) return 0;
-    if (cp_ > 0x10ffff || (cp_ >= 0xd800 && cp_ <= 0xdfff)) return 0;
-    i += k + 1;
-  }
-  return 1;
-}
 /* The statuses are rows of region/layout.ck (fb.statuses), made into fb.h: a number for each, S_OK the first, and its word. */
 typedef int Status;
-/* spec/node-encoding.md sections 4 and 5: the rule a node with this blueprint breaks, or NULL. */
+/* spec/node-encoding.md sections 4 and 5: the rule a node with this blueprint breaks, or S_OK. For a catalogue kind the leaf the seed
+ * holds in the cell of leaf answers it (form/store.ck, store.rule); before the seed is sown there is none, and its own nodes are taken. */
 static int numeric_io, ported;             /* ids in and out (ck execute IMAGE); ported: the numeric port, called with the image alone (seed-run IMAGE) */
 static H notice(Status status); static H make_far(int comp, H bp, const void *payload, uint64_t n);
+static uint8_t made_int[8];                   /* mki's bytes, the fewest that hold its number: nothing to ask of them */
 static Status rule(int comp, H bp, const void *payload, uint64_t n) {
-  const uint8_t *b = payload;
   if (!bp) return S_NOTHING_BLUEPRINT;
   if (comp) for (uint64_t i = 0; i < n; i++) if (!((const H *)payload)[i]) return S_NOTHING_CHILD;
-  long long c = catn(bp);
-  if (c < 0 || c >= 32) return S_OK;
-  if (c == 15 || c >= 17) return S_KEPT;
-  if (c == 16) return comp ? S_OK : S_COMPOSITE_ONLY;
-  if (comp) return S_LEAF_ONLY;
-  switch (c) {
-  case 0: return (n >= 1 && n <= 8 && b[n-1] != 0 && !(n == 8 && b[7] & 0x80)) ? S_OK : S_ORDINAL;
-  case 2: return utf8_ok(b, n) ? S_OK : S_UTF8;
-  case 3: return (n == 0 || b[n-1] != 0) ? S_OK : S_MINIMAL;
-  case 4:
-    if (n == 0) return S_OK;
-    if (b[n-1] == 0x00 && (n == 1 || !(b[n-2] & 0x80))) return S_MINIMAL;
-    if (b[n-1] == 0xff && n >= 2 && (b[n-2] & 0x80)) return S_MINIMAL;
-    return S_OK;
-  case 5: case 9:  return n == 1 ? S_OK : S_WIDTH;
-  case 6: case 10: return n == 2 ? S_OK : S_WIDTH;
-  case 7: case 11: return n == 4 ? S_OK : S_WIDTH;
-  case 8: case 12: return n == 8 ? S_OK : S_WIDTH;
-  case 13: {
-    if (n != 4) return S_WIDTH;
-    uint32_t u = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
-    return ((u & 0x7f800000u) == 0x7f800000u && (u & 0x007fffffu) && u != 0x7fc00000u) ? S_NAN : S_OK; }
-  case 14: {
-    if (n != 8) return S_WIDTH;
-    uint64_t u = 0; for (int i = 7; i >= 0; i--) u = u << 8 | b[i];
-    return ((u & 0x7ff0000000000000ull) == 0x7ff0000000000000ull && (u & 0x000fffffffffffffull)
-            && u != 0x7ff8000000000000ull) ? S_NAN : S_OK; }
-  }
-  return S_OK;
+  long long c = catn(bp); if (c < 0 || c >= 32 || payload == made_int || c == (comp ? 16 : 1)) return S_OK;   /* lists and bytes have no rule, whatever their size */
+  void *fn = cell_leaf(E(LEAF)); if (!fn) { if (USED(A_CELLS, E(LEAF)) && held[E(LEAF)]) die("the cell of leaf holds no rules for this processor"); return S_OK; }
+  uint64_t mark = ntext, at = (uint64_t)((const uint8_t *)payload - text); if (!comp && at >= fb->a[A_TEXT].cap) at = (uint64_t)((uint8_t *)memcpy(talloc((size_t)n + 1), payload, n) - text);   /* a leaf reads a node's bytes in the text */
+  int64_t arg[8] = { comp, c, (int64_t)at, (int64_t)n, 0, 0, (int64_t)(intptr_t)fb, 6 }; Ret r = host.call(fn, arg); ntext = mark;
+  if (r.k) die("the leaf of the rules did not run");
+  return (Status)r.v;
 }
 static uint64_t hash(int comp, H bp, const void *payload, uint64_t n) {   /* FNV-1a over 64 bits */
   uint64_t h = 14695981039346656037ull ^ (uint64_t)comp; const uint8_t *p = payload;
@@ -1080,7 +1042,7 @@ static int geti(H h, int64_t *out) {
   *out = (int64_t)u; return 1;
 }
 static H CK_LEAF_ABI mki(int64_t v) {
-  uint8_t b[8]; uint32_t n = 8; Status why;
+  uint8_t *b = made_int; uint32_t n = 8; Status why;
   for (int i = 0; i < 8; i++) b[i] = (uint8_t)((uint64_t)v >> (8 * i));
   while (n > 1 && ((b[n-1] == 0x00 && !(b[n-2] & 0x80)) || (b[n-1] == 0xff && (b[n-2] & 0x80)))) n--;
   if (n == 1 && b[0] == 0) n = 0;
