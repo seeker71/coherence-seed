@@ -411,9 +411,8 @@ define GPU_QUEUE_BACKEND
 	    Darwin) ./ck text host/metal-queue-source.ck > "$$work/queue.metal"; \
 	      xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/queue.metal" -o "$$work/queue.air"; \
 	      xcrun -sdk macosx metallib "$$work/queue.air" -o "$$work/queue.metallib"; \
-	      printf '(note "metal queue" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/backend"; \
-	      run_queue() { ./ck run ground/cuda-dispatch.ck "$$work/backend" "$$@" < "$$work/queue.metallib"; }; \
-	      plan() { ./ck text model/queue-order.ck "$$work/backend" 3<"$$1" <"$$work/queue.metallib"; };; \
+	      run_queue() { ./ck run ground/cuda-dispatch.ck host/metal-queue-start.ck "$$@" < "$$work/queue.metallib"; }; \
+	      plan() { ./ck text model/queue-order.ck host/metal-queue-start.ck 3<"$$1" <"$$work/queue.metallib"; };; \
 	    MSYS*|MINGW*|CYGWIN*) run_queue() { ./ck run ground/cuda-dispatch.ck "$$@"; }; \
 	      plan() { ./ck text model/queue-order.ck 3<"$$1" </dev/null; };; \
 	    *) echo "gpu-queue requires macOS Metal or Windows CUDA" >&2; exit 1;; esac
