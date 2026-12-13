@@ -864,6 +864,54 @@ define verify_packages
   fi; \
   echo "packages: an interface with holes (ground/holes-package.ck, one interface of a subject and an answer that three classes instance with their own kinds) written as$$ran, built and run: it answers $$want, and a class that gives the wrong kind of answer, a trait that asks a place more, and a changed answer are each found"; \
   fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/independent-operators.ck ]; then \
+  op="$$work/ops"; mkdir -p "$$op"; ran=; \
+  printf 'reference\n' | ./ck text ground/independent-operators.ck > "$$op/ref" && test -s "$$op/ref" || { head -c 300 "$$op/ref"; echo "operators: the reference was not asked"; exit 1; }; \
+  for l in python typescript java csharp go rust bml; do printf 'ground/package-operations.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$op/w.$$l" 2>&1 && ! grep -q '^fault ' "$$op/w.$$l" || { head -c 300 "$$op/w.$$l"; echo "operators: the package of the operators was not written in $$l"; exit 1; }; done; \
+  drive() { printf 'driver\n%s\n' "$$1" | ./ck text ground/independent-operators.ck > "$$2"; test -s "$$2"; }; \
+  awk '$$1 !~ /^p/' "$$op/ref" > "$$op/ref.py"; awk '$$1 !~ /^p/ && !($$1 ~ /w/ && $$2 ~ /^(plus|minus|multiply)$$/)' "$$op/ref" > "$$op/ref.ts"; \
+  { echo readback; cat "$$op/w.bml"; } | ./ck text ground/independent-operators.ck > "$$op/bml.out"; test "$$(cat "$$op/bml.out")" = 'every function read back alike' || { head -c 300 "$$op/bml.out"; echo "operators: the BML of the package did not read back as the nodes it was written from"; exit 1; }; \
+  { echo readback; sed 's/left >> right/left >>> right/' "$$op/w.bml"; } | ./ck text ground/independent-operators.ck > "$$op/bml.planted"; test "$$(cat "$$op/bml.planted")" = 'read back differs: each.shift-right' || { head -c 300 "$$op/bml.planted"; echo "operators: a shift changed in the BML was not found when it was read back"; exit 1; }; ran=BML; \
+  answers() { same="$$1"; want="$$2"; shift 2; "$$@" < "$$want" > "$$same" 2> "$$same.err" && cmp -s "$$want" "$$same"; }; \
+  refused() { if answers "$$@"; then echo "operators: a written shift that fills with zeros was not found"; exit 1; fi; test -s "$$1" || { head -5 "$$1.err"; echo "operators: the planted program did not run, so it found nothing"; exit 1; }; }; \
+  if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
+    mkdir "$$op/py"; cp "$$op/w.python" "$$op/py/ops.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$op/py/form.py"; drive drive.py "$$op/py/drive.py"; \
+    answers "$$op/py.out" "$$op/ref.py" python3 "$$op/py/drive.py" || { head -5 "$$op/py.out.err"; diff "$$op/ref.py" "$$op/py.out" | head -10; echo "operators: the Python answers other than run code"; exit 1; }; \
+    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.python" > "$$op/py/ops.py"; refused "$$op/py.planted" "$$op/ref.py" python3 "$$op/py/drive.py"; ran="$$ran Python"; \
+  fi; \
+  if command -v deno > /dev/null 2>&1; then \
+    mkdir "$$op/ts"; cp "$$op/w.typescript" "$$op/ts/ops.ts"; ./ck text nums/runtime-typescript.ck > "$$op/ts/form.ts"; drive drive.ts "$$op/ts/drive.ts"; \
+    answers "$$op/ts.out" "$$op/ref.ts" deno run "$$op/ts/drive.ts" || { head -5 "$$op/ts.out.err"; diff "$$op/ref.ts" "$$op/ts.out" | head -10; echo "operators: the TypeScript answers other than run code"; exit 1; }; \
+    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.typescript" > "$$op/ts/ops.ts"; refused "$$op/ts.planted" "$$op/ref.ts" deno run "$$op/ts/drive.ts"; ran="$$ran TypeScript"; \
+  fi; \
+  if command -v go > /dev/null 2>&1; then \
+    mkdir "$$op/go" "$$op/go/operators" "$$op/go/drive"; ./ck text nums/runtime-go.ck > "$$op/go/form.go"; printf 'module form\n\ngo 1.23\n' > "$$op/go/go.mod"; cp "$$op/w.go" "$$op/go/operators/a.go"; drive drive.go "$$op/go/drive/main.go"; \
+    gorun() { (cd "$$op/go" && $(GO) run ./drive); }; \
+    answers "$$op/go.out" "$$op/ref" gorun || { head -5 "$$op/go.out.err"; diff "$$op/ref" "$$op/go.out" | head -10; echo "operators: the Go answers other than run code"; exit 1; }; \
+    sed 's/form.Ashr(/form.Shr(/' "$$op/w.go" > "$$op/go/operators/a.go"; refused "$$op/go.planted" "$$op/ref" gorun; ran="$$ran Go"; \
+  fi; \
+  if command -v rustc > /dev/null 2>&1; then \
+    mkdir "$$op/rs"; ./ck text nums/runtime-rust.ck > "$$op/rs/form.rs"; cp "$$op/w.rust" "$$op/rs/ops.rs"; drive drive.rs "$$op/rs/main.rs"; \
+    rsrun() { (cd "$$op/rs" && $(RUST_DRIVER) -o main.bin main.rs > build.out 2>&1 || { head -30 build.out >&2; exit 1; } && ./main.bin); }; \
+    answers "$$op/rs.out" "$$op/ref" rsrun || { head -5 "$$op/rs.out.err"; diff "$$op/ref" "$$op/rs.out" | head -10; echo "operators: the Rust answers other than run code"; exit 1; }; \
+    sed 's/form::ashr(/form::shr(/' "$$op/w.rust" > "$$op/rs/ops.rs"; refused "$$op/rs.planted" "$$op/ref" rsrun; ran="$$ran Rust"; \
+  fi; \
+  jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; java=$${jhome:+$$jhome/bin/}java; \
+  if "$$javac" -version > /dev/null 2>&1; then \
+    mkdir -p "$$op/jv/form/operators"; for type in Entry Blueprinted Fault Recipe Node Runtime; do printf '%s' "$$type" | ./ck text nums/runtime-text.ck > "$$op/jv/form/$$type.java"; done; cp "$$op/w.java" "$$op/jv/form/operators/Operators.java"; drive Drive.java "$$op/jv/Drive.java"; \
+    jvrun() { (cd "$$op/jv" && "$$javac" -proc:none -d built Drive.java form/*.java form/operators/Operators.java > build.out 2>&1 || { head -20 build.out >&2; exit 1; } && "$$java" -cp built Drive); }; \
+    answers "$$op/jv.out" "$$op/ref" jvrun || { head -5 "$$op/jv.out.err"; diff "$$op/ref" "$$op/jv.out" | head -10; echo "operators: the Java answers other than run code"; exit 1; }; \
+    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.java" > "$$op/jv/form/operators/Operators.java"; refused "$$op/jv.planted" "$$op/ref" jvrun; ran="$$ran Java"; \
+  fi; \
+  if command -v dotnet > /dev/null 2>&1 && version=$$(dotnet --version 2>/dev/null); then \
+    mkdir "$$op/cs"; cp "$$op/w.csharp" "$$op/cs/Operators.cs"; printf 'Operators.cs' | ./ck text nums/runtime-text.ck > "$$op/cs/Runtime.cs"; drive Drive.cs "$$op/cs/Program.cs"; \
+    printf '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net%s.0</TargetFramework></PropertyGroup></Project>\n' "$${version%%.*}" > "$$op/cs/Fixture.csproj"; \
+    csrun() { dotnet build "$$op/cs/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$op/cs/net" --nologo --verbosity quiet > "$$op/cs/build.out" 2>&1 || { head -20 "$$op/cs/build.out" >&2; return 1; }; dotnet "$$op/cs/net/Fixture.dll"; }; \
+    answers "$$op/cs.out" "$$op/ref" csrun || { head -5 "$$op/cs.out.err"; diff "$$op/ref" "$$op/cs.out" | head -10; echo "operators: the C# answers other than run code"; exit 1; }; \
+    sed 's/return Ashr(left, right)/return Shr(left, right)/' "$$op/w.csharp" > "$$op/cs/Operators.cs"; refused "$$op/cs.planted" "$$op/ref" csrun; ran="$$ran C#"; \
+  fi; \
+  echo "packages: every operator a package can load (ground/package-operations.ck) is written, run and compared with run code over the edges of an int in$$ran, and a shift written as one that fills with zeros is found in each"; \
+  fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
     mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
