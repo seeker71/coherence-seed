@@ -103,14 +103,13 @@ The compiler runs as code wherever it has been kept, whatever files a start was 
 taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
 Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
 steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In folders of new
-images, digests and kept code (`/usr/bin/time -l`, instructions retired; the query and `(add 1 2)` rows by builder 193,
-with the compiler kept already; the kind check by builder 190):
+images, digests and kept code (`/usr/bin/time -l`, instructions retired, Apple arm64, builder 212, with the compiler
+kept already):
 
 | | first run | second run | third run |
 |---|---|---|---|
-| `(add 1 2)` | 0.9 s, 23 G | 51 M | 51 M |
-| kind check | 1.1 s, 27 G | 81 M | 81 M |
-| query `saved("bare-reads-by-file")` | 2.8 s, 75 G | 4.2 s, 72 G | 1.1 s, 17 G |
+| `ground/add.ck` | 0.15 s, 3.5 G | 51 M | 51 M |
+| query `saved("bare-reads-by-file")` | 1.9 s, 52 G | 4.2 s, 75 G | 1.1 s, 17 G |
 
 The query's second run is the chooser compiling what the first run walked: 16 recipes, the callers of those that reach
 a method, and 80 method bodies, as one unit of 3.2 MB. Who belongs to the unit is found by walking the recipes'
@@ -121,7 +120,8 @@ how much is gathered, and reads the number an integer node holds; it boxes a num
 the calls from 142 M to 97 M and the run from 74 G to 72 G, and a compile of the compiler from 188 G to 193 G, its code being
 longer. The calls left are mostly a node asked by its id (21 M asks of 148 nodes), a chain's push and pop, making a
 list or a node, and reading a cell. `ground/code-or-walker.ck` holds what the compiler does itself to the walker on
-integers of every width. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler.
+integers of every width. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler,
+about 198 G.
 
 A compiler is kept and taken only with code for each of its three parts (`form/base.aarch64.ck`). A writer whose
 compile gave a part none says so on stderr and keeps nothing; a reader that meets such an entry, or one that does not
@@ -130,13 +130,20 @@ short one in a folder and in the shared place and holds all of this. A short one
 met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
 kept compiler holds its compile sources and not `ck`.
 
-A first run is the walker walking the start, in the Form walker the seed holds. It finds the binding of an entry as the
-C's walker does, from bound-by-node along the bindings' previous ones; where it scanned every binding, newest first,
-twice a node, the first runs above took 126 G, 130 G and 179 G. `ground/compiled-eval.ck` holds it on a rebinding, an
+A cold start takes the leaves it would compile, `walk.go`, `walk.restore` and `digest.main`, from `ice/start.ck`, which
+`make header` writes on AArch64 by a cold start that leaves them alone. A leaf is taken where its key is this start's and
+its bytes answer its id; a compiler or a walker that moved has another key and is compiled here, as before. The
+`start-keep` part of `make check-native` holds that a cold start answers the same with the tree's leaves and with ones
+compiled here, that `ice/start.ck` is what a cold start compiles, and that a damaged kept leaf is left and compiled
+again. Compiling them with the walked compiler was most of a cold start: `ground/add.ck` took 22.5 G instructions.
+x86-64 still compiles them.
+
+A first run compiles nothing of what the program calls: it walks, in the bootstrap's walker, finding the binding of an
+entry from bound-by-node along the bindings' previous ones. `ground/compiled-eval.ck` holds the lookup on a rebinding, an
 unbinding and a definition that sees only what was bound before it.
 
 `flow-walker` holds that a program which only steps the compiler's files runs the shared compiler as code, and that the
-code writes itself. A first run still compiles nothing.
+code writes itself.
 
 ## What a process writes beside its region
 
