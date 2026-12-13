@@ -80,7 +80,7 @@ resident-infer: ck
 	    n=$$(wc -c <"$$work/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
 	    expected=; i=1; while test "$$i" -le "$$n"; do \
 	      id=$$(printf '%02d' "$$i"); test -s "$$dir/$$id.json"; expected="$$expected $$id"; i=$$((i+1)); done; \
-	    if test "$${CK_INFER_ORDER:-gpu}" = fifo || test "$$n" = 1; then order=$$expected; \
+	    if test "$${CK_INFER_ORDER:-gpu}" = fifo || test "$$n" -eq 1; then order=$$expected; \
 	    elif test -f "$$work/keys" && cmp -s "$$work/groups" "$$work/keys"; then order=$$previous; \
 	    else test -n "$$planner" || start_planner; mv "$$work/groups" "$$work/keys"; \
 	      printf '%b' "\\0$$(printf '%03o' "$$n")" >&5; cat "$$work/keys" >&5; \
