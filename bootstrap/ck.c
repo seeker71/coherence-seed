@@ -603,7 +603,7 @@ static void charge(int a, uint64_t k) {
   if (!(tbits[b >> 3] >> (b & 7) & 1)) { tbits[b >> 3] |= (uint8_t)(1u << (b & 7)); fb->me.charged++; }
   while (dense[a] < N(a) && on_page(a, dense[a])) dense[a]++;
 }
-COLD int later(int a, uint64_t k) { return k < N(a) && on_page(a, k); }
+HOT int later(int a, uint64_t k) { return k < N(a) && on_page(a, k); }
 #define USED(a, k) ((k) < dense[a] || later(a, k))   /* a key whose page holds what it was given */
 static int moved(int a, uint64_t k) {      /* a key that must be taken, in the middle of what cannot stop: whether its page had no room */
   int over = !on_page(a, k) && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + 1) * FB_PAGE); charge(a, k); return over;

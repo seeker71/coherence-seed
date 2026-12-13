@@ -127,6 +127,16 @@ STAGE_WARM = $(STAGE_PRELUDE)
 STAGE_QUERY = (count (held form.passes))
 endif
 STAGE_BYTES := 134217728
+# ice/start.ck is the leaves a start would compile: walk.go, walk.restore and digest.main, as a cold start on AArch64 keeps them
+# (CKSTART1, key, the code's id, length, code), one after another. A cold start takes one where its key is its own, and compiles
+# otherwise, so a compiler that moved costs a start the compile until make header writes them again. They are made by a cold start
+# that leaves them alone (the kept file ice-off), with digests and images of its own in a folder of system temp. Its folder of images
+# cannot be written, so the start saves none and what is left there is the leaves' own few tens of KB. Only an AArch64 host writes
+# them, so elsewhere they are left.
+START_ICE = ( d=$$(mktemp -d) && mkdir -m 700 "$$d/digests" "$$d/digests-code" "$$d/images" && mkdir -m 500 "$$d/images/coherence-seed-images" && printf x > "$$d/digests-code/ice-off" && \
+  env -u CK_FB -u CK_SHARE -u CK_NO_BOOT CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" ./ck run ground/add.ck > /dev/null && \
+  cat "$$d"/digests-code/*-start > "$$d/leaves" && \
+  printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (file "%s")))' "$$d/leaves" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/run" && ./ck text "$$d/run" )
 STAGED = env -u CK_IMAGES ./ck text
 STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-fixed.run && $(STAGED) .ck-fixed.run $(STAGE)
 # The leaves the seed holds quote their constants by node, counted in the seed loaded when they were made: a seed that
@@ -146,6 +156,7 @@ header: ck
 	$(TALLY) > .ck-tally && mv .ck-tally ice/tally.ck && rm -f .ck-tally.run
 	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck && rm -f .ck-port.run
+	@case "$$(uname -m)" in arm64|aarch64) $(START_ICE) > .ck-start-ice && mv .ck-start-ice ice/start.ck;; esac
 	@if cmp -s .ck-seed-was ice/seed.ck; then rm -f .ck-seed-was; else rm -f .ck-seed-was; echo "header: the seed moved; its leaves are made again on it"; $(HEADER_AGAIN) header; fi
 
 # nums/kinds.ck is what nums/kind-check.ck infers from the component packages of the tree (spec/kinds.md): the packages it
@@ -1692,16 +1703,22 @@ check-native: ck
 	  [ "$$mldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	  || { echo "model-metal-live-depth: $$mldgap"; exit 1; }; \
 	  echo "model-metal-live-depth: Metal live depth Form package (4x2 planted, fuse-before-dispatch, gpu-cpu-agree, framebuffer outcome); refuse shallow/unfused/disagree; metal-live-depth-held"; \
-	  ( $(SAID) d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images" "$$d/again"; \
-	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" CK_FB=/ck.start.cold.$$$$ ./ck run ground/add.ck > "$$d/cold.out"; \
-	    cold=$$($(call fb,show /ck.start.cold.$$$$) | awk '/^frame/{print $$6; exit}'); $(call fb,drop /ck.start.cold.$$$$) >/dev/null 2>&1 || true; \
-	    CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/again" CK_FB=/ck.start.warm.$$$$ ./ck run ground/add.ck > "$$d/warm.out"; \
-	    warm=$$($(call fb,show /ck.start.warm.$$$$) | awk '/^frame/{print $$6; exit}'); $(call fb,drop /ck.start.warm.$$$$) >/dev/null 2>&1 || true; \
-	    grep -q '^node \[#4 2a\]$$' "$$d/cold.out" && grep -q '^node \[#4 2a\]$$' "$$d/warm.out" || { echo "start-keep: answer moved ($$(cat "$$d/cold.out") / $$(cat "$$d/warm.out"))"; exit 1; }; \
-	    n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
-	    [ "$${n:-0}" -ge 1 ] || { echo "start-keep: no content-keyed start leaf was kept"; exit 1; }; \
-	    [ "$${warm:-0}" -gt 0 ] && [ "$${cold:-0}" -gt 0 ] && [ "$$warm" -lt "$$cold" ] || { echo "start-keep: warm $${warm:-?} steps not under cold $${cold:-?}"; exit 1; }; \
-	    echo "start-keep: second start $$warm steps where cold $$cold, same answer node [#4 2a], $$n content-keyed start leaves (no whole-region image)"; \
+	  ( $(SAID) d=$$(mktemp -d); mkdir -m 700 "$$d/digests" "$$d/images" "$$d/digests-made" "$$d/digests-made-code" "$$d/images-made"; mkdir -m 500 "$$d/images-made/coherence-seed-images"; printf x > "$$d/digests-made-code/ice-off"; \
+	    taken() { env CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" ./ck run "$$1" 2>&1; }; \
+	    made() { env CK_DIGESTS="$$d/digests-made" CK_IMAGES="$$d/images-made" ./ck run "$$1" 2>&1; }; \
+	    for p in ground/add.ck ground/recursion.ck ground/long-recursion.ck; do a=$$(taken $$p); b=$$(made $$p); \
+	      case "$$a" in "node "*) ;; *) echo "start-keep: $$p answered $$a"; exit 1;; esac; \
+	      [ "$$a" = "$$b" ] || { echo "start-keep: $$p answered $$a with the tree's start leaves and $$b with the ones compiled here"; exit 1; }; done; \
+	    case "$$(uname -m)" in arm64|aarch64) \
+	      n=$$(ls "$$d"/digests-code/*-start 2>/dev/null | wc -l | tr -d ' '); \
+	      [ "$$n" = 0 ] || { echo "start-keep: a cold start compiled $$n leaves ice/start.ck should hold; run make header"; exit 1; }; \
+	      $(START_ICE) > "$$d/ice" && cmp -s "$$d/ice" ice/start.ck || { echo "start-keep: ice/start.ck is not what a cold start compiles; run make header"; exit 1; };; \
+	    esac; \
+	    for f in "$$d"/digests-made-code/*-start; do cp "$$f" "$$d/whole"; printf '\377' | dd of="$$f" bs=1 seek=100 conv=notrunc 2>/dev/null; \
+	      cmp -s "$$d/whole" "$$f" && { echo "start-keep: the plant changed nothing in $$f"; exit 1; }; cp "$$f" "$$d/$$(basename "$$f").planted"; cp "$$d/whole" "$$d/$$(basename "$$f").whole"; done; \
+	    a=$$(made ground/recursion.ck); [ "$$a" = "$$(taken ground/recursion.ck)" ] || { echo "start-keep: a damaged kept leaf changed the answer to $$a"; exit 1; }; \
+	    for f in "$$d"/digests-made-code/*-start; do cmp -s "$$d/$$(basename "$$f").whole" "$$f" || { echo "start-keep: a damaged kept leaf was not compiled again: $$f"; exit 1; }; done; \
+	    echo "start-keep: cold starts answer the same with the tree's start leaves and with ones compiled here, ice/start.ck is what a cold start compiles, and a damaged kept leaf is left and compiled again"; \
 	    rm -rf "$$d" ); \
 	  ( $(SAID) name=/ck.askpin.$$$$; asker=/ck.askpin.asker.$$$$; \
 	    CK_MEMORY_BYTES=134217728 CK_FB=$$name ./ck run $(HELD) > /dev/null 2>&1 & run=$$!; trap 'kill -9 $$run 2> /dev/null || :; $(call fb,drop '$$name') > /dev/null 2>&1 || :' EXIT; $(up); \
