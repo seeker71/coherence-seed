@@ -359,7 +359,7 @@ holds the operation's number.
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all` and the next round of such a loop. A function that fits its frame only without the places
+  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. A function that fits its frame only without the places
   for the marks gives nothing back, nor does a suspended function entered again, nor code a member
   of a named substrate runs where no choice is open and nothing it holds is working, since what
   code makes there is settled at once. A call
@@ -370,7 +370,10 @@ holds the operation's number.
   chain of blocks (0 for none), x2 counts values and x3 says what: 0 writes the x2 values from x1
   on as a block on the chain at x0, and answers 1 where it cannot (more than 127 values, a value
   that is none or no handle); 1 takes the top block of the chain at x0 into the places from x1 on;
-  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up. A
+  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up; 5 is
+  1 after giving back, as 252 does, the nodes made since the top block was written, from the count of
+  nodes and of gathered answers the block noted then. So a recipe's failed branches are given back as
+  it takes its next call. Code asks 5 where neither the recipe's body nor what follows it marks. A
   walker's recipe that makes such calls makes no node for them either. The blocks of a call of code
   are given up when it returns, declines or faults; a suspended function keeps its own with it.
 - Any operation that works on values alone is itself: the parts of a node, building one,
