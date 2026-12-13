@@ -1223,7 +1223,8 @@ static uint64_t roomlen(uint64_t at) { return sizeof(Room) + ((((Room *)(rooms +
  * stamped m or less names no node from m on, so a giving back from m looks no further. A cell popped or dropped is taken again
  * by the next of its length. A suspended function keeps its call's cells with its record, and a record taken away drops them. A
  * call that ends otherwise drops what it left. Words 1 to PEND_MOST + 1 head the free cells of each length. */
-enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_GATHERED, PC_N, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
+enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_GATHERED, PC_N, PC_NOTED, PC_BOUND, PC_OUT, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
+enum { J_NOTE, J_HOLD, J_MARK, J_WORDS = 6 };          /* the journal of a call of code (below) */
 enum { PEND_PUSH, PEND_POP, PEND_MOVE, PEND_DROP };
 static uint32_t pend_now, pend_outer, pend_given;   /* this call's cells; those of the calls around it, each list's head naming the
                                                      * next such at its newer; those of the suspended function about to be entered */
@@ -1241,7 +1242,7 @@ static uint32_t pend_new(uint32_t n) {
   if (c) pend[1 + n] = pend[c + PC_NEXT];
   else { c = (uint32_t)N(A_PENDING); room(A_PENDING, (uint64_t)c + PC_VALUES + n); N(A_PENDING) = c + PC_VALUES + n; }
   pend[c + PC_NEWER] = 0; pend[c + PC_OLDER] = pend_now; if (pend_now) pend[pend_now + PC_NEWER] = c; pend_now = c;
-  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_GATHERED] = (uint32_t)ntk; pend[c + PC_N] = n; return c;
+  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_GATHERED] = (uint32_t)ntk; pend[c + PC_N] = n; pend[c + PC_NOTED] = nnoted; pend[c + PC_BOUND] = nbind; pend[c + PC_OUT] = nout; return c;
 }
 /* What code asks of its chains, whose heads are the slots at a and b: a push of the n values at b onto a, answering 1 where one is
  * not a node; a pop of a's first call into the slots from b; the calls of b moved onto a, the last pushed first; both dropped. */
@@ -1261,13 +1262,13 @@ static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) 
     for (uint32_t c = (uint32_t)*s, next; c; c = next) { next = pend[c + PC_NEXT]; pend_taken(c); } *s = 0; }
   return 0;
 }
-/* What code holds that a path left inside it keeps: what it gathered since the mark, from code_gathered in the gathering area,
- * the calls it has not made yet, and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the
- * machine's roots: the link before, then the slots' address with their number in its top sixteen bits. With marking they
- * are roots, else each is moved down with what it names. */
+/* What code holds that a path left inside it keeps, as roots when marking, else moved down with what it names: what it gathered from code_gathered in the gathering area on, the calls it has not made yet, what its journal names,
+ * and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the machine's roots: the link before, then the slots' address with their number in its top sixteen bits. */
 static uint32_t code_gathered = UINT32_MAX;
 static void code_holds(int marking) {
   for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
+  uint32_t s = nnoted; while (s && (noted[s - J_WORDS] == J_MARK || noted[s - J_WORDS + 4] > fm)) s -= J_WORDS;   /* an entry written with fm nodes or fewer names none that moves */
+  for (uint32_t *e = noted + s; e < noted + nnoted; e += J_WORDS) if (e[0] != J_MARK) { if (marking) { root(e[1]); root(e[2]); root(e[3]); } else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
   for (uint32_t c = pend_now; c && pend[c + PC_STAMP] > fm; c = pend[c + PC_OLDER]) {
     for (uint32_t j = 0; j < pend[c + PC_N]; j++) { uint32_t *v = &pend[c + PC_VALUES + j]; if (marking) root(*v); else *v = fwd(*v); }
     if (!marking && pend[c + PC_STAMP] > nn) pend[c + PC_STAMP] = (uint32_t)nn;
@@ -1368,8 +1369,7 @@ static void reclaim(ChoicePoint *q) {
 static void rise(ChoicePoint *q) {
   q->mnode = (uint32_t)nn; q->mkids = nkids; q->mbytes = nbytes; q->mcoll = (uint32_t)ncoll; q->mtrail = (uint32_t)ntrail;
   q->mtake = N(A_ROOMS); q->mids = nids; }
-/* Code gives back with the walker's own giving back: the nodes from m on, but what is held as above and what no fail undoes.
- * The marks a choice point would have taken there are read from the nodes made since. gathered: where the gathering stood. */
+/* Code gives back as the walker does, from m on, all but what is held as above; a choice point's marks are read from the nodes made since. */
 static void give_since(uint32_t m, uint32_t gathered) {
   if (nn <= m || sw > m) return;                          /* a settled node stays: a member's, made where no choice was open */
   ChoicePoint q = {0}; rise(&q); q.node = W->at; q.mnode = m;   /* the oldest node of each kind made since says where its parts began, and the lowest id where the ids did */
@@ -1602,7 +1602,8 @@ static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
     pend_list_dropped(s.pend); N(A_SUSPENDED) = at; }
   Suspended s = *who; s.pend = pend_now; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
   uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
-  pend_now = 0; memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
+  for (; pend_now; pend_now = pend[pend_now + PC_OLDER]) pend[pend_now + PC_NOTED] = 0, pend[pend_now + PC_BOUND] = pend[pend_now + PC_OUT] = UINT32_MAX;   /* a later call's journal is all theirs to put back, and none of what it binds is known */
+  memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
   N(A_SUSPENDED) = at + n; suspended = at / 8 + 1;
 }
 static int64_t resume_frame(uint8_t *frame) {
@@ -1612,7 +1613,6 @@ static int64_t resume_frame(uint8_t *frame) {
  * and a mark, where the marks stood when a path code may leave was begun. A call that declines puts all of it back. A path
  * left puts back what a fail would, and notes stand. A call that answers writes the notes and the holds as the walker would
  * have, a hold on the cells' trail where a choice is open or its function is suspended. Each entry keeps fb->keep. */
-enum { J_NOTE, J_HOLD, J_MARK, J_WORDS = 6 };
 static Stood stood(void) { return (Stood){ nbind, nout, (uint32_t)nrtrail, (uint32_t)ntrail, (uint32_t)N(A_ROOMS) }; }
 static void restood(const Stood *s) {     /* bindings, rooms and their bytes put back */
   while (nbind > s->bind) { nbind--; bykey[bd[nbind].entry] = bd[nbind].prev; }
@@ -1630,11 +1630,11 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
     if (e[0] != J_MARK) held[e[1]] = e[2];
     else { Stood s = { e[1], e[2], e[3], 0, e[4] }; restood(&s); } }
 }
-static void path_left(uint32_t m) {       /* to the mark at m, which stays for the next path */
-  uint32_t end = nnoted, w = m + J_WORDS;
-  unjournal(m); fb->keep = noted[m + 5];
+static void path_left(uint32_t m, int marked) {       /* to the mark at m, which stays for the next path; or to where a call not made yet was put aside */
+  uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0);
+  unjournal(m); if (marked) fb->keep = noted[m + 5];
   for (uint32_t j = w; j < end; j += J_WORDS) if (noted[j] == J_NOTE) {
-    memmove(noted + w, noted + j, J_WORDS * 4); noted[w+2] = held[noted[w+1]]; held[noted[w+1]] = noted[w+3]; w += J_WORDS; fb->keep = (uint32_t)nn; }
+    memmove(noted + w, noted + j, J_WORDS * 4); noted[w+2] = held[noted[w+1]]; held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
   nnoted = w;
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
@@ -2173,7 +2173,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if (!a0) { uint32_t m = nnoted, *e = journal(J_MARK); e[1] = nbind; e[2] = nout; e[3] = (uint32_t)nrtrail; e[4] = (uint32_t)N(A_ROOMS);
       W->fresh = UINT32_MAX; return (Ret){ (int64_t)m + 1, 0 }; }          /* a room it took is put back by a path left as the walker does */
     if (a0 < 1 || (uint64_t)a0 - 1 + J_WORDS > nnoted || noted[a0 - 1] != J_MARK) { fault(S_KIND); faulted(); }
-    path_left((uint32_t)(a0 - 1)); return (Ret){ a0, 0 };
+    path_left((uint32_t)(a0 - 1), 1); return (Ret){ a0, 0 };
   }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
   if ((op & 255) == ASK_MKI) return (Ret){ mki(a0), 4 }; op &= 255; if (c > 6) c = 6;
@@ -2191,7 +2191,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     H key = !c ? 0 : cm >> 8 & 1 ? known(a0) : mki(a0), v = c != 2 ? 0 : cm >> 9 & 1 ? known(a1) : mki(a1);
     if (c == (op == HELD ? 1u : 2u) && key && (op == HELD || v)) {
       if (op != HELD && coding) { touch(A_CELLS, key); uint32_t *e = journal(op == NOTE ? J_NOTE : J_HOLD);   /* in the cell at once, and in the journal */
-        e[1] = key; e[2] = held[key]; e[3] = v; held[key] = v; fb->keep = (uint32_t)nn; return (Ret){ v, 4 }; }
+        e[1] = key; e[2] = held[key]; e[3] = v; e[4] = (uint32_t)nn; held[key] = v; return (Ret){ v, 4 }; }
     }
   }
   if (op == NODE) { catalogue_ids(); x = c == 1 && cm == 1 ? byid((const uint8_t *)(uintptr_t)a0) : 0; if (x) return (Ret){ x, 4 }; fault(S_NO_NODE); faulted(); }
@@ -2219,7 +2219,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
-  if ((op & 255) == ASK_PEND) { if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
+  if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;

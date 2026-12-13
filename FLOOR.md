@@ -68,7 +68,10 @@ round made and did not hand on, also where the body searches (an `all`, a `first
 `compile` and `lean.floor`, builder 191): `ground/compiles-a-recipe.ck` holds 200,000 rounds to the walker. A recipe
 that marks (`hold`, `note`, `take`, `handle`) or answers many recurses or keeps (builder 184). A recipe that calls itself
 by number in a search keeps the calls it has not made outside the nodes, and `base.floor`'s code gives back at each one it
-takes, as a choice does for a call by `(self)` (`ground/code-or-walker.ck`, builder 201). `base.floor`'s code
+takes, as a choice does for a call by `(self)` (`ground/code-or-walker.ck`, builder 201). A search that notes or holds gives back too: what the call's journal names is kept and moves with it, so notes read
+back and what a failed path made goes; a call taken up begins where it was put aside, holds and bindings put back as at
+a fail and notes standing (builder 205). A `bind` or a `take` still keeps what was made before it, and `base.floor`
+writes no code for a recipe that holds and calls itself by `(self)`, so the walker answers it. `base.floor`'s code
 notes the handle it gives, as `compile`'s does, so a collection keeps the node, and the compiler's own code, which
 reads a node's number and keeps none, notes nothing (builder 191). `x64.floor` (`nums/floor-x86.ck`) takes every number as true in an `if`, keeps truths apart from numbers, answers a recipe whose answers are some of each, and declines a shift past 63, the least number divided by -1 and arithmetic on a truth; `ground/lane-read.ck` holds it to the walker under `check-native`, and the x86-64 rebuild leaf is refused at `make header` if it asks the walker (builder 187). A `need` or a `when` that does not hold declines the call, so the walker answers it, and a recipe with an operation it has no code for fails and notes it (`(held "x64.untaken")`) where it faulted (builder 202). It writes no search, so x86-64 walks one. The compiler finds a function of its list by name in one
 pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
