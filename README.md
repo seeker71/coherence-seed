@@ -140,10 +140,10 @@ Feed one directory path per line. Each directory holds one to 32 JSON completion
 request to `groups` with no trailing newline. Use the same byte for requests
 sharing a prompt prefix. The GPU ranks requests by that byte, breaking ties
 by input position. On Metal each request sends one key byte and the GPU writes
-its three-byte order entry directly. One Form worker starts on the first batch
-that needs ranking and serves the session on its owning thread. It blocks on
-the request pipe between batches and exits at EOF. On Metal it can enter a
-saved start for its static bindings. CUDA uses the queue format above.
+its three-byte order entry directly. The mounted Metal worker loads the ranking
+recipe on its first use and serves subsequent batches from the same Form
+process and node store. With an external model provider, a local worker serves
+ranking requests until EOF. CUDA uses the queue format above.
 The host checks the permutation and reuses the plan when
 the group bytes repeat. It still runs inference for every request. A single
 request needs no sorting. Responses retain their input names in a new
@@ -163,7 +163,7 @@ printf '%s' '{"prompt":"Translate to French: Good evening.","n_predict":8,"tempe
 printf '%s\n' "$d" | make -s resident-infer
 ```
 
-Use `CK_INFER_ORDER=fifo` to compare arrival order with GPU ranking. The mounted model and queue planner close at end of input. The [local provider contract](spec/resident-inference.md#using-an-existing-local-provider) covers other checkpoints, chat requests and Windows CUDA deployments.
+Use `CK_INFER_ORDER=fifo` to compare arrival order with GPU ranking. End of input closes the session. The [local provider contract](spec/resident-inference.md#using-an-existing-local-provider) covers other checkpoints, chat requests and Windows CUDA deployments.
 
 ## Build and run
 

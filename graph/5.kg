@@ -655,12 +655,12 @@ at: 2026-11-24
 n: 5.8.7
 name: thread-leaf
 kind: decision
-is: Inside a process the unit of concurrency is a leaf of machine code on a thread the host makes, with rooms of its own: its record, and a body, a head it reads as its region with its stack, which is given back at the join when the head is as it was laid. It takes numbers and answers a number. It has no store and is never given the region's address, so what asks the store faults on its own thread, and that fault comes back to the walker at the join. One walker per process makes nodes and writes code; a second store is a second process.
+is: A compiled leaf runs on a host thread with a private stack and the native value ABI. Its arguments and results can name nodes in the owning walker's store. A worker requesting a store operation parks. A walker waiting for any thread serves those requests in arrival order and keeps sole ownership of the evaluator.
 status: inferred
 from: 5.8.1 5.8.6 5.9.4 5.14.60
 conf: mid
-why: Known by running ground/threads.ck on Darwin, AArch64. A leaf with a store of its own would need the store, the trail and the code switch made safe for two writers; nothing asks for that yet.
-at: 2026-12-09
+why: ground/threads.ck compares node identity, mixed arguments, store lookup, construction and fault recovery while several workers run on Darwin arm64 and x86_64.
+at: 2026-12-13
 
 n: 5.9
 name: bootstrap

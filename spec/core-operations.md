@@ -902,25 +902,30 @@ the host's `getpid` equal to the pid in its own region's head. `ground/host-refu
 refusal, by address as by name, when the ground catalogue runs it inside its search; run by
 itself, by `make check-native`, it is the flow through the package `host/`. A search that must act on the world holds the act back with `after`, entry 103.
 
-A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
-`host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
-most six `int` values and answers the thread, a `thread.started` of its record and its body:
-the head it reads as its region, and its stack. The body is given back at the wait, so threads
-started and joined one after another take one body between them. `(thread.join t)` waits for it and answers what the leaf answered: a
-number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
-`(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
-the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
-with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
-`(thread.signal t)` is the signal's number. A thread that wrote into its head is the fault
-`thread-strayed` with the count of words it changed, which `(thread.strayed t)` also answers.
-`thread.join` gives the record back after reading the answer; after `thread.wait` and
-`thread.answer` it is `(thread.release t)` that does. A thread read after its release is the
-fault `thread-released`. `(thread.settle)` waits for every thread started and not released,
-releases it, and answers how many there were.
-A thread that faults inside a function of the host ends the process, as the bootstrap ends
-it. The leaf is given no region: it takes numbers,
-which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
-the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
+On Darwin, `host/thread.ck` runs a compiled leaf on a pthread on arm64 or x86_64.
+Load it after `host/all.ck` and `host.open`. `(thread.start leaf values)` takes the same
+six argument slots as `native`. Each slot can carry any Form value. A machine-word integer
+travels in the slot itself. For every other value the slot carries its store handle and the
+call marks that position in the native argument mask. A list in one slot can contain any
+number of nodes. A worker can return a node by handle, including a node it finds or constructs.
+
+Each worker has a private stack and header. Its store door parks the requesting worker on a
+semaphore and sends an event to the owning walker. While waiting for any thread, the walker
+services arrivals from all workers in pipe order, using the ordinary native store door.
+A worker can follow children, read bytes, look up a visible node by handle or content ID,
+read a held cell, and intern a value in the same store. The admitted operations are in
+`thread.store-operations`. A request outside that interface faults with
+`thread-store-operation` and its opcode. The walker owns code publication, effect journals
+and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
+
+`thread.join` waits, releases the record, and returns the result. For separate waiting and
+reading, `thread.wait` gives the stack back to the pool, `thread.answer` reads the result,
+and `thread.release` gives the record back. Reading early faults with `thread-not-joined`.
+Reading a released ticket faults with `thread-released`. A declined leaf answers nothing.
+A processor fault in the leaf reaches the join as `crash` and `thread.signal` gives its
+signal number. A fault inside host code ends the process. A changed private header faults
+with `thread-strayed` and the number of changed words. `thread.settle` waits for and
+releases all outstanding tickets. Ground coverage is in `ground/threads.ck`.
 
 ## Entry 100: let, a part given a place
 
