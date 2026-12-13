@@ -637,9 +637,9 @@ check-live: ck
 	  one=$$(counted 1); goes "after the counter was installed, at '$$one'"; told '(note #1003 2)'; two=$$(counted 2); goes "while it counted, at '$$two'"; seen=$$($(call fb,list) 2> /dev/null | grep -c "^$$name  pid "); cost=$$($(call fb,cost $$name) 2> /dev/null | grep -c '^cost .* steps in bound recipes'); off=$$(ask '(unbind add)'); told '(note #1003 3)'; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
-	  for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || :; done; right=0; for i in $$(seq 1 16); do [ "$$(tr -d '\n' < "$$work/a.$$i")" = "(list \"node\" $$i)" ] && right=$$((right+1)); done; taken=$$(ask '(held "asks")'); \
+	  wrong=; for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || wrong="$$wrong; asker $$p left $$?"; done; right=0; for i in $$(seq 1 16); do a="$$(tr -d '\n' < "$$work/a.$$i")"; if [ "$$a" = "(list \"node\" $$i)" ]; then right=$$((right+1)); else wrong="$$wrong; ask $$i was answered '$$(printf %s "$$a" | head -c 300)'"; fi; done; taken=$$(ask '(held "asks")'); \
 	  tickets=$$(printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null | awk 'NR == FNR { i[$$1] = $$2; next } ($$2 in i) { print $$1, i[$$2] }' "$$work/askers" - | sort -n | awk '{ printf " %s", $$2 }'); \
-	  [ $$right = 16 ] && [ "$$taken" = "list \"node\" list$$tickets" ] || { echo "live: of 16 asks sent at once as the run started, $$right were answered as asked; the run took '$$taken', their tickets say '$$tickets'"; exit 1; }; \
+	  [ $$right = 16 ] && [ "$$taken" = "list \"node\" list$$tickets" ] || { echo "live: of 16 asks sent at once as the run started, $$right were answered as asked; the run took '$$taken', their tickets say '$$tickets'$$wrong"; printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null; cut -d' ' -f1,2 "$$work/askers" | tr '\n' ';'; echo; exit 1; }; \
 	  told '(note #1004 yes)'; wait $$held || :; \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
@@ -678,10 +678,8 @@ check-live: ck
 	    [ $$n -gt 100 ] || { base64 <"$$work/piece" | tr -d '\n' | ./ck text translation/base64-decode.ck >"$$work/decoded" && cmp -s "$$work/decoded" "$$work/piece" || { echo "digest: the base64 of $$n bytes was not decoded to them"; exit 1; } }; done; \
 	  head -c 40 /dev/urandom >"$$work/w"; head -c 32 /dev/urandom >"$$work/r"; printf 'a request\n' >"$$work/q"; \
 	  [ "$$(./ck text translation/answer-key.ck 3<"$$work/w" 4<"$$work/r" 5<"$$work/q")" = "$$(cat "$$work/w" "$$work/r" "$$work/q" | shasum -a 256 | cut -c1-64)" ] || { echo "digest: the key of an answer is not the SHA-256 of the three files laid end to end"; exit 1; }; \
-	  head -c 32 /dev/urandom >"$$work/w"; \
-	  [ "$$(./ck text translation/socket-name.ck 3<"$$work/w" 4<"$$work/r")" = "$$(od -An -tx1 -v "$$work/w" | tr -d ' \n' | cut -c1-16)-$$(od -An -tx1 -v "$$work/r" | tr -d ' \n' | cut -c1-16)" ] || { echo "digest: the name of a socket is not the first 16 hex digits of each of the two digests"; exit 1; }; \
 	  for s in 'A' 'AAA' 'AA=A' 'A=AA' 'AAAA=AAA' 'AA==AAAA' 'A===' 'AA!A' 'AAAA ' 'A.AA' '@@@@'; do printf %s "$$s" | ./ck text translation/base64-decode.ck >/dev/null && { echo "digest: base64-decode took '$$s'"; exit 1; }; done; \
-	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key and name a socket answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
+	  echo "digest: (id path file), read in pieces of 1 MiB, answered what the whole digest and shasum answer at 0, 55, 56, 63, 64 and 65 bytes and across a piece, and nothing for a path with no file; a later process answered the digest its folder keeps, a file changed in place with its size and time put back was hashed again, and of three kept files and a use the bound kept the two used last; on AArch64 the leaf of the SHA-256 instructions answered what the form compiler's leaf of digest.main answers at 14 sizes from 0 to 4159 bytes, and what shasum answers for 16 MiB; the stored programs that digest stdin or a path, hex it, join three files into a key answered what shasum and od answer, and base64-decode what base64 encodes and nothing for eleven forms it must refuse"; \
 	  printf 'POST /v1/chat/completions HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}' >"$$work/post"; \
 	  printf 'HTTP/1.1 200 OK\r\nServer: peer\r\ncontent-length: 7\r\n\r\n{"a":1}after' >"$$work/answered"; rm -f "$$work/door"; \
 	  perl -MIO::Socket::UNIX -MIO::Select -e 'alarm 10; my ($$path,$$need,$$ans,$$posted)=@ARGV; unlink $$path if -e $$path; my $$listener=IO::Socket::UNIX->new(Type=>SOCK_STREAM,Local=>$$path,Listen=>1) or die $$!; print STDOUT "listening\n"; close STDOUT; my $$peer=$$listener->accept or die $$!; my ($$got,$$chunk)=("",""); while (length($$got)<$$need) { my $$n=sysread($$peer,$$chunk,$$need-length($$got)); die "short request" unless $$n; $$got.=$$chunk; } open my $$out, ">", $$posted or die $$!; binmode $$out; print {$$out} $$got; close $$out; die "request stream closed before the response" if IO::Select->new($$peer)->can_read(0.1); open my $$in, "<", $$ans or die $$!; binmode $$in; local $$/; print {$$peer} <$$in>; close $$peer or die $$!;' "$$work/door" "$$(wc -c <"$$work/post")" "$$work/answered" "$$work/posted" >"$$work/listening" & \
@@ -1109,7 +1107,7 @@ LATE_NATIVE = (let lf (host.code share.swap-leaf) both (tuple "made by both" "na
 # says it observes, one whose recipe faults, and one that calls itself 8000 deep, and answers yes when the fence names the first
 # and the third as they differ and the last is answered.
 FENCE = printf '(hold hands (tuple (step (read (file "form/fence.ck"))) %s))' $(1) | ./ck text lens/to-nodes.ck lens/all.ck
-FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (bind \#7863 {a | (fault "planted")}) (bind \#7864 {n | (if (n < 1) 0 (1 + (call (self) (n - 1))))}) (note (join observes (tuple \#7862)) yes) (let made (compile \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) f3 (fast \#7863 made) f4 (fast \#7864 (compile \#7864)) fenced (hold hands (tuple (step (read (file "form/fence.ck"))) 1)) named (outcome (tuple (\#7862 1) (\#7860 5) (\#7861 1))) faulted (outcome (\#7863 1)) broke (child (outcome (fault 0)) 0) (if (named = (tuple broke (tuple fence.differs \#7861 (outcome 2) (outcome 3)))) (if (faulted = (tuple broke (tuple fence.differs \#7863 (outcome 2) (outcome (fault "planted"))))) ((\#7864 8000) = 8000) no) no)))))
+FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (if ((host-target) = amd64-sysv) (step (read (file "form/floor-x86.ck"))) yes) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (bind \#7863 {a | (fault "planted")}) (bind \#7864 {n | (if (n < 1) 0 (1 + (call (self) (n - 1))))}) (note (join observes (tuple \#7862)) yes) (let build {entry | (if ((host-target) = amd64-sysv) (x64.floor entry 1) (compile entry))} made (call build \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) f3 (fast \#7863 made) f4 (fast \#7864 (call build \#7864)) fenced (hold hands (tuple (step (read (file "form/fence.ck"))) 1)) named (outcome (tuple (\#7862 1) (\#7860 5) (\#7861 1))) faulted (outcome (\#7863 1)) broke (child (outcome (fault 0)) 0) (if (named = (tuple broke (tuple fence.differs \#7861 (outcome 2) (outcome 3)))) (if (faulted = (tuple broke (tuple fence.differs \#7863 (outcome 2) (outcome (fault "planted"))))) ((\#7864 8000) = 8000) no) no)))))
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
@@ -1129,8 +1127,15 @@ ground-isolated: ck
 	  [ -f $(G).killed ] && ! grep -q " pid $$victim  *runs" $(G).lanes || { echo "ground: the member to kill had ended, or a lane still runs in its name"; exit 1; }; \
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\nground: over what the members left: %s\n' "$$(lanes)" "$$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
-	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; mkfifo $(G).hold; \
+	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; $(COMMITS) > $(G).commits; capture_start=$$(date +%s); \
+	  while :; do mkfifo $(G).hold; \
 	  CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many < $(G).hold > $(G).rested 2>&1 & maker=$$!; exec 8> $(G).hold; $(call joined,$$name.l); \
+	  ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 8>&- & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
+	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") break;; \
+	    "publication completed before the stop") exec 8>&-; wait $$maker || :; rm -f $(G).hold; \
+	      [ $$(( $$(date +%s) - capture_start )) -lt $(LIMIT) ] || { echo "ground: the observer missed publication within $(LIMIT) seconds"; exit 1; };; \
+	    *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; done; \
 	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 8>&- & v=$$!; \
 	  n=0; until $(call shown,$$name.l) 2> /dev/null | awk -v p=$$v '$$5 == p && $$8 - $$10 > 9999 { f = 1 } END { exit !f }' || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  kill -9 $$v; wait $$v 2> /dev/null || :; [ $$n -le 400 ] || { echo "ground: the member to kill was not seen with working nodes in its lane"; exit 1; }; \
@@ -1139,9 +1144,6 @@ ground-isolated: ck
 	  CK_FB=$$name.o sh -c 'printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).orphan; wait' 8>&- & p=$$!; asked $$name.o; \
 	  o=$$(cat $(G).orphan); kill -9 $$p; wait $$p 2> /dev/null || :; n=0; while kill -0 $$o 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; kill -9 $$o 2> /dev/null || ! rested $$o || ended=$$((ended + 1)); \
 	  [ $$ended = 2 ] || { echo "ground: of 2 members asked to end (by a signal after an ask from outside was answered, by its parent killed outright), $$ended ended within 10 s and left their lanes at rest"; exit 1; }; \
-	  $(COMMITS) > $(G).commits; ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 8>&- & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
-	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") ;; *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; \
 	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
 	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
@@ -1214,10 +1216,9 @@ ground-together: ck
 # the parts hold every path once.
 # The member a check kills cannot end by itself: a call of itself with no base, which runs in the room of one round and makes
 # no node. So the kill finds it running on a quiet machine and on a loaded one, and the check's own end stops it if no kill did.
-# A member that commits rounds of nodes it keeps, stopping itself after each, until it is killed: ground/substrate-published.ck
-# resumes it for one round at a time and stops it while a commit has published and not yet raised its settled mark, marks the
-# next node settled by hand, and kills it. A round is made only when asked for, so a slow watcher fills nothing.
-COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (call (self) (round + 1)))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
+# The writer stops at each of two rounds. When the observer misses publication, its next
+# attempt uses a fresh substrate so missed commits cannot consume later members' space.
+COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (if (round = 0) (call (self) (round + 1)) yes))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
 ENDLESS = printf '(let by (host "getppid") (call {n by | (if (n < 100) (call (self) (n + 1) by) (let now (host "getppid") (if (now = by) (call (self) 0 by) no)))} 0 by))' | ./ck text lens/to-nodes.ck lens/all.ck
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
@@ -2008,6 +2009,17 @@ resident-replay: ck seed-run
 	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 "$$native/seed-run" "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
 	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  for batch in a b; do mkdir "$$work/$$batch"; printf BAB >"$$work/$$batch/groups"; \
+	    i=0; for history in 128000 128000,20 128000,22; do i=$$((i+1)); \
+	      printf '{"prompt":[%s],"temperature":0,"n_predict":1,"return_tokens":true}' "$$history" >"$$work/$$batch/0$$i.json"; done; done; \
+	  mkdir "$$work/bad"; printf X >"$$work/bad/groups"; printf '{"prompt":[-1],"n_predict":1}' >"$$work/bad/01.json"; \
+	  if printf '%s\n' "$$work/a" "$$work/b" "$$work/bad" | env -u LOCAL_MODEL_SOCKET CK_INFER_ORDER=fifo CK_INFER_SLOTS=2 $(MAKE) -s resident-infer >"$$work/log" 2>&1; then echo 'invalid token accepted' >&2; exit 1; fi; \
+	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; \
+	  for batch in a b; do i=0; for token in 128006 14 56012; do i=$$((i+1)); \
+	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$work/$$batch/replies/0$$i.json"); \
+	    test "$$result" = "[$$token]" || { cat "$$work/log" >&2; exit 1; }; done; done; \
+	  echo 'resident inference: two batches retained request ownership through lane reuse; a bad token left its batch unpublished'
 
 # Texts given to the resident model and each one's final state read back. In a recipe with $$work, from the node file
 # $$work/texts (a list of texts) to the node file $$work/states (for each text its next token and the 3,072 Float32 values
@@ -2041,6 +2053,14 @@ resident-states: ck seed-run
 	  out=$$(./ck text ground/resident-states.ck < "$$work/states" 3<ground/resident-states-rows.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
 	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values)";; \
 	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac
+
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \
+	  printf 'Hello world' | $(MAKE) -s relay-tokenize >"$$work/tokens"; \
+	  $(MAKE) -s relay-embed <"$$work/tokens" >"$$work/embedding"; \
+	  RELAY_TOKENS="$$work/tokens" $(MAKE) -s relay-embedding-vector <"$$work/embedding" >"$$work/vector"; \
+	  test "$$(./ck run ground/resident-pooled.ck <"$$work/vector")" = 'node #33'; \
+	  echo 'resident mean pooling: the native vector agrees with the sampled reference and has unit norm'
 
 # The resident model's tokenizer in Form (model/bpe.ck): its vocabulary read from the GGUF's own records, Llama 3's split
 # and its merges, held against the ids llama.cpp gives the same texts (ground/resident-tokens.ck). The GGUF is the input.

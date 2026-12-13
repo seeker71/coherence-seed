@@ -286,7 +286,7 @@ define verify_route_receipt
     IFS=" " read -r size provider <"$$live/answer"; IFS= read -r header <"$$live/answer"; tail -c +$$(( $${#header} + 2 )) "$$live/answer" >"$$live/written"; head -c "$$size" "$$live/written" >"$$live/receipt"; tail -c +$$(( size + 1 )) "$$live/written"; }; \
   ./ck text ground/route-live-seed.ck 3<"$$work/two-findings" 4<"$$live/folder" >/dev/null; \
   (perl -e 'alarm 30; exec @ARGV' nc -U -l "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
-  ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/two-findings"; printf 'Elle a refusé.' | cmp - "$$live/out"; test -e "$$live/model.sock.used"; grep -q '^POST /v1/chat/completions HTTP/1.1' "$$live/posted"; \
+  ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/two-findings"; printf 'Elle a refusé.' | cmp - "$$live/out"; test ! -e "$$live/model.sock.used"; grep -q '^POST /v1/chat/completions HTTP/1.1' "$$live/posted"; \
   rm -f "$$live/answers"/* "$$live/student.sock"; ./ck text ground/route-live-seed.ck 3<"$$work/changed" 4<"$$live/folder" >/dev/null; ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; \
   grep -Fq '"reply": "{\"transport_exit\":7,\"partial_base64\":\"\"}\n"' "$$live/receipt"; grep -Fq '"reason": "incomplete-student"' "$$live/receipt"; \
   perl -MIO::Socket::UNIX -e 'alarm 20; my $$s = IO::Socket::UNIX->new(Type => SOCK_STREAM(), Local => $$ARGV[0], Listen => 1) or die; my $$c = $$s->accept; sleep 19' "$$live/hung.sock" & hung=$$!; \

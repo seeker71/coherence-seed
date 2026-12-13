@@ -1,6 +1,6 @@
 # Form selects proposals. translation/assist-form.ck asks the model, reads the replies, plans and decides: the requests, the replies
 # and the receipt are nodes, and JSON is only what crosses the wire and what is kept. The prompts and the schemas of the requests
-# are rows of translation/assist-rows.ck. A local run is translation/assist-live.ck (the shell starts the server and keeps the
+# are rows of translation/assist-rows.ck. A local run is translation/assist-live.ck (the caller selects the peer and keeps the
 # receipt), a replay or a verification translation/assist-replay.ck, and the ground target ground/assist-receipt.ck.
 export ASSIST_TARGET ASSIST_RECEIPT ASSIST_TRACE
 
@@ -32,7 +32,7 @@ endef
 translate-direct-local translate-assist-local translate-assist-record-local: ck
 	@$(ASSIST_SETUP); \
 	  : "$${MEANING_GGUF:=$$HOME/models/qwen38-27b/Qwen3.8-27B-Q4_K_M.gguf}"; \
-	  $(LOCAL_MODEL_START); \
+	  $(LOCAL_MODEL_ATTACH); \
 	  want=words; case "$@" in translate-direct-local) want=direct;; translate-assist-record-local) want=trace;; esac; printf %s "$$want" >"$$work/want"; \
 	  printf '%s\n%s' "$$sock" $(LOCAL_MODEL_TIMEOUT) >"$$work/model"; cat "$$work/weights" "$$work/runtime" >"$$work/digests"; printf %s "$$shared/answers" >"$$work/answers"; \
 	  ./ck text translation/assist-live.ck 3<"$$work/want" 4<"$$work/model" 5<"$$work/target" 8<"$$work/answers" 9<"$$work/digests" <"$$work/utterance" >"$$work/answer" \

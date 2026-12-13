@@ -483,7 +483,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   four tables.
 - **A lane is used again.** A row's word ends in its state: free, rested, live or gone. A member
   that leaves while others stay leaves its lane at rest (`share.rest`), when no choice is open
-  and the leaf's code is held: a machine-code leaf (`share.rest-leaf`, a row of `share.leaves`)
+  and the host has loaded `share.rest-leaf`. On arm64 and x86_64 that leaf
   sets a table's count and its peak back to what is settled, writes that count, from the lane's
   first place, into the row (`nodes`, `leaves`, `children`, `ids`) and answers the pages freed;
   it is run over the four tables until two passes free nothing, since a count made in Form is

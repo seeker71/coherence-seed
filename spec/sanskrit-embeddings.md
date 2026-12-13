@@ -38,14 +38,13 @@ The embedding endpoint returned 3,072 little-endian Float32 components per passa
 
 ## Replay a passage through NUMS
 
-Set `RELAY_GGUF` to the absolute path of an installed local GGUF and put
-`llama-server` on PATH. The commands use a private Unix socket. The input of
+Select the resident 3B Metal manifest and its GGUF. Form tokenizes the input, reads the final normalized state at each position, mean-pools the states and L2-normalizes the vector. The input of
 `relay-embed` is a saved NUMS token sequence bound to that model, including
 its embedded vocabulary. Run each command from the Seed checkout.
 
 ```sh
 export RELAY_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf"
-export RELAY_EMBED_CONTEXT=2048
+export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck"
 printf '%s' 'रामः सीतायै फलं ददाति। सीता गृहं गच्छति।' |
   make -s relay-tokenize > passage.nums
 make -s relay-embed < passage.nums > embedding.nums
@@ -54,7 +53,7 @@ make -s relay-embedding-vector RELAY_TOKENS="$PWD/passage.nums" \
 ```
 
 The embedding record binds the token sequence, local encoder profile and checked
-vector bytes. All 21 NUMS sequences above reproduced every byte of the ordinary
+vector bytes. In the reference experiment, all 21 NUMS sequences above reproduced every byte of the ordinary
 GGUF text-path embeddings across fresh workers. Treat retained token IDs as source
 material: the tokenizer can recover wording from them.
 

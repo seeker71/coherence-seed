@@ -6,8 +6,7 @@ export MEANING_GGUF MEANING_EVIDENCE_DIR MEANING_DOCUMENT
 
 
 define LOCAL_MODEL_WORK
-set -eu; $(SAID) umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
-  trap 'if test -n "$$pid"; then kill "$$pid" 2>/dev/null || :; wait "$$pid" 2>/dev/null || :; fi; rm -rf "$$work"' EXIT; \
+set -eu; $(SAID) umask 077; export LC_ALL=C; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { ./ck text translation/digest-stdin.ck <"$$1"; }; \
   wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
@@ -17,64 +16,92 @@ set -eu; $(SAID) umask 077; export LC_ALL=C; work=$$(mktemp -d); pid=; \
   canonical() { ./ck text lens/to-print.ck form/interchange.ck; }
 endef
 
-# One model server is shared by every case and every checkout, through a socket named by the digests of the weights
-# and of the server: a start finds it answering and uses it, or starts it, apart from this recipe and from the run's
-# process group, with a watcher that stops it after LOCAL_MODEL_IDLE seconds unasked. The weights are mapped by the
-# server, not read into it. A digest of a file is kept under its path, device, inode, size and its times of change to the
-# nanosecond, and taken again when one moves: a file written again in the same second, its size and time put back, is
-# hashed again. An answer is kept by the digest of the weights, the server and the request (each asks at temperature 0 with
-# a seed), so a request asked before is not asked again. Each is a file of its own beside the others, marked when used, and
-# the answers are held to MEANING_ANSWERS_BYTES by taking away those used longest
-# ago. The work of a call is a folder of the user's own temporary place, taken away when the call ends.
+# The owner chooses the local provider and its weights. Receipt identities are
+# digests of the supplied files. The client never controls the peer's lifetime.
+export LOCAL_MODEL_SOCKET LOCAL_MODEL_RUNTIME
 MEANING_ANSWERS_BYTES ?= 67108864
-LOCAL_MODEL_IDLE ?= 600
-define LOCAL_MODEL_START
-test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}" || { printf 'Local checkpoint unavailable at %s. Set MEANING_GGUF to its location.\n' "$$MEANING_GGUF" >&2; exit 1; }; \
-	  server=$$(command -v llama-server); \
-	  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$server" >"$$work/runtime"; \
-	  sock="$$shared/$$(./ck text translation/socket-name.ck 3<"$$work/weights" 4<"$$work/runtime").sock"; \
-	  answering() { curl -qfsS --max-time 2 --noproxy '*' --unix-socket "$$sock" http://localhost/health >"$$work/health" 2>/dev/null; }; \
-	  if ! answering; then lockf "$$sock.lock" sh -c ' \
-	    curl -qfsS --max-time 2 --noproxy "*" --unix-socket "$$1" http://localhost/health >/dev/null 2>&1 && exit 0; rm -f "$$1"; \
-	    perl -e "use POSIX; setsid(); exec @ARGV" sh -c " \
-	      \"\$$0\" --offline --no-webui --no-context-shift --host \"\$$1\" --alias local-meaning -m \"\$$2\" -np 1 -c 8192 >\"\$$1.log\" 2>&1 & s=\$$!; touch \"\$$1.used\"; \
-	      while kill -0 \$$s 2>/dev/null; do sleep 30; test \$$((\$$(date +%s) - \$$(stat -f %m \"\$$1.used\"))) -lt $(LOCAL_MODEL_IDLE) || { kill \$$s; wait \$$s; rm -f \"\$$1\"; exit 0; }; done" \
-	      "$$3" "$$1" "$$2" </dev/null >/dev/null 2>&1 &' sh "$$sock" "$$MEANING_GGUF" "$$server"; \
-	    attempts=0; until answering; do \
-	      if test "$$attempts" -ge 1800; then cat "$$sock.log" >&2; exit 1; fi; attempts=$$((attempts+1)); sleep 0.1; done; fi; \
-	  touch "$$sock.used"
+define LOCAL_MODEL_PEER
+sock=$${LOCAL_MODEL_SOCKET:?set LOCAL_MODEL_SOCKET to the local provider socket}; \
+  case "$$(uname -s)" in \
+    MSYS*|MINGW*|CYGWIN*) client=/c/Windows/System32/curl.exe; sock=$$(cygpath -am "$$sock"); client_path() { cygpath -am "$$1"; };; \
+    *) test -S "$$sock" || { echo "No local provider socket at $$sock" >&2; exit 1; }; \
+      client=curl; client_path() { printf '%s' "$$1"; };; esac; \
+  model_http() { "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" --max-time $(LOCAL_MODEL_TIMEOUT) "$$@"; }
+endef
+
+# A local peer declares its mounted artifacts before it receives source text.
+# The two hashes are checked against local files independently of its reply.
+define LOCAL_MODEL_IDENTITY
+model_http --max-filesize 65536 http://localhost/identity >"$$work/identity"; \
+  field() { printf '["%s"]' "$$1" >"$$work/field"; ./ck text translation/receipt-at.ck 3<"$$work/field" <"$$work/identity"; }; \
+  require_field() { test "$$(field "$$1")" = "$$2" || { echo "Local provider identity differs at $$1" >&2; return 1; }; }; \
+  require_field weights_sha256 "$$(./ck text translation/hex-stdin.ck <"$$work/weights")"; \
+  require_field runtime_sha256 "$$(./ck text translation/hex-stdin.ck <"$$work/runtime-file")"
+endef
+
+# Establish which process owns the selected socket and which model it mapped.
+# Record the executable libraries as part of the cached observation.
+define LOCAL_MODEL_MAPPINGS
+observe_peer() { \
+    case "$$(uname -s)" in Linux) \
+      inode=$$(awk -v path="$$sock" '$$4=="00010000" && substr($$0,index($$0,$$8))==path {print $$7}' /proc/net/unix); \
+      case "$$inode" in ""|*[!0-9]*) return 1;; esac; \
+      owner=$$(lsof -nP -U -Fpi 2>/dev/null | awk -v n="$$inode" '/^p/{p=substr($$0,2)} $$0=="i"n{print p}' | sort -u);; \
+    *) owner=$$(lsof -nP -t "$$sock" | sort -u);; esac; \
+    case "$$owner" in ""|*[!0-9]*) echo 'Expected one owner of the local provider socket' >&2; return 1;; esac; \
+    if test -r "/proc/$$owner/maps"; then sed -n 's/^[^/]*\(\/.*\)/\1/p' "/proc/$$owner/maps" >"$$work/mapped"; \
+    else lsof -nP -a -p "$$owner" -d txt -Fn | sed -n 's/^n\(\/.*\)/\1/p' >"$$work/mapped"; fi; \
+    test "$$(awk 'tolower($$0) ~ /\.gguf$$/' "$$work/mapped" | sort -u)" = "$$(realpath "$$model")" || { echo 'Provider mapped a different GGUF' >&2; return 1; }; \
+    if test -e "/proc/$$owner/exe"; then exe=$$(readlink "/proc/$$owner/exe"); else exe=$$(head -n 1 "$$work/mapped"); fi; \
+    test "$$(realpath "$$exe")" = "$$(realpath "$$runtime")" || { echo 'Provider runtime is not mapped by the socket owner' >&2; return 1; }; \
+    cat "$$work/weights" "$$work/runtime-file"; if test "$$(uname -s)" = Darwin; then sw_vers -buildVersion; fi; \
+    awk '/\.bundle$$|\.dylib$$|\.so(\.[0-9]+)*$$/' "$$work/mapped" | sort -u >"$$work/libraries"; \
+    while IFS= read -r lib; do if test -f "$$lib"; then digest "$$lib" || return 1; fi; done <"$$work/libraries"; \
+  }
+endef
+
+define LOCAL_MODEL_ATTACH
+$(LOCAL_MODEL_PEER); \
+  test -f "$${MEANING_GGUF:?set MEANING_GGUF to the provider checkpoint}"; \
+  runtime=$${LOCAL_MODEL_RUNTIME:?set LOCAL_MODEL_RUNTIME to the provider executable}; test -f "$$runtime"; \
+  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$runtime" >"$$work/runtime-file"; cp "$$work/runtime-file" "$$work/runtime"; model=$$MEANING_GGUF; \
+  case "$$(uname -s)" in Darwin|Linux) $(LOCAL_MODEL_MAPPINGS); observe_peer >"$$work/identity"; check_peer() { observe_peer >"$$work/after-peer" && cmp "$$work/identity" "$$work/after-peer"; };; \
+    *) $(LOCAL_MODEL_IDENTITY); check_peer() { model_http --max-filesize 65536 http://localhost/identity | cmp - "$$work/identity"; };; esac; \
+  identity=$$(./ck text translation/hex-digest-stdin.ck <"$$work/identity"); shared="$$shared/$$identity"; mkdir -p "$$shared/answers"
 endef
 
 LOCAL_MODEL_TIMEOUT ?= 180
 
 # Read one request directory per line. EOF retires the private session.
 .PHONY: resident-infer
-export CK_INFER_ORDER CK_GPU_LAYERS CK_INFER_SLOTS
+export CK_INFER_ORDER CK_INFER_SLOTS RESIDENT_GGUF RESIDENT_MANIFEST
 resident-infer: ck
-	@set -eu; umask 077; export LC_ALL=C CK_NO_BOOT=1; \
+	@set -eu; umask 077; export LC_ALL=C; \
 	  slots=$${CK_INFER_SLOTS:-1}; case "$$slots" in 1|2|4|8) ;; *) echo "CK_INFER_SLOTS must be 1, 2, 4 or 8" >&2; exit 1;; esac; \
-	  work=$$(mktemp -d); pid=; transfer=; planner=; \
-	  trap 'for p in $$transfer $$planner $$pid; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
+	  work=$$(mktemp -d); transfer=; planner=; worker=; stage=; \
+	  trap 'for p in $$transfer $$planner $$worker; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; if test -n "$$stage"; then rm -rf "$$stage"; fi; rm -rf "$$work"' EXIT; \
 	  trap 'exit 1' HUP INT TERM; \
-	  sock="$$work/infer.sock"; model="$$MEANING_GGUF"; test -f "$$model"; \
+	  if test -n "$${LOCAL_MODEL_SOCKET:-}"; then $(LOCAL_MODEL_PEER); \
+	    test -f "$${MEANING_GGUF:?set MEANING_GGUF to the provider checkpoint}"; test -f "$${LOCAL_MODEL_RUNTIME:?set LOCAL_MODEL_RUNTIME to its executable}"; \
+	    printf %s "$$MEANING_GGUF" >"$$work/path"; ./ck text translation/digest-path.ck 3<"$$work/path" >"$$work/weights"; \
+	    printf %s "$$LOCAL_MODEL_RUNTIME" >"$$work/path"; ./ck text translation/digest-path.ck 3<"$$work/path" >"$$work/runtime-file"; \
+	    $(LOCAL_MODEL_IDENTITY); layers=$$(field gpu_layers); case "$$layers" in ""|*[!0-9]*) exit 1;; esac; test "$$layers" -gt 0; \
+	  else \
+	    : "$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST to the resident Metal manifest}"; \
+	    model=$${RESIDENT_GGUF:-$${MEANING_GGUF:?set RESIDENT_GGUF to the manifest checkpoint}}; \
+	    printf %s "$$model" | ./ck run model/resident-gguf.ck >/dev/null; printf %s "$$model" >"$$work/model"; \
+	    printf %s "$$work" >"$$work/source"; printf %s "$$work/rows" >"$$work/result"; printf %s "$$slots" >"$$work/slots"; \
+	    mkfifo "$$work/go" "$$work/events"; \
+	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec ./ck text model/resident-infer.ck) 5<"$$work/go" >"$$work/events" \
+	      3<"$$RESIDENT_MANIFEST" 4<"$$work/model" 6<"$$work/source" 7<"$$work/result" 8<"$$work/slots" & worker=$$!; \
+	    exec 7>"$$work/go" 8<"$$work/events"; \
+	    event() { IFS= read -r seen <&8 && test "$$seen" = "$$1" || { echo "resident worker: $${seen:-closed} (expected $$1)" >&2; return 1; }; }; event ready; \
+	  fi; \
 	  start_planner() { $(GPU_QUEUE_BACKEND); mkfifo "$$work/requests" "$$work/orders"; \
-	    serve_plans 3<"$$work/requests" >"$$work/orders" & planner=$$!; \
+	    CK_NO_BOOT=1 serve_plans 3<"$$work/requests" >"$$work/orders" & planner=$$!; \
 	    exec 5>"$$work/requests" 6<"$$work/orders"; }; \
-	  case "$$(uname -s)" in \
-	    Darwin) server=$$(command -v llama-server); client=curl; client_path() { printf '%s' "$$1"; };; \
-	    MSYS*|MINGW*|CYGWIN*) server=$$(command -v llama-server.exe); client=/c/Windows/System32/curl.exe; \
-	      client_path() { cygpath -am "$$1"; }; model=$$(cygpath -aw "$$model"); sock=$$(cygpath -aw "$$sock");; \
-	    *) echo "resident-infer requires macOS Metal or Windows CUDA" >&2; exit 1;; esac; \
-	  http() { "$$client" -qfsS --noproxy '*' --unix-socket "$$sock" "$$@"; }; \
 	  case "$${CK_INFER_ORDER:-gpu}" in gpu|fifo) ;; *) exit 1;; esac; \
-	  "$$server" --offline --no-webui --no-context-shift --host "$$sock" --alias local-meaning \
-	    -m "$$model" -ngl "$${CK_GPU_LAYERS:-auto}" -np "$$slots" -c 8192 --cont-batching --cache-prompt --backend-sampling -lv 4 \
-	    </dev/null >"$$work/log" 2>&1 & pid=$$!; \
-	  attempts=0; until http --max-time 2 http://localhost/health >/dev/null 2>&1; do \
-	    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 1800; then tail -40 "$$work/log" >&2; exit 1; fi; \
-	    attempts=$$((attempts+1)); sleep 0.1; done; \
-	  grep -E 'offloaded [1-9][0-9]*/[0-9]+ layers to GPU' "$$work/log" || { echo "GPU offload unconfirmed" >&2; exit 1; }; \
-	  output=$$(client_path "$$work"); echo ready; \
+	  echo ready; \
 	  while IFS= read -r dir; do \
 	    head -c 33 <"$$dir/groups" >"$$work/groups"; \
 	    n=$$(wc -c <"$$work/groups"); test "$$n" -ge 1 && test "$$n" -le 32 || exit 1; \
@@ -87,52 +114,37 @@ resident-infer: ck
 	      IFS= read -r order <&6 || { echo 'GPU planner closed before answering' >&2; exit 1; }; previous=$$order; fi; \
 	    test "$$(printf '%s\n' $$order | sort)" = "$$(printf '%s\n' $$expected)" || { echo "invalid GPU permutation" >&2; exit 1; }; \
 	    test ! -e "$$dir/replies"; echo "order $$order"; \
-	    input=$$(client_path "$$dir"); set --; \
+	    stage=$$(mktemp -d "$$dir/.resident.XXXXXXXX"); \
+	    if test -n "$$worker"; then \
+	      printf %s "$$dir" >"$$work/directory"; printf %s $$order >"$$work/order"; \
+	      printf x >&7; event done; \
+	      { for id in $$order; do IFS= read -r reply; printf '%s\n' "$$reply" >"$$stage/$$id.json"; done; \
+	        if IFS= read -r extra; then echo 'unexpected resident reply' >&2; exit 1; fi; } <"$$work/rows"; \
+	    else input=$$(client_path "$$dir"); output=$$(client_path "$$stage"); set --; \
 	    for id in $$order; do \
 	      if test "$$#" -gt 0; then set -- "$$@" --next; fi; \
 	      set -- "$$@" -fsS --noproxy '*' --unix-socket "$$sock" --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 \
 	        -H 'Content-Type: application/json' --data-binary "@$$input/$$id.json" --output "$$output/$$id.json" http://localhost/completion; \
 	    done; \
 	    "$$client" -q --fail-early --parallel --parallel-immediate --parallel-max "$$slots" "$$@" & transfer=$$!; \
-	    wait "$$transfer"; transfer=; mkdir "$$dir/replies"; \
-	    for id in $$order; do cp "$$work/$$id.json" "$$dir/replies/$$id.json"; done; echo "done $$dir"; \
-	  done; if test -n "$$planner"; then exec 5>&-; wait "$$planner"; planner=; exec 6<&-; fi
+	    wait "$$transfer"; transfer=; model_http --max-filesize 65536 http://localhost/identity | cmp - "$$work/identity"; fi; \
+	    if test -n "$(TURN)"; then $(TURN) "$$dir" sh -c 'test ! -e "$$2" && mv "$$1" "$$2"' sh "$$stage" "$$dir/replies"; \
+	    else test ! -e "$$dir/replies" && mv -T "$$stage" "$$dir/replies" || exit 1; fi; \
+	    stage=; echo "done $$dir"; \
+	  done; if test -n "$$planner"; then exec 5>&-; wait "$$planner"; planner=; exec 6<&-; fi; \
+	  if test -n "$$worker"; then exec 7>&-; wait "$$worker"; worker=; exec 8<&-; fi
 
 define LOCAL_MODEL_CALL
 asked="$$shared/answers/$$(./ck text translation/answer-key.ck 3<"$$work/weights" 4<"$$work/runtime" 5<"$$work/request")"; \
 	  if test -s "$$asked"; then cp "$$asked" "$$work/reply"; touch "$$asked"; else \
-	    curl -qfsS --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 --noproxy '*' --unix-socket "$$sock" \
-	      -H 'Content-Type: application/json' --data-binary @"$$work/request" http://localhost/v1/chat/completions >"$$work/reply"; \
-	    cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); fi; touch "$$sock.used"
+	    model_http --max-filesize 1048576 \
+	      -H 'Content-Type: application/json' --data-binary @- http://localhost/v1/chat/completions <"$$work/request" >"$$work/reply"; \
+	    check_peer; cp "$$work/reply" "$$asked.$$$$" && mv "$$asked.$$$$" "$$asked"; bound "$$shared/answers" $(MEANING_ANSWERS_BYTES); fi
 endef
-
-ifneq (,$(filter MSYS%,$(shell uname -s)))
-# Win32 AF_UNIX and MSYS sockets use different backing files. The recipe
-# owns one native server and its socket for the lifetime of the call.
-export CK_GPU_LAYERS
-define LOCAL_MODEL_START
-test -f "$${MEANING_GGUF:?set MEANING_GGUF to a local GGUF checkpoint}"; \
-  digest() { openssl dgst -sha256 -binary "$$1"; }; \
-  server=$$(command -v llama-server.exe); sock="$$work/model.sock"; \
-  digest "$$MEANING_GGUF" >"$$work/weights"; digest "$$server" >"$$work/runtime"; \
-  native=$$(cygpath -aw "$$sock"); sock=$$native; \
-  "$$server" --offline --no-webui --no-context-shift --host "$$native" --alias local-meaning \
-    -m "$$(cygpath -aw "$$MEANING_GGUF")" -ngl "$${CK_GPU_LAYERS:-auto}" -np 1 -c 8192 \
-    </dev/null >"$$work/server.log" 2>&1 & pid=$$!; \
-  model_http() { /c/Windows/System32/curl.exe -qfsS --noproxy '*' --unix-socket "$$native" "$$@"; }; \
-  attempts=0; until model_http --max-time 2 http://localhost/health >"$$work/health" 2>/dev/null; do \
-    if ! kill -0 "$$pid" 2>/dev/null || test "$$attempts" -ge 1800; then cat "$$work/server.log" >&2; exit 1; fi; \
-    attempts=$$((attempts+1)); sleep 0.1; done
-endef
-define LOCAL_MODEL_CALL
-model_http --max-time $(LOCAL_MODEL_TIMEOUT) --max-filesize 1048576 -H 'Content-Type: application/json' \
-  --data-binary @- http://localhost/v1/chat/completions <"$$work/request" >"$$work/reply"
-endef
-endif
 
 define LOCAL_MODEL_CHECK
-digest "$$MEANING_GGUF" >"$$work/weights-after"; digest "$$server" >"$$work/runtime-after"; \
-	  cmp "$$work/weights" "$$work/weights-after"; cmp "$$work/runtime" "$$work/runtime-after"
+digest "$$MEANING_GGUF" >"$$work/weights-after"; digest "$$runtime" >"$$work/runtime-after"; \
+	  cmp "$$work/weights" "$$work/weights-after"; cmp "$$work/runtime" "$$work/runtime-after"; check_peer
 endef
 
 define MEANING_WORKSPACE
@@ -156,7 +168,7 @@ meaning-read-local: ck
 	@$(MEANING_WORKSPACE); \
 	  printf translation/prompts.ck >"$$work/prompt-file"; printf %s "MEANING_MODEL_INSTRUCTION" >"$$work/prompt-name"; ./ck text translation/text-of.ck 3<"$$work/prompt-file" 4<"$$work/prompt-name" >"$$work/instruction"; wire meaning-request </dev/null 4<"$$work/instruction" 5<"$$work/source" >"$$work/request"; \
 	  wire user-content <"$$work/request" >"$$work/check-source"; cmp "$$work/source" "$$work/check-source"; \
-	  $(LOCAL_MODEL_START); $(LOCAL_MODEL_CALL); $(LOCAL_MODEL_CHECK); \
+	  $(LOCAL_MODEL_ATTACH); $(LOCAL_MODEL_CALL); $(LOCAL_MODEL_CHECK); \
 	  hash "$$work/reply" >"$$work/reply-hash"; \
 	  if test -n "$${MEANING_EVIDENCE_DIR:-}"; then \
 	    mkdir -m 700 "$$MEANING_EVIDENCE_DIR"; \

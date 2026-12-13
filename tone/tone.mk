@@ -59,7 +59,7 @@ tone-measure: ck
 # names the weights, as for meaning-read-local.
 tone-turn: ck
 	@$(LOCAL_MODEL_WORK); \
-	  cat > "$$work/text"; $(LOCAL_MODEL_START); round=0; \
+	  cat > "$$work/text"; $(LOCAL_MODEL_ATTACH); round=0; \
 	  while test "$$round" -lt $(TONE_ROUNDS); do round=$$((round + 1)); \
 	    ./ck text tone/feedback.ck < "$$work/text" > "$$work/feedback"; sed -n "1s/^/round $$round reads: /p" "$$work/feedback" >&2; \
 	    if grep -q ', 0 phrases' "$$work/feedback"; then break; fi; \
