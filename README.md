@@ -12,8 +12,15 @@ fixed: [`axioms/core-axioms.form`](axioms/core-axioms.form).
 ## Windows 11 x86-64
 
 The experimental Windows build produces PE executables that depend on `msys-2.0.dll`.
-The bootstrap uses Windows x64 for raw host calls and a System V bridge for Seed code.
-Compiled evaluation, the CPU matrix comparison and typed host calls run on this bridge.
+Seed code uses System V registers. When the host opens on MSYS, the
+[Form host package](host/host.ck) emits a Windows x64 call sequence for typed
+functions. It places arguments in declaration order, mirrors the first four
+slots into integer and floating-point registers for variadic calls, reserves
+the Windows shadow space and passes later arguments on the stack. The same
+sequence handles ordinary functions and mixed calls such as `snprintf`.
+Direct fixed-arity Seed file calls still use bootstrap adapters.
+Run `CK_NO_BOOT=1 ./ck run ground/host-parameters.ck` to exercise mixed
+arguments, stack slots, floating-point returns and process identity.
 The framebuffer uses sparse NTFS files for named regions. Keep the MSYS installation
 on NTFS. Startup image reuse, cross-process lanes and the run monitor work here.
 On x86-64 the header check builds the return and restore code with
@@ -67,9 +74,12 @@ The expected answer is `node #33`. Form loads PTX through the driver, launches a
 copies the results back and compares each 32-bit square with its own calculation.
 `CK_CUDA=1 make check-native` runs this comparison and the dispatch test before the CPU matrix test.
 The raw host name `cuda.cuInit` resolves `cuInit` from
-the system driver DLL. Other `cuda.` names resolve driver exports subject to the host
-door's eight integer or pointer arguments. `cuda.launch1d` takes a function handle,
-grid width, block width, shared bytes, stream and kernel argument pointer array.
+the system driver DLL. The raw host door takes up to eight words. For a kernel
+launch, load [host/cuda.ck](host/cuda.ck) and call the Form recipe
+`(call (held "cuda.launch1d") fn grid block shared stream args)`.
+It supplies the remaining dimensions and calls the driver's eleven-argument
+`cuLaunchKernel` through the typed host JIT. See [the square comparison](ground/cuda-square.ck)
+for the kernel argument pointer array.
 The caller owns the CUDA context, module and device memory. This interface does not
 run Metal images or select CUDA for model inference.
 

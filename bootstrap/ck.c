@@ -280,58 +280,23 @@ static int *win_errno(void) { return &errno; }
 /* A raw host call reads all 64 bits of RAX. An int failure needs its sign. */
 static int64_t win_open(const char *path, int flags, mode_t mode) { return open(path, flags, mode); }
 static int64_t win_shm_open(const char *name, int flags, mode_t mode) { return shm_open(name, flags, mode); }
-/* Seed's typed x64 file calls arrive in System V registers. Only the
- * raw host door can call the MSYS exports directly. */
+/* Direct Seed door leaves still enter with System V registers. The Form
+ * host package emits its own native call and uses ordinary DLL addresses. */
 static int64_t CK_LEAF_ABI typed_open(const char *path, int flags, int mode) { return open(path, flags, mode); }
 static int64_t CK_LEAF_ABI typed_close(int fd) { return close(fd); }
 static int64_t CK_LEAF_ABI typed_create(const char *path, int mode) { return creat(path, mode); }
 static int64_t CK_LEAF_ABI typed_shm_open(const char *name, int flags, int mode) { return shm_open(name, flags, mode); }
 static int64_t CK_LEAF_ABI typed_write(int fd, const void *data, size_t n) { return write(fd, data, n); }
-static int64_t CK_LEAF_ABI typed_read(int fd, void *data, size_t n) {
+static int64_t win_read(int fd, void *data, size_t n) {
   if (n && (uintptr_t)data >= sparse_base && (uintptr_t)data < sparse_end &&
       (n > sparse_end - (uintptr_t)data || !VirtualAlloc(data, n, MEM_COMMIT, PAGE_READWRITE))) return -1;
   return read(fd, data, n);
 }
+static int64_t CK_LEAF_ABI typed_read(int fd, void *data, size_t n) { return win_read(fd, data, n); }
 static void *CK_LEAF_ABI typed_calloc(size_t count, size_t size) { return calloc(count, size); }
 static void CK_LEAF_ABI typed_free(void *p) { free(p); }
 static int64_t CK_LEAF_ABI typed_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap) {
   return ck_freeze(value, status, out, cap);
-}
-/* Repack the scalar variadic arguments from the Seed register banks into
- * the contiguous eight-byte slots used by the Windows x64 va_list. */
-static int64_t CK_LEAF_ABI typed_format(char *out, size_t cap, const char *fmt, ...) {
-  __builtin_sysv_va_list ap;
-  uint64_t slots[16]; size_t n = 0;
-  __builtin_sysv_va_start(ap, fmt);
-  for (const char *s = fmt; *s; s++) {
-    if (*s != '%') continue;
-    if (*++s == '%') continue;
-    s += strspn(s, "-+ #0");
-    for (int part = 0; part < 2; part++) {
-      if (part && *s != '.') break;
-      if (part) s++;
-      if (*s == '*') {
-        if (n == 16) goto bad;
-        slots[n++] = __builtin_va_arg(ap, int); s++;
-      } else s += strspn(s, "0123456789");
-    }
-    s += strspn(s, "hljzt");
-    if (!*s || n == 16) goto bad;
-    if (strchr("fFeEgGaA", *s)) {
-      double v = __builtin_va_arg(ap, double); memcpy(&slots[n++], &v, sizeof v);
-    } else if (strchr("diouxXcsp", *s)) slots[n++] = __builtin_va_arg(ap, uint64_t);
-    else goto bad;
-  }
-  __builtin_sysv_va_end(ap);
-  return vsnprintf(out, cap, fmt, (va_list)(void *)slots);
-bad:
-  __builtin_sysv_va_end(ap); errno = EINVAL; return -1;
-}
-/* host.supervisor uses Linux x64 service numbers on non-Darwin amd64. */
-static int64_t win_service(int64_t service) {
-  if (service == 39) return getpid();
-  if (service == 110) return getppid();
-  errno = ENOSYS; return -1;
 }
 static int64_t CK_LEAF_ABI typed_seek(int fd, int64_t at, int origin) { return lseek(fd, at, origin); }
 static void *CK_LEAF_ABI typed_map(void *p, size_t n, int prot, int flags, int fd, int64_t at) {
@@ -339,48 +304,28 @@ static void *CK_LEAF_ABI typed_map(void *p, size_t n, int prot, int flags, int f
 }
 static int64_t CK_LEAF_ABI typed_unmap(void *p, size_t n) { return munmap(p, n); }
 static const struct { const char *name; void *address; } files[] = {
-    {"snprintf", typed_format},
+    {"snprintf", NULL}, /* variadic text needs the Form argument layout */
     {"shm_open", typed_shm_open},
     {"calloc", typed_calloc}, {"free", typed_free}, {"ck_freeze", typed_freeze},
     {"open", typed_open}, {"close", typed_close}, {"lseek", typed_seek},
     {"mmap", typed_map}, {"munmap", typed_unmap}, {"creat", typed_create},
     {"write", typed_write}, {"read", typed_read}
   };
-static void *raw_address(void *fn) {
-  if (fn == (void *)typed_map) return win_mmap;
-  if (fn == (void *)typed_unmap) return win_munmap;
-  for (size_t i = 0; i < sizeof files / sizeof *files; i++)
-    if (fn == files[i].address) return fn == (void *)typed_freeze ? (void *)ck_freeze : h_dlsym(RTLD_DEFAULT, files[i].name);
-  return fn;
-}
 static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f, int64_t g, int64_t h) {
   (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h;
   typedef int64_t (*Raw)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);
   return (Ret){ ((Raw)(intptr_t)a[0])(a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8]), 0 };
 }
-static void *typed_symbol(void *handle, const char *name) {
-  if (!strcmp(name, "ck_win_started")) return win_started;
-  if (!handle && !strcmp(name, "ck_msys_stat")) return stat;
-  if (!strcmp(name, "syscall") && handle == (void *)(intptr_t)-2) return win_service;
-  if (handle == (void *)(intptr_t)-2 || handle == RTLD_DEFAULT)
-    for (size_t i = 0; i < sizeof files / sizeof *files; i++)
-      if (!strcmp(name, files[i].name)) return files[i].address;
-  return h_dlsym(handle, name);
-}
 static pthread_once_t cuda_once = PTHREAD_ONCE_INIT;
 static void cuda_open(void) { cuda_driver = LoadLibraryExA("nvcuda.dll", NULL, 0x800); }
-/* The raw host door takes eight words. Supply unit y/z and no extra options. */
-static int64_t cuda_launch(void *fn, unsigned grid, unsigned block, unsigned shared, void *stream, void **args) {
-  typedef int (*Launch)(void *, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned, void *, void **, void **);
-  Launch launch = (Launch)GetProcAddress(cuda_driver, "cuLaunchKernel");
-  return launch ? launch(fn, grid, 1, 1, block, 1, 1, shared, stream, args, NULL) : -1;
-}
 #endif
 static void *h_symbol(const char *name) {
 #if defined(__CYGWIN__) && defined(__x86_64__)
   if (!strcmp(name, "exit")) return (void *)exit;
   if (!strcmp(name, "_exit")) return (void *)_Exit;
   if (!strcmp(name, "__errno_location")) return win_errno;
+  if (!strcmp(name, "read")) return win_read;
+  if (!strcmp(name, "ck_win_started")) return win_started;
   if (!strcmp(name, "open")) return win_open;
   if (!strcmp(name, "shm_open")) return win_shm_open;
   if (!strcmp(name, "mmap")) return win_mmap;
@@ -388,7 +333,7 @@ static void *h_symbol(const char *name) {
   if (!strncmp(name, "cuda.", 5)) {
     pthread_once(&cuda_once, cuda_open);
     if (!cuda_driver) return NULL;
-    return !strcmp(name + 5, "launch1d") ? (void *)cuda_launch : GetProcAddress(cuda_driver, name + 5);
+    return GetProcAddress(cuda_driver, name + 5);
   }
 #endif
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
@@ -399,6 +344,12 @@ static void *h_symbol(const char *name) {
 #endif
   return dlsym(RTLD_DEFAULT, name);
 }
+#ifdef __CYGWIN__
+static void *win_symbol(void *handle, const char *name) {
+  if (!handle && !strcmp(name, "ck_msys_stat")) return stat;
+  return handle == (void *)(intptr_t)-2 || handle == RTLD_DEFAULT ? h_symbol(name) : h_dlsym(handle, name);
+}
+#endif
 static void h_guard(void (*on)(int), void *stack, size_t n) {
   stack_t ss; struct sigaction sa; memset(&sa, 0, sizeof sa); memset(&ss, 0, sizeof ss);
   ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK; sigemptyset(&sa.sa_mask);
@@ -769,7 +720,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
   fb->bp = E(FRAMEBUFFER); fb->version = FB_VERSION; fb->floor = (uint32_t)(off[A_STACK] / FB_PAGE) + 1; fb->areas = A_COUNT; fb->pid = (uint32_t)getpid(); fb->bytes = at; W->bp = E(MACHINE);
   fb->d.symbol = (uint64_t)(uintptr_t)h_dlsym; fb->d.adopt = (uint64_t)(uintptr_t)adopt; fb->d.region = (uint64_t)(uintptr_t)fb;
 #ifdef __CYGWIN__
-  fb->d.symbol = (uint64_t)(uintptr_t)typed_symbol;
+  fb->d.symbol = (uint64_t)(uintptr_t)win_symbol;
   fb->d.adopt = (uint64_t)(uintptr_t)win_adopt;
 #endif
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
@@ -2159,9 +2110,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     Ret r;
     ntext = mark;                     /* given back before the call, since a crash does not return here */
 #ifdef __CYGWIN__
-    void *address = raw_address((void *)(intptr_t)arg[0]);
-    if (!address) { W->v = 0; W->reason = notice(S_NO_SYMBOL); return; }
-    arg[0] = (int64_t)(intptr_t)address;
     int64_t block[8] = { (int64_t)(intptr_t)arg };
     r = called(win_dispatch, block, 0);
 #else
@@ -3074,7 +3022,8 @@ static void sow(int seen) {
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
       memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);
 #ifdef __CYGWIN__
-      fn = typed_symbol(RTLD_DEFAULT, name);
+      for (size_t i = 0; i < sizeof files / sizeof *files; i++)
+        if (!strcmp(name, files[i].name)) { fn = files[i].address; break; }
 #endif
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
