@@ -219,7 +219,7 @@ settle: ck
 	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
 	  printf '%s\n' $(PACKAGES) | ./ck text lens/derive.ck > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
 	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
-	  if [ ! -s "$$work/map" ]; then echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
+	  if [ ! -s "$$work/map" ]; then if [ '$(PACKAGES)' = '$(SETTLED)' ]; then numbered=$$(cat "$$work/rows"); $(WORDS_DERIVE); fi; echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
 	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
 	  pairs=$$(tr '\n' ' ' < "$$work/map"); mkdir -p "$$work/new"; cp ck "$$work/new/ck"; \
 	  while IFS= read -r f; do mkdir -p "$$work/new/$$(dirname "$$f")"; \
@@ -264,29 +264,30 @@ save: ck
 	@: "$${NAME:?the name the query is kept under}"; printf '%s\n%s\n' "$$NAME" "$$Q" | ./ck text nums/save.ck > .ck-queries || { cat .ck-queries; rm -f .ck-queries; exit 1; }; \
 	  mv .ck-queries nums/queries.ck
 
-# make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file through their views and stores the
-# result in OURS. The lens shows and reads; the joining of three texts by lines is git's.
-# Where the two changes meet, OURS.view is left with both for a person to settle. In a git merge the three are
-# `git show :1:F`, `:2:F` and `:3:F`. Where two lexicons meet, their rows stand and each word we added is minted on theirs:
-# its number is derived from the word, so it is the one our files already hold, and a word that took another is named.
+# make merge-nodes BASE=old OURS=mine THEIRS=other merges two changes of one stored file and stores the result in OURS. In a git
+# merge the three are `git show :1:F`, `:2:F` and `:3:F`. The lexicon (lens/words.ck) is merged by its words (lens/merge-words.ck),
+# never by the lines of its view, which shows a number by the word it names in the tree that reads it: a number or part names one side
+# changed stand, as does a word added or removed on one side, and where the two cannot both stand it names the words and leaves
+# OURS. Any other file is shown through the lens, the lens shows and reads and the joining of three texts by lines is git's; where
+# the two changes meet, OURS.view is left with both for a person to settle. A side written before a word's number moved still
+# holds the number it had, which no word names now: merge the lexicon first, and a result holding such a number is not stored
+# (renumber it with lens/renumber.ck). STALE_NUMBERS reads saved("words-lacking") for numbers only a word held: minted from a
+# word, between 2^19 and 2^20, or derived from content, from 2^62 up to the largest int.
+STALE_NUMBERS = awk -F'\t' '{ n = substr($$2, 2) } (length(n) == 6 || length(n) == 7) && n + 0 >= 524288 && n + 0 < 1048576 || length(n) == 19 && n >= "4611686018427387904" && n < "9223372036854775807" { print $$1 " " $$2 }'
 merge-nodes: ck
 	@set -e; $(SAID) : "$${BASE:?the file both began from}" "$${OURS:?our file, which takes the result}" "$${THEIRS:?their file}"; \
 	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \
-	  ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
-	  if git merge-file -L ours -L base -L theirs "$$d/ours" "$$d/base" "$$d/theirs"; then \
-	    ./ck text lens/to-nodes.ck lens/all.ck < "$$d/ours" > "$$d/merged" || { cat "$$d/merged"; echo "merge-nodes: the joined view is not read back"; exit 1; }; mv "$$d/merged" "$$OURS"; echo "merge-nodes: merged into $$OURS"; \
-	  elif ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" | head -1 | grep -q '^(bind lens.words$$'; then \
-	    sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' "$$d/base" | sort > "$$d/had"; sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' "$$d/theirs" | sort > "$$d/theirs-names"; \
-	    ./ck text lens/to-words.ck lens/all.ck < "$$OURS" | sed -n 's/^ *(list "\([^"]*\)" .*/\1/p' | sort | comm -23 - "$$d/had" | comm -23 - "$$d/theirs-names" > "$$d/added"; \
-	    { printf '%s\n' "$$THEIRS"; tr '\n' ' ' < "$$d/added"; printf '\n'; } | ./ck text lens/mint.ck > "$$d/merged" || { cat "$$d/merged"; exit 1; }; \
-	    { printf '(let names (quote (list'; sed 's/.*/ "&"/' "$$d/added" | tr -d '\n'; printf '))'; \
-	      printf ' ours (seq (step (read (file "%s"))) (lens.words)) merged (seq (step (read (file "%s"))) (lens.words))' "$$OURS" "$$d/merged"; \
-	      printf ' row {rows w | (first (choice (let r (child rows (range 0 (count rows))) (when ((child r 0 list) = w) r)) no))}'; \
-	      printf ' (all (let w (child names (range 0 (count names))) (when (not ((child (call row ours w) 1 list) = (child (call row merged w) 1 list))) w))))\n'; } \
-	      | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/same.ck"; moved=$$(./ck run "$$d/same.ck"); \
-	    [ "$$moved" = 'node (#16)' ] || { echo "merge-nodes: a word we added took another number on theirs ($$moved); store our files again through their words"; exit 1; }; \
-	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; their rows stand and the $$(wc -l < "$$d/added" | tr -d ' ') words we added were minted on theirs with the numbers they had here"; \
-	  else cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; fi
+	  ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
+	  if head -1 "$$d/theirs" | grep -q '^(bind lens.words$$'; then \
+	    printf '%s\n%s\n%s\n' "$$BASE" "$$OURS" "$$THEIRS" | ./ck text lens/merge-words.ck > "$$d/merged" || { echo "merge-nodes: the words are not merged; settle these on one side and merge again:"; \
+	      sed -n 's/^fault //p' "$$d/merged" | ./ck text lens/show-canonical.ck lens/all.ck; echo; exit 1; }; \
+	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; each side's words stand in $$OURS"; \
+	  else ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; \
+	    git merge-file -L ours -L base -L theirs "$$d/ours" "$$d/base" "$$d/theirs" || { cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the two changes meet; settle $$OURS.view, then read it back with lens/to-nodes.ck into a new file"; exit 1; }; \
+	    ./ck text lens/to-nodes.ck lens/all.ck < "$$d/ours" > "$$d/merged" || { cat "$$d/merged"; echo "merge-nodes: the joined view is not read back"; exit 1; }; \
+	    stale=$$(printf '%s\n%s\n' 'saved("words-lacking")' "$$d/merged" | ./ck text nums/ask.ck | $(STALE_NUMBERS) | cut -d' ' -f2 | tr '\n' ' '); \
+	    test -z "$$stale" || { cp "$$d/ours" "$$OURS.view"; echo "merge-nodes: the joined file holds numbers no word names, which a word held before it moved: $$stale(left in $$OURS.view)"; exit 1; }; \
+	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: merged into $$OURS"; fi
 
 # A run whose targets are process groups of their own is ended from outside them all. $(call guard,DIR), said by the run's shell,
 # starts a process in a group of its own, no job of that shell's, so its waits are not for it, that waits until the shell is
