@@ -936,11 +936,57 @@ SETTLED_NUMBERED = numbered=$$(printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=214748
   stale=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print $$1 }'); \
   test -z "$$stale" || { echo "a definition of SETTLED has not the number its content derives (make settle): $$(printf '%s\n' "$$stale" | head -3 | tr '\n' ' ')($$(printf '%s\n' "$$stale" | wc -l | tr -d ' ') in all)"; exit 1; }
 
-# The same question beside make check's flows, and before the full and deep runs. Deriving takes most of a minute of one core,
-# so a tree that held is noted under the digest of ck, every node file and the list SETTLED, beside the kept kinds, and is not
-# derived again while they are as they were.
+# A word names a number that derives from content only while a definition of SETTLED holds it: lens/astray.ck names each word
+# whose number none holds, and each definition whose number no word names, which is what a merge that dropped a move leaves
+# (lens/derive.ck reads numbers and not words, so its rows alone answer that all is well). $(1) is the lexicon asked about.
+ASTRAY = { printf '%s\n' $(1); printf '%s\n' "$$numbered" | awk -F'\t' '{ print $$2 }'; } | ./ck text lens/astray.ck
+WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$astray" | head -3; echo "settled: the words were not held against the definitions"; exit 1; }; \
+  test -z "$$astray" || { echo "a word of lens/words.ck names a number that no longer derives from its content, or a definition has a number no word names (word, name, number):"; printf '%s\n' "$$astray" | head -8; exit 1; }
+
+# The ground of the check above and of make merge-nodes, over tables of a few words written into .ck-words-ground, which git
+# does not hold and each run writes anew. json.peek's row is moved in a copy of the lexicon and must be named with the
+# definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
+# either order; the same word changed two ways, one number for two words, a word one side removed and the other moved, and a
+# word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no word names is
+# not stored. $(1) of WORD_N makes a word's number.
+WORD_N = \#47000000000000000$(1)
+# Named through a variable, since make runs a recipe line that names MAKE even in a dry run.
+MERGE_AGAIN = $(MAKE)
+WORDS_PLANTED = mw="$$PWD/.ck-words-ground"; mkdir -p "$$mw"; \
+  peek=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$1 == "json.peek" { print $$2 }'); \
+  printf 'lens/words.ck\n%s 5000000000000000001\n' "$$peek" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/planted.ck"; \
+  test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \
+  view() { ./ck text lens/to-words.ck lens/all.ck < "$$1" | tr '\n' ' ' | tr -s ' '; }; \
+  made() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/$$1.ck"; }; \
+  words() { made "$$1" "(bind lens.words {| (quote (list (list \"root\" root) $$2))})"; }; \
+  merge() { cp "$$mw/$$2.ck" "$$mw/out.ck"; $(MERGE_AGAIN) --no-print-directory -s merge-nodes BASE="$$mw/$$1.ck" OURS="$$mw/out.ck" THEIRS="$$mw/$$3.ck" > "$$mw/said" 2>&1; }; \
+  refused() { if merge $$1 $$2 $$3; then echo "settled: a merge that cannot stand was stored: $$4"; exit 1; fi; \
+    cmp -s "$$mw/out.ck" "$$mw/$$2.ck" && tr '\n' ' '  < "$$mw/said" | tr -s ' ' | grep -qF -- "$$4" || { echo "settled: a refused merge changed OURS or did not name $$4:"; cat "$$mw/said"; exit 1; }; }; \
+  a='(list "a" $(call WORD_N,01))'; b='(list "b" $(call WORD_N,02))'; c='(list "c" $(call WORD_N,03))'; d='(list "d" $(call WORD_N,04) "p")'; g='(list "g" $(call WORD_N,07))'; \
+  a1='(list "a" $(call WORD_N,11))'; b2='(list "b" $(call WORD_N,12))'; dp='(list "d" $(call WORD_N,04) "p" "q")'; dn='(list "d" $(call WORD_N,14) "p")'; \
+  m='(list "m" $(call WORD_N,22))'; n='(list "n" $(call WORD_N,21) "r")'; dq='(list "d" $(call WORD_N,14) "p" "q")'; \
+  words base "$$a $$b $$c $$d $$g"; words ours "$$n $$a1 $$b $$c $$dp"; words theirs "$$m $$a $$b2 $$c $$dn $$g"; \
+  merge base ours theirs || { echo "settled: two sides' word changes did not merge:"; cat "$$mw/said"; exit 1; }; \
+  words want "$$n $$m $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
+  merge base theirs ours || { echo "settled: two sides' word changes did not merge the other way round:"; cat "$$mw/said"; exit 1; }; \
+  words want "$$m $$n $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
+  words other "$$m (list \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
+  words taken "(list \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"one number with"'; \
+  words gone "$$a $$c $$d $$g"; words moved "$$a $$b2 $$c $$d $$g"; refused base gone moved '(list "b" "changed two ways'; \
+  words twice "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
+  p='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; q='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; made plain "(tuple 1 $$p 3 $$q 5)"; made near "(tuple 10 $$p 3 $$q 5)"; made far "(tuple 1 $$p 3 $$q 50)"; made held "(tuple 1 $$p 3 $$q 50 $(call WORD_N,99))"; made want "(tuple 10 $$p 3 $$q 50)"; \
+  merge plain near far && test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: two plain changes of a file did not merge:"; cat "$$mw/said"; exit 1; }; \
+  refused plain near held '$(call WORD_N,99)'
+
+# The same question beside make check's flows, and before the full and deep runs: each definition of SETTLED has the number
+# its content derives, each word of such a number is held by a definition, and no stored file holds a number no word names.
+# Deriving takes most of a minute of one core, so a tree that held is noted under the digest of ck, every node file, the list
+# SETTLED and these recipes, beside the kept kinds, and is not derived again while they are as they were.
 settled-held: ck
-	@set -e; $(SAID) key=$$({ $(KINDS_KEY); echo '$(SETTLED)'; } | shasum -a 256 | cut -c1-64); kept="$(KINDS_KEPT)/settled.$$key"; \
+	@set -e; $(SAID) key=$$({ $(KINDS_KEY); echo '$(SETTLED)'; shasum -a 256 Makefile ground/checks/packages.mk; } | shasum -a 256 | cut -c1-64); kept="$(KINDS_KEPT)/settled.$$key"; \
 	  if [ -f "$$kept" ]; then touch "$$kept"; echo "settled: each definition of SETTLED has the number its content derives (as derived before at this content)"; exit 0; fi; \
-	  $(SETTLED_NUMBERED); \
+	  $(SETTLED_NUMBERED); $(WORDS_DERIVE); \
+	  stale=$$({ printf '%s\n' 'saved("words-lacking")'; $(NODE_FILES) | grep -v '^nums/kinds.ck$$'; } | ./ck text nums/ask.ck | $(STALE_NUMBERS)); \
+	  test -z "$$stale" || { echo "a stored file holds a number no word names, which a word held before it moved:"; printf '%s\n' "$$stale" | head -8; exit 1; }; \
+	  $(WORDS_PLANTED); \
 	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: each definition of SETTLED has the number its content derives"

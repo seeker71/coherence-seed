@@ -226,8 +226,10 @@ shows a stored node, with the names its file holds.
 
 reads what was written and gives what to store: the node as records, and after them, as records
 too, the names when there are any. `./ck text lens/to-print.ck < node.ck` is its canonical print. Two
-changes to one stored file are merged through their views: the base, ours and theirs shown with
-`lens/to-words.ck`, joined by `git merge-file`, and the result read back with `lens/to-nodes.ck`. Write to a new file: the shell empties the file it writes before `ck`
+changes to one stored file are merged by `make merge-nodes`: through their views, the base, ours and theirs shown with
+`lens/to-words.ck`, joined by `git merge-file`, and the result read back with `lens/to-nodes.ck`. The lexicon is not
+merged by its view, which shows a number by the word it names in the tree that reads it: `lens/merge-words.ck` merges
+its words, takes what each side changed and names the words that cannot both stand. Write to a new file: the shell empties the file it writes before `ck`
 reads anything. `lens/all.ck` evaluates the three files of the lens. Inside a program, after
 `(step (read (file "lens/all.ck")))`, `(lens.read t)` answers the node a text leaf shows,
 `(lens.show x)` the one-line text of x, `(lens.lower x)` and `(lens.raise x)` run the rows,
