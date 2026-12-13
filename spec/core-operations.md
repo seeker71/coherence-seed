@@ -359,7 +359,8 @@ holds the operation's number.
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. A function that fits its frame only without the places
+  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. Where
+  the path is also marked it is left first (ask 248), so what it bound goes with its nodes. A function that fits its frame only without the places
   for the marks gives nothing back, nor does a suspended function entered again, nor code a member
   of a named substrate runs where no choice is open and nothing it holds is working, since what
   code makes there is settled at once. A call
