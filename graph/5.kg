@@ -655,7 +655,7 @@ at: 2026-11-24
 n: 5.8.7
 name: thread-leaf
 kind: decision
-is: A compiled leaf runs on a host thread with a private stack and the native value ABI. Its arguments and results can name nodes in the owning walker's store. A worker requesting a store operation parks. A walker waiting for any thread serves those requests in arrival order and keeps sole ownership of the evaluator.
+is: A compiled leaf runs on a host thread with a private stack and the native value ABI. Its entire ordered argument frame and its result can name nodes in the owning walker's store. A worker can read the frame or any position. A worker requesting a store operation parks. A walker waiting for any thread serves those requests in arrival order and keeps sole ownership of the evaluator.
 status: inferred
 from: 5.8.1 5.8.6 5.9.4 5.14.60
 conf: mid

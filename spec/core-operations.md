@@ -907,11 +907,15 @@ refusal, by address as by name, when the ground catalogue runs it inside its sea
 itself, by `make check-native`, it is the flow through the package `host/`. A search that must act on the world holds the act back with `after`, entry 103.
 
 On Darwin, `host/thread.ck` runs a compiled leaf on a pthread on arm64 or x86_64.
-Load it after `host/all.ck` and `host.open`. `(thread.start leaf values)` takes the same
-six argument slots as `native`. Each slot can carry any Form value. A machine-word integer
-travels in the slot itself. For every other value the slot carries its store handle and the
-call marks that position in the native argument mask. A list in one slot can contain any
-number of nodes. A worker can return a node by handle, including a node it finds or constructs.
+Load it after `host/all.ck` and `host.open`. `(thread.start leaf values)` retains the
+entire ordered argument list until the worker has finished. A leaf that takes the list
+as one argument can be started with `(thread.start (thread.vector leaf) values)`.
+Scalar leaves receive the first six positions in the native value ABI. Machine-word
+integers travel directly and the argument mask identifies positions holding node handles.
+The count byte is the arity through six and is seven for a longer frame. A worker can
+ask its store door for `arg` with zero operands for the original list, or with one
+integer for the value at that zero-based position. An absent position answers nothing.
+Workers can return any node they find or construct by handle.
 
 Each worker has a private stack and header. Its store door parks the requesting worker on a
 semaphore and sends an event to the owning walker. While waiting for any thread, the walker
