@@ -109,9 +109,13 @@ resident-infer: ck
 	      id=$$(printf '%02d' "$$i"); test -s "$$dir/$$id.json"; expected="$$expected $$id"; i=$$((i+1)); done; \
 	    if test "$${CK_INFER_ORDER:-gpu}" = fifo || test "$$n" -eq 1; then order=$$expected; \
 	    elif test -f "$$work/keys" && cmp -s "$$work/groups" "$$work/keys"; then order=$$previous; \
-	    else test -n "$$planner" || start_planner; mv "$$work/groups" "$$work/keys"; \
-	      printf '%b' "\\0$$(printf '%03o' "$$n")" >&5; cat "$$work/keys" >&5; \
-	      IFS= read -r order <&6 || { echo 'GPU planner closed before answering' >&2; exit 1; }; previous=$$order; fi; \
+	    else mv "$$work/groups" "$$work/keys"; \
+	      if test -n "$$worker"; then \
+	        if test ! -s "$$work/queue.metallib"; then $(GPU_QUEUE_BACKEND); fi; \
+	        printf p >&7; IFS= read -r order <&8 || { echo 'resident planner closed before answering' >&2; exit 1; }; \
+	      else test -n "$$planner" || start_planner; \
+	        printf '%b' "\\0$$(printf '%03o' "$$n")" >&5; cat "$$work/keys" >&5; \
+	        IFS= read -r order <&6 || { echo 'GPU planner closed before answering' >&2; exit 1; }; fi; previous=$$order; fi; \
 	    test "$$(printf '%s\n' $$order | sort)" = "$$(printf '%s\n' $$expected)" || { echo "invalid GPU permutation" >&2; exit 1; }; \
 	    test ! -e "$$dir/replies"; echo "order $$order"; \
 	    stage=$$(mktemp -d "$$dir/.resident.XXXXXXXX"); \

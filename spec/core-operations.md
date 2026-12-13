@@ -359,7 +359,7 @@ holds the operation's number.
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all` and the next round of such a loop. A function that fits its frame only without the places
+  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. A function that fits its frame only without the places
   for the marks gives nothing back, nor does a suspended function entered again, nor code a member
   of a named substrate runs where no choice is open and nothing it holds is working, since what
   code makes there is settled at once. A call
@@ -370,7 +370,10 @@ holds the operation's number.
   chain of blocks (0 for none), x2 counts values and x3 says what: 0 writes the x2 values from x1
   on as a block on the chain at x0, and answers 1 where it cannot (more than 127 values, a value
   that is none or no handle); 1 takes the top block of the chain at x0 into the places from x1 on;
-  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up. A
+  2 puts the chain at x1 onto the chain at x0, the last written first; 3 gives both chains up; 5 is
+  1 after giving back, as 252 does, the nodes made since the top block was written, from the count of
+  nodes and of gathered answers the block noted then. So a recipe's failed branches are given back as
+  it takes its next call. Code asks 5 where neither the recipe's body nor what follows it marks. A
   walker's recipe that makes such calls makes no node for them either. The blocks of a call of code
   are given up when it returns, declines or faults; a suspended function keeps its own with it.
 - Any operation that works on values alone is itself: the parts of a node, building one,
@@ -902,25 +905,30 @@ the host's `getpid` equal to the pid in its own region's head. `ground/host-refu
 refusal, by address as by name, when the ground catalogue runs it inside its search; run by
 itself, by `make check-native`, it is the flow through the package `host/`. A search that must act on the world holds the act back with `after`, entry 103.
 
-A leaf runs on a second thread through `host/thread.ck`, loaded after `host/all.ck` and
-`host.open` (graph node 5.8.7). `(thread.start leaf values)` takes a code leaf and a list of at
-most six `int` values and answers the thread, a `thread.started` of its record and its body:
-the head it reads as its region, and its stack. The body is given back at the wait, so threads
-started and joined one after another take one body between them. `(thread.join t)` waits for it and answers what the leaf answered: a
-number, or yes or no. `(thread.wait t)` is the waiting alone, a call of the host, and
-`(thread.answer t)` the reading alone, which may stand inside a choice; before the wait it is
-the fault `thread-not-joined`. A leaf that declined, or ran out of its stack, answers nothing
-with `declined`. A thread that ended on a fault of the processor is the fault `crash`, and
-`(thread.signal t)` is the signal's number. A thread that wrote into its head is the fault
-`thread-strayed` with the count of words it changed, which `(thread.strayed t)` also answers.
-`thread.join` gives the record back after reading the answer; after `thread.wait` and
-`thread.answer` it is `(thread.release t)` that does. A thread read after its release is the
-fault `thread-released`. `(thread.settle)` waits for every thread started and not released,
-releases it, and answers how many there were.
-A thread that faults inside a function of the host ends the process, as the bootstrap ends
-it. The leaf is given no region: it takes numbers,
-which may be addresses of rooms (`host.room-address`), and what asks the store faults. Where
-the host has no rows yet, `thread.open` fails with `thread-host-not-yet`.
+On Darwin, `host/thread.ck` runs a compiled leaf on a pthread on arm64 or x86_64.
+Load it after `host/all.ck` and `host.open`. `(thread.start leaf values)` takes the same
+six argument slots as `native`. Each slot can carry any Form value. A machine-word integer
+travels in the slot itself. For every other value the slot carries its store handle and the
+call marks that position in the native argument mask. A list in one slot can contain any
+number of nodes. A worker can return a node by handle, including a node it finds or constructs.
+
+Each worker has a private stack and header. Its store door parks the requesting worker on a
+semaphore and sends an event to the owning walker. While waiting for any thread, the walker
+services arrivals from all workers in pipe order, using the ordinary native store door.
+A worker can follow children, read bytes, look up a visible node by handle or content ID,
+read a held cell, and intern a value in the same store. The admitted operations are in
+`thread.store-operations`. A request outside that interface faults with
+`thread-store-operation` and its opcode. The walker owns code publication, effect journals
+and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
+
+`thread.join` waits, releases the record, and returns the result. For separate waiting and
+reading, `thread.wait` gives the stack back to the pool, `thread.answer` reads the result,
+and `thread.release` gives the record back. Reading early faults with `thread-not-joined`.
+Reading a released ticket faults with `thread-released`. A declined leaf answers nothing.
+A processor fault in the leaf reaches the join as `crash` and `thread.signal` gives its
+signal number. A fault inside host code ends the process. A changed private header faults
+with `thread-strayed` and the number of changed words. `thread.settle` waits for and
+releases all outstanding tickets. Ground coverage is in `ground/threads.ck`.
 
 ## Entry 100: let, a part given a place
 

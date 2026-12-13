@@ -1489,10 +1489,12 @@ check-native: ck
 	  fi; \
 	  printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
 	  printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$work/start.ck"; printf '(#4096)' | $(NODES) > "$$work/program.ck"; \
+	  printf '(note "thread store only" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/thread-store"; \
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
 	    expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
+	    if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
@@ -1845,7 +1847,7 @@ check-native: ck
 	      printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: a case answered other than yes under $$run: $$got"; exit 1; }; \
 	      printf '(note "inside-host" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$home/inside-host.ck"; ended=0; got=$$("$$run" run ground/threads.ck "$$home/inside-host.ck" 2>&1) || ended=$$?; \
 	      [ "$$ended $$got" = '3 ck: the processor faulted outside any code a program gave it' ] || { echo "threads: a thread that faulted inside a function of the host did not end the process as the bootstrap ends it, under $$run: $$ended $$got"; exit 1; }; done; \
-	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, a fault or an ask of the store on a thread came back as the fault crash and was recovered, a leaf that ran its stack out left its head as it was laid and one that wrote into its head was refused by name, twice as many threads as the rooms hold at once were started and joined, and a thread that faulted inside a function of the host ended the process with the bootstrap's message, also under the hardened runtime (ground/threads.ck)"; fi; \
+	    echo "threads: compiled leaves on a second thread answered as on the walker's, two ran beside the walker, one met a word the walker stored after its start, workers read and constructed nodes through the owning walker, and a processor fault came back as crash and was recovered, a leaf that ran its stack out left its head as it was laid and one that wrote into its head was refused by name, twice as many threads as the rooms hold at once were started and joined, and a thread that faulted inside a function of the host ended the process with the bootstrap's message, also under the hardened runtime (ground/threads.ck)"; fi; \
 	else echo "native: hardened signing applies to native Darwin targets"; fi
 
 # The first recorded page starts at byte 44. Its layout version follows the 16-byte identity prefix. The run has an image

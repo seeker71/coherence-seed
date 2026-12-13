@@ -1223,7 +1223,7 @@ static uint64_t roomlen(uint64_t at) { return sizeof(Room) + ((((Room *)(rooms +
  * stamped m or less names no node from m on, so a giving back from m looks no further. A cell popped or dropped is taken again
  * by the next of its length. A suspended function keeps its call's cells with its record, and a record taken away drops them. A
  * call that ends otherwise drops what it left. Words 1 to PEND_MOST + 1 head the free cells of each length. */
-enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_N, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
+enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_GATHERED, PC_N, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
 enum { PEND_PUSH, PEND_POP, PEND_MOVE, PEND_DROP };
 static uint32_t pend_now, pend_outer, pend_given;   /* this call's cells; those of the calls around it, each list's head naming the
                                                      * next such at its newer; those of the suspended function about to be entered */
@@ -1241,7 +1241,7 @@ static uint32_t pend_new(uint32_t n) {
   if (c) pend[1 + n] = pend[c + PC_NEXT];
   else { c = (uint32_t)N(A_PENDING); room(A_PENDING, (uint64_t)c + PC_VALUES + n); N(A_PENDING) = c + PC_VALUES + n; }
   pend[c + PC_NEWER] = 0; pend[c + PC_OLDER] = pend_now; if (pend_now) pend[pend_now + PC_NEWER] = c; pend_now = c;
-  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_N] = n; return c;
+  pend[c + PC_STAMP] = (uint32_t)nn; pend[c + PC_GATHERED] = (uint32_t)ntk; pend[c + PC_N] = n; return c;
 }
 /* What code asks of its chains, whose heads are the slots at a and b: a push of the n values at b onto a, answering 1 where one is
  * not a node; a pop of a's first call into the slots from b; the calls of b moved onto a, the last pushed first; both dropped. */
@@ -2219,7 +2219,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
-  if ((op & 255) == ASK_PEND) return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3), 0 };
+  if ((op & 255) == ASK_PEND) { if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;
