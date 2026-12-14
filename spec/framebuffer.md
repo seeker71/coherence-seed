@@ -13,6 +13,13 @@ The observer reads the layout version and area count before following any region
 Live regions and recordings from another layout close with an incompatibility message.
 The substrate header also identifies its version and extent within the region.
 
+Linux identifies the executable by hashing its GNU build ID into the image identity.
+The reader checks the ELF64 program headers and notes in the initial 8 KiB. When the
+ID is absent or beyond that window it hashes the executable. A snapshot reserves a
+private mapping and copies the occupied extents. The same image checks apply at
+entry. `make check-native` changes the last byte of a build ID between two pairs of
+starts and checks actual image entry.
+
 ## The region
 
 - The bootstrap reserves a shared region with stable addresses. An ordinary run's region has no
@@ -70,7 +77,9 @@ The substrate header also identifies its version and extent within the region.
   for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
   at warning, and zero at critical pressure. Other supported Unix builds use available physical
   pages. Linux also consults free backing space for a named region. A finite address-space
-  limit lowers the allowance; one below the layout's reservation leaves the region unmade. `CK_MEMORY_BYTES` names the allowance in
+  limit lowers the allowance. Under a finite address-space limit, a private process caps each
+  reservation at what its allowance and finishing space can cover. Named regions and substrate
+  members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in
   decimal bytes, below that share or above it; the host is still asked at each step of growth.
 - A request past the allowance follows Form's existing `full` fault for the growing area.
   As an area's high-water mark crosses a MiB boundary, the runtime samples the host again

@@ -1570,6 +1570,20 @@ check-native: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
+	  if [ "$$host" = Linux ]; then \
+	    mkdir -m 700 "$$work/images"; for area in ice region form; do ln -s "$$PWD/$$area" "$$work/$$area"; done; \
+	    $(CC) $(CFLAGS) -c bootstrap/ck.c -o "$$work/ck.o"; \
+	    for tail in 66 67; do \
+	      $(CC) "$$work/ck.o" $(LDLIBS) -Wl,--build-id=0x00112233445566778899aabbccddeeff002244$$tail -o "$$work/linux"; \
+	      for run in cold warm; do name=/ck.elf.$$$$; \
+	        result=$$(env -u CK_NO_BOOT CK_MEMORY_BYTES=536870912 CK_FB="$$name" CK_IMAGES="$$work/images" "$$work/linux" run ground/add.ck); \
+	        entered=$$(printf 'region("%s") saved("start-counts")\n' "$$name" | ./ck text nums/ask.ck | cut -f1); $(call fb,drop $$name) >/dev/null; \
+	        test "$$result" = 'node [#4 2a]' && { if [ "$$run" = cold ]; then test "$$entered" = 0; else test "$$entered" -gt 0; fi; } || { echo "Linux $$run build $$tail returned $$result after $$entered image entries"; exit 1; }; \
+	      done; \
+	    done; \
+	    limited=$$(ulimit -v 2147483648 && CK_MEMORY_BYTES=67108864 ./ck run ground/add.ck); test "$$limited" = "$$result"; \
+	    echo "Linux entered the matching image, separated two ELF identities and ran with a constrained private mapping"; \
+	  fi; \
 	  if [ "$${CK_CUDA:-0}" = 1 ]; then \
 	    printf '%s' '(seq (step (read (file "host/cuda.ck"))) ((host (cuda.at "cuInit") 0) = 0))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/cuda-init"; \
 	    got=$$(./ck run "$$work/cuda-init"); test "$$got" = 'node #33' || { echo "CUDA initialization returned $$got"; exit 1; }; \
