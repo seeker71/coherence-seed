@@ -696,6 +696,9 @@ check-live: ck
 	  wrong=; for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || wrong="$$wrong; asker $$p left $$?"; done; right=0; for i in $$(seq 1 16); do a="$$(tr -d '\n' < "$$work/a.$$i")"; if [ "$$a" = "(list \"node\" $$i)" ]; then right=$$((right+1)); else wrong="$$wrong; ask $$i was answered '$$(printf %s "$$a" | head -c 300)'"; fi; done; taken=$$(ask '(held "asks")'); \
 	  tickets=$$(printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null | awk 'NR == FNR { i[$$1] = $$2; next } ($$2 in i) { print $$1, i[$$2] }' "$$work/askers" - | sort -n | awk '{ printf " %s", $$2 }'); \
 	  [ $$right = 16 ] && [ "$$taken" = "list \"node\" list$$tickets" ] || { echo "live: of 16 asks sent at once as the run started, $$right were answered as asked; the run took '$$taken', their tickets say '$$tickets'$$wrong"; printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null; cut -d' ' -f1,2 "$$work/askers" | tr '\n' ';'; echo; exit 1; }; \
+	  sample() { printf '%s\n%s\n#9003' "$$name" "$$1" | ./ck text region/swap.ck region/all.ck; }; \
+	  case "$$(sample cost)" in '(list "node" (list 20 '*) ;; *) echo "live: both bindings and their recursive calls must be counted"; exit 1;; esac; \
+	  [ "$$(sample count)" = '(list "node" yes)' ] && [ "$$(sample read)" = '(list "node" 0)' ] && [ "$$(sample release)" = '(list "node" yes)' ] || { echo "live: counter baseline or release failed"; exit 1; }; \
 	  told '(note #1004 yes)'; wait $$held || :; \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
@@ -720,7 +723,8 @@ check-live: ck
 	  [ "$$(ask)" = "node [#1 $$(printf '%064d' 0)]" ] || { echo "digest: a later process did not answer the digest a file of the folder keeps"; exit 1; }; \
 	  cp -p "$$work/piece" "$$work/before"; head -c 1048640 /dev/urandom >"$$work/piece"; touch -r "$$work/before" "$$work/piece"; \
 	  [ "$$(ask)" = "node [#1 $$(shasum -a 256 "$$work/piece" | cut -c1-64)]" ] || { echo "digest: a file changed in place with its size and time put back kept its old digest"; exit 1; }; \
-	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; ask >/dev/null; \
+	  ln -s ../piece "$$work/digests/link"; head -c 409600 /dev/zero > "$$work/digests/.private"; \
+	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; CK_MEMORY_BYTES=67108864 ask >"$$work/trim"; test -L "$$work/digests/link" && test -f "$$work/digests/.private" && ! grep -q "fault" "$$work/trim" || { cat "$$work/trim"; exit 1; }; \
 	  [ -e "$$work/digests/1" ] && [ ! -e "$$work/digests/2" ] && [ -e "$$work/digests/3" ] || { echo "digest: of three kept files and a use the bound did not keep the two used last"; exit 1; }; \
 	  if [ "$$(uname -m)" = arm64 ] || [ "$$(uname -m)" = x86_64 ]; then \
 	    printf '%s' '(let sizes (list 0 1 55 56 63 64 65 119 120 127 128 129 1000 4159) messages (all (let n (child sizes (range 0 (count sizes))) (pack bytes (all (band ((range 0 n) * 7) 255))))) vector-ids (all (id (child messages (range 0 (count messages))) bytes)) form-leaf (if ((host-target) = amd64-sysv) (seq (step (read (file "form/floor-x86.ck"))) (x64.floor digest.main 5)) (emit.floor (op.spread {entry body sees | body} (bound digest.main)))) placed (hold id form-leaf) form-ids (all (id (child messages (range 0 (count messages))) bytes)) (tuple (all (let k (range 0 (count sizes)) (when (not ((child vector-ids k) = (child form-ids k))) (child sizes k)))) (count sizes)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/agree.ck"; \

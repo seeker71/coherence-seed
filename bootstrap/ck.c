@@ -2417,6 +2417,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!nd[to].trusted) stray(f.env);              /* a recipe no writer's file holds */
         for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
+        if (d && d == act[f.env].charged && a[0] == act[f.env].recipe && B(d)->impl == a[0]) B(d)->uses += !quiet();
         uint32_t up = act[f.env].up, cut = act[f.env].cut; last(up);
         W->env = enter(a[0], full, n, on, up, cut, d); act[W->env].since = since_for(a[0], f.env); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
       }

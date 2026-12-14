@@ -703,21 +703,22 @@ before it is done or passed; row 0's ticket is the last one done. A waiting aske
 one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
 ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
 
-`region/swap.ck` asks the same way for one recipe by name: a region's name, a verb and an entry,
-each on a line. `count` binds a counter over the entry, which notes each use and then runs what
-would have run; `read` answers the count so far; `release` takes the counter off:
+`region/swap.ck` asks for one entry by name. It reads the program and outside bindings
+without rebinding the recipe. `count` takes a baseline, `read` gives the uses since that
+baseline and `release` clears it. `cost` gives uses, walked steps, nodes made and outer
+compiled nanoseconds, relative to the baseline when one is set. Each read adds the rows
+for the same entry, so callers of an earlier binding still count. A walked call of the
+current named recipe through `self` counts as another use. A call inside compiled code
+is charged to its outer binding.
 
 ```bash
 printf '/ck.demo\ncount\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
-printf '/ck.demo\nread\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
+printf '/ck.demo\ncost\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
 printf '/ck.demo\nrelease\nwrite.row-of' | ./ck text region/swap.ck region/all.ck
 ```
 
-Over a render of `nums/write.ck` in Java it read 622,040 uses of `write.row-of` and 313,701 of
-`write.kinded` in about two seconds each, and the render's text was the same bytes with the
-counter on and off. It read 0 for `write.symbols-row` and `write.static-type`, which that render
-does use. It counts uses and not what a
-use costs: the steps a recipe takes between its entry and its return are not kept in the region.
+For a kept region, `saved("recipe-cost")` shows each recipe binding separately,
+including repeated definitions. [The query guide](query.md) describes its columns.
 
 A request can load a module. Asked
 

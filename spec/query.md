@@ -119,6 +119,12 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
     `undecided 67`, `page 36`, `makefile 26`, `bootstrap 2`. `saved("files-without-a-row")` and
     `saved("node-files-not-stored")` are what `make check` holds the tree to.
 11. **The heaviest bindings of a run**:
+    `region("/ck.name") saved("recipe-cost") | rsort(.3) | take(8)` gives one row per
+    used recipe binding. The columns are entry, recipe size in node occurrences, uses,
+    walked steps, steps per node occurrence, nodes made, outer compiled nanoseconds,
+    steps per use and compiled nanoseconds per use. Ratios use integer division. Steps
+    are charged to the active binding. Nested compiled time belongs to the outer call.
+
     `region("/ck.name") area("bindings") [.steps > 0] {.entry, .steps, .made, .uses} | rsort(.1) | take(3)`
     answered, of a run that read every file through the lens, `lens.bare 9261579 35498 489372`: the rows
     `fb cost` shows, with the entry in its word. Without `region(..)` the query asks its own run.
