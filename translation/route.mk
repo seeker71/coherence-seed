@@ -20,8 +20,11 @@ printf %s "$$version" >"$$work/version"; printf '%s\n%s' "$$sock" $(LOCAL_MODEL_
 	    said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) echo "The route takes no such request." >&2; exit 2;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac
 endef
 
+define ROUTE_RESOLVED
+if test "$$choice" = none; then echo "Translation unresolved: no wording cleared the final review. Receipt: $$ROUTE_RECEIPT" >&2; exit 3; fi
+endef
 define ROUTE_OUTPUT
-if test "$$choice" = none; then echo "Translation unresolved: no wording cleared the final review. Receipt: $$ROUTE_RECEIPT" >&2; exit 3; fi; cat "$$work/output"
+$(ROUTE_RESOLVED); cat "$$work/output" || exit 1
 endef
 
 
@@ -41,10 +44,14 @@ translate-route-local: ck
 ROUTE_KEEP = link "$$stage" "$$ROUTE_RECEIPT" 2>/dev/null || { rm -f "$$stage"; echo "The receipt $$ROUTE_RECEIPT exists already: a route never writes over a receipt." >&2; exit 1; }; rm -f "$$stage"
 # A receipt of a policy that translation/route.ck replays is replayed by one Form process, which reads the receipt, the utterance
 # and the target and starts no other; it answers nothing for a receipt of another policy, and the recipe says so and exits 2.
-translate-route-replay translate-route-verify: ck
-	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; printf %s "$@" >"$$work/mode"; \
-	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; : >"$$work/answer"; \
-	  if ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" 6<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
-	    IFS= read -r choice <"$$work/answer"; tail -c +$$(( $${#choice} + 2 )) "$$work/answer" >"$$work/output"; \
-	    if test "$@" = translate-route-verify; then cat "$$work/output"; exit 0; fi; $(ROUTE_OUTPUT); exit 0; fi; \
+define ROUTE_REPLAY
+printf %s "$$operation" >"$$work/mode" || exit 1; \
+	  printf %s "$${ASSIST_TARGET:-}" >"$$work/target" || exit 1; : >"$$work/answer" || exit 1; \
+	  if ./ck text translation/route-replay.ck >"$$work/answer" 3<"$$work/mode" 4<"$$ROUTE_RECEIPT" 5<"$$work/target" 6<"$${ROUTE_REVIEW_BANK:-/dev/null}"; then \
+    IFS= read -r choice <"$$work/answer" || exit 1; \
+    if test "$$operation" != translate-route-verify; then $(ROUTE_RESOLVED); fi; \
+    tail -c +$$(( $${#choice} + 2 )) "$$work/answer" || exit 1; exit 0; fi; \
 	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) echo "The route takes no such request." >&2; exit 2;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac
+endef
+translate-route-replay translate-route-verify: ck
+	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; operation=$@; { $(ROUTE_REPLAY); } <"$$work/utterance"
