@@ -555,6 +555,14 @@ reader goes through the text once, numbers each node it opens, checks each leaf'
 and names the first rule broken; the printer numbers what it opens and writes `^k` for what it
 has closed. `form/id.ck` is entries 78 and 87: SHA-256 written over the bits of integers, the
 canonical bytes of a node, and the id as the one of the other, kept once computed.
+On x86-64 the seed and the running compiler both use `form/digest.x86-64.ck`.
+It puts a guarded loop before the scalar `digest.blocks` routine. The loop
+checks the text bounds and CPU support for SSSE3, SSE4.1 and SHA. It reads
+whole blocks in big-endian word order, keeps the state in ABEF and CDGH
+vectors, and uses the same round constants as `digest.k`. The scalar routine
+handles unsupported processors. Both paths share initialization, padding
+and output. `make check-live` compares their answers at block and padding
+boundaries and checks file digests against shasum.
 `form/decode.ck` is entry 88, the reader of bytes: it holds every node whose id it has computed
 and names the first rule a node's bytes break. With all five bound, the 142 vectors hold, ids
 among them; with the reader bound, the lens shows and reads every file here (`make ground-files`), and with the

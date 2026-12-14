@@ -12,8 +12,9 @@ export MSYS := $(filter-out winsymlinks:%,$(MSYS)) winsymlinks:sys
 IMAGE_ROOT = $${TMPDIR:-/tmp}
 private_images = setfacl -k "$$d" && chmod 700 "$$d" || exit 1; umask 077;
 # Windows charges commit for the page tables of each sparse framebuffer.
-# Keep the lane order and the workers inside each test, with fewer lanes in flight.
-LANE_JOBS ?= 2
+# Keep the workers inside each test. MSYS bash can refill a slot as a lane ends.
+LANE_JOBS ?= 3
+lane_wait = wait -n
 endif
 ifeq ($(shell uname -s),Linux)
 LDLIBS ?= -pthread -ldl -lrt
@@ -687,8 +688,8 @@ check-live: ck
 	  [ "$$(ask)" = "node [#1 $$(shasum -a 256 "$$work/piece" | cut -c1-64)]" ] || { echo "digest: a file changed in place with its size and time put back kept its old digest"; exit 1; }; \
 	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; ask >/dev/null; \
 	  [ -e "$$work/digests/1" ] && [ ! -e "$$work/digests/2" ] && [ -e "$$work/digests/3" ] || { echo "digest: of three kept files and a use the bound did not keep the two used last"; exit 1; }; \
-	  if [ "$$(uname -m)" = arm64 ]; then \
-	    printf '%s' '(let sizes (list 0 1 55 56 63 64 65 119 120 127 128 129 1000 4159) messages (all (let n (child sizes (range 0 (count sizes))) (pack bytes (all (band ((range 0 n) * 7) 255))))) vector-ids (all (id (child messages (range 0 (count messages))) bytes)) form-leaf (emit.floor (op.spread {entry body sees | body} (bound digest.main))) placed (hold id form-leaf) form-ids (all (id (child messages (range 0 (count messages))) bytes)) (tuple (all (let k (range 0 (count sizes)) (when (not ((child vector-ids k) = (child form-ids k))) (child sizes k)))) (count sizes)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/agree.ck"; \
+	  if [ "$$(uname -m)" = arm64 ] || [ "$$(uname -m)" = x86_64 ]; then \
+	    printf '%s' '(let sizes (list 0 1 55 56 63 64 65 119 120 127 128 129 1000 4159) messages (all (let n (child sizes (range 0 (count sizes))) (pack bytes (all (band ((range 0 n) * 7) 255))))) vector-ids (all (id (child messages (range 0 (count messages))) bytes)) form-leaf (if ((host-target) = amd64-sysv) (seq (step (read (file "form/floor-x86.ck"))) (x64.floor digest.main 5)) (emit.floor (op.spread {entry body sees | body} (bound digest.main)))) placed (hold id form-leaf) form-ids (all (id (child messages (range 0 (count messages))) bytes)) (tuple (all (let k (range 0 (count sizes)) (when (not ((child vector-ids k) = (child form-ids k))) (child sizes k)))) (count sizes)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/agree.ck"; \
 	    got=$$(./ck run "$$work/agree.ck" 2>&1); [ "$$got" = 'node (#16 (#16) [#4 0e])' ] || { echo "digest: the leaf of the SHA-256 instructions and the form compiler's leaf of digest.main differ at the sizes '$$got'"; exit 1; }; \
 	    head -c 16777216 /dev/urandom >"$$work/large"; printf '(id "%s" file)' "$$work/large" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/large.ck"; \
 	    [ "$$(./ck run "$$work/large.ck")" = "node [#1 $$(shasum -a 256 "$$work/large" | cut -c1-64)]" ] || { echo "digest: a file of 16 MiB answered other than shasum"; exit 1; }; fi; \
@@ -777,7 +778,7 @@ BUDGET := 213
 PACE_WORK := 30000000
 LIMIT ?= 600
 RENDERS ?= 6
-SHARDS := 8
+SHARDS := 12
 # A verdict is judged by content: the key of the executables, tools and start, and the bytes of each file a target read, named
 # from the root of its checkout. So every checkout on this machine keeps them in one place and takes what another judged at the same
 # content, as it shares the turn. An entry is a few kilobytes; 16 MB hold the verdicts of more than fifteen contents of every target.
@@ -860,10 +861,11 @@ define lanes_run
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
       [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
-  jobs=0; for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do \
+  (jobs=0; for l in $$(awk '$$2 == "full" { n[$$1]++ } { seen[$$1]=1 } END { for (l in seen) print n[l]+0,l }' "$$t/units" | sort -k1,1nr -k2,2n | cut -d' ' -f2); do \
+    if [ "$$jobs" = "$(LANE_JOBS)" ]; then $(if $(lane_wait),$(lane_wait) || :; jobs=$$((jobs - 1)),wait; jobs=0); fi; \
     lane $$(awk -v l=$$l -v deep="$$deep" '$$1 == l && (!deep || $$2 == "full") { print $$3 }' "$$t/units") & \
-    jobs=$$((jobs + 1)); if [ "$$jobs" = "$(LANE_JOBS)" ]; then wait; jobs=0; fi; \
-  done; wait; \
+    jobs=$$((jobs + 1)); \
+  done; wait); wait; \
   if [ -n "$$deep" ]; then lane $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); fi; \
   if [ -s "$$t/ended" ]; then printf '%s\n' "region(\"$$run\") area(\"tallies\") {.group, .steps, .uses, .ran, .fell, .coded, .timed, .cpu, .trodden, .program}" | ./ck text nums/ask.ck 2> /dev/null > "$$t/rows"; \
     awk -F'\t' -v t="$$t" 'function text(h, s, i, c) { sub(/^\[bytes /, "", h); sub(/\]$$/, "", h); for (i = 1; i < length(h); i += 2) { c = index("0123456789abcdef", substr(h, i, 1)) * 16 + index("0123456789abcdef", substr(h, i + 1, 1)) - 17; if (c < 1) break; s = s sprintf("%c", c) } return s } NR == FNR { split($$0, e, " "); to[e[1]] = e[2]; next } ($$1 in to) { print $$2, $$3, $$4, $$5, $$6, $$7, $$8, $$9, text($$10) >> (t "/" to[$$1] ".walked") }' "$$t/ended" "$$t/rows"; \
@@ -1237,7 +1239,8 @@ ground-together: ck
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree
 # holds them when the target runs ($(NODE_FILES), the paths `make ask` gives a query as its lines): they are dealt into
-# $(SHARDS) parts, each part a start that notes its files. ground-files runs each part as it stands, where the reader is the
+# $(SHARDS) parts, each part a start that notes its files. Deal the largest files first to the lightest part by
+# stored bytes, keeping the independent check of the full path list. ground-files runs each part as it stands, where the reader is the
 # bootstrap's, and ground-files-form runs each after form/read.ck, where the reader is the one in form. A part that names a path whose file does not read back
 # answers that path, as it does one whose file is not stored records (lens.raise and lens.lower refuse a nothing, which they once walked without end), and
 # the parts hold every path once.
@@ -1252,8 +1255,10 @@ ground-files-form: READER = form
 ground-files ground-files-form: ck
 	@set -e; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  $(NODE_FILES) > "$$work/paths"; n=$$(wc -l < "$$work/paths" | tr -d ' '); [ "$$n" -gt 100 ]; \
-	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk -v n=$(SHARDS) -v k=$$k 'NR % n == k { printf " \"%s\"", $$0 }' "$$work/paths")" > "$$work/part$$k.ck"; \
-	    awk -v n=$(SHARDS) -v k=$$k 'NR % n == k' "$$work/paths" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
+	  perl -ne 'chomp; print -s $$_, " ", $$_, "\n"' "$$work/paths" | LC_ALL=C sort -rn | \
+	    awk -v n=$(SHARDS) -v dir="$$work" '{ k=0; for (i=1;i<n;i++) if (load[i]+0 < load[k]+0) k=i; load[k]+=$$1; sub(/^[0-9]+ /,""); print > (dir "/files" k) }'; \
+	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk '{ printf " \"%s\"", $$0 }' "$$work/files$$k")" > "$$work/part$$k.ck"; \
+	    cat "$$work/files$$k" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$*: $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \

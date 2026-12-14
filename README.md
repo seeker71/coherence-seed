@@ -63,8 +63,9 @@ Repeat the mount check and export when starting a new session. The live
 translation tests use OpenBSD `nc -U` to answer requests on a Unix socket.
 The image checks use `setfacl` on a private test directory under `TMPDIR`
 and create MSYS links so the checks can distinguish a link from a copy.
-The Windows full run starts two lanes at a time because simultaneous sparse
-framebuffer mappings can exhaust Windows commit space even with free RAM.
+The Windows full run keeps up to three lanes active because simultaneous
+sparse framebuffer mappings can exhaust Windows commit space even with free RAM.
+It starts the longest queues first and fills a free slot when a lane ends.
 Use `make check-full LANE_JOBS=1` on a smaller machine.
 The default MSYS temporary directory ignores Unix permissions. Some tests create private directories
 with mode 700. Keep LF endings for tracked pages so the tracker reads their headings.
