@@ -937,7 +937,11 @@ available for the next event.
 A worker can follow children, read bytes, look up a visible node by handle or content ID,
 read a held cell, and intern a value in the same store. The admitted operations are in
 `thread.store-operations`. A request outside that interface faults with
-`thread-store-operation` and its opcode. The walker owns code publication, effect journals
+`thread-store-operation` and its opcode.
+Compiled code makes a number through a box door in the thread's header, which asks the owner
+for it. It gathers for `all` in an area of the thread's own, so threads gathering at once do not
+mix; `thread.gather-room` items fit, and past them the worker faults with `thread-gather-full`.
+The walker owns code publication, effect journals
 and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
 
 `thread.join` waits, releases the record, and returns the result. For separate waiting and

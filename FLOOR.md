@@ -129,8 +129,8 @@ While it compiles, the compiled compiler asks the C about 45 M times in a query'
 itself where each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builders 193 and 215): it adds a node to what
 an `all` gathers, reads how much is gathered, reads the number an integer node holds, finds a node by its id in the
 shared settled table, and at a self call's loop head boxes a number from -128 to 127 by finding it in the settled
-index; where a find misses, it asks. Elsewhere it boxes a number by the C's `mki` directly, which a leaf on a second
-thread cannot do. The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
+index; where a find misses, it asks. Elsewhere it boxes a number by the `mki` door in its head; on a second thread that
+door asks the walker, and `all` gathers in the thread's own area (`ground/threads.ck`). The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
 list, `ASK_MKI` and a boxing. The last of the five makes a query's third run about 11% fewer instructions (14.7 G
 against 16.5 G) and costs its first two about 2% more, the compile of the compiler 4% more (193 G) and the kept
 compiler 0.4 MB (2.9 MB). `ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of
