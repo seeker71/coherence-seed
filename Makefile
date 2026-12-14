@@ -1162,7 +1162,8 @@ ground-isolated: ck
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
 	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
 	  [ "$$got|$$(cat $(G).o.keeps1)" = 'node (#16 [#4 806576814a] [#4])|node (#16 [#4 806576814a] [#4])' ] || echo "  two members whose loop does not fit the allowance unless collected: $$got; $$(cat $(G).o.keeps1)" >> $(G).differences; \
-	  late() { mkfifo $(G).o.$$1.go; printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.late; \
+	  late() { rm -f $(G).o.$$1.go $(G).o.$$1.open $(G).o.$$1.settled; \
+	    mkfifo $(G).o.$$1.go; printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.late; \
 	    ( exec 9> $(G).o.$$1.go; : > $(G).o.$$1.open; n=0; until [ -e $(G).o.$$1.settled ] || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; printf go >&9 ) 8>&- & w=$$!; \
 	    ./ck run $(G).o.$$1.late $(MEMBER) > $(G).o.$$1.got 2>&1 8>&- & b=$$!; n=0; until [ -e $(G).o.$$1.open ] || ! kill -0 $$b 2> /dev/null || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	    printf '(at (handle (tuple "made by both" "%s")))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.first; ./ck run $(G).o.$$1.first $(MEMBER) > /dev/null 2>&1 8>&- || echo "  the member that settles first ($$1) did not end" >> $(G).differences; : > $(G).o.$$1.settled; \
