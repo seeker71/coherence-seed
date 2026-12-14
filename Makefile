@@ -1073,12 +1073,14 @@ G = .ck-ground
 # Beside them two makers of substrates of their own, with members, start from folders of kept code and images of their own:
 # a maker that compiles the walker's leaves, with a member that compiles them and then one that enters them kept, and a maker
 # that enters them kept, with a member that compiles them. Each member joins on its first start: every handle a start gives
-# names a node below where its start and the maker's part.
+# names a node below where its start and the maker's part. The kept folders of those that compile say ice-off, so their
+# starts compile the leaves where a cold start would take them from ice/start.ck.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$name'.pair) 2>/dev/null; $(call fb,drop '$$name'.kept) 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
 	  mkdir -m 700 "$$images/m" "$$images/j" "$$images/b" "$$images/n" "$$images/k"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
+	  for made in m j k; do mkdir -m 700 "$$images/$$made/kept-code"; printf x > "$$images/$$made/kept-code/ice-off"; done; \
 	  member() { got=$$(CK_SHARE=$$1 CK_DIGESTS="$$images/$$2/kept" CK_IMAGES="$$images/$$3" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$got" = 'node (#33)' ] || echo "  $$4: $$got" >&3; }; \
 	  ( { $(call joined,$$name.pair); member $$name.pair j j "a member that compiled beside a maker that compiled"; \
 	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; \
