@@ -125,13 +125,18 @@ writer, and the whole unit is written plain only if it codes one of them and the
 (`base.made`, `form/base.aarch64.ck`). A unit's key stands on the analysis of every recipe it reaches, and
 `base.leaf-keyed` takes it once for the unit it makes or reads; `ground/code-or-walker.ck` holds the choice and the
 kept unit to the walker.
-While it compiles, the compiled compiler asks the C about 61 M times. It does three things itself where
-each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builder 193): it adds a node to what an `all` gathers, reads
-how much is gathered, and reads the number an integer node holds; it boxes a number by the C's `mki` directly. The asks left are mostly a node
-asked by its id (15 M), a quote, a `join`, reading a cell, a chain's push and pop and what an `all` gathers.
-`ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of every width.
-With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler,
-about 179 G.
+While it compiles, the compiled compiler asks the C about 45 M times in a query's second run. It does five things
+itself where each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builders 193 and 215): it adds a node to what
+an `all` gathers, reads how much is gathered, reads the number an integer node holds, finds a node by its id in the
+shared settled table, and at a self call's loop head boxes a number from -128 to 127 by finding it in the settled
+index; where a find misses, it asks. Elsewhere it boxes a number by the C's `mki` directly, which a leaf on a second
+thread cannot do. The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
+list, `ASK_MKI` and a boxing. The last of the five makes a query's third run about 11% fewer instructions (14.7 G
+against 16.5 G) and costs its first two about 2% more, the compile of the compiler 4% more (193 G) and the kept
+compiler 0.4 MB (2.9 MB). `ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of
+every width and on the bounds of what it boxes; a member of a named substrate has one empty place for a settled index
+by content and finds nothing there. These leaves are AArch64's; x86-64 keeps no compiled compiler. With nothing kept
+anywhere (`CK_CODE` new too) the second run first compiles the compiler.
 
 A compiler is kept and taken only with code for each of its three parts (`form/base.aarch64.ck`). A writer whose
 compile gave a part none says so on stderr and keeps nothing; a reader that meets such an entry, or one that does not
