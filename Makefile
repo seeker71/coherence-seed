@@ -560,7 +560,7 @@ check-image: seed-run
 	  fi; \
 	  got=$$(./ck run ground/account-claims.ck); \
 	  case "$$got" in 'node (#16 #33 [#4] '*) ;; *) echo "account: the claims of every kind of owner on every slot (empty, live, standing, expired, dead, recycled), answered by the real account, differ from a plain reference, or a planted wrong reference went unseen: $$got"; exit 1;; esac; \
-	  echo "account: every combination of claims, as held by the account and as counted by a plain reference, agree; each of three planted wrong references differs; empty, lifecycle, renewal, failure, expiry and capacity are pinned: $$got"; \
+	  echo "account: every combination of claims, as held by the account and as counted by a plain reference, agree; each of three planted wrong references differs; every order of two claimants' steps, a slot freed between them, gave the free places exactly once, and two planted wrong rules did not; an asker that died or outlived its lease is passed over; empty, lifecycle, renewal, failure, expiry and capacity are pinned: $$got"; \
 	  account=/ck.account.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; $(call fb,drop $$account) > /dev/null 2>&1 || true; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	  arow() { printf '(seq (note "account" "%s") (note "marker" "%s/held") %s)' "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
 	  marked() { ticks=0; while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; }; \
@@ -588,13 +588,15 @@ check-image: seed-run
 	  mkfifo "$$work/a-to-b" "$$work/b-to-a"; \
 	  race() { arow race$$1 "(seq (note \"role\" \"race\") (note \"rounds\" 16) (note \"old\" $$1))"; \
 	    ./ck run ground/account-worker.ck "$$work/where-race$$1" 3>"$$work/a-to-b" 4<"$$work/b-to-a" > "$$work/race.a" 2>&1 & first=$$!; \
-	    ./ck run ground/account-worker.ck "$$work/where-race$$1" 4<"$$work/a-to-b" 3>"$$work/b-to-a" > "$$work/race.b" 2>&1 & second=$$!; \
+	    ./ck run ground/account-worker.ck "$$work/where-$${2:-race$$1}" 4<"$$work/a-to-b" 3>"$$work/b-to-a" > "$$work/race.b" 2>&1 & second=$$!; \
 	    rc=0; wait $$first || rc=$$?; wait $$second || rc=$$?; if [ $$rc -ne 0 ]; then cat "$$work/race.a" "$$work/race.b" >&2; exit $$rc; fi; a=$$(number "$$(cat "$$work/race.a")"); b=$$(number "$$(cat "$$work/race.b")"); won=$$(( (a ^ b) == 65535 && (a & b) == 0 )); none=$$(( (a | b) == 0 )); }; \
 	  rm -f "$$work/held"; ./ck run ground/account-worker.ck "$$work/where-fill" > "$$work/worker.out" 2>&1 & holder=$$!; marked; \
 	  race no; test "$$won" = 1 || { echo "account: with one place left on the GPU two processes asking at once, in 16 rounds, did not each round give it to exactly one: $$a $$b"; exit 1; }; \
-	  race yes; test "$$none" = 1 || { echo "account: the old rule (both take, both look, both give back) did not leave every round without a winner: $$a $$b"; exit 1; }; \
+	  arow stall '(seq (note "role" "race") (note "rounds" 16) (note "old" no) (note "stall" 20))'; \
+	  race no stall; test "$$won" = 1 || { echo "account: with one place left and one process not scheduled for 20 ms between asking and deciding, 16 rounds did not each go to exactly one: $$a $$b"; exit 1; }; \
+	  race yes; test "$$none" = 1 ||{ echo "account: the old rule (both take, both look, both give back) did not leave every round without a winner: $$a $$b"; exit 1; }; \
 	  kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
-	  echo "account: with one place left, two processes synchronizing their requests in 16 rounds were given it, each round, to exactly one; the old rule (both take, both look, both give back) left every round without one"; \
+	  echo "account: with one place left, two processes synchronizing their requests in 16 rounds were given it, each round, to exactly one, also with one of them not scheduled for 20 ms after asking; the old rule (both take, both look, both give back) left every round without one"; \
 	  if [ "$$(uname -s)" = Darwin ] && xcrun -sdk macosx metal -v >/dev/null 2>&1; then \
 	    printf '(has-target metal-map64)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/target"; \
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \
