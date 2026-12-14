@@ -129,12 +129,13 @@ While it compiles, the compiled compiler asks the C about 45 M times in a query'
 itself where each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builders 193 and 215): it adds a node to what
 an `all` gathers, reads how much is gathered, reads the number an integer node holds, finds a node by its id in the
 shared settled table, and at a self call's loop head boxes a number from -128 to 127 by finding it in the settled
-index; where a find misses, it asks. Elsewhere the walker's integer entry boxes a number directly. An arm64 worker uses
-the same entry in its private header to request boxing from the owning walker. The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
+index; where a find misses, it asks. Elsewhere it boxes a number by the `mki` door in its head; on a second thread that
+door asks the walker, and `all` gathers in the thread's own area (`ground/threads.ck`). The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
 list, `ASK_MKI` and a boxing. The last of the five makes a query's third run about 11% fewer instructions (14.7 G
 against 16.5 G) and costs its first two about 2% more, the compile of the compiler 4% more (193 G) and the kept
 compiler 0.4 MB (2.9 MB). `ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of
-every width and on the bounds of what it boxes; a member of a named substrate has one empty place for a settled index
+every width and on the bounds of what it boxes, through parameters used only as nodes, which are the ones a loop's
+head boxes; a member of a named substrate has one empty place for a settled index
 by content and finds nothing there. These leaves are AArch64's; x86-64 keeps no compiled compiler. With nothing kept
 anywhere (`CK_CODE` new too) the second run first compiles the compiler.
 
@@ -143,7 +144,8 @@ compile gave a part none says so on stderr and keeps nothing; a reader that meet
 match its code, says which file it is, leaves it, and a later compile writes it over whole. `flow-walker` plants a
 short one in a folder and in the shared place and holds all of this. A short one was once taken as whole: builder 193
 met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
-kept compiler holds its compile sources and not `ck`.
+kept compiler holds its compile sources and not `ck`. A folder of kept code over its bytes gives up an entry whole,
+its lens first (`region/trim.ck`), so no lens is left without its code for a reader to report (`ice-starts`).
 
 A cold start takes the leaves it would compile, `walk.go`, `walk.restore` and `digest.main`, from `ice/start.ck`, which
 `make header` writes on AArch64 by a cold start that leaves them alone. A leaf is taken where its key is this start's and

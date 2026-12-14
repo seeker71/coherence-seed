@@ -555,6 +555,14 @@ reader goes through the text once, numbers each node it opens, checks each leaf'
 and names the first rule broken; the printer numbers what it opens and writes `^k` for what it
 has closed. `form/id.ck` is entries 78 and 87: SHA-256 written over the bits of integers, the
 canonical bytes of a node, and the id as the one of the other, kept once computed.
+On x86-64 the seed and the running compiler both use `form/digest.x86-64.ck`.
+It puts a guarded loop before the scalar `digest.blocks` routine. The loop
+checks the text bounds and CPU support for SSSE3, SSE4.1 and SHA. It reads
+whole blocks in big-endian word order, keeps the state in ABEF and CDGH
+vectors, and uses the same round constants as `digest.k`. The scalar routine
+handles unsupported processors. Both paths share initialization, padding
+and output. `make check-live` compares their answers at block and padding
+boundaries and checks file digests against shasum.
 `form/decode.ck` is entry 88, the reader of bytes: it holds every node whose id it has computed
 and names the first rule a node's bytes break. With all five bound, the 142 vectors hold, ids
 among them; with the reader bound, the lens shows and reads every file here (`make ground-files`), and with the
@@ -925,13 +933,16 @@ The receiver prepares the target's relay, memory access code and argument opcode
 when it opens. For each event it reads the current worker record and argument frame.
 It checks ordinary operations against the live admission cells and reads the store
 through the owner. A fault belongs to the requesting worker and leaves the receiver
-available for the next event. On arm64 the worker’s integer entry sets the boxing opcode and
-arity and enters the same callback. The owner makes the integer and returns its handle.
-Both entries are checked and cleared when the private header is released.
+available for the next event. The worker checks and clears both its store and boxing entries
+when it releases the private header.
 A worker can follow children, read bytes, look up a visible node by handle or content ID,
 read a held cell, and intern a value in the same store. The admitted operations are in
 `thread.store-operations`. A request outside that interface faults with
-`thread-store-operation` and its opcode. The walker owns code publication, effect journals
+`thread-store-operation` and its opcode.
+Compiled code makes a number through a box door in the thread's header, which asks the owner
+for it. It gathers for `all` in an area of the thread's own, so threads gathering at once do not
+mix; `thread.gather-room` items fit, and past them the worker faults with `thread-gather-full`.
+The walker owns code publication, effect journals
 and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
 
 `thread.join` waits, releases the record, and returns the result. For separate waiting and
