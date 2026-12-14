@@ -151,6 +151,10 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
+# The wrong programs are built and run this many at once, of the three languages together, each in a folder of its own: each
+# takes one of the turns of a pipe and gives it back, so one that never ends (stopped by limited) holds one turn and no
+# more. drained NAME fails when one of that section's was taken for the right one.
+MUTANTS_AT_ONCE := 12
 define verify_packages
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
@@ -179,6 +183,9 @@ define verify_packages
         $(MAKE) --no-print-directory ck; \
         PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
+  mkfifo "$$work/turns"; exec 9<> "$$work/turns"; printf '%$(MUTANTS_AT_ONCE)s' '' >&9; \
+  pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!"; }; \
+  drained() { for p in $$pool; do wait $$p; done; pool=; [ ! -e "$$work/$$1.failed" ]; }; \
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
   ( if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then exit 0; fi; test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
@@ -456,82 +463,83 @@ define verify_packages
       if cmp -s "$$gd/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Go ($$file) changed nothing"; exit 1; fi; \
       (cd "$$d" && $(GO) build -o "$$d/drive.bin" ./drive) || { echo "the mutation $$1 of the Go does not build"; exit 1; }; \
       if limited "$$d/drive.bin" "$$work/$$ref" > /dev/null 2>&1; then echo "a wrong Go ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
-    gomutate range 's/at < to; at++/at <= to; at++/'; \
-    gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
-    gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
-    gomutate equal 's/return structure(a) == structure(b)/return true/'; \
-    gomutate count '/^func Count(/,/^}/s/return 1$$/return 2/'; \
-    gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
-    gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/; s/return byteAt(s, place)/return byteAt(make([]byte, len([]rune(s))), place)/'; \
-    gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
-    gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
-    gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
-    gomutate join 's/return append(\[\]any{}, items(parts)...)/return NodeOf(blueprint, items(parts)...)/'; \
-    gomutate fits 's/value < half/value <= half/' arm/a.go; \
-    gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
-    gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
-    gomutate first 's/^        return fallback$$/        return *new(T)/'; \
-    gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
-    gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
-    gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
-    gomutate absent '/^func Octet(/,/^}/ s/return -1/return 0/' methods/a.go; \
-    gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
-    gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
-    gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
+    pooled gomutate range 's/at < to; at++/at <= to; at++/'; \
+    pooled gomutate division 's/^    return a \/ b$$/    return (a - (((a % b) + b) % b)) \/ b/'; \
+    pooled gomutate parts 's/return \[\]any(x)\[:len(x):len(x)\]$$/return nil/'; \
+    pooled gomutate equal 's/return structure(a) == structure(b)/return true/'; \
+    pooled gomutate count '/^func Count(/,/^}/s/return 1$$/return 2/'; \
+    pooled gomutate holds '/^func Holds/,/^}/ s/^        return x$$/        return true/'; \
+    pooled gomutate bytes 's/return \[\]byte(x), true/return make([]byte, len([]rune(x))), true/; s/return byteAt(s, place)/return byteAt(make([]byte, len([]rune(s))), place)/'; \
+    pooled gomutate pack 's/bytes: held, leaf: true/bytes: held[min(1, len(held)):], leaf: true/'; \
+    pooled gomutate shape 's/panic(Fault{Flat(\[\]any{"e.member-shape", name, h.blueprint.Name})})/return nil/'; \
+    pooled gomutate shift 's/return int64(uint64(a) >> uint(n))/return a >> uint(n)/'; \
+    pooled gomutate join 's/return append(\[\]any{}, items(parts)...)/return NodeOf(blueprint, items(parts)...)/'; \
+    pooled gomutate fits 's/value < half/value <= half/' arm/a.go; \
+    pooled gomutate slots 's/index < form.Count(arguments)/index <= form.Count(arguments)/' substitution/a.go; \
+    pooled gomutate offer 's/^                answers = nil$$/                panic(caught)/'; \
+    pooled gomutate first 's/^        return fallback$$/        return *new(T)/'; \
+    pooled gomutate need 's/^    if Holds(answer) {$$/    if true {/'; \
+    pooled gomutate unsigned 's/return uint64(As\[int64\](x)) < uint64(As\[int64\](y))/return As[int64](x) < As[int64](y)/'; \
+    pooled gomutate udiv 's/return int64(uint64(a) \/ uint64(b))/return a \/ b/'; \
+    pooled gomutate absent '/^func Octet(/,/^}/ s/return -1/return 0/' methods/a.go; \
+    pooled gomutate escape 's/escaped == 110/escaped == 111/' methods/a.go; \
+    pooled gomutate radix 's/prefix == 120, func() int64 { return 16 }/prefix == 120, func() int64 { return 8 }/' methods/a.go; \
+    pooled gomutate lowest 's/place < form.Count(chars) - 1/place < form.Count(chars)/' methods/a.go; \
     gorun() { dir=$$1; shift; $(if $(TURN),$(TURN) "$$dir.lock" )"$$@"; }; \
     gounlocked() { $(GO_TRIM) "$$1" "$$2"; }; gotrim() { gorun "$$1" $(GO_TRIM) "$$1" "$$2"; }; \
-    gomutate cut 's/if n < form.As\[Point\](p)\.Depth \&\& /if false \&\& /' evaluator/a.go; \
-    gomutate inflight 's/(lazies || !IsLazy(/(true || !IsLazy(/' evaluator/a.go; \
-    gomutate cells 's/if form.Equal(form.IndexAs\[Cell\](cells, place).Key, key) {/if true {/' evaluator/a.go; \
-    gomutate unbound 's/Faulting(m, form.Flat(\[\]any{"unbound", shape}))/Faulting(m, form.Flat([]any{"unbind", shape}))/' evaluator/a.go; \
-    gomutate handler 's/if form\.As\[Cont\](k)\.Born < form\.As\[Point\](p)\.Born {/if false {/' evaluator/a.go; \
-    gomutate pruned 's/return CutBack(Popped(m, k), k\.Cut)/return Popped(m, k)/' evaluator/a.go; \
-    gomutate budget 's/var BUDGET int64 = 2097152/var BUDGET int64 = 209715/' evaluator/a.go ts.reference; \
-    gomutate kind 's/form.Count(entry) == 8/form.Count(entry) == 7/' evaluator/a.go; \
-    gomutate number 's/return x.Number, true/return nil, true/'; \
-    gomutate noted 's/held.Order < noted.Order/held.Order > noted.Order/' evaluator/a.go; \
-    gomutate again '/^func HeldIn(/,/^}/ s/continue$$/_ = 0/' evaluator/a.go; \
-    gomutate hookfirst 's/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), -1, true)/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), 1, true)/' evaluator/a.go; \
-    gomutate hookdrops 's/return State{form.All(func() any { return form.Chain(func() any { return form.Each(state.Bindings) }, func() any { return \[\]any{Binding{entry/return State{form.All(func() any { return form.Chain(func() any { return []any{} }, func() any { return []any{Binding{entry/' evaluator/a.go; \
-    gomutate hookforgets 's/engine.state = engine.bind(engine.state, entry, implementation)/engine.bind(engine.state, entry, implementation)/'; \
-    gomutate closeswaps 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, append(append([]any{}, args...), values...)...)/'; \
-    gomutate closeforgets 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, args...)/'; \
-    gomutate closeaccepts 's/recipe == nil || reflect.ValueOf(recipe).Kind() != reflect.Func/false/'; \
-    gomutate takeplaces 's/(24+n+7)\/8\*8/(n+7)\/8*8/'; \
-    gomutate takenegative '/^func Take(/,/^}/ s/if n < 0 {/if false {/'; \
-    gomutate takefull 's/if end > 1<<32 {/if false {/'; \
-    gomutate stepfirst 's/return engine.run(engine.state, program)/return engine.run(engine.state, program)[:1]/'; \
-    gomutate stepforgets 's/return engine.run(engine.state, program)/return []any{}/'; \
-    gomutate stepprogram 's/return engine.run(engine.state, program)/return []any{program}/'; \
-    gomutate chainstarts '/^func continued(/,/^}/ s/^            rewind(entry)$$/            _ = entry/'; \
-    gomutate chainmarks '/^func continued(/,/^}/ s/^    keep(out, entry, marks)$$/    _ = marks/'; \
-    gomutate allforgets '/^func All/,/^}/ s/rewind(entry)/_ = entry/'; \
-    gomutate attemptforgets '/^func Attempt/,/^}/ s/rewind(entry)/_ = entry/'; \
-    gomutate holdshared 's/^    if holdsShared {$$/    if false {/'; \
-    gomutate noteundone 's/notes\[structure(key)\] = cell{value, written}/Hold(key, value)/'; \
-    gomutate heldolder 's/held\.order > noted\.order/held.order < noted.order/'; \
-    gomutate rewindrooms 's/^    roomsEnd = to\.rooms$$/    _ = to.rooms/'; \
-    gomutate rewindbinds 's/^    engine\.state = to\.bindings$$/    _ = to.bindings/'; \
-    gomutate stepstate 's/Run(Start(program, operations, begun))/Run(Start(program, operations, Begin([]any{}, []any{})))/' evaluator/a.go; \
-    gomutate stepnostate 's/return engine.run(engine.state, program)/return engine.run(nil, program)/'; \
-    gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.cells}/marks[place] = one/'; \
-    gomutate answersrewind 's/^                rewind(states.marks\[place\])$$/                _ = place/'; \
-    gomutate firststate '/^func First(/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
-    gomutate firstorstate '/^func FirstOr\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
-    gomutate firstlazystate '/^func FirstLazy\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
-    gomutate takeonemarks '/^func TakeOne(/,/^}/ s/states.marks\[:len(out)\]/states.marks[len(states.marks)-len(out):]/'; \
-    gomutate somenoenter '/^func Some(/,/^}/ s/enter(given, place)/_ = place/'; \
-    gomutate somenofinal '/^func Some(/,/^}/ s/^    rewind(entry)$$/    _ = entry/'; \
-    gomutate flatmapnoenter 's/start = func(at int) { enter(given, at) }/start = func(at int) { _ = at }/'; \
-    gomutate appendermarks '/^func Appender\[/,/^}/ s/marks = append(marks, mark())/_ = mark()/'; \
-    gomutate mapmarks '/^func Map(/,/^}/ s/marks = append(marks, mark())/_ = mark()/'; \
-    gomutate nothingkeeps '/^func Appender\[/,/^}/ s/^            rewind(entry)$$/            _ = entry/; /^func Answers(/,/^}/ s/^        rewind(entry)$$/        _ = entry/'; \
-    gomutate expandrest 's/form.Answers(form.Span(from, form.Count(node)))/form.Answers(form.Span(from+1, form.Count(node)))/' evaluator/a.go; \
-    gomutate expandhole 's/return PartOf(node, form.As\[int64\](form.Child(template, 0)))/return PartOf(node, 0)/' evaluator/a.go; \
-    gomutate surfacerow 's/if Surfaces(form.Index(rows, place), shape) {/if true {/' evaluator/a.go; \
-    gomutate surfacearity 's/^\treturn form.Equal(form.Count(pattern), size)$$/\treturn true/' evaluator/a.go; \
-    gomutate ultsigned 's/return form.As\[Value\](form.Ult(left, right))/return form.As[Value](left < right)/' evaluator/a.go; \
-    gomutate udivsigned 's/form.Offer(func() any { return form.Udiv(left, right) })/form.Offer(func() any { return form.Div(left, right) })/' evaluator/a.go; \
+    pooled gomutate cut 's/if n < form.As\[Point\](p)\.Depth \&\& /if false \&\& /' evaluator/a.go; \
+    pooled gomutate inflight 's/(lazies || !IsLazy(/(true || !IsLazy(/' evaluator/a.go; \
+    pooled gomutate cells 's/if form.Equal(form.IndexAs\[Cell\](cells, place).Key, key) {/if true {/' evaluator/a.go; \
+    pooled gomutate unbound 's/Faulting(m, form.Flat(\[\]any{"unbound", shape}))/Faulting(m, form.Flat([]any{"unbind", shape}))/' evaluator/a.go; \
+    pooled gomutate handler 's/if form\.As\[Cont\](k)\.Born < form\.As\[Point\](p)\.Born {/if false {/' evaluator/a.go; \
+    pooled gomutate pruned 's/return CutBack(Popped(m, k), k\.Cut)/return Popped(m, k)/' evaluator/a.go; \
+    pooled gomutate budget 's/var BUDGET int64 = 2097152/var BUDGET int64 = 209715/' evaluator/a.go ts.reference; \
+    pooled gomutate kind 's/form.Count(entry) == 8/form.Count(entry) == 7/' evaluator/a.go; \
+    pooled gomutate number 's/return x.Number, true/return nil, true/'; \
+    pooled gomutate noted 's/held.Order < noted.Order/held.Order > noted.Order/' evaluator/a.go; \
+    pooled gomutate again '/^func HeldIn(/,/^}/ s/continue$$/_ = 0/' evaluator/a.go; \
+    pooled gomutate hookfirst 's/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), -1, true)/found := BindingAt(state.Bindings, entry, form.Count(state.Bindings), 1, true)/' evaluator/a.go; \
+    pooled gomutate hookdrops 's/return State{form.All(func() any { return form.Chain(func() any { return form.Each(state.Bindings) }, func() any { return \[\]any{Binding{entry/return State{form.All(func() any { return form.Chain(func() any { return []any{} }, func() any { return []any{Binding{entry/' evaluator/a.go; \
+    pooled gomutate hookforgets 's/engine.state = engine.bind(engine.state, entry, implementation)/engine.bind(engine.state, entry, implementation)/'; \
+    pooled gomutate closeswaps 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, append(append([]any{}, args...), values...)...)/'; \
+    pooled gomutate closeforgets 's/return Call(recipe, append(append(\[\]any{}, values...), args...)...)/return Call(recipe, args...)/'; \
+    pooled gomutate closeaccepts 's/recipe == nil || reflect.ValueOf(recipe).Kind() != reflect.Func/false/'; \
+    pooled gomutate takeplaces 's/(24+n+7)\/8\*8/(n+7)\/8*8/'; \
+    pooled gomutate takenegative '/^func Take(/,/^}/ s/if n < 0 {/if false {/'; \
+    pooled gomutate takefull 's/if end > 1<<32 {/if false {/'; \
+    pooled gomutate stepfirst 's/return engine.run(engine.state, program)/return engine.run(engine.state, program)[:1]/'; \
+    pooled gomutate stepforgets 's/return engine.run(engine.state, program)/return []any{}/'; \
+    pooled gomutate stepprogram 's/return engine.run(engine.state, program)/return []any{program}/'; \
+    pooled gomutate chainstarts '/^func continued(/,/^}/ s/^            rewind(entry)$$/            _ = entry/'; \
+    pooled gomutate chainmarks '/^func continued(/,/^}/ s/^    keep(out, entry, marks)$$/    _ = marks/'; \
+    pooled gomutate allforgets '/^func All/,/^}/ s/rewind(entry)/_ = entry/'; \
+    pooled gomutate attemptforgets '/^func Attempt/,/^}/ s/rewind(entry)/_ = entry/'; \
+    pooled gomutate holdshared 's/^    if holdsShared {$$/    if false {/'; \
+    pooled gomutate noteundone 's/notes\[structure(key)\] = cell{value, written}/Hold(key, value)/'; \
+    pooled gomutate heldolder 's/held\.order > noted\.order/held.order < noted.order/'; \
+    pooled gomutate rewindrooms 's/^    roomsEnd = to\.rooms$$/    _ = to.rooms/'; \
+    pooled gomutate rewindbinds 's/^    engine\.state = to\.bindings$$/    _ = to.bindings/'; \
+    pooled gomutate stepstate 's/Run(Start(program, operations, begun))/Run(Start(program, operations, Begin([]any{}, []any{})))/' evaluator/a.go; \
+    pooled gomutate stepnostate 's/return engine.run(engine.state, program)/return engine.run(nil, program)/'; \
+    pooled gomutate layermarks 's/marks\[place\] = &Mark{engine.seal(one.bindings, before), one.rooms, one.cells}/marks[place] = one/'; \
+    pooled gomutate answersrewind 's/^                rewind(states.marks\[place\])$$/                _ = place/'; \
+    pooled gomutate firststate '/^func First(/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
+    pooled gomutate firstorstate '/^func FirstOr\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
+    pooled gomutate firstlazystate '/^func FirstLazy\[/,/^}/ s/enter(given, 0)/enter(given, len(given)-1)/'; \
+    pooled gomutate takeonemarks '/^func TakeOne(/,/^}/ s/states.marks\[:len(out)\]/states.marks[len(states.marks)-len(out):]/'; \
+    pooled gomutate somenoenter '/^func Some(/,/^}/ s/enter(given, place)/_ = place/'; \
+    pooled gomutate somenofinal '/^func Some(/,/^}/ s/^    rewind(entry)$$/    _ = entry/'; \
+    pooled gomutate flatmapnoenter 's/start = func(at int) { enter(given, at) }/start = func(at int) { _ = at }/'; \
+    pooled gomutate appendermarks '/^func Appender\[/,/^}/ s/marks = append(marks, mark())/_ = mark()/'; \
+    pooled gomutate mapmarks '/^func Map(/,/^}/ s/marks = append(marks, mark())/_ = mark()/'; \
+    pooled gomutate nothingkeeps '/^func Appender\[/,/^}/ s/^            rewind(entry)$$/            _ = entry/; /^func Answers(/,/^}/ s/^        rewind(entry)$$/        _ = entry/'; \
+    pooled gomutate expandrest 's/form.Answers(form.Span(from, form.Count(node)))/form.Answers(form.Span(from+1, form.Count(node)))/' evaluator/a.go; \
+    pooled gomutate expandhole 's/return PartOf(node, form.As\[int64\](form.Child(template, 0)))/return PartOf(node, 0)/' evaluator/a.go; \
+    pooled gomutate surfacerow 's/if Surfaces(form.Index(rows, place), shape) {/if true {/' evaluator/a.go; \
+    pooled gomutate surfacearity 's/^\treturn form.Equal(form.Count(pattern), size)$$/\treturn true/' evaluator/a.go; \
+    pooled gomutate ultsigned 's/return form.As\[Value\](form.Ult(left, right))/return form.As[Value](left < right)/' evaluator/a.go; \
+    pooled gomutate udivsigned 's/form.Offer(func() any { return form.Udiv(left, right) })/form.Offer(func() any { return form.Div(left, right) })/' evaluator/a.go; \
+    drained gomutate; \
     echo "packages: seventy-four wrong Go programs (a held whose loop does not turn again after a cell of another key, a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a run that faults full activations before a million frames, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that does not recover, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late, a bound that answers the first binding, a bind that drops an older one, a runtime that forgets the state a bind made, a closing that puts the call's arguments before its values, a closing that forgets its values, a close that takes what is no recipe, a room that leaves out its head, a room taken for a negative size, a room past the end of the area, a step that answers its first answer only, a step that runs nothing, a step that answers otherwise than the evaluator gives its answers, a choice that does not start each of its parts from its own state, an all that does not put back what it did, an attempt that does not put back what a fault found, a hold that does not copy a map a mark shares, a note that a fail takes back, a read that takes the older of a hold and a note, a mark that forgets the rooms, a mark that forgets the bindings, a loop over answers that does not put back the state each answer left, a first, a first with a fallback and a take-one that go on in another answer's state, a first with a lazy fallback that asks it when it has answered, a some that does not go on in the state of the answer it asked or does not put back what it asked, a map, a flat map or a gathered list that forgets the state each answer left, a function that answers nothing and keeps what it did, a step that is run without the bindings of the state it is asked in, a layer that does not seal what its answers bound, a surface form (tuple, if, first, when, not) that takes a node of any number of places, a surface form that reads a hole from the wrong place or a rest from the wrong place, a row taken for a surface row that is not, an unsigned compare done signed, an unsigned division done signed) and thirteen wrong references (the four and an evaluation, the reason of a fault, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Go run"; \
     mkdir -p "$$work/goplant/0a"; for k in 1 2 3; do printf 1234 > "$$work/goplant/0a/$$k-d"; touch -t 20260101000$$k "$$work/goplant/0a/$$k-d"; done; printf x > "$$work/goplant/trim.txt"; \
     touch "$$work/goplant/0a/1-d"; gotrim "$$work/goplant" 8; test "$$(ls "$$work/goplant/0a" | tr '\n' ' ')" = '1-d 3-d ' && test -f "$$work/goplant/trim.txt" || { echo "the bound of the Go cache did not keep the two entries used last"; exit 1; }; \
@@ -602,85 +610,88 @@ define verify_packages
     rustran "$$work/planted.rust.reference" | grep -Eq '^independent: .*, 0 differ$$' || { echo "an unchanged reference was not accepted by the Rust run"; exit 1; }; \
     $(RUST_DEEP_DRIVER) -o "$$work/drive.rust.deep" "$$rd/drive/main.rs" > "$$work/rust.deep.build" 2>&1 || { cat "$$work/rust.deep.build"; echo "the optimised Rust driver of the deep lines does not build"; exit 1; }; \
     (cat "$$work/evaluate.reference"; printf '\n'; cat "$$work/deep.reference") > "$$work/rust.deep.reference"; \
-    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/rust.deep.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, 0 differ$$' || { echo "the Rust run of a recursion a million deep, a tail recursion a million turns and a runaway up does not answer as decided"; exit 1; }; \
     sed 's/^\(\["evaluate",.*\),\["N","list",1000000\]\]$$/\1,["N","list",999999]]/' "$$work/rust.deep.reference" > "$$work/planted.rust.reference"; \
-    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/planted.rust.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, [1-9][0-9]* differ$$' || { echo "a planted wrong answer of a recursion a million deep was not found by the Rust run"; exit 1; }; \
+    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/planted.rust.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, [1-9][0-9]* differ$$' & deep_planted=$$!; \
+    (ulimit -s 65520; "$$work/drive.rust.deep" "$$work/rust.deep.reference" 2>&1 | head -1) | grep -Eq '^independent: .*, 0 differ$$' & deep_good=$$!; \
     rustmutate() { d="$$work/rustmutant-$$1"; mkdir "$$d"; cp "$$rd"/drive/*.rs "$$d/"; file=$${3:-form.rs}; ref=$${4:-fast.reference}; sed "$$2" "$$rd/drive/$$file" > "$$d/$$file"; \
       if cmp -s "$$rd/drive/$$file" "$$d/$$file"; then echo "the mutation $$1 of the Rust ($$file) changed nothing"; exit 1; fi; \
       $(RUST_DRIVER) -o "$$d/drive.bin" "$$d/main.rs" > "$$d/build.out" 2>&1 || { echo "the mutation $$1 of the Rust does not build"; exit 1; }; \
       if limited "$$d/drive.bin" "$$work/$$ref" > /dev/null 2>&1; then echo "a wrong Rust ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
-    rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
-    rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
-    rustmutate parts 's/Val::Node(tree) => tree\.parts\.clone(),/Val::Node(tree) => Vec::new(),/'; \
-    rustmutate equal 's/_ => structure(&a) == structure(&b),/_ => true,/'; \
-    rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
-    rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
-    rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
-    rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
-    rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
-    rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
-    rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
-    rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
-    rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
-    rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
-    rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
-    rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
-    rustmutate unsigned 's/Val::Bool((int(&a\.into()) as u64) < (int(&b\.into()) as u64))/Val::Bool(int(\&a.into()) < int(\&b.into()))/'; \
-    rustmutate udiv 's/Val::Int((a \/ b) as i64)/Val::Int(((a as i64) \/ (b as i64)) as i64)/'; \
-    rustmutate absent '/^pub fn octet(/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
-    rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
-    rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
-    rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
-    rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::read_field::<Point, _>(p\.clone(), |object| &object.depth))) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
-    rustmutate inflight 's/form::holds(lazies.clone()) || /true || /' evaluator.rs; \
-    rustmutate cells 's/if form::holds(form::equal(form::read_field::<Cell, _>(form::index(cells.clone(), place.clone()), |object| &object.key), key.clone())) {/if true {/' evaluator.rs; \
-    rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
-    rustmutate handler 's/if form::holds(form::lt(form::read_field::<Cont, _>(k\.clone(), |object| &object.born), form::read_field::<Point, _>(p\.clone(), |object| &object.born))) {/if false {/' evaluator.rs; \
-    rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
-    rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
-    rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
-    rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
-    rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
-    rustmutate hookswaps 's/let next = step(state, name.into(), implementation.into());/let next = step(state, implementation.into(), name.into());/' form.rs; \
-    rustmutate hookforgets 's/hooks.borrow_mut().as_mut().unwrap().state = next);/drop(next));/' form.rs; \
-    rustmutate closeswaps 's/let mut all = values.clone();/let mut all = args.to_vec();/; s/all.extend_from_slice(args);/all.extend_from_slice(\&values);/' form.rs; \
-    rustmutate closeforgets 's/let mut all = values.clone();/let mut all: Vec<Val> = Vec::new();/' form.rs; \
-    rustmutate closeaccepts 's/_ => fault(text(b"not-a-recipe")),/_ => Val::Nothing,/' form.rs; \
-    rustmutate takeplaces 's/let end = place + (24 + n + 7) \/ 8 \* 8;/let end = place + (n + 7) \/ 8 * 8;/' form.rs; \
-    rustmutate takenegative '/^pub fn take(/,/^}/ s/if n < 0 {/if false {/' form.rs; \
-    rustmutate takefull 's/if end > 1 << 32 {/if false {/' form.rs; \
-    rustmutate stepfirst 's/^    run(state, program)$$/    Val::List(Rc::new(items(\&run(state, program)).into_iter().take(1).collect()))/' form.rs; \
-    rustmutate stepforgets 's/^    run(state, program)$$/    Val::List(Rc::new(Vec::new()))/' form.rs; \
-    rustmutate stepprogram 's/^    run(state, program)$$/    Val::List(Rc::new(vec![program]))/' form.rs; \
-    rustmutate chainstarts '/^fn continued/,/^}/ s/^            None => rewind(entry),$$/            None => (),/' form.rs; \
-    rustmutate chainmarks '/^fn continued/,/^}/ s/^    gathered(out, entry, marks.unwrap_or_default())$$/    gathered(out, entry, Vec::new())/' form.rs; \
-    rustmutate allforgets '/^pub fn all(/,/^}/ s/^    rewind(&entry);$$/    ();/' form.rs; \
-    rustmutate attemptforgets '/^pub fn attempt/,/^}/ s/^                rewind(&entry);$$/                ();/' form.rs; \
-    rustmutate holdnote 's/HOLDS\.with(|cells| { Rc::make_mut(&mut cells\.borrow_mut())\.insert(key, (value\.clone(), order)); });/NOTES.with(|cells| { cells.borrow_mut().insert(key, (value.clone(), order)); });/' form.rs; \
-    rustmutate noteundone 's/NOTES\.with(|cells| cells\.borrow_mut()\.insert(key, (value\.clone(), order)));/HOLDS.with(|cells| { Rc::make_mut(\&mut cells.borrow_mut()).insert(key, (value.clone(), order)); });/' form.rs; \
-    rustmutate heldolder 's/if held > noted => value/if held < noted => value/' form.rs; \
-    rustmutate rewindrooms 's/ROOMS_END\.with(|end| end\.set(to\.rooms));/();/' form.rs; \
-    rustmutate rewindbinds 's/registered\.state = to\.bindings\.clone();/();/' form.rs; \
-    rustmutate stepstate 's/let mut last = run(start(program.clone(), operations.clone(), begun.clone()));/let mut last = run(start(program.clone(), operations.clone(), begin(Val::List(Rc::new(Vec::new())), Val::List(Rc::new(Vec::new())))));/' evaluator.rs; \
-    rustmutate stepnostate 's/^    run(state, program)$$/    run(Val::Nothing, program)/' form.rs; \
-    rustmutate layermarks 's/Rc::new(Mark { bindings: seal(one.bindings.clone(), before.clone()), rooms: one.rooms, cells: one.cells.clone() })/one.clone()/' form.rs; \
-    rustmutate answersrewind 's/^                    Some((_, marks)) => rewind(&marks\[self.place\]),$$/                    Some((_, marks)) => { let _ = marks; }/' form.rs; \
-    rustmutate firststate '/^pub fn first(/,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
-    rustmutate firstorstate '/^pub fn first_or(/,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
-    rustmutate firstlazystate '/^pub fn first_lazy</,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
-    rustmutate takeonemarks 's/let kept: Vec<Rc<Mark>> = marks.iter().take(out.len()).cloned().collect();/let kept: Vec<Rc<Mark>> = marks.iter().skip(marks.len() - out.len()).cloned().collect();/' form.rs; \
-    rustmutate somenoenter '/^pub fn some(/,/^}/ s/enter(&states, place);/let _ = place;/' form.rs; \
-    rustmutate somenofinal '/^pub fn some(/,/^}/ s/^    rewind(&entry);$$/    let _ = \&entry;/' form.rs; \
-    rustmutate flatmapnoenter 's/^            Some((_, marks)) => rewind(&marks\[at\]),$$/            Some((_, marks)) => { let _ = marks; }/' form.rs; \
-    rustmutate appendermarks 's/self.marks.get_or_insert_with(|| vec!\[entry; before\]).push(mark());/let _ = (entry, before);/' form.rs; \
-    rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
-    rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
-    rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count(node.clone()))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count(node.clone()))) {/' evaluator.rs; \
-    rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
-    rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
-    rustmutate surfacearity 's/^\treturn form::equal(form::count(pattern.clone()), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
-    rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
-    rustmutate udivsigned 's/form::offer(form::udiv(left.clone(), right.clone()))/form::offer(form::div(left.clone(), right.clone()))/' evaluator.rs; \
+    pooled rustmutate range 's/(from\.\.to)\.map/(from..=to).map/'; \
+    pooled rustmutate division 's/Val::Int(a\.wrapping_div(c))/Val::Int(a.div_euclid(c))/'; \
+    pooled rustmutate parts 's/Val::Node(tree) => tree\.parts\.clone(),/Val::Node(tree) => Vec::new(),/'; \
+    pooled rustmutate equal 's/_ => structure(&a) == structure(&b),/_ => true,/'; \
+    pooled rustmutate count '/if let Val::Bool(_) = value {/{n;s/Val::Int(1)/Val::Int(2)/;}'; \
+    pooled rustmutate holds 's/Val::Bool(yes) => yes,/Val::Bool(yes) => true,/'; \
+    pooled rustmutate bytes 's/return Val::Int(bytes\.len() as i64);/return Val::Int(String::from_utf8_lossy(\&bytes).chars().count() as i64);/'; \
+    pooled rustmutate pack 's/\.map(|one| int(one) as u8)\.collect();/.map(|one| int(one) as u8).skip(1).collect();/'; \
+    pooled rustmutate shape 's/None => fault(Val::List(Rc::new(vec!\[entry("e\.member-shape"), text(name\.as_bytes()), entry(tree\.blueprint)\]))),/None => Val::Nothing,/'; \
+    pooled rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
+    pooled rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
+    pooled rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
+    pooled rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
+    pooled rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
+    pooled rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
+    pooled rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
+    pooled rustmutate unsigned 's/Val::Bool((int(&a\.into()) as u64) < (int(&b\.into()) as u64))/Val::Bool(int(\&a.into()) < int(\&b.into()))/'; \
+    pooled rustmutate udiv 's/Val::Int((a \/ b) as i64)/Val::Int(((a as i64) \/ (b as i64)) as i64)/'; \
+    pooled rustmutate absent '/^pub fn octet(/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
+    pooled rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
+    pooled rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
+    pooled rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
+    pooled rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::read_field::<Point, _>(p\.clone(), |object| &object.depth))) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
+    pooled rustmutate inflight 's/form::holds(lazies.clone()) || /true || /' evaluator.rs; \
+    pooled rustmutate cells 's/if form::holds(form::equal(form::read_field::<Cell, _>(form::index(cells.clone(), place.clone()), |object| &object.key), key.clone())) {/if true {/' evaluator.rs; \
+    pooled rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
+    pooled rustmutate handler 's/if form::holds(form::lt(form::read_field::<Cont, _>(k\.clone(), |object| &object.born), form::read_field::<Point, _>(p\.clone(), |object| &object.born))) {/if false {/' evaluator.rs; \
+    pooled rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
+    pooled rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
+    pooled rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
+    pooled rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
+    pooled rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
+    pooled rustmutate hookswaps 's/let next = step(state, name.into(), implementation.into());/let next = step(state, implementation.into(), name.into());/' form.rs; \
+    pooled rustmutate hookforgets 's/hooks.borrow_mut().as_mut().unwrap().state = next);/drop(next));/' form.rs; \
+    pooled rustmutate closeswaps 's/let mut all = values.clone();/let mut all = args.to_vec();/; s/all.extend_from_slice(args);/all.extend_from_slice(\&values);/' form.rs; \
+    pooled rustmutate closeforgets 's/let mut all = values.clone();/let mut all: Vec<Val> = Vec::new();/' form.rs; \
+    pooled rustmutate closeaccepts 's/_ => fault(text(b"not-a-recipe")),/_ => Val::Nothing,/' form.rs; \
+    pooled rustmutate takeplaces 's/let end = place + (24 + n + 7) \/ 8 \* 8;/let end = place + (n + 7) \/ 8 * 8;/' form.rs; \
+    pooled rustmutate takenegative '/^pub fn take(/,/^}/ s/if n < 0 {/if false {/' form.rs; \
+    pooled rustmutate takefull 's/if end > 1 << 32 {/if false {/' form.rs; \
+    pooled rustmutate stepfirst 's/^    run(state, program)$$/    Val::List(Rc::new(items(\&run(state, program)).into_iter().take(1).collect()))/' form.rs; \
+    pooled rustmutate stepforgets 's/^    run(state, program)$$/    Val::List(Rc::new(Vec::new()))/' form.rs; \
+    pooled rustmutate stepprogram 's/^    run(state, program)$$/    Val::List(Rc::new(vec![program]))/' form.rs; \
+    pooled rustmutate chainstarts '/^fn continued/,/^}/ s/^            None => rewind(entry),$$/            None => (),/' form.rs; \
+    pooled rustmutate chainmarks '/^fn continued/,/^}/ s/^    gathered(out, entry, marks.unwrap_or_default())$$/    gathered(out, entry, Vec::new())/' form.rs; \
+    pooled rustmutate allforgets '/^pub fn all(/,/^}/ s/^    rewind(&entry);$$/    ();/' form.rs; \
+    pooled rustmutate attemptforgets '/^pub fn attempt/,/^}/ s/^                rewind(&entry);$$/                ();/' form.rs; \
+    pooled rustmutate holdnote 's/HOLDS\.with(|cells| { Rc::make_mut(&mut cells\.borrow_mut())\.insert(key, (value\.clone(), order)); });/NOTES.with(|cells| { cells.borrow_mut().insert(key, (value.clone(), order)); });/' form.rs; \
+    pooled rustmutate noteundone 's/NOTES\.with(|cells| cells\.borrow_mut()\.insert(key, (value\.clone(), order)));/HOLDS.with(|cells| { Rc::make_mut(\&mut cells.borrow_mut()).insert(key, (value.clone(), order)); });/' form.rs; \
+    pooled rustmutate heldolder 's/if held > noted => value/if held < noted => value/' form.rs; \
+    pooled rustmutate rewindrooms 's/ROOMS_END\.with(|end| end\.set(to\.rooms));/();/' form.rs; \
+    pooled rustmutate rewindbinds 's/registered\.state = to\.bindings\.clone();/();/' form.rs; \
+    pooled rustmutate stepstate 's/let mut last = run(start(program.clone(), operations.clone(), begun.clone()));/let mut last = run(start(program.clone(), operations.clone(), begin(Val::List(Rc::new(Vec::new())), Val::List(Rc::new(Vec::new())))));/' evaluator.rs; \
+    pooled rustmutate stepnostate 's/^    run(state, program)$$/    run(Val::Nothing, program)/' form.rs; \
+    pooled rustmutate layermarks 's/Rc::new(Mark { bindings: seal(one.bindings.clone(), before.clone()), rooms: one.rooms, cells: one.cells.clone() })/one.clone()/' form.rs; \
+    pooled rustmutate answersrewind 's/^                    Some((_, marks)) => rewind(&marks\[self.place\]),$$/                    Some((_, marks)) => { let _ = marks; }/' form.rs; \
+    pooled rustmutate firststate '/^pub fn first(/,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
+    pooled rustmutate firstorstate '/^pub fn first_or(/,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
+    pooled rustmutate firstlazystate '/^pub fn first_lazy</,/^}/ s/enter(&states_of(&source), 0)/enter(\&states_of(\&source), 1)/' form.rs; \
+    pooled rustmutate takeonemarks 's/let kept: Vec<Rc<Mark>> = marks.iter().take(out.len()).cloned().collect();/let kept: Vec<Rc<Mark>> = marks.iter().skip(marks.len() - out.len()).cloned().collect();/' form.rs; \
+    pooled rustmutate somenoenter '/^pub fn some(/,/^}/ s/enter(&states, place);/let _ = place;/' form.rs; \
+    pooled rustmutate somenofinal '/^pub fn some(/,/^}/ s/^    rewind(&entry);$$/    let _ = \&entry;/' form.rs; \
+    pooled rustmutate flatmapnoenter 's/^            Some((_, marks)) => rewind(&marks\[at\]),$$/            Some((_, marks)) => { let _ = marks; }/' form.rs; \
+    pooled rustmutate appendermarks 's/self.marks.get_or_insert_with(|| vec!\[entry; before\]).push(mark());/let _ = (entry, before);/' form.rs; \
+    pooled rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
+    pooled rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
+    pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count(node.clone()))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count(node.clone()))) {/' evaluator.rs; \
+    pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
+    pooled rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
+    pooled rustmutate surfacearity 's/^\treturn form::equal(form::count(pattern.clone()), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
+    pooled rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
+    pooled rustmutate udivsigned 's/form::offer(form::udiv(left.clone(), right.clone()))/form::offer(form::div(left.clone(), right.clone()))/' evaluator.rs; \
+    drained rustmutate; \
+    wait $$deep_good || { echo "the Rust run of a recursion a million deep, a tail recursion a million turns and a runaway up does not answer as decided"; exit 1; }; \
+    wait $$deep_planted || { echo "a planted wrong answer of a recursion a million deep was not found by the Rust run"; exit 1; }; \
     echo "packages: seventy-two wrong Rust programs (a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a join, a text length, a pack, a part of another shape, a shift, a field's edge, a template slot, an offer that answers nothing as an answer, a first without its fallback, a need that always answers, an unsigned compare read as signed, an unsigned division read as signed, a charAt that answers 0 for an absent place, an escape that is another letter, a radix of sixteen that is eight, the end of a string one place late, a bound that answers the first binding, a bind that binds the implementation to the entry, a runtime that forgets the state a bind made, a closing that puts the call's arguments before its values, a closing that forgets its values, a close that takes what is no recipe, a room that leaves out its head, a room taken for a negative size, a room past the end of the area, a step that answers its first answer only, a step that runs nothing, a step that answers otherwise than the evaluator gives its answers, a choice that does not start each of its parts from its own state, an all that does not put back what it did, an attempt that does not put back what a fault found, a hold that does not copy a map a mark shares, a note that a fail takes back, a read that takes the older of a hold and a note, a mark that forgets the rooms, a mark that forgets the bindings, a loop over answers that does not put back the state each answer left, a first, a first with a fallback and a take-one that go on in another answer's state, a first with a lazy fallback that asks it when it has answered, a some that does not go on in the state of the answer it asked or does not put back what it asked, a map, a flat map or a gathered list that forgets the state each answer left, a function that answers nothing and keeps what it did, a step that is run without the bindings of the state it is asked in, a layer that does not seal what its answers bound, a surface form (tuple, if, first, when, not) that takes a node of any number of places, a surface form that reads a hole from the wrong place or a rest from the wrong place, a row taken for a surface row that is not, an unsigned compare done signed, an unsigned division done signed) and thirteen wrong references (the four and an evaluation, the reason of a fault, an offer, a first, the equal of two instances, a charAt, a digitValue, an unquote, an integer) were each found by the Rust run"; \
   else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
   if command -v deno > /dev/null 2>&1; then \
@@ -748,75 +759,76 @@ define verify_packages
     mutate() { d="$$work/mutant-$$1"; mkdir "$$d"; cp "$$ts"/*.ts "$$d/"; file=$${3:-form.ts}; ref=$${4:-fast.reference}; sed "$$2" "$$ts/$$file" > "$$d/$$file"; \
       if cmp -s "$$ts/$$file" "$$d/$$file"; then echo "the mutation $$1 of the TypeScript ($$file) changed nothing"; exit 1; fi; \
       if (cd "$$d" && perl -e 'alarm 40; exec @ARGV' deno run --allow-read --v8-flags=--max-old-space-size=1536 driver.ts ../$$ref $$modules > /dev/null 2>&1); then echo "a wrong TypeScript ($$1) was taken for the right one by the independent run"; exit 1; fi; }; \
-    mutate range 's/at < to/at <= to/'; \
-    mutate division 's/Math\.trunc(a \/ b)/Math.floor(a \/ b)/'; \
-    mutate parts 's/\[Symbol\.iterator\](): Iterator<any> {/[Symbol.iterator](): Iterator<any> { return [][Symbol.iterator]();/'; \
-    mutate equal 's/return structure(a) === structure(b);/return true;/'; \
-    mutate count 's/if (typeof value === "boolean") return 1;/if (typeof value === "boolean") return 2;/'; \
-    mutate holds 's/answer !== NOTHING \&\& answer !== false/answer !== NOTHING/'; \
-    mutate bytes 's/return new TextEncoder().encode(value).length;/return value.length;/'; \
-    mutate pack 's/return Node.leaf(entry, bytes);/return Node.leaf(entry, bytes.slice(1));/'; \
-    mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
-    mutate limit 's/return signed as unknown as number;/return Number(signed);/'; \
-    mutate slots 's/index < count(arguments_)/index <= count(arguments_)/' nums-substitution.ts; \
-    mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
-    mutate offer 's/return answer === (NOTHING as unknown) ? \[\] : \[answer\];/return [answer];/'; \
-    mutate first 's/return fallback === undefined ? (NOTHING as unknown as T) : fallback;/return NOTHING as unknown as T;/'; \
-    mutate lazy 's/^  return fallback();$$/  return undefined as unknown as F;/'; \
-    mutate need 's/if (holds(answer)) yield answer;/yield answer;/'; \
-    mutate instances 's/Object\.entries(value)\.map/Object.entries(value).slice(0, 1).map/'; \
-    mutate wide 's/return back(wide(a) + wide(b));/return back(wide(a) | wide(b));/'; \
-    mutate unsigned 's/return wide(a) < wide(b);/return BigInt.asIntN(64, wide(a)) < BigInt.asIntN(64, wide(b));/'; \
-    mutate udiv 's/return back(wide(a) \/ wide(b));/return back(BigInt.asIntN(64, wide(a)) \/ BigInt.asIntN(64, wide(b)));/'; \
-    mutate absent '/^export function octet(/,/^}/ s/return -1;/return 0;/' bmf-items.ts; \
-    mutate escape 's/escaped === 110/escaped === 111/' nums-bml-methods.ts; \
-    mutate radix 's/prefix === 120 ? 16 : 10/prefix === 120 ? 8 : 10/' nums-bml-methods.ts; \
-    mutate lowest 's/if (place < wsub(count(chars), 1)) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
-    mutate cut 's/if (n < (p as Point)\.depth \&\& /if (false \&\& /' nums-evaluate.ts; \
-    mutate inflight 's/(lazies || !isLazy(/(true || !isLazy(/' nums-evaluate.ts; \
-    mutate cells 's/if (equal(cells\[place\]\.key, key)) {/if (true) {/' nums-evaluate.ts; \
-    mutate unbound 's/faulting(m, \["unbound", shape\])/faulting(m, ["unbind", shape])/' nums-evaluate.ts; \
-    mutate handler 's/if ((k as Cont)\.born < (p as Point)\.born) {/if (false) {/' nums-evaluate.ts; \
-    mutate pruned 's/return cutBack(popped(m, k), k\.cut);/return popped(m, k);/' nums-evaluate.ts; \
-    mutate budget 's/BUDGET: number = 2097152;/BUDGET: number = 209715;/' nums-evaluate.ts ts.reference; \
-    mutate kind 's/count(entry) === 8/count(entry) === 7/' nums-evaluate.ts; \
-    mutate number 's/return value.number.length;/return 8;/'; \
-    mutate noted 's/held.order < noted_.order/held.order > noted_.order/' nums-evaluate.ts; \
-    mutate again '/^export function heldIn(/,/^}/ s/continue;$$/void 0;/' nums-evaluate.ts; \
-    mutate hookfirst 's/const found = bindingAt(state.bindings, entry, count(state.bindings), -1, true);/const found = bindingAt(state.bindings, entry, count(state.bindings), 1, true);/' nums-evaluate.ts; \
-    mutate hookdrops 's/\[\.\.\.state\.bindings, new Binding(entry, implementation, count(state\.bindings))\]/[new Binding(entry, implementation, count(state.bindings))]/' nums-evaluate.ts; \
-    mutate hookforgets 's/hooks\.state = hooks\.bind(hooks\.state, entry, implementation);/hooks.bind(hooks.state, entry, implementation);/'; \
-    mutate closeswaps 's/(\.\.\.values, \.\.\.args)/(...args, ...values)/'; \
-    mutate closeforgets 's/(\.\.\.values, \.\.\.args)/(...args)/'; \
-    mutate closeaccepts 's/typeof recipe !== "function"/false/'; \
-    mutate takeplaces 's/Math.ceil((24 + n) \/ 8)/Math.ceil(n \/ 8)/'; \
-    mutate takenegative 's/if (n < 0) return NOTHING;/void 0;/'; \
-    mutate takefull 's/if (end > 4294967296) throw/if (false) throw/'; \
-    mutate stepfirst 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].slice(0, 1);/'; \
-    mutate stepforgets 's/yield\* hooks.run(hooks.state, program);/void hooks.run(hooks.state, program);/'; \
-    mutate stepreversed 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].reverse();/'; \
-    mutate chainstarts 's/^    rewind(entry);$$/    void 0;/'; \
-    mutate rangeanswers '/export function\* range/,/^}/ s/rewind(answered);/void 0;/'; \
-    mutate allforgets '/export function all</,/^}/ s/rewind(entry);/void 0;/'; \
-    mutate attemptforgets '/export function attempt/,/^}/ s/rewind(entry);/void 0;/'; \
-    mutate holdshared 's/if (holdsShared) {/if (false) {/'; \
-    mutate noteundone 's/notes\.set(structure(key), { value, order: ++written });/hold(key, value);/'; \
-    mutate heldolder 's/held_\.order > noted\.order/held_.order < noted.order/'; \
-    mutate rewindrooms 's/^  roomsEnd = to\.rooms;$$/  void 0;/'; \
-    mutate rewindbinds 's/^  if (hooks !== undefined) hooks\.state = to\.bindings;$$/  void 0;/'; \
-    mutate stepstate 's/const last = run(start(program, operations, begun));/const last = run(start(program, operations, begin([], [])));/' nums-evaluate.ts; \
-    mutate stepnostate 's/yield\* hooks.run(hooks.state, program);/yield* hooks.run(undefined, program);/'; \
-    mutate layerforgets '/^export function layer</,/^}/ s/hooks.state = hooks.seal(hooks.state, before);/;/'; \
-    mutate firstlazykeeps '/^export function firstLazy</,/^}/ s/^  rewind(entry);$$/  ;/'; \
-    mutate firstlazyfallback '/^export function firstLazy</,/^}/ s/for (const value of source) return value;/for (const value of source) { fallback(); return value; }/'; \
-    mutate somekeeps '/^export function some</,/^}/ s/^  rewind(entry);$$/  ;/'; \
-    mutate takeonecount '/^export function\* takeOne</,/^}/ s/--left === 0/--left === -1/'; \
-    mutate expandrest 's/range(from, count(node))/range(from + 1, count(node))/' nums-evaluate.ts; \
-    mutate expandhole 's/return partOf(node, (child(template, 0) as number));/return partOf(node, 0);/' nums-evaluate.ts; \
-    mutate surfacerow 's/if (surfaces(rows\[place\], shape)) {/if (true) {/' nums-evaluate.ts; \
-    mutate surfacearity 's/^  return equal(count(pattern), size);$$/  return true;/' nums-evaluate.ts; \
-    mutate ultsigned 's/return (ult(left, right) as Value);/return ((left < right) as Value);/' nums-evaluate.ts; \
-    mutate udivsigned 's/offer(udiv(left, right))/offer(div(left, right))/' nums-evaluate.ts; \
+    pooled mutate range 's/at < to/at <= to/'; \
+    pooled mutate division 's/Math\.trunc(a \/ b)/Math.floor(a \/ b)/'; \
+    pooled mutate parts 's/\[Symbol\.iterator\](): Iterator<any> {/[Symbol.iterator](): Iterator<any> { return [][Symbol.iterator]();/'; \
+    pooled mutate equal 's/return structure(a) === structure(b);/return true;/'; \
+    pooled mutate count 's/if (typeof value === "boolean") return 1;/if (typeof value === "boolean") return 2;/'; \
+    pooled mutate holds 's/answer !== NOTHING \&\& answer !== false/answer !== NOTHING/'; \
+    pooled mutate bytes 's/return new TextEncoder().encode(value).length;/return value.length;/'; \
+    pooled mutate pack 's/return Node.leaf(entry, bytes);/return Node.leaf(entry, bytes.slice(1));/'; \
+    pooled mutate shape 's/if (at < 0) throw new Fault(\[.*\]);/if (at < 0) return undefined;/'; \
+    pooled mutate limit 's/return signed as unknown as number;/return Number(signed);/'; \
+    pooled mutate slots 's/index < count(arguments_)/index <= count(arguments_)/' nums-substitution.ts; \
+    pooled mutate join 's/return (entry === LIST ? \[\.\.\.parts\] : Node\.of(entry, \.\.\.parts)) as Node;/return Node.of(entry, ...parts);/'; \
+    pooled mutate offer 's/return answer === (NOTHING as unknown) ? \[\] : \[answer\];/return [answer];/'; \
+    pooled mutate first 's/return fallback === undefined ? (NOTHING as unknown as T) : fallback;/return NOTHING as unknown as T;/'; \
+    pooled mutate lazy 's/^  return fallback();$$/  return undefined as unknown as F;/'; \
+    pooled mutate need 's/if (holds(answer)) yield answer;/yield answer;/'; \
+    pooled mutate instances 's/Object\.entries(value)\.map/Object.entries(value).slice(0, 1).map/'; \
+    pooled mutate wide 's/return back(wide(a) + wide(b));/return back(wide(a) | wide(b));/'; \
+    pooled mutate unsigned 's/return wide(a) < wide(b);/return BigInt.asIntN(64, wide(a)) < BigInt.asIntN(64, wide(b));/'; \
+    pooled mutate udiv 's/return back(wide(a) \/ wide(b));/return back(BigInt.asIntN(64, wide(a)) \/ BigInt.asIntN(64, wide(b)));/'; \
+    pooled mutate absent '/^export function octet(/,/^}/ s/return -1;/return 0;/' bmf-items.ts; \
+    pooled mutate escape 's/escaped === 110/escaped === 111/' nums-bml-methods.ts; \
+    pooled mutate radix 's/prefix === 120 ? 16 : 10/prefix === 120 ? 8 : 10/' nums-bml-methods.ts; \
+    pooled mutate lowest 's/if (place < wsub(count(chars), 1)) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
+    pooled mutate cut 's/if (n < (p as Point)\.depth \&\& /if (false \&\& /' nums-evaluate.ts; \
+    pooled mutate inflight 's/(lazies || !isLazy(/(true || !isLazy(/' nums-evaluate.ts; \
+    pooled mutate cells 's/if (equal(cells\[place\]\.key, key)) {/if (true) {/' nums-evaluate.ts; \
+    pooled mutate unbound 's/faulting(m, \["unbound", shape\])/faulting(m, ["unbind", shape])/' nums-evaluate.ts; \
+    pooled mutate handler 's/if ((k as Cont)\.born < (p as Point)\.born) {/if (false) {/' nums-evaluate.ts; \
+    pooled mutate pruned 's/return cutBack(popped(m, k), k\.cut);/return popped(m, k);/' nums-evaluate.ts; \
+    pooled mutate budget 's/BUDGET: number = 2097152;/BUDGET: number = 209715;/' nums-evaluate.ts ts.reference; \
+    pooled mutate kind 's/count(entry) === 8/count(entry) === 7/' nums-evaluate.ts; \
+    pooled mutate number 's/return value.number.length;/return 8;/'; \
+    pooled mutate noted 's/held.order < noted_.order/held.order > noted_.order/' nums-evaluate.ts; \
+    pooled mutate again '/^export function heldIn(/,/^}/ s/continue;$$/void 0;/' nums-evaluate.ts; \
+    pooled mutate hookfirst 's/const found = bindingAt(state.bindings, entry, count(state.bindings), -1, true);/const found = bindingAt(state.bindings, entry, count(state.bindings), 1, true);/' nums-evaluate.ts; \
+    pooled mutate hookdrops 's/\[\.\.\.state\.bindings, new Binding(entry, implementation, count(state\.bindings))\]/[new Binding(entry, implementation, count(state.bindings))]/' nums-evaluate.ts; \
+    pooled mutate hookforgets 's/hooks\.state = hooks\.bind(hooks\.state, entry, implementation);/hooks.bind(hooks.state, entry, implementation);/'; \
+    pooled mutate closeswaps 's/(\.\.\.values, \.\.\.args)/(...args, ...values)/'; \
+    pooled mutate closeforgets 's/(\.\.\.values, \.\.\.args)/(...args)/'; \
+    pooled mutate closeaccepts 's/typeof recipe !== "function"/false/'; \
+    pooled mutate takeplaces 's/Math.ceil((24 + n) \/ 8)/Math.ceil(n \/ 8)/'; \
+    pooled mutate takenegative 's/if (n < 0) return NOTHING;/void 0;/'; \
+    pooled mutate takefull 's/if (end > 4294967296) throw/if (false) throw/'; \
+    pooled mutate stepfirst 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].slice(0, 1);/'; \
+    pooled mutate stepforgets 's/yield\* hooks.run(hooks.state, program);/void hooks.run(hooks.state, program);/'; \
+    pooled mutate stepreversed 's/yield\* hooks.run(hooks.state, program);/yield* [...hooks.run(hooks.state, program)].reverse();/'; \
+    pooled mutate chainstarts 's/^    rewind(entry);$$/    void 0;/'; \
+    pooled mutate rangeanswers '/export function\* range/,/^}/ s/rewind(answered);/void 0;/'; \
+    pooled mutate allforgets '/export function all</,/^}/ s/rewind(entry);/void 0;/'; \
+    pooled mutate attemptforgets '/export function attempt/,/^}/ s/rewind(entry);/void 0;/'; \
+    pooled mutate holdshared 's/if (holdsShared) {/if (false) {/'; \
+    pooled mutate noteundone 's/notes\.set(structure(key), { value, order: ++written });/hold(key, value);/'; \
+    pooled mutate heldolder 's/held_\.order > noted\.order/held_.order < noted.order/'; \
+    pooled mutate rewindrooms 's/^  roomsEnd = to\.rooms;$$/  void 0;/'; \
+    pooled mutate rewindbinds 's/^  if (hooks !== undefined) hooks\.state = to\.bindings;$$/  void 0;/'; \
+    pooled mutate stepstate 's/const last = run(start(program, operations, begun));/const last = run(start(program, operations, begin([], [])));/' nums-evaluate.ts; \
+    pooled mutate stepnostate 's/yield\* hooks.run(hooks.state, program);/yield* hooks.run(undefined, program);/'; \
+    pooled mutate layerforgets '/^export function layer</,/^}/ s/hooks.state = hooks.seal(hooks.state, before);/;/'; \
+    pooled mutate firstlazykeeps '/^export function firstLazy</,/^}/ s/^  rewind(entry);$$/  ;/'; \
+    pooled mutate firstlazyfallback '/^export function firstLazy</,/^}/ s/for (const value of source) return value;/for (const value of source) { fallback(); return value; }/'; \
+    pooled mutate somekeeps '/^export function some</,/^}/ s/^  rewind(entry);$$/  ;/'; \
+    pooled mutate takeonecount '/^export function\* takeOne</,/^}/ s/--left === 0/--left === -1/'; \
+    pooled mutate expandrest 's/range(from, count(node))/range(from + 1, count(node))/' nums-evaluate.ts; \
+    pooled mutate expandhole 's/return partOf(node, (child(template, 0) as number));/return partOf(node, 0);/' nums-evaluate.ts; \
+    pooled mutate surfacerow 's/if (surfaces(rows\[place\], shape)) {/if (true) {/' nums-evaluate.ts; \
+    pooled mutate surfacearity 's/^  return equal(count(pattern), size);$$/  return true;/' nums-evaluate.ts; \
+    pooled mutate ultsigned 's/return (ult(left, right) as Value);/return ((left < right) as Value);/' nums-evaluate.ts; \
+    pooled mutate udivsigned 's/offer(udiv(left, right))/offer(div(left, right))/' nums-evaluate.ts; \
+    drained mutate; \
     echo "packages: sixty-nine wrong TypeScript programs (a held whose loop does not turn again after a cell of another key, a cut whose part has answered that leaves the choices of its scope open, a recover that does not close the choices its body opened, a run that faults full activations before a million frames, a cut that does not close its choice, a lazy bound in flight that takes the node, a held that reads the cell of another key, a held that takes the older of a hold and a note, an unbound word that faults with another reason, a kind taken for a word with no binding, an entry that does not keep its number, a range, a division, an iterator, an equal, a count, a holds, a text length, a pack, a part of another shape, a limit, a template slot, a join, an offer, a first, a lazy fallback asked at once, a need, the equal of two instances, a wrapping sum, an unsigned compare, an unsigned division, a byte past the end that answers, an escape, a radix, an end of the string, a bound that answers the first binding, a bind that drops an older one, a runtime that forgets the state a bind made, a closing that puts the call's arguments before its values, a closing that forgets its values, a close that takes what is no recipe, a room that leaves out its head, a room taken for a negative size, a room past the end of the area, a step that answers its first answer only, a step that runs nothing, a step that answers otherwise than the evaluator gives its answers, a choice that does not start each of its parts from its own state, an all that does not put back what it did, an attempt that does not put back what a fault found, a hold that does not copy a map a mark shares, a note that a fail takes back, a read that takes the older of a hold and a note, a mark that forgets the rooms, a mark that forgets the bindings, a loop over answers that does not put back the state each answer left, a first, a first with a fallback and a take-one that go on in another answer's state, a first with a lazy fallback that asks it when it has answered, a some that does not go on in the state of the answer it asked or does not put back what it asked, a map, a flat map or a gathered list that forgets the state each answer left, a function that answers nothing and keeps what it did, a step that is run without the bindings of the state it is asked in, a layer that does not seal what its answers bound, a surface form (tuple, if, first, when, not) that takes a node of any number of places, a surface form that reads a hole from the wrong place or a rest from the wrong place, a row taken for a surface row that is not, an unsigned compare done signed, an unsigned division done signed) and fourteen wrong references, an evaluation and the reason of a fault among them, were each found by the independent run"; \
     fi; \
   else echo "packages: the TypeScript was not type-checked and not run: no deno found"; fi; \

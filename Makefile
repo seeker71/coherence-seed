@@ -247,11 +247,11 @@ settle: ck
 	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
 	  if [ ! -s "$$work/map" ]; then if [ '$(PACKAGES)' = '$(SETTLED)' ]; then numbered=$$(cat "$$work/rows"); $(WORDS_DERIVE); fi; echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
 	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
-	  pairs=$$(tr '\n' ' ' < "$$work/map"); mkdir -p "$$work/new"; cp ck "$$work/new/ck"; \
-	  while IFS= read -r f; do mkdir -p "$$work/new/$$(dirname "$$f")"; \
-	    printf '%s\n%s\n' "$$f" "$$pairs" | ./ck text lens/renumber.ck lens/all.ck > "$$work/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 1; }; done < "$$work/files"; \
-	  while IFS= read -r f; do ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$work/was"; \
-	    ( cd "$$work/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$work/was"|| { echo "settle: $$f shows other words after; nothing is moved"; exit 1; }; done < "$$work/files"; \
+	  tr '\n' ' ' < "$$work/map" > "$$work/pairs"; mkdir -p "$$work/new" "$$work/was"; cp ck "$$work/new/ck"; export SETTLING="$$work"; \
+	  xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; mkdir -p "$$SETTLING/new/$$(dirname "$$f")"; \
+	    printf "%s\n%s\n" "$$f" "$$(cat "$$SETTLING/pairs")" | ./ck text lens/renumber.ck lens/all.ck > "$$SETTLING/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 255; }' < "$$work/files"; \
+	  xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; was="$$SETTLING/was/$$(printf %s "$$f" | tr / _)"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$was"; \
+	    ( cd "$$SETTLING/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 255; }' < "$$work/files"; \
 	  moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
 	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files, the lexicon among them, show the same words"
 
@@ -1140,7 +1140,15 @@ G = .ck-ground
 # that enters them kept, with a member that compiles them. Each member joins on its first start: every handle a start gives
 # names a node below where its start and the maker's part. The kept folders of those that compile say ice-off, so their
 # starts compile the leaves where a cold start would take them from ice/start.ck.
+# ground/compiles-its-own.ck walks the compiler over every definition it holds, much the slowest of the grounds. Here its
+# definitions are dealt into $(words $(DEALT_WHOLE)) members that run beside each other, so that every definition is still compiled walked and as
+# code once; ground-together, which asks of it what moving nodes and a warm start do to the answer, gives it one of $(DEALT_SLICE) deals.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
+DEALT := ground/compiles-its-own.ck
+DEALT_WHOLE := 0 1 2 3
+DEALT_SLICE := 8
+# $(call DEAL,K,N): the note ground/compiles-its-own.ck reads, the definitions whose place is K of N.
+DEAL = printf '(note "compiles.part" (quote (list %s %s)))' $(1) $(2) | ./ck text lens/to-nodes.ck lens/all.ck
 ground-isolated-slow: ck
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; $(call FENCE,64) > "$$images/fence"; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$name'.pair) 2>/dev/null; $(call fb,drop '$$name'.kept) 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
@@ -1154,7 +1162,8 @@ ground-isolated-slow: ck
 	    { $(call joined,$$name.kept); member $$name.kept k k "a member that compiled beside a maker that entered the leaves kept"; cat region/one-handle.ck; } | \
 	    CK_SHARE=$$name.kept CK_DIGESTS="$$images/m/kept" CK_IMAGES="$$images/n" ./ck text /dev/stdin $(MEMBER) > /dev/null 2>&1 || : ) 3> $(G).slow.cold & pair=$$!; \
 	  { $(call joined,$$name); \
-	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few "$$CK_IMAGES/fence" 2>&1); [ "$$got" = "node #33" ] || echo "  $$0: $$got"' > $(G).slow.differences; \
+	    for k in $(DEALT_WHOLE); do $(call DEAL,$$k,$(words $(DEALT_WHOLE))) > "$$images/deal.$$k"; done; \
+	    for path in $$paths; do case " $(DEALT) " in *" $$path "*) for k in $(DEALT_WHOLE); do printf '%s\0%s\0' "$$path" "$$images/deal.$$k"; done;; *) printf '%s\0-\0' "$$path";; esac; done | xargs -0 -n 2 -P 8 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).slow.few "$$CK_IMAGES/fence" $${1#-} 2>&1); [ "$$got" = "node #33" ] || echo "  $$0 $${1##*/}: $$got"' > $(G).slow.differences; \
 	    cat region/one-handle.ck; } | ./ck text /dev/stdin $(MEMBER) > $(G).slow.held || { cat $(G).slow.held $(G).slow.differences >&2; exit 1; }; \
 	  wait $$pair || :; cat $(G).slow.cold >> $(G).slow.differences; differences=$$(cat $(G).slow.differences); held=$$(cat $(G).slow.held); \
 	  if [ -n "$$differences" ]; then printf 'ground differences:\n%s\n' "$$differences"; exit 1; fi; \
@@ -1276,14 +1285,15 @@ ground-together: ck
 	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
 	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
 	  test -s "$$d/live"; for v in 0 16; do mkdir "$$d/live$$v" "$$d/k$$v" "$$d/cwd$$v"; $(call begun,"$$d/live$$v"); for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
+	  $(call DEAL,0,$(DEALT_SLICE)) > "$$d/slice"; \
 	  { k=0; while [ $$k -lt $(TOGETHER) ]; do printf 'part\0%s\0' "$$k"; k=$$((k+1)); done; \
 	    while IFS= read -r path; do printf '%s\0%s\0' 0 "$$path" 16 "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
 	  xargs -0 -n 2 -P 6 sh -ec 'd=$$LIVE_D; mode=$$1; path=$$2; \
 	    if [ "$$mode" = part ]; then start="$$d/$$path.ck"; export CK_IMAGES="$$d/$$path"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
-	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
+	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))) (note \"compiles.part\" (quote (list 0 $(DEALT_SLICE)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1); \
 	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
-	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
+	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" $$slice </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
 	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" || { echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16"; diff -u "$$d/$$n.0" "$$d/$$n.16"; exit 1; }; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 
