@@ -6,7 +6,7 @@ export RELAY_GGUF RELAY_EMBED_CONTEXT RELAY_TOKENS
 define GGUF_EMBED_WORKER
 set -eu; $(SAID) umask 077; export LC_ALL=C; \
   model=$${RELAY_GGUF:?set RELAY_GGUF to the local model}; test -f "$$model"; \
-  work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM; \
+  work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM; \
   ctx=$$RELAY_EMBED_CONTEXT; \
   case "$$ctx" in ''|*[!0-9]*) echo "Expected a positive context size." >&2; exit 1;; esac; test "$$ctx" -gt 0; \
   get() { model_http "http://localhost/$$1"; }; \
@@ -63,6 +63,6 @@ relay-embed: ck
 	  codec embed 4<"$$work/profile" 5<"$$work/sequence" <"$$work/vector" >"$$work/output"; publish
 
 relay-embedding-vector: ck
-	@set -eu; $(SAID) umask 077; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  printf %s unpack >"$$work/mode"; ./ck text translation/gguf-codec.ck 3<"$$work/mode" \
 	    4<"$${RELAY_TOKENS:?set RELAY_TOKENS to the retained NUMS token sequence}" >"$$work/vector" || { cat "$$work/vector" >&2; exit 1; }; cat "$$work/vector"

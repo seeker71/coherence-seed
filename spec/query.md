@@ -88,6 +88,8 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
    answers nothing (`saved("words-twice")`).
 3. **Entries a file uses that the lexicon has no word for**: `lines {., open *** :root [! word]} | distinct`
    (`saved("words-lacking")`); over the packages the writer shows, nothing.
+   `saved("words-unused")` lists lexicon entries that no supplied stored file outside the lexicon
+   reaches. A name used only by an external caller can appear in this result.
 4. **Every use of a word**: `lines {., count(open *** [. = 'r.while])} [.1 > 0] | rsort(.1)` answers
    `nums/compile.ck 3` first, in 3 s.
 5. **The members of a package with their declared kinds, and those with none**:

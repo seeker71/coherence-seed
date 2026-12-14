@@ -1,6 +1,6 @@
 define verify_instrument
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   station() { word "(meter.station (world.station \"$$work/sensor\" (list [bytes 4c] [bytes 48] [bytes 3f]) (list (world.rule \"stay\" (list 0 1 2)))) (meter.profile \"io-kit\" \"registry-tool\" \"mV\" 12090 $$1 [bytes 4c] [bytes 48] [bytes 3f]))"; }; \
@@ -27,7 +27,7 @@ endef
 
 define verify_forecast
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   word "(world.station \"$$work/source\" (list [bytes 30] [bytes 31]) (list (world.rule \"hold\" (list 0 1)) (world.rule \"toggle\" (list 1 0))))" >"$$work/station"; \

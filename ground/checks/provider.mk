@@ -1,6 +1,6 @@
 define verify_dispatch
 @set -eu; $(SAID) \
-  area=$$(mktemp -d); \
+  area=$(scratch_dir); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$area"' EXIT; \
   printf '#32' > "$$area/none"; \
   pc() { printf %s "$$1" > "$$area/mode"; ./ck text ground/provider-case.ck 3<"$$area/mode" 4<"$${4:-$$area/none}" <"$$2" >"$$3"; }; \

@@ -1,6 +1,6 @@
 define verify_projection
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   ./ck text ground/search-trace.ck > "$$work/reference"; \
   module() { printf '%s\n' ground/search-package.ck "nums/lang-$$1.ck" | ./ck text nums/write-text.ck > "$$2"; }; \

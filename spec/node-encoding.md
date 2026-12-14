@@ -204,9 +204,9 @@ gives the same bytes (`ground/lens-round-trip.ck`).
 
 Made here, neither held as guidance nor measured. Each can be reopened; changing any changes ids.
 
-- **SHA-256 as the content id.** Nobody asked for it. Any function that gives each node's
-  canonical bytes one id would serve this page; which function, how many bits, and whether the id
-  is a digest at all are questions 6.1.4, 6.1.18 and 6.1.31.
+- **SHA-256 as the content id.** Version one uses all 256 bits of the digest across stores.
+  Inside a live store a hash selects candidates and exact content decides equality.
+  A handle names a location in that store.
 - **A kind byte and no length.** The hash covers the whole message, so a length adds nothing to
   identity. A store frames its records itself.
 - **Child ids, not child bytes.** A node's bytes stay small whatever it holds, and a reader can

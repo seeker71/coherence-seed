@@ -1,6 +1,6 @@
 define verify_key_recovery
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   row() { printf %s "$$2" > "$$work/label"; ./ck text "ground/$$1.ck" 3<"$$work/label" <"$$work/none"; }; \

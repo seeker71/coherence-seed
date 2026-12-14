@@ -50,8 +50,7 @@ from: 5.1.4 5.7.1
 src: 2.30.3#5
 conf: mid
 why: Both first targets are little-endian and frozen nodes are read where they lie. Normalising text would tie the encoding to a Unicode version.
-open: 6.1.11
-at: 2026-11-24
+at: 2026-12-14
 
 n: 5.13.5
 name: print-with-back-references

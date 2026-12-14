@@ -1,6 +1,6 @@
 define verify_render
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   mkdir "$$work/private" "$$work/letters"; \
   printf '#32' >"$$work/none"; printf %s "$$work" >"$$work/location"; \

@@ -327,10 +327,10 @@ static uint64_t h_memory(void) {
 #define GROW_CHUNK (1u << 20)     /* resample host headroom as new memory is touched */
 /* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (a file given as the input is
  * named as itself), or the path asked for and a question mark. A verdict is keyed by them. They are written once, as the process ends. */
-static char reads_buf[1 << 16]; static size_t reads_len;
+static char reads_buf[1 << 16]; static size_t reads_len; static int reads_enabled;
 static void reads_flush(void) { int fd = reads_len ? open(getenv("CK_READS"), O_WRONLY | O_APPEND | O_CREAT, 0600) : -1; if (fd >= 0) { if (write(fd, reads_buf, reads_len) < 0) {} close(fd); } reads_len = 0; }
 static void read_noted(int fd, const char *path) {
-  const char *to = getenv("CK_READS"); char real[PATH_MAX + 8] = "", line[2 * PATH_MAX + 16]; if (!to) return;
+  char real[PATH_MAX + 8] = "", line[2 * PATH_MAX + 16]; if (!reads_enabled) return;
 #ifdef __APPLE__
   if (fd >= 0 && fcntl(fd, F_GETPATH, real) < 0) real[0] = 0;
 #else
@@ -2649,7 +2649,7 @@ static void kept_trimmed(void) {
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
   if (t && (kept_due & 2) && *kept_code[0]) { H a[3] = { h, txt(kept_code[0]), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
-  kept_due = 0; m.ncode = W->ncode; *W = m;
+  kept_due = 0; m.ncode = W->ncode; m.ids = W->ids; *W = m;
 }
 /* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
  * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
@@ -2842,7 +2842,7 @@ static void show(const char *word, H v) {
   snprintf(path, sizeof path, "%sform/print.ck", home); uint8_t *b = load(path, &len);
   nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
-  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; *W = m; nafter = later; top = ~COOL; answering = 0;
+  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = ~COOL; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
   put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
 }
@@ -3021,7 +3021,7 @@ static void ending(int sig) {             /* outside a run nothing is half done,
 }
 static void leaving(void) {
   H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; *W = m;
+  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; m.ids = W->ids; *W = m;
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;
@@ -3032,7 +3032,7 @@ static void *on_region(void *p) {
   kept_trimmed(); if (!ported) walked_noted(s->argc > 2 ? s->argv[2] : ""); leaving(); W->mode = M_DONE; return NULL;   /* the tally makes nodes: in its lane before a member leaves it */
 }
 int main(int argc, char **argv) {
-  Start s = { argc, argv, 2 }; parent = getppid(); pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
+  Start s = { argc, argv, 2 }; parent = getppid(); reads_enabled = getenv("CK_READS") != NULL; pthread_t t; pthread_attr_t at; char raw[PATH_MAX], real[PATH_MAX];   /* the executable's folder, as */
 #ifdef __APPLE__                                                                                   /* the host has it, links followed */
   uint32_t size = sizeof raw; int got = !_NSGetExecutablePath(raw, &size);
 #else

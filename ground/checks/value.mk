@@ -1,6 +1,6 @@
 define verify_stewardship
 @set -eu; $(SAID) \
-  stewardship_root=$$(mktemp -d); \
+  stewardship_root=$(scratch_dir); \
   trap 'rm -rf "$$stewardship_root"' EXIT; \
   for scene in normal before collected; do work="$$stewardship_root/$$scene"; mkdir "$$work"; \
   mkdir "$$work/private" "$$work/letters"; \

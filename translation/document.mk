@@ -40,7 +40,7 @@ relay-document-encode: ck
 	  link "$$work/document" "$$doc/document.ck"; published=1
 
 relay-document-render: ck
-	@$(RELAY_DOCUMENT_PATH); work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM; \
+	@$(RELAY_DOCUMENT_PATH); work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; trap 'exit 1' HUP INT TERM; \
 	  target=$${RELAY_TARGET:?set RELAY_TARGET to a language tag}; case "$$target" in *[!A-Za-z0-9-]*) echo 'Invalid language tag.' >&2; exit 2;; esac; \
 	  test "$${#target}" -le 63; printf '%s\n' "$$target" | grep -Eq '^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$$'; \
 	  printf '%s' "$$target" | plan target >"$$work/tag"; \

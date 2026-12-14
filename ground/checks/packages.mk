@@ -147,11 +147,13 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 # made where it does not, as in the base's tree, which would else write every package with the walker. The base's run is
 # started under the renders' bound, so it is handed the memory this tree's run began with (BEGAN) and makes its stage folder
 # under that, as this one does; nothing else of it runs under another bound.
+# The reference build copies this recipe into an older checkout. Keep its scratch path here.
+scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 
 define verify_packages
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   $(ends_started); trap 'ends $$$$; $(call fb,drop /ck.write.$$$$) > /dev/null 2>&1 || :; $(call fb,drop /ck.read.$$$$) > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
   ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
   if $(packages_arm); then \
@@ -399,7 +401,7 @@ define verify_packages
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
       cp "$$work/$$(basename "$$p" .ck).go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
-    go_errors() { if out=$$(cd "$$gd" && $(GO) build -gcflags=-e "./$$1" 2>&1); then echo 0; else n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
+    go_errors() { if out=$$(cd "$$gd" && $(GO) build -gcflags=-e "./$$1" 2>&1); then echo 0; else [ "$$1" = broken ] || printf "%s\n" "$$out" >&2; n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
     test "$$(go_errors broken)" -ge 1 || { echo "go build took a type error for Go"; exit 1; }; \
     gerr=0; for d in $$(modules go | sed 's/.*://'); do one=$$(go_errors $$d); gerr=$$((gerr + one)); done; test "$$gerr" = 0 || { echo "packages: $$gerr go build errors in the Go of the packages, which is expected to build with none"; exit 1; }; \
@@ -758,7 +760,7 @@ define verify_packages
     mutate absent '/^export function octet(/,/^}/ s/return -1;/return 0;/' bmf-items.ts; \
     mutate escape 's/escaped === 110/escaped === 111/' nums-bml-methods.ts; \
     mutate radix 's/prefix === 120 ? 16 : 10/prefix === 120 ? 8 : 10/' nums-bml-methods.ts; \
-    mutate lowest 's/if (place < count(chars) - 1) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
+    mutate lowest 's/if (place < wsub(count(chars), 1)) {/if (place < count(chars)) {/' nums-bml-methods.ts; \
     mutate cut 's/if (n < (p as Point)\.depth \&\& /if (false \&\& /' nums-evaluate.ts; \
     mutate inflight 's/(lazies || !isLazy(/(true || !isLazy(/' nums-evaluate.ts; \
     mutate cells 's/if (equal(cells\[place\]\.key, key)) {/if (true) {/' nums-evaluate.ts; \
@@ -856,7 +858,7 @@ define verify_packages
     if dotnet build "$$hw/cs/Fixture.csproj" -nodeReuse:false -p:UseSharedCompilation=false -o "$$hw/cs/net2" --nologo --verbosity quiet > /dev/null 2>&1; then echo "holes: a record that does not implement the interface it instances with its own kinds was taken in C#"; exit 1; fi; ran="$$ran C#"; \
   fi; \
   if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
-    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'class Entry:\n    def __init__(self, name): self.name = name\nclass Node: pass\nclass Record:\n    def __init_subclass__(cls, entry=None): pass\n' > "$$hw/py/form.py"; \
+    mkdir "$$hw/py"; cp "$$work/holes-package.python" "$$hw/py/holes.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$hw/py/form.py"; printf 'class Entry:\n    def __init__(self, name): self.name = name\nclass Node: pass\nclass Record:\n    def __init_subclass__(cls, entry=None): pass\n' >> "$$hw/py/form.py"; \
     printf 'import holes\nboth = holes.Both(holes.Add(1), holes.Add(2))\nprint(holes.go(both, 10), holes.label(holes.Word("x"), None), holes.go(holes.Add(5), 1))\n' > "$$hw/py/main.py"; \
     test "$$(cd "$$hw/py" && python3 main.py)" = "$$want" || { echo "holes: the Python of an interface with holes answers other than $$want"; exit 1; }; \
     sed 's/return self.second.run(self.first.run(subject))/return self.first.run(self.second.run(subject)) + 1/' "$$hw/py/holes.py" > "$$hw/py/planted.py"; ! cmp -s "$$hw/py/holes.py" "$$hw/py/planted.py" || { echo "holes: the Python plant changed nothing"; exit 1; }; mv "$$hw/py/planted.py" "$$hw/py/holes.py"; \
@@ -869,20 +871,19 @@ define verify_packages
   printf 'reference\n' | ./ck text ground/independent-operators.ck > "$$op/ref" && test -s "$$op/ref" || { head -c 300 "$$op/ref"; echo "operators: the reference was not asked"; exit 1; }; \
   for l in python typescript java csharp go rust bml; do printf 'ground/package-operations.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$op/w.$$l" 2>&1 && ! grep -q '^fault ' "$$op/w.$$l" || { head -c 300 "$$op/w.$$l"; echo "operators: the package of the operators was not written in $$l"; exit 1; }; done; \
   drive() { printf 'driver\n%s\n' "$$1" | ./ck text ground/independent-operators.ck > "$$2"; test -s "$$2"; }; \
-  awk '$$1 !~ /^p/' "$$op/ref" > "$$op/ref.py"; awk '$$1 !~ /^p/ && !($$1 ~ /w/ && $$2 ~ /^(plus|minus|multiply)$$/)' "$$op/ref" > "$$op/ref.ts"; \
   { echo readback; cat "$$op/w.bml"; } | ./ck text ground/independent-operators.ck > "$$op/bml.out"; test "$$(cat "$$op/bml.out")" = 'every function read back alike' || { head -c 300 "$$op/bml.out"; echo "operators: the BML of the package did not read back as the nodes it was written from"; exit 1; }; \
   { echo readback; sed 's/left >> right/left >>> right/' "$$op/w.bml"; } | ./ck text ground/independent-operators.ck > "$$op/bml.planted"; test "$$(cat "$$op/bml.planted")" = 'read back differs: each.shift-right' || { head -c 300 "$$op/bml.planted"; echo "operators: a shift changed in the BML was not found when it was read back"; exit 1; }; ran=BML; \
   answers() { same="$$1"; want="$$2"; shift 2; "$$@" < "$$want" > "$$same" 2> "$$same.err" && cmp -s "$$want" "$$same"; }; \
   refused() { if answers "$$@"; then echo "operators: a written shift that fills with zeros was not found"; exit 1; fi; test -s "$$1" || { head -5 "$$1.err"; echo "operators: the planted program did not run, so it found nothing"; exit 1; }; }; \
   if python3 -I -c 'import sys; assert sys.version_info >= (3, 12)' > /dev/null 2>&1; then \
     mkdir "$$op/py"; cp "$$op/w.python" "$$op/py/ops.py"; printf 'operators.py' | ./ck text nums/runtime-text.ck > "$$op/py/form.py"; drive drive.py "$$op/py/drive.py"; \
-    answers "$$op/py.out" "$$op/ref.py" python3 "$$op/py/drive.py" || { head -5 "$$op/py.out.err"; diff "$$op/ref.py" "$$op/py.out" | head -10; echo "operators: the Python answers other than run code"; exit 1; }; \
-    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.python" > "$$op/py/ops.py"; refused "$$op/py.planted" "$$op/ref.py" python3 "$$op/py/drive.py"; ran="$$ran Python"; \
+    answers "$$op/py.out" "$$op/ref" python3 "$$op/py/drive.py" || { head -5 "$$op/py.out.err"; diff "$$op/ref" "$$op/py.out" | head -10; echo "operators: the Python answers other than run code"; exit 1; }; \
+    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.python" > "$$op/py/ops.py"; refused "$$op/py.planted" "$$op/ref" python3 "$$op/py/drive.py"; ran="$$ran Python"; \
   fi; \
   if command -v deno > /dev/null 2>&1; then \
     mkdir "$$op/ts"; cp "$$op/w.typescript" "$$op/ts/ops.ts"; ./ck text nums/runtime-typescript.ck > "$$op/ts/form.ts"; drive drive.ts "$$op/ts/drive.ts"; \
-    answers "$$op/ts.out" "$$op/ref.ts" deno run "$$op/ts/drive.ts" || { head -5 "$$op/ts.out.err"; diff "$$op/ref.ts" "$$op/ts.out" | head -10; echo "operators: the TypeScript answers other than run code"; exit 1; }; \
-    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.typescript" > "$$op/ts/ops.ts"; refused "$$op/ts.planted" "$$op/ref.ts" deno run "$$op/ts/drive.ts"; ran="$$ran TypeScript"; \
+    answers "$$op/ts.out" "$$op/ref" deno run "$$op/ts/drive.ts" || { head -5 "$$op/ts.out.err"; diff "$$op/ref" "$$op/ts.out" | head -10; echo "operators: the TypeScript answers other than run code"; exit 1; }; \
+    sed 's/return ashr(left, right)/return shr(left, right)/' "$$op/w.typescript" > "$$op/ts/ops.ts"; refused "$$op/ts.planted" "$$op/ref" deno run "$$op/ts/drive.ts"; ran="$$ran TypeScript"; \
   fi; \
   if command -v go > /dev/null 2>&1; then \
     mkdir "$$op/go" "$$op/go/operators" "$$op/go/drive"; ./ck text nums/runtime-go.ck > "$$op/go/form.go"; printf 'module form\n\ngo 1.23\n' > "$$op/go/go.mod"; cp "$$op/w.go" "$$op/go/operators/a.go"; drive drive.go "$$op/go/drive/main.go"; \
@@ -910,7 +911,7 @@ define verify_packages
     answers "$$op/cs.out" "$$op/ref" csrun || { head -5 "$$op/cs.out.err"; diff "$$op/ref" "$$op/cs.out" | head -10; echo "operators: the C# answers other than run code"; exit 1; }; \
     sed 's/return Ashr(left, right)/return Shr(left, right)/' "$$op/w.csharp" > "$$op/cs/Operators.cs"; refused "$$op/cs.planted" "$$op/ref" csrun; ran="$$ran C#"; \
   fi; \
-  echo "packages: every operator a package can load (ground/package-operations.ck) is written, run and compared with run code over the edges of an int in$$ran, and a shift written as one that fills with zeros is found in each"; \
+  echo "packages: every operator a package can load (ground/package-operations.ck) is written, run and compared with run code over the edges of an int in $$ran, and a shift written as one that fills with zeros is found in each"; \
   fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
@@ -943,8 +944,7 @@ ASTRAY = { printf '%s\n' $(1); printf '%s\n' "$$numbered" | awk -F'\t' '{ print 
 WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$astray" | head -3; echo "settled: the words were not held against the definitions"; exit 1; }; \
   test -z "$$astray" || { echo "a word of lens/words.ck names a number that no longer derives from its content, or a definition has a number no word names (word, name, number):"; printf '%s\n' "$$astray" | head -8; exit 1; }
 
-# The ground of the check above and of make merge-nodes, over tables of a few words written into .ck-words-ground, which git
-# does not hold and each run writes anew. json.peek's row is moved in a copy of the lexicon and must be named with the
+# Each check plants its own small lexicons so simultaneous merges cannot change one another's input. json.peek's row is moved in a copy of the lexicon and must be named with the
 # definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
 # either order; the same word changed two ways, one number for two words, a word one side removed and the other moved, and a
 # word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no word names is
@@ -952,7 +952,7 @@ WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$ast
 WORD_N = \#47000000000000000$(1)
 # Named through a variable, since make runs a recipe line that names MAKE even in a dry run.
 MERGE_AGAIN = $(MAKE)
-WORDS_PLANTED = mw="$$PWD/.ck-words-ground"; mkdir -p "$$mw"; \
+WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   peek=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$1 == "json.peek" { print $$2 }'); \
   printf 'lens/words.ck\n%s 5000000000000000001\n' "$$peek" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/planted.ck"; \
   test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \

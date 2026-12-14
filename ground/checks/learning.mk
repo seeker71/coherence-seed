@@ -67,7 +67,7 @@ endef
 
 define owned_model_workspace
 set -eu; $(SAID) \
-  rounds=$$(mktemp -d); \
+  rounds=$(scratch_dir); \
   trap 'rm -rf "$$rounds"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   digest() { ./ck text translation/hex-digest-stdin.ck <"$$1"; }; \
@@ -210,7 +210,7 @@ define verify_owned_model
 endef
 
 define verify_fit_replay
-@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
   [ "$$(./ck run ground/supervision-reference.ck)" = 'node #33' ]; \
   [ "$$(./ck run ground/language-reference.ck)" = 'node #33' ]; \
   ./ck text learning/train.ck <ground/language-corpus.ck >"$$work/model"; \
@@ -224,7 +224,7 @@ endef
 
 define verify_derivative
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   mkdir "$$work/private" "$$work/letters" "$$work/elsewhere"; \
   printf '#32' > "$$work/none"; for register in authority listening adapter-authority; do cp "$$work/none" "$$work/private/$$register"; done; \

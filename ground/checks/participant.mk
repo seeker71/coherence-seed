@@ -79,7 +79,7 @@ endef
 
 define verify_participant_account
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   trap 'rm -rf "$$work"' EXIT; \
   p() { $(MAKE) --no-print-directory -s "circle-$$@"; }; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \

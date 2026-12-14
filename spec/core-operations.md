@@ -925,7 +925,9 @@ The receiver prepares the target's relay, memory access code and argument opcode
 when it opens. For each event it reads the current worker record and argument frame.
 It checks ordinary operations against the live admission cells and reads the store
 through the owner. A fault belongs to the requesting worker and leaves the receiver
-available for the next event.
+available for the next event. On arm64 the worker’s integer entry sets the boxing opcode and
+arity and enters the same callback. The owner makes the integer and returns its handle.
+Both entries are checked and cleared when the private header is released.
 A worker can follow children, read bytes, look up a visible node by handle or content ID,
 read a held cell, and intern a value in the same store. The admitted operations are in
 `thread.store-operations`. A request outside that interface faults with

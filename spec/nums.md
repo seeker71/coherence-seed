@@ -1297,7 +1297,18 @@ The following paths run on that catalogue. The ground programs with the prefix
   node that says it, and a continue in a do loop goes to its test. An operator takes its
   instance from its operands' blueprint, makes the recipe for it once and keeps it under the
   instance node, and an integer of any Bits or TwosComplement width wraps at that width. An
-  unsigned layout divides, shifts and compares as unsigned.
+  unsigned layout divides, shifts and compares as unsigned. For plain integers, package
+  addition, subtraction and multiplication wrap at 64 bits. Generated Python and TypeScript
+  call the wrapping operations too. The TypeScript runtime uses bigint for wide results.
+  A logical right shift clears the bits above a signed operand's width before shifting.
+  A floor quotient rounds toward negative infinity. A compound write stores the result
+  of the corresponding operation on the target. Bitwise complement takes the target alone.
+- In Form, `r.approx-eq` compares integers exactly. Two floats of the same layout compare
+  equal when they are equal or adjacent finite values in that layout. Signed zeros coincide.
+  NaNs never compare equal and an infinity matches only the same infinity. Mixing a float
+  with a different layout or an integer faults with `e.kind`. The independent language
+  drivers exercise integer comparison. [Operator comparisons](../ground/operations-as-described.ck)
+  cover float boundaries in Form.
 - On frames a nothing ends the call with no answer, wherever it stands: returned, passed,
   written, tested or left as a statement, a division by zero makes the call answer nothing
   with the reason `zero`. The arguments of a call are evaluated one after another and each

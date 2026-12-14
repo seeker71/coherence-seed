@@ -3,40 +3,44 @@
 n: 6.1
 name: questions
 kind: hub
-is: The open questions. None blocks the node encoding or the floor; each can be settled by building and measuring, or by a choice made together.
-at: 2026-11-25
+is: Questions and their answers. The open ones are in the tracker. Each can be settled by building and measuring, or by a choice made together.
+at: 2026-12-14
 
 n: 6.1.2
 name: one-or-node
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A return carries the answer node itself. Yes and no are nodes. Nothing has no node, and a fault transfers its reason to a handler.
+status: answered
+ans: 5.4.1
 see: 3.3.4.10 5.4.2
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.29
 name: edges-of-the-three-states
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Ice can be rebuilt. The generated seed is immutable while shared. Water is the state held by a particular owner. Gas includes real bytes such as the executable pages discarded with a run.
+status: answered
+ans: 5.6.4
 see: 5.6.2 3.14
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.30
 name: what-counts-as-a-second-hand
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A second reader independently opens the sources and confirms the wording against its digest. A different tool run by the author alone gives no independent review.
+status: answered
+ans: 8.8
 see: 7.2 7.13 8.8
-at: 2026-11-25
+at: 2026-12-14
 
 n: 6.1.31
 name: who-asked-for-sha-256
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Version one uses SHA-256 over canonical bytes by implementation choice. This digest is part of the format. Neither a table slot nor a local handle replaces it when content crosses stores.
+status: answered
+ans: 5.2.2
 see: 5.2.2 6.1.4 6.1.18 7.2
-at: 2026-11-25
+at: 2026-12-14
 
 n: 6.1.32
 name: who-hears-a-spectrum
@@ -49,34 +53,38 @@ at: 2026-12-05
 n: 6.1.4
 name: id-shape
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A content ID is a digest. A catalogue coordinate names an entry, and a handle locates a live node. Package, level, type and instance describe a reading of a node.
+status: answered
+ans: 5.2.1
 see: 5.2.6 5.2.1 3.1.8.1 3.4.2.2
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.5
 name: literals-in-identity
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A literal contributes its leaf bytes to the recipe ID. Changing the literal changes the ID.
+status: answered
+ans: 5.2.5
 see: 5.2.5 3.1.3.3 3.1.4.2
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.6
 name: nominal-or-structural
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Blueprint identity follows canonical content. Two different entry numbers are different content. A spelling in the lens table does not affect that content.
+status: answered
+ans: 5.2.4
 see: 3.8 3.1.2.7 5.2.4
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.7
 name: default-choice
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Choice can resume on a later failure. Cut commits the nearest choice in this recipe, including choices inside that scope. First commits at the first answer.
+status: answered
+ans: 5.4.7
 see: 5.4.7 3.5.2.5
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.9
 name: breach-prevented-or-observed
@@ -89,18 +97,20 @@ at: 2026-11-24
 n: 6.1.10
 name: seed-form
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A cold run loads the generated seed records. Form generates the seed through make header. The header check rebuilds through the stage and compares bytes and behavior.
+status: answered
+ans: 5.9.5
 see: 5.9.5 5.3.4 3.6.4.3
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.11
 name: integer-model
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Form int is a signed 64-bit integer. The blueprint specifies the representation of other widths. Checked overflow gives nothing and the wrapping operations reduce modulo two to the sixty-fourth power.
+status: answered
+ans: 5.1.4
 see: 5.1.4 3.4.2.6 3.5.8.8
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.12
 name: concurrency-unit
@@ -114,26 +124,29 @@ at: 2026-12-09
 n: 6.1.13
 name: does-the-walker-stay
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: The walker remains available after compilation. It takes operations that code declines and resumes long searches that exceed the compiled continuation limit.
+status: answered
+ans: 5.10.3
 see: 5.10.3 3.7.4.6 3.7.2.1
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.14
 name: cycles-in-a-hashed-store
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Mutually recursive recipes are named together. The group and the normalized recipe both contribute to the identity, independent of enumeration order.
+status: answered
+ans: 5.2.2
 see: 5.2.2 5.7.1 4.5.3.1
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.15
 name: effects-that-left
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: An irreversible host call faults under open choice. Held effects wait for commitment. Failed alternatives discard their pending work.
+status: answered
+ans: 5.4.8
 see: 5.4.8 4.5.1.4
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.16
 name: store-in-the-request
@@ -147,18 +160,20 @@ at: 2026-11-24
 n: 6.1.17
 name: home-lens-syntax
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: The home lens reads parenthesized forms with named entries, brace recipes, named arguments and infix forms. Its rows determine which spellings are accepted.
+status: answered
+ans: 5.3.5
 see: 5.3.5 5.3.2
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.18
 name: collision-resistance-inside
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A live lookup may hash to a candidate. It must check exact content before reusing the handle. A collision in that table cannot establish equality.
+status: answered
+ans: 5.7.3
 see: 5.2.2 3.15
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.19
 name: first-human-language-lens
@@ -180,18 +195,20 @@ at: 2026-11-24
 n: 6.1.21
 name: fault-at-a-recover-point
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A fault unwinds to recover. Its handler receives the original reason node as an argument.
+status: answered
+ans: 5.4.5
 see: 5.4.5 3.7.3.3
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.22
 name: branching-on-nothing
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: A test that gives nothing fails need. The conditional takes the following alternative.
+status: answered
+ans: 5.4.3
 see: 3.4.1.1 5.4.1
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.1.23
 name: speculative-tier-shape
@@ -212,32 +229,35 @@ at: 2026-11-24
 n: 6.1.25
 name: are-live-nodes-interned
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: The live store interns by content. Rebuilding equal nodes finds the same handle while they are live, before any freeze.
+status: answered
+ans: 5.7.3
 see: 5.2.3 3.15
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2
 name: assumptions
 kind: hub
-is: Seven things the design takes as true without proof. The heaviest: that a walker of about 25 operations can run the compiler once, and that 2,000 lines of C are enough.
-at: 2026-11-24
+is: Design assumptions and the findings that test them.
+at: 2026-12-14
 
 n: 6.2.1
 name: first-machine
-kind: assumption
-is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
-status: assumed
+kind: finding
+is: The native checks on this Mac build for arm64 and x86_64 and exercise the same answers. Translated execution tests correctness and cannot establish native x86_64 speed.
+status: inferred
+from: 5.19.15
 see: 4.2.4.1
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2.2
 name: small-walker-suffices
-kind: assumption
-is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
-status: assumed
+kind: finding
+is: The cold path sows the generated seed, loads the available stage and passes, and can enter an image. It does not require a miniature walker to compile the compiler on each launch.
+status: inferred
+from: 5.10.3
 see: 5.9.3 3.13
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2.3
 name: lens-rows-scale
@@ -249,27 +269,30 @@ at: 2026-11-24
 
 n: 6.2.4
 name: delegation-and-undo-compose
-kind: assumption
-is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
-status: assumed
+kind: finding
+is: A parent view and the whole object share a cell. Updating through the reference and failing restores the earlier slot value.
+status: inferred
+from: 5.5.2
 see: 5.5.2 3.12
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2.5
 name: canonical-print-stays-a-serialization
-kind: assumption
-is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
-status: assumed
+kind: finding
+is: Canonical print is a serialization of numeric nodes. Surface syntax belongs to the lens. The reference comparison reads and prints nodes across the encoding boundaries.
+status: inferred
+from: 5.3.4
 see: 5.3.4 3.4.9.1
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2.6
 name: budget-is-enough
-kind: assumption
-is: Its text is a part of the gap record "assumptions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "assumptions"]'.
-status: assumed
+kind: finding
+is: The working bootstrap exceeds the proposed two thousand lines. The build reports its size and tests its behavior without that ceiling.
+status: inferred
+from: 5.9.2
 see: 5.9.2 3.13 3.6.4.3
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.2.7
 name: references-inform-nothing-is-imported
@@ -282,8 +305,8 @@ at: 2026-11-24
 n: 6.3
 name: limits
 kind: hub
-is: Limits of the evidence and of the floor. NUMS.Go executes nothing and the object model's hardest case has no recorded run. Web claims came through a summarising tool, and no claim is confirmed by an independent reader.
-at: 2026-11-25
+is: Limits of the evidence and results that establish a wider boundary.
+at: 2026-12-14
 
 n: 6.3.1
 name: nums-executes-nothing
@@ -393,19 +416,19 @@ at: 2026-11-24
 n: 6.1.28
 name: model-as-cell
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: The model cell exposes its holder, repointing, consumption, cache snapshot and refusal behavior. Refusal preserves the attachment.
+status: answered
+ans: 5.12.10
 see: 5.12.9 3.16.16
-at: 2026-11-24
+at: 2026-12-14
 
 n: 6.3.11
 name: model-hub-is-arithmetic
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: The model has running kernel, host decode, row selection and Metal comparisons with explicit refusal cases.
 status: inferred
-from: 3.16.3 3.16.4 3.16.5
-conf: high
-at: 2026-11-24
+from: 5.12.14
+at: 2026-12-14
 
 n: 6.3.12
 name: a-frame-is-a-sample

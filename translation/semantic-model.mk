@@ -6,7 +6,7 @@ export MEANING_GGUF MEANING_EVIDENCE_DIR MEANING_DOCUMENT
 
 
 define LOCAL_MODEL_WORK
-set -eu; $(SAID) umask 077; export LC_ALL=C; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+set -eu; $(SAID) umask 077; export LC_ALL=C; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
   trap 'exit 1' HUP INT TERM; \
   hash() { ./ck text translation/digest-stdin.ck <"$$1"; }; \
   wire() { printf %s "$$1" >"$$work/wire-mode"; ./ck text translation/wire-codec.ck 3<"$$work/wire-mode"; }; \
@@ -78,7 +78,7 @@ export CK_INFER_ORDER CK_INFER_SLOTS RESIDENT_GGUF RESIDENT_MANIFEST
 resident-infer: ck
 	@set -eu; umask 077; export LC_ALL=C; \
 	  slots=$${CK_INFER_SLOTS:-1}; case "$$slots" in 1|2|4|8) ;; *) echo "CK_INFER_SLOTS must be 1, 2, 4 or 8" >&2; exit 1;; esac; \
-	  work=$$(mktemp -d); transfer=; planner=; worker=; stage=; \
+	  work=$(scratch_dir); transfer=; planner=; worker=; stage=; \
 	  trap 'for p in $$transfer $$planner $$worker; do kill "$$p" 2>/dev/null || :; wait "$$p" 2>/dev/null || :; done; if test -n "$$stage"; then rm -rf "$$stage"; fi; rm -rf "$$work"' EXIT; \
 	  trap 'exit 1' HUP INT TERM; \
 	  if test -n "$${LOCAL_MODEL_SOCKET:-}"; then $(LOCAL_MODEL_PEER); \

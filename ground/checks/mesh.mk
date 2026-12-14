@@ -1,6 +1,6 @@
 define verify_reconnection
 @set -eu; $(SAID) \
-  work=$$(mktemp -d); \
+  work=$(scratch_dir); \
   $(ends_started); trap 'ends $$$$; rm -rf "$$work"' EXIT; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   pc() { printf %s "$$1" >"$$work/mode"; ./ck text ground/mesh-case.ck 3<"$$work/mode" <"$${2:-$$work/no}" ; }; \
@@ -250,7 +250,7 @@ endef
 
 # The public mesh is an application package. Exercise its generated views beside the compiler packages.
 define verify_mesh_views
-@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
+@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
   for package in routing evidence-types; do for target in python java csharp typescript bml; do \
     case "$$target" in python) ext=py;; typescript) ext=ts;; csharp) ext=cs;; *) ext=$$target;; esac; \
     printf 'mesh/%s.ck\nnums/lang-%s.ck\n' "$$package" "$$target" | ./ck text nums/write-text.ck > "$$work/$$package.$$ext"; test -s "$$work/$$package.$$ext"; \
