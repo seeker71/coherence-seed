@@ -206,9 +206,10 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
-# make settle PACKAGES="a.ck b.ck" gives each definition those node files bind the number its content identity derives
-# (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word changes no number and
-# an edit that changes what a definition is gives it another). Every stored file, the lexicon and the lens's own among them, is
+# make settle gives each definition the node files of SETTLED bind, and those of PACKAGES beside them, the number its content
+# identity derives (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word
+# changes no number and an edit that changes what a definition is gives it another). A definition's number moves those of its
+# callers in other files, so SETTLED is always derived whole and the passes go on until one moves nothing. Every stored file, the lexicon and the lens's own among them, is
 # renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
 # before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
 # another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data.
@@ -243,17 +244,23 @@ PACKAGES ?= $(SETTLED)
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
-	  printf '%s\n' $(PACKAGES) | ./ck text lens/derive.ck > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
-	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
-	  if [ ! -s "$$work/map" ]; then if [ '$(PACKAGES)' = '$(SETTLED)' ]; then numbered=$$(cat "$$work/rows"); $(WORDS_DERIVE); fi; echo "settle: each definition of $(PACKAGES) has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"; exit 0; fi; \
-	  $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
-	  tr '\n' ' ' < "$$work/map" > "$$work/pairs"; mkdir -p "$$work/new" "$$work/was"; cp ck "$$work/new/ck"; export SETTLING="$$work"; \
-	  xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; mkdir -p "$$SETTLING/new/$$(dirname "$$f")"; \
-	    printf "%s\n%s\n" "$$f" "$$(cat "$$SETTLING/pairs")" | ./ck text lens/renumber.ck lens/all.ck > "$$SETTLING/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 255; }' < "$$work/files"; \
-	  xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; was="$$SETTLING/was/$$(printf %s "$$f" | tr / _)"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$was"; \
-	    ( cd "$$SETTLING/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 255; }' < "$$work/files"; \
-	  moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
-	  echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions of $(PACKAGES) numbered by their content, $$moved files, the lexicon among them, show the same words"
+	  printf '%s\n' $(SETTLED) | awk '!seen[$$0]++' > "$$work/settled"; printf '%s\n' $(SETTLED) $(PACKAGES) | awk '!seen[$$0]++' > "$$work/asked"; : > "$$work/map"; \
+	  while :; do \
+	    ./ck text lens/derive.ck < "$$work/asked" > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
+	    cp "$$work/map" "$$work/last"; awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
+	    [ -s "$$work/map" ] || break; \
+	    ! cmp -s "$$work/map" "$$work/last" || { echo "settle: a pass left these numbers as they were:"; head -8 "$$work/map"; exit 1; }; \
+	    $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
+	    tr '\n' ' ' < "$$work/map" > "$$work/pairs"; mkdir -p "$$work/new" "$$work/was"; cp ck "$$work/new/ck"; export SETTLING="$$work"; \
+	    xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; mkdir -p "$$SETTLING/new/$$(dirname "$$f")"; \
+	      printf "%s\n%s\n" "$$f" "$$(cat "$$SETTLING/pairs")" | ./ck text lens/renumber.ck lens/all.ck > "$$SETTLING/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 255; }' < "$$work/files"; \
+	    xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; was="$$SETTLING/was/$$(printf %s "$$f" | tr / _)"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$was"; \
+	      ( cd "$$SETTLING/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 255; }' < "$$work/files"; \
+	    moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
+	    echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions numbered by their content, $$moved files, the lexicon among them, show the same words"; \
+	  done; \
+	  if cmp -s "$$work/asked" "$$work/settled"; then numbered=$$(cat "$$work/rows"); $(WORDS_DERIVE); fi; \
+	  echo "settle: each definition of SETTLED and of PACKAGES has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"
 
 # printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
 # OLD must stand in exactly one place. With a fourth line, the first OLD after that text is changed instead, so
@@ -1744,9 +1751,9 @@ check-native: ck
 	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
-	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \

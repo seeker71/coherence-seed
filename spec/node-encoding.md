@@ -80,8 +80,9 @@ definition (a record's tag, an area, a blueprint) has no content to derive from 
 definitions whose content is the same (a recipe that answers 4, under two words) are one definition by content and have one
 number between them, so they keep theirs until their content tells them apart. A definition whose content holds its own word
 as data (a quoted self-name, or a table that names the recipe reading it) keeps its number too, since no number could satisfy
-it, and an entry of the catalogue keeps its coordinate. `make settle` derives the numbers of the node files it is given,
-renumbers every stored file into a stage, and moves them in when each shows the same words there as before.
+it, and an entry of the catalogue keeps its coordinate. `make settle` derives the numbers of the node files the Makefile
+lists as settled and of those it is given, renumbers every stored file into a stage, moves them in when each shows the same
+words there as before, and goes on until a pass moves nothing.
 
 ## 5. Leaf rules
 
