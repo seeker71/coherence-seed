@@ -466,17 +466,22 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   waits in the sender's own `post`, with the receiver's address above the handle; a sender has
   one letter waiting
   there, and a post for a member that stands no more is taken back before another is put. Either
-  way the sender then rings the receiver's `bell`, a word of bits (1 the inbox, 2 a post), and
-  when the bell was silent it wakes whoever sleeps on that word (`os_sync_wake_by_address_all`,
+  way the sender rings the receiver's `bell`. Bit 0 announces the inbox and bit 1 a post.
+  Each of the next 32 bits identifies eight consecutive sender lanes. The receiver combines
+  those sets until it has drained the announced groups. A post without a group bit asks it
+  to check all lanes. The waiting count still reads the sender rows directly. Only
+  when the bell was silent does it wake whoever sleeps on that word (`os_sync_wake_by_address_all`,
   shared between processes). The receiver takes the bell and the inbox each by one swap, and
-  looks through the posts of the claimed lanes when the bell said a post waits; it reads the node
+  checks the announced lanes for posts addressed to this turn. It reads the node
   with `at`. So no node is made for a letter and no record written, and reading it costs the same
   for a leaf and for a node of thousands of parts. `share/channel.ck` is the component package
   (`share.channel-put` and `-send`, `-next` and `-recv`, `-reply`, `-wait`, `-serve`,
   `-waiting-for`), loaded by `share/inbox.ck`, which also binds `share.channel-listen`: it notes
   in the cell of `lane` the area and place of its bell and a recipe, and the walker looks at that
   word between two steps once every choice is closed; what rang is taken by one swap and handed
-  to the recipe as a call held back, so listening costs a member one load a step. A member that
+  to the recipe as a call held back. Each handler runs as a committed call through `after`,
+  with the bindings of the running program, including words bound after the inbox loaded.
+  A member that
   waits sleeps on its bell (`os_sync_wait_on_address_with_timeout`) until it is rung or its time
   is over. A handle is sent only when every member may see it, below its lane's `sw`; the
   receiver judges that again and drops a number it may not see. What each case answers is in
@@ -650,8 +655,10 @@ code answered and declined, the two times, and `trodden`, every step the process
 same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums
 over the bindings, which a run that enters an image begins at 0; `trodden` holds it, and what a fail put back,
 and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
-When `CK_WALKED` names a file, the bootstrap adds one line to it as each process ends: those seven numbers
-(the times in milliseconds), the processor the process took, which only the host knows, and the program's name.
+When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
+row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
+the process and group IDs and the program name. The leaves share the Form recipe in
+`form/walked-ledger.ck`. The row remains readable after the process exits.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
 sets it for each target and prints, by target and by program, how much the real flows walk, and the full run keeps
 a target's steps from it to say whether the target begins from the stage's images. A run that is one process is

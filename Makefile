@@ -1602,7 +1602,13 @@ check-native: ck
 	    if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
-	    expect 'node #33' ground/profile-clock.ck; expect 'node (#16)' ground/vectors.ck; \
+	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
+	      tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
+	      got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck) || got=failed; \
+	      row=$$(printf 'region("%s") area("tallies") {.pid,.steps,.trodden,.program}\n' "$$tally" | ./ck text nums/ask.ck) || row=; \
+	      $(call fb,drop $$tally) >/dev/null; \
+	      test "$$got" = 'node #33' && printf '%s\n' "$$row" | awk 'NR == 1 && $$1 > 0 && $$2 > 0 && $$3 >= $$2 && $$5 ~ /^67726f756e642f70726f66696c652d636c6f636b2e636b/ { hit=1 } END {exit !(NR==1 && hit)}' || { echo "native: $$cpu profile returned $$got and left tally $$row"; exit 1; }; \
+	    else expect 'node #33' ground/profile-clock.ck; fi; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33 #33 #33 #33)' ground/host-parameters.ck; \
 	    expect 'node (#16 #33 #33 (#16) ^1 ^1 ^1 ^1 ^1 ^1 ^1 ^1 (#16 [#4 fc] ^3 [#4 fd] [#4 ff] ^3 [#4 03] [#4 05] ^5 [#4 fa] #33 #32 #32) (#16 ^3 [#4 7c] [#4 07] ^4 [#4 f8] [#4 01]) (#16 [#2 6661756c74] (#16 #1153484467445170467 #144678189568884741)) (#16 ^15 #1153484467445170191))' ground/operations-as-described.ck; \
 	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
