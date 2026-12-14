@@ -642,6 +642,13 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 `claimed`, whether the run entered a start that was due and took it on; `imaged`, whether it saved an image of its start;
 `unchosen`, the times the chooser's answer was no list of entries; and `taken`, above, which says why a start was not saved.
 `make ask Q='region("/ck.name") saved("start-counts")'` answers them with `entered`; nothing is printed to say them.
+`saved("start-steps")` gives the steps before loading, loading startup files, deciding whether to
+compile, saving the image and running `after`, then unbound startup steps, steps in surviving
+bindings added after startup, steps handed to the ledger and total walked steps. Unbound steps
+overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
+A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
+work since compilation with compiling the recipe and saving the image, in walked steps.
+
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
 `"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).
 An image keeps the cells, so a run that entered one shows its maker's: `make ask Q='region("/ck.name") cell("start.walk.go")'`.
@@ -768,6 +775,8 @@ process that has mapped the region read-only.
   each area how many records are in use, their bytes, and the most it has held. For a member of a
   named substrate it maps that object too and reads the nodes in place, the member's own and what
   any lane has settled.
+- `fb show NAME refusals` reads the keys in `nums.surprises` and shows each refusal with its
+  count and first value. Only this view searches the lanes for the list of keys.
 - `./ck text share/show.ck`, given a substrate's name on its input, maps it alone through the
   same rows a member uses and prints its head and each lane that was ever claimed: its state, its
   process and whether that stands, its nodes, how far they are settled, how many a commit

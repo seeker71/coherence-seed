@@ -164,7 +164,13 @@ holds the proof against change:
   callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
 
-A kind per place: in the branch of an `r.if-else` or `r.if` whose test is `(r.eq (r.call blueprint X) K)`, with `X` a parameter or a local and `K` a declared object, `int` or `text`, `X` is a `K` where its kind fits `K`, and in the else branch of an `r.if-else` it is its union without `K` (nested tests take away each). The context is the function key made into `(narrow key places)`; `kinds.walk-in` walks a body with it and the places that ask a kind of an argument (the conflicts, the sites a callee is called from, the check of what a call pays) use it. What is not claimed: a test by `(r.call leaf x)` or `(r.eq x no)`, a test inside `r.and`, a narrowing that outlives its branch (a `seq` after a failed need), the returns and the local decls of a function (they are joined without the context); a run of each package with and without the rows, compared byte for byte.
+A test can refine the kind of a parameter or local inside a branch. Equality with an integer or
+text literal narrows the matching branch. A failed equality with one value leaves other values of
+that kind possible. A blueprint comparison can also exclude that kind from a union. Negation
+exchanges branches. Both operands hold in a true conjunction and both fail in a false disjunction.
+The right operand inherits only what reaching it proves. These facts stay within the branch.
+`ground/kind-projections.ck` checks these cases and results that depend on the argument.
+`ground/independent-operators.ck` compares a typed call and the same body with unrestricted kinds.
 
 ## Checked where a function is entered
 
@@ -415,24 +421,11 @@ The solver verifies the formal and local slots, argument count and argument kind
 
 ## What the makes show
 
-The solver also reads the count of parts of every `r.make` of a declared shape. 23 makes build a shape with another
-count than its blueprint says, and they are stored with the 24 conflicts as `(list "shape" F S n)`:
-
-- `(r.make r.type name)` and `(r.make b.method owner name faces)` are keys of the tables `hold` and `held` keep, built
-  on the blueprint of the thing they look up (`nums/classes.ck`, `nums/generics.ck`, `nums/view-patterns.ck`,
-  `nums/bml-link.ck`);
-- `x64.label` and `x64.relative` are declared with one member and made with two (`nums/assembler-x86.ck`);
-  `stream.slot` is declared with four and made with one as a key (`host/streams.ck`);
-- `bmf.cut` and `bmf.stop` are declared with no member and thrown with a position (`bmf/items.ck`).
-
-Each is one blueprint in two forms. They are not mended here: the trust of those members is withdrawn (their fields
-are owed, with the maker named), and each is either a key that wants a blueprint of its own or a declaration that wants
-its second form.
-
-One conflict is of kinds, where there were eleven: `stream.flush-panel` gives `nums.run-panel` its panel, bytes or
-`no`, in the branch where it has tested that it is not `no`. It is true in the run. The
-others were mended in the declarations ("Checked where a function is entered"), and two were the solver's: a literal
-recipe is a `recipe`, and a union meets itself.
+Run `make kinds`, then `make ask Q='file("nums/kinds.ck") .2 *'` to read the current conflicts.
+A `shape` row names a maker whose part count differs from its declaration. The solver
+withholds trust in those members. Other rows show the kind expected and the kind inferred.
+The generated answer can be restored by `make kinds` from a cache keyed by the executable
+and the stored nodes. The package check compares it with a fresh inference.
 
 ## Tools
 

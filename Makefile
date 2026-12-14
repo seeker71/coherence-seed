@@ -421,6 +421,9 @@ test-inventory: ck gap-balance
 	  cp ground/add.ck "$$work/trail.ck"; printf '@form env 0 12 0 12\n' >> "$$work/trail.ck"; trail=$$(./ck run "$$work/trail.ck" 2>&1) && trail="read: $$trail"; \
 	  [ "$$trail" = "refused trailing" ] || { echo "repository: a stored file with a line of text after its records was not refused as trailing: $$trail"; exit 1; }; \
 	  away=$$(cd "$$work" && "$(CURDIR)/ck" run "$(CURDIR)/ground/add.ck" 2>&1) || true; [ "$$away" = "node [#4 2a]" ] || { echo "repository: a run started in another folder did not find the tree's files beside its executable: $$away"; exit 1; }; \
+	  printf '%s\n' 'saved("open-parts")' | CK_NO_BOOT=1 ./ck text nums/ask.ck > "$$work/reference"; \
+	  printf '%s\n' 'saved("open-parts")' | ./ck text nums/ask.ck > "$$work/loaded"; \
+	  cmp "$$work/reference" "$$work/loaded" || { echo "query: package loading changed the answer"; exit 1; }; \
 	  scoped=$$(printf '%s\n' 'let("v",5,plus(let("v",2,var("v")),var("v")))' | ./ck text nums/ask.ck); \
 	  [ "$$scoped" = 7 ] || { echo "query variable shadowing differed $$scoped"; exit 1; }; \
 	  printf '{n a | (join list (tuple n (child a 0)))}' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/refused" && { echo "lens accepted a missing record field"; exit 1; }; \
@@ -1080,10 +1083,10 @@ check-header: ck
 	  ls "$$d/own/coherence-seed-images" > "$$d/before"; [ "$$(usual good)" = "$$answer" ] || own="$$own differs-at-8"; ls "$$d/own/coherence-seed-images" | cmp -s - "$$d/before" || own="$$own unsettled"; \
 	  for case in junk trailing empty open good; do [ "$$(usual $$case)" = "$$(cat "$$d/walker.$$case")" ] || own="$$own differs-on-$$case"; done; \
 	  set -- $$(printf '%s\n' "region(\"/ck.steps.$$$$\") area(\"tallies\") .steps" | ./ck text nums/ask.ck 2> /dev/null); loop="$$loop $$1 $$2 $$3 $$4"; own="$$own $${11} $${12} $${13} $${14} $${15} $${16} $${17}"; \
-	  set -- $$loop; [ $$# = 4 ] && [ "$$4" -lt "$$1" ] && [ -s "$$d/seen-code/walked" ] && first=$$1 later=$$4 && \
-	  set -- $$own && [ $$# = 7 ] && [ "$$7" -lt "$$1" ] && [ -s "$$d/usual-code/walked" ] && \
+	  set -- $$loop; [ $$# = 4 ] && [ "$$4" -lt "$$1" ] && [ -s "$$d/images/coherence-seed-images/.walked" ] && first=$$1 later=$$4 && \
+	  set -- $$own && [ $$# = 7 ] && [ "$$7" -lt "$$1" ] && [ -s "$$d/own/coherence-seed-images/.walked" ] && \
 	  { fell=0; i=0; for v in "$$@"; do i=$$((i + 1)); if [ "$$fell" = 0 ] && [ "$$(( v * 5 ))" -lt "$$1" ]; then fell=$$i; fi; done; } && \
-	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the kept code, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, with a ledger of its own, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1 (run $$fell was the first to walk a fifth or less: a start is taken up when what its runs handed over, at the rule's nanoseconds a step, passes what saving it and compiling each fresh recipe are taken to cost)" || \
+	  echo "header: what walked is compiled: the canonical reader's recipes, walked by a first run and handed over beside the images, were chosen, compiled and entered by later runs without a name given, which walked $$later steps where the first walked $$first, left the saved starts as they were once chosen, and answered what the walker answers, also for four prints it refuses; in an ordinary folder, which holds no stage, with a ledger of its own, the compiler walked made the same, the seventh run walking $$7 steps where the first walked $$1 (run $$fell was the first to walk a fifth or less: a start is taken up when what its runs handed over, at the rule's nanoseconds a step, passes what saving it and compiling each fresh recipe are taken to cost)" || \
 	  { echo "header: what walked was not compiled for a later run, or the compiled reader answered what the walker does not (stage folder:$$loop; ordinary folder:$$own)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" .ck-header-stage' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
@@ -1598,6 +1601,9 @@ check-native: ck
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
+	    case "$$cpu" in x86_64|amd64) if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
+	      mkdir "$$work/ledger"; printf '(note "walked.folder" "%s/ledger")' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/folder"; \
+	      (unset CK_NO_BOOT; expect 'node (#16 (#16) #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$work/folder"); fi;; esac; \
 	    expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
 	    if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
@@ -1654,7 +1660,18 @@ check-native: ck
 	  printf '(seq (#4097 2000) (count (id "%s" file)))' "$$d/fresh" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/program.ck"; \
 	  mkdir -m 700 "$$d/digests" "$$d/images"; export CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images"; unset CK_NO_BOOT CK_SHARE; \
 	  for k in 1 2 3; do echo "$$k" > "$$d/fresh"; got=$$(./ck run "$$d/program.ck" "$$d/start.ck" 2>&1) && [ "$$got" = 'node [#4 20]' ] || { echo "born in the print: run $$k of one start in one folder of images did not end with its answer alone: $$got"; exit 1; }; done; \
-	  [ -s "$$d/digests-code/walked" ] || { echo "born in the print: no run wrote the ledger of what it walked, so no leaf was born after a print"; exit 1; }; \
+	  [ -s "$$d/images/coherence-seed-images/.walked" ] || { echo "born in the print: no run wrote the ledger of what it walked, so no leaf was born after a print"; exit 1; }; \
+	  for folder in left right; do \
+	    export CK_IMAGES="$$d/$$folder"; mkdir -m 700 "$$CK_IMAGES"; key=/ck.cost.$$$$; \
+	    got=$$(CK_FB="$$key" ./ck run "$$d/program.ck" "$$d/start.ck"); [ "$$got" = 'node [#4 20]' ]; \
+	    steps=$$(printf 'region("%s") saved("start-steps")\n' "$$key" | env -u CK_IMAGES -u CK_DIGESTS ./ck text nums/ask.ck); $(call fb,drop $$key) >/dev/null; \
+	    ledger="$$CK_IMAGES/coherence-seed-images/.walked"; \
+	    printf '%s\n' 'lines raw ledger' "$$ledger" | env -u CK_IMAGES -u CK_DIGESTS ./ck text nums/ask.ck >"$$d/rows"; \
+	    printf '%s\n' 'saved("ledger-recipes")' "$$ledger" | env -u CK_IMAGES -u CK_DIGESTS ./ck text nums/ask.ck >"$$d/recipes"; \
+	    awk -F'\t' '$$1=="#4097" && $$3>0 && $$4==0 {ok=1} END {exit !ok}' "$$d/recipes" || { cat "$$d/recipes"; exit 1; }; \
+	    printf '%s\n' "$$steps" | awk 'NF==9 && $$2>0 && $$6<=$$9 && $$8>0 && $$1+$$2+$$3+$$4+$$5<=$$9 {good=1} END {exit !good}' || { echo "startup steps $$steps"; exit 1; }; \
+	    set -- $$steps; awk -F'\t' -v handed="$$8" '$$1==2 {n++; if ($$8==1 && $$9==handed && $$3==handed && $$10==0) hit=1} END {exit !(n==1 && hit)}' "$$d/rows" || { echo "folder ledger differs from $$steps"; exit 1; }; \
+	  done; \
 	  echo "born in the print: a start of one recipe was run three times in one folder of images by a program that walks the recipe 2,000 steps and asks the digest of a file not seen before; the second run enters the image, first bears the digest's leaf inside the answer's print, bears the ledger's leaf after it and calls the digest again while it trims the kept digests, and each run ended with its answer"
 	@set -eu; $(SAID) work=$(scratch_dir); name=/ck.remake.$$$$; trap 'for n in '$$name' '$$name'.j '$$name'.c; do $(call fb,drop $$n) 2>/dev/null || true; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
@@ -1980,6 +1997,10 @@ check-native: ck
 # goes on to the end of the process, not to the first walk that is done. The observer (tools/fb.ck) refuses by name a
 # frame past the end, a recording cut inside its first page, a planted layout version and a region that was dropped.
 check-replay: ck
+	@set -eu; d=$(scratch_dir); key=/ck.refusal.$$$$; trap '$(call fb,drop $$key) >/dev/null 2>&1 || :; rm -rf "$$d"' EXIT; \
+	  printf '%s' '(seq (step (read (file "nums/ask-libs.ck"))) (nums.surprise (tuple "arg" each.offered 0 int "first")) (nums.surprise (tuple "arg" each.offered 0 int "next")) (nums.surprise (tuple "return" each.offered 0 int "other")) yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/seen"; \
+	  CK_FB="$$key" ./ck run "$$d/seen" >/dev/null; $(call fb,show $$key refusals) > "$$d/report"; \
+	  grep -E '^refusal .*"arg".*\(list 2 "first"\)' "$$d/report" >/dev/null && grep -E '^refusal .*"return".*\(list 1 "other"\)' "$$d/report" >/dev/null || { cat "$$d/report"; exit 1; }
 	$(verify_instrument)
 	$(verify_forecast)
 	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); trap 'ends $$$$; rm -rf "$$images"' EXIT; CK_IMAGES=$$images CK_FB=$$name ./ck run $(LONG) > /dev/null & $(up); $(call fb,record $$name .ck-check.rec 5) > /dev/null; \

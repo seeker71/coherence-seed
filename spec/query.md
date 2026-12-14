@@ -132,14 +132,15 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
 
+Both the command and `q.ask` use `q.prepare` to expand saved queries and load the packages
+named by their `load` steps before starting the search. A caller using `q.go` directly should
+pass the prepared query. A load step checks its package is present and passes on the subject.
+
 ## Limits
 
-- No variables: an inner query cannot name an outer subject. A pair made by `{a, b}`, `cross` or `join`
-  carries what a later step needs.
-- No arithmetic beyond `count` and `sum`.
-- One region to a query, watched before the search begins. A region's nodes are read through
+- A single region can be watched throughout a search. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
-  A cell of a far region is found by the handle of a leaf key in its first lane. A recording is not a source.
+  A cell of a far region is found by the handle of a leaf key in its first lane. A recording supplies frame metadata through `frames`.
 - The files of the tree are given to a query as its lines, by the Makefile's `find`.
 - The engine walks a query: each step of a path costs a method call, about 10 walker
   steps.
@@ -154,9 +155,16 @@ computes a difference over two regions. Byte and word tables expose a numeric `.
 on each row. Use `0 record("children") .value` for a single indexed read.
 
 To inspect a completed ledger or recording, give its path on an input line and ask
-`lines raw ledger` or `lines raw frames`. Ledger columns give the kind, ID, walked steps,
-cost, state, count and payload. Recipe rows (kind 1) carry compiled cost, compile steps
-and entry bytes. Start rows (kind 2) carry cost, handoff count and a per-step estimate.
+`lines raw ledger` or `lines raw frames`. The columns are kind, identity, walked steps, steps at compilation or image cost in nanoseconds,
+state, compile steps or claims, entry bytes or per-recipe estimate, handoffs, lifetime steps,
+last claimed steps and decoded recipe entry. The last three counters belong to start rows
+(kind 2). A recipe (kind 1) has a group in the state column when that value exceeds one.
+Each image folder keeps its own `.walked` file even when folders share a digest cache.
+
+On the same input, `saved("ledger-recipes")` gives the entry, group or state, walked steps,
+steps at compilation, compilation steps and implementation ID. `saved("ledger-groups")`
+gives the group number, recipe count and sum of their compilation steps. Group numbers
+are local to one ledger. Compare implementations by ID when names coincide.
 Use a completed snapshot for comparisons while other processes are writing the ledger.
 The frame reader checks lengths and page offsets. For the reconstructed state, use
 `make fb DO='play recording.rec -1'`. The stack sample reports blocks containing nonzero

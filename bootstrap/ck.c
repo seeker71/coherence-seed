@@ -1718,7 +1718,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
  * one is never found. It is no read of the start (the image of a start that read it stands on what named it), it is held to
  * kept_code_most bytes by taking away those used longest ago. Its folder, and that of "ck:once/NAME" every folder shares, are region/rest.ck's,
  * made and found the user's own (kept_code[0] and [1], empty when not), and a name is one of its files, not hidden. */
-static char kept_code[2][PATH_MAX]; static const uint64_t kept_code_most = 32u << 20;
+static char kept_code[3][PATH_MAX];   /* local code, shared code, images */ static const uint64_t kept_code_most = 32u << 20;
 static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
   const char *at = !strncmp(in, "ck:kept/", 8) ? kept_code[0] : !strncmp(in, "ck:once/", 8) ? kept_code[1] : NULL;
   return !at ? 0 : *at && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", at, in + 8) < PATH_MAX ? 1 : -1;
@@ -2667,9 +2667,9 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     for (uint64_t i = 0; i < nd[ps].n; i++) w[start + i] = strndup((const char *)bytes + nd[KID(ps, i)].off, nd[KID(ps, i)].n);
     *files = w; *n = (int)nd[ps].n; program_skip = (int)v[0]; program_lead = (int)v[1]; }
   H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
-  if (kept && nd[kept].comp && nd[kept].n == 4 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
+  if (kept && nd[kept].comp && nd[kept].n == 5 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
     kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0;
-    for (int i = 0; i < 2; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code[i], bytes + nd[code].off, nd[code].n); kept_code[i][nd[code].n] = 0; } } }
+    for (int i = 0; i < 3; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code[i], bytes + nd[code].off, nd[code].n); kept_code[i][nd[code].n] = 0; } } }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
@@ -2878,7 +2878,7 @@ static void sow(int seen) {
 /* What walked, handed over and chosen from (form/walked.ck). A start with the stage notes a rule under "walked.rule": the fewest
  * steps of a binding a run hands over, the nanoseconds a walked step takes, the nanoseconds that compiling a recipe and saving a
  * start again are taken to cost until measured, and the recipe that chooses. A run that ends adds what the start's recipes walked
- * to a ledger beside the kept code, rows of a fixed number keyed by the id of the recipe walked, so a changed recipe reads none of
+ * to a ledger beside the images, rows of a fixed number keyed by the id of the recipe walked, so a changed recipe reads none of
  * another's, and to a row of its start. When that row's walking passes what saving the start again would cost, the next run that
  * enters the start's image claims it, runs the chooser over what it entered and saves the image over the one it entered; a start
  * run from its files runs the chooser too. The cost doubles each time, so a start whose walking nothing takes is made again a
@@ -2886,7 +2886,7 @@ static void sow(int seen) {
  * a choice and no code: code is kept by what it is made of (form/keep.ck). */
 #define WROWS 512
 static uint8_t ledger[24 + 128 * WROWS];                    /* the file as the leaf reads it: what its rows are is the leaf's (form/walked-ledger.ck) */
-static uint64_t *began; static uint32_t began_n;            /* the start's bindings and their steps when the program began */
+static uint64_t *began; static uint32_t began_n, began_out;            /* the start's bindings and their steps when the program began */
 static char start_image[PATH_MAX];                          /* the image the start was entered from or saved to */
 static H walked_rule(int64_t v[4]) {
   H k = txt("walked.rule"), r = USED(A_CELLS, k) ? held[k] : 0;
@@ -2896,36 +2896,35 @@ static H walked_rule(int64_t v[4]) {
 }
 /* The ledger's file is read and written by a leaf the seed keeps in the cell walked.ledger, made by form/walked-ledger.ck: its doors
  * are open, flock, lseek, read, write and close (form/doors.ck), and it reads and writes what it is given by address. It is called
- * with one block: the operation (0 open and read the file whole into `ledger`, 1 write it back and close, 2 add what a run walked,
- * 3 claim a start that is due, 4 note what saving a start and compiling a recipe took, 6 read it and leave the rows a choice is made
- * from, 7 mark the rows a choice took), and what the operation takes. */
+ * with the block that walked.ledger reads. */
 typedef struct { uint8_t id[32]; uint64_t steps, elen; uint8_t entry[64]; } Walk;
 typedef struct { int64_t op, path, buf, fd, keep, n, walks, v[4], start, ns, sum, fresh, spare; uint8_t id[32]; } LedgerCall;
 static int64_t ledger_call(LedgerCall *c) {
-  char path[PATH_MAX + 8]; int t = c->op == 5;               /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck; the seed holds both */
-  if (!t && (shared || !*kept_code[0])) return c->op ? 0 : -1;
+  char path[PATH_MAX + 9]; int t = c->op == 5;               /* t: the leaf of ice/tally.ck, the other of ice/ledger.ck; the seed holds both */
+  if (!t && (shared || !*kept_code[2])) return c->op ? 0 : -1;
   void *leaf = cell_leaf(txt(t ? "walked.tally" : "walked.ledger"));   /* where its pages are now: a part of the start at rest lets the code born so far go */
   if (!leaf) { if (t) return -1; die("the seed, ice/seed.ck, holds no leaf of the ledger for this processor"); }
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
   if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
-  snprintf(path, sizeof path, "%s/walked", kept_code[0]); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)ledger;
+  snprintf(path, sizeof path, "%s/.walked", kept_code[2]); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)ledger;
   int64_t arg[8] = { (int64_t)(intptr_t)c, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; uint32_t open = ncp; ncp = 0;   /* a door declines under a choice */
   Ret r = host.call(leaf, arg); ncp = open;
   if (r.k) die("the leaf of the ledger did not run");
   return r.v;
 }
-/* CK_WALKED names a published region: a process that ends has the leaf of ice/tally.ck add its row to the area `tallies` (op 5, form/walked-ledger.ck). */
 static void walked_noted(const char *program) { LedgerCall c = { .op = 5, .ns = (int64_t)(intptr_t)getenv("CK_WALKED"), .walks = (int64_t)(intptr_t)program, .spare = (int64_t)(intptr_t)fb }; if (c.ns) ledger_call(&c); }
 /* A binding a later run of the start has too: a recipe without code, seen from the top as the newest of its entry. */
 static H candidate(uint32_t i) {
   Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
 }
 static void walked_begin(void) {                            /* the program begins: what the start's bindings have walked so far */
-  int64_t v[4]; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
-  began_n = nbind; for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
+  int64_t v[4]; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
+  for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
 }
 static void walked_over(void) {                             /* the run is over: what its program walked in the start's recipes */
   LedgerCall c = { .op = 2 }; uint32_t at[WROWS], n = 0, m = 0; uint64_t mark = ntext;
+  if (fb->me.started) { for (uint32_t i = began_n; i < nbind; i++) fb->me.later += bd[i].steps;
+    for (uint32_t i = began_out; i < nout; i++) fb->me.later += out[i].steps; }
   if (!began || !walked_rule(c.v)) return;
   for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return;   /* a region that is full takes no more */
   for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && candidate(i)) at[n++] = i;
@@ -2934,21 +2933,20 @@ static void walked_over(void) {                             /* the run is over: 
   for (uint32_t k = 0; k < n; k++) { uint32_t i = at[k]; size_t len; uint8_t *e = cbytes(bd[i].entry, &len);
     if (len <= sizeof w->entry) { memset(&w[m], 0, sizeof *w); memcpy(w[m].id, idof(bd[i].impl), 32); w[m].steps = bd[i].steps - began[i]; w[m].elen = len; memcpy(w[m++].entry, e, len); }
     ntext = then; }
-  c.n = m; c.walks = (int64_t)(intptr_t)w; ledger_call(&c); ntext = mark;
+  c.n = m; c.walks = (int64_t)(intptr_t)w; if (!ledger_call(&c)) fb->me.handed = c.sum; ntext = mark;
 }
 static int walked_claim(void) {                             /* this run entered a start that is due: it takes that on, alone */
   LedgerCall c = { .op = 3 }; return walked_rule(c.v) ? (int)ledger_call(&c) : 0;
 }
 static void walked_cost(uint64_t ns, uint64_t per) { LedgerCall c = { .op = 4, .ns = (int64_t)ns, .sum = (int64_t)per }; if (ns | per) ledger_call(&c); }   /* what saving the start again and compiling a recipe took, measured, kept by that start */
-/* The choice (form/walked.ck) is called with the ledger's rows of recipes that have not failed, as the leaf left them (op 6), and the
- * nanoseconds compiling a recipe is taken to cost for this start. It finds those this start holds, compiles the ones without code whose
+/* The chooser takes recipe rows, the compile estimate, handoffs and measured rebuild cost for this start. It finds those this start holds, compiles the ones without code whose
  * steps walked since they were last compiled pay for compiling them, and answers a leaf: what it did, then each recipe it compiled and
  * whether it has code now. The leaf marks those rows (op 7) with their share of the choice's steps. A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
 static int walked_choose(uint64_t *per, int starts) {
-  LedgerCall c = { .op = 6 }; Status why; H a, q[3] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
+  LedgerCall c = { .op = 6 }; Status why; H a, q[5] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (n = ledger_call(&c)) <= 0) return 0;
-  int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns);   /* the region before the choice */
-  c.ns = host.clock(); run(mk(1, E(CALL), q, 3, &why)); c.ns = host.clock() - c.ns; a = W->v;
+  int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
+  c.ns = host.clock(); run(mk(1, E(CALL), q, 5, &why)); c.ns = host.clock() - c.ns; a = W->v;
   c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); c.sum = (int64_t)(fb->me.trodden - from); n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += (uint64_t)c.sum;   /* the chooser's runs and steps are the region's */
   if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; }   /* what it read is not the start's */
@@ -2982,7 +2980,7 @@ static int command(int argc, char **argv) {
   int skip = 0, keyed = image_enter(&starts, &argv, start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
   if (starts) argc = start + starts;                          /* the start as region/rest.ck spread it */
   if (skip) { for (int i = start; i + skip < argc; i++) argv[i] = argv[i + skip]; argc -= skip; starts -= skip; }   /* the start without its optional first files */
-  optional = 0;
+  optional = 0; fb->me.entering = fb->me.trodden;
   for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
   if (warm) fb->me.coded = fb->me.timed = 0;
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
@@ -2995,12 +2993,14 @@ static int command(int argc, char **argv) {
     for (int i = 3 + warm; i < argc; i++) { run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
-    snprintf(start_image, sizeof start_image, "%s", warm ? entered : "");   /* what walked is chosen from over a start run from its */
+    snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
     int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
+    fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     walked_cost(again ? (uint64_t)(host.clock() - t0) : 0, per);
+    fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
-    walked_begin();
+    fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
     fb->me.started = 1; hand_e = catalogue(HANDS);   /* a call is handed from here on, not in the start */
     if (getenv("CK_LIVE")) { live_every = (uint32_t)atoi(getenv("CK_LIVE")); } live_floor = live_every ? (H)nn : 0; live_next = next_collection();   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */

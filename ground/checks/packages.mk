@@ -76,13 +76,13 @@
 # a module of Go or Rust is named by its class there, in lower case.
 # What a compiler still says of the written packages is a count, and no number is kept for it anywhere. no_more NAME COUNT WHAT
 # says the count; the same check is run, in the same run, on the tree this one came from (origin/main, or BASE=a commit), its
-# own package implementations rendered with the same dependency list, asked by this check and this engine (the executable with its port, and the layout, places and printer it was
-# made for, so a base of another layout is asked as well; the seed is written by the base's own nodes with that engine,
-# since a seed vouches for the files it was written from), and this tree may not leave more of any count. A tree that is the base's
+# own packages rendered against the same dependency list. Each tree uses its own executable, generated
+# header, seed and layout together. Content-derived calls in a base cannot run against another tree's
+# constants. This tree may not leave more of any count. A tree that is the base's
 # own is not asked twice. Where git names no such commit the counts are said and held against nothing. The base is asked
 # for its counts only: the words and the lexicon of this check are this tree's and are not held of the base, and its
 # plants, its Go and the runs and mutations of its Rust and TypeScript are not repeated there. The base's counts are
-# kept by content in $(BASE_COUNTS), named by the digest of what they stand on: the base commit, this engine, this
+# kept by content in $(BASE_COUNTS), named by the digest of what they stand on: the base commit, the compiler and its flags, this
 # check's own files it copies there, and the versions of the compilers that count; a run at the same content takes them
 # and says so, and a run at another content asks the base again. Each is a file beside the others, marked when used, and
 # the folder is held to $(BASE_COUNTS_BYTES) bytes, some thousands of bases, by taking away those used longest ago.
@@ -169,14 +169,14 @@ define verify_packages
     if [ -z "$$base" ]; then held="git names no $(BASE) here, so it is held against nothing"; \
     elif git diff --quiet "$$base" -- . && [ -z "$$(git ls-files -o --exclude-standard)" ]; then held="this tree is $(BASE)'s own, so the count is its"; base=; \
     else short=$$(printf %s "$$base" | cut -c1-7); \
-      counted=$$({ echo "$$base"; shasum -a 256 ck ice/seed.ck ice/port.ck ice/ledger.ck ice/tally.ck region/layout.ck region/places.ck form/print.ck ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck nums/libraries.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
+      counted=$$({ echo "$$base"; echo "$(CC) $(CFLAGS)"; $(CC) --version; shasum -a 256 ground/checks/packages.mk nums/queries.ck nums/compilers-apart.ck nums/libraries.ck | cut -c1-64; echo "$${JAVA_HOME:-}"; \
         for tool in "javac -version" "deno --version" "go version" "rustc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; } | shasum -a 256 | cut -c1-64); \
       if [ -s "$(BASE_COUNTS)/$$counted" ]; then touch "$(BASE_COUNTS)/$$counted"; cp "$(BASE_COUNTS)/$$counted" "$$work/base.counts"; based=; \
         echo "packages: the counts of $(BASE) ($$short) were asked by an earlier run at the same content, kept in $(BASE_COUNTS)"; \
       else ( bt="$$work/base"; mkdir "$$bt"; git archive "$$base" | tar -x -C "$$bt"; \
-        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; cp ck "$$bt/ck"; cp ice/seed.ck ice/port.ck ice/ledger.ck ice/tally.ck "$$bt/ice/"; cp region/layout.ck region/places.ck "$$bt/region/"; cp form/print.ck "$$bt/form/"; \
+        cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
-        if $(STAGED) form/seed.ck $(STAGE) > .ck-seed; then mv .ck-seed ice/seed.ck; else echo "packages: the nodes of $(BASE) write no seed with this engine; this tree's stands in, and its starts walk"; fi; \
+        $(MAKE) --no-print-directory ck; \
         PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
