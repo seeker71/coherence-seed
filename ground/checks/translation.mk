@@ -169,21 +169,36 @@ endef
 # ground/route-reference.ck: they are changed only by a reviewed change, never by a check. A receipt is kept with
 # ground/route-keep.ck (name on fd 3, receipt on fd 4, the new file on its output); keeping a kept one changes nothing.
 # Each fixture uses the command recipes directly. Its parent has already built ck.
-ROUTE_CHECK = $(MAKE) --no-print-directory -s
+# The comparisons already have private files for their inputs. Run the same
+# recipes in a subshell per request so settings stay with that request.
+ROUTE_CHECK = route_check
+define ROUTE_FIXTURES
+mkdir "$$work/route"; route_check() ( \
+  operation=$$1; shift; work=$$work/route; \
+  for setting do export "$$setting" || exit 1; done; \
+  case "$$operation" in \
+    ground-route-receipt) $(ROUTE_SAMPLE);; \
+    translate-route-replay|translate-route-verify) $(ROUTE_REPLAY);; \
+    *) exit 2;; esac )
+endef
+
+define ROUTE_SAMPLE
+printf %s "$${ROUTE_GROUND_VERSION:-3}" >"$$work/version" || exit 1; printf %s "$${ROUTE_GROUND:-}" >"$$work/fixture" || exit 1; printf %s "$${ASSIST_TARGET:-}" >"$$work/target" || exit 1; \
+	  printf '%s %s %s' "$${ROUTE_READING:-ordinary}" "$${ROUTE_REPAIR_MODE:-whole}" "$${ROUTE_QUALIFIER_MODE:-conversation}" >"$$work/modes" || exit 1; : >"$$work/answer" || exit 1; \
+	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" 7<"$${ROUTE_REVIEW_BANK:-/dev/null}"; then \
+	    IFS=" " read -r size choice <"$$work/answer" || exit 1; IFS= read -r header <"$$work/answer" || exit 1; tail -c +$$(( $${#header} + 2 )) "$$work/answer" >"$$work/written" || exit 1; \
+	    if test -n "$${ROUTE_RECEIPT:-}"; then stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX") || exit 1; head -c "$$size" "$$work/written" >"$$stage" || exit 1; $(ROUTE_KEEP); fi; \
+	    tail -c +$$(( size + 1 )) "$$work/written" >"$$work/output" || exit 1; $(ROUTE_OUTPUT); exit 0; fi; \
+	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) echo "The route takes no such request." >&2; exit 2;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac
+endef
+
 .PHONY: ground-route-receipt
 ground-route-receipt: ck
-	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \
-	  printf %s "$(or $(ROUTE_GROUND_VERSION),3)" >"$$work/version"; printf %s "$(ROUTE_GROUND)" >"$$work/fixture"; printf %s "$${ASSIST_TARGET:-}" >"$$work/target"; \
-	  printf '%s %s %s' "$${ROUTE_READING:-ordinary}" "$${ROUTE_REPAIR_MODE:-whole}" "$${ROUTE_QUALIFIER_MODE:-conversation}" >"$$work/modes"; : >"$$work/answer"; \
-	  if ./ck text ground/route-receipt.ck >"$$work/answer" 3<"$$work/version" 4<"$$work/fixture" 5<"$$work/target" 6<"$$work/modes" 7<"$${ROUTE_REVIEW_BANK:-/dev/null}" <"$$work/utterance"; then \
-	    IFS=" " read -r size choice <"$$work/answer"; IFS= read -r header <"$$work/answer"; tail -c +$$(( $${#header} + 2 )) "$$work/answer" >"$$work/written"; \
-	    if test -n "$${ROUTE_RECEIPT:-}"; then stage=$$(mktemp "$$(dirname "$$ROUTE_RECEIPT")/.route.XXXXXXXX"); head -c "$$size" "$$work/written" >"$$stage"; $(ROUTE_KEEP); fi; \
-	    tail -c +$$(( size + 1 )) "$$work/written" >"$$work/output"; $(ROUTE_OUTPUT); exit 0; fi; \
-	  said=; IFS= read -r said <"$$work/answer" || :; case "$$said" in "nothing "*) echo "The route takes no such request." >&2; exit 2;; *) sed 's/^fault //' "$$work/answer" | ./ck text lens/show-canonical.ck lens/all.ck >&2; echo >&2; exit 1;; esac
+	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; { $(ROUTE_SAMPLE); } <"$$work/utterance"
 
 # Hold the language and the text of each reading to its side of the actual delivery.
 define verify_scene_reading
-@$(MEANING_WORK); said() { grep -Fq "$$1" "$$work/error" || { printf "The route was to say \"%s\" on its errors; it said:\n" "$$1" >&2; cat "$$work/error" >&2; exit 1; }; }; export ASSIST_TARGET=fr; \
+@$(MEANING_WORK); $(ROUTE_FIXTURES); said() { grep -Fq "$$1" "$$work/error" || { printf "The route was to say \"%s\" on its errors; it said:\n" "$$1" >&2; cat "$$work/error" >&2; exit 1; }; }; export ASSIST_TARGET=fr; \
   printf 'She declined.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=scene MEANING_LANGUAGE=en >"$$work/u"; \
   mkdir "$$work/plants"; printf %s "$$work" >"$$work/folder"; printf scene-plants >"$$work/which"; made=$$(./ck text ground/receipt-plants.ck 3<"$$work/folder" 4<"$$work/which"); case "$$made" in "written: "*) :;; *) echo "translation scene: $$made" >&2; exit 1;; esac; \
   export ROUTE_GROUND_VERSION=9; \
@@ -269,7 +284,7 @@ endef
 # OpenBSD nc needs -N to send EOF at that point on MSYS.
 route_listener = nc $(if $(filter MSYS% CYGWIN% MINGW%,$(shell uname -s)),-N) -U -l
 define verify_route_receipt
-@$(MEANING_WORK); said() { grep -Fq "$$1" "$$work/error" || { printf "The route was to say \"%s\" on its errors; it said:\n" "$$1" >&2; cat "$$work/error" >&2; exit 1; }; }; export ASSIST_TARGET=fr; \
+@$(MEANING_WORK); root=$$work; work=$$root/input; mkdir "$$work"; trap 'rm -rf "$$root"' EXIT; $(ROUTE_FIXTURES); said() { grep -Fq "$$1" "$$work/error" || { printf "The route was to say \"%s\" on its errors; it said:\n" "$$1" >&2; cat "$$work/error" >&2; exit 1; }; }; export ASSIST_TARGET=fr; \
   printf 'She declined.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/u"; \
   printf 'She declined. The box is green.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/two-claims"; \
   printf 'She declined.\nHere.' | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=two-turns MEANING_LANGUAGE=en >"$$work/pair"; \
@@ -277,8 +292,11 @@ define verify_route_receipt
   mkdir "$$work/plants"; printf %s "$$work" >"$$work/folder"; printf plants >"$$work/which"; made=$$(./ck text ground/receipt-plants.ck 3<"$$work/folder" 4<"$$work/which"); case "$$made" in "written: "*) :;; *) echo "translation route: $$made" >&2; exit 1;; esac; \
   for bank in bank other-bank pair-bank context-bank linked-bank substituted-bank; do mv "$$work/plants/$$bank" "$$work/$$bank"; done; \
   printf holds >"$$work/list"; held=$$(./ck text ground/receipt-holds.ck 3<"$$work/list" 4</dev/null); case "$$held" in "held: "*) :;; *) echo "translation route: $$held" >&2; exit 1;; esac; \
+  printf "Mina: She declined." | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=name MEANING_LANGUAGE=en >"$$work/named"; \
+  for group in early review later; do cp -R "$$work" "$$root/$$group"; done; \
+  work=$$root; ( work=$$work/early; \
   for state in clean name-change reason-conflict legacy legacy-extra repair-role wrong-repair asymmetric corrected-extraction two-findings illegal-state item-interrupted extra-interrupted separate-additions false-witness role-swap unresolved-you invented changed unknown ungrounded addition missing-facet unresolved-audit truncated; do \
-    occurrence=u; if test "$$state" = name-change; then printf "Mina: She declined." | $(MAKE) --no-print-directory -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=name MEANING_LANGUAGE=en >"$$work/named"; occurrence=named; fi; if test "$$state" = separate-additions; then occurrence=two-claims; fi; \
+    occurrence=u; if test "$$state" = name-change; then occurrence=named; fi; if test "$$state" = separate-additions; then occurrence=two-claims; fi; \
     export ROUTE_RECEIPT="$$work/$$state"; export ROUTE_GROUND_VERSION=3; fixture=$$state; case "$$state" in addition|corrected-extraction|role-swap|false-witness|unresolved-audit) ROUTE_GROUND_VERSION=5;; clean|name-change|reason-conflict) ROUTE_GROUND_VERSION=6;; repair-role|wrong-repair|asymmetric|separate-additions) ROUTE_GROUND_VERSION=4;; esac; case "$$state" in legacy) ROUTE_GROUND_VERSION=2; fixture=corrected-extraction;; legacy-extra) ROUTE_GROUND_VERSION=2; fixture=two-findings;; esac; $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND="$$fixture" <"$$work/$$occurrence" >"$$work/output"; \
     if test "$$ROUTE_GROUND_VERSION" -le 6; then printf %s "$$state" >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/$$state.shell"; \
       cmp "$$work/$$state.shell" "$$ROUTE_RECEIPT"; test "$$(./ck text ground/route-same.ck 3<"$$work/$$state.shell" 4<"$$ROUTE_RECEIPT")" = same; fi; \
@@ -342,6 +360,8 @@ define verify_route_receipt
   if $(ROUTE_CHECK) translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; said 'route.refused "turn-item"'; \
   export ROUTE_RECEIPT="$$work/failure"; if $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; said 'fallback did not return a complete translation'; \
+  ) & early=$$!; \
+  ( work=$$work/review; \
   export ROUTE_GROUND_VERSION=7; printf 'Elle a dit non.' >"$$work/expected"; \
   for case in 'final-correction final-correction conversation' 'final-delivered changed conversation' 'final-incomplete failed-fallback conversation' 'same-revision same-revision conversation' \
     'qualifier-refused qualifier-refused conversation' 'final-correction-turn final-correction turn' 'qualifier-refused-turn qualifier-refused turn' 'qualifier-retry-turn qualifier-retry turn'; do \
@@ -414,6 +434,8 @@ define verify_route_receipt
     if $(ROUTE_CHECK) "$$operation" ROUTE_GROUND=same-revision <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
     test ! -s "$$work/out"; said 'Translation unresolved'; done; \
   printf same-revision >"$$work/name"; ./ck text ground/route-reference.ck 3<"$$work/name" >"$$work/same-revision.shell"; test "$$(./ck text ground/route-same.ck 3<"$$work/same-revision.shell" 4<"$$ROUTE_RECEIPT")" = same; \
+  ) & review=$$!; \
+  ( work=$$work/later; \
   export ROUTE_GROUND_VERSION=9 ROUTE_RECEIPT="$$work/punctuation"; \
   $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND=name-punctuation <"$$work/named" >"$$work/out"; \
   printf 'Mina: «Elle a dit non.»' >"$$work/expected"; cmp "$$work/out" "$$work/expected"; \
@@ -588,6 +610,8 @@ define verify_route_receipt
   plant10 contrast-dropped-student 'route.refused "decision"'; \
   plant10 candidate-language 'route.refused "final-candidate-language"'; \
   plant10 qualifier-location 'route.refused "final-qualifier-location-source"'; \
+  ) & later=$$!; \
+  failed=0; for worker in "$$early" "$$review" "$$later"; do wait "$$worker" || failed=1; done; test "$$failed" = 0; \
   echo 'translation route: grounded student preserved, drift and incomplete evidence selected the teacher, failed fallback withheld delivery'
 endef
 
