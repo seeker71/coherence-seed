@@ -143,7 +143,8 @@ compile gave a part none says so on stderr and keeps nothing; a reader that meet
 match its code, says which file it is, leaves it, and a later compile writes it over whole. `flow-walker` plants a
 short one in a folder and in the shared place and holds all of this. A short one was once taken as whole: builder 193
 met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
-kept compiler holds its compile sources and not `ck`.
+kept compiler holds its compile sources and not `ck`. A folder of kept code over its bytes gives up an entry whole,
+its lens first (`region/trim.ck`), so no lens is left without its code for a reader to report (`ice-starts`).
 
 A cold start takes the leaves it would compile, `walk.go`, `walk.restore` and `digest.main`, from `ice/start.ck`, which
 `make header` writes on AArch64 by a cold start that leaves them alone. A leaf is taken where its key is this start's and

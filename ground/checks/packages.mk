@@ -269,9 +269,9 @@ define verify_packages
   echo "kinds: nums/kinds.ck is what the solver answers for the nodes and what the cache keeps under the digest of ck and the node files, whose key moves with either; and in a copy with a scope of four asking again changes nothing; a wrong row, a row with no proof, a dropped row, a changed reason, a changed count, four changes of the nodes (a result that changes kind, a declared result that conflicts, a caller that no longer pays, a make of the wrong count), a reason for a field that has its proof, a reason of an unknown word and a new file that names a function are each refused";) > "$$work/kinds.out" 2>&1 & kinds=$$!; \
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
   { for p in nums/write.ck nums/compile.ck $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
-  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2>&1; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
+  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(basename "$$0" .ck).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
   test "$$(ls "$$work"/*.rc | wc -l | tr -d ' ')" = "$$(wc -l < "$$work/renders" | tr -d ' ')" || { echo "a render did not run"; exit 1; }; \
-  answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; head -c 500 "$$f"; echo; return 1; }; done; }; \
+  answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; head -c 500 "$$f"; cat "$$f.err" 2>/dev/null | head -c 500; echo; return 1; }; done; }; \
   answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
   if $(packages_arm) && [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     mkdir "$$work/walking"; $(call begun,"$$work/walking"); \
@@ -811,7 +811,7 @@ define verify_packages
   wait $$rust || { cat "$$work/rust.out"; echo "packages: the Rust did not hold"; exit 1; }; cat "$$work/rust.out"; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/holes-package.ck ]; then \
   hw="$$work/holes"; mkdir "$$hw"; want='13 x 6'; ran=; \
-  for l in typescript go rust java csharp python; do printf 'ground/holes-package.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$work/holes-package.$$l" 2>&1 || { head -c 300 "$$work/holes-package.$$l"; echo "holes: the $$l of an interface with holes was not written"; exit 1; }; done; \
+  for l in typescript go rust java csharp python; do printf 'ground/holes-package.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$work/holes-package.$$l" 2> "$$work/holes-package.$$l.err" || { head -c 300 "$$work/holes-package.$$l" "$$work/holes-package.$$l.err"; echo "holes: the $$l of an interface with holes was not written"; exit 1; }; done; \
   if command -v deno > /dev/null 2>&1; then \
     mkdir "$$hw/ts"; cp "$$work/holes-package.typescript" "$$hw/ts/holes.ts"; ./ck text nums/runtime-typescript.ck > "$$hw/ts/form.ts"; \
     printf 'import { Add, Word, Both, go, label } from "./holes.ts";\nconsole.log(go(new Both(new Add(1), new Add(2)), 10), label(new Word("x"), 5 as never), go(new Add(5), 1));\n' > "$$hw/ts/main.ts"; \
@@ -867,7 +867,7 @@ define verify_packages
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ -f ground/independent-operators.ck ]; then \
   op="$$work/ops"; mkdir -p "$$op"; ran=; \
   printf 'reference\n' | ./ck text ground/independent-operators.ck > "$$op/ref" && test -s "$$op/ref" || { head -c 300 "$$op/ref"; echo "operators: the reference was not asked"; exit 1; }; \
-  for l in python typescript java csharp go rust bml; do printf 'ground/package-operations.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$op/w.$$l" 2>&1 && ! grep -q '^fault ' "$$op/w.$$l" || { head -c 300 "$$op/w.$$l"; echo "operators: the package of the operators was not written in $$l"; exit 1; }; done; \
+  for l in python typescript java csharp go rust bml; do printf 'ground/package-operations.ck\nnums/lang-%s.ck\n' "$$l" | ./ck text nums/write-text.ck > "$$op/w.$$l" 2> "$$op/w.$$l.err" && ! grep -q '^fault ' "$$op/w.$$l" || { head -c 300 "$$op/w.$$l" "$$op/w.$$l.err"; echo "operators: the package of the operators was not written in $$l"; exit 1; }; done; \
   drive() { printf 'driver\n%s\n' "$$1" | ./ck text ground/independent-operators.ck > "$$2"; test -s "$$2"; }; \
   awk '$$1 !~ /^p/' "$$op/ref" > "$$op/ref.py"; awk '$$1 !~ /^p/ && !($$1 ~ /w/ && $$2 ~ /^(plus|minus|multiply)$$/)' "$$op/ref" > "$$op/ref.ts"; \
   { echo readback; cat "$$op/w.bml"; } | ./ck text ground/independent-operators.ck > "$$op/bml.out"; test "$$(cat "$$op/bml.out")" = 'every function read back alike' || { head -c 300 "$$op/bml.out"; echo "operators: the BML of the package did not read back as the nodes it was written from"; exit 1; }; \
