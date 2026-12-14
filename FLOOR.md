@@ -149,10 +149,12 @@ Each pass of the trimmer reads what the folder holds then, so processes trimming
 run ends in a fault of the processor. Each entry taken away costs one pass over the folder, so a folder of many small
 digests far over its bound is slow to trim.
 
-A host call with a choice open faults `irreversible` in the walker. A compiled function that answered and suspended
-leaves such a choice: builder 219 met it in `ground/account-show.ck` (`account.open`) when the chooser was made to walk
-wherever a program had bound a bootstrap operation, a change to `walked_choose` that `make check-image` then shows.
-The walked and compiled meanings differ there, and that is open.
+A host call with a choice open faults `irreversible`. A compiled function that hands its answers on suspends at every
+answer, one with nothing after it too, so a plain call of it leaves a choice open where the walker leaves none:
+`base.floor` over `{n | (if (n = 0) 7 (range 0 n))}` and a function that calls it, then `(f 0)` and a host call, shows
+it, and that difference is open. A function meant to answer once says so (`commit` in a component package, `first` in a
+definition), as `q.prepare` and `account.open` do; `check-live` asks for a region that is not there after a long query
+has saved its image.
 
 Cold starts take the walker, restore and digest leaves from the processor's own archive,
 `ice/start.ck` on arm64 and `ice/start-x86.ck` on x86_64. Each leaf is stored as packed
