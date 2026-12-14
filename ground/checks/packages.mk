@@ -223,7 +223,7 @@ define verify_packages
   (cd "$$kinds_tree" && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck > .ck-kinds && mv .ck-kinds nums/kinds.ck && printf 'write\ncallers.ck\n' | ./ck text nums/kind-check.ck | cmp -s - nums/kinds.ck) || { echo "kinds: storing the answer again gives another answer"; exit 1; }; \
   cp "$$kinds_tree/nums/kinds.ck" "$$work/kinds.small"; \
   kk() { (cd "$$kinds_tree" && $(KINDS_KEY)); }; k1=$$(kk); cp "$$kinds_tree/nums/scope.ck" "$$work/scope.saved"; printf ' ' >> "$$kinds_tree/nums/scope.ck"; k2=$$(kk); \
-  cp "$$work/scope.saved" "$$kinds_tree/nums/scope.ck"; cp "$$kinds_tree/ck" "$$work/ck.saved"; printf x >> "$$kinds_tree/ck"; k3=$$(kk); cp "$$work/ck.saved" "$$kinds_tree/ck"; \
+  cp "$$work/scope.saved" "$$kinds_tree/nums/scope.ck"; mv "$$kinds_tree/ck" "$$work/ck.saved"; { cat "$$work/ck.saved"; printf x; } > "$$kinds_tree/ck"; k3=$$(kk); mv -f "$$work/ck.saved" "$$kinds_tree/ck"; \
   [ "$$k1" != "$$k2" ] && [ "$$k1" != "$$k3" ] && [ "$$k1" = "$$(kk)" ] || { echo "kinds: the key of a kept answer did not move with a node file or with ck, or did not come back"; exit 1; }; \
   kinds_first() { (cd "$$kinds_tree" && printf 'check\ncallers.ck\n' | ./ck text nums/kind-check.ck | head -1 | cut -c1-7 | sed 's/^ok .*/ok/'); }; \
   test "$$(kinds_first)" = 'ok' || { echo "kinds: a copy of the tree with a scope of four does not check: $$(kinds_first)"; exit 1; }; \
