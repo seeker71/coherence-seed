@@ -380,6 +380,15 @@ define verify_packages
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
   [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/part.python" && grep -q "layer(() -> " "$$work/part.java" && grep -q "Layer(() => " "$$work/part.csharp" || { echo "a layer is written with its block evaluated first in Python, Java or C#: it is a thunk in each"; exit 1; }; \
     printf "return layer((bind(a), b)[-1])\n" > "$$work/planted-layer.python"; if grep -q "layer(lambda: " "$$work/planted-layer.python"; then echo "a layer with its block evaluated first was taken for a thunk"; exit 1; fi; }; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ "$$(uname -s)" = Darwin ]; then \
+    printf '(note "compare assembler" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/assembly.ck"; \
+    ./ck text ground/independent-encoder.ck "$$work/assembly.ck" > "$$work/encoder.s"; \
+    $(CC) -arch arm64 -c "$$work/encoder.s" -o "$$work/encoder.o"; \
+    words_in() { otool -X -s "$$1" "$$2" "$$work/encoder.o" | awk '{for(i=2;i<=NF;i++) print $$i}'; }; \
+    words_in __TEXT __text > "$$work/assembled"; words_in __DATA __form > "$$work/encoded"; \
+    test -s "$$work/assembled" && cmp "$$work/assembled" "$$work/encoded" || { echo "the arm64 assembler and Form disagree"; exit 1; }; \
+    echo "packages: Form agrees with the arm64 assembler on $$(wc -l < "$$work/assembled") encodings"; \
+  fi; \
   ./ck text ground/independent-encoder.ck > "$$work/encoder.reference"; \
   CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/independent-resolver.ck > "$$work/resolver.reference" || { tail -c 512 "$$work/resolver.reference"; exit 1; }; \
   test "$$(wc -l < "$$work/encoder.reference" | tr -d ' ')" -gt 1000 || { echo "the encoder's reference answers are too few"; exit 1; }; \
@@ -622,11 +631,11 @@ define verify_packages
     rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
     rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
     rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
-    rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::as_::<Point>(p\.clone())\.depth)) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
+    rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::read_field::<Point, _>(p\.clone(), |object| &object.depth))) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
     rustmutate inflight 's/form::holds(lazies.clone()) || /true || /' evaluator.rs; \
-    rustmutate cells 's/if form::holds(form::equal(form::as_::<Cell>(form::index(cells.clone(), place.clone())).key, key.clone())) {/if true {/' evaluator.rs; \
+    rustmutate cells 's/if form::holds(form::equal(form::read_field::<Cell, _>(form::index(cells.clone(), place.clone()), |object| &object.key), key.clone())) {/if true {/' evaluator.rs; \
     rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
-    rustmutate handler 's/if form::holds(form::lt(form::as_::<Cont>(k\.clone())\.born, form::as_::<Point>(p\.clone())\.born)) {/if false {/' evaluator.rs; \
+    rustmutate handler 's/if form::holds(form::lt(form::read_field::<Cont, _>(k\.clone(), |object| &object.born), form::read_field::<Point, _>(p\.clone(), |object| &object.born))) {/if false {/' evaluator.rs; \
     rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
     rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
     rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \

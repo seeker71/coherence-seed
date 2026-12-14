@@ -309,6 +309,14 @@ static uint64_t h_memory(void) {
 #else
   long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_AVPHYS_PAGES);
   available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;
+#ifdef __linux__
+  FILE *info = fopen("/proc/meminfo", "r");   /* Free pages alone exclude the file cache a reader can reclaim. */
+  if (info) {
+    char line[128]; unsigned long long kib;
+    while (fgets(line, sizeof line, info)) if (sscanf(line, "MemAvailable: %llu", &kib) == 1) { available = kib * 1024; break; }
+    fclose(info);
+  }
+#endif
 #endif
   long cpus = sysconf(_SC_NPROCESSORS_ONLN);
   available /= 1 + (uint64_t)(cpus > 0 ? cpus : 1);
@@ -620,7 +628,6 @@ static void fb_open(void) {
   if (limited && limit.rlim_cur < budget) budget = limit.rlim_cur;
   uint64_t mem = budget / FB_PAGE * FB_PAGE;
   if (mem < (1u << 17) + 4 * FB_PAGE) die("insufficient host memory for the framebuffer");
-  /* A private run under an address-space limit need not reserve more per area than it can ever charge. Named regions keep the common layout. */
   uint64_t bound = limited && !seen_name && !getenv("CK_SHARE") && mem <= UINT64_MAX - SPARE ? mem + SPARE : UINT64_MAX;
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
     uint64_t bytes = L[i].reserve < bound ? L[i].reserve : bound;
@@ -1321,10 +1328,7 @@ static void forwarded(void) {   /* everything the run holds, as a fail's giving 
   for (uint64_t k = 0, o = fb->a[A_CELLS].off % FB_PAGE / 4, m; k < N(A_CELLS); k = m) { m = k + 64 - (k + o) % 64; if (m > N(A_CELLS)) m = N(A_CELLS); uint32_t any = on_page(A_CELLS, k) && m > fm; for (uint64_t j = k; on_page(A_CELLS, k) && j < m; j++) any |= (uint32_t)(held[j] - fm) < ftop - fm; for (uint64_t j = k; any && j < m; j++) if (held[j]) { FW(held[j]); if (living == 1) root((H)j); } }   /* a cell that holds is found again by its key's content; a run with no key and no value of the region is passed over */
   for (uint32_t i = 0; i < nreads; i++) { FW(reads[i].name); FW(reads[i].content); } FW(ret_door); FW(seed_frame_door);   /* the files read, and the walker's doors */
 }
-/* No choice is open: no fail can reach what was made under one, and it is settled where it stands,
- * the newest first as the working index forgets it. In a lone process nothing settles while working
- * nodes stand but this, and mk found no equal settled content for any of them; finding one here would
- * need the working state forwarded onto it, which is not built, so it ends the process. */
+/* With no choice open, settle in place. Only a shared lane can meet equal content and need forwarding. */
 COLD void commit(void) {
   H from = sw, top = (H)nn; uint64_t m = 0, mark = ntext; int any = 0, over = 0;
   if (shared) { fm = from; ftop = top; fw = talloc((size_t)(top - from) * 4); }   /* where each goes that meets equal content; taken, like the room */
@@ -1332,11 +1336,7 @@ COLD void commit(void) {
   for (H h = from; !shared && h < top; h++) m += nd[h].ida != 0;       /* nothing half done */
   if (m && (!sicap || (sub->ids + m) * 2 >= sicap)) idmake(SA(S_BY_ID), sidt, 1, top, 0);
   for (H h = top; h-- > from; ) forgot(h);
-  /* Settling goes oldest first: the settled table is filled in the order of node numbers, so the newest leave it by
-   * their places alone. A lone process meets nothing settled; a member may meet content another has settled since the search began. A node that
-   * meets it is forwarded to the settled one and gives its place back: those made after it move down, as a fail's
-   * giving back moves what it keeps, with their parts, their cells, their bindings and their ids, and are settled
-   * where they come to lie. k and b: where the next kept children and bytes go, once a node of each kind was met. */
+  /* Settle oldest first. After the first collision, compact children and bytes at k and b and forward all references. */
   H to = from; uint64_t k = ~0ull, b = ~0ull;
   for (H h = from; h < top; h++) {
     Node x = nd[h]; H o = to; uint32_t z = 0; uint64_t *c = x.comp ? &k : &b;
