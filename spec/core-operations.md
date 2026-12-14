@@ -921,6 +921,11 @@ Workers can return any node they find or construct by handle.
 Each worker has a private stack and header. Its store door parks the requesting worker on a
 semaphore and sends an event to the owning walker. While waiting for any thread, the walker
 services arrivals from all workers in pipe order, using the ordinary native store door.
+The receiver prepares the target's relay, memory access code and argument opcodes once
+when it opens. For each event it reads the current worker record and argument frame.
+It checks ordinary operations against the live admission cells and reads the store
+through the owner. A fault belongs to the requesting worker and leaves the receiver
+available for the next event.
 A worker can follow children, read bytes, look up a visible node by handle or content ID,
 read a held cell, and intern a value in the same store. The admitted operations are in
 `thread.store-operations`. A request outside that interface faults with
