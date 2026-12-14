@@ -169,7 +169,7 @@ endef
 # ground/route-reference.ck: they are changed only by a reviewed change, never by a check. A receipt is kept with
 # ground/route-keep.ck (name on fd 3, receipt on fd 4, the new file on its output); keeping a kept one changes nothing.
 # Each fixture uses the command recipes directly. Its parent has already built ck.
-ROUTE_CHECK = $(MAKE) --no-print-directory -s -f translation/route.mk -f ground/checks/translation.mk
+ROUTE_CHECK = $(MAKE) --no-print-directory -s
 .PHONY: ground-route-receipt
 ground-route-receipt: ck
 	@set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; cat >"$$work/utterance"; \

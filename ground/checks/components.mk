@@ -8,7 +8,7 @@ define verify_projection
   compare() { test "$$(cat "$$work/actual")" = "$$(cat "$$work/reference")" || { diff -u "$$work/reference" "$$work/actual"; return 1; }; }; \
   module bml "$$work/search.bml"; ./ck text ground/search-reenter.ck < "$$work/search.bml" > "$$work/actual"; compare; echo "projection: BML matched five callback traces and the named-field case"; \
   if command -v python3 >/dev/null 2>&1; then \
-  module python "$$work/search.py"; adapter python-runtime > "$$work/form.py"; adapter python-reader >> "$$work/search.py"; \
+  module python "$$work/search.py"; printf operators.py | ./ck text nums/runtime-text.ck > "$$work/form.py"; adapter python-runtime >> "$$work/form.py"; adapter python-reader >> "$$work/search.py"; \
   python3 "$$work/search.py" > "$$work/actual"; compare; echo "projection: Python matched five callback traces and the named-field case"; \
   fi; \
   if command -v deno >/dev/null 2>&1; then \

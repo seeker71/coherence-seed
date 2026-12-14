@@ -55,7 +55,7 @@ define verify_exchange
   if [ "$$(cat "$$work/a")" = "$$accepted" ]; then expect race-b inbox.replayed; else expect race-a inbox.replayed; expect race-b inbox.accepted; fi; \
   set -- "$$work/letters/"*; [ "$$#" = 2 ]; for entry in "$$@"; do gen bytes "letters/$${entry##*/}" held; cmp "$$work/held" "$$work/seen"; done; \
   ./ck text ground/turn-projection.ck > "$$work/turn_projection.py"; \
-  if command -v python3 >/dev/null 2>&1; then python3 -m doctest "$$work/turn_projection.py"; fi; \
+  if command -v python3 >/dev/null 2>&1; then printf operators.py | ./ck text nums/runtime-text.ck > "$$work/form.py"; python3 -m doctest "$$work/turn_projection.py"; fi; \
   echo "circle: two roles retained their readings; consent, expiry and replay matched the letters in the receiving directory"
 endef
 

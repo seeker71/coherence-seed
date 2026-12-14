@@ -35,7 +35,8 @@ STORE = ground/region-describes-itself.ck
 # A target's scratch and its private images belong to the run that can stop it.
 scratch_file = $$(mktemp "$${TMPDIR:-/tmp}/ck.XXXXXX")
 IMAGE_ROOT ?= $${CK_RUN_TMP:-$$PWD}
-IMAGES = "$$(mktemp -d "$(IMAGE_ROOT)/.ck-images.XXXXXX")"
+# The bootstrap locates its own stage by physical path. Use the same paths for explicit starts.
+IMAGES = "$$(image_dir=$$(mktemp -d "$(IMAGE_ROOT)/.ck-images.XXXXXX") && CDPATH= cd "$$image_dir" && pwd -P)"
 # A running check can remove its private tree while another caller enumerates source.
 FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
