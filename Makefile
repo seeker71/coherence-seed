@@ -772,7 +772,8 @@ check-live: ck
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2
 # The full run and the deep run. Both run the catalogue's targets in lanes: one lane runs its targets one after another, and the
-# lanes run beside each other, a handful of processes at a time. Each target's output is printed whole when it ends. Each target
+# lanes run beside each other, a handful of processes at a time. In the deep run each row marked deep has a lane of its own,
+# started beside the others, since these rows take the longest. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
 # counts as failed too, so the run leaves no process behind; a run killed from outside leaves none either (the guard, above
@@ -907,12 +908,12 @@ define lanes_run
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
       [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
-  (jobs=0; for l in $$(awk '$$2 == "full" { n[$$1]++ } { seen[$$1]=1 } END { for (l in seen) print n[l]+0,l }' "$$t/units" | sort -k1,1nr -k2,2n | cut -d' ' -f2); do \
+  (if [ -n "$$deep" ]; then for g in $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); do lane $$g & done; fi; \
+  jobs=0; for l in $$(awk '$$2 == "full" { n[$$1]++ } { seen[$$1]=1 } END { for (l in seen) print n[l]+0,l }' "$$t/units" | sort -k1,1nr -k2,2n | cut -d' ' -f2); do \
     if [ "$$jobs" = "$(LANE_JOBS)" ]; then $(if $(lane_wait),$(lane_wait) || :; jobs=$$((jobs - 1)),wait; jobs=0); fi; \
     lane $$(awk -v l=$$l -v deep="$$deep" '$$1 == l && (!deep || $$2 == "full") { print $$3 }' "$$t/units") & \
     jobs=$$((jobs + 1)); \
   done; wait); wait; \
-  if [ -n "$$deep" ]; then lane $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); fi; \
   if [ -s "$$t/ended" ]; then printf '%s\n' "region(\"$$run\") area(\"tallies\") {.group, .steps, .uses, .ran, .fell, .coded, .timed, .cpu, .trodden, .program}" | ./ck text nums/ask.ck 2> /dev/null > "$$t/rows"; \
     awk -F'\t' -v t="$$t" 'function text(h, s, i, c) { sub(/^\[bytes /, "", h); sub(/\]$$/, "", h); for (i = 1; i < length(h); i += 2) { c = index("0123456789abcdef", substr(h, i, 1)) * 16 + index("0123456789abcdef", substr(h, i + 1, 1)) - 17; if (c < 1) break; s = s sprintf("%c", c) } return s } NR == FNR { split($$0, e, " "); to[e[1]] = e[2]; next } ($$1 in to) { print $$2, $$3, $$4, $$5, $$6, $$7, $$8, $$9, text($$10) >> (t "/" to[$$1] ".walked") }' "$$t/ended" "$$t/rows"; \
     while read group target entry r keep plain; do [ "$$r" = ok ] || continue; f="$$t/$$target.walked"; steps=$$(awk '{ s += $$1 } END { printf "%d", s }' "$$f" 2> /dev/null); [ "$$plain" != - ] || plain=$$steps; echo "$$steps $$keep $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$f" 2> /dev/null) $$plain" > "$$V/w.$$entry"; done < "$$t/ended"; fi; \
