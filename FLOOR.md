@@ -104,25 +104,31 @@ The compiler runs as code wherever it has been kept, whatever files a start was 
 taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
 Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
 steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In folders of new
-images, digests and kept code (`/usr/bin/time -l`, instructions retired, Apple arm64, builder 212, with the compiler
+images, digests and kept code (`/usr/bin/time -l`, instructions retired, Apple arm64, builder 213, with the compiler
 kept already):
 
 | | first run | second run | third run |
 |---|---|---|---|
 | `ground/add.ck` | 0.15 s, 3.5 G | 51 M | 51 M |
-| query `saved("bare-reads-by-file")` | 1.9 s, 52 G | 4.2 s, 75 G | 1.1 s, 17 G |
+| query `saved("bare-reads-by-file")` | 1.9 s, 52 G | 3.2 s, 53 G | 1.2 s, 17 G |
 
 The query's second run is the chooser compiling what the first run walked: 16 recipes, the callers of those that reach
-a method, and 80 method bodies, as one unit of 3.2 MB. Who belongs to the unit is found by walking the recipes'
+a method, and 80 method bodies, as one unit of 3.9 MB. Who belongs to the unit is found by walking the recipes'
 calls, and membership in its sets is one cell read (`form/keep.ck`); `flow-walker` holds the sets to a search of the
-list. While it compiles, the compiled compiler calls into the C about 97 M times (91 M asks and 6 M direct makes). It does three things itself where
+list.
+
+A unit is written with calls taken as lets first. Where that leaves roots without code, those alone are asked of the plain
+writer, and the whole unit is written plain only if it codes one of them and then codes at least as many
+(`base.made`, `form/base.aarch64.ck`). A unit's key stands on the analysis of every recipe it reaches, and
+`base.leaf-keyed` takes it once for the unit it makes or reads; `ground/code-or-walker.ck` holds the choice and the
+kept unit to the walker.
+While it compiles, the compiled compiler asks the C about 61 M times. It does three things itself where
 each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builder 193): it adds a node to what an `all` gathers, reads
-how much is gathered, and reads the number an integer node holds; it boxes a number by the C's `mki` directly. That took
-the calls from 142 M to 97 M and the run from 74 G to 72 G, and a compile of the compiler from 188 G to 193 G, its code being
-longer. The calls left are mostly a node asked by its id (21 M asks of 148 nodes), a chain's push and pop, making a
-list or a node, and reading a cell. `ground/code-or-walker.ck` holds what the compiler does itself to the walker on
-integers of every width. With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler,
-about 198 G.
+how much is gathered, and reads the number an integer node holds; it boxes a number by the C's `mki` directly. The asks left are mostly a node
+asked by its id (15 M), a quote, a `join`, reading a cell, a chain's push and pop and what an `all` gathers.
+`ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of every width.
+With nothing kept anywhere (`CK_CODE` new too) the second run first compiles the compiler,
+about 179 G.
 
 A compiler is kept and taken only with code for each of its three parts (`form/base.aarch64.ck`). A writer whose
 compile gave a part none says so on stderr and keeps nothing; a reader that meets such an entry, or one that does not
