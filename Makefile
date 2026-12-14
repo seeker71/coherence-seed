@@ -151,7 +151,8 @@ START_ICE = ( d=$(scratch_dir) || exit 1; trap 'rm -rf "$$d"' EXIT; mkdir -m 700
   cat "$$d"/digests-code/*-start > "$$d/leaves" && \
   printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "lens/all.ck"))) (nums.load-search (read (file "form/start-keep.ck")) (child (bound nums.search-function) 1 binding)) (bin.write (all (start.archive (file "%s") 0))))' "$$d/leaves" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/run" && ./ck text "$$d/run" )
 STAGED = env -u CK_IMAGES ./ck text
-STAGE_FIXED = printf '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck | $(STAGED) /dev/stdin $(STAGE)
+# Fold unsigned constants even with NUMS installed. Its binding of ult must leave the compiler at its fixed point.
+STAGE_FIXED = printf '(seq (step (read (file "form/ult.ck"))) (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (let held-leaf (held base.stage) (if held-leaf (if ((outcome (native (first (child held-leaf (range 0 (count held-leaf)))) (base.staged))) = (tuple "node" held-leaf)) "fixed point" "moved") "walked")))' | ./ck text lens/to-nodes.ck lens/all.ck | $(STAGED) /dev/stdin $(STAGE)
 # The leaves the seed holds quote their constants by node, counted in the seed loaded when they were made: a seed that
 # moved is the one they are made on again, until it stands.
 # make runs a recipe line that names MAKE even in a dry run (-n), and in one no seed was copied aside: the line that asks
