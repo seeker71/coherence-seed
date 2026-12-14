@@ -715,24 +715,21 @@ static void sha256(const uint8_t *msg, size_t len, uint8_t out[32]) {
 }
 /* The digest of a file read in pieces of PIECE bytes, a whole number of blocks, through the same leaf: the state stays in its
  * scratch from piece to piece, and the last piece pads with the length of the whole. A file whose device, inode, size or
- * either time moved while it was read answers nothing. The answer is kept by those five: in the process, and as a file of
- * its own named by them in the folder region/rest.ck chose (kept_at), marked when used and held to kept_most bytes by taking
+ * either time moved while it was read answers nothing. The answer is kept by those five, as a file of its own named by
+ * them in the folder region/rest.ck chose (kept_at), marked when used and held to kept_most bytes by taking
  * away those used longest ago, so a file is read once a machine while it stands as it was. */
-static uint64_t kept_says[16][5]; static uint8_t kept_digest[16][32]; static unsigned nkept;
 static char kept_at[PATH_MAX]; static uint64_t kept_most; static unsigned kept_due;   /* the folders written to since the start: 1 the digests, 2 the code */
 static int kept_name(char *to, const uint64_t says[5]) {
   return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at, (unsigned long long)says[0], (unsigned long long)says[1],
     (unsigned long long)says[2], (unsigned long long)says[3], (unsigned long long)says[4]) < PATH_MAX; }
-static void kept_note(const uint64_t says[5], const uint8_t d[32]) { memcpy(kept_says[nkept % 16], says, 5 * 8); memcpy(kept_digest[nkept % 16], d, 32); nkept++; }
 static int sha256_file(const char *path, uint8_t out[32]) {
   void *fn = cell_leaf(E(ID)); if (!fn) die("the cell of id holds no digest for this processor");
   uint64_t says[5], first[5], at = 0, mark = ntext; uint8_t *w = talloc(480 + PIECE), *m = w + 480; int64_t got; char name[PATH_MAX];
   do {
     if ((got = host.file_piece(path, at, m, PIECE, says)) < 0) { ntext = mark; return 0; }
-    if (!at) { int kept = 0; memcpy(first, says, sizeof first);
-      for (unsigned k = 0; k < nkept && k < 16 && !kept; k++) if (!memcmp(kept_says[k], says, sizeof says)) { memcpy(out, kept_digest[k], 32); kept = 1; }
-      if (!kept && kept_name(name, says) && host.file_kept(name, out, 32)) { kept_note(says, out); kept = 1; }
-      if (kept) { if (says[2] > (uint64_t)got) host.file_piece(path, says[2], m, 0, says); ntext = mark; return 1; } }
+    if (!at) { memcpy(first, says, sizeof first);
+      if (kept_name(name, says) && host.file_kept(name, out, 32)) {
+        if (says[2] > (uint64_t)got) host.file_piece(path, says[2], m, 0, says); ntext = mark; return 1; } }
     if (memcmp(first, says, sizeof says)) { ntext = mark; return 0; }
     int last = at + (uint64_t)got >= says[2] || (uint64_t)got < PIECE;
     int64_t arg[8] = { m - text, got, w - text, (int64_t)at, last, 0, (int64_t)(intptr_t)fb, 5 };
@@ -740,7 +737,7 @@ static int sha256_file(const char *path, uint8_t out[32]) {
     at += (uint64_t)got; if (last) break;
   } while (1);
   if (at != says[2]) { ntext = mark; return 0; }
-  memcpy(out, w, 32); kept_note(says, out);
+  memcpy(out, w, 32);
   if (kept_name(name, says) && host.file_write(name, out, 32) == 32) kept_due |= 1;
   ntext = mark; return 1;
 }
@@ -1198,12 +1195,13 @@ static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h),
   if (nd[h].ida) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, uint32_t *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint32_t v = later(a, h) ? t[h] : 0; if (v) { t[h] = 0; charge(a, n); t[n] = values ? fwd(v) : v; } }
+static uint64_t looked_at;                   /* the nodes in use when a give-back last looked */
 static void reclaim(ChoicePoint *q) {
   fm = q->mnode; ftop = nn; fnode = q->node;
   if (sw > fm) die("a fail would give back settled nodes");
   uint64_t rtop = q->mtake;                 /* the rooms a note's cell keeps stand even where no node was made since: a room's leaf may be one a lane holds already */
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
-  if (ftop <= fm) { N(A_ROOMS) = rtop; return; }
+  if (ftop <= fm || (!q->all && ftop - looked_at < ncoll - q->mcoll)) { N(A_ROOMS) = rtop; return; }
   uint64_t need = ntext + (uint64_t)(ftop - fm) * 4 + 64;
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(ftop - fm) * 4);
@@ -1246,6 +1244,7 @@ static void reclaim(ChoicePoint *q) {
     rekey(A_CELLS, held, h, n, !living); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (living) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to);
+  looked_at = to;
   uint64_t w = q->mids;                   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
     H o; memcpy(&o, ids + r, 4); H n = fwd(o);
