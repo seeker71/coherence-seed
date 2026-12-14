@@ -1397,7 +1397,7 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
   charged->made += (uint32_t)(nn - made);
   b[26] = (int64_t)tbit[A_CELLS]; b[27] = (int64_t)tbit[A_BOUND_BY_NODE]; arg[1] = from; arg[2] = 4; if ((r = remade(remake, arg)).k) die("the leaf did not count the cells and bindings"); room(A_GATHERING_CHILDREN, ntk + 3 * r.v); b[28] = (int64_t)(intptr_t)(tk + ntk);
   for (arg[2] = 5; (r = remade(remake, arg)).k || r.v; arg[2] = 6) { if (r.k) die("the leaf did not move the cells and bindings"); over |= moved(r.v >> 32 & 1 ? A_CELLS : A_BOUND_BY_NODE, (H)r.v); }   /* the leaf moves each node's bindings and cell to its new handle (remake.carry); a page a new key needs is charged here */
-  forwarded(); opening(); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);   /* what the member has seen of each lane is taken now, as a search that begins takes it: the handles its start became lie below */
+  forwarded(); opening(); if (seen[lane] < lb || seen[0] < same) die("adopt: the settled start is not visible"); for (int i = 0; i < A_COUNT + S_COUNT; i++) FW(full_at[i]);   /* what the member has seen of each lane is taken now, as a search that begins takes it: the handles its start became lie below */
   fb->me.leave = leave > 0 && leave < top ? fwd((H)leave) : 0; atexit(leaving);   /* what the member runs last, however its run ends: */
   signal(SIGTERM, ending); signal(SIGINT, ending); signal(SIGHUP, ending);        /* at a signal that would end it, too */
   ntext = mark; walking = 1; coding = was; if (over) area_full(A_CELLS);

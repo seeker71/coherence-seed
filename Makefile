@@ -1679,7 +1679,7 @@ check-native: ck
 	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
 	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note or on a chain over 64 KB fell to the walker";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \
@@ -1973,6 +1973,18 @@ check-replay: ck
 	  case "$$last" in "outcome  node 2178309 "*"written by (add (call (self)"*) ok=1;; *) ok=0;; esac; \
 	  if [ $$ok = 1 ] && [ $$frames -ge 2 ]; then echo "framebuffer: a second process recorded $$frames frames of a run in motion; the last holds the answer and its writer"; \
 	  else echo "framebuffer: $$frames frames in motion; last frame says '$$last'"; exit 1; fi
+	@set -eu; d=$(scratch_dir); name=/ck.record.$$$$; sub=/ck.members.$$$$; \
+	  trap 'exec 8>&-; $(call fb,drop $$name) >/dev/null 2>&1 || :; rm -rf "$$d"' EXIT; \
+	  export CK_SHARE_BYTES=268435456; mkfifo "$$d/in"; \
+	  printf '(tuple "member result" 123 456)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/result"; \
+	  CK_SHARE=$$sub CK_FB=$$name ./ck run /dev/stdin $(MEMBER) < "$$d/in" > "$$d/holder" & holder=$$!; exec 8>"$$d/in"; $(call joined,$$sub); \
+	  CK_SHARE=$$sub ./ck run "$$d/result" $(MEMBER) 8>&- > "$$d/peer"; \
+	  { $(call fb,record $$name $$d/member.rec 120); } 8>&- > "$$d/record" & rec=$$!; \
+	  until [ -s "$$d/member.rec" ]; do kill -0 $$rec 2>/dev/null || { cat "$$d/record"; exit 1; }; sleep 0.05; done; \
+	  cat "$$d/result" >&8; exec 8>&-; wait $$holder; wait $$rec; cmp "$$d/holder" "$$d/peer"; \
+	  $(call fb,play $$d/member.rec -1) > "$$d/play"; grep -q '^substrate ' "$$d/play"; \
+	  grep -q '^outcome  node (list "member result" 123 456).*written by' "$$d/play" || { cat "$$d/play"; exit 1; }; \
+	  echo "framebuffer replay recovered the shared answer and its writer after both members exited"
 
 # The check has five parts, which the full run puts in lanes of their own: four rows of flows, and the component packages in
 # every language.
@@ -1996,8 +2008,9 @@ flow-walker: ck seed-run
 	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	  if [ "$$(uname -s)" = Darwin ]; then work="$$d"; \
 	  for cpu in arm64 x86_64; do if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); \
-	  for p in recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; do \
-	    got=$$(printf 'ground/%s.ck' "$$p" | "$$runner" text region/leaves.ck 2>&1 | tail -1); case "$$got" in "ground/$$p.ck: "*" states, "*" returns and "*" restores compared, none differing") ;; *) echo "held back: the walker's return or restore held at the start is not the seed's in $$p: $$got"; exit 1;; esac; done; \
+	  set -- recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; \
+	  { printf 'ground/%s.ck\nice/seed.ck\n' "$$1"; shift; printf 'ground/%s.ck\n' "$$@"; } | "$$runner" text region/leaves.ck >"$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
+	  for p in "$$@"; do grep -Eq "^ground/$$p[.]ck: [1-9][0-9]* states, [0-9]+ returns and [0-9]+ restores compared, none differing$$" "$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
 	  ref="$$d/plant-$$cpu"; mkdir "$$ref"; cp -R form region lens ice nums bmf "$$ref"/; cp ck "$$ref"/; \
 	  if [ "$$cpu" = arm64 ]; then writer=form/base.aarch64.ck; else writer=form/walk-eval.ck; fi; \
 	  ./ck text lens/to-words.ck lens/all.ck <"$$writer" >"$$ref/base.txt"; \

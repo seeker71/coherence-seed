@@ -761,6 +761,9 @@ process that has mapped the region read-only.
   its own words are 0 and the head says no extent: a frame is taken again until the head says this
   region's, however long the save takes, and the recorder stops if the writer ends at rest. The file
   keeps, for each frame, only the 16 KiB pages that differ from the frame before.
+  For an attached member the recorder includes the shared header and lane rows, the member’s
+  live nodes and each peer’s settled nodes with their children and leaf bytes. Replay keeps the
+  original handles without storing the unused ranges between lanes.
 - `fb play FILE` prints one line per frame; `fb play FILE N` prints frame N in full; with a handle
   added it prints that node and the program node that wrote it.
 
