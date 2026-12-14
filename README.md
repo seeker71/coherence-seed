@@ -18,9 +18,18 @@ functions. It places arguments in declaration order, mirrors the first four
 slots into integer and floating-point registers for variadic calls, reserves
 the Windows shadow space and passes later arguments on the stack. The same
 sequence handles ordinary functions and mixed calls such as `snprintf`.
-Direct fixed-arity Seed file calls still use bootstrap adapters.
+Form emits the fixed-arity Seed calls for both compiled expressions and
+`seed-run`. At load time the Seed resolves `cygwin_internal` in the cell
+after the door table. On MSYS the generated code moves the first four
+arguments into Win64 registers and places the next two above the shadow
+space. Other x86-64 hosts keep their System V argument registers.
+Run `make header` after changing the emitter or the door table so the
+Seed and standalone port agree on that cell.
 Run `CK_NO_BOOT=1 ./ck run ground/host-parameters.ck` to exercise mixed
 arguments, stack slots, floating-point returns and process identity.
+The observer uses Form JIT calls to open a temporary file, map a sparse
+snapshot and close the file. The bootstrap supplies the same NTFS mapping
+primitive used at startup. Run `make check-replay` to record and replay frames.
 The framebuffer uses sparse NTFS files for named regions. Keep the MSYS installation
 on NTFS. Startup image reuse, cross-process lanes and the run monitor work here.
 On x86-64 the header check builds the return and restore code with

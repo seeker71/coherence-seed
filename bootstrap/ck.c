@@ -145,14 +145,6 @@ static void *win_view(int fd, uint64_t n, int writing, int create, void *place) 
   return view ? view : MAP_FAILED;
 }
 static void *win_mmap(void *p, size_t n, int prot, int flags, int fd, off_t offset) {
-  /* The observer requests a sparse private copy using Linux MAP_NORESERVE. */
-  if (!p && !offset && flags == 16418 && fd == -1 && prot == (PROT_READ | PROT_WRITE)) {
-    FILE *scratch = tmpfile();
-    if (!scratch) return MAP_FAILED;
-    void *copy = win_view(fileno(scratch), n, 1, 1, NULL);
-    fclose(scratch);
-    return copy;
-  }
   if (!offset && flags == MAP_SHARED && fd >= 0 && n > UINT32_MAX)
     return win_view(fd, n, prot & PROT_WRITE, 0, p);
   return mmap(p, n, prot, flags, fd, offset);
@@ -262,33 +254,11 @@ static int *win_errno(void) { return &errno; }
 /* A raw host call reads all 64 bits of RAX. An int failure needs its sign. */
 static int64_t win_open(const char *path, int flags, mode_t mode) { return open(path, flags, mode); }
 static int64_t win_shm_open(const char *name, int flags, mode_t mode) { return shm_open(name, flags, mode); }
-/* Direct Seed door leaves still enter with System V registers. The Form
- * host package emits its own native call and uses ordinary DLL addresses. */
-static int64_t CK_LEAF_ABI typed_close(int fd) { return close(fd); }
-static int64_t CK_LEAF_ABI typed_write(int fd, const void *data, size_t n) { return write(fd, data, n); }
 static int64_t win_read(int fd, void *data, size_t n) {
   if (n && (uintptr_t)data >= sparse_base && (uintptr_t)data < sparse_end &&
       (n > sparse_end - (uintptr_t)data || !VirtualAlloc(data, n, MEM_COMMIT, PAGE_READWRITE))) return -1;
   return read(fd, data, n);
 }
-static int64_t CK_LEAF_ABI typed_read(int fd, void *data, size_t n) { return win_read(fd, data, n); }
-static void *CK_LEAF_ABI typed_calloc(size_t count, size_t size) { return calloc(count, size); }
-static void CK_LEAF_ABI typed_free(void *p) { free(p); }
-static int64_t CK_LEAF_ABI typed_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap) {
-  return ck_freeze(value, status, out, cap);
-}
-static int64_t CK_LEAF_ABI typed_seek(int fd, int64_t at, int origin) { return lseek(fd, at, origin); }
-static void *CK_LEAF_ABI typed_map(void *p, size_t n, int prot, int flags, int fd, int64_t at) {
-  return mmap(p, n, prot, flags, fd, at);
-}
-static const struct { const char *name; void *address; } files[] = {
-    {"snprintf", NULL}, /* NULL: no x86 code calls it (the inline call declines a row with a text, the port calls read, write, calloc, free) */
-    {"shm_open", NULL},
-    {"calloc", typed_calloc}, {"free", typed_free}, {"ck_freeze", typed_freeze},
-    {"open", NULL}, {"close", typed_close}, {"lseek", typed_seek},
-    {"mmap", typed_map}, {"creat", NULL},
-    {"write", typed_write}, {"read", typed_read}
-  };
 static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int64_t d, int64_t e, int64_t f, int64_t g, int64_t h) {
   (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h;
   typedef int64_t (*Raw)(int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t,int64_t);
@@ -303,6 +273,7 @@ static void *h_symbol(const char *name) {
   if (!strcmp(name, "read")) return win_read;
   if (!strcmp(name, "open")) return win_open;
   if (!strcmp(name, "shm_open")) return win_shm_open;
+  if (!strcmp(name, "ck_sparse_view")) return win_view;
   if (!strcmp(name, "mmap")) return win_mmap;
   if (!strcmp(name, "munmap")) return win_munmap;
 #endif
@@ -2902,10 +2873,6 @@ static void sow(int seen) {
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
       memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);
-#ifdef __CYGWIN__
-      for (size_t i = 0; i < sizeof files / sizeof *files; i++)
-        if (!strcmp(name, files[i].name)) { fn = files[i].address; break; }
-#endif
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }
