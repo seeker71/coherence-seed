@@ -353,9 +353,19 @@ batch in the worker and takes effect on its next resident turn.
 The station prepares both call lists before submitting either. Each encoder starts
 with its own pipeline and argument bindings. Both command buffers use the station's
 queue, so the GPU can execute the prefix while Form replays the suffix onto the
-second encoder. Readback follows completion of both buffers. The station tracks
-the last submitted buffer so it can finish pending work before releasing resources
-on a fault or failed choice. [Metal command ordering](https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/Cmd-Submiss/Cmd-Submiss.html)
+second encoder. Readback follows completion of both buffers. [Metal command ordering](https://developer.apple.com/library/archive/documentation/Miscellaneous/Conceptual/MetalProgrammingGuide/Cmd-Submiss/Cmd-Submiss.html)
+
+For Metal maps, batches and resident advances, Form installs a completion
+handler before submitting the final command. The handler owns a reference
+to a one-shot dispatch event. Form waits on that event until the monotonic
+deadline in `metal.until`, defaulting to the interval in `metal.wait-limit`.
+The Darwin bridge `ck_completion` creates the event and copies the unary
+callback that signals it. The callback uses no Form rooms or walker state.
+An expired wait records `metal.late` and skips readback. The automatic matrix
+selector can then retry on the CPU. The device can finish submitted work
+after the caller returns. Command buffers retain their resources to completion.
+The deadline covers the completion wait. Device and pipeline creation can
+still block.
 
 The station keeps the layout of its most recent readback list. When the list changes,
 Form validates each selection against the allocation, then groups consecutive selections

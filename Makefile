@@ -1991,7 +1991,7 @@ held-back-packages: ck $(KINDS)
 
 # region/leaves.ck runs a program and, at each addition and each fail of it, copies the used region twice and walks both
 # copies down with the walker's two leaves, the seed's on one and the held on the other, comparing every byte after each
-# return and restore. Its two leaves of machine code that call an address are AArch64, and its host constants macOS's.
+# return and restore. Both Darwin targets use their own calling leaves and the host constant rows.
 flow-walker: ck seed-run
 	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; export CK_IMAGES="$$d/images"; mkdir -p "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	  if [ "$$(uname -s)" = Darwin ]; then work="$$d"; \

@@ -25,6 +25,9 @@
 #include <pthread.h>
 #include <sys/mman.h>
 #ifdef __APPLE__
+#include <mach-o/loader.h>
+#include <mach-o/dyld.h>
+#include <Block.h>
 #include <mach/mach.h>
 #include <libkern/OSCacheControl.h>
 #include <dispatch/dispatch.h>
@@ -39,10 +42,6 @@
 #include <sys/socket.h>
 #include <poll.h>
 #include <sys/un.h>
-#ifdef __APPLE__
-#include <mach-o/loader.h>
-#include <mach-o/dyld.h>
-#endif
 #include <time.h>
 #include <dlfcn.h>
 #include <signal.h>
@@ -50,9 +49,13 @@
 #define CK_LATE   /* fb.h names the functions a start seldom calls, which are looked up when called */
 #include "fb.h"
 #ifdef __APPLE__
+/* The copied unary callback owns its one-shot event even if the waiter has already left. */
+static void *h_completion(dispatch_block_t event) { return event ? (void *)Block_copy(^(void *value){ (void)value; event(); }) : (void *)dispatch_block_create(0, ^{}); }
+static void *h_dlsym(void *handle, const char *name) { return handle == RTLD_DEFAULT && !strcmp(name, "ck_completion") ? (void *)h_completion : dlsym(handle, name); }
 #define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
 #else
+static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Darwin's default handle is -2, Linux's NULL. */
 #define h_profile_clock h_clock
 #define STAMP(st, w) (st).st_##w##tim
 #endif
@@ -244,10 +247,6 @@ static Ret h_call(void *fn, const int64_t *a) {
   return ((Ret (CK_LEAF_ABI *)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t))fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
 }
 static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t cap);
-/* Apple's RTLD_DEFAULT is (void *)-2; Linux's is NULL. region/rest.ck passes -2 (its stats
- * rows and symbol-of). Map it here so a Linux start does not fault inside dlsym with the
- * loader's lock held: that longjmp left exit() waiting on the lock after the answer printed. */
-static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Apple's RTLD_DEFAULT is -2 itself */
 #if defined(__CYGWIN__) && defined(__x86_64__)
 /* Windows x64 uses one calling convention for DLL exports. */
 static int *win_errno(void) { return &errno; }
