@@ -1631,7 +1631,11 @@ False and zero are separate list entries.
 `bml.function-decl(grammar, syntax, resolve)` links a typed free function. A top-level
 `let SPACE: Int = 32;` gives the same zero-argument NUMS declaration as the writer's
 `write.space`. Text initializers use the BMF cursor's Unicode codec. The linker checks
-the initializer against the declared result type. A call
+the initializer against the declared result type. List literals, including empty and nested
+lists, use the same expression reader as arguments. Free calls resolve under the root.
+The linker checks a loaded function or a catalogued operation against its signature.
+`ground/independent-operators.ck` executes a list containing calls to a function read back
+from the writer. Its two divisions can fail independently. A call
 on another object resolves the method under the receiver's declared type, checks the
 argument count and types, and emits ordinary NUMS receiver dispatch. Nested bindings keep
 their lexical slots. `bml.interface-decl` reads a caller-designated contract whose method
