@@ -49,6 +49,11 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`) |
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
+| `ledger` | read a packed walked ledger, one occupied row per answer |
+| `frames` | read the frame index, step, changed page count, packed elapsed milliseconds and page data offset from a recording |
+| `from("/ck.name",.pid)` | collect the projected leaf values from a region before running the enclosing query |
+| `starts` | read the start counters once for each distinct named region supplied on the input lines |
+| `let("v",2,plus(var("v"),3))` | bind each answer within the body. Integer operations include `plus`, `minus`, `times` and `divide` |
 | `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
 | `saved("bare-reads")` `node("text")` | the kept query of that name, asked; the node a text is |
 | `by-id("hex")` | the node whose content id the 64 hex digits are, when the region holds it and its id has been made; nothing otherwise. A step that is given a node's id starts from that node without reading or printing it again |
@@ -128,3 +133,21 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
 - The files of the tree are given to a query as its lines, by the Makefile's `find`.
 - The engine walks a query: each step of a path costs a method call, about 10 walker
   steps.
+
+### Comparing runs
+
+Pass two region names on separate lines to `make ask Q='saved("flow-starts")' IN=/dev/stdin`.
+The columns give total runs, cold starts, chooser runs, chooser steps, claims, images saved
+and unchosen entries. Each mapping is released after projection. Different processes are
+sampled in succession. For example, `minus(from("/ck.a",.pid),from("/ck.b",.pid))`
+computes a difference over two regions. Byte and word tables expose a numeric `.value`
+on each row. Use `0 record("children") .value` for a single indexed read.
+
+To inspect a completed ledger or recording, give its path on an input line and ask
+`lines raw ledger` or `lines raw frames`. Ledger columns give the kind, ID, walked steps,
+cost, state, count and payload. Recipe rows (kind 1) carry compiled cost, compile steps
+and entry bytes. Start rows (kind 2) carry cost, handoff count and a per-step estimate.
+Use a completed snapshot for comparisons while other processes are writing the ledger.
+The frame reader checks lengths and page offsets. For the reconstructed state, use
+`make fb DO='play recording.rec -1'`. The stack sample reports blocks containing nonzero
+bytes, which can include earlier calls.

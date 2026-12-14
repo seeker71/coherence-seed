@@ -356,8 +356,7 @@ static int tree_open(const char *path) {
   if (inherited >= 0) return dup(inherited);
   int fd = open(path, O_RDONLY); char at[PATH_MAX]; if (fd < 0 && path[0] != '/' && *home && snprintf(at, sizeof at, "%s%s", home, path) < (int)sizeof at) { read_noted(-1, path); fd = open(at, O_RDONLY); } return fd; }
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) { int fd = tree_open(path); read_noted(fd, path);
-  if (fd < 0) return -1;
-  struct stat st;
+  struct stat st; if (fd < 0) return -1;
   if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size > cap) {
     off_t offset = lseek(fd, 0, SEEK_CUR);
     if (offset >= 0 && offset < st.st_size && (uint64_t)(st.st_size - offset) > cap) { close(fd); return -2; }
@@ -427,9 +426,9 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
   }
   *written = n; close(fd); return result;
 }
-static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, uint64_t at) {   /* up to n bytes from at, as many as the file has */
+static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, int64_t at) {   /* up to n bytes from at, or the next n on a stream (-1) */
   uint64_t got = 0;
-  while (got < n) { ssize_t k = pread(fd, to + got, (size_t)(n - got), (off_t)(at + got)); if (k < 0 && errno == ESPIPE) k = read(fd, to + got, (size_t)(n - got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
+  while (got < n) { ssize_t k = at < 0 ? read(fd, to + got, n - got) : pread(fd, to + got, n - got, (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
   return got;
 }
 /* A file read in pieces stays open from its first piece to its last: one open for a file of any size. */
@@ -442,16 +441,8 @@ static int64_t h_file_piece(const char *path, uint64_t at, uint8_t *to, uint64_t
   says[3] = (uint64_t)m.tv_sec * 1000000000u + (uint64_t)m.tv_nsec; says[4] = (uint64_t)c.tv_sec * 1000000000u + (uint64_t)c.tv_nsec;
 #ifdef __CYGWIN__
   if (n && sparse_base && !VirtualAlloc(to, n, MEM_COMMIT, PAGE_READWRITE)) return -1;
-  if (!S_ISREG(st.st_mode)) {
-    while (got < n) {
-      ssize_t k = read(fd, to + got, n - got);
-      if (k < 0 && errno == EINTR) continue;
-      if (k <= 0) break;
-      got += k;
-    }
-  } else
 #endif
-  got = pread_all(fd, to, n, at);
+  got = pread_all(fd, to, n, S_ISREG(st.st_mode) ? (int64_t)at : -1);
   if (!S_ISREG(st.st_mode)) says[2] = at + got + (got == n);
   if (at + got >= says[2]) { close(fd); fd = -1; }
   return (int64_t)got;
@@ -1172,9 +1163,14 @@ static uint64_t pend_asked(uint64_t *a, uint64_t *b, uint64_t n, uint64_t what) 
 /* What code holds that a path left inside it keeps, as roots when marking, else moved down with what it names: what it gathered from code_gathered in the gathering area on, the calls it has not made yet, what its journal names,
  * and the slots the self tail calls of its loops write. A loop links those in its frame while it runs, the newest at the machine's roots: the link before, then the slots' address with their number in its top sixteen bits. */
 static uint32_t code_gathered = UINT32_MAX;
+static void path_left(uint32_t, int);
 static void code_holds(int marking) {
   for (uint32_t i = code_gathered; i < ntk; i++) if (marking) root(tk[i]); else tk[i] = fwd(tk[i]);
   uint32_t s = nnoted; while (s && (noted[s - J_WORDS] == J_MARK || noted[s - J_WORDS + 4] > fm)) s -= J_WORDS;   /* an entry written with fm nodes or fewer names none that moves */
+  if (marking && nnoted > s + J_WORDS) {   /* a note-only path needs no mark, and so has no restore until it gives back */
+    uint32_t start = nnoted, floor = pend_now && pend[pend_now + PC_NOTED] > s ? pend[pend_now + PC_NOTED] : s;
+    while (start > floor && noted[start - J_WORDS] == J_NOTE) start -= J_WORDS;
+    if (start + J_WORDS < nnoted) path_left(start, 0); }
   for (uint32_t *e = noted + s; e < noted + nnoted; e += J_WORDS) if (e[0] != J_MARK) { if (marking) { root(e[1]); root(e[2]); root(e[3]); } else { held[fwd(e[1])] = fwd(e[3]); e[1] = fwd(e[1]); e[2] = fwd(e[2]); e[3] = fwd(e[3]); if (e[4] > nn) e[4] = (uint32_t)nn; } }
   for (uint32_t c = pend_now; c && pend[c + PC_STAMP] > fm; c = pend[c + PC_OLDER]) {
     for (uint32_t j = 0; j < pend[c + PC_N]; j++) { uint32_t *v = &pend[c + PC_VALUES + j]; if (marking) root(*v); else *v = fwd(*v); }
@@ -1363,8 +1359,7 @@ COLD void commit(void) {
     if (x.ida) { if (o != to) CAS(nd[o].ida, &z, x.ida); index_id(o); }
     to += o == to;
   }
-  if (any) { nn = to; if (k != ~0ull) nkids = k; if (b != ~0ull) nbytes = b; ST(ln->n, to); top = to; }
-  if (any) forwarded();
+  if (any) { nn = to; if (k != ~0ull) nkids = k; if (b != ~0ull) nbytes = b; ST(ln->n, to); top = to; forwarded(); }
   ntext = mark; if (shared) { TIDE; ST(sw, top); } else sw = top;
   if (over) area_full(A_CELLS);            /* the cells a forwarding moved took pages past the allowance: all is forwarded, and the run is told full */
 }
@@ -1542,8 +1537,10 @@ static void unjournal(uint32_t from) {    /* latest first: the cells as they wer
 static void path_left(uint32_t m, int marked) {       /* to the mark at m, which stays for the next path; or to where a call not made yet was put aside */
   uint32_t end = nnoted, w = m + (marked ? J_WORDS : 0);
   unjournal(m); if (marked) fb->keep = noted[m + 5];
+  for (uint32_t j = end; j > w; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] == J_NOTE) {
+    if (held[e[1]] == TOMB) e[0] = J_HOLD; else { e[2] = held[e[1]]; held[e[1]] = TOMB; } } }   /* only the last note needs the original cell */
   for (uint32_t j = w; j < end; j += J_WORDS) if (noted[j] == J_NOTE) {
-    memmove(noted + w, noted + j, J_WORDS * 4); noted[w+2] = held[noted[w+1]]; held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
+    memmove(noted + w, noted + j, J_WORDS * 4); held[noted[w+1]] = noted[w+3]; w += J_WORDS; }
   nnoted = w;
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
@@ -1656,7 +1653,9 @@ static void again_in(uint64_t at) {
   Suspended as = s, *outer = who; as.given++;
   uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
   if (!fn) die("a suspended function is no longer code");
-  int64_t args[8] = {0}; args[7] = s.told | RESUMED;
+  /* On re-entry a chain checks its old stack interval before restoring it once. A flat frame restores its own arguments. */
+  int64_t args[8] = { s.pc, 0, (int64_t)s.words * 8 }; args[7] = s.told | RESUMED;
+  if (s.words) memcpy(args + 1, susp + at + ((sizeof s + 7) & ~7ull), 8);
   int froze = code_frozen; code_frozen = 1;
   who = &as; int got = landed((uint8_t *)fn + off, args, leaf, (int)s.own); who = outer; code_frozen = froze;
   if (got) { W->mode = got == 2 ? M_FAILED : M_RET; return; }
@@ -1723,13 +1722,6 @@ static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 t
   const char *at = !strncmp(in, "ck:kept/", 8) ? kept_code[0] : !strncmp(in, "ck:once/", 8) ? kept_code[1] : NULL;
   return !at ? 0 : *at && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", at, in + 8) < PATH_MAX ? 1 : -1;
 }
-static int64_t kept_slurp(const char *path) {      /* the file read into the text, past what it holds, and marked used: its size, or -1 */
-  struct stat st;
-  if (stat(path, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0 || (uint64_t)st.st_size + 16 > byte_limit(A_TEXT) - ntext) return -1;
-  uint64_t size = (uint64_t)st.st_size; room(A_TEXT, ntext + size + 16);
-  if (!h_file_kept(path, text + ntext, size)) return -1;
-  return (int64_t)size;                            /* room has raised the text's peak past what it holds */
-}
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
 static void parts(long long op, const H *a, uint32_t c, int own) {
@@ -1795,11 +1787,13 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
-    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1), kp_[PATH_MAX]; memcpy(s, bytes + nd[x].off, nd[x].n);
+    uint64_t m = ntext; int kept; char *s = talloc((size_t)nd[x].n + 1), kp_[PATH_MAX]; memcpy(s, bytes + nd[x].off, nd[x].n);
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
       if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) W->reason = notice(why); if (!vouching) untrusted(x); vouching = 0; }
-    else if (c == 1 && kept_file(s, kp_) != 0) {      /* the kept code: the file its name gives, or nothing; no read of the start */
-      int64_t got = kept_file(s, kp_) > 0 ? kept_slurp(kp_) : -1;
+    else if (c == 1 && (kept = kept_file(s, kp_))) {   /* kept code is no read of the start */
+      struct stat st; int64_t got = -1;
+      if (kept > 0 && !stat(kp_, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size + 16 <= byte_limit(A_TEXT) - ntext) {
+        room(A_TEXT, ntext + st.st_size + 16); if (host.file_kept(kp_, text + ntext, st.st_size)) got = st.st_size; }
       if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
     else { int a = c < 2 && !shared ? A_LEAF_BYTES : A_TEXT; int64_t got = c >= 2 ? read_text(a, s, bytes + nd[l].off, nd[l].n, within, c == 4) : read_text(a, s, 0, 0, 0, 0);   /* a file read whole by a process alone lies */
       if (got == -2) area_full(a);                                                                                                                         /* where its leaf takes it: once, not twice */
@@ -2146,7 +2140,7 @@ COLD void under_all(void) {
     if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += since; }
     if (!k) break;
   }
-  for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (shared && !parting && getppid() != parent) ended = SIGHUP;   /* a member whose parent is gone ends as one hung up on */
+  for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
 /* What a node answers where it stands, with no step of its own: data itself, a quote its part, an argument its value, self the recipe.
  * Nothing when a binding would run it, or it answers nothing or faults: then it is walked as any node is. */
@@ -2452,7 +2446,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
-    reclaim(q);                                                        /* the nodes made since are given back, */
+    /* Once restored, the cells themselves mark the last note for each key. Earlier values no longer keep nodes alive. */
+    uint32_t from = q->mtrail, w = from;
+    for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp == E(NOTE)) held[trail[i].key] = 0;
+    for (uint32_t i = ntrail; i-- > from; ) if (trail[i].bp == E(NOTE)) {
+      Trail *e = &trail[i]; if (held[e->key]) e->bp = 0; else held[e->key] = e->old; }
+    for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp) trail[w++] = trail[i];
+    ntrail = w; reclaim(q);
     for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */

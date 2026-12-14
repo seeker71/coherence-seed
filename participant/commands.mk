@@ -28,7 +28,7 @@ circle-turn-sign: ck
 
 circle-key: ck
 	@$(PARTICIPANT_TMP); mkdir "$${KEY_DIR:?set KEY_DIR to a new private directory}"; mkdir "$$KEY_DIR/journal"; \
-	  head -c 32 /dev/urandom | ./ck text participant/key-pem.ck >"$$KEY_DIR/signing.pem"; $(PARTICIPANT_PUB); cp "$$scratch/public" "$$KEY_DIR/public"
+	  ./ck text participant/random.ck | ./ck text participant/key-pem.ck >"$$KEY_DIR/signing.pem"; $(PARTICIPANT_PUB); cp "$$scratch/public" "$$KEY_DIR/public"
 
 circle-join: ck
 	@$(PARTICIPANT_TMP); $(PARTICIPANT_PUB); printf folder >"$$scratch/mode"; folder=$$($(PARTICIPANT_RUN) 9<"$$scratch/public"); \
@@ -37,7 +37,7 @@ circle-join: ck
 circle-source circle-retract circle-resume circle-record circle-correct circle-show circle-edition circle-select-return circle-select: ck
 	@$(PARTICIPANT_TMP); $(PARTICIPANT_PUB); mode='$(@:circle-%=%)'; printf folder >"$$scratch/mode"; folder=$$($(PARTICIPANT_RUN) 9<"$$scratch/public"); printf %s "$$mode" >"$$scratch/mode"; printf %s "$$KEY_DIR/journal/$$folder" >"$$scratch/path"; \
 	  case "$$mode" in correct|select|select-return|resume|retract) test -s "$${EDITION:?set EDITION to the reviewed private revision file}";; *) EDITION=/dev/null;; esac; \
-	  if test "$$mode" = select || test "$$mode" = select-return; then head -c 32 /dev/urandom >"$$scratch/nonce"; printf %s "$${UNTIL:?set UNTIL to the exclusive Unix expiry second}" >"$$scratch/until"; else : >"$$scratch/nonce"; : >"$$scratch/until"; fi; \
+	  if test "$$mode" = select || test "$$mode" = select-return; then ./ck text participant/random.ck >"$$scratch/nonce"; printf %s "$${UNTIL:?set UNTIL to the exclusive Unix expiry second}" >"$$scratch/until"; else : >"$$scratch/nonce"; : >"$$scratch/until"; fi; \
 	  $(PARTICIPANT_RUN) 5<"$$scratch/path" 6<"$$EDITION" 7<"$$scratch/nonce" 8<"$$scratch/until" 9<"$$scratch/public"
 
 circle-preview circle-ticket circle-verify: ck

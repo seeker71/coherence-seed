@@ -130,7 +130,8 @@ itself where each was a call (`emit.fast`, `form/baseline.aarch64.ck`, builders 
 an `all` gathers, reads how much is gathered, reads the number an integer node holds, finds a node by its id in the
 shared settled table, and at a self call's loop head boxes a number from -128 to 127 by finding it in the settled
 index; where a find misses, it asks. Elsewhere it boxes a number by the `mki` door in its head; on a second thread that
-door asks the walker, and `all` gathers in the thread's own area (`ground/threads.ck`). The asks left are mostly a `join`, a number an `all` gathers, a chain's push, reading a cell, a
+door asks the walker. The gather checks space before boxing a number. A worker uses its
+own area and the owner grows it on demand (`ground/threads.ck`). The asks left are mostly a `join`, a chain's push, reading a cell, a
 list, `ASK_MKI` and a boxing. The last of the five makes a query's third run about 11% fewer instructions (14.7 G
 against 16.5 G) and costs its first two about 2% more, the compile of the compiler 4% more (193 G) and the kept
 compiler 0.4 MB (2.9 MB). `ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of
@@ -147,13 +148,12 @@ met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which r
 kept compiler holds its compile sources and not `ck`. A folder of kept code over its bytes gives up an entry whole,
 its lens first (`region/trim.ck`), so no lens is left without its code for a reader to report (`ice-starts`).
 
-A cold start takes the leaves it would compile, `walk.go`, `walk.restore` and `digest.main`, from `ice/start.ck`, which
-`make header` writes on AArch64 by a cold start that leaves them alone. A leaf is taken where its key is this start's and
-its bytes answer its id; a compiler or a walker that moved has another key and is compiled here, as before. The
-`start-keep` part of `make check-native` holds that a cold start answers the same with the tree's leaves and with ones
-compiled here, that `ice/start.ck` is what a cold start compiles, and that a damaged kept leaf is left and compiled
-again. Compiling them with the walked compiler was most of a cold start: `ground/add.ck` took 22.5 G instructions.
-x86-64 still compiles them.
+Cold starts take the walker, restore and digest leaves from the processor's own archive,
+`ice/start.ck` on arm64 and `ice/start-x86.ck` on x86_64. Each leaf is stored as packed
+bytes under a key that includes the target and sources. The loader checks the content ID
+and compiles again on a miss. On Darwin, `make header` regenerates both archives when
+both targets can run. `make check-native` compares cold answers to freshly compiled ones
+and tests recovery after damaging a cached leaf.
 
 A first run compiles nothing of what the program calls: it walks, in the bootstrap's walker, finding the binding of an
 entry from bound-by-node along the bindings' previous ones. `ground/compiled-eval.ck` holds the lookup on a rebinding, an

@@ -3,7 +3,7 @@ export ROLE OWNER_ENDORSEMENT LISTENER_ENDORSEMENT
 
 circle-propose: ck
 	@$(PARTICIPANT_TMP); printf %s "$${OWNER:?set OWNER}" >"$$scratch/owner"; printf %s "$${LISTENER:?set LISTENER}" >"$$scratch/listener"; printf %s "$${CIRCLE:?set CIRCLE}" >"$$scratch/circle"; \
-	  head -c 32 /dev/urandom >"$$scratch/episode"; ./ck text participant/roster.ck 3<"$$scratch/owner" 4<"$$scratch/listener" 5<"$$scratch/circle" 6<"$${OWNER_PUBLIC:?set OWNER_PUBLIC}" 7<"$${LISTENER_PUBLIC:?set LISTENER_PUBLIC}" <"$$scratch/episode"
+	  ./ck text participant/random.ck >"$$scratch/episode"; ./ck text participant/roster.ck 3<"$$scratch/owner" 4<"$$scratch/listener" 5<"$$scratch/circle" 6<"$${OWNER_PUBLIC:?set OWNER_PUBLIC}" 7<"$${LISTENER_PUBLIC:?set LISTENER_PUBLIC}" <"$$scratch/episode"
 
 circle-propose-return: ck
 	@./ck text participant/return.ck <"$${ROSTER:?set ROSTER to the original public roster}"

@@ -252,7 +252,7 @@ table, by the layout's rows, and the member part after them.
 | bound-by-node | words | for each node, its newest binding; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
 | cells | words | for each node used as a cell, the node it holds |
-| trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, each note, faster form and born code, so a fail leaves them and keeps what they hold |
+| trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, faster forms and born code, so a fail leaves them and keeps what they hold |
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |

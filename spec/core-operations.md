@@ -585,7 +585,7 @@ like any other.
 | 76 | read | t | the node leaf t stores as records (`spec/node-encoding.md`, section 8); refused bytes answer nothing with the refusal's word, `syntax` for bytes that are not records |
 | 77 | print | x | a text leaf holding x's canonical print: `form/print.ck`'s; unbound, the fault `unbound` |
 | 78 | id | x, optionally `bytes` or `file` | a bytes leaf holding x's content id; given `bytes`, the SHA-256 of the leaf x's own bytes, hashed by the compiled leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, `form/digest.aarch64.ck`); given `file`, the SHA-256 of the file whose path is the leaf x, read in pieces of 1 MiB through the same leaf (its state stays in the leaf's scratch, and the last piece pads with the length of the whole), so a file of any size is hashed in the room of one piece; nothing with `no-file` when it cannot be read, or when its device, inode, size or either time moved while it was read. The answer is kept by those five, to the nanosecond: in the process, and as a file of its own named by them in the folder `region/rest.ck` chooses (`digests` in the user's cache, or `CK_DIGESTS`), marked when used and held to 1 MB by taking away those used longest ago, so a file is hashed once a machine while it stands as it was. A start that asks it is not saved |
-| 79 | file | p, optional r | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read. With a list of two whole numbers, `(file p (list at n))` answers the n bytes of the file from byte at, fewer past its end, read in place rather than whole (a model's header without its weights); the path is asked again for each piece, so a file put in its place is read anew. With r, p names a stream socket of this host (a unix socket): the bytes of leaf r are written to it whole, and the answer is what the peer sends until it ends, read as a file is; nothing with `no-file` when no peer answers there. With a whole number of seconds after r, `(file p r seconds)`, a peer that has not taken the request and ended its answer by then has not answered: nothing with `no-answer`. A framed request can use `(file p r seconds yes)` to keep the write side open until the response ends. This lets a peer distinguish a complete HTTP request from a client disconnect. It is the door to a local peer, such as the shared model server, and nothing else of the network. On Windows a peer at a drive-letter path listens on a Win32 socket, which the bootstrap does not speak: `translation/http.ck` asks it through the Winsock client `host/winsock.ck`. With r and the word `store`, `(file p r store)`, the bytes of leaf r are written whole to a name of their own in the folder of p, which is then renamed to p, so no reader sees half of it; it answers `yes`, or nothing with `no-file` when it cannot be written. A start that asks a peer, reads a piece of a file or writes a file is not saved |
+| 79 | file | p, optional r | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read. With a list of two whole numbers, `(file p (list at n))` answers the n bytes of the file from byte at, fewer past its end, read in place rather than whole (a model's header without its weights); the path is asked again for each piece, so a file put in its place is read anew. For a stream, use offset zero to take up to n bytes, as in `participant/random.ck`. With r, p names a stream socket of this host (a unix socket): the bytes of leaf r are written to it whole, and the answer is what the peer sends until it ends, read as a file is; nothing with `no-file` when no peer answers there. With a whole number of seconds after r, `(file p r seconds)`, a peer that has not taken the request and ended its answer by then has not answered: nothing with `no-answer`. A framed request can use `(file p r seconds yes)` to keep the write side open until the response ends. This lets a peer distinguish a complete HTTP request from a client disconnect. It is the door to a local peer, such as the shared model server, and nothing else of the network. On Windows a peer at a drive-letter path listens on a Win32 socket, which the bootstrap does not speak: `translation/http.ck` asks it through the Winsock client `host/winsock.ck`. With r and the word `store`, `(file p r store)`, the bytes of leaf r are written whole to a name of their own in the folder of p, which is then renamed to p, so no reader sees half of it; it answers `yes`, or nothing with `no-file` when it cannot be written. A start that asks a peer, reads a piece of a file or writes a file is not saved |
 | 80 | clock | | nanoseconds on a clock that only moves forward |
 
 Text comes in through `file`, which reads the standard input under its usual path, and goes out
@@ -706,6 +706,8 @@ answer, and a fail back to that choice enters it again, to its next answer or it
 walker runs the recipe from its start and passes over the answers already given. That walk must meet what the first run met. Holds,
 bindings, rooms and host calls are put back or passed over; a note stands. So a call of code that has written a note does not suspend
 where it has a recipe: it declines there, its notes are put back, and the walker runs the recipe.
+The resume entry receives the original frame address, saved top and byte length. It checks the exact
+span against the stack floor and restores the frames once before returning to generated code.
 
 A choice point marks where the nodes, their parts, what was gathered and the rooms stood when it
 was made. A fail that returns to it gives back every node made since, as a machine for a
@@ -908,6 +910,11 @@ berth's word for the function is cleared after each call, so running the berth l
 calls nothing and is the fault `crash`. A raw supervisor call and a store at an absolute address are refused while a choice is
 open, as entry 98 is.
 
+Bind `(host.search-open)` before testing it to observe the enclosing choice. On Darwin,
+`host.spawn-wait` takes a nonempty list of text arguments starting with the executable path
+and returns the raw wait status. It invokes no shell. `host.folder` returns directory entries
+in host order, excluding `.` and `..`. These operations run outside a choice.
+
 What the host does cannot be undone, so `host` is a fault, `irreversible`, while any choice is
 open, inside an `all` or an `outcome` included: effects happen where nothing can fail back over
 them. With no choice open a program wrote a file through `creat`, `write` and `close`, and found
@@ -941,7 +948,10 @@ read a held cell, and intern a value in the same store. The admitted operations 
 `thread-store-operation` and its opcode.
 Compiled code makes a number through a box door in the thread's header, which asks the owner
 for it. It gathers for `all` in an area of the thread's own, so threads gathering at once do not
-mix; `thread.gather-room` items fit, and past them the worker faults with `thread-gather-full`.
+mix. The initial buffer holds `thread.gather-room` items. When it fills, the waiting worker
+hands the append to its owner. The owner grows the buffer in the framebuffer's rooms,
+copies the occupied handles, then publishes the new offset and capacity before waking
+the worker. A reused body can draw on its previous buffer. The region's allowance applies.
 The walker owns code publication, effect journals
 and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
 
