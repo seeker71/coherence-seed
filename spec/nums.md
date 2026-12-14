@@ -1755,7 +1755,9 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
   declares to a recipe that calls the receiver's own method, held under `(CLASS nums.method-key METHOD)`, in one layer with
   the package's own declarations, so that a method can call the package's functions and they its
   methods. A call `(r.call M receiver …)` dispatches by the receiver's blueprint and is written
-  `receiver.m(…)`.
+  `receiver.m(…)`. Replacing a class retires its old methods and removes the class from their
+  dispatch lists. Only the final declaration of a class in a package installs its methods.
+  Backtracking restores the prior dispatch entries and their owners.
 - **Constants and layout.** A function without parameters whose body is a literal is written as a
   constant, and a number it names is written by that name (`LOWER_A <= letter`). Each function
   numbers its own fresh names, and a loop over a list named in the plural takes the singular
