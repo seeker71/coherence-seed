@@ -144,6 +144,15 @@ short one in a folder and in the shared place and holds all of this. A short one
 met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
 kept compiler holds its compile sources and not `ck`. A folder of kept code over its bytes gives up an entry whole,
 its lens first (`region/trim.ck`), so no lens is left without its code for a reader to report (`ice-starts`).
+Each pass of the trimmer reads what the folder holds then, so processes trimming one folder at once stop at its bound;
+`check-live` runs eight of them, and a sweep of memory budgets in which a fault of the saver names the full area and no
+run ends in a fault of the processor. Each entry taken away costs one pass over the folder, so a folder of many small
+digests far over its bound is slow to trim.
+
+A host call with a choice open faults `irreversible` in the walker. A compiled function that answered and suspended
+leaves such a choice: builder 219 met it in `ground/account-show.ck` (`account.open`) when the chooser was made to walk
+wherever a program had bound a bootstrap operation, a change to `walked_choose` that `make check-image` then shows.
+The walked and compiled meanings differ there, and that is open.
 
 Cold starts take the walker, restore and digest leaves from the processor's own archive,
 `ice/start.ck` on arm64 and `ice/start-x86.ck` on x86_64. Each leaf is stored as packed

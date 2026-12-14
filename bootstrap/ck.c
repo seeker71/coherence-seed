@@ -1197,7 +1197,7 @@ static void kept_room(H h, ChoicePoint *q, uint64_t *rtop, int rooting) {
   uint64_t at; memcpy(&at, bytes + nd[h].off, 8);
   if (at >= q->mtake && at < N(A_ROOMS)) { if (rooting) root(((Room *)(rooms + at))->bp); if (at + roomlen(at) > *rtop) *rtop = at + roomlen(at); } }
 static void forgot(H h) { uint64_t s = hash(nd[h].comp, nd[h].bp, payload_of(h), nd[h].n), i = s & (tcap - 1); while (tab[i] && tab[i] != h) i = (i + 1) & (tcap - 1); if (tab[i] == h) tab[i] = 0;   /* the working indexes forget h, newest first */
-  if (nd[h].ida) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
+  if (nd[h].ida && icap) { for (i = idstart(NID(h), icap); idtab[i] && idtab[i] != h; i = (i + 1) & (icap - 1)) {} if (idtab[i] == h) idtab[i] = TOMB; } }
 static void rekey(int a, uint32_t *t, H h, H n, int values) {   /* what a table keyed by handle holds for h goes with it to n; values: it holds a node, forwarded here */
   uint32_t v = later(a, h) ? t[h] : 0; if (v) { t[h] = 0; charge(a, n); t[n] = values ? fwd(v) : v; } }
 static uint64_t look;   /* fails wait to here */
@@ -2625,6 +2625,18 @@ static H told(int n, char **paths) {
   g[5] = program_path ? txt(program_path) : E(NO);         /* the program whose loads region/rest.ck spreads into the start, or none */
   return mk(1, catalogue(REST_TOLD), g, 6, &why);
 }
+/* The answer line: a word and the node's canonical print, made by the recipe form/print.ck beside the executable answers.
+ * It runs after the program, in its region, on the bootstrap's code alone, so nothing the program bound is seen, and
+ * nothing it held back for later runs; the machine then shows the program's end again. */
+static void show(int fd, const char *word, H v) {
+  answering = 1; char path[PATH_MAX]; size_t len; Status why; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
+  beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
+  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
+  if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
+  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = was; answering = 0;
+  if (!t) die("form/print.ck beside the executable did not print the answer");
+  put(fd, word); if (!send_fd(fd, bytes + nd[t].off, nd[t].n)) exit(2); put(fd, "\n");
+}
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;
 static H rest_load(void) {
@@ -2638,7 +2650,7 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   q[0] = KID(v, w); for (uint32_t i = 0; i < n; i++) q[i + 1] = a[i];
   for (uint32_t i = 0; i <= n; i++) q[i] = mk(1, E(QUOTE), &q[i], 1, &why);
   run(mk(1, E(CALL), q, n + 1, &why));
-  if (W->outcome == 'f') { H r = W->reason; put(2, "region/rest.ck faulted: "); if (r && !nd[r].comp) send_fd(2, bytes + nd[r].off, nd[r].n); put(2, "\n"); }   /* a mistake of the saver is seen, not taken for no image */
+  if (W->outcome == 'f') show(2, "region/rest.ck faulted: ", W->reason ? W->reason : E(NO));   /* a mistake of the saver is seen, not taken for no image */
   return W->outcome == 'n' ? W->v : 0;
 }
 /* A folder written to is held to its bytes when the process ends, by taking away the files used longest ago: region/trim.ck, read only then and
@@ -2835,18 +2847,7 @@ static int execute_image(const char *path, int warm, int keyed, char **starts) {
   if (!reborn()) return port(W->outcome == 'f' ? 2 : 0, W->reason);
   fb->me.started = 1; return port(0, 0);                  /* the image was the start, and it is over: a request is the program's */
 }
-/* The answer line: a word and the node's canonical print, made by the recipe form/print.ck beside the executable answers.
- * It runs after the program, in its region, on the bootstrap's code alone, so nothing the program bound is seen, and
- * nothing it held back for later runs; the machine then shows the program's end again. */
-static void show(const char *word, H v) {
-  answering = 1; char path[PATH_MAX]; size_t len; Status why; Machine m = *W; uint64_t later = nafter; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
-  beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
-  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
-  if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
-  t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = ~COOL; answering = 0;
-  if (!t) die("form/print.ck beside the executable did not print the answer");
-  put(1, word); if (!send_fd(1, bytes + nd[t].off, nd[t].n)) exit(2); put(1, "\n");
-}
+static void fulls(void) { for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i])); }   /* what a full area faults with, in this region */
 /* ice/seed.ck beside the executable, built by form/seed.ck, runs before anything is walked: it holds the leaves the walker needs in their cells
  * and, before them, the layout's facts that region/rest.ck is told, held in a cell that an image keeps with its nodes. */
 static char seed_path[PATH_MAX];
@@ -2973,7 +2974,7 @@ static int command(int argc, char **argv) {
       for (int i = 3; i < argc; i++) av[k++] = argv[i];   /* region/rest.ck puts a stream after the program's loads and the program last */
       argv = av; argc = k; program_path = argv[2]; }
   }
-  text_base = ntext; store_init(); sow(0);
+  text_base = ntext; store_init(); sow(0); fulls();
   char entered[PATH_MAX] = "";                              /* the start: the image seed-run opens, or the files before the program */
   int start = numeric_io ? 2 : 3, starts = numeric_io ? 1 : argc > 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) ? argc - 3 : 0;
   int skip = 0, keyed = image_enter(&starts, &argv, start, entered, &skip), warm = keyed > 0 ? keyed : 0;   /* warm: how many of the start's files it stands for */
@@ -2983,13 +2984,12 @@ static int command(int argc, char **argv) {
   for (uint32_t i = 0; warm && i < nbind + nout; i++) { Binding *b = i < nbind ? &bd[i] : &out[i - nbind]; b->steps = b->under = 0; b->coded = b->uses = b->made = b->seen = b->ran = b->fell = 0; }   /* a run's costs are its own, not its start's */
   if (warm) fb->me.coded = fb->me.timed = 0;
   keyed = keyed >= 0; fb->me.entered = (uint32_t)warm;        /* the region says whether this run entered an image: how many of the start's files it stood for */
-  for (int i = 0; i < A_COUNT + S_COUNT; i++) full_at[i] = seen_as(S_FULL, numeric_io ? mki(i) : txt(AREA_NAME[i]));
-  if (!warm) sow(1);
+  fulls(); if (!warm) sow(1);
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
     char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
     after_seen = USED(A_CELLS, E(AFTER)) ? held[E(AFTER)] : 0;
-    for (int i = 3 + warm; i < argc; i++) { run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
+    for (int i = 3 + warm; i < argc; i++) { run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(1, W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
@@ -3006,7 +3006,7 @@ static int command(int argc, char **argv) {
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
     }
-    char o = W->outcome; show(o == 'n' ? "node " : o == '0' ? "nothing " : "fault ", o == 'n' ? W->v : W->reason);
+    char o = W->outcome; show(1, o == 'n' ? "node " : o == '0' ? "nothing " : "fault ", o == 'n' ? W->v : W->reason);
     return o == 'f' || cmd[0] == 't';
   }
   put(2, "usage: ck execute IMAGE | run F [B..] | text F [B..]\n");
