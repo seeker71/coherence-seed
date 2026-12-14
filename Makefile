@@ -592,10 +592,14 @@ check-image: seed-run
 	    $(MAKE) --no-print-directory gpu-queue; \
 	    $(MAKE) --no-print-directory metal-image METAL_RECIPE=ground/metal-polynomial.ck METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck METAL_IMAGE="$$work/run/image"; \
 	    ./ck text ground/metal-requests.ck > "$$work/requests"; \
-	    rm -f "$$images"/*.image; (cd "$$work/run" && CK_IMAGES= "$$root/seed-run" image) < "$$work/requests" > "$$work/cold"; \
-	    (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/replies"; saved=$$(ls -i "$$images"); test -n "$$saved"; \
-	    (cd "$$work/run" && "$$root/seed-run" image) < "$$work/requests" > "$$work/warm"; \
-	    cmp -s "$$work/cold" "$$work/replies" && cmp -s "$$work/cold" "$$work/warm" && [ "$$saved" = "$$(ls -i "$$images")" ] || { echo "Metal: the replies of a start entered from its image differ from a cold start's, or it was not entered"; exit 1; }; \
+	    metal_run() { (cd "$$work/run" && { if [ -n "$$3" ]; then export CK_FB="$$3"; else unset CK_FB; fi; } && CK_IMAGES="$$2" "$$root/seed-run" image) < "$$work/requests" > "$$work/$$1"; }; \
+	    mkdir -m 700 "$$work/metal-cache"; metal_run cold "" ""; metal_run replies "$$work/metal-cache" ""; \
+	    ( reg=/ck.enter.$$$$; trap '$(call fb,drop $$reg) >/dev/null 2>&1 || :' EXIT; \
+	      metal_run warm "$$work/metal-cache" "$$reg"; \
+	      entered=$$(printf 'region("%s") saved("start-counts")\n' "$$reg" | ./ck text nums/ask.ck | cut -f1); \
+	      [ "$$entered" = 1 ] || { echo "Metal: expected one image entry, got $$entered"; exit 1; } ); \
+	    for response in replies warm; do cmp "$$work/cold" "$$work/$$response" || { \
+	      echo "Metal: $$response differed from cold"; for sample in cold "$$response"; do ./ck run ground/metal-replies.ck < "$$work/$$sample" | head -c 320; echo; done; exit 1; }; done; \
 	    got=$$(./ck run ground/metal-replies.ck < "$$work/replies"); test "$$got" = 'node #33' || { echo "Metal replies differed: $$got"; exit 1; }; \
 	    echo "Metal: direct, attached and batched calls by ID agree with NUMS frames, cold and entered from the image of the start that loads them, the device opened after"; \
 	    printf '(note "rounds" %s)' "$(METAL_ROUNDS)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rounds"; \
