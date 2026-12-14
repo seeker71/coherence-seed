@@ -1072,15 +1072,15 @@ G = .ck-ground
 # whose maker then makes every settled node again; ground-isolated runs every other row.
 # Beside them two makers of substrates of their own, with members, start from folders of kept code and images of their own:
 # a maker that compiles the walker's leaves, with a member that compiles them and then one that enters them kept, and a maker
-# that enters them kept, with a member that compiles them. Their private code folders mark ice off so the
-# compiling cases build local leaves and the reusing cases read those leaves. Each member joins on its first start: every handle a start gives
-# names a node below where its start and the maker's part.
+# that enters them kept, with a member that compiles them. Each member joins on its first start: every handle a start gives
+# names a node below where its start and the maker's part. The kept folders of those that compile say ice-off, so their
+# starts compile the leaves where a cold start would take them from ice/start.ck.
 SLOW := ground/compiles-its-own.ck ground/bmf-agrees.ck ground/nums-compiled-agrees.ck
 ground-isolated-slow: ck
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$name'.pair) 2>/dev/null; $(call fb,drop '$$name'.kept) 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
 	  mkdir -m 700 "$$images/m" "$$images/j" "$$images/b" "$$images/n" "$$images/k"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
-	  for source in m j k; do mkdir -m 700 "$$images/$$source/kept-code"; printf x > "$$images/$$source/kept-code/ice-off"; done; \
+	  for made in m j k; do mkdir -m 700 "$$images/$$made/kept-code"; printf x > "$$images/$$made/kept-code/ice-off"; done; \
 	  member() { got=$$(CK_SHARE=$$1 CK_DIGESTS="$$images/$$2/kept" CK_IMAGES="$$images/$$3" ./ck run "$$images/yes.ck" $(MEMBER) 2>&1) || :; [ "$$got" = 'node (#33)' ] || echo "  $$4: $$got" >&3; }; \
 	  ( { $(call joined,$$name.pair); member $$name.pair j j "a member that compiled beside a maker that compiled"; \
 	      ls "$$images/j/kept-code" | grep -q -- '-start$$' || echo "  a member that compiled beside a maker that compiled kept no leaf" >&3; \
@@ -1595,9 +1595,9 @@ check-native: ck
 	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
-	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: four sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, and roots that answer more than once and mark, called by the walker) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots ran as code and kept their marks across each answer without falling, and a root whose answer stands on a note or on a chain over 64 KB fell to the walker";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: five sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note or on a chain over 64 KB fell to the walker";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \

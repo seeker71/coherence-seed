@@ -71,11 +71,12 @@ by number in a search keeps the calls it has not made outside the nodes, and `ba
 takes, as a choice does for a call by `(self)` (`ground/code-or-walker.ck`, builder 201). A search that notes or holds gives
 back too: what the call's journal names is kept and moves with it, so notes read back and what a failed path made goes; a
 call taken up begins where it was put aside, holds and bindings put back as at a fail and notes standing (builder 205). A
-call by number cannot be given back what its own path held, bound or took before it was made, so such a recipe is not
-written and the walker answers it (builder 206; compiled and walked answered differently until then). A search that binds
-gives back too: a path is left, and what it bound put back, before its nodes are given (builder 208). `base.floor` writes
-no code for a recipe that takes a room, nor for one that holds and calls itself by `(self)`, so the walker answers
-both. `base.floor`'s code notes the handle it gives, as `compile`'s does, so a collection keeps the
+call by number cannot be given back what its own path held, bound or took before it was made, so such a call is passed
+its answers through its callers instead, as a call by `(self)` is (builder 211; `ground/running-path.ck` holds compiled
+to walked over takes, binds, notes and holds). A search that binds gives back too: a path is left, and what it bound put
+back, before its nodes are given (builder 208). Each caller an answer passes through takes a frame, and code declines to
+the walker where the stack runs low; with an answer at every level the cost grows as the square of the depth
+(`floor/records.ck`, "compiler-coverage"). `base.floor`'s code notes the handle it gives, as `compile`'s does, so a collection keeps the
 node, and the compiler's own code, which reads a node's number and keeps none, notes nothing (builder 191). `x64.floor` (`nums/floor-x86.ck`) takes every number as true in an `if`, keeps truths apart from numbers, answers a recipe whose answers are some of each, and declines a shift past 63, the least number divided by -1 and arithmetic on a truth; `ground/lane-read.ck` holds it to the walker under `check-native`, and the x86-64 rebuild leaf is refused at `make header` if it asks the walker (builder 187). A `need` or a `when` that does not hold declines the call, so the walker answers it, and a recipe with an operation it has no code for fails and notes it (`(held "x64.untaken")`) where it faulted (builder 202). It writes no search, so x86-64 walks one. The compiler finds a function of its list by name in one
 pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
 start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
