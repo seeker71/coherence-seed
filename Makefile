@@ -700,8 +700,9 @@ check-live: ck
 	  wrong=; for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || wrong="$$wrong; asker $$p left $$?"; done; right=0; for i in $$(seq 1 16); do a="$$(tr -d '\n' < "$$work/a.$$i")"; if [ "$$a" = "(list \"node\" $$i)" ]; then right=$$((right+1)); else wrong="$$wrong; ask $$i was answered '$$(printf %s "$$a" | head -c 300)'"; fi; done; taken=$$(ask '(held "asks")'); \
 	  tickets=$$(printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null | awk 'NR == FNR { i[$$1] = $$2; next } ($$2 in i) { print $$1, i[$$2] }' "$$work/askers" - | sort -n | awk '{ printf " %s", $$2 }'); \
 	  [ $$right = 16 ] && [ "$$taken" = "list \"node\" list$$tickets" ] || { echo "live: of 16 asks sent at once as the run started, $$right were answered as asked; the run took '$$taken', their tickets say '$$tickets'$$wrong"; printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null; cut -d' ' -f1,2 "$$work/askers" | tr '\n' ';'; echo; exit 1; }; \
+	  k=0; until [ "$$(ask '(held #1005)')" = 'list "node" yes' ]; do goes "before it made the calls to be counted"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it made the calls to be counted"; exit 1; }; sleep 0.05; done; \
 	  sample() { printf '%s\n%s\n#9003' "$$name" "$$1" | ./ck text region/swap.ck region/all.ck; }; \
-	  case "$$(sample cost)" in '(list "node" (list 20 '*) ;; *) echo "live: both bindings and their recursive calls must be counted"; exit 1;; esac; \
+	  counts=$$(sample cost); case "$$counts" in '(list "node" (list 20 '*) ;; *) echo "live: both bindings and their recursive calls must be counted, and the sample answered '$$counts'"; exit 1;; esac; \
 	  [ "$$(sample count)" = '(list "node" yes)' ] && [ "$$(sample read)" = '(list "node" 0)' ] && [ "$$(sample release)" = '(list "node" yes)' ] || { echo "live: counter baseline or release failed"; exit 1; }; \
 	  told '(note #1004 yes)'; wait $$held || :; \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
