@@ -134,7 +134,8 @@ door asks the walker, and `all` gathers in the thread's own area (`ground/thread
 list, `ASK_MKI` and a boxing. The last of the five makes a query's third run about 11% fewer instructions (14.7 G
 against 16.5 G) and costs its first two about 2% more, the compile of the compiler 4% more (193 G) and the kept
 compiler 0.4 MB (2.9 MB). `ground/code-or-walker.ck` holds what the compiler does itself to the walker on integers of
-every width and on the bounds of what it boxes; a member of a named substrate has one empty place for a settled index
+every width and on the bounds of what it boxes, through parameters used only as nodes, which are the ones a loop's
+head boxes; a member of a named substrate has one empty place for a settled index
 by content and finds nothing there. These leaves are AArch64's; x86-64 keeps no compiled compiler. With nothing kept
 anywhere (`CK_CODE` new too) the second run first compiles the compiler.
 
