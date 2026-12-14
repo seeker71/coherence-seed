@@ -14,6 +14,10 @@ printf '%s\n' 'file("lens/rows.ck") ** :hole | count' | ./ck text nums/ask.ck   
 make save NAME=holes Q='lines open ** :hole | count'        # keeps it by its name, for saved() to ask
 ```
 
+The package writer renders the query engine in all seven language views. For example,
+`printf 'nums/query.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck`
+shows its classes and methods in Python. Execution against the framebuffer uses Form.
+
 ## What a query is
 
 A query is a node. Each step is an instance of a class of the package (`q.then`, `q.is`, `q.count`), and

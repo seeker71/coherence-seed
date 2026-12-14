@@ -2205,7 +2205,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     unjournal(0); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
-  int declined = 0, ready = 0;           /* the leaf left this eval to C; C did its step's preamble */
+  int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
   for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb && !quiet() ? B(cb) : &nobody;
   int from_eval = 0;                     /* leaf entered from M_EVAL: a positive answer is a step taken, not a popped frame */
   switch (W->mode) {
@@ -2328,17 +2328,18 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->outcome = W->v ? 'n' : '0'; W->mode = M_DONE; return;
     }
     leaf: {
-    H door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; Ret r;   /* the leaf the seed holds in the cell of frame evaluates and */
-    if (door != ret_door) { void *fn = door && local_code(door) ? birth(door) : NULL; ret_fn = fn; ret_door = door; }   /* returns while it can */
+    H door = declined ? seed_frame_door : USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; declined = 0;
+    if (door != ret_door) { ret_fn = local_code(door) ? birth(door) : NULL; ret_door = door; }
     int busy_proto = door && door != seed_frame_door;   /* ice walk.ret wants k; go-lite/go want busy */
     int64_t arg[8] = { busy_proto ? (!ready && (nn > sw || LIVE_DUE)) : (int64_t)W->k, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };
     room(A_FRAMES, (uint64_t)nfr + 1); room(A_LINKS, (uint64_t)nlink + 1);
     left = ntk; ready = 0;                /* and answers 0, -1 for room, -2 less a status for a fault, 1 for an eval step taken, or the frame it popped and left: */
-    if (!ret_fn || (r = host.call(ret_fn, arg)).k ||
+    Ret r = ret_fn ? host.call(ret_fn, arg) : (Ret){0, 3};
+    if (busy_proto && r.k == 3 && (ret_fn || code_target(door))) { declined = 1; break; }  /* another target or an explicit decline: retry the untouched step using the seed */
+    if (r.k ||
         (busy_proto ? (r.v < -2 - (int64_t)S_ZERO || (!from_eval && r.v > 0 && ((uint64_t)r.v >= fb->a[A_FRAMES].peak || fr[r.v].k != W->k)))
                     : (r.v < 0 || (uint64_t)r.v >= fb->a[A_FRAMES].peak || (r.v && fr[r.v].k != W->k))))
-      die(busy_proto ? "the cell of frame holds no walker for this processor, or it answered no frame it popped"
-                     : "the cell of frame holds no return for this processor, or it answered no frame it popped");
+      die("the frame leaf did not answer a frame it popped");
     if (busy_proto && r.v < -1) fault((Status)(-r.v - 2));
     if (r.v <= 0) { declined = !r.v && W->mode == M_EVAL; break; }
     if (from_eval) break;                 /* Form took the eval step (walk.value); continue with the head it wrote */

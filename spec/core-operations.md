@@ -709,6 +709,10 @@ where it has a recipe: it declines there, its notes are put back, and the walker
 The resume entry receives the original frame address, saved top and byte length. It checks the exact
 span against the stack floor and restores the frames once before returning to generated code.
 
+A replacement in the frame cell runs only on its target processor. If it targets another
+processor or declines before taking a step, evaluation uses the bootstrap walker and returns
+use the seeded return leaf. Invalid return frames still stop execution.
+
 A choice point marks where the nodes, their parts, what was gathered and the rooms stood when it
 was made. A fail that returns to it gives back every node made since, as a machine for a
 backtracking language gives back its heap, except what no fail undoes and what that holds:
