@@ -748,8 +748,9 @@ Three things stay where they are. What the start made lies below a floor and is 
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
 back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
-handle with no choice open gives back first what was made since the floor or the last giving back,
-and the node is handed out where it then lies. A handle asked under a choice lifts the floor past
+handle with no choice open gives back first what was made since the floor or the last giving back
+when the requested node can still move. A node below the floor or at or below a handle already handed
+out can be numbered immediately. Ordinary collection still runs as the working store grows. A handle asked under a choice lifts the floor past
 what was made before the choice opened, which only a giving back made before then reaches, so from
 the first such handle on, a step with no choice open gives back each 4096 nodes made, and past an
 eighth of the allowance each 256. A run that keeps a handle of each node it makes gives nothing
