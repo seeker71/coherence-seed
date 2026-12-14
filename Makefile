@@ -6,6 +6,14 @@ CFLAGS = -std=c99 -O2 -Wall -Wextra -Werror
 ifneq (,$(filter MSYS% CYGWIN% MINGW%,$(shell uname -s)))
 CFLAGS += -Wno-misleading-indentation -Wno-format-truncation
 LDLIBS ?= -fno-use-linker-plugin
+# MSYS copies the target by default. The image checks need a real link
+# and a temporary directory whose mount preserves Unix permissions.
+export MSYS := $(filter-out winsymlinks:%,$(MSYS)) winsymlinks:sys
+IMAGE_ROOT = $${TMPDIR:-/tmp}
+private_images = setfacl -k "$$d" && chmod 700 "$$d" || exit 1; umask 077;
+# Windows charges commit for the page tables of each sparse framebuffer.
+# Keep the lane order and the workers inside each test, with fewer lanes in flight.
+LANE_JOBS ?= 2
 endif
 ifeq ($(shell uname -s),Linux)
 LDLIBS ?= -pthread -ldl -lrt
@@ -22,8 +30,9 @@ LONG = ground/long-recursion.ck
 # The run check-live asks: the same recursion, then an addition each 20 ms until the check notes #1004, so it outlives every ask.
 HELD = ground/long-held.ck
 STORE = ground/region-describes-itself.ck
-# Images of starts at rest that a check makes lie in a folder of its own in the tree, ignored by git, which it removes.
-IMAGES = "$$(mktemp -d "$$PWD/.ck-images.XXXXXX")"
+# Each check removes its own private image folder. MSYS uses the ACL-enabled temporary mount.
+IMAGE_ROOT ?= $$PWD
+IMAGES = "$$(mktemp -d "$(IMAGE_ROOT)/.ck-images.XXXXXX")"
 # A running check can remove its private tree while another caller enumerates source.
 FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
@@ -851,7 +860,10 @@ define lanes_run
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
       [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; \
       tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
-  for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do lane $$(awk -v l=$$l -v deep="$$deep" '$$1 == l && (!deep || $$2 == "full") { print $$3 }' "$$t/units") & done; wait; \
+  jobs=0; for l in $$(cut -d' ' -f1 "$$t/units" | sort -un); do \
+    lane $$(awk -v l=$$l -v deep="$$deep" '$$1 == l && (!deep || $$2 == "full") { print $$3 }' "$$t/units") & \
+    jobs=$$((jobs + 1)); if [ "$$jobs" = "$(LANE_JOBS)" ]; then wait; jobs=0; fi; \
+  done; wait; \
   if [ -n "$$deep" ]; then lane $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); fi; \
   if [ -s "$$t/ended" ]; then printf '%s\n' "region(\"$$run\") area(\"tallies\") {.group, .steps, .uses, .ran, .fell, .coded, .timed, .cpu, .trodden, .program}" | ./ck text nums/ask.ck 2> /dev/null > "$$t/rows"; \
     awk -F'\t' -v t="$$t" 'function text(h, s, i, c) { sub(/^\[bytes /, "", h); sub(/\]$$/, "", h); for (i = 1; i < length(h); i += 2) { c = index("0123456789abcdef", substr(h, i, 1)) * 16 + index("0123456789abcdef", substr(h, i + 1, 1)) - 17; if (c < 1) break; s = s sprintf("%c", c) } return s } NR == FNR { split($$0, e, " "); to[e[1]] = e[2]; next } ($$1 in to) { print $$2, $$3, $$4, $$5, $$6, $$7, $$8, $$9, text($$10) >> (t "/" to[$$1] ".walked") }' "$$t/ended" "$$t/rows"; \
@@ -1322,7 +1334,13 @@ define area_whole
 	  [ "$$short" = 'fault (#16 [#2 66756c6c] [#2 6c6561662d6279746573])' ] || { echo "area: the same file under an allowance of 512 MiB, which is to fault full with leaf-bytes: '$$short'"; exit 1; }; \
 	  echo "area: a file of $$n bytes read whole under an allowance of $(2) bytes, less than twice its size, as one leaf: its count, its digest the one read in pieces and openssl's, its leaf bytes seen past its size by a second process; under 512 MiB the fault full with leaf-bytes"
 endef
+# The large file has its own region and temporary directory. It can be
+# hashed while the independent image fixtures run under the same watch.
 check-ice: ck
+	@$(MAKE) --no-print-directory -j2 ice-starts ice-area
+
+.PHONY: ice-starts ice-area
+ice-starts: ck
 	@set -eu; $(SAID) work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; \
 	  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
 	  word '(trial.template "Read: " ".")' >"$$work/template"; word '"B"' >"$$work/other"; \
@@ -1335,14 +1353,16 @@ check-ice: ck
 	  b=$$({ $(call joined,$$name); CK_SHARE=$$name ./ck text ice/named.ck $(MEMBER) lens/all.ck ice/ice.ck < .ck-check.ice > .ck-check.named; cat .ck-check.named; } | CK_SHARE=$$name ./ck run /dev/stdin $(MEMBER)); \
 	  if [ "$$b" = "node $$(./ck text lens/to-print.ck < ground/recursion.ck)" ]; then echo "ice: frozen by a program in form, thawed by a member of a substrate, and named by its handle alone, $$(./ck text lens/to-print.ck < .ck-check.named), by a second member: the same node"; \
 	  else echo "ice: named '$$(./ck text lens/to-print.ck < .ck-check.named)', which is '$$b'"; exit 1; fi
-	@d=$(IMAGES); mkdir -p "$$d/images"; export CK_IMAGES="$$d/images" CK_NO_BOOT=1; I="$$CK_IMAGES/coherence-seed-images"; trap 'rm -rf "$$d"' EXIT; \
+	@d=$(IMAGES) || exit 1; $(private_images) mkdir -p "$$d/images"; export CK_IMAGES="$$d/images" CK_NO_BOOT=1; I="$$CK_IMAGES/coherence-seed-images"; trap 'rm -rf "$$d"' EXIT; \
 	  bind() { printf '(#71 #4096 (#36 [#4 0%s]))' "$$1" | $(NODES) > "$$d/start.ck"; }; \
 	  printf '(#4096)' | $(NODES) > "$$d/program.ck"; \
 	  ask() { ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1; }; \
 	  image() { ls "$$I"/*.image 2>/dev/null; }; \
 	  fail=0; is() { [ "$$1" = "$$2" ] || { echo "  $$3: '$$1', not '$$2'"; fail=1; }; }; \
-	  bind 1; is "$$(ask)" 'node [#4 01]' 'built'; one=$$(image); [ -n "$$one" ] || { echo "  no image was saved"; fail=1; }; \
-	  is "$$(head -c 32 "$$one" | tail -c 16 | ./ck text translation/hex-stdin.ck)" "$$(otool -l ck | awk '/LC_UUID/ {f=1} f && /uuid/ {print $$2; exit}' | tr -d - | tr A-F a-f)" 'the identity an image is saved under'; \
+	  bind 1; is "$$(ask)" 'node [#4 01]' 'built'; one=$$(image); [ -n "$$one" ] || { echo "  no image was saved"; exit 1; }; \
+	  case "$$(uname -s)" in Darwin) uuid=$$(otool -l ck | awk '/LC_UUID/ {f=1} f && /uuid/ {print $$2; exit}' | tr -d - | tr A-F a-f);; \
+	    *) uuid=$$(printf %.16s no-uuid-absent--- | ./ck text translation/hex-stdin.ck);; esac; \
+	  is "$$(head -c 32 "$$one" | tail -c 16 | ./ck text translation/hex-stdin.ck)" "$$uuid" 'the identity an image is saved under'; \
 	  cp "$$one" "$$d/first"; is "$$(ask)" 'node [#4 01]' 'entered'; cmp -s "$$one" "$$d/first" || { echo "  an entered image changed"; fail=1; }; \
 	  rm -f "$$one"; is "$$(ask)" 'node [#4 01]' 'built again'; cmp -s "$$one" "$$d/first" || { echo "  two builds of one start differ"; fail=1; }; \
 	  entries=$$(od -An -tu4 -j 12 -N 4 "$$one"); header=$$((88 + entries * 24)); \
@@ -1369,7 +1389,7 @@ check-ice: ck
 	  export CK_IMAGES="$$d/saver/lens"; ./ck text lens/to-words.ck lens/all.ck < region/save.ck | sed 's/"no-shared"/"no-shared-row"/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/saver.ck"; export CK_IMAGES="$$d/images" && cp "$$d/saver.ck" "$$d/saver/region/save.ck"; \
 	  is "$$(sv)" 'node [#4 01]' 'a start after its saver changed'; [ -n "$$saver" ] && [ "$$(ls -i "$$d/saver/images"/*/*.image 2>/dev/null)" != "$$saver" ] || { echo "  an image was entered after the saver that wrote it changed"; fail=1; }; \
 	  printf '(#39 (#80) (#71 #4096 (#36 [#4 05])))' | $(NODES) > "$$d/impure.ck"; ./ck run "$$d/program.ck" "$$d/impure.ck" > /dev/null; is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that read the clock'; \
-	  printf '(#100 (#35 [#3]) (#36 (#40 (#39 (#42 (#44 (#49 (#35 [#3 01]) (#65 ^1)))) [#4]) (#108 (#67 ^1 ^9) (#110 (#37 (#38) ^1 (#46 ^9 [#4 01])) [#4 08])))) (#100 ^9 (#37 ^1 (#94 [#4 c804] ^20) ^12) (#100 (#35 [#3 02]) (#37 ^1 (#94 [#4 d004] ^20) ^12) (#70 #89 (#70 #16 (#43 (#40 [#2 73] (#70 #94 (#70 #16 (#43 (#40 (#47 (#46 ^9 ^26) [#4 0010]) ^42)))))))))))' | $(NODES) > "$$d/top.ck"; ./ck run "$$d/top.ck" | sed 's/^node //' | $(NODES) > "$$d/stack.ck"; printf '(#90 [#2 73])' | $(NODES) > "$$d/held.ck"; one1=$$(./ck run "$$d/held.ck" "$$d/stack.ck"); \
+	  printf '(#100 (#35 [#3]) (#36 (#40 (#39 (#42 (#44 (#49 (#35 [#3 01]) (#65 ^1)))) [#4]) (#108 (#67 ^1 ^9) (#110 (#37 (#38) ^1 (#46 ^9 [#4 01])) [#4 08])))) (#100 ^9 (#37 ^1 (#94 [#4 c804] ^20) ^12) (#100 (#35 [#3 02]) (#37 ^1 (#94 [#4 d004] ^20) ^12) (#70 #89 (#70 #16 (#43 (#40 [#2 73] (#70 #94 (#70 #16 (#43 (#40 (#47 (#46 ^9 ^26) [#4 0040]) ^42)))))))))))' | $(NODES) > "$$d/top.ck"; ./ck run "$$d/top.ck" | sed 's/^node //' | $(NODES) > "$$d/stack.ck"; printf '(#90 [#2 73])' | $(NODES) > "$$d/held.ck"; one1=$$(./ck run "$$d/held.ck" "$$d/stack.ck"); \
 	  is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that read the stack'; [ "$$one1" != "$$(./ck run "$$d/held.ck" "$$d/stack.ck")" ] || { echo "  two starts read the same bytes of the stack: one was entered"; fail=1; }; \
 	  if [ "$$(uname -m)" = arm64 ]; then printf '(#89 [#2 74] (#51 [#52 40e03bd5010080d2c0035fd6]))' | $(NODES) > "$$d/code.ck"; printf '(#90 [#2 74])' | $(NODES) > "$$d/counter.ck"; one1=$$(./ck run "$$d/counter.ck" "$$d/code.ck"); \
 	    is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'a start that ran code'; [ "$$one1" != "$$(./ck run "$$d/counter.ck" "$$d/code.ck")" ] || { echo "  two starts read one count of the clock in code: one was entered"; fail=1; }; \
@@ -1414,7 +1434,7 @@ check-ice: ck
 	  mkdir -m 777 "$$d/open" "$$d/open/coherence-seed-images"; chmod 777 "$$d/open/coherence-seed-images"; is "$$(CK_IMAGES="$$d/open" ask)" "$$(CK_IMAGES= ask)" 'a folder others may write'; is "$$(ls "$$d/open/coherence-seed-images" | wc -l | tr -d ' ')" 0 'images kept in a folder others may write'; \
 	  mkdir -m 777 "$$d/pub"; chmod 777 "$$d/pub"; is "$$(CK_IMAGES="$$d/pub" ask)" "$$(CK_IMAGES= ask)" 'a folder of images under one others may write'; is "$$(ls -A "$$d/pub" | wc -l | tr -d ' ')" 0 'images kept under a folder others may write'; \
 	  printf '(#70 #16 (#43 (#40 (#79 [#2 636b3a6b6570742f6b] [#2 78] #117) (#79 ^4))))' | $(NODES) > "$$d/kept.ck"; kept() { mkdir -p -m 700 "$$d/$$1/d"; env -u CK_NO_BOOT CK_IMAGES="$$d/$$1" CK_DIGESTS="$$d/$$1/d" ./ck run "$$d/kept.ck" 2>&1; }; is "$$(kept ko)" 'node (#16 #33 [#1 78])' 'code kept and read back in the folder region/rest.ck made beside the digests'; \
-	  mkdir -p -m 700 "$$d/kw/d-code" "$$d/kl/real"; chmod 777 "$$d/kw/d-code"; ln -s "$$d/kl/real" "$$d/kl/d-code"; is "$$(kept kw)$$(ls -A "$$d/kw/d-code")" 'node (#16)' 'code kept in a folder others may write'; is "$$(kept kl)$$(ls -A "$$d/kl/real")" 'node (#16)' 'code kept through a link'; \
+	  mkdir -p -m 700 "$$d/kw/d-code" "$$d/kl/real"; chmod 777 "$$d/kw/d-code"; ln -s "$$d/kl/real" "$$d/kl/d-code"; test -L "$$d/kl/d-code" || exit 1; is "$$(kept kw)$$(ls -A "$$d/kw/d-code")" 'node (#16)' 'code kept in a folder others may write'; is "$$(kept kl)$$(ls -A "$$d/kl/real")" 'node (#16)' 'code kept through a link'; \
 	  shared=$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l); is "$$(env -u CK_IMAGES HOME= ./ck run "$$d/program.ck" "$$d/start.ck")" "$$(CK_IMAGES= ask)" 'a start with no HOME'; is "$$(ls -R /Library/Caches/coherence-seed 2>/dev/null | wc -l)" "$$shared" 'images kept without a HOME'; \
 	  printf '(#89 #103 (#34 (#89 [#2 61] [#4 01])))' | $(NODES) > "$$d/a.ck"; printf '(#89 #103 (#34 (#89 [#2 62] [#4 02])))' | $(NODES) > "$$d/b.ck"; printf '(#70 #16 (#43 (#40 (#90 [#2 61]) (#90 [#2 62]))))' | $(NODES) > "$$d/ab.ck"; \
 	  is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'two files each leaving what runs after'; is "$$(./ck run "$$d/ab.ck" "$$d/a.ck" "$$d/b.ck")" 'node (#16 [#4 01] [#4 02])' 'the same start entered'; \
@@ -1467,6 +1487,8 @@ check-ice: ck
 	  is "$$(cd "$$o" && CK_IMAGES= "$(CURDIR)/ck" run start.ck 2>&1 >/dev/null)" 'ck: form/doors.ck is not the file the seed vouches for: its rows run untrusted and slower until make header writes the seed for it' 'a start that read other bytes by the name of a file the seed vouches for, said once'; \
 	  [ $$fail = 0 ] && echo "stale: every case answered as a cold start, and no image it must not enter was entered; a start that ran code one of our writers wrote from nodes was saved and entered, and one that ran code given as bytes, read through the Form reader, packed from bytes it holds or packed by a writer's row after the start bound a name that row calls or held a cell that row reads, also through a node of the writer's own in a recipe of the start, was not; a start saved at another allowance saved the same pages, and the executable built for x86-64, where it runs, answered the same cold start and content-identity vectors; a start entered the image of its part at rest and ran the rest; a directory over its cap after a save was under it, the image just saved kept, and nothing not its own touched; code was kept and read back in the folder region/rest.ck made beside the digests, and not in one others may write or one reached through a link; a second checkout at the same content entered the first one's image, a file changed in one made that one's image apart while the other's was kept, and a checkout's own image went once its file no longer held; an entry moved the last use of the image and the witness it used, eviction took the image used longest ago, and a new image under a start name replaced the one whose maker no longer held it; a change of the saver alone set apart the images it wrote; the bootstrap's start went without the stage and its passes until an image of them was kept, then through them, saved as the pages that differ from the stage's image and entered through it, which eviction kept while that image needed it, and started again when it was gone; a start that gave back what it made was charged, run and entered, as one that made nothing; and an entered start named the files it stands on among what it read (CK_READS); a start that read 80 files was saved and entered; a cell a writer's recipe wrote, called by a start no writer took, is marked; a start that read other bytes by the name of a file the seed vouches for said so once on stderr, naming the file, and one that read the file it vouches for said nothing; while the stage, the passes and the seed's entry points stay their writers' own"; \
 	  [ $$fail = 0 ]
+
+ice-area: ck
 	$(call area_whole,1074790401,1610612736)
 
 # A file past the 4 GiB the store's leaf bytes reserved until layout version 49, read whole in a process alone: deep, for the
@@ -1824,7 +1846,7 @@ check-native: ck
 	      *) echo "lean-swap: answers, effects or the forms bound moved ($$out)"; exit 1;; esac; \
 	    [ "$${lstep:-0}" -gt 0 ] || { echo "lean-swap: framebuffer left no step row"; exit 1; }; \
 	    echo "lean-swap: with no part named, the chooser read each binding's time in code and gave the loop's root its lean form (#1132 alone), looked again and left the full form in place once it was asked for, and gave the lean one again when the root was released to it; a round took $$(echo "$$out" | sed 's/.*(list \([0-9]*\) \([0-9]*\)))$$/\1 \2/' | awk '{ printf "%.1f ms in the full form and %.1f in the lean one", $$1 / 1e6, $$2 / 1e6 }'), a measure of this run that no expectation holds"; \
-	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked between the making and the landing was held, met at that state; the call running at a request began in the lean form and went on in the full one from its next loop head, inside that call, answering the same (a deopt map: each loop head of the root has a point bound in both forms); 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
+	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked between the making and the landing was held, met at that state; the call running at a request began in the lean form and went on in the full one from its next loop head, inside that call, answering the same; 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
 	  ( $(SAID) name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \
 	    out=$$($(call fb,show $$name) 2>/dev/null | grep '^outcome'); sstep=$$($(call fb,show $$name) 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
@@ -1995,6 +2017,7 @@ flow-participant-account: ck seed-run
 # start), chosen for code once the walked ledger finds them due, so a later run in that folder walks less, with the
 # walker's answer each time.
 flow-translation-reference: ck
+	$(verify_translation_reference)
 	@test "$$(./ck run ground/translation-reference.ck)" = 'node #33'
 	@test "$$(./ck run ground/tone-reads.ck)" = 'node #33' || { echo "tone: the reader missed its gold, or its sums or its check of a rewording moved (make tone-measure)"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$$(mktemp -d); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.toned.$$$$) > /dev/null 2>&1 || true' EXIT; \

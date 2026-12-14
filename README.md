@@ -44,7 +44,7 @@ and run `pacman -Syu`. If the update asks you to close the shell, reopen it and 
 Use the MSYS compiler for the POSIX headers. From the MSYS shell run
 
 ```bash
-pacman -S --needed gcc make git time diffutils procps-ng openssl mingw-w64-ucrt-x86_64-libsodium
+pacman -S --needed gcc make git time diffutils procps-ng openssl openbsd-netcat mingw-w64-ucrt-x86_64-libsodium
 mkdir -p /ck-tmp
 mount | grep -q ' on /ck-tmp ' || mount -o acl,binary "$(cygpath -am /ck-tmp)" /ck-tmp
 export TMPDIR=/ck-tmp
@@ -59,8 +59,14 @@ make kg
 make check-native
 ```
 
-Repeat the mount check and export when starting a new session. The default MSYS
-temporary directory ignores Unix permissions. Some tests create private directories
+Repeat the mount check and export when starting a new session. The live
+translation tests use OpenBSD `nc -U` to answer requests on a Unix socket.
+The image checks use `setfacl` on a private test directory under `TMPDIR`
+and create MSYS links so the checks can distinguish a link from a copy.
+The Windows full run starts two lanes at a time because simultaneous sparse
+framebuffer mappings can exhaust Windows commit space even with free RAM.
+Use `make check-full LANE_JOBS=1` on a smaller machine.
+The default MSYS temporary directory ignores Unix permissions. Some tests create private directories
 with mode 700. Keep LF endings for tracked pages so the tracker reads their headings.
 If a previous experimental build left an incompatible startup image, compare
 `printf hello | ./ck text translation/hex-stdin.ck` with the same command
