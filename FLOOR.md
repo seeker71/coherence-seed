@@ -74,6 +74,17 @@ two of them with such a name bound, and checks what each leaves. `region/trim.ck
 before its code. It reads the folder on each pass, which costs a scan per eviction.
 `check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
+A query's search below a node (`until`, as `lines open until(:quote) :child ...`) tests each node it meets. When the
+test is a kind (`:quote`), `q.skip` compares the node's blueprint with that kind itself, and any other test goes
+through `q.walk` and the step's own `q.run`; `flow-walker` asks both ways of seven kinds over five stored files and
+holds them equal. What a fresh folder's first query walks, where it goes and what it costs is asked with
+`make ask Q='region("/ck.name") saved("walked")'` (run it with `CK_FB=/ck.name`); `saved("start-steps")` names the
+share of a second run that decides what to compile. A query that opens a stored package declares its classes into
+the running query (`q.stored`, `nums.declare-types`), and a class whose body differs from the one running loses its
+methods: so a change to a class of `nums/query.ck` that a query runs makes `make check-bare` fault against the tree
+this one came from, until that tree holds it. The kind test is in functions (`q.below`, `q.walk`, `q.skip`) for that
+reason, and `q.go` stays in the classes.
+`saved("start-steps")` names the share of a second run that decides what to compile.
 
 ### Calls and storage
 
