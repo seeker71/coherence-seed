@@ -905,8 +905,8 @@ METAL_ROUNDS ?= 2
 # says what the rows marked full and deep took when they last ran on this machine, at whatever content. Which rows are marked deep is chosen
 # by a person from that line, so that what is marked full fits the budget when nothing is kept.
 # At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
-# processor, what it reused and what it left. A time is printed and judged by whoever reads it, since a time moves without a
-# defect.
+# processor, what it reused and what it left. A target's time is printed and judged by whoever reads it, since a time moves without
+# a defect; the run's own total is the budget someone decided, so a full run whose total, at the pace of a quiet run, is over it fails.
 # The budget's seconds are those of a quiet run, since the clock and the processor's seconds both grow when other work has the
 # machine (the same tree, the same target: 182 s of the processor at a load of 8 and 233 s at 63). So a run measures the machine
 # beside itself: every few seconds it starts a process that does one fixed piece of work, $(PACE_WORK) additions, which no file of
@@ -1038,7 +1038,8 @@ define lanes_run
   [ ! -s "$$t/untold" ] || { echo "$$name: the run $$run ($$(cat "$$t/run.pid")) took no row it was told, so an ask of it answered nothing (region/asking.ck, ask.start-patience): $$(tr '\n' ';' < "$$t/untold")"; exit 1; }; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   if [ -z "$$deep" ] && [ -z "$$reused" ]; then mean=$$(awk '{ s += $$3 } END { if (NR) printf "%.4f", s / NR }' "$$t/pace" 2> /dev/null); if [ -n "$$mean" ] && awk -v m=$$mean -v r="$${ref:-0}" 'BEGIN { exit !(r == 0 || m < r) }'; then echo $$mean > "$$V/pace"; fi; fi; \
-  echo "$$name: every target that ran ended within its $(LIMIT) s, counted at the pace of a quiet run, and left no process of its group behind"
+  echo "$$name: every target that ran ended within its $(LIMIT) s, counted at the pace of a quiet run, and left no process of its group behind"; \
+  [ -n "$$deep" ] || [ $$paced -le $(BUDGET) ] || { echo "$$name: failed: $$paced s at the pace of a quiet run is over its $(BUDGET) s"; exit 1; }
 endef
 # Share one turn across checkouts. A deadline on the wait never cancels the holder.
 TURN_WAIT ?= $(LIMIT)
