@@ -151,6 +151,11 @@ place, and the walk's end to the code's, and names the place that differs; a cal
 a choice is handed to it with the code, which it runs again as it enters, in the state the call met,
 for up to 256 answers or until the code declines.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
+A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
+when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
+observes, and the fence neither hands such a call nor names a walk through its code as differing.
+`ground/code-hands-answers.ck` holds an observer reached only through two rows of code, and the same rows compiled
+without the note, which the fence names as differing.
 Notes the code writes when it is run again stand before the walk, and answers after the first are walked outside
 the quiet the first one has, so an observer met there is not set.
 A generator that writes a note and holds or marks something runs as code: its notes stand
