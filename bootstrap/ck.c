@@ -2440,13 +2440,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     /* Once restored, the cells themselves mark the last note for each key. Earlier values no longer keep nodes alive. */
-    if (q->mtrail == ntrail && q->mnode == nn && sw <= nn) { ftop = 0; N(A_ROOMS) = q->mtake; } else {
-      uint32_t from = q->mtrail, w = from;
-      for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp == E(NOTE)) held[trail[i].key] = 0;
-      for (uint32_t i = ntrail; i-- > from; ) if (trail[i].bp == E(NOTE)) {
-        Trail *e = &trail[i]; if (held[e->key]) e->bp = 0; else held[e->key] = e->old; }
-      for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp) trail[w++] = trail[i];
-      ntrail = w; reclaim(q); for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */ }
+    if (q->mtrail == ntrail && q->mnode == nn && sw <= nn) { ftop = 0; N(A_ROOMS) = q->mtake; }   /* the leaf left one entry a noted key, the last */
+    else { reclaim(q); for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old; }   /* notes stand */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
     if (q->all == 3) {                    /* a range: its next integer, and the choice closes with the last */
