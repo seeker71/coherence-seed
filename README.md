@@ -67,6 +67,15 @@ The Windows full run keeps up to three lanes active because simultaneous
 sparse framebuffer mappings can exhaust Windows commit space even with free RAM.
 It starts the longest queues first and fills a free slot when a lane ends.
 Use `make check-full LANE_JOBS=1` on a smaller machine.
+
+For repeated validation with GCC, `make profile` builds the bootstrap twice.
+The first build records which paths the lens round trip takes. GCC uses those
+counts to optimize the second build. Both must reproduce the stored nodes
+before the recipe replaces `ck` and `seed-run`. Run it with both programs idle,
+then run `make check-full`. Replacing the executables invalidates previous
+test results and any local signatures. Use `make -B ck seed-run` to return to
+the ordinary build.
+
 The default MSYS temporary directory ignores Unix permissions. Some tests create private directories
 with mode 700. Keep LF endings for tracked pages so the tracker reads their headings.
 If a previous experimental build left an incompatible startup image, compare

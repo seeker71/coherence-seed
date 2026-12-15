@@ -81,6 +81,17 @@ ck: $(BOOT)
 seed-run: ck
 	cp -f ck $@
 
+# GCC keys the counters by the output name. Keep both passes beside the seed
+# and install only after the trained executable repeats the comparison.
+.PHONY: profile
+profile:
+	@set -eu; p=.ck-profile.$$$$; trap 'rm -f "$$p" "$$p.exe" "$$p-ck.gcda" "$$p.exe-ck.gcda"' EXIT; \
+	  for pass in generate use; do \
+	    $(CC) $(CFLAGS) -fprofile-$$pass -fno-profile-values -o "$$p" bootstrap/ck.c $(LDLIBS); \
+	    got=$$(./"$$p" run ground/lens-round-trip.ck); \
+	    test "$$got" = 'node (#16)' || { echo "profile: $$pass returned $$got" >&2; exit 1; }; \
+	  done; cp -f "$$p" ck; cp -f ck seed-run
+
 # The observer is a program in Form, tools/fb.ck: a second process that lists the bootstrap's processes, shows one frame of a
 # region (or one node of it), lists what a run cost, records frames as page differences, replays a recording and drops a region.
 # It reads what to do as words: $(call fb,show NAME) in a recipe, make -s fb DO='show NAME' by hand. It runs apart from the
@@ -1279,6 +1290,9 @@ LATE_NATIVE = (let lf (host.code share.swap-leaf) both (tuple "made by both" "na
 # and the third as they differ and the last is answered.
 FENCE = printf '(hold hands (tuple (step (read (file "form/fence.ck"))) %s))' $(1) | ./ck text lens/to-nodes.ck lens/all.ck
 FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/compile.aarch64.ck"))) (if ((host-target) = amd64-sysv) (step (read (file "form/floor-x86.ck"))) yes) (layer (seq (bind \#7860 {a | (a + 1)}) (bind \#7861 {a | (a + 2)}) (bind \#7862 {a | (a + 2)}) (bind \#7863 {a | (fault "planted")}) (bind \#7864 {n | (if (n < 1) 0 (1 + (call (self) (n - 1))))}) (note (join observes (tuple \#7862)) yes) (let build {entry | (if ((host-target) = amd64-sysv) (x64.floor entry 1) (compile entry))} made (call build \#7860) f1 (fast \#7861 made) f2 (fast \#7862 made) f3 (fast \#7863 made) f4 (fast \#7864 (call build \#7864)) fenced (hold hands (tuple (step (read (file "form/fence.ck"))) 1)) named (outcome (tuple (\#7862 1) (\#7860 5) (\#7861 1))) faulted (outcome (\#7863 1)) broke (child (outcome (fault 0)) 0) (if (named = (tuple broke (tuple fence.differs \#7861 (outcome 2) (outcome 3)))) (if (faulted = (tuple broke (tuple fence.differs \#7863 (outcome 2) (outcome (fault "planted"))))) ((\#7864 8000) = 8000) no) no)))))
+# Only the relay writes to the observer. A child that inherits a descriptor
+# during the lane tests can no longer delay the observer's end of input.
+# Each shell starts a fresh member per number and compares every answer.
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
@@ -1300,33 +1314,34 @@ ground-isolated: ck
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
 	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; $(COMMITS) > $(G).commits; capture_start=$$(date +%s); \
 	  while :; do mkfifo $(G).hold; \
-	  CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many < $(G).hold > $(G).rested 2>&1 & maker=$$!; exec 8> $(G).hold; $(call joined,$$name.l); \
-	  ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 8>&- & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1 8>&-) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
+	  { IFS= read -r action < $(G).hold && [ "$$action" = scan ] && cat ground/substrate-lanes.ck; } | \
+	    CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many > $(G).rested 2>&1 & maker=$$!; $(call joined,$$name.l); \
+	  ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
 	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") break;; \
-	    "publication completed before the stop") exec 8>&-; wait $$maker || :; rm -f $(G).hold; \
+	    "publication completed before the stop") echo retry > $(G).hold; wait $$maker || :; rm -f $(G).hold; \
 	      [ $$(( $$(date +%s) - capture_start )) -lt $(LIMIT) ] || { echo "ground: the observer missed publication within $(LIMIT) seconds"; exit 1; };; \
 	    *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; done; \
-	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 8>&- & v=$$!; \
+	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & v=$$!; \
 	  n=0; until $(call shown,$$name.l) 2> /dev/null | awk -v p=$$v '$$5 == p && $$8 - $$10 > 9999 { f = 1 } END { exit !f }' || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  kill -9 $$v; wait $$v 2> /dev/null || :; [ $$n -le 400 ] || { echo "ground: the member to kill was not seen with working nodes in its lane"; exit 1; }; \
-	  bounded() { ( sleep 10; kill -9 $$1 2> /dev/null ) 8>&- & b=$$!; rc=0; wait $$1 2> /dev/null || rc=$$?; kill $$b 2> /dev/null || :; wait $$b 2> /dev/null || :; [ $$rc != 137 ] && rested $$1 && ended=$$((ended + 1)) || :; }; rested() { $(call shown,$$name.l) 2> /dev/null | grep " pid $$1 " | grep -q " rested "; }; ended=0; asked() { n=0; until $(call fb,show $$1) > /dev/null 2>&1 || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; printf '%s\n(add 1 2)' $$1 | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 8>&- || :; }; \
-	  printf stay | CK_FB=$$name.a ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 8>&- & a=$$!; asked $$name.a; kill -TERM $$a; bounded $$a; \
-	  CK_FB=$$name.o sh -c 'printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).orphan; wait' 8>&- & p=$$!; asked $$name.o; \
+	  bounded() { ( sleep 10; kill -9 $$1 2> /dev/null ) & b=$$!; rc=0; wait $$1 2> /dev/null || rc=$$?; kill $$b 2> /dev/null || :; wait $$b 2> /dev/null || :; [ $$rc != 137 ] && rested $$1 && ended=$$((ended + 1)) || :; }; rested() { $(call shown,$$name.l) 2> /dev/null | grep " pid $$1 " | grep -q " rested "; }; ended=0; asked() { n=0; until $(call fb,show $$1) > /dev/null 2>&1 || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; printf '%s\n(add 1 2)' $$1 | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || :; }; \
+	  printf stay | CK_FB=$$name.a ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & a=$$!; asked $$name.a; kill -TERM $$a; bounded $$a; \
+	  CK_FB=$$name.o sh -c 'printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).orphan; wait' & p=$$!; asked $$name.o; \
 	  o=$$(cat $(G).orphan); kill -9 $$p; wait $$p 2> /dev/null || :; n=0; while kill -0 $$o 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; kill -9 $$o 2> /dev/null || ! rested $$o || ended=$$((ended + 1)); \
 	  [ $$ended = 2 ] || { echo "ground: of 2 members asked to end (by a signal after an ask from outside was answered, by its parent killed outright), $$ended ended within 10 s and left their lanes at rest"; exit 1; }; \
-	  seq 1 $(MANY) | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'got=$$(printf %s "$$0" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$0: $$got"' > $(G).differences 8>&-; \
-	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1 8>&-) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
-	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 8>&- & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1 8>&-) || :; wait $$k || :; \
+	  seq 1 $(MANY) | xargs -n 10 -P 6 sh -c 'for member do got=$$(printf %s "$$member" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$member: $$got"; done' lanes > $(G).differences; \
+	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
+	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1) || :; wait $$k || :; \
 	  [ "$$got|$$(cat $(G).o.keeps1)" = 'node (#16 [#4 806576814a] [#4])|node (#16 [#4 806576814a] [#4])' ] || echo "  two members whose loop does not fit the allowance unless collected: $$got; $$(cat $(G).o.keeps1)" >> $(G).differences; \
 	  late() { rm -f $(G).o.$$1.go $(G).o.$$1.open $(G).o.$$1.settled; \
 	    mkfifo $(G).o.$$1.go; printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.late; \
-	    ( exec 9> $(G).o.$$1.go; : > $(G).o.$$1.open; n=0; until [ -e $(G).o.$$1.settled ] || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; printf go >&9 ) 8>&- & w=$$!; \
-	    ./ck run $(G).o.$$1.late $(MEMBER) > $(G).o.$$1.got 2>&1 8>&- & b=$$!; n=0; until [ -e $(G).o.$$1.open ] || ! kill -0 $$b 2> /dev/null || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	    printf '(at (handle (tuple "made by both" "%s")))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.first; ./ck run $(G).o.$$1.first $(MEMBER) > /dev/null 2>&1 8>&- || echo "  the member that settles first ($$1) did not end" >> $(G).differences; : > $(G).o.$$1.settled; \
+	    ( exec 9> $(G).o.$$1.go; : > $(G).o.$$1.open; n=0; until [ -e $(G).o.$$1.settled ] || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; printf go >&9 ) & w=$$!; \
+	    ./ck run $(G).o.$$1.late $(MEMBER) > $(G).o.$$1.got 2>&1 & b=$$!; n=0; until [ -e $(G).o.$$1.open ] || ! kill -0 $$b 2> /dev/null || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
+	    printf '(at (handle (tuple "made by both" "%s")))' $$1 | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.$$1.first; ./ck run $(G).o.$$1.first $(MEMBER) > /dev/null 2>&1 || echo "  the member that settles first ($$1) did not end" >> $(G).differences; : > $(G).o.$$1.settled; \
 	    wait $$b || :; kill $$w 2> /dev/null || :; wait $$w 2> /dev/null || :; got=$$(cat $(G).o.$$1.got); [ "$$got" = 'node (#16 #33)' ] || echo "  a member that settles after another settled a node it also made ($$1): $$got" >> $(G).differences; }; \
 	  late handle '$(LATE_HANDLE)'; late native '$(LATE_NATIVE)'; \
-	  cat ground/substrate-lanes.ck >&8; exec 8>&-; wait $$maker || :;differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
+	  echo scan > $(G).hold; wait $$maker || :;differences=$$(cat $(G).differences); rested=$$(cat $(G).rested); \
 	  if [ -n "$$differences" ]; then printf 'ground: members through the lanes of one substrate:\n%s\n' "$$differences" | head -9; exit 1; fi; \
 	  case "$$rested" in *" settled nodes, 0 not found as themselves, "*"members not seen: 0; lanes not at rest as a scan finds them: 0; bytes charged beside what the lanes hold: 0; fewer lanes than members: yes; "*) ;; *) echo "ground: after $(MANY) members came and went through one substrate: $$rested"; exit 1;; esac; \
 	  ! $(call shown,$$name.l) > /dev/null 2>&1 || { echo "ground: the substrate of the many outlived its last member"; exit 1; }; \
