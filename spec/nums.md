@@ -1209,8 +1209,12 @@ it directly. Changing the definition gives a different key.
   `nums.interface-declaration` fills the holes by `nums.apply-template` (the wrong number of arguments is `e.template-arity`),
   and the class's method must have the type the filled interface gives with the receiver put in (`e.interface-method-type`).
   A value fits `(b.instance step (list A B))` where its class instances `step` with arguments each equal to the one asked for,
-  or `b.any` or `b.anything` there (`nums.instance-fits`). `ground/holes-package.ck` is written in every language that has
-  generics and run against what the engine answers; `ground/bmf-items.ck` holds the engine's faults.
+  or `b.any` or `b.anything` there (`nums.instance-fits`). A method called through such an interface is written with
+  the signature its receiver gives: the interface's or the class's, with the instance's arguments in its holes
+  (`write.call-signature`); a receiver of no known kind is read through the interface with a kind the nodes do not say
+  in each hole. `ground/holes-package.ck` is written in every language that has generics and run against what the
+  engine answers, a class that runs another step on the first answer of a choice among them; `ground/bmf-items.ck`
+  holds the engine's faults.
 - **Value specialization.** `nums.specialize` retains the filled-value convention for an
   anonymous data template and returns an application for a callable or named declaration.
   The grammar bootstrap uses `nums.apply-template` for positional tree substitution.

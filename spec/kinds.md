@@ -87,7 +87,9 @@ A slot gets a row only where the proved kind is tighter than the declared one: a
 something, or a `list` that is proved to be a `(list K)` of a known `K`. The row is `(write.row KEY KIND)`, the shape
 of every row beside the nodes: `KEY` is the function name for its result, `(b.parameter F i)` for a parameter,
 `(b.local F j)` for a local, with `F` the function name or `(b.method owner name)`. A method that an interface of its
-object declares gets no result or parameter row: its signature is the interface's. `nums/kinds.ck` is
+object declares gets no result or parameter row: its signature is the interface's. A call of such a method through a
+receiver whose kind is the interface answers the result the interface declares, and `b.anything` where that result is
+one of its holes, since the solver keeps no arguments of an instance (`kinds.through`). `nums/kinds.ck` is
 `(list scope rows conflicts reasons counts)`; the scope is the list of packages the solver reads together, and the
 last two parts are "A reason for every field" below.
 
