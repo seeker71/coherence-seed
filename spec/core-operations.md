@@ -795,8 +795,8 @@ since the newest choice's mark is given back, and the trail and the open choices
 with the rest, so a fail puts back what it would have. What lies below that mark stays until the
 choice closes, so the store gives back at a step where at least half of what lies above the floor
 lies above the newest mark, not inside a `tuple` whose mark is a few nodes down. A run that asks the
-id of everything it makes keeps nothing for that: `ground/store-bounded.ck` counts 1,500,000 rounds of
-`(count (id (tuple n acc m)))` under 64 MiB, and `ground/compiles-a-recipe.ck` the same, compiled.
+id of everything it makes keeps nothing for that: `ground/store-bounded.ck` counts 400,000 rounds of
+`(count (id (tuple n acc m)))` under 64 MiB (a store that kept each id faults "full ids" between 100,000 and 200,000 rounds), and `ground/compiles-a-recipe.ck` the same, compiled.
 `ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, takes a handle
 every 2000 rounds through 400,000 more, outside and inside a `tuple`, which fill that allowance if
 a handle keeps what was made before it, and finds the nodes

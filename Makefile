@@ -696,7 +696,7 @@ check-image: seed-run
 	    done; \
 	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	    row() { printf '(seq (note "shared fixture" yes) (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
-	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row last '(seq (note "expect" "late") (note "patience" 1) (note "learn" yes))'; \
+	    row hold '(note "role" "holder")'; row cpu '(note "expect" "cpu")'; row gpu '(note "expect" "gpu")'; row any '(note "expect" "any")'; row refuse '(seq (note "expect" "any") (note "refuse" yes))'; row last '(seq (note "expect" "late") (note "patience" 1) (note "learn" yes))'; \
 	    row before '(seq (note "measure" 2) (note "expect" "none"))'; row after '(seq (note "measure" 2) (note "expect" "slower") (note "drop" yes))'; \
 	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
 	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
@@ -706,7 +706,7 @@ check-image: seed-run
 	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-gpu" < "$$work/matvec.metallib") || { echo "matvec: the run after the holder was killed faulted: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after the holder was killed its claims were not dropped and the GPU was not used, or an answer differed: $$got"; exit 1;; esac; \
 	    ./ck run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.a" & first=$$!; \
-	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
+	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-refuse" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
 	    wait $$first; wait $$second; \
 	    for two in a b; do got=$$(cat "$$work/two.$$two"); case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: two processes at once on one account, answers differed: $$got"; exit 1;; esac; done; \
 	    got=$$(./ck run ground/account-show.ck "$$work/where-before"); \
@@ -722,7 +722,7 @@ check-image: seed-run
 	    case "$$got" in 'node (#16 [#2 66656174757265] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] [#4 03] #33 [#2 6d6574616c2d6c6976652d64657074682d68656c64])') ;; *) echo "metal-live-depth live: $$got"; exit 1;; esac; \
 	    echo "$$out" | grep -q 'feature' || { echo "metal-live-depth live: FB outcome missing feature ($$out)"; exit 1; }; \
 	    echo "$$out" | grep -q 'metal-live-depth-held' || { echo "metal-live-depth live: FB outcome missing depth ($$out)"; exit 1; }; \
-	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU (one that waited out its bound answered by the CPU), two processes at once on one account gave the reference bytes, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and a third process read the GPU's scale in the account risen from none to above as predicted by those late calls ($$slower) and dropped it; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
+	    echo "matvec: chosen by the live account across processes: with the GPU held by another process every call went to the CPU, with its claimant killed every call was given to the GPU (one that waited out its bound answered by the CPU), two processes at once on one account gave the reference bytes, the second with the device's memory refused (e.declined) answering every call that needed the device by the CPU with the reference bytes and no call waited out, with a patience of 1 ns every call the device had not finished by its bound was answered by the CPU with the reference bytes ($$late), and a third process read the GPU's scale in the account risen from none to above as predicted by those late calls ($$slower) and dropped it; Metal 4x2 fill→host-decode selected feature with fuse-before-dispatch and framebuffer depth: $$got"; \
 	  fi
 
 # The door to a local peer, (file path request), is held against a peer nc stands on a unix socket.
