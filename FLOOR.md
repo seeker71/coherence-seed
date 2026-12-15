@@ -102,9 +102,10 @@ The lens printing nodes as words runs as code too. A generator that writes a not
 its code, and the reader now checks the names of a `let` and of a recipe as it learns them, so printing notes
 nothing (builder 224: `form/base.aarch64.ck` printed warm walked about 5.8 million steps before and 3 after, the
 same bytes out). `ground/running-path.ck` prints a stored file through the code and sees that none of it falls.
-A choice whose first arm is a cut need followed by a cut runs as code. A cut still declines `control-op` in a `seq`
-that is a body itself, in a `let` body, after a `need` that answers more than once and between the parts of a choice
-arm; `saved("declines")` over a run names the recipe.
+A cut runs as code in a choice arm, in a `seq` that is a body, in a `let` body, after a `need` that answers
+more than once and between the parts of a choice arm; `ground/running-path.ck` holds those to the walker, with every
+answer, their order and the holds. A cut that is an operand of arithmetic still declines `control-op`, and `(cut)` with
+no part declines too; `saved("declines")` over a run names the recipe.
 
 A recipe made where it is called that calls itself, the loop most of the tree's table walks are written as, is
 lifted into a function of its unit: what it read around it becomes arguments, and each self call hands them on.
