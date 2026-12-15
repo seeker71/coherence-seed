@@ -1487,7 +1487,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
 static int trying; static uint32_t hand_at; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
@@ -1498,7 +1498,7 @@ static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
     uint64_t at; Suspended s; memcpy(&at, susp + N(A_SUSPENDED) - 8, 8); memcpy(&s, susp + at, sizeof s);
     if (s.cp < ncp && cp[s.cp].all == CHOICE_RESUME && cp[s.cp].i == at / 8) break;
     pend_list_dropped(s.pend); N(A_SUSPENDED) = at; }
-  Suspended s = *who; s.pend = pend_now; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc;   /* the slots lie from byte 96 */
+  Suspended s = *who; s.pend = pend_now; s.bp = E(CHOICE_POINT); s.by = W->at; s.v = v; s.cp = ncp; s.words = (uint32_t)(size - 96) / 8; s.pc = pc; s.kept = nnoted;   /* the slots lie from byte 96 */
   uint64_t at = N(A_SUSPENDED), head = (sizeof s + 7) & ~7ull, n = head + 8 * (uint64_t)s.words + 8; room(A_SUSPENDED, at + n);
   for (; pend_now; pend_now = pend[pend_now + PC_OLDER]) pend[pend_now + PC_NOTED] = 0, pend[pend_now + PC_BOUND] = pend[pend_now + PC_OUT] = UINT32_MAX;   /* a later call's journal is all theirs to put back, and none of what it binds is known */
   memcpy(susp + at, &s, sizeof s); memcpy(susp + at + head, frame + 96, 8 * (size_t)s.words); memcpy(susp + at + n - 8, &at, 8);
@@ -1520,7 +1520,7 @@ static void restood(const Stood *s) {     /* bindings, rooms and their bytes put
 }
 static uint32_t *journal(uint32_t kind) {
   room(A_NOTED, (uint64_t)nnoted + J_WORDS); uint32_t *e = noted + nnoted; nnoted += J_WORDS; e[0] = kind; e[5] = fb->keep; return e; }
-static int noting(void) { uint32_t j = 0; while (j < nnoted && noted[j] != J_NOTE) j += J_WORDS; return j < nnoted; }   /* a note the walker's run of the recipe would meet */
+static int noting(void) { int note = 0, other = 0; for (uint32_t j = 0; j < nnoted; j += J_WORDS) { if (noted[j] == J_NOTE) note = 1; else other = 1; } return note && !other; }   /* notes and no hold or mark: code with no journal of its own across its answers, which a decline could not put back */
 static void unsuspended(uint64_t from) {  /* the records of suspended functions from byte from on given up, with the calls they had not made */
   uint64_t top; Suspended over; while (N(A_SUSPENDED) && (memcpy(&top, susp + N(A_SUSPENDED) - 8, 8), top >= from)) { memcpy(&over, susp + top, sizeof over); pend_list_dropped(over.pend); N(A_SUSPENDED) = top; } }
 static void unjournal(uint32_t from) {    /* latest first: the cells as they were, and what stood at each mark */
@@ -1538,9 +1538,9 @@ static void path_left(uint32_t m, int marked) {       /* to the mark at m, which
   nnoted = w;
 }
 static void stay(int made, int suspends) {   /* what a call that stays did, written in its order */
-  for (uint32_t j = nnoted; j > 0; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] != J_MARK) held[e[1]] = e[2]; }
-  for (uint32_t j = 0; j < nnoted; j += J_WORDS) { uint32_t *e = noted + j;
-    if (e[0] == J_MARK) continue;
+  for (uint32_t j = nnoted; j > 0; ) { uint32_t *e = noted + (j -= J_WORDS); if (e[0] != J_MARK && !(e[0] == J_NOTE && j < who->kept)) held[e[1]] = e[2]; }
+  for (uint32_t j = 0; j < nnoted; j += J_WORDS) { uint32_t *e = noted + j;   /* a note an earlier answer wrote stands as it was: the entry is kept for a decline to put back */
+    if (e[0] == J_MARK || (e[0] == J_NOTE && j < who->kept)) continue;
     wrote(e[1], W->env, made);
     if (e[0] == J_NOTE) kept(E(NOTE), e[1], e[3]);
     else if (ncp || suspends) { room(A_TRAIL, (uint64_t)ntrail + 1); trail[ntrail++] = (Trail){ E(TRAIL), W->at, e[1], held[e[1]] }; }

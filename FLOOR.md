@@ -134,8 +134,13 @@ result even when both writers produced code.
 
 A generator keeps the choices remaining at each answer. `ground/running-path.ck`
 compares resume, cut, hold, note, take, bind and host calls with the walker.
+A generator that writes a note and holds or marks something runs as code: its notes stand
+at each answer, and the journal it keeps across its answers puts a cell back to what it was
+when a later answer declines, so the walker runs the recipe again and meets what it met
+first. A generator that writes notes and nothing else keeps no journal and is still walked
+after its first answer.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
-need with multiple answers. An empty cut or a cut inside arithmetic still declines.
+need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
 A suspended search can still pass an answer back through all its callers. A chain
 with an answer at every level can therefore take quadratic time. Code declines
 to the walker when the stack runs low.
