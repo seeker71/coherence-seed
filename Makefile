@@ -34,8 +34,9 @@ endif
 endif
 SAID = case "$${BASH_VERSION:-}" in ?*) set -E; trap 'ck_end=$$?; case "$${BASH_SUBSHELL:-0}:$$-" in 0:*e*) printf "%s: ended with %s at: %s\n" "$@" "$$ck_end" "$$BASH_COMMAND" >&2; case "$$BASH_COMMAND" in [A-Za-z_]*=*) ck_var=$${BASH_COMMAND%%=*}; case "$$ck_var" in *[!A-Za-z0-9_]*) ;; *) eval "ck_said=\$${$$ck_var-}"; printf "%s: %s answered: %.800s\n" "$@" "$$ck_var" "$$ck_said" >&2;; esac;; esac;; esac' ERR;; esac;
 # What the host reads of its memory, said beside a failure that may follow it: a run is stopped for the host's pressure level and
-# a device's memory is refused by it (host/metal.ck, bootstrap/ck.c), whatever the program asked.
-HOST_SAID = if [ "$$(uname -s)" = Darwin ]; then printf 'the host says: memory pressure level %s (1 normal, 2 warning, 4 critical), %s free pages, %s%% of memory available\n' "$$(sysctl -n kern.memorystatus_vm_pressure_level)" "$$(sysctl -n vm.page_free_count)" "$$(sysctl -n kern.memorystatus_level)" >&2; fi
+# a device's memory is refused by it (host/metal.ck, bootstrap/ck.c), whatever the program asked. Of a run kept under the name in
+# host_region the line is what its own region says: the lane's count of growths the host stopped (`make fb`).
+HOST_SAID = if [ "$$(uname -s)" = Darwin ]; then printf 'the host says: memory pressure level %s (1 normal, 2 warning, 4 critical), %s free pages, %s%% of memory available\n' "$$(sysctl -n kern.memorystatus_vm_pressure_level)" "$$(sysctl -n vm.page_free_count)" "$$(sysctl -n kern.memorystatus_level)" >&2; fi; [ -z "$${host_region:-}" ] || { echo show $$host_region | $(FB) 2>/dev/null | grep -o 'the host stopped growth.*' | sed 's/^/the run: /' >&2; :; }
 LONG = ground/long-recursion.ck
 # The run check-live asks: the same recursion, then an addition each 20 ms until the check notes #1004, so it outlives every ask.
 HELD = ground/long-held.ck
@@ -551,7 +552,7 @@ endef
 gpu-queue: ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1; \
 	  $(GPU_QUEUE_BACKEND); \
-	  got=$$(run_queue) || :; test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; $(HOST_SAID); exit 1; }; \
+	  host_region=/ck.queue.$$$$; trap 'echo drop '$$host_region' | $(FB) > /dev/null 2>&1; rm -rf "$$work"' EXIT; got=$$(CK_FB=$$host_region run_queue) || :; test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; $(HOST_SAID); exit 1; }; \
 	  : >"$$work/groups"; if plan "$$work/groups" >/dev/null 2>&1; then echo 'empty GPU queue accepted'; exit 1; fi; \
 	  printf '\377' >"$$work/groups"; test "$$(plan "$$work/groups")" = '01 ' || { echo 'single GPU key differs'; exit 1; }; \
 	  printf '\377A\000A\377' >"$$work/groups"; \

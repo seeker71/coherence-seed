@@ -329,10 +329,6 @@ static uint64_t h_memory(void) {
   return available;
 }
 #define GROW_CHUNK (1u << 20)     /* resample host headroom as new memory is touched */
-static int host_gives(uint64_t bytes) {   /* the host's share, asked for bytes; a refusal is said once, so a run it stops is not read as one that met its allowance */
-  static int said; if (bytes <= h_memory()) return 1;
-  if (!said++) put(2, "ck: the host has no memory to give now (memory pressure, or too few free pages): this run stops for that, not for its allowance\n");
-  return 0; }
 /* CK_READS names a file that takes a line for each file read: the path the host has for what was opened (a file given as the input is
  * named as itself), or the path asked for and a question mark. A verdict is keyed by them. They are written once, as the process ends. */
 static char reads_buf[1 << 16]; static size_t reads_len; static int reads_enabled;
@@ -414,7 +410,7 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
   for (;;) {
     if (n == admitted && n < cap) {
       uint64_t more = cap - n < GROW_CHUNK ? cap - n : GROW_CHUNK;
-      if (!n || host_gives(more)) admitted += more;
+      if (!n || more <= h_memory()) admitted += more;
     }
     uint64_t chunk = admitted - n;
     if (until) {                          /* wait for the peer only until then; past it the peer has not answered */
@@ -529,7 +525,8 @@ static void area_full(int a) {            /* how far memory goes follows the pro
 }
 static int host_has_growth(uint64_t old, uint64_t next) {
   if (old / GROW_CHUNK == next / GROW_CHUNK) return 1;
-  return host_gives(next - old < GROW_CHUNK ? GROW_CHUNK : next - old);
+  uint64_t growth = next - old; int gives = (growth < GROW_CHUNK ? GROW_CHUNK : growth) <= host.memory();
+  ln->starved += !gives; return gives;   /* a growth the host had no memory for is state of its lane */
 }
 static uint64_t pages_for(uint64_t bytes_needed) { return (bytes_needed + FB_PAGE - 1) & ~(uint64_t)(FB_PAGE - 1); }
 static uint64_t area_extent(const Area *a, uint64_t count) {
@@ -2060,7 +2057,10 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
  * answers: code that declines is run again by the walker, so the cells are put back. With 256 added the answer is
  * asked as a number: k 0, or k 2 for nothing, or k 3 for a node that is no number. Otherwise k 4 and a handle, none for
  * nothing. A fault goes to the walker and does not come back here. */
-static int basic(long long op) { return op >= ADD && op <= LAST && !is_data(op) && op != NATIVE_OP && op != UP && op != BASE && op != STEP && op != OUTCOME && op != LAYER && !(op >= RANGE && op <= OUTSIDE) && op != AFTER; }
+static int basic(long long op) {
+  return op >= ADD && op <= LAST && !is_data(op) && op != NATIVE_OP && op != UP && op != BASE && op != STEP
+      && op != OUTCOME && op != LAYER && !(op >= RANGE && op <= OUTSIDE) && op != AFTER;
+}
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
