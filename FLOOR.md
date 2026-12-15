@@ -45,18 +45,19 @@ content IDs and compiles on a miss. Where both targets run on Darwin, `make head
 regenerates both archives. `check-native` compares the cold answers with a fresh
 compile and tests recovery from a damaged leaf.
 
-A run also asks the chooser while it runs (`walked.during` in `form/walked.ck`), between two steps and under
-whatever choices are open. It asks first once the program has walked what `walked.during-at` is worth (by
-default what compiling the compiler is taken to cost), then each time it has walked as much again, and not
-while the program's own compile is open. The pages a compile touches stay charged to the region after it, so
-a run compiles in this way only while what its areas have reached is under a quarter of its allowance
-(`walked.during-room`); a run near its allowance walks whole. It reads what each start recipe has walked since the program
-began; when that walking has cost `walked.during-at`, the recipes that pay get their code in that run, and
-their code stands past every fail. The ask's own steps are charged to no binding, and its last answer is
-the cell `walked.during-last`. The rows the run hands on include recipes it gave code, so later runs can
-compile a unit from recorded work.
-The chooser admits smaller callees when the estimated cost of
-walking the program since startup exceeds the cost of compiling the compiler. Shorter
+A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
+what the cell `walked.during` holds (`form/walked.ck`), inside an outcome and under whatever choices are
+open; what it decides is Form's. Its first look keeps what each binding has walked so far. It asks first
+once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
+taken to cost), then each time it has walked as much again, and not while the program's own compile is
+open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
+region's areas have reached is under a quarter of its allowance (`walked.during-room`); a run near its
+allowance walks whole. When a start recipe's walking since the first look has cost `walked.during-at`,
+the recipes that pay get their code in that run, and their code stands past every fail. The ask puts back
+the steps its compile charged to bindings, and its last answer is the cell `walked.during-last`. A recipe
+given code in the run is not among the rows the run hands on, so the next run walks it until it asks again.
+Once the program has walked what compiling the compiler is taken to cost, the ask lowers the rule's
+threshold to its smaller one (`walked.rule`), so the rows that run hands on admit smaller callees. Shorter
 runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
 folder. It checks direct answers and reports CPU and elapsed time, retained disk,
 and framebuffer counters. Delivery aggregates child counters and omits the parent
