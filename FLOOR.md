@@ -79,11 +79,11 @@ test is a kind (`:quote`), `q.skip` compares the node's blueprint with that kind
 through `q.walk` and the step's own `q.run`; `flow-walker` asks both ways of seven kinds over five stored files and
 holds them equal. What a fresh folder's first query walks, where it goes and what it costs is asked with
 `make ask Q='region("/ck.name") saved("walked")'` (run it with `CK_FB=/ck.name`); `saved("start-steps")` names the
-share of a second run that decides what to compile. A query that opens a stored package declares its classes into
-the running query (`q.stored`, `nums.declare-types`), and a class whose body differs from the one running loses its
-methods: so a change to a class of `nums/query.ck` that a query runs makes `make check-bare` fault against the tree
-this one came from, until that tree holds it. The kind test is in functions (`q.below`, `q.walk`, `q.skip`) for that
-reason, and `q.go` stays in the classes.
+share of a second run that decides what to compile. A query that opens a stored package declares what the package
+declares (`q.stored`), but for a class or function the running query holds with another body (`q.as-data`, `q.running`):
+reading a package, an older `nums/query.ck` among them, retires no running method, so a class of it can change.
+`flow-walker` opens a package whose `q.is`, `q.count` and `q.stored` differ and holds that the
+query still answers, the running shapes stay and the package's other declarations are made known.
 `saved("start-steps")` names the share of a second run that decides what to compile.
 
 ### Calls and storage

@@ -2291,7 +2291,11 @@ flow-walker: ck seed-run
 	    fast=$$(ask ":$$kind"); general=$$(ask "[:$$kind]"); \
 	    [ -n "$$fast" ] && [ "$$fast" = "$$general" ] && [ "$$fast" -gt 0 ] || { echo "query: until(:$$kind) answered $$fast where the general test until([:$$kind]) answers $$general over five stored files"; exit 1; }; covered="$$covered $$fast"; \
 	  done; \
-	  echo "query: until over a kind skips by the kind and answers what its general test answers, for seven kinds over five stored files ($$covered nodes)"
+	  printf '%s' '((b.instance b.package r.search) (r.type q.is (b.object (b.member q.kind b.any))) (r.type q.count (b.object (b.member q.input b.any))) (r.type q.stored (r.function (b.function b.any b.any) (list) (r.block (r.return no)))) (r.type model.sample (b.object (b.member model.token int))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/older.ck"; \
+	  types() { { printf 'lines open ** :r.type | count\n'; cat "$$@"; } | CK_NO_BOOT=1 ./ck text nums/ask.ck 2>&1; }; plain=$$(types "$$d/files"); older=$$(printf '%s\n' "$$d/older.ck" | types /dev/stdin "$$d/files"); \
+	  shapes=$$({ printf 'lines open .declarations .name declared | size\n%s\n' "$$d/older.ck"; } | CK_NO_BOOT=1 ./ck text nums/ask.ck 2>&1 | tr '\n' ' '); \
+	  [ "$$older" = "$$((plain + 4))" ] && [ "$$shapes" = '3 3 3 1 ' ] || { echo "query: a package opened as data whose q.is, q.count and q.stored differ from the running ones retired what runs: over it and five stored files $$older where $$plain and its four declarations were wanted; the shapes held after it $$shapes where the running three and its model.sample were wanted"; exit 1; }; \
+	  echo "query: until over a kind skips by the kind and answers what its general test answers, for seven kinds over five stored files ($$covered nodes); a package opened as data whose q.is, q.count and q.stored differ from the running ones retires nothing that runs, and declares what does not run ($$older types)"
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \

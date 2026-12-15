@@ -55,7 +55,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root |
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`), or a package path rendered with `written("nums/lang-java.ck")` |
-| `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
+| `file("p")` `open` `learn` `raw` | the node a file stores, a package's declarations made known but for those the running query holds with another body; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
 | `ledger` | read a packed walked ledger, one occupied row per answer |
 | `frames` | read the frame index, step, changed page count, packed elapsed milliseconds and page data offset from a recording |
 | `from("/ck.name",.pid)` | collect the projected leaf values from a region before running the enclosing query |
