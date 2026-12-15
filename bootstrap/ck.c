@@ -513,8 +513,8 @@ static uint64_t *fx, passing, passend; enum { FX = 11 };   /* the rows of effect
 #define NID(h) (ids + (uint64_t)nd[h].ida * IDREC + 4)
 static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBSTRATE_AREA_NAMES };
 /* Peaks charge touched pages. Growth beyond the allowance faults in the walker or exits before it can handle faults. */
-static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking, ended; static pid_t parent; static int full, parting, answering, finishing; static uint32_t hidden;   /* answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
-#define SPARE ((uint64_t)16 << 20)
+static sigjmp_buf in_code; static volatile sig_atomic_t coding, walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
+#define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
@@ -540,7 +540,7 @@ static uint64_t used_in(const Head *h, const Substrate *s) {   /* what a region 
     const Area *a = i < A_COUNT ? &h->a[i] : &s->a[i - A_COUNT]; used += pages_for(area_extent(a, a->peak)); }
   return used;
 }
-static uint64_t remaining_memory(void) { uint64_t used = used_in(fb, sub), limit = fb->me.allowance + (answering || finishing ? SPARE : 0); return used < limit ? limit - used : 0; }
+static uint64_t remaining_memory(void) { uint64_t used = used_in(fb, sub), limit = fb->me.allowance + (answering == 1 ? fb->me.allowance + SPARE : answering || finishing ? SPARE : 0); return used < limit ? limit - used : 0; }
 static int fits_growth(uint64_t old, uint64_t next) {
   uint64_t extra = pages_for(next) - pages_for(old);
   return !extra || (extra <= remaining_memory() && host_has_growth(old, next));
@@ -1010,7 +1010,7 @@ static uint32_t push(uint32_t t, H node, uint32_t i, uint32_t env, uint32_t cut,
  * frame it answers to are given back when no open choice and no user above (up) can return to
  * them. So a loop written as a recursion runs in the room of one round. */
 static void last(uint32_t up) {
-  uint32_t keep = W->k ? fr[W->k].mact : 1;
+  uint32_t keep = W->k ? fr[W->k].mact : act_floor;
   if (ncp && cp[ncp-1].mact > keep) keep = cp[ncp-1].mact;
   if (up >= keep) keep = up + 1;
   if (keep < nact) { nargp = act[keep].off; nact = keep; }
@@ -2199,8 +2199,8 @@ static uint32_t top = ~COOL;            /* what the top of a run sees: every bin
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand; Frame f; uint32_t i;
   const uint64_t text_base = ntext;
-  ret_door = 0; ret_fn = NULL; seed_frame_door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
-  nfr = nlink = nact = 1; nargp = ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
+  stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
+  if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: code_dropped(); coding = making = 0; ntk = left; unjournal(0); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 2: code_dropped(); if (answering == 2) answering = 0; printing_dropped(0);
@@ -2653,11 +2653,12 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   if (W->outcome == 'f') show(2, "region/rest.ck faulted: ", W->reason ? W->reason : E(NO));   /* a mistake of the saver is seen, not taken for no image */
   return W->outcome == 'n' ? W->v : 0;
 }
+static int spent(void) { for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return 1; return 0; }   /* a region that is full takes no more */
 /* A folder written to is held to its bytes when the process ends, by taking away the files used longest ago: region/trim.ck, read only then and
  * walked, is given the handle recipe 2 of region/rest.ck makes. (Taken at each write it would run a walk inside the run that wrote.) */
 static void kept_trimmed(void) {
   char path[PATH_MAX]; size_t len; Status why;
-  if (!kept_due || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
+  if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
   uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
   if (t) run(t);
@@ -2926,8 +2927,7 @@ static void walked_over(void) {                             /* the run is over: 
   LedgerCall c = { .op = 2 }; uint32_t at[WROWS], n = 0, m = 0; uint64_t mark = ntext;
   if (fb->me.started) { for (uint32_t i = began_n; i < nbind; i++) fb->me.later += bd[i].steps;
     for (uint32_t i = began_out; i < nout; i++) fb->me.later += out[i].steps; }
-  if (!began || !walked_rule(c.v)) return;
-  for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return;   /* a region that is full takes no more */
+  if (!began || !walked_rule(c.v) || spent()) return;
   for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && candidate(i)) at[n++] = i;
   if (!n) return;
   Walk *w = talloc(n * sizeof *w); uint64_t then = ntext;

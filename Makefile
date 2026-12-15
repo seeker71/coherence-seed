@@ -2033,7 +2033,16 @@ check-replay: ck
 	@set -eu; d=$(scratch_dir); key=/ck.refusal.$$$$; trap '$(call fb,drop $$key) >/dev/null 2>&1 || :; rm -rf "$$d"' EXIT; \
 	  printf '%s' '(seq (step (read (file "nums/ask-libs.ck"))) (nums.surprise (tuple "arg" each.offered 0 int "first")) (nums.surprise (tuple "arg" each.offered 0 int "next")) (nums.surprise (tuple "return" each.offered 0 int "other")) yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/seen"; \
 	  CK_FB="$$key" ./ck run "$$d/seen" >/dev/null; $(call fb,show $$key refusals) > "$$d/report"; \
-	  grep -E '^refusal .*"arg".*\(list 2 "first"\)' "$$d/report" >/dev/null && grep -E '^refusal .*"return".*\(list 1 "other"\)' "$$d/report" >/dev/null || { cat "$$d/report"; exit 1; }
+	  grep -E '^refusal .*"arg".*\(list 2 "first"\)' "$$d/report" >/dev/null && grep -E '^refusal .*"return".*\(list 1 "other"\)' "$$d/report" >/dev/null || { cat "$$d/report"; exit 1; }; \
+	  printf '(let inner {x | (let v (fault (tuple "boom" x)) v)} outer {y | (let w (call inner y) w)} (let a (call outer 5) a))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/read"; \
+	  got=$$(CK_FB="$$key" ./ck run "$$d/read") && { echo "fault region: a program that faults answered '$$got'"; exit 1; }; $(call fb,show $$key) > "$$d/at"; \
+	  grep -A1 '^activation .*(fault (join list (all (choice "boom"' "$$d/at" | grep -qx '  arguments  5' && grep -q '^  frame .* let .*(call (arg 1n) 5)' "$$d/at" || \
+	    { echo "fault region: after the answer line, the activation and the calls above it are not the faulting program's"; sed -n '/^activation/,/^cost/p' "$$d/at" | cut -c1-200; exit 1; }; \
+	  printf '(let build {n acc | (if (n = 0) acc (call (self) (n - 1) (tuple n acc)))} (let pick (choice 1 2) (call build 100000000 (tuple pick))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/grows"; \
+	  got=$$(CK_MEMORY_BYTES=134217728 CK_FB="$$key" ./ck run "$$d/grows" 2>&1) && { echo "fault region: a run past its allowance answered"; exit 1; }; $(call fb,show $$key) > "$$d/full"; \
+	  case "$$got" in 'fault (#16 [#2 66756c6c] '*) ;; *) echo "fault region: a run that filled its region under 128 MB did not say so: '$$got'"; exit 1;; esac; \
+	  grep -q '^  frame .*(call (self) (sub (arg 0n) 1)' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
+	  echo "fault region: after the answer line the region still holds the faulting arguments and the calls above them; a region filled under 128 MB says full and which area"
 	$(verify_instrument)
 	$(verify_forecast)
 	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); trap 'ends $$$$; rm -rf "$$images"' EXIT; CK_IMAGES=$$images CK_FB=$$name ./ck run $(LONG) > /dev/null & $(up); $(call fb,record $$name .ck-check.rec 5) > /dev/null; \
