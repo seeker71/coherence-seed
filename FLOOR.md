@@ -62,9 +62,13 @@ key covers compiler sources. Before keeping it, a writer asks the code it made t
 the compiler again and keeps it only where that answers the same code, so a wrong compile
 is seen against the walker that made it. A lens beside another writer's code, which two
 processes writing one entry can leave, is not taken, and nothing is printed into a
-program's output. The other kept units are held to their own bytes, not to what their
+program's output. A program that has bound over a name the compiler calls (`form/wsub.ck`
+is one) cannot compile the compiler, which ground-together showed as one stderr line when
+the repaying process chanced to be such a program; it declines with a note and says
+nothing. The other kept units are held to their own bytes, not to what their
 code computes. `flow-walker` plants short files in both cache locations, a compiler that
-answers other code and a torn pair, and checks what each leaves. `region/trim.ck` removes the lens
+answers other code and a torn pair, runs three writers into one shared place at once,
+two of them with such a name bound, and checks what each leaves. `region/trim.ck` removes the lens
 before its code. It reads the folder on each pass, which costs a scan per eviction.
 `check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
