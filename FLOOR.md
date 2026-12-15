@@ -65,7 +65,9 @@ processes writing one entry can leave, is not taken, and nothing is printed into
 program's output. A program that has bound over a name the compiler calls (`form/wsub.ck`
 is one) cannot compile the compiler, which ground-together showed as one stderr line when
 the repaying process chanced to be such a program; it declines with a note and says
-nothing. The other kept units are held to their own bytes, not to what their
+nothing. The family analysis (`base.settled`) is kept for the unit being made, so the key, the first tier and the check
+before the ladder walk it once; where no root settles alone the compile does not climb the ladder of tiers and halves
+that cannot gain, and the decline costs that one walk and the explaining of it. The other kept units are held to their own bytes, not to what their
 code computes. `flow-walker` plants short files in both cache locations, a compiler that
 answers other code and a torn pair, runs three writers into one shared place at once,
 two of them with such a name bound, and checks what each leaves. `region/trim.ck` removes the lens
