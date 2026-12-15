@@ -699,10 +699,10 @@ check-image: seed-run
 	    row before '(seq (note "measure" 2) (note "expect" "none"))'; row after '(seq (note "measure" 2) (note "expect" "slower") (note "drop" yes))'; \
 	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
 	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
-	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib"); \
+	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib") || { echo "matvec: the run with the GPU held by another process faulted: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with four live claims on the GPU held by another process the chooser did not leave every call to the CPU, or an answer differed: $$got"; exit 1;; esac; \
 	    kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
-	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-gpu" < "$$work/matvec.metallib"); \
+	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-gpu" < "$$work/matvec.metallib") || { echo "matvec: the run after the holder was killed faulted: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after the holder was killed its claims were not dropped and the GPU was not used, or an answer differed: $$got"; exit 1;; esac; \
 	    ./ck run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.a" & first=$$!; \
 	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
