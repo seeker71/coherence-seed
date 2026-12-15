@@ -477,7 +477,7 @@ endif
 check: ck seed-run test-inventory
 	@set -e; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  $(MAKE) --no-print-directory settled-held > "$$work/settled" 2>&1 & settled=$$!; \
-	  r=0; $(MAKE) --no-print-directory $(CHECK_FLOWS) || r=1; wait $$settled || r=1; cat "$$work/settled"; exit $$r
+	  r=0; perl -e '$$l = shift; $$p = fork; if (!$$p) { setpgrp; exec @ARGV } $$SIG{ALRM} = sub { kill "KILL", -$$p; waitpid $$p, 0; print "check: its flows still ran after $$l s; they were stopped, with every process they started\n"; exit 1 }; alarm $$l; waitpid $$p, 0; exit($$? ? 1 : 0)' $(LIMIT) $(MAKE) --no-print-directory $(CHECK_FLOWS) || r=1; wait $$settled || r=1; cat "$$work/settled"; exit $$r
 
 # One slot per ground expectation or named Makefile check, including host-specific checks. With them, what the repository
 # holds: two queries of nums/queries.ck ask the tracked files against the rows of ground/repository.ck, which file has no
