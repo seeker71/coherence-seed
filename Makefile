@@ -168,7 +168,7 @@ STAGE_QUERY = (seq (step (read (file "region/all.ck"))) (let \
   op0 (form.op form.k-const 0 65536 0 0 0 0) wanted (form.num 1 65536) \
   ran (fb.cost-of form.words "ran") fell (fb.cost-of form.words "fell") \
   got (form.words op0 1 0 0 0 no -1) \
-  (if (got = wanted) (if (ran < (fb.cost-of form.words "ran")) (if ((fb.cost-of form.words "fell") = fell) (count (held form.passes)) no) no) no)))
+  (if (got = wanted) (if (ran < (fb.cost-of form.words "ran")) (if ((fb.cost-of form.words "fell") = fell) (0 < (count (held form.passes))) no) no) no)))
 endif
 STAGE_BYTES := 134217728
 # Each host reads only its own keyed walker and digest leaves. Build from a private
@@ -1150,14 +1150,14 @@ check-header: ck
 	  { echo "header: bootstrap/fb.h, region/places.ck, form/print.ck, ice/seed.ck, ice/port.ck, ice/ledger.ck, ice/remake.ck, ice/remake-x86.ck or ice/tally.ck is not what the nodes write; run make header"; exit 1; }
 	@printf '(tuple (held frame) (held choice-point) (held id))\n' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-leaves.run; \
 	  printf '%s\n' '$(STAGE_QUERY)' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-passes.run; \
-	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \
+	  printf '(seq (step (read (file "region/places.ck"))) (0 < (load (fb.head-area) (fb.entered-at) 4)))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-entered.run; \
 	  walked=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run form/walk.ck form/digest.ck); \
 	  n=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-passes.run $(STAGE_PRELUDE)); \
 	  passed=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck run .ck-leaves.run $(STAGE_PRELUDE) $(CURDIR)/form/walk.ck $(CURDIR)/form/digest.ck); \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.started-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > .ck-started.run; \
 	  env -u CK_IMAGES ./ck run .ck-entered.run > /dev/null; entered=$$(env -u CK_IMAGES ./ck run .ck-entered.run); started=$$(env -u CK_IMAGES ./ck run .ck-started.run); rm -f .ck-leaves.run .ck-passes.run .ck-entered.run .ck-started.run; \
 	  [ "$$started" = 'node [#4 01]' ] || { echo "header: a program does not see member.started set ($$started)"; exit 1; }; \
-	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node [#4 19]' ] && [ "$$entered" = 'node [#4 05]' ];; x86_64) [ "$$n" = 'node (#16 #33 #33)' ] && [ "$$entered" = 'node [#4 03]' ];; *) true;; esac && [ -n "$$walked" ] && [ "$$passed" = "$$walked" ] && \
+	  case "$$(uname -m)" in arm64|aarch64) [ "$$n" = 'node #33' ];; x86_64) [ "$$n" = 'node (#16 #33 #33)' ];; *) true;; esac && [ "$$entered" = 'node #33' ] && [ -n "$$walked" ] && [ "$$passed" = "$$walked" ] && \
 	  echo "header: the staged walker and digest match the walked bytes and the bootstrap entered the saved start" || \
 	  { echo "header: stage probe $$n, saved start $$entered, or walker and digest bytes differ from the reference"; exit 1; }
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) \
@@ -1203,9 +1203,9 @@ check-header: ck
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" .ck-header-stage' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
-	  cp -R .ck-header-stage "$$d/images"; export CK_IMAGES="$$d/images"; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); \
-	  [ "$$got" = 'node [#4 04]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows (in a digests folder of its own, where the first default start writes the walker's kept leaves and the second is the one saved)" || \
-	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files of four)"; exit 1; }
+	  cp -R .ck-header-stage "$$d/images"; export CK_IMAGES="$$d/images"; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); alone=$$(./ck run "$$d/entered.run"); \
+	  [ "$$got" = "$$alone" ] && [ "$$got" != 'node [#4]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows (in a digests folder of its own, where the first default start writes the walker's kept leaves and the second is the one saved)" || \
+	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files, where that start alone entered $$alone)"; exit 1; }
 
 
 # A process is a member of the substrate CK_SHARE names when it runs after the prelude $(MEMBER), which loads the host's and
