@@ -35,9 +35,8 @@ On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocat
 `region/rest.ck` checks a start against the files it read. A checkout records its witness
 in a `.seen` file. When a checkout changes, `region/save.ck` protects an image that
 another checkout still uses. The reader verifies the source witness and the content stamp of each open image before entry.
-A start that goes without an image of its own start that was there (not intact, its base gone or not intact, or
-stale) keeps why in `member.missed`, and its tally row holds it beside `entered` (`saved("run-processes")`), so a
-member of a shared start that lost its image fails `ground-isolated` or `ground-files` by name; `ice-starts` pins each miss.
+A start that finds an image or its base not intact says so on stderr, naming the image, and goes without it, so a
+member of a shared start that walks without its code fails `ground-isolated`, `ground-files` and `ice-starts` by name.
 `ice-starts` covers a change of maker and a return to an earlier checkout.
 
 The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
@@ -140,8 +139,8 @@ compares resume, cut, hold, note, take, bind and host calls with the walker.
 A generator that writes a note and holds or marks something runs as code: its notes stand
 at each answer, and the journal it keeps across its answers puts a cell back to what it was
 when a later answer declines, so the walker runs the recipe again and meets what it met
-first. A generator that writes notes and nothing else keeps no journal and is still walked
-after its first answer.
+first. A generator that writes notes and nothing else keeps no journal: its compile declines
+(note-in-generator) and it is walked.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
 need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
 A suspended search can still pass an answer back through all its callers. A chain
