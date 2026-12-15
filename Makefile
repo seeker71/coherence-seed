@@ -2173,8 +2173,7 @@ flow-walker: ck seed-run
 	  for cpu in arm64 x86_64; do if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); \
 	  set -- recursion cut-through recover-through-all choice-reentered exhausted held-back need-moves-on; \
 	  { printf 'ground/%s.ck\nice/seed.ck\n' "$$1"; shift; printf 'ground/%s.ck\n' "$$@"; } | "$$runner" text region/leaves.ck >"$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
-	  for p in "$$@"; do grep -Eq "^ground/$$p[.]ck: [1-9][0-9]* states, [0-9]+ skipped, walk.ret [0-9]+, walk.restore [0-9]+, none differing$$" "$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
-	  awk '{r+=$$7; s+=$$9} END {exit !(r > 0 && s > 0)}' "$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
+	  for p in "$$@"; do grep -Eq "^ground/$$p[.]ck: [1-9][0-9]* states, [0-9]+ skipped, walk.ret [1-9][0-9]*, walk.restore [1-9][0-9]*, none differing$$" "$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
 	  ref="$$d/plant-$$cpu"; mkdir "$$ref"; cp -R form region lens ice nums bmf "$$ref"/; cp ck "$$ref"/; \
 	  if [ "$$cpu" = arm64 ]; then writer=form/base.aarch64.ck; else writer=form/walk-eval.ck; fi; \
 	  ./ck text lens/to-words.ck lens/all.ck <"$$writer" >"$$ref/base.txt"; \

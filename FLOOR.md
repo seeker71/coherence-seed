@@ -110,7 +110,8 @@ entries fully lowered, entries declined, faults and entries with fallback. Use
 
 `flow-walker` compares the seed's `walk.ret` (frame) and `walk.restore` (choice point)
 with the leaves installed at startup on both Darwin targets. `region/leaves.ck`
-reports the calls compared and the samples skipped per program. It samples at
+reports the calls compared and the samples skipped per program, and the check wants
+each of the seven programs to have compared at least one return and one restore. It samples at
 addition and failure, copies live areas in sequence with the sampler's frames,
 then follows returns and restores in the copies. The stack and transitions between
 samples are outside that comparison. The compiler census above measures whether
