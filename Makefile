@@ -33,6 +33,9 @@ endif
 endif
 endif
 SAID = case "$${BASH_VERSION:-}" in ?*) set -E; trap 'ck_end=$$?; case "$${BASH_SUBSHELL:-0}:$$-" in 0:*e*) printf "%s: ended with %s at: %s\n" "$@" "$$ck_end" "$$BASH_COMMAND" >&2; case "$$BASH_COMMAND" in [A-Za-z_]*=*) ck_var=$${BASH_COMMAND%%=*}; case "$$ck_var" in *[!A-Za-z0-9_]*) ;; *) eval "ck_said=\$${$$ck_var-}"; printf "%s: %s answered: %.800s\n" "$@" "$$ck_var" "$$ck_said" >&2;; esac;; esac;; esac' ERR;; esac;
+# What the host reads of its memory, said beside a failure that may follow it: a run is stopped for the host's pressure level and
+# a device's memory is refused by it (host/metal.ck, bootstrap/ck.c), whatever the program asked.
+HOST_SAID = if [ "$$(uname -s)" = Darwin ]; then printf 'the host says: memory pressure level %s (1 normal, 2 warning, 4 critical), %s free pages, %s%% of memory available\n' "$$(sysctl -n kern.memorystatus_vm_pressure_level)" "$$(sysctl -n vm.page_free_count)" "$$(sysctl -n kern.memorystatus_level)" >&2; fi
 LONG = ground/long-recursion.ck
 # The run check-live asks: the same recursion, then an addition each 20 ms until the check notes #1004, so it outlives every ask.
 HELD = ground/long-held.ck
@@ -548,7 +551,7 @@ endef
 gpu-queue: ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1; \
 	  $(GPU_QUEUE_BACKEND); \
-	  got=$$(run_queue); test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$got"; exit 1; }; \
+	  got=$$(run_queue) || :; test "$$got" = 'node #33' || { echo "GPU queue comparison failed: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; $(HOST_SAID); exit 1; }; \
 	  : >"$$work/groups"; if plan "$$work/groups" >/dev/null 2>&1; then echo 'empty GPU queue accepted'; exit 1; fi; \
 	  printf '\377' >"$$work/groups"; test "$$(plan "$$work/groups")" = '01 ' || { echo 'single GPU key differs'; exit 1; }; \
 	  printf '\377A\000A\377' >"$$work/groups"; \
@@ -714,10 +717,10 @@ check-image: seed-run
 	    ./ck run ground/account-hold.ck "$$work/where-hold" > "$$work/hold.out" 2>&1 & holder=$$!; ticks=0; \
 	    while [ ! -s "$$work/held" ] && [ "$$ticks" -lt 100 ]; do sleep 0.1; ticks=$$((ticks + 1)); done; test -s "$$work/held"; \
 	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-cpu" < "$$work/matvec.metallib") || { echo "matvec: the run with the GPU held by another process faulted: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
-	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with four live claims on the GPU held by another process the chooser did not leave every call to the CPU, or an answer differed: $$got"; exit 1;; esac; \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with four live claims on the GPU held by another process the chooser did not leave every call to the CPU, or an answer differed: $$got"; $(HOST_SAID); exit 1;; esac; \
 	    kill -9 $$holder; wait $$holder 2>/dev/null || true; holder=0; \
 	    got=$$(CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-gpu" < "$$work/matvec.metallib") || { echo "matvec: the run after the holder was killed faulted: $$(printf '%s' "$$got" | sed 's/^fault //' | ./ck text lens/show-canonical.ck lens/all.ck)"; exit 1; }; \
-	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after the holder was killed its claims were not dropped and the GPU was not used, or an answer differed: $$got"; exit 1;; esac; \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after the holder was killed its claims were not dropped and the GPU was not used, or an answer differed: $$got"; $(HOST_SAID); exit 1;; esac; \
 	    ./ck run ground/matvec-pair.ck "$$work/where-any" < "$$work/matvec.metallib" > "$$work/two.a" & first=$$!; \
 	    CK_NO_BOOT=1 "$$peer" run ground/matvec-pair.ck "$$work/where-refuse" < "$$work/matvec.metallib" > "$$work/two.b" & second=$$!; \
 	    wait $$first; wait $$second; \
