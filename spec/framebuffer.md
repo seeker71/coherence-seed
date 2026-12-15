@@ -668,7 +668,12 @@ and the printing of the answer. It is the walker's own count, a word of the proc
 When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
 row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
 the process and group IDs and the program name. The leaves share the Form recipe in
-`form/walked-ledger.ck`. The row remains readable after the process exits.
+`form/walked-ledger.ck`. The writer publishes the PID last by compare-and-swap.
+`region("/ck.run.N") saved("run-processes")` lists published rows while other processes
+are still running. Each row holds the process group, PID, steps, uses, runs, falls,
+coding time, timed work, CPU time, total steps and program. Two processes in one
+group retain separate rows. The release report uses this same query and groups
+the finished processes by target. The region name is in `.ck-run`.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
 sets it for each target and prints, by target and by program, how much the real flows walk, and the full run keeps
 a target's steps from it to say whether the target begins from the stage's images. A run that is one process is

@@ -28,161 +28,95 @@ Processes share the machine's lanes, memory and GPU turns through one account. A
 
 On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocations and completed command-buffer timestamps through the existing host ABI. The caller chooses when to sample. Process measurements identify the PID and its start time. The duration of a GPU command and caller-visible wall time measure different intervals. [Measurement API](spec/core-operations.md#measuring-the-darwin-host-from-form)
 
-Every start walks `region/rest.ck`: its recipes are bound by name in a layer and its constants are held in cells. A checkout's
-witness (`.seen`) holds `CKREST2`, the key, and 7 numbers of 8 bytes for each file's stat. It does not step
-`form/nodes.ck` (builder 153). A warm `(1 + 2)` took 59.5 M instructions with this form, where the one let it replaced
-took 60.9 M. Entering the file as code is not there yet; what stands in its way is in the `starts` group of
-`floor/records.ck`.
+### Starts and compiled units
 
-The settled table by content is first made large enough for what a start makes before it enters an image: the
-catalogue and `region/rest.ck`. So a start hashes none of those nodes twice (builder 161: a warm `(1 + 2)` went
-from 54.8 M to 52.2 M instructions).
+`region/rest.ck` checks a start against the files it read. A checkout records its witness
+in a `.seen` file. When a checkout changes, `region/save.ck` protects an image that
+another checkout still uses. The reader validates the witness before taking a saved start.
+`ice-starts` covers a change of maker and a return to an earlier checkout.
 
-Placing nodes in a table by content and taking them out of it are Form. The seed holds `store.table-op`
-(`form/store.ck`) in the cell of word-table, written by `base.floor` for AArch64 and by `x64.floor` for x86-64, which now
-reads the substrate's areas too. The C calls it where it once looped: when a table is made again, when a fail puts
-the kept nodes back, and when a collection takes out what it moves or gives back (builder 180). The settled table is
-filled in the order of node numbers (a commit settles oldest first), so the newest nodes leave it by their places
-alone: a take hashes the node, finds it and empties its place, about 220 instructions where the take that moved later
-nodes up took about 450 and the C's about 130 (builder 183, `ground/store-bounded.ck`, 4.3 million takes, counted
-around the call). That ground, warm, goes from 36.1 G to 35.2 G; with the take in C it is 34.3 G. `ground/node-door.ck`
-makes 9,000 nodes under choices; the C's make and `store.content-of` each find every one where the leaf put it, a
-planted leaf that masks with half the table is seen, and the newest 4,000 taken out and put back leave the table as it
-was, which a commit settling newest first does not.
+The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
+`ice/start-x86.ck` on x86_64. Keys include the target and sources. The loader checks
+content IDs and compiles on a miss. Where both targets run on Darwin, `make header`
+regenerates both archives. `check-native` compares the cold answers with a fresh
+compile and tests recovery from a damaged leaf.
 
-The store's make in Form, `store.make`, runs as the seed's compiler (`base.floor`) writes it: `ground/node-door.ck`
-holds it in the cell of node and four flows answer as they do with the C's make. The compiler's loop path places
-its helpers in line ten deep, keeps the bounds of at most two areas in registers (the substrate's base and the own
-area it reads most), reads the head and the substrate's head at a fixed place in one instruction, decides a
-comparison of two constants as it compiles, and calls a helper past its registers with a frame (builder 164: a found
-one-byte int takes about 330 instructions, where the C's make takes about 190). A tail call computes a changed
-variable in its own register where no later argument reads it, so a loop that changes three variables runs three
-register moves a round fewer; `ground/code-or-walker.ck` holds such loops to the walker and sees a planted writer
-that does not look at the later arguments (builder 174). A self call at the end of a `seq`, in a `let` or an arm of an
-`if`, is a tail call: the parts before it run, and it loops. `ground/code-or-walker.ck` holds four such loops to the
-walker on both sides of the stack's depth, up to 20,000 rounds; with the compiler before, none of them looped and those
-at 9,000 rounds or more declined (builder 181). A `let` in tail position takes the register just above the ones its body
-still reads, with one move when its value was computed higher, so a chain of values that each replace the last keeps a
-few registers: chains of 24 loop, where the compiler before declined them, and a planted reuse that does not look at the
-body gives a wrong answer and is seen. The loop path computes yes and no as values: in an arm, a `let`, a tail or a discarded part, and through the callees it places in line, so a loop whose value is yes is compiled and asks the walker for nothing; `ground/node-door.ck` holds such loops to the walker (builder 186). A computed truth handed to a callee that loops and hands it on unchanged is computed once, ahead of that loop (`ground/node-door.ck`, builder 187). A value taken from a call out of line comes from a function that answers a number. One that answers a node, such as a parameter it hands back and never computes with, is placed with its caller, or the recipe is compiled as `emit.floor` writes it (`ground/node-door.ck`, builder 188). A compiled
-loop (`compile`, `lean.floor`) and a `base.floor` loop give back, at the edge of a self-tail loop, what the
-round made and did not hand on, also where the body searches (an `all`, a `first`, a `tuple`; in
-`compile` and `lean.floor`, builder 191): `ground/compiles-a-recipe.ck` holds 200,000 rounds to the walker. A recipe
-that marks (`hold`, `note`, `take`, `handle`) or answers many recurses or keeps (builder 184). A recipe that calls itself
-by number in a search keeps the calls it has not made outside the nodes, and `base.floor`'s code gives back at each one it
-takes, as a choice does for a call by `(self)` (`ground/code-or-walker.ck`, builder 201). A search that notes or holds gives
-back too: what the call's journal names is kept and moves with it, so notes read back and what a failed path made goes; a
-call taken up begins where it was put aside, holds and bindings put back as at a fail and notes standing (builder 205). A
-call by number cannot be given back what its own path held, bound or took before it was made, so such a call is passed
-its answers through its callers instead, as a call by `(self)` is (builder 211; `ground/running-path.ck` holds compiled
-to walked over takes, binds, notes and holds). A search that binds gives back too: a path is left, and what it bound put
-back, before its nodes are given (builder 208). Each caller an answer passes through takes a frame, and code declines to
-the walker where the stack runs low; with an answer at every level the cost grows as the square of the depth
-(`floor/records.ck`, "compiler-coverage"). Walked, under an older choice a fail gives nothing back until the nodes in use
-pass what the last give-back left by as many as it kept, plus the answers gathered above the choice, and a fail that waits
-leaves the choice's marks where they were, so a later fail takes the same nodes; an `outcome`'s fail gives back at once,
-because the program reads on from there. A fail also drops the note at its mark when a later note of the same cell stands
-above it (builder 216). So a recursion that holds, answers, takes an `all` or notes one cell at every level grows with its
-depth (`ground/running-path.ck` holds their answers to flat ones, walked and compiled). A note on a different cell at
-every level still squares: each later fail reads every entry above its choice. That is what is open of the walked-fail part
-of `floor/records.ck` "compiler-coverage", whose words also name the `all` shape and the cold-start fault mended here. `base.floor`'s code notes the handle it gives, as `compile`'s does, so a collection keeps the
-node, and the compiler's own code, which reads a node's number and keeps none, notes nothing (builder 191). `x64.floor` (`nums/floor-x86.ck`) takes every number as true in an `if`, keeps truths apart from numbers, answers a recipe whose answers are some of each, and declines a shift past 63, the least number divided by -1 and arithmetic on a truth; `ground/lane-read.ck` holds it to the walker under `check-native`, and the x86-64 rebuild leaf is refused at `make header` if it asks the walker (builder 187). A `need` or a `when` that does not hold declines the call, so the walker answers it, and a recipe with an operation it has no code for fails and notes it (`(held "x64.untaken")`) where it faulted (builder 202). It writes no search, so x86-64 walks one. The compiler finds a function of its list by name in one
-pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
-start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
-What stands in its way is in the `c-leaving` group of `floor/records.ck`.
+On the first run the chooser has no earlier walk to use. Later runs can compile a unit
+from recorded work. The chooser admits smaller callees when the estimated cost of
+walking the program since startup exceeds the cost of compiling the compiler. Shorter
+runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
+folder. It checks direct answers and reports CPU and elapsed time, retained disk,
+and framebuffer counters. Delivery aggregates child counters and omits the parent
+process's memory and instruction totals. `form/keep.ck` reads visible callers from the framebuffer and
+caches outgoing calls for one traversal. It includes method bodies, recipe values and
+recipes held under literal keys. `flow-walker` checks unlisted callers, rebinding,
+quoted calls and shadowed entries. `ground/code-or-walker.ck` compares a held
+generator with its walk before and after replacing the target. For units with several
+code blocks the cache keeps each block's entry offset and length. The same ground
+program verifies calls through a restored recipe value and rejects a damaged entry.
 
-`recover` has code where the chooser compiles, so a chosen recipe that catches its faults runs as code: the lens
-reading words into nodes is one. The code is the body alone; a fault in it ends the whole call of code, and the walker
-runs the recipe again with the `recover` in place (builder 169: reading `form/base.aarch64.ck` went from 1.68 million
-walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes out). `base.floor` asked on its own
-declines it (`control-op`), since such code called with `native` has no recipe to run again.
-`ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
+On arm64 the compiler can compile itself in tiers and reuse a complete compiler. Its
+key covers compiler sources. `flow-walker` plants short files in both cache locations
+and checks that a later compile replaces them. `region/trim.ck` removes the lens
+before its code. It reads the folder on each pass, which costs a scan per eviction.
+`check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
+and runs its compiler through the walker.
 
-The lens printing nodes as words runs as code too. A generator that writes a note is still walked after one try at
-its code, and the reader now checks the names of a `let` and of a recipe as it learns them, so printing notes
-nothing (builder 224: `form/base.aarch64.ck` printed warm walked about 5.8 million steps before and 3 after, the
-same bytes out). `ground/running-path.ck` prints a stored file through the code and sees that none of it falls.
-A cut runs as code in a choice arm, in a `seq` that is a body, in a `let` body, after a `need` that answers
-more than once and between the parts of a choice arm; `ground/running-path.ck` holds those to the walker, with every
-answer, their order and the holds. A cut that is an operand of arithmetic still declines `control-op`, and `(cut)` with
-no part declines too; `saved("declines")` over a run names the recipe.
+### Calls and storage
 
-A recipe made where it is called that calls itself, the loop most of the tree's table walks are written as, is
-lifted into a function of its unit: what it read around it becomes arguments, and each self call hands them on.
-`ground/code-or-walker.ck` holds five such shapes to the walker. In a second run of `ground/account-claims.ck`,
-`account.spot`, `where`, `set` and `count` run as code with no decline for `yields-root-pushed`.
+The walker passes the first six native arguments in registers and further arguments
+on the stack. The current entry mask covers sixteen. `ground/threads.ck` exercises
+both ABIs, nested calls, short calls and the owning walker. Shared effects keep their
+node arguments and answers through reclamation. A failed path can skip reclamation
+when it leaves no new nodes or trail entries.
 
-`form/compiler-asked.ck` asks each definition alone, and some causes it counts come from that. A generator that calls a
-held recipe declines `yields-root-pushed` where the unit holds no recipe as a value; asked with one, each of those
-definitions gets code, which does not show that the code answers. In the kind check and the query, run three times each in new folders, the chooser declined
-nothing for that cause and no code fell back after it was attached (`saved("declines")` and `saved("walked")` over a
-kept run). Their walked steps lie mostly in the runs before the code is there.
+The seed uses `store.table-op` on both processors. A commit settles oldest first.
+`ground/node-door.ck` compares the arm64 maker with the bootstrap, checks lookup
+and removal, and detects a planted table error. `ground/store-bounded.ck` checks
+what stays reachable through a collection. A handle pins its prefix and a requested
+content ID continues to name its node. A run keeping such names can still fill its
+allowance.
 
-The compiler runs as code wherever it has been kept, whatever files a start was given: `form/base.aarch64.ck` ends by
-taking the compiler kept beside the digests, or in the folder every folder shares, as the faster form of `base.floor`.
-Where none is kept, `form/keep.ck` compiles it in two tiers (`form.tiers`, `form/once.ck`): the parts its own compile
-steps most are compiled first and each tier read back, so it runs as code while the next is compiled. In folders of new
-images, digests and kept code (`/usr/bin/time -l`, instructions retired, Apple arm64, builder 213, with the compiler
-kept already):
+The arm64 register compiler lowers operations to rows, assigns registers and spill
+slots, and checks live intervals and branch targets. Both arm64 tiers fold constant
+integer operations in nested expressions, leaving quoted data and failed operations intact. It can omit the bodies of inlined
+helpers when the entry no longer calls them. `ground/rooms.ck` compares accesses
+with the walker across span, offset and alignment boundaries. `ground/vector-regs.ck`
+checks scalar float arithmetic, comparison and widening on both backends. A replacement
+of an arithmetic binding prevents substitution of the old instruction.
+`ground/region-describes-itself.ck` uses the host compiler for the store. On Darwin,
+`ground-isolated` checks that the shared region's maker on each available CPU target
+agrees with the standalone result. A failed native join uses the ordinary join.
 
-| | first run | second run | third run |
-|---|---|---|---|
-| `ground/add.ck` | 0.15 s, 3.5 G | 51 M | 51 M |
-| query `saved("bare-reads-by-file")` | 1.9 s, 52 G | 3.2 s, 53 G | 1.2 s, 17 G |
+The chooser can compile a protected body and retry it on the walker with its
+`recover` handler on a fault. A standalone native call lacks that continuation.
+`form/compiler-asked.ck` counts standalone results and retries control operations
+with the chooser enabled. For register lowering, run `make -s compiler-falls`.
+It reports compiler entries followed by other entries, first in normal mode and then
+in slow mode. Each row gives entries, outcomes, rows lowered, rows using the baseline,
+entries fully lowered, entries declined, faults and entries with fallback. Use
+`saved("declines")` and `saved("walked")` on a kept framebuffer to inspect a run.
 
-The query's second run is the chooser compiling what the first run walked: 16 recipes, the callers of those that reach
-a method, and 80 method bodies, as one unit of 3.9 MB. Who belongs to the unit is found by walking the recipes'
-calls, and membership in its sets is one cell read (`form/keep.ck`); `flow-walker` holds the sets to a search of the
-list.
+`flow-walker` compares the seed's `walk.ret` (frame) and `walk.restore` (choice point)
+with the leaves installed at startup on both Darwin targets. `region/leaves.ck`
+reports the calls compared and the samples skipped per program. It samples at
+addition and failure, copies live areas in sequence with the sampler's frames,
+then follows returns and restores in the copies. The stack and transitions between
+samples are outside that comparison. The compiler census above measures whether
+code was produced. The planted writer in `flow-walker` tests detection of a wrong
+result even when both writers produced code.
 
-A unit is written with calls taken as lets first. Where that leaves roots without code, those alone are asked of the plain
-writer, and the whole unit is written plain only if it codes one of them and then codes at least as many
-(`base.made`, `form/base.aarch64.ck`). A unit's key stands on the analysis of every recipe it reaches, and
-`base.leaf-keyed` takes it once for the unit it makes or reads; `ground/code-or-walker.ck` holds the choice and the
-kept unit to the walker.
-On AArch64 the compiled compiler can find a join or gathered list by content in the working
-and settled tables before asking the owner to make it. It also reads integer payloads and
-gather counts directly and looks up small integers at a self call. A gather checks capacity
-before boxing a number. A worker uses its own space, grown by the owner on demand.
-`ground/code-or-walker.ck` compares hits, misses and integer boundaries with the walker.
-`ground/threads.ck` exercises worker gathers. The x86-64 floor uses its own native leaves
-and has no compiled compiler. With no code kept, the compiler is built on the next eligible run.
-
-A compiler is kept and taken only with code for each of its three parts (`form/base.aarch64.ck`). A writer whose
-compile gave a part none says so on stderr and keeps nothing; a reader that meets such an entry, or one that does not
-match its code, says which file it is, leaves it, and a later compile writes it over whole. `flow-walker` plants a
-short one in a folder and in the shared place and holds all of this. A short one was once taken as whole: builder 193
-met 192 KB against the usual 2 MB, and a query took 49 G a run for good. Which run wrote it is not known; the key of a
-kept compiler holds its compile sources and not `ck`. A folder of kept code over its bytes gives up an entry whole,
-its lens first (`region/trim.ck`), so no lens is left without its code for a reader to report (`ice-starts`).
-Each pass of the trimmer reads what the folder holds then, so processes trimming one folder at once stop at its bound;
-`check-live` runs eight of them, and a sweep of memory budgets in which a fault of the saver names the full area and no
-run ends in a fault of the processor. Each entry taken away costs one pass over the folder, so a folder of many small
-digests far over its bound is slow to trim.
-
-A host call with a choice open faults `irreversible`, and code leaves a choice open where the walker does: at each answer
-a generator asks what is left (a later option, an index of a `range` under its bound, a call put aside, or the same from
-the block that called it, carried as a bit of the frame it hands on) and returns as an ordinary call where nothing is, so
-no function says it answers once to be safe. `ground/running-path.ck` holds which answers leave a choice open to the
-walker and makes a host call after the last; `check-live` asks for a region that is not there after a long query has saved
-its image.
-Cold starts take the walker, restore and digest leaves from the processor's own archive,
-`ice/start.ck` on arm64 and `ice/start-x86.ck` on x86_64. Each leaf is stored as packed
-bytes under a key that includes the target and sources. The loader checks the content ID
-and compiles again on a miss. On Darwin, `make header` regenerates both archives when
-both targets can run. `make check-native` compares cold answers to freshly compiled ones
-and tests recovery after damaging a cached leaf.
-
-A first run compiles nothing of what the program calls: it walks, in the bootstrap's walker, finding the binding of an
-entry from bound-by-node along the bindings' previous ones. `ground/compiled-eval.ck` holds the lookup on a rebinding, an
-unbinding and a definition that sees only what was bound before it.
-
-`flow-walker` holds that a program which only steps the compiler's files runs the shared compiler as code, and that the
-code writes itself.
+A generator keeps the choices remaining at each answer. `ground/running-path.ck`
+compares resume, cut, hold, note, take, bind and host calls with the walker.
+The compiler handles cuts in a sequence, a let body and a choice arm, including after a
+need with multiple answers. An empty cut or a cut inside arithmetic still declines.
+A suspended search can still pass an answer back through all its callers. A chain
+with an answer at every level can therefore take quadratic time. Code declines
+to the walker when the stack runs low.
 
 ## What a process writes beside its region
 
-The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
+The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. Run `make -s ask Q="region(\"$(cat .ck-run)\") saved(\"run-processes\")"` to see each finished process as the check proceeds. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
 
 ## Not there
 

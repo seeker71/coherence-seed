@@ -397,14 +397,14 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
   return read_to_end(fd, to, cap, written, until);
 }
 /* A file written whole: the bytes go to a name of their own in the same folder, which is then renamed to the path, so a
- * reader sees the file before or after, never half of it. A stream (`/dev/..`) has no name beside it: it takes them as they come. */
+ * reader sees the file before or after, never half of it. A named pipe or device takes the bytes directly. */
 static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
-  char part[PATH_MAX]; int stream = !strncmp(path, "/dev/", 5); if (snprintf(part, sizeof part, stream ? "%s" : "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
+  struct stat st; int stream = !strncmp(path, "/dev/", 5) || (!lstat(path, &st) && (S_ISFIFO(st.st_mode) || S_ISCHR(st.st_mode)));
+  char part[PATH_MAX]; if (snprintf(part, sizeof part, stream ? "%s" : "%s.%ld.part", path, (long)getpid()) >= (int)sizeof part) return -1;
   int fd = open(part, stream ? O_WRONLY | O_APPEND : O_WRONLY | O_CREAT | O_TRUNC, 0600); if (fd < 0) return -1;
   if (!send_fd(fd, b, n)) { close(fd); if (!stream) unlink(part); return -1; }
-  if (close(fd) || (!stream && rename(part, path))) { unlink(part); return -1; }
-  return (int64_t)n;
-}
+  if (close(fd) || (!stream && rename(part, path))) { if (!stream) unlink(part); return -1; }
+  return (int64_t)n; }
 static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until) {   /* until: a time of h_clock, or 0 */
   uint64_t n = 0, admitted = 0; uint8_t extra;
   int64_t result;
@@ -577,13 +577,7 @@ static int moved(int a, uint64_t k) {      /* a key that must be taken, in the m
   int over = !on_page(a, k) && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + 1) * FB_PAGE); charge(a, k); return over;
 }
 static int node_watch; static void touch(int a, uint64_t k) { node_watch |= a == A_CELLS && k == E(NODE); if (moved(a, k)) area_full(a); }   /* watch: a make asks the cell of node */
-/* The limit word an activation runs under counts bindings: 23 bits for the program's own, 7 for
- * those made from outside (see bound, below). */
-#define PM 0x7fffffu
-#define COOL 0x800000u
-#define OUT 0x1000000u
-#define OMOST 127u
-#define OWN 0x80000000u
+/* region/layout.ck gives the two counts and flags of a binding limit. */
 static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n);
 /* The files a start read: what no fail undoes, as a note, since what it kept was made of them. As many as it reads. */
 typedef struct { const char *path; uint64_t at, n; H name, content; } Read;
@@ -1043,13 +1037,13 @@ static uint32_t newest(H e, uint32_t lim) {             /* down the chain of e's
   return i > hidden ? i : 0;
 }
 static uint32_t bound(H e, H any, uint32_t lim) {       /* any: a second entry that also counts, or nothing */
-  uint32_t j = lim >> 24 & OMOST, i, k;
+  uint32_t j = lim >> FB_OUTSIDE_SHIFT & OMOST, i, k;
   for (j = j > nout ? nout : j; j > 0; j--) if (out[j-1].entry && (out[j-1].entry == e || out[j-1].entry == any)) return OUT + j;
   i = newest(e, lim & PM); k = any ? newest(any, lim & PM) : 0;
   return i > k ? i : k;
 }
 static uint32_t under(uint32_t b, uint32_t lim) {       /* the limit that leaves out b and all above it */
-  return b > OUT ? (lim & ~(OMOST << 24)) | (b - OUT - 1) << 24 : (lim & ~PM) | (b - 1);
+  return b > OUT ? (lim & ~(OMOST << FB_OUTSIDE_SHIFT)) | (b - OUT - 1) << FB_OUTSIDE_SHIFT : (lim & ~PM) | (b - 1);
 }
 /* The c links ending at vals hold values already copied out. When they are the newest
  * links and no open choice could return to them, their room is given back. */
@@ -1122,14 +1116,15 @@ static void root(H h) { if (h >= fm && h < ftop) fw[h - fm] = 1; }
 static H fwd(H h) { return h >= fm && h < ftop ? fw[h - fm] : h; }
 static H byfwd(H h) { return h >= fm && h < ftop ? (fw[h - fm] ? fw[h - fm] : fnode) : h; }
 static uint64_t roomlen(uint64_t at) { return sizeof(Room) + ((((Room *)(rooms + at))->size + 7) & ~7ull); }
-/* ---- the calls code has not made yet ----------------------------------------------------------------------------------
- * A loop of base.floor's code for a recipe that calls itself more than once keeps the calls it has still to make in the area
- * pending, not in nodes: the walker makes none for them. A cell holds the values of one call; its next is the next of its chain,
- * and the loop keeps the heads of its two chains in slots of its frame, 0 where one is empty. A call of code also links its
- * cells from the newest push to the oldest, from pend_now, each stamped with the nodes' count at its push: a cell below one
- * stamped m or less names no node from m on, so a giving back from m looks no further. A cell popped or dropped is taken again
- * by the next of its length. A suspended function keeps its call's cells with its record, and a record taken away drops them. A
- * call that ends otherwise drops what it left. Words 1 to PEND_MOST + 1 head the free cells of each length. */
+/* Replay keeps the leaf, each argument tagged as a handle, and any node result. */
+static void effect_handles(int mark) {
+  for (uint64_t *e = fx, *end = fx + N(A_EFFECTS) / 8; e < end; e += FX) {
+    unsigned handles = 1 | ((e[8] >> 7) & 126) | ((e[10] == 4) << 9);
+    for (unsigned i = 0; handles; ++i, handles >>= 1) if (handles & 1) { if (mark) root((H)e[i]); else FW(e[i]); }
+  }
+}
+/* Compiled loops link pending calls from pend_now. Each stamp excludes earlier nodes from reclamation.
+ * Slots 1 through PEND_MOST+1 head free lists by length. Suspension owns its chain until resumed or dropped. */
 enum { PC_NEXT, PC_NEWER, PC_OLDER, PC_STAMP, PC_GATHERED, PC_N, PC_NOTED, PC_BOUND, PC_OUT, PC_VALUES, PEND_MOST = 127, PEND_FIRST = PEND_MOST + 2 };
 enum { J_NOTE, J_HOLD, J_MARK, J_WORDS = 6 };          /* the journal of a call of code (below) */
 enum { PEND_PUSH, PEND_POP, PEND_MOVE, PEND_DROP };
@@ -1211,7 +1206,7 @@ static void reclaim(ChoicePoint *q) {
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(ftop - fm) * 4);
   if (q->all == 2 || q->all == 3) { root(q->coll); } if (q->all == 3) root(q->i);
-  root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (living) forwarded();
+  root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (living) forwarded(); else if (N(A_EFFECTS)) effect_handles(1);
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
   for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) { root(trail[i].key); kept_room(trail[i].key, q, &rtop, 1); kept_room(trail[i].old, q, &rtop, 1); } }
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
@@ -1263,7 +1258,7 @@ static void reclaim(ChoicePoint *q) {
   for (H h = fm; h < nn; h++) if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; }
   if (icap && (uint64_t)W->ids * 2 >= icap) { idmake(A_BY_ID, idtab, sw, nn, 0); } if (living) { ntext = mark; return; }
   if (q->all == 2 || q->all == 3) { q->coll = fwd(q->coll); } if (q->all == 3) q->i = fwd(q->i);
-  W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0);
+  W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0); if (N(A_EFFECTS)) effect_handles(0);
   for (uint32_t i = q->mcoll; i < ncoll; i++) { coll[i].v = fwd(coll[i].v); coll[i].by = byfwd(coll[i].by); }
   for (uint32_t i = q->mtrail; i < ntrail; i++) {
     Trail *e = &trail[i]; e->old = fwd(e->old); e->by = byfwd(e->by);
@@ -1316,7 +1311,7 @@ static uint64_t next_collection(void) {
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
 static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if (2 * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } living = 1; give_since(f, (uint32_t)ntk);
   living = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
-static void forwarded(void) {   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
+static void forwarded(void) { if (N(A_EFFECTS)) effect_handles(0);   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(hand_e); FW(W->reason); FW(W->at); for (uint64_t i = 0; i < nhand; i++) FW(hand[i]); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
   for (uint32_t i = 0; i < ncp; i++) { FW(cp[i].node); FW(cp[i].by); if (cp[i].all == 2 || cp[i].all == 3) FW(cp[i].coll); if (cp[i].all == 3) FW(cp[i].i); } for (uint32_t i = 0; i < nrtrail; i++) FW(rtrail[i].by);
   for (uint32_t i = 1; i < nfr; i++) { FW(fr[i].node); FW(fr[i].by); if (fr[i].t == F_ASIDE) FW(fr[i].vals); }
@@ -1422,11 +1417,14 @@ static void printing_dropped(uint32_t from) {            /* the marks of a print
 /* A fault in code, or an area it fills, is met by the walker too, at the same place only when code took everything in the walker's
  * order, and code that keeps what the walker does not (calls not made yet, its own frames) can fill an area the walker does not. Where there is a recipe
  * to fall back on, either one ends the code as a decline: what it did is put back and the walker says what happens. */
-static Ret called(void *fn, const int64_t *arg, int again) {        /* coding: how deep in calls of code; coded, the clock's time in them */
+static Ret called(void *fn, const int64_t *a, int again, uint32_t count) {        /* coding: how deep in calls of code; coded, the clock's time in them */
   int was = coding; volatile int64_t t = was ? 0 : h_profile_clock();
   jmp_buf here, *outer = back; uint64_t text = ntext, parts = ntb; volatile Ret r = { 0, 3 };
   back = again ? &here : NULL;
-  if (!again || !_setjmp(here)) { coding = was + 1; Ret got = host.call(fn, arg); r.v = got.v; r.k = got.k; }
+  if (!again || !_setjmp(here)) { coding = was + 1;
+    typedef int64_t I; typedef Ret (CK_LEAF_ABI *StackCall)(I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I,I);
+    Ret got = count <= 6 ? host.call(fn, a) : ((StackCall)fn)(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7],a[8],a[9],a[10],a[11],a[12],a[13],a[14],a[15],a[16],a[17]);
+    r.v = got.v; r.k = got.k; }
   else { printing_dropped(left); W->mode = M_EVAL; ntext = text; ntb = parts; }
   back = outer; if (!was) fb->me.coded += (uint64_t)(h_profile_clock() - t);
   coding = was; return (Ret){ r.v, r.k }; }
@@ -1494,7 +1492,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[6]; int64_t told; int64_t pc; Stood began; } Suspended;
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend; H a[16]; int64_t told; int64_t pc; Stood began; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
 static int trying; static uint32_t hand_at; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
@@ -1561,7 +1559,7 @@ static void uncells(uint32_t from) {      /* the holds on the cells' trail since
   for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp != E(TRAIL)) trail[w++] = trail[i];
   ntrail = w;
 }
-static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : 0; }   /* a number or a truth value code answered */
+static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : r.k == 4 ? known(r.v) : 0; }
 static int landed(void *fn, int64_t *arg, H leaf, int own) {
   int fc = trying; trying = 0;
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
@@ -1578,7 +1576,7 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   pend_now = pend_given; pend_given = 0;                           /* each call of code holds its own calls not made */
   W->fresh = !ncp && rooms_n < UINT32_MAX ? (uint32_t)rooms_n : UINT32_MAX;   /* those it takes itself, no choice open, are given back whole */
   uint32_t had = codex; codex = foreign; uint64_t loose = W->loose; W->loose = 0; int was_owned = owned; owned = own;
-  left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0); making = was; ntk = left;   /* what code gathered and left is given back */
+  left = ntk; making = made; Ret r = called(fn, arg, who->impl != 0, who->argn); making = was; ntk = left;   /* what code gathered and left is given back */
   pend_list_dropped(pend_now); pend_now = around; if (around) { pend_outer = pend[around + PC_NEWER]; pend[around + PC_NEWER] = 0; }
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
@@ -1606,11 +1604,10 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
 /* The values code is given: an integer as the number it is, any other as its node's handle. The
  * eighth argument says how many there are and, above its low byte, has a bit for each that came
  * as a handle. Code that takes numbers only declines when a bit is set. */
-static int given(const H *a, uint32_t c, int64_t *arg) {
-  if (c > 6) return 0;
-  arg[7] = c; for (uint32_t j = 0; j < c; j++) if (!geti(a[j], &arg[j])) { arg[j] = a[j]; arg[7] |= 256 << j; }
-  return 1;
-}
+static int given(const H *a, uint32_t c, int64_t *arg, uint32_t slots) {
+  if (c > slots) return 0;   /* base.args. Values past the sixth follow the region and mask on the stack. */
+  arg[7] = c; for (uint32_t j = 0; j < c; j++) { int64_t *p = arg + j + (j < 6 ? 0 : 2); if (!geti(a[j], p)) { *p = a[j]; arg[7] |= 256u << j; } }
+  return 1; }
 /* A leaf entered at function k of its table, (LEAF k): a node whose blueprint is the leaf, as base.floor writes one leaf for a
  * list of recipes. The leaf, and in at the offset of that word of its table, which must be a branch; else nothing. */
 static H entered(H x, uint64_t *at) {
@@ -1624,28 +1621,25 @@ static H entered(H x, uint64_t *at) {
 /* Every invocation, direct or attached to a recipe, uses the ABI carried by the leaf. */
 static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own, Suspended *as) {
   H whole = leaf; uint64_t at; leaf = entered(leaf, &at);
-  uint64_t abi = code_target(leaf);
-  int64_t args[8] = {0};
-  if (!abi) return S_KIND;
+  uint64_t abi = code_target(leaf); int64_t args[18] = {0}; if (!abi) return S_KIND;
   if (node) { args[0] = node; args[1] = from; args[7] = count; }
-  else if (!given(values, count, args)) return S_KIND;
-  void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL;
-  if (!fn) return S_NO_NATIVE;
-  Suspended bare = {0}, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
+  else if (!given(values, count, args, 16)) return S_KIND;
+  void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL; if (!fn) return S_NO_NATIVE;
+  Suspended bare = { .argn = node ? 0 : count }, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
   int got = landed((uint8_t *)fn + at, args, leaf, own); who = outer; return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
 }
 /* A native code asks for is called here and kept as a row of effects: its leaf, values as the leaf takes them, answer. When that code declines, the walker
  * running its recipe again passes over each row where it meets its native (code meets the next row whatever its leaf), and a row met with other values faults. */
 static int passed(H leaf, const H *a, uint32_t c, int code) { int64_t arg[8] = {0}; uint64_t *e = fx + passing / 8; if (passing >= passend || (!code && e[0] != leaf)) return 0;
-  passing += 8 * FX; if (e[0] != leaf || !given(a, c, arg) || (arg[6] = (int64_t)(intptr_t)fb, memcmp(e + 1, arg, 64))) fault(S_IRREVERSIBLE); else W->v = answered((Ret){ (int64_t)e[9], (int64_t)e[10] }); return 1; }
+  passing += 8 * FX; if (e[0] != leaf || !given(a, c, arg, 6) || (arg[6] = (int64_t)(intptr_t)fb, memcmp(e + 1, arg, 64))) fault(S_IRREVERSIBLE); else W->v = answered((Ret){ (int64_t)e[9], (int64_t)e[10] }); return 1; }
 static void native_asked(const H *a, uint32_t c) {
   uint64_t at, n = N(A_EFFECTS), *e; H leaf = c ? entered(a[0], &at) : 0; int64_t arg[8] = {0}; void *fn = leaf && local_code(leaf) ? birth(leaf) : NULL;
-  if (!fn || !given(a + 1, c - 1, arg)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return; arg[6] = (int64_t)(intptr_t)fb; Ret r = host.call((uint8_t *)fn + at, arg);
+  if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return; arg[6] = (int64_t)(intptr_t)fb; Ret r = host.call((uint8_t *)fn + at, arg);
   room(A_EFFECTS, n + 8 * FX); e = fx + n / 8; e[0] = a[0]; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) = n + 8 * FX; W->v = answered(r); }
 /* What the walker runs a recipe on when binding b of it is applied under lim from activation from. */
 static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
-  return b > OUT ? (lim & PM) | out[b-OUT-1].sees << 24                         /* bound from outside, it acts from there */
-                 : (lim & OMOST << 24) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
+  return b > OUT ? (lim & PM) | out[b-OUT-1].sees << FB_OUTSIDE_SHIFT                         /* bound from outside, it acts from there */
+                 : (lim & OMOST << FB_OUTSIDE_SHIFT) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
 }
 /* A fail came back to a choice of a suspended function: it is entered again where it was. When it declines, what it marked
  * since it began is put back, and the walker runs its recipe and passes over the answers given. */
@@ -1655,7 +1649,7 @@ static void again_in(uint64_t at) {
   uint64_t off; H leaf = entered(s.leaf, &off); void *fn = leaf ? birth(leaf) : NULL;
   if (!fn) die("a suspended function is no longer code");
   /* On re-entry a chain checks its old stack interval before restoring it once. A flat frame restores its own arguments. */
-  int64_t args[8] = { s.pc, 0, (int64_t)s.words * 8 }; args[7] = s.told | RESUMED;
+  int64_t args[18] = { s.pc, 0, (int64_t)s.words * 8 }; args[7] = s.told | RESUMED;
   if (s.words) memcpy(args + 1, susp + at + ((sizeof s + 7) & ~7ull), 8);
   int froze = code_frozen; code_frozen = 1;
   who = &as; int got = landed((uint8_t *)fn + off, args, leaf, (int)s.own); who = outer; code_frozen = froze;
@@ -1690,7 +1684,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched() && passing >= passend) {   /* a faster form is tried first, not while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
-    if (c <= 6) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
+    if (c <= sizeof as.a / sizeof *as.a) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
     H h = hand_e && USED(A_CELLS, hand_e) ? held[hand_e] : 0, to = h && nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0; int64_t most;   /* hands: a recipe and how many calls of each binding */
     trying = to && is_recipe(to) && geti(KID(h, 1), &most) && B(b)->uses <= most && !quiet() && !cell_of(OBSERVES, B(b)->entry); tried = 0;
     uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
@@ -1958,9 +1952,9 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     ntext = mark;                     /* given back before the call, since a crash does not return here */
 #ifdef __CYGWIN__
     int64_t block[8] = { (int64_t)(intptr_t)arg };
-    r = called(win_dispatch, block, 0);
+    r = called(win_dispatch, block, 0, 0);
 #else
-    r = called((void *)(intptr_t)arg[0], arg + 1, 0);
+    r = called((void *)(intptr_t)arg[0], arg + 1, 0, 0);
 #endif
     W->v = mki(r.v);
     return;
@@ -1996,7 +1990,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;       /* in a layer does. Seen from the top of the program, or, with a second */
     if (r && c == 2) {                /* entry, as that entry's own implementation sees it */
       uint32_t of = a[1] ? bound(a[1], 0, ~0u) : 0;
-      r = of ? bound(a[0], 0, of > OUT ? (PM | out[of-OUT-1].sees << 24) : (OMOST << 24 | bd[of-1].sees)) : 0;
+      r = of ? bound(a[0], 0, of > OUT ? (PM | out[of-OUT-1].sees << FB_OUTSIDE_SHIFT) : (OMOST << FB_OUTSIDE_SHIFT | bd[of-1].sees)) : 0;
     }
     if (!r) { W->v = 0; W->reason = notice(S_UNBOUND); return; }
     H p[3] = { a[0], B(r)->impl, (r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r ? E(YES) : E(NO) };
@@ -2450,13 +2444,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     /* Once restored, the cells themselves mark the last note for each key. Earlier values no longer keep nodes alive. */
-    uint32_t from = q->mtrail, w = from;
-    for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp == E(NOTE)) held[trail[i].key] = 0;
-    for (uint32_t i = ntrail; i-- > from; ) if (trail[i].bp == E(NOTE)) {
-      Trail *e = &trail[i]; if (held[e->key]) e->bp = 0; else held[e->key] = e->old; }
-    for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp) trail[w++] = trail[i];
-    ntrail = w; reclaim(q);
-    for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */
+    if (q->mtrail == ntrail && q->mnode == nn && sw <= nn) { ftop = 0; N(A_ROOMS) = q->mtake; } else {
+      uint32_t from = q->mtrail, w = from;
+      for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp == E(NOTE)) held[trail[i].key] = 0;
+      for (uint32_t i = ntrail; i-- > from; ) if (trail[i].bp == E(NOTE)) {
+        Trail *e = &trail[i]; if (held[e->key]) e->bp = 0; else held[e->key] = e->old; }
+      for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp) trail[w++] = trail[i];
+      ntrail = w; reclaim(q); for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old;   /* notes stand */ }
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
     if (q->all == 3) {                    /* a range: its next integer, and the choice closes with the last */
@@ -2889,12 +2883,17 @@ static void sow(int seen) {
  * a choice and no code: code is kept by what it is made of (form/keep.ck). */
 #define WROWS 512
 static uint8_t ledger[24 + 128 * WROWS];                    /* the file as the leaf reads it: what its rows are is the leaf's (form/walked-ledger.ck) */
-static uint64_t *began; static uint32_t began_n, began_out;            /* the start's bindings and their steps when the program began */
+static uint64_t *began, began_steps; static uint32_t began_n, began_out;            /* the start's bindings and their steps when the program began */
 static char start_image[PATH_MAX];                          /* the image the start was entered from or saved to */
 static H walked_rule(int64_t v[4]) {
   H k = txt("walked.rule"), r = USED(A_CELLS, k) ? held[k] : 0;
-  if (!r || !nd[r].comp || nd[r].n != 5 || getenv("CK_SHARE")) return 0;   /* a member's start is the maker's: nothing is compiled into it */
+  if (!r || !nd[r].comp || (nd[r].n != 5 && nd[r].n != 7) || getenv("CK_SHARE")) return 0;   /* a member's start is the maker's: nothing is compiled into it */
   for (int i = 0; i < 4; i++) if (!geti(KID(r, i), &v[i]) || v[i] < 1) return 0;
+  if (began && nd[r].n == 7) {    /* work whose walk alone repays compiling can include smaller callees */
+    int64_t cost, fewest;
+    if (!geti(KID(r, 5), &cost) || cost < 1 || !geti(KID(r, 6), &fewest) || fewest < 1) return 0;
+    if (fb->me.trodden - began_steps > (uint64_t)(cost / v[1])) v[0] = fewest;
+  }
   return KID(r, 4);
 }
 /* The ledger's file is read and written by a leaf the seed keeps in the cell walked.ledger, made by form/walked-ledger.ck: its doors
@@ -2920,7 +2919,7 @@ static H candidate(uint32_t i) {
   Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
 }
 static void walked_begin(void) {                            /* the program begins: what the start's bindings have walked so far */
-  int64_t v[4]; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
+  int64_t v[4]; began_steps = fb->me.trodden; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
   for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
 }
 static void walked_over(void) {                             /* the run is over: what its program walked in the start's recipes */

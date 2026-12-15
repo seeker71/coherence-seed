@@ -82,9 +82,13 @@ each direction. In `tone/anchors.ck` the directions are the stances with, over, 
 they are a plain telling and eight currents that can enter one: fear, control, power, force, manipulation, deception,
 inequality and protection, the last as shielding someone from what is theirs to know or do. The text on standard input
 is split into lines (`tone/lines.ck`), and each line is given at every word: the line from its start through the end of
-that word. Each of these texts, and each anchor, has its normed final state read back from the resident worker
+that word. A BMF cursor separates Han and kana even without spaces, retaining variation selectors and combining
+kana marks. These are scalar boundaries and do not identify multi-character words. Each prefix and anchor has its
+normed final state read back from the resident worker
 ([resident inference](resident-inference.md#feeding-a-text-and-reading-its-state)). The model sees a text in order, so the
-state of a prefix is the line's state at that word.
+state of a prefix is the line's state at that word when their tokens agree. Consecutive exact token prefixes
+share one stream. The reader keeps anchor states beside a writable manifest, keyed by the manifest, anchors and
+state readers. It verifies the saved digest before using those states. A missing or damaged file is rebuilt.
 
 `tone/stance.ck` takes the values as integers of 1/1024 and removes from each anchor the mean of its topic, so what is
 left is how the fact was said. It averages what is left by direction, one vector for each, and reads a state by its cosine to

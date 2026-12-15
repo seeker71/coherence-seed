@@ -17,12 +17,25 @@ tone-feedback: ck
 # force, manipulation, deception, inequality and protection beside a plain telling (tone/currents.ck). RESIDENT_MANIFEST
 # and RESIDENT_GGUF as for resident-states.
 .PHONY: tone-states tone-currents
+# The GGUF is checked by content on every use. The manifest, anchor texts and
+# programs that compute their states identify one immutable, self-checking file.
 TONE_READ = set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  cat > "$$work/reply"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
-	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(1) < "$$work/reply" > "$$work/texts"; \
+	  manifest=$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}; \
+	  cat "$$manifest" $(1) model/resident-gguf.ck model/bpe.ck model/input-frame.ck model/state-readbacks.ck model/text-image.ck model/text-states.ck tone/stance-texts.ck >"$$work/inputs"; ./ck text translation/hex-digest-stdin.ck <"$$work/inputs" >"$$work/key"; key=$$(cat "$$work/key"); test -n "$$key"; \
+	  kept="$$(dirname "$$manifest")/tone-$$key.ck"; : >"$$work/cached"; \
+	  prepare() { printf '%s' "$$1" >"$$work/mode"; ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(1) 4<"$$work/mode" 6<"$$work/key"; }; \
+	  mode=; if [ -s "$$kept" ] && grep -q '[^[:space:]]' "$$work/reply" && prepare verify <"$$kept" >"$$work/check" && [ "$$(head -c5 "$$work/check")" = CKNOD ]; then \
+	    mv "$$work/check" "$$work/cached"; mode=reuse; fi; \
+	  prepare "$$mode" <"$$work/reply" >"$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
-	  ./ck text tone/stance.ck < "$$work/states" 3<$(1) 5<"$$work/reply" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+	  ./ck run tone/stance.ck <"$$work/states" 3<$(1) 4<"$$work/cached" 5<"$$work/reply" >"$$work/reading" || { head -c 300 "$$work/reading" >&2; exit 1; }; \
+	  if [ -z "$$mode" ] && [ -w "$$(dirname "$$kept")" ]; then \
+	    if stage=$$(mktemp "$$kept.XXXXXX"); then \
+	      if prepare keep <"$$work/states" >"$$stage" && [ "$$(head -c5 "$$stage")" = CKNOD ]; then mv -f "$$stage" "$$kept"; else rm -f "$$stage"; fi; \
+	    fi; \
+	  fi; sed 's/^node //' "$$work/reading" | ./ck text lens/show-canonical.ck lens/all.ck
 tone-states: ck seed-run
 	@$(call TONE_READ,tone/anchors.ck)
 tone-currents: ck seed-run
@@ -41,7 +54,7 @@ TONE_ANCHORS ?= tone/currents.ck
 tone-spectrum: ck seed-run
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; : > "$$work/reply"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
-	  ./ck text "$$work/store" 7<tone/stance-texts.ck 3<$(TONE_ANCHORS) < "$$work/reply" > "$$work/texts"; \
+	  ./ck text "$$work/store" 7<tone/stance-texts.ck 4</dev/null 3<$(TONE_ANCHORS) < "$$work/reply" > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
 	  ./ck text tone/spectrum.ck < "$$work/states" 3<$(TONE_ANCHORS) 4<"$$RESIDENT_MANIFEST" 6<"$$work/path" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
 

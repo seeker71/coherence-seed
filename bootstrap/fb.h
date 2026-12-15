@@ -87,6 +87,12 @@ typedef struct { uint8_t magic[8]; H bp; H by; uint32_t version; uint32_t areas;
 #define FB_CATALOGUE UINT64_C(67037611551792452)
 #define FB_PAGE 16384u
 #define FB_HUE 128u
+#define PM 8388607u
+#define COOL 8388608u
+#define FB_OUTSIDE_SHIFT 24u
+#define OUT 16777216u
+#define OMOST 127u
+#define OWN 2147483648u
 #define FB_STACK_SHARE 8u
 #define FB_STACK_LEAST 1048576u
 enum { FB_LANE, FB_HANDLES, FB_STACK, FB_BITS };   /* a reservation made by the bootstrap */
@@ -105,7 +111,6 @@ enum { FB_LANE, FB_HANDLES, FB_STACK, FB_BITS };   /* a reservation made by the 
 #define getrlimit(...) LATE(getrlimit)(__VA_ARGS__)
 #define host_statistics64(...) LATE(host_statistics64)(__VA_ARGS__)
 #define kill(...) LATE(kill)(__VA_ARGS__)
-#define lstat(...) LATE(lstat)(__VA_ARGS__)
 #define mach_host_self(...) LATE(mach_host_self)(__VA_ARGS__)
 #define mach_port_deallocate(...) LATE(mach_port_deallocate)(__VA_ARGS__)
 #define mkdir(...) LATE(mkdir)(__VA_ARGS__)

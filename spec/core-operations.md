@@ -65,7 +65,7 @@ every `all` and `choice` on the way to the nearest `recover` or `outcome`.
 | 46, 47, 48 | add, sub, mul | a, b | integer arithmetic on `int` leaves |
 | 49 | eq | a, b | yes if a and b are the same node, otherwise no |
 | 50 | lt | a, b | yes if integer a is less than integer b, otherwise no |
-| 51 | native | code, arguments | runs a code leaf of this processor on up to six values; a leaf of another target is run by what its blueprint is bound to, given the leaf and the values |
+| 51 | native | code, arguments | runs a local code leaf on up to sixteen values. For a foreign target the binding of its blueprint receives the leaf and values |
 | 52 | code-aarch64 | | data: the blueprint of a leaf of AArch64 machine code |
 
 ## Fail, choice and cut
@@ -301,15 +301,28 @@ be failed into from outside, since it answers once and holds no choice open when
 a fail that returns past a map finds nothing of it to undo. Entry 98 is refused under a
 choice as before, and so are the package's supervisor call and absolute store.
 
-The CPU call has six value positions, followed by the framebuffer address and the argument-count
+The CPU call starts with six value positions, followed by the framebuffer address and the argument-count
 and handle-mask word. On AArch64 these are x0 through x7, with value and kind returned in
 x0 and x1. On System V AMD64 the values occupy RDI, RSI, RDX, RCX, R8 and R9. The seventh
 and eighth arguments are at entry RSP+8 and RSP+16. RAX and RDX return value and kind.
+Additional values follow those two metadata words in argument order. On entry the seventh
+value is at SP on AArch64 and RSP+24 on System V AMD64. The walker uses the same layout
+for a direct invocation and for an attached recipe. A suspended search retains the original
+arguments in case it needs to resume in the walker. The emitter currently supports sixteen
+value positions. Calls beyond that width stay with the walker. Native effects recorded for
+replay by compiled callers retain the six-value layout.
+
+`x64.floor` accepts that count and handle mask as its second argument. A plain count
+selects an integer entry. The generated entry checks the whole word before using any
+argument. The compiler propagates the declared handle positions through its calls.
+The store comparison passes two handles into `store.joined` and checks the returned
+node, its index entry and publication marks on both CPUs.
+
 The generated x86-64 word backend preserves the callee-saved registers and restores RSP on
 each return. [AMD64 calling convention](https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/master/x86-64-ABI/low-level-sys-info.tex)
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
-node handle. The low byte of the last argument gives the count, and the following bits
+node handle. The low byte of the argument-count word gives the count, and the following bits
 identify the positions containing handles. The return kind is 0 for an integer, 1 for a
 Boolean, and 4 for a node handle. Kind 3 or a zero handle in kind 4 declines the call.
 A malformed result answers nothing with reason `range`. An explicit `native` call that
@@ -1500,20 +1513,13 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - The root cannot be built: its blueprint is nothing, and `pack` needs a blueprint.
 - An operation that evaluates its children first holds their values in hand, in the area
   `values`, so a call passes as many arguments as memory holds, and a recipe closes over as many.
-  Code takes six values in registers: given more, it declines, and the recipe runs on the walker.
-- A replaced step decides what each node means, and the bootstrap's walker still carries the run
-  between nodes: the continuation, the choice points and the undo are its own and have no binding.
-  The one step in machine code is written by hand and takes only the leaves.
-- A definition that answers more than once is compiled only inside the leaf of one that
-  searches it, and each answer passes through the code of every search above it, so answers
-  from deep inside a recursion cost their depth. A search stands only under an `all` or a
-  `first`, or as the whole of a definition: not as the condition of an `if`. No `cut` of its
-  own, no `recover`, and no call of a recipe held as a value, which is how the emitter passes
-  what follows an answer. What comes after an answer is written again for each alternative, so
-  code for a wide search grows. No mark but a note: no `hold`, `bind` or written file, because a declined call is run again from
-  its start, and building a node twice gives the same node while writing a cell twice does not.
-  An expression nested deeper than seven registers is not compiled. So the emitter compiles
-  part of itself and not the whole.
+  Native entry uses six register arguments and stack slots through the sixteenth.
+  The walker handles calls beyond the native mask.
+- A replaced step decides what each node means. The bootstrap still owns the continuation,
+  choice points and undo. The native search path can yield to the walker, resume a held
+  recipe, and cut an alternative. `ground/running-path.ck` compares the choice left at
+  each answer, including searches that bind, take, hold or note. Some recursive searches
+  pass each answer up through every caller.
 - A definition that fails where the walker called it is run again on the walker.
 - Code for a recipe that is not an entry's is bound to the recipe as it read when the code was
   made. What the program binds afterwards, an operation or a definition the recipe calls, that
