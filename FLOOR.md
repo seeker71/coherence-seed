@@ -98,6 +98,14 @@ walked steps and 0.48 s to 4,206 steps and 0.12 s once chosen, the same bytes ou
 declines it (`control-op`), since such code called with `native` has no recipe to run again.
 `ground/code-or-walker.ck` holds both ways to the walker. What has no code is in the `compiler-coverage` group.
 
+The lens printing nodes as words runs as code too. A generator that writes a note is still walked after one try at
+its code, and the reader now checks the names of a `let` and of a recipe as it learns them, so printing notes
+nothing (builder 224: `form/base.aarch64.ck` printed warm walked about 5.8 million steps before and 3 after, the
+same bytes out). `ground/running-path.ck` prints a stored file through the code and sees that none of it falls.
+A choice whose first arm is a cut need followed by a cut runs as code. A cut still declines `control-op` in a `seq`
+that is a body itself, in a `let` body, after a `need` that answers more than once and between the parts of a choice
+arm; `saved("declines")` over a run names the recipe.
+
 A recipe made where it is called that calls itself, the loop most of the tree's table walks are written as, is
 lifted into a function of its unit: what it read around it becomes arguments, and each self call hands them on.
 `ground/code-or-walker.ck` holds five such shapes to the walker. In a second run of `ground/account-claims.ck`,
