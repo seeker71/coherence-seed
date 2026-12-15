@@ -1484,7 +1484,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. When such a function declines after an answer, what it marked since it began is put
  * back and the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many
  * are left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_CHOSEN = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
@@ -2123,7 +2123,7 @@ static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int
  * every gap-th step each binding with an activation on the continuation is given the steps since the last look, once however often it
  * stands there. The gap is 4,096 steps, or the power of two at least four times as long as the continuation was, so a deep one is looked
  * at in time linear in the run. */
-static uint64_t gap = 4096, looked; static uint32_t looks;
+static uint64_t gap = 4096, looked, walked_due, walked_from; static uint32_t looks, walked_asking;   /* walked_due: the step at which the run asks its chooser (form/walked.ck) */
 COLD void under_all(void) {
   uint32_t look = ++looks; uint64_t depth = 0, since = W->step > looked && W->step - looked <= gap ? W->step - looked : gap; looked = W->step;
   for (uint32_t e = W->env, k = W->k;; e = fr[k].env, k = fr[k].t == F_ALL || fr[k].t == F_OUTCOME ? fr[k].vals : fr[k].k, depth++) {
@@ -2198,7 +2198,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
   int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
-  for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb && !quiet() ? B(cb) : &nobody;
+  for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb && !quiet() && !walked_asking ? B(cb) : &nobody;
   int from_eval = 0;                     /* leaf entered from M_EVAL: a positive answer is a step taken, not a popped frame */
   switch (W->mode) {
   case M_EVAL: {
@@ -2221,6 +2221,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
       W->x = q; W->env = W->one = 0; W->cut = ncp;
     }
+    if (walked_due && W->step >= walked_due && !coding && !answering) { H q = held[txt("walked.during")]; walked_due = 0; walked_asking = 1; q = mk(1, E(CALL), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why); W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, ASIDE_CHOSEN); W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* what it compiles stands past every choice open here */
     H x = W->x; W->at = x;   /* a node a writer's activation evaluates is its recipe's own, or was asked where it was taken in hand */
     long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
     uint32_t lim = W->one ? W->one - 1 : act[W->env].lim; W->one = 0;
@@ -2354,6 +2355,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         room(A_ANSWERED, n); memcpy((uint8_t *)fb + fb->a[A_ANSWERED].off, numeric_io ? idof(W->v) : bytes + nd[b].off, n);  /* or none */
         N(A_ANSWERED) = n; ST(N(A_ASKED), 0); if (answering == 2) answering = 0;
       }
+      if (f.aux == ASIDE_CHOSEN) { walked_due = 2 * W->step - walked_from; walked_asking = 0; }   /* asked again when the run has walked as much again; what it walked is no binding's */
       W->env = f.env; W->cut = f.cut; W->x = f.node; W->one = f.i; W->reason = f.vals; W->mode = M_EVAL; break; }
     case F_LET: {                         /* a new activation: the one the let stands in, with one argument set */
       uint32_t j = (uint32_t)argn(KID(f.node, 0));
@@ -2905,29 +2907,24 @@ static int64_t ledger_call(LedgerCall *c) {
   if (r.k) die("the leaf of the ledger did not run");
   return r.v;
 }
-/* A binding a later run of the start has too: a recipe without code, seen from the top as the newest of its entry. */
-static H candidate(uint32_t i) {
-  Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
-}
 static void walked_begin(void) {                            /* the program begins: what the start's bindings have walked so far */
   int64_t v[4]; began_steps = fb->me.trodden; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
   for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
+  Status why; H k = txt("walked.during"), b = txt("walked.began"), at = txt("walked.during-at"); int64_t ns; if (!USED(A_CELLS, k) || !is_recipe(held[k]) || !USED(A_CELLS, at) || !geti(held[at], &ns) || ns < 0) return;
+  touch(A_CELLS, b); held[b] = mk(0, E(BYTES), (uint8_t *)began, (uint64_t)nbind * 8, &why); walked_from = W->step; walked_due = W->step + (uint64_t)((ns > v[2] ? ns : v[2]) / v[1]);   /* the chooser asked while the program runs, first when the run has walked what the cell of walked.during-at says, reads them in its cell */
 }
 static void walked_over(void) {                             /* the run is over: what its program walked in the start's recipes */
   LedgerCall c = { .op = 2 }; uint32_t at[WROWS], n = 0, m = 0; uint64_t mark = ntext;
   if (fb->me.started) { for (uint32_t i = began_n; i < nbind; i++) fb->me.later += bd[i].steps;
     for (uint32_t i = began_out; i < nout; i++) fb->me.later += out[i].steps; }
   if (!began || !walked_rule(c.v) || spent()) return;
-  for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && candidate(i)) at[n++] = i;
+  for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && bd[i].entry > SEEDED && is_recipe(bd[i].impl) && bound(bd[i].entry, 0, ~0u) == i + 1) at[n++] = i;   /* a recipe a later run of the start has too, code given in the run or not */
   if (!n) return;
   Walk *w = talloc(n * sizeof *w); uint64_t then = ntext;
   for (uint32_t k = 0; k < n; k++) { uint32_t i = at[k]; size_t len; uint8_t *e = cbytes(bd[i].entry, &len);
     if (len <= sizeof w->entry) { memset(&w[m], 0, sizeof *w); memcpy(w[m].id, idof(bd[i].impl), 32); w[m].steps = bd[i].steps - began[i]; w[m].elen = len; memcpy(w[m++].entry, e, len); }
     ntext = then; }
   c.n = m; c.walks = (int64_t)(intptr_t)w; if (!ledger_call(&c)) fb->me.handed = c.sum; ntext = mark;
-}
-static int walked_claim(void) {                             /* this run entered a start that is due: it takes that on, alone */
-  LedgerCall c = { .op = 3 }; return walked_rule(c.v) ? (int)ledger_call(&c) : 0;
 }
 /* The chooser takes recipe rows, the compile estimate, handoffs and measured rebuild cost for this start. It finds those this start holds, compiles the ones without code whose
  * steps walked since they were last compiled pay for compiling them, and answers a leaf: what it did, then each recipe it compiled and
@@ -2983,7 +2980,7 @@ static int command(int argc, char **argv) {
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
-    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
+    LedgerCall due = { .op = 3 }; int again = warm && warm == starts && walked_rule(due.v) && ledger_call(&due); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* a start entered that is due is taken on, alone; files, and over one entered that is due, choose */
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     LedgerCall cost = { .op = 4, .ns = again ? (int64_t)(host.clock() - t0) : 0, .sum = (int64_t)per }; if (cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took, measured, kept by that start */

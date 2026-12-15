@@ -45,8 +45,17 @@ content IDs and compiles on a miss. Where both targets run on Darwin, `make head
 regenerates both archives. `check-native` compares the cold answers with a fresh
 compile and tests recovery from a damaged leaf.
 
-On the first run the chooser has no earlier walk to use. Later runs can compile a unit
-from recorded work. The chooser admits smaller callees when the estimated cost of
+A run also asks the chooser while it runs (`walked.during` in `form/walked.ck`), between two steps and under
+whatever choices are open. It asks first once the program has walked what `walked.during-at` is worth (by
+default what compiling the compiler is taken to cost), then each time it has walked as much again, and not
+while the program's own compile is open. The pages a compile touches stay charged to the region after it, so
+a run compiles in this way only while what its areas have reached is under a quarter of its allowance
+(`walked.during-room`); a run near its allowance walks whole. It reads what each start recipe has walked since the program
+began; when that walking has cost `walked.during-at`, the recipes that pay get their code in that run, and
+their code stands past every fail. The ask's own steps are charged to no binding, and its last answer is
+the cell `walked.during-last`. The rows the run hands on include recipes it gave code, so later runs can
+compile a unit from recorded work.
+The chooser admits smaller callees when the estimated cost of
 walking the program since startup exceeds the cost of compiling the compiler. Shorter
 runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
 folder. It checks direct answers and reports CPU and elapsed time, retained disk,
