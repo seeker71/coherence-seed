@@ -1440,7 +1440,7 @@ ground-files ground-files-form: ck
 	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk '{ printf " \"%s\"", $$0 }' "$$work/files$$k")" > "$$work/part$$k.ck"; \
 	    cat "$$work/files$$k" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
-	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; got=$$(./ck run ground/lens-round-trip.ck "$$@") || status=$$?; [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
+	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1) || status=$$?; [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
 	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
@@ -1543,7 +1543,7 @@ ice-starts: ck
 	  bind() { printf '(#71 #4096 (#36 [#4 0%s]))' "$$1" | $(NODES) > "$$d/start.ck"; }; \
 	  printf '(#4096)' | $(NODES) > "$$d/program.ck"; \
 	  ask() { ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1; }; \
-	  image() { ls "$$I"/*.image 2>/dev/null; }; \
+	  image() { ls "$$I"/*.image 2>/dev/null; }; untaken() { printf 'ck: the image %s was not intact when this start checked it, so the start went without it' "$$1"; }; \
 	  fail=0; is() { [ "$$1" = "$$2" ] || { echo "  $$3: '$$1', not '$$2'"; fail=1; }; }; \
 	  bind 1; is "$$(ask)" 'node [#4 01]' 'built'; one=$$(image); [ -n "$$one" ] || { echo "  no image was saved"; exit 1; }; \
 	  case "$$(uname -s)" in Darwin) uuid=$$(otool -l ck | awk '/LC_UUID/ {f=1} f && /uuid/ {print $$2; exit}' | tr -d - | tr A-F a-f);; \
@@ -1556,7 +1556,7 @@ ice-starts: ck
 	  is "$$(od -An -tx1 -j 48 -N 16 "$$one" | tr -d ' \n')" "$$digest" 'the digest of the bytes this save can supply to a layer'; \
 	  damage() { at=$$(od -An -tu8 -j 104 -N 8 "$$1" | tr -d " "); byte=$$(od -An -tu1 -j "$$at" -N 1 "$$1" | tr -d " "); \
 	    printf '%b' "$$(printf '\\%03o' "$$((byte ^ 1))")" | dd of="$$1" bs=1 seek="$$at" conv=notrunc 2>/dev/null; touch -r "$$2" "$$1"; }; \
-	  damage "$$one" "$$d/first"; is "$$(ask)" 'node [#4 01]' 'a damaged region page'; \
+	  damage "$$one" "$$d/first"; is "$$(ask)" "$$(untaken "$$one"; printf '\nnode [#4 01]')" 'a damaged region page, said by the start that went without it'; \
 	  cmp -s "$$one" "$$d/first" || { echo '  an image with a damaged page was not rebuilt'; fail=1; }; \
 	  CK_READS="$$d/reads" ask > /dev/null; is "$$(grep -c '/start.ck$$' "$$d/reads")" 1 'the file an entered start stands on, among what it read'; cmp -s "$$one" "$$d/first" || { echo "  the image entered to read its files changed"; fail=1; }; \
 	  pages() { low=$$(od -A n -t u8 -j 104 -N 8 "$$1" | tr -d ' '); spot=$$(od -A n -t u8 -j 72 -N 8 "$$1" | tr -d ' '); n=$$(od -A n -t u4 -j 12 -N 4 "$$1" | tr -d ' '); \
@@ -1665,9 +1665,9 @@ ice-starts: ck
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap through the stage again'; is "$$(kept)" "$$staged" 'the start through the stage, entered'; \
 	  is "$$(LC_ALL=C grep -ac "$$(basename "$$stage")" "$$whole")" 1 'the start through the stage, saved over the image of the stage'; \
 	  cp -p "$$stage" "$$d/base"; cp -p "$$whole" "$$d/first-layer"; damage "$$stage" "$$d/base"; \
-	  observe() { CK_IMAGES="$$B" CK_FB=/ck.layer.$$$$ env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" >"$$d/answer"; \
+	  observe() { CK_IMAGES="$$B" CK_FB=/ck.layer.$$$$ env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" >"$$d/answer" 2>"$$d/said"; \
 	    printf 'region("%s") saved("start-counts")\n' /ck.layer.$$$$ | ./ck text nums/ask.ck | cut -f1; $(call fb,drop /ck.layer.$$$$) >/dev/null; }; \
-	  is "$$(observe)" 2 'a layer with a damaged base page falls back to the two-file start'; is "$$(cat "$$d/answer")" 'node [#4 09]' 'after a base page changed'; \
+	  is "$$(observe)" 2 'a layer with a damaged base page falls back to the two-file start'; is "$$(sort -u "$$d/said")" "$$(untaken "$$stage")" 'a damaged base page, said by name'; is "$$(cat "$$d/answer")" 'node [#4 09]' 'after a base page changed'; \
 	  cp -p "$$d/base" "$$stage"; printf 'other base pages' | dd of="$$stage" bs=1 seek=48 conv=notrunc 2>/dev/null; \
 	  is "$$(observe)" 2 'a layer whose base stamp changed falls back'; cp -p "$$d/base" "$$stage"; \
 	  is "$$(observe)" 4 'the layer enters over an identical base'; cmp -s "$$d/first-layer" "$$whole" || { echo '  the identical base lost its layer'; fail=1; }; \
