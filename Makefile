@@ -2121,7 +2121,7 @@ check-replay: ck
 	  echo "fault region: after the answer line the region still holds the faulting arguments and the calls above them; a region filled under 128 MB says full and which area"
 	$(verify_instrument)
 	$(verify_forecast)
-	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); trap 'ends $$$$; rm -rf "$$images"' EXIT; CK_IMAGES=$$images CK_FB=$$name ./ck run $(LONG) > /dev/null & $(up); $(call fb,record $$name .ck-check.rec 5) > /dev/null; \
+	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); trap 'kill -CONT $${run:-$$$$} 2>/dev/null; ends $$$$; rm -rf "$$images"' EXIT; CK_IMAGES=$$images CK_FB=$$name ./ck run $(LONG) > /dev/null & run=$$!; $(up); kill -STOP $$run; $(call fb,record $$name .ck-check.rec 5) > /dev/null & rec=$$!; until [ -s .ck-check.rec ]; do kill -0 $$rec 2>/dev/null || exit 1; sleep 0.05; done; kill -CONT $$run; wait $$rec; \
 	  replayed=$$($(call fb,play .ck-check.rec)); recorded=$$(printf "%s\n" "$$replayed" | grep -c '^frame '); \
 	  frames_read=$$(printf '%s\n' 'lines raw frames | count' .ck-check.rec | ./ck text nums/ask.ck); \
 	  [ "$$frames_read" = "$$recorded" ] && [ "$$recorded" -gt 0 ] || { echo "recording query read $$frames_read frames, replay saw $$recorded"; exit 1; }; \
