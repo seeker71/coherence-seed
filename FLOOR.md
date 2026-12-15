@@ -56,8 +56,13 @@ code blocks the cache keeps each block's entry offset and length. The same groun
 program verifies calls through a restored recipe value and rejects a damaged entry.
 
 On arm64 the compiler can compile itself in tiers and reuse a complete compiler. Its
-key covers compiler sources. `flow-walker` plants short files in both cache locations
-and checks that a later compile replaces them. `region/trim.ck` removes the lens
+key covers compiler sources. Before keeping it, a writer asks the code it made to compile
+the compiler again and keeps it only where that answers the same code, so a wrong compile
+is seen against the walker that made it. A lens beside another writer's code, which two
+processes writing one entry can leave, is not taken, and nothing is printed into a
+program's output. The other kept units are held to their own bytes, not to what their
+code computes. `flow-walker` plants short files in both cache locations, a compiler that
+answers other code and a torn pair, and checks what each leaves. `region/trim.ck` removes the lens
 before its code. It reads the folder on each pass, which costs a scan per eviction.
 `check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
