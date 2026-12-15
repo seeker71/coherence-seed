@@ -1242,7 +1242,8 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mcoll; i < ncoll; i++) { coll[i].v = fwd(coll[i].v); coll[i].by = byfwd(coll[i].by); }
   for (uint32_t i = q->mtrail; i < ntrail; i++) {
     Trail *e = &trail[i]; e->old = fwd(e->old); e->by = byfwd(e->by);
-    if (e->bp == E(NOTE)) { e->key = fwd(e->key); charge(A_CELLS, e->key); }   /* its note is written there */
+    if (e->bp == E(NOTE)) { e->key = fwd(e->key); charge(A_CELLS, e->key);
+      held[e->key] = e->old; }   /* its note is written there */
     else if (e->bp == E(FAST)) B(e->key)->fast = e->old;
     else { born[e->key].leaf = e->old; born[e->key].by = byfwd(born[e->key].by); }
   }
@@ -2428,8 +2429,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     /* Once restored, the cells themselves mark the last note for each key. Earlier values no longer keep nodes alive. */
-    if (q->mtrail == ntrail && q->mnode == nn && sw <= nn) { fb->me.top = 0; N(A_ROOMS) = q->mtake; }   /* the leaf left one entry a noted key, the last */
-    else { reclaim(q); for (uint32_t t = q->mtrail; t < ntrail; t++) if (trail[t].bp == E(NOTE)) held[trail[t].key] = trail[t].old; }   /* notes stand */
+    reclaim(q);   /* the leaf left one entry a noted key, the last; with nothing made it gives back the rooms only, else each kept note stands in its cell, moved with it */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
     if (q->all == 3) {                    /* a range: its next integer, and the choice closes with the last */
