@@ -243,7 +243,9 @@ mint: ck
 # make settle gives each definition the node files of SETTLED bind, and those of PACKAGES beside them, the number its content
 # identity derives (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word
 # changes no number and an edit that changes what a definition is gives it another). A definition's number moves those of its
-# callers in other files, so SETTLED is always derived whole and the passes go on until one moves nothing. Every stored file, the lexicon and the lens's own among them, is
+# callers in other files, so SETTLED is always derived whole, once: a call names its callee by identity, and a definition that
+# quotes one that moves is derived again in the same run with the number it will quote (lens/derive.ck, in rounds, what is
+# quoted before what quotes it), so one renumbering leaves nothing to move. Every stored file, the lexicon and the lens's own among them, is
 # renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
 # before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
 # another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data,
@@ -281,11 +283,9 @@ settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
 	  printf '%s\n' $(SETTLED) | awk '!seen[$$0]++' > "$$work/settled"; printf '%s\n' $(SETTLED) $(PACKAGES) | awk '!seen[$$0]++' > "$$work/asked"; : > "$$work/map"; \
-	  while :; do \
-	    ./ck text lens/derive.ck < "$$work/asked" > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
-	    cp "$$work/map" "$$work/last"; awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
-	    [ -s "$$work/map" ] || break; \
-	    ! cmp -s "$$work/map" "$$work/last" || { echo "settle: a pass left these numbers as they were:"; head -8 "$$work/map"; exit 1; }; \
+	  ./ck text lens/derive.ck < "$$work/asked" > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
+	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
+	  if [ -s "$$work/map" ]; then \
 	    $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
 	    tr '\n' ' ' < "$$work/map" > "$$work/pairs"; mkdir -p "$$work/new" "$$work/was"; cp ck "$$work/new/ck"; export SETTLING="$$work"; \
 	    xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; mkdir -p "$$SETTLING/new/$$(dirname "$$f")"; \
@@ -294,8 +294,8 @@ settle: ck
 	      ( cd "$$SETTLING/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 255; }' < "$$work/files"; \
 	    moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
 	    echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions numbered by their content, $$moved files, the lexicon among them, show the same words"; \
-	  done; \
-	  if cmp -s "$$work/asked" "$$work/settled"; then numbered=$$(cat "$$work/rows"); $(WORDS_DERIVE); fi; \
+	  fi; \
+	  if cmp -s "$$work/asked" "$$work/settled"; then numbered=$$(awk 'BEGIN { FS = OFS = "\t" } $$4 == "ok" { $$2 = $$3; $$4 = "settled" } { print }' "$$work/rows"); $(WORDS_DERIVE); fi; \
 	  echo "settle: each definition of SETTLED and of PACKAGES has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"
 
 # printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
@@ -357,7 +357,7 @@ merge-nodes: ck
 	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \
 	  ./ck text lens/to-words.ck lens/all.ck < "$$THEIRS" > "$$d/theirs"; \
 	  if head -1 "$$d/theirs" | grep -q '^(bind lens.words$$'; then \
-	    printf '%s\n%s\n%s\n' "$$BASE" "$$OURS" "$$THEIRS" | ./ck text lens/merge-words.ck > "$$d/merged" || { echo "merge-nodes: the words are not merged; settle these on one side and merge again:"; \
+	    printf '%s\n%s\n%s\n' "$$BASE" "$$OURS" "$$THEIRS" | ./ck text lens/merge-words.ck > "$$d/merged" || { echo "merge-nodes: the words are not merged; these rows cannot both stand, so change one side and merge again:"; \
 	      sed -n 's/^fault //p' "$$d/merged" | ./ck text lens/show-canonical.ck lens/all.ck; echo; exit 1; }; \
 	    mv "$$d/merged" "$$OURS"; echo "merge-nodes: the lexicons met; each side's words stand in $$OURS"; \
 	  else ./ck text lens/to-words.ck lens/all.ck < "$$BASE" > "$$d/base"; ./ck text lens/to-words.ck lens/all.ck < "$$OURS" > "$$d/ours"; \

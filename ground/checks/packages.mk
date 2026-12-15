@@ -992,9 +992,11 @@ WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$ast
 
 # Each check plants its own small lexicons so simultaneous merges cannot change one another's input. json.peek's row is moved in a copy of the lexicon and must be named with the
 # definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
-# either order; the same word changed two ways, one number for two words, a word one side removed and the other moved, and a
-# word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no word names is
-# not stored. Two builders mint from one base, each in a branch of a git of its own: the same word, and one word each whose ids
+# either order; the same word changed two ways, a word added at the number a word of the base holds, two words each side added
+# at one number derived from content (twins: one definition by content, named as such), a word one side removed and the other
+# moved, and a word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no
+# word names is not stored. Definitions that quote ones whose numbers move (a lazy one, one quoting two in one list) and one that quotes those are derived once and
+# renumbered once, and a second derivation moves nothing. Two builders mint from one base, each in a branch of a git of its own: the same word, and one word each whose ids
 # begin with the same three bytes (probe.b242 and probe.b1766, one number when a minted number was those bytes). One branch is
 # rebased onto the other through the driver make views names, and the lexicon it leaves holds every word of the base and each
 # new word once, at the number minting its name alone gives it. $(1) of WORD_N makes a word's number.
@@ -1020,7 +1022,12 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   merge base theirs ours || { echo "settled: two sides' word changes did not merge the other way round:"; cat "$$mw/said"; exit 1; }; \
   words want "$$m $$n $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
   words other "$$m (list \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
-  words taken "(list \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"one number with"'; \
+  words taken "(list \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
+  words onto "(list \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
+  made chain '(seq (bind \#281474976710700 {| 7771234}) (bind \#281474976710701 {| (quote \#281474976710700)}) (bind \#281474976710702 {| (\#281474976710701)}) (bind \#281474976710703 {| (tuple (quote \#281474976710701) (\#281474976710702))}) (bind \#281474976710704 (lazy (tuple (quote \#281474976710700) $$0))) (bind \#281474976710705 {x | (\#281474976710704 x)}) (bind \#281474976710706 {| (quote (list \#281474976710700 \#281474976710702))}))'; \
+  printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck > "$$mw/chain.rows"; test "$$(awk -F'\t' '$$4 == "ok"' "$$mw/chain.rows" | wc -l | tr -d ' ')" = 7 || { echo "settled: seven planted definitions were not all to move: $$(cat "$$mw/chain.rows")"; exit 1; }; \
+  printf '%s\n%s\n' "$$mw/chain.ck" "$$(awk -F'\t' '$$4 == "ok" { printf "%s %s ", $$2, $$3 }' "$$mw/chain.rows")" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/chained.ck"; \
+  test "$$(printf '%s\n' "$$mw/chained.ck" | ./ck text lens/derive.ck | awk -F'\t' '{ print $$4 }' | sort -u)" = settled || { echo "settled: what quotes a moving definition moved again after one renumbering"; exit 1; }; \
   words gone "$$a $$c $$d $$g"; words moved "$$a $$b2 $$c $$d $$g"; refused base gone moved '(list "b" "changed two ways'; \
   words twice "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
   p='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; q='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; made plain "(tuple 1 $$p 3 $$q 5)"; made near "(tuple 10 $$p 3 $$q 5)"; made far "(tuple 1 $$p 3 $$q 50)"; made held "(tuple 1 $$p 3 $$q 50 $(call WORD_N,99))"; made want "(tuple 10 $$p 3 $$q 50)"; \

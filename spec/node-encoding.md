@@ -90,12 +90,21 @@ from. It holds the number its spelling derives (`make mint`): the first six byte
 same word agree while two that mint other words do not meet. A minted word that names a definition holds it until `make
 settle` gives the definition the number of its content; any other keeps it. Two definitions whose content is the same (a
 recipe that answers 4, under two words) are one definition by content and have one number between them, so they keep theirs
-until their content tells them apart. A definition whose content holds its own word as data (a quoted self-name, or a table
+until their content tells them apart. Two branches that each add one of them under a word of their own have both moved to
+that number by the time they meet; a lexicon keeps one word for a number, since a view shows what was written, so the join
+names the two words as twins and a person keeps one word or gives one content what tells it apart. A definition whose content holds its own word as data (a quoted self-name, or a table
 that names the recipe reading it) keeps its number too, since no number could satisfy it, as does a word the files bind
 two ways (a part replaced as it loads), whose content is whichever binding came last, and an entry of the catalogue keeps
 its coordinate. `make settle` derives the numbers of the node files the Makefile
-lists as settled and of those it is given, renumbers every stored file into a stage, moves them in when each shows the same
-words there as before, and goes on until a pass moves nothing.
+lists as settled and of those it is given, once, renumbers every stored file into a stage and moves them in when each shows
+the same words there as before. One renumbering leaves nothing to move: a call names its callee by identity, so no number is
+read there, and a definition that quotes another holds the quoted number as data, so the derivation gives it the number it
+will hold after the move (what is quoted first, then what quotes it, in rounds of one run).
+
+A word takes its content's number when its definition is written and settled; before that it has no content, and the lens
+needs a number to read the definition that names it. So the spelling's number is where a definition's word waits between
+`make mint` and `make settle`, and settled-held refuses a definition of the settled files left there. For an entry that names
+no definition it is the number for good.
 
 ## 5. Leaf rules
 
