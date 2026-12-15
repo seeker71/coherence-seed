@@ -22,7 +22,7 @@ The C bootstrap supplies the cold start, the evaluator and host facilities used 
 
 ## Memory and measurement
 
-The runtime asks the host how much memory it can give. A caller can set `CK_MEMORY_BYTES` for a process or `CK_SHARE_BYTES` when creating a substrate. The 64 MiB case in `make check-native` exercises reclamation with a constrained caller. The store test checks its answers, retained values and node growth. The framebuffer shows what the process actually used. [Memory accounting](spec/framebuffer.md) · [Store comparison](ground/store-bounded.ck)
+The runtime asks the host how much memory it can give. A caller can set `CK_MEMORY_BYTES` for a process or `CK_SHARE_BYTES` when creating a substrate. The 64 MiB case in `make check-native` exercises reclamation with a constrained caller. The store test checks its answers, retained values and node growth. The framebuffer shows what the process actually used. The machine stack is charged whole and is sized by the allowance, so under a small allowance most of it goes to the tables; compiled recursion deeper than that stack is handed to the walker. [Memory accounting](spec/framebuffer.md) · [Store comparison](ground/store-bounded.ck)
 
 Processes share the machine's lanes, memory and GPU turns through one account. A claim says whether it is admitted or still asking; an asking claim is decided without waiting for a peer, by refusing by compare-and-swap whichever later asker no longer fits, so the last place goes to exactly one however late a peer is scheduled. [Admission](share/account.ck) · [Every order of the steps](ground/account-claims.ck)
 

@@ -638,7 +638,7 @@ static void fb_open(void) {
       tbit[i] = bits; bits += cap[i] * 4 / FB_PAGE + 2; } }                                           /* where the process may become a member */
   cap[A_BINDINGS] = cap[A_BINDINGS] < PM ? cap[A_BINDINGS] : PM;   /* numbered inside a limit word: 23 bits for the program's, 7 from outside */
   cap[A_TOUCHED] = (bits + 7) / 8;
-  cap[A_STACK] = cap[A_STACK] < mem / 2 ? cap[A_STACK] : mem / 2 / FB_PAGE * FB_PAGE;   /* the walker's thread's own, as the layout reserves it, whatever the shell gives its first thread */
+  uint64_t deep = mem / FB_STACK_SHARE, least = mem / 2 < FB_STACK_LEAST ? mem / 2 : FB_STACK_LEAST; if (cap[A_STACK] > (deep > least ? deep : least)) cap[A_STACK] = (deep > least ? deep : least) / FB_PAGE * FB_PAGE;   /* the stack is charged whole: a part of the allowance, up to what the layout reserves; the walker's thread's own */
   if (cap[A_STACK] < (uint64_t)PTHREAD_STACK_MIN) die("insufficient host memory for the stack");
   at = FB_PAGE;
   for (int i = 0; i <= A_COUNT + S_COUNT; i++) {

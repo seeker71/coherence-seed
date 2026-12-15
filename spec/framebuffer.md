@@ -62,6 +62,9 @@ starts and checks actual image entry.
   page not yet used is never read, since reading it would take it.
   Backtracking can reuse charged pages. Each table retains space to grow into the common pool.
   `fb show NAME` reports both the virtual reservation and the shared memory allowance.
+  The stack grows with no call that could be asked, so it is charged whole when the region is made
+  and is sized by the allowance: a part in `fb.stack-share` of it, at least `fb.stack-least` or
+  half of a smaller allowance, and no more than its row of `fb.reserve`.
 - Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
   allowance, so the layout is a fact of the nodes alone, the same on every host and at every
   allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
@@ -70,7 +73,7 @@ starts and checks actual image entry.
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
   children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two
   working indexes, one word for each handle a lane has for the four tables keyed by handle, and
-  the stack last, 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
+  the stack last, up to 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
   addresses, so below those reservations the allowance is the one limit on an area. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
