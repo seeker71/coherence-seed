@@ -2482,7 +2482,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   } }
 }
 
-static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; walking = 1; walk(top); walking = 0; if (shared && !ncp && nn > sw) commit(); fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs; what a member still holds as working is settled, its answer forwarded */
+static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; cell_leaf(E(CHOICE_POINT)); walking = 1; walk(top); walking = 0; if (shared && !ncp && nn > sw) commit(); fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs; what a member still holds as working is settled, its answer forwarded; the restore a fail runs is born first, with no choice open, as born inside a fail it would take the trail, and an outcome taking a full trail's fault would fail into it again */
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 static const char *const status_words[] = { FB_STATUS_NAMES };
 #define SAYS(s) ((s) ? status_words[s] : "")   /* S_OK says nothing */
