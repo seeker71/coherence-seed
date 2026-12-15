@@ -1,7 +1,7 @@
 /* The Seed bootstrap keeps nodes in substrate lane 0 of the shared framebuffer.
  * ck run evaluates the input after its optional preludes. ck text emits a leaf's bytes.
  * seed-run opens a numeric image and accepts requests by content ID.
- * CK_FB publishes a region for observers. Anonymous regions end with their process. Every process stands in /ck.seen, with the name it published.
+ * CK_FB publishes a region for observers; one with no name takes one when asked. Anonymous regions end with their process. Every process stands in /ck.seen, with the name it published.
  * A process becomes a member of a named substrate through one door, adopt; share/share.ck does the rest.
  * The host provides virtual memory, files, threads, timing and native dispatch.
  * The node encoding, core operations and framebuffer specs describe the interfaces.
@@ -25,7 +25,6 @@
 #include <pthread.h>
 #include <sys/mman.h>
 #ifdef __APPLE__
-#include <mach-o/loader.h>
 #include <mach-o/dyld.h>
 #include <Block.h>
 #include <mach/mach.h>
@@ -38,7 +37,6 @@
 #include <sys/statvfs.h>
 #endif
 #include <sys/stat.h>
-#include <sys/file.h>
 #include <sys/socket.h>
 #include <poll.h>
 #include <sys/un.h>
@@ -84,10 +82,10 @@ static void say(const char *a, const char *b) { put(1, a); put(1, b); put(1, "\n
  * seen"): a start takes away the rows of processes now gone, and writes its own; the row goes when the process ends by exit. */
 typedef struct { uint32_t pid; char name[60]; } Seen;
 #define SEEN 1024
-static Seen *seen_slot; static const char *seen_name;
+static Seen *seen_slot = &(Seen){ 0, "" }; static const char *seen_name;   /* a row of its own while the table has none */
 static void unseen(void) {
   uint32_t me = (uint32_t)getpid();
-  if (seen_slot) __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+  __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);   /* registered once a row is its own */
 }
 static const char *shown_as(const char *asked) {
   uint32_t me = (uint32_t)getpid(), none = 0; int fd; Seen *seen_rows = NULL;
@@ -191,8 +189,7 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
 #endif
   void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, anonymous | MAP_ANON | MAP_NORESERVE, -1, 0)
     : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
-  if (fd >= 0) close(fd);
-  if (fd >= 0 && (p == MAP_FAILED || name == own)) shm_unlink(name);
+  if (fd >= 0) { close(fd); if (p == MAP_FAILED || name == own) shm_unlink(name); }
   if (p == MAP_FAILED) { fprintf(stderr, "region %llu: %s\n", (unsigned long long)n, strerror(errno)); }
   return p == MAP_FAILED ? NULL : p;
 }
@@ -340,7 +337,33 @@ static void read_noted(int fd, const char *path) {
   int n = fd < 0 ? snprintf(line, sizeof line, "?%s%s\n", real, path) : snprintf(line, sizeof line, "%s\n", real);
   if (n > 1 && (fd < 0 || real[0] == '/')) { static int ends; if (!ends++) atexit(reads_flush); if (reads_len + (size_t)n > sizeof reads_buf) reads_flush(); memcpy(reads_buf + reads_len, line, (size_t)n); reads_len += (size_t)n; }
 }
-static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until);
+static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until) {   /* until: a time of h_clock, or 0 */
+  uint64_t n = 0, admitted = 0; uint8_t extra;
+  int64_t result;
+  for (;;) {
+    if (n == admitted && n < cap) {
+      uint64_t more = cap - n < GROW_CHUNK ? cap - n : GROW_CHUNK;
+      if (!n || more <= h_memory()) admitted += more;
+    }
+    uint64_t chunk = admitted - n;
+    if (until) {                          /* wait for the peer only until then; past it the peer has not answered */
+      int64_t left = until - h_clock(); struct pollfd p = { fd, POLLIN, 0 };
+      int ready = left > 0 ? poll(&p, 1, (int)((left + 999999) / 1000000)) : 0;
+      if (ready < 0 && errno == EINTR) continue;
+      if (ready <= 0) { result = -3; break; }
+    }
+#ifdef __CYGWIN__
+    if (chunk > 65536) chunk = 65536;
+    if (chunk && (uintptr_t)(to+n) >= sparse_base && (uintptr_t)(to+n) < sparse_end &&
+        !VirtualAlloc(to+n, chunk, MEM_COMMIT, PAGE_READWRITE)) { result = -2; break; }
+#endif
+    ssize_t r = read(fd, chunk ? to + n : &extra, chunk ? (size_t)chunk : 1);
+    if (r < 0 && errno == EINTR) continue;
+    if (r <= 0 || !chunk) { result = r < 0 ? -1 : r == 0 ? (int64_t)n : -2; break; }
+    n += (uint64_t)r;
+  }
+  *written = n; close(fd); return result;
+}
 static const char *running_file; static uint64_t running_stamp[5]; static char home[PATH_MAX];                             /* the executable's folder: a name that is not in the folder a run was started in is the tree's own, beside it */
 static void beside(char *path, const char *file) { if (snprintf(path, PATH_MAX, "%s%s", home, file) >= PATH_MAX) die("path beside the executable is too long"); }
 static int tree_fd(const char *path) {
@@ -376,9 +399,6 @@ static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint
 #ifdef SO_NOSIGPIPE
   int one = 1; setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof one);
 #endif
-#ifndef MSG_NOSIGNAL
-#define MSG_NOSIGNAL 0
-#endif
   if (seconds > 0) { struct timeval tv = { (time_t)seconds, 0 }; setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof tv); }
   int r; while ((r = connect(fd, (struct sockaddr *)&at, sizeof at)) < 0 && errno == EINTR) {}
   if (r < 0) { close(fd); return -1; }
@@ -400,33 +420,6 @@ static int64_t h_file_write(const char *path, const uint8_t *b, uint64_t n) {
   if (!send_fd(fd, b, n)) { close(fd); if (!stream) unlink(part); return -1; }
   if (close(fd) || (!stream && rename(part, path))) { if (!stream) unlink(part); return -1; }
   return (int64_t)n; }
-static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written, int64_t until) {   /* until: a time of h_clock, or 0 */
-  uint64_t n = 0, admitted = 0; uint8_t extra;
-  int64_t result;
-  for (;;) {
-    if (n == admitted && n < cap) {
-      uint64_t more = cap - n < GROW_CHUNK ? cap - n : GROW_CHUNK;
-      if (!n || more <= h_memory()) admitted += more;
-    }
-    uint64_t chunk = admitted - n;
-    if (until) {                          /* wait for the peer only until then; past it the peer has not answered */
-      int64_t left = until - h_clock(); struct pollfd p = { fd, POLLIN, 0 };
-      int ready = left > 0 ? poll(&p, 1, (int)((left + 999999) / 1000000)) : 0;
-      if (ready < 0 && errno == EINTR) continue;
-      if (ready <= 0) { result = -3; break; }
-    }
-#ifdef __CYGWIN__
-    if (chunk > 65536) chunk = 65536;
-    if (chunk && (uintptr_t)(to+n) >= sparse_base && (uintptr_t)(to+n) < sparse_end &&
-        !VirtualAlloc(to+n, chunk, MEM_COMMIT, PAGE_READWRITE)) { result = -2; break; }
-#endif
-    ssize_t r = read(fd, chunk ? to + n : &extra, chunk ? (size_t)chunk : 1);
-    if (r < 0 && errno == EINTR) continue;
-    if (r <= 0 || !chunk) { result = r < 0 ? -1 : r == 0 ? (int64_t)n : -2; break; }
-    n += (uint64_t)r;
-  }
-  *written = n; close(fd); return result;
-}
 static uint64_t pread_all(int fd, uint8_t *to, uint64_t n, int64_t at) {   /* up to n bytes from at, or the next n on a stream (-1) */
   uint64_t got = 0;
   while (got < n) { ssize_t k = at < 0 ? read(fd, to + got, n - got) : pread(fd, to + got, n - got, (off_t)(at + got)); if (k < 0 && errno == EINTR) continue; if (k <= 0) break; got += (uint64_t)k; }
@@ -556,8 +549,7 @@ static void further(int a, uint64_t need) {
  * to the compiler's choice, the compiled sweep took 15% more cycles (spec/framebuffer.md). */
 #define HOT static inline __attribute__((always_inline))
 #define COLD static __attribute__((noinline))
-HOT void room(int a, uint64_t need) { if (need > fb->a[a].peak) further(a, need); }      /* one of the process's own areas */
-static void sroom(int a, uint64_t need) { if (need > AR(a)->peak) further(a, need); }   /* any area, the substrate's too */
+HOT void room(int a, uint64_t need) { if (need > AR(a)->peak) further(a, need); }   /* any area, the substrate's too */
 /* Cells, bound-by-node and print-numbers are keyed by handle, so a peak would charge every page
  * below the highest key. A page of theirs is charged when first used instead, a bit for each in
  * touched; a page not yet used holds nothing and is not read, since reading it would take it. */
@@ -576,8 +568,7 @@ static int moved(int a, uint64_t k) {      /* a key that must be taken, in the m
   int over = !on_page(a, k) && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + 1) * FB_PAGE); charge(a, k); return over;
 }
 static int node_watch; static void touch(int a, uint64_t k) { node_watch |= a == A_CELLS && k == E(NODE); if (moved(a, k)) area_full(a); }   /* watch: a make asks the cell of node */
-/* region/layout.ck gives the two counts and flags of a binding limit. */
-static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n);
+static void read_seen(const char *path, uint64_t at, uint64_t n, H name, H content); static int as_saved(uint64_t o, uint64_t n); static void published(void);
 /* The files a start read: what no fail undoes, as a note, since what it kept was made of them. As many as it reads. */
 typedef struct { const char *path; uint64_t at, n; H name, content; } Read;
 static Read *reads; static uint32_t nreads, nreads_cap;
@@ -606,7 +597,7 @@ static void fb_reset(void) {             /* the region's head as fb_open made it
 #endif
   sub->bp = E(SUBSTRATE); sub->version = FB_VERSION; sub->areas = S_COUNT; sub->lanes = 1; sub->pid = fb->pid; sub->share = fb->me.share = share; sub->bytes = at - share; sub->catalogue = FB_CATALOGUE;
   nn = 1; nids = IDREC;                   /* the first id lies after a record of none */
-  *ln = (Lane){ .bp = E(LANE), .who = (uint64_t)fb->pid << 42 | 2, .n = 1 }; sw = 1; sroom(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
+  *ln = (Lane){ .bp = E(LANE), .who = (uint64_t)fb->pid << 42 | 2, .n = 1 }; sw = 1; room(SA(S_LANES), 1); sub->a[S_LANES].n = 1;   /* lane 0 is this process's, nothing settled yet */
   room(A_SEEN, 1); N(A_SEEN) = 1; room(A_TOUCHED, cap[A_TOUCHED]); N(A_TOUCHED) = cap[A_TOUCHED];
 }
 static void fb_open(void) {
@@ -682,6 +673,7 @@ static int64_t read_text(int a, const char *path, const uint8_t *send, uint64_t 
   if (t->n + written > t->peak) t->peak = t->n + written;
   return result;
 }
+static char *cstr(void *to, H y) { memcpy(to, bytes + nd[y].off, nd[y].n); ((char *)to)[nd[y].n] = 0; return to; }   /* a leaf's bytes as a string, a zero after them */
 static uint8_t *load(const char *path, size_t *len) {      /* a file read straight into the region, a zero after it */
   uint8_t *b = text + ntext;
   int64_t n = read_text(A_TEXT, path, 0, 0, 0, 0);
@@ -770,7 +762,7 @@ static void tables(void *fn, int op, int a, H from, H to) {   /* the seed's leaf
 static void regrow(int a, H *t, H from, H to, uint64_t want) {   /* a table by content made again for want, with [from, to); the first holds what a start makes before an image (catalogue, region/rest.ck) */
   if (from > to) die("cannot rebuild the content table below the lane's settled prefix");
   uint64_t c = AR(a)->n ? AR(a)->n : 16384; while (want * 2 > c) c *= 2;
-  sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c; if (to > from) tables(table_leaf(), 0, a, from, to);
+  room(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c; if (to > from) tables(table_leaf(), 0, a, from, to);
 }
 static inline H found(const H *t, uint64_t c, uint64_t *i, int comp, H bp, const void *payload, uint64_t n, int far) {   /* or where it would go; */
   size_t sz = comp ? (size_t)n * sizeof(H) : n; H v;                                                  /* far: other members write this table */
@@ -846,7 +838,7 @@ static void idmake(int a, H *t, H from, H to, H skip) {
   uint64_t live = 0, c = AR(a)->n ? AR(a)->n : 4096;
   for (H x = from; x < to; x++) live += nd[x].ida && x != skip;
   while ((live + 1) * 2 >= c) c *= 2;
-  sroom(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
+  room(a, c); memset(t, 0, (size_t)c * sizeof *t); AR(a)->n = c;
   if (a == A_BY_ID) W->ids = (uint32_t)live; else sub->ids = live;
   for (H x = from; x < to; x++) if (nd[x].ida && x != skip) t[idslot(t, c, NID(x))] = x;
 }
@@ -1092,6 +1084,7 @@ static H callee(H v, const H *a, uint32_t n, const H **full, uint32_t *nfull) {
 }
 static void fault(Status w) { W->reason = notice(w); W->mode = M_FAULT; }
 static void answer(H v) { W->v = v; W->mode = M_RET; }
+static void nothing_as(Status s) { W->v = 0; W->reason = notice(s); }   /* an answer of nothing, and its reason */
 /* What an outcome answers: a word and a node, as 'ck run' prints them. */
 static H seen_as(Status tag, H v) { Status why; H p[2] = { notice(tag), v }; return mk(1, E(LIST), p, 2, &why); }
 /* ---- what a fail gives back ---------------------------------------------------------------------
@@ -1214,9 +1207,9 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE) && trail[i].key >= fm && trail[i].key < ftop) fw[trail[i].key - fm] |= 2;
   H to = fm; uint64_t pages = 0, last = ~0ull, flast = ~0ull;   /* where each kept node goes, and each page not yet used that */
   for (H h = fm; h < ftop; h++) if (fw[h - fm]) {   /* a cell moves onto, held or noted, counted once, and so does its mark */
-    if ((fw[h - fm] & 2 || (h < N(A_CELLS) && on_page(A_CELLS, h) && held[h])) && !on_page(A_CELLS, to) && page_bit(A_CELLS, to) != last) {
+    if ((fw[h - fm] & 2 || (later(A_CELLS, h) && held[h])) && !on_page(A_CELLS, to) && page_bit(A_CELLS, to) != last) {
       pages++; last = page_bit(A_CELLS, to); }
-    if (h < N(A_FOREIGN_CELLS) && on_page(A_FOREIGN_CELLS, h) && fcell[h] && !on_page(A_FOREIGN_CELLS, to) && page_bit(A_FOREIGN_CELLS, to) != flast) {
+    if (later(A_FOREIGN_CELLS, h) && fcell[h] && !on_page(A_FOREIGN_CELLS, to) && page_bit(A_FOREIGN_CELLS, to) != flast) {
       pages++; flast = page_bit(A_FOREIGN_CELLS, to); }
     fw[h - fm] = to++; }
   if (living) fnode = fwd(fnode);       /* the writer of a kept node whose own was given back: the node now running, where it comes to lie */
@@ -1398,16 +1391,15 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
 /* A cut closes the choices opened since c, but not a running outcome's: its body is failed out of,
  * and what the body did, a cut in it too, does not stay. So no choice ever opens again. */
 static void cutto(uint32_t c) { uint32_t i = ncp; while (i > c && cp[i-1].all != 2) i--; ncp = i; }
-/* A processor fault inside CPU code returns to the walker. Other processor faults end the process.
- * CPU returns carry a number (0), a truth value (1), a decline (3), or a node handle (4). */
+/* A processor fault inside code a program gave returns to the walker (landed says what code answers); any other ends the process. */
 static void crashed(int sig) {
   (void)sig; if (coding && pthread_equal(pthread_self(), walker)) siglongjmp(in_code, 1);   /* only on the walker's own thread */
   reads_flush(); put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
 }
 static uint32_t left;
 static void printing_dropped(uint32_t from) {            /* the marks of a print or a reading that was left by a jump */
-  while (ntk > from) { H h = tk[--ntk]; if (h < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
-  for (uint32_t j = 0; j < nopen; j++) if (opened[j] < N(A_PRINT_NUMBERS) && on_page(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
+  while (ntk > from) { H h = tk[--ntk]; if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
+  for (uint32_t j = 0; j < nopen; j++) if (later(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
 }
 /* A fault in code, or an area it fills, is met by the walker too, at the same place only when code took everything in the walker's
  * order, and code that keeps what the walker does not (calls not made yet, its own frames) can fill an area the walker does not. Where there is a recipe
@@ -1443,7 +1435,7 @@ static void untrusted(H x) {             /* nodes read from those bytes run as n
 static void stray(uint32_t env) { if (foreign != UINT32_MAX && act[env].since == foreign) foreign++; }   /* those that began before it are not clean now */
 static uint32_t codex;                    /* what foreign was when the code running began: code a writer wrote is clean while it is still that */
 static int writers_own(uint32_t env) {       /* an activation of a writer's recipe, or of a writer's file stepped: its places hold what that bound */
-  H r = act[env].recipe; return nd[recipe_of(r)].trusted || (r && nd[r].trusted && !recipe_of(r));
+  H r = act[env].recipe; return nd[recipe_of(r)].trusted || (nd[r].trusted && !recipe_of(r));
 }
 static int clean(uint32_t env) { return foreign != UINT32_MAX && (coding ? making && owned && codex == foreign : act[env].since == foreign && writers_own(env)); }
 /* A writer's recipe is its writer's own when a clean step calls it, or when it is an entry point the seed lists: what it is
@@ -1467,7 +1459,7 @@ static void read_cell(H key, uint32_t env) {
 }
 static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in a row read from its files, with nothing else run since that row began */
   int ok = w && nd[w].comp && nd[w].bp == E(PACK) && foreign != UINT32_MAX && act[env].since == foreign && nd[recipe_of(act[env].recipe)].trusted;
-  for (int i = 0; w && nd[w].comp && nd[w].n && KID(w, 0) == E(CODE) && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].comp && nd[w].bp == E(PACK)) { if (act[env].since == UINT32_MAX) fb->me.unclean++; else fb->me.moved++; } return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
+  for (int i = 0; w && nd[w].comp && nd[w].n && KID(w, 0) == E(CODE) && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) { if (act[env].since == UINT32_MAX) fb->me.unclean++; else fb->me.moved++; } return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
   return 0;
 }
 /* Code answers nothing (k 5) with its status in v, when its answer is the nothing a last step gave and no bit of the four of
@@ -1592,7 +1584,7 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   else if (r.k == 4 && known(r.v)) { W->v = (H)r.v; if (nd[r.v].comp && USED(A_CELLS, E(FAST)) && held[E(FAST)] && nd[r.v].bp == held[E(FAST)]) W->k = push(F_ASIDE, (H)r.v, 0, 0, W->cut, W->reason, W->k, 1); }   /* code answered a node under the entry the cell of fast holds: the rest of its call, which the walker goes on with from the top, so what waits between two steps has its turn */
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
   else if (failed) { W->v = 0; return 2; }                        /* it failed: the reason is the walker's, in the machine */
-  else { W->v = 0; W->reason = notice(S_RANGE); }
+  else { nothing_as(S_RANGE); }
   return 1;
 }
 /* The values code is given: an integer as the number it is, any other as its node's handle. The
@@ -1721,12 +1713,12 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == FILE_OP && c >= 3 && a[2] != E(STORE) && (!a[2] || !geti(a[2], &within) || within <= 0)) { fault(S_KIND); return; }
   if (op == FILE_OP && c == 3 && !within) {        /* (file path content store): content written whole to the file at path, by a name of its own then renamed */
     if (!x || !l || nd[x].comp || nd[l].comp || a[2] != E(STORE)) { fault(S_KIND); return; }
-    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n);
+    uint64_t m = ntext; char *s = cstr(talloc((size_t)nd[x].n + 1), x);
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
     if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept && put >= 0) kept_due |= 2; ntext = m;   /* a line on stderr is what this run met, not part of the start */
-    if (put < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = E(YES);
+    if (put < 0) { nothing_as(S_NO_FILE); } else W->v = E(YES);
     return;
   }
   if (c == 3 && op == CHILD) {             /* a field: child k of a record whose blueprint is s; a record of another */
@@ -1739,15 +1731,15 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     if (shaped ? l : x && nd[x].bp) r[n++] = shaped ? l : nd[x].bp;
     W->reason = mk(1, E(LIST), r, n, &why); W->mode = M_FAULT; return;
   }
-  if (!x || (c >= 2 && !l)) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+  if (!x || (c >= 2 && !l)) { nothing_as(S_NOTHING_IN); return; }
   if (op == PRINT) { fault(S_UNBOUND); return; }        /* the canonical print is form/print.ck's */
   if (op == ID && c == 2 && l == E(FILE_OP)) {   /* A path, or an open file with a prefix hashed as zeros. The caller owns the descriptor. */
     int64_t fd = -1, prefix = 0; uint64_t m = ntext; uint8_t d[32]; char *s = NULL;
     if (x == E(HOST_TARGET)) { s = (char *)running_file; fd = open(s, O_RDONLY); }
-    else if (!nd[x].comp) { s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); fd = tree_open(s); read_noted((int)fd, s); }
+    else if (!nd[x].comp) { s = cstr(talloc((size_t)nd[x].n + 1), x); fd = tree_open(s); read_noted((int)fd, s); }
     else if (nd[x].bp != E(LIST) || nd[x].n != 2 || !geti(KID(x, 0), &fd) || fd < 0 || fd > INT_MAX || !geti(KID(x, 1), &prefix) || prefix < 0) { fault(S_KIND); return; }
     int ok = sha256_file((int)fd, s != NULL, (uint64_t)prefix, d, x == E(HOST_TARGET) ? running_stamp : NULL); fb->me.taken += reading && (!ok || x != E(HOST_TARGET)); if (s && fd >= 0) close((int)fd); ntext = m;
-    if (ok) W->v = mk(0, E(BYTES), d, 32, &why); else { W->v = 0; W->reason = notice(S_NO_FILE); }
+    if (ok) W->v = mk(0, E(BYTES), d, 32, &why); else { nothing_as(S_NO_FILE); }
     return; }
   if (op == ID && c == 2) {               /* (id x bytes): the digest of a leaf's own bytes, by the leaf in the cell of id */
     if (l != E(BYTES) || nd[x].comp) { fault(S_KIND); return; }
@@ -1756,7 +1748,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == FILE_OP && c == 2 && nd[l].comp) {   /* (file path (list at n)): n bytes of the file from at, fewer past its end; a start that reads one is not saved */
     int64_t at = 0, n = 0; uint64_t says[5];
     if (nd[x].comp || nd[l].bp != E(LIST) || nd[l].n != 2 || !geti(KID(l, 0), &at) || !geti(KID(l, 1), &n) || at < 0 || n < 0) { fault(S_KIND); return; }
-    uint64_t m = ntext; char *s = talloc((size_t)nd[x].n + 1); memcpy(s, bytes + nd[x].off, nd[x].n); struct stat st;
+    uint64_t m = ntext; char *s = cstr(talloc((size_t)nd[x].n + 1), x); struct stat st;
     static char open_path[PATH_MAX]; static uint64_t open_file[2];   /* the piece reader keeps a file open while pieces of it are read */
     int inherited = tree_fd(s);
     int64_t got = (inherited >= 0 ? fstat(inherited, &st) : stat(s, &st)) || S_ISDIR(st.st_mode) ? -1 : 0;
@@ -1773,22 +1765,22 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
         break; }                                                     /* a piece that reaches the end has closed it */
       got = tries ? -1 : 0; }
     read_seen(0, 0, 0, 0, 0);
-    if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why);
+    if (got < 0) { nothing_as(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why);
     ntext = m; return;
   }
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
-    uint64_t m = ntext; int kept; char *s = talloc((size_t)nd[x].n + 1), kp_[PATH_MAX]; memcpy(s, bytes + nd[x].off, nd[x].n);
+    uint64_t m = ntext; int kept; char *s = cstr(talloc((size_t)nd[x].n + 1), x), kp_[PATH_MAX];
     if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
       if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) { W->reason = notice(why); } if (!vouching) untrusted(x); vouching = 0; }
     else if (c == 1 && (kept = kept_file(s, kp_))) {   /* kept code is no read of the start */
       struct stat st; int64_t got = -1;
       if (kept > 0 && !stat(kp_, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size + 16 <= byte_limit(A_TEXT) - ntext) {
         room(A_TEXT, ntext + st.st_size + 16); if (host.file_kept(kp_, text + ntext, st.st_size)) got = st.st_size; }
-      if (got < 0) { W->v = 0; W->reason = notice(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
+      if (got < 0) { nothing_as(S_NO_FILE); } else W->v = mk(0, E(BYTES), text + ntext, (uint64_t)got, &why); }
     else { int a = c < 2 && !shared ? A_LEAF_BYTES : A_TEXT; int64_t got = c >= 2 ? read_text(a, s, bytes + nd[l].off, nd[l].n, within, c == 4) : read_text(a, s, 0, 0, 0, 0);   /* a file read whole by a process alone lies */
       if (got == -2) area_full(a);                                                                                                                         /* where its leaf takes it: once, not twice */
-      if (got < 0) { W->v = 0; W->reason = notice(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(a, N(a) + (uint64_t)got); W->v = mk(0, E(BYTES), (a == A_TEXT ? text : bytes) + N(a), (uint64_t)got, &why); int once = c >= 2 || !strncmp(s, "/dev/", 5); read_seen(0, 0, 0, once ? 0 : x, once ? 0 : W->v); if (c < 2) stranger(s, W->v); } }   /* a stream or a peer's answer is no image's */
+      if (got < 0) { nothing_as(got == -3 ? S_NO_ANSWER : S_NO_FILE); read_seen(0, 0, 0, 0, 0); } else { room(a, N(a) + (uint64_t)got); W->v = mk(0, E(BYTES), (a == A_TEXT ? text : bytes) + N(a), (uint64_t)got, &why); int once = c >= 2 || !strncmp(s, "/dev/", 5); read_seen(0, 0, 0, once ? 0 : x, once ? 0 : W->v); if (c < 2) stranger(s, W->v); } }   /* a stream or a peer's answer is no image's */
     ntext = m; return;
   }
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */
@@ -1805,7 +1797,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == LEAF) { W->v = nd[x].comp ? E(NO) : E(YES); return; }
   if (op == CHILD || op == BYTE) {
     if (nd[x].comp != (op == CHILD) || !geti(l, &k)) { fault(S_KIND); return; }
-    if (k < 0 || (uint64_t)k >= nd[x].n) { W->v = 0; W->reason = notice(S_RANGE); return; }
+    if (k < 0 || (uint64_t)k >= nd[x].n) { nothing_as(S_RANGE); return; }
     W->v = op == CHILD ? KID(x, k) : mki(bytes[nd[x].off + k]); return;
   }
   if (!nd[l].comp || nd[l].bp != E(LIST)) { fault(S_KIND); return; }
@@ -1816,7 +1808,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     for (uint64_t i = 0; i < n; i++) {
       H e = KID(l, i); int number = geti(e, &k);
       if (!number && (nd[e].comp || nd[e].bp == E(INT))) { fault(S_KIND); return; }
-      if (number && (k < 0 || k > 255)) { W->v = 0; W->reason = notice(S_RANGE); return; }
+      if (number && (k < 0 || k > 255)) { nothing_as(S_RANGE); return; }
       uint64_t w = number ? 1 : nd[e].n;
       room(A_GATHERING_BYTES, ntb + m + w);
       if (number) tb[ntb + m] = (uint8_t)k; else memcpy(tb + ntb + m, bytes + nd[e].off, w);
@@ -1865,7 +1857,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == CLOSE) {                  /* a recipe and values: the recipe closed over them, a node that can be called */
     if (!recipe_of(a[0])) { fault(S_NOT_A_RECIPE); return; }
     for (uint32_t j = 1; j < c && a[0]; j++) if (!a[j]) a[0] = 0;
-    if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+    if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     W->v = mk(1, E(CLOSED), a, c, &why); return;
   }
   if (op == FAULT) {                  /* the program's own fault: its reason is whatever node it gives */
@@ -1876,10 +1868,10 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     int64_t o = 0, w = 0, v = 0, old = 0, ar = 0; uint64_t at = 0, found = 0; Room *h; uint8_t *p; int far = 0;   /* a choice is open a */
     uint32_t want = op == CAS ? 5 : (uint32_t)(op - TAKE + 2), j;   /* store puts what it changes on the room trail, and a fail puts it back */
     if (c != want) { fault(S_ARITY); return; }
-    for (j = 0; j < c; j++) if (!a[j]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+    for (j = 0; j < c; j++) if (!a[j]) { nothing_as(S_NOTHING_IN); return; }
     if (!geti(a[1], &o) || (op != TAKE && !geti(a[2], &w)) || (op == STORE && !geti(a[3], &v)) || (op == CAS && (!geti(a[3], &old) || !geti(a[4], &v)))) { fault(S_KIND); return; }
     if (op == TAKE) {
-      if (o < 0) { W->v = 0; W->reason = notice(S_RANGE); return; }
+      if (o < 0) { nothing_as(S_RANGE); return; }
       at = N(A_ROOMS); uint64_t len = sizeof(Room) + (((uint64_t)o + 7) & ~7ull); room(A_ROOMS, at + len);
       memset(rooms + at, 0, len); *(Room *)(rooms + at) = (Room){ a[0], W->at, 0, {0}, (uint64_t)o }; N(A_ROOMS) = at + len;
       uint8_t b[8]; for (int i = 0; i < 8; i++) b[i] = (uint8_t)(at >> (8 * i));
@@ -1887,7 +1879,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     }
     uint64_t mask = w == 8 ? ~0ull : (1ull << (8 * w)) - 1;
     if (!nd[a[0]].comp && nd[a[0]].bp != E(ROOM) && geti(a[0], &ar)) {   /* an area of the region by its number, past them the head and the substrate's */
-      if (!(p = spot(ar, o, w, &far, op == LOAD)) || (op != LOAD && ar >= A_COUNT + S_COUNT)) { W->v = 0; W->reason = notice(S_RANGE); return; }   /* the heads, which place the areas, are only read; */
+      if (!(p = spot(ar, o, w, &far, op == LOAD)) || (op != LOAD && ar >= A_COUNT + S_COUNT)) { nothing_as(S_RANGE); return; }   /* the heads, which place the areas, are only read; */
       if (reading && (op != LOAD || !as_saved((uint64_t)(p - (uint8_t *)fb), (uint64_t)w))) fb->me.taken++;   /* an area's bytes are written as they are, given back by their counts, not the trail */
       if (op == LOAD) { W->v = mki((int64_t)word_load(p, w, far)); return; }
       if (op == STORE) { word_store(p, w, far, (uint64_t)v); W->v = a[3]; return; }
@@ -1896,7 +1888,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (nd[a[0]].comp || nd[a[0]].bp != E(ROOM) || nd[a[0]].n != 8) { fault(S_KIND); return; }
     memcpy(&at, bytes + nd[a[0]].off, 8); h = (Room *)(rooms + at);
     if (at % 8 || at + sizeof(Room) > N(A_ROOMS) || (w != 1 && w != 2 && w != 4 && w != 8) || o < 0 || (uint64_t)o + (uint64_t)w > h->size) {
-      W->v = 0; W->reason = notice(S_RANGE); return; }
+      nothing_as(S_RANGE); return; }
     p = rooms + at + sizeof(Room) + o; uint64_t from = (uint64_t)(p - rooms);
     found = word_load(p, w, 0);
     if (op == LOAD) { W->v = mki((int64_t)found); return; }
@@ -1904,7 +1896,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (!ncp && !coding) nrtrail = 0;
     else if (!coding || at < W->fresh) {  /* the bytes it changes, and the room's writer and count; in code always, so a decline */
       uint64_t g0 = from & ~3ull, n4 = (from + (uint64_t)w - g0 + 3) / 4, need = nrtrail + n4 + 2; const Area *rt = &fb->a[A_ROOM_TRAIL];
-      if (coding && need > rt->peak && (need > rt->cap || !fits_growth(area_extent(rt, rt->peak), area_extent(rt, need)))) { W->v = 0; W->reason = notice(S_FULL); return; }   /* code declines and the walker writes */
+      if (coding && need > rt->peak && (need > rt->cap || !fits_growth(area_extent(rt, rt->peak), area_extent(rt, need)))) { nothing_as(S_FULL); return; }   /* code declines and the walker writes */
       room(A_ROOM_TRAIL, need);
       for (uint64_t g, k = 0; k < n4 + 2; k++) {
         g = k == 0 ? at + offsetof(Room, by) : k == 1 ? at + offsetof(Room, writes) : g0 + 4 * (k - 2);
@@ -1915,7 +1907,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, act[env].lim >> 31); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || vouches(node, env); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
     if (c != 1) { fault(S_ARITY); return; }
-    if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+    if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     if (op == ENCODE) { uint64_t mark = ntext; size_t len; uint8_t *cb = cbytes(a[0], &len); W->v = mk(0, E(BYTES), cb, len, &why); ntext = mark; return; }
     if (nd[a[0]].comp) { fault(S_KIND); return; }
     if (!(W->v = from_bytes(bytes + nd[a[0]].off, nd[a[0]].n, &why))) W->reason = notice(why);
@@ -1927,9 +1919,9 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (ncp) { fault(S_IRREVERSIBLE); return; }        /* what cannot be undone is refused while a choice is open */
     if (!raw) {
       H *quoted = in_hand(c - 1), target = a[0];
-      if (!target || !bound(target, 0, act[env].lim)) { W->v = 0; W->reason = notice(S_UNBOUND); return; }
+      if (!target || !bound(target, 0, act[env].lim)) { nothing_as(S_UNBOUND); return; }
       for (uint32_t j = 1; j < c; ++j) {
-        if (!a[j]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+        if (!a[j]) { nothing_as(S_NOTHING_IN); return; }
         quoted[j-1] = mk(1, E(QUOTE), a + j, 1, &why);
       }
       W->x = mk(1, target, quoted, c - 1, &why); W->mode = M_EVAL; stray(env); return;
@@ -1938,12 +1930,12 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       if (!a[j] || nd[a[j]].comp) { fault(S_KIND); return; }
       if (geti(a[j], &arg[j])) continue;
       if (!j && nd[a[0]].bp == E(NAT)) { uint64_t o = 0; for (uint32_t i = (uint32_t)nd[a[0]].n; i-- > 0; ) o = o << 8 | bytes[nd[a[0]].off + i]; if (nd[a[0]].n > 8 || o % 8 || o + 8 > sizeof(Head)) { fault(S_RANGE); return; } memcpy(&arg[0], (uint8_t *)fb + o, 8); continue; }   /* a nat first is a row of the head: the address is the word it holds, and no node holds it */
-      char *s = talloc((size_t)nd[a[j]].n + 1); memcpy(s, bytes + nd[a[j]].off, nd[a[j]].n);
+      char *s = cstr(talloc((size_t)nd[a[j]].n + 1), a[j]);
       arg[j] = (int64_t)(intptr_t)(j ? (void *)s : host.symbol(s));
     }
     if (W->mode == M_FAULT) { ntext = mark; return; }
     fb->me.taken += reading;          /* a start that takes from the host is not saved */
-    if (!arg[0]) { W->v = 0; W->reason = notice(S_NO_SYMBOL); ntext = mark; return; }
+    if (!arg[0]) { nothing_as(S_NO_SYMBOL); ntext = mark; return; }
     Ret r;
     ntext = mark;                     /* given back before the call, since a crash does not return here */
 #ifdef __CYGWIN__
@@ -1958,12 +1950,12 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
     int64_t o = 0, n = 0; uint64_t guard = fb->a[A_STACK].off;
     if (c != (op == PEEK ? 2u : 1u)) { fault(S_ARITY); return; }
-    if (!a[0] || (op == PEEK && !a[1])) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+    if (!a[0] || (op == PEEK && !a[1])) { nothing_as(S_NOTHING_IN); return; }
     if (op == HANDLE) { if (a[0] > SEEDED && a[0] < nn && a[0] != W->handed) { W->handed = a[0] > W->handed ? a[0] : W->handed; W->handeds++; } if (live_floor && a[0] >= live_floor && a[0] < nn) lifted |= ncp > 0 || coding != 0; W->v = mki(a[0]); return; }   /* adopt asks what was given: the highest handle above the catalogue, and how many changes */
     if (!geti(a[0], &o) || (op == PEEK && !geti(a[1], &n))) { fault(S_KIND); return; }
     if (op == AT && !known(o) && o > 0 && o >> 32 == 0 && (H)o < lsw((uint64_t)o >> LS, 0)) { fault(S_IRREVERSIBLE); return; }   /* settled since this search began */
     if (op == AT ? !known(o) : (o < 0 || n < 0 || ((uint64_t)o + (uint64_t)n > fb->bytes && ((uint64_t)o < fb->me.share || (uint64_t)o + (uint64_t)n > fb->me.share + sub->bytes))
-                                          || ((uint64_t)o < guard && (uint64_t)o + (uint64_t)n > guard - FB_PAGE))) { W->v = 0; W->reason = notice(S_RANGE); return; }
+                                          || ((uint64_t)o < guard && (uint64_t)o + (uint64_t)n > guard - FB_PAGE))) { nothing_as(S_RANGE); return; }
     if (op == AT) { W->v = (H)o; return; }
     if (reading && !as_saved((uint64_t)o, (uint64_t)n)) fb->me.taken++;   /* only what an image keeps as it was may a start read */
     uint64_t mark = ntext; uint8_t *copy = talloc((size_t)n); memcpy(copy, (uint8_t *)fb + o, (size_t)n);
@@ -1977,7 +1969,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     uint64_t at; if (c < 1 || c > 2) { fault(S_ARITY); return; }   /* wherever that binding runs. A form of what is there, it is not undone. */
     uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;      /* With the entry alone it answers whether that binding has one. */
     if (r && c == 1) { W->v = B(r)->fast ? E(YES) : E(NO); return; }
-    if (!r || !a[1]) { W->v = 0; W->reason = notice(r ? S_NOTHING_IN : S_UNBOUND); return; }
+    if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || !code_target(entered(a[1], &at))) { fault(S_KIND); return; }
     B(r)->fast = a[1]; kept(E(FAST), r, a[1]); W->v = E(YES); return;
   }
@@ -1988,7 +1980,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       uint32_t of = a[1] ? bound(a[1], 0, ~0u) : 0;
       r = of ? bound(a[0], 0, of > OUT ? (PM | out[of-OUT-1].sees << FB_OUTSIDE_SHIFT) : (OMOST << FB_OUTSIDE_SHIFT | bd[of-1].sees)) : 0;
     }
-    if (!r) { W->v = 0; W->reason = notice(S_UNBOUND); return; }
+    if (!r) { nothing_as(S_UNBOUND); return; }
     H p[3] = { a[0], B(r)->impl, (r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r ? E(YES) : E(NO) };
     W->v = mk(1, E(BINDING), p, 3, &why); return;
   }
@@ -2006,15 +1998,15 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
     H key = a[0];                     /* open, what it held before goes on the trail, and a fail puts it back */
     if (c != (op == HELD ? 1u : 2u)) { fault(S_ARITY); return; }
-    if (!key || (op != HELD && !a[1])) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+    if (!key || (op != HELD && !a[1])) { nothing_as(S_NOTHING_IN); return; }
     if (op == HELD) { if (!(W->v = USED(A_CELLS, key) ? held[key] : 0)) W->reason = notice(S_EMPTY); else read_cell(key, env); return; }
     touch(A_CELLS, key); wrote(key, env, node ? nd[node].trusted : making);
     if (op == NOTE) kept(E(NOTE), key, a[1]);      /* a note is what was seen of a run, not part of it: no fail undoes it */
-    else if (!ncp) ntrail = 0; else { room(A_TRAIL, (uint64_t)ntrail + 1); trail[ntrail++] = (Trail){ E(TRAIL), W->at, key, held[key] }; }
+    else if (!ncp) ntrail = 0; else kept(E(TRAIL), key, held[key]);
     W->v = held[key] = a[1]; return;
   }
   if (c != 2) { fault(S_ARITY); return; }
-  if (!a[0] || !a[1]) { W->v = 0; W->reason = notice(S_NOTHING_IN); return; }
+  if (!a[0] || !a[1]) { nothing_as(S_NOTHING_IN); return; }
   if (op == EQ) { W->v = a[0] == a[1] ? E(YES) : E(NO); return; }
   if (!geti(a[0], &m) || !geti(a[1], &n)) { fault(S_KIND); return; }
   if (op == LT) { W->v = m < n ? E(YES) : E(NO); return; }
@@ -2026,19 +2018,19 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if ((op >= BAND && op <= SHR) || (op >= WADD && op <= UMOD)) {   /* the 64 bits of an integer: and, or, exclusive or, shifts that fill with zero, */
     uint64_t u = (uint64_t)m, w = (uint64_t)n;        /* sum, difference and product modulo 2^64, and less-than, quotient and remainder read unsigned */
     if (op == ULT) { W->v = u < w ? E(YES) : E(NO); return; }
-    if (op >= SHL && op <= SHR && w > 63) { W->v = 0; W->reason = notice(S_RANGE); return; }
-    if (op >= UDIV && !w) { W->v = 0; W->reason = notice(S_ZERO); return; }
+    if (op >= SHL && op <= SHR && w > 63) { nothing_as(S_RANGE); return; }
+    if (op >= UDIV && !w) { nothing_as(S_ZERO); return; }
     W->v = mki((int64_t)(op == BAND ? u & w : op == BOR ? u | w : op == BXOR ? u ^ w : op == SHL ? u << w : op == SHR ? u >> w
                        : op == WADD ? u + w : op == WSUB ? u - w : op == WMUL ? u * w : op == UDIV ? u / w : u % w)); return;
   }
   if (op == DIV || op == MOD) {       /* the quotient rounds toward zero; the remainder has the sign of a */
-    if (!n) { W->v = 0; W->reason = notice(S_ZERO); return; }
-    if (m == INT64_MIN && n == -1) { W->v = 0; W->reason = notice(S_RANGE); return; }
+    if (!n) { nothing_as(S_ZERO); return; }
+    if (m == INT64_MIN && n == -1) { nothing_as(S_RANGE); return; }
     W->v = mki(op == DIV ? m / n : m % n); return;
   }
   if (op != ADD && op != SUB && op != MUL) { fault(S_KIND); return; }   /* a number no operation stands at */
   if (op == ADD ? __builtin_add_overflow(m, n, &r) : op == SUB ? __builtin_sub_overflow(m, n, &r)
-                : __builtin_mul_overflow(m, n, &r)) { W->v = 0; W->reason = notice(S_RANGE); return; }
+                : __builtin_mul_overflow(m, n, &r)) { nothing_as(S_RANGE); return; }
   W->v = mki(r);
 }
 
@@ -2133,6 +2125,7 @@ COLD void under_all(void) {
   }
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
+HOT void tick(void) { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* a step taken, counted for the binding it runs in */
 /* What a node answers where it stands, with no step of its own: data itself, a quote its part, an argument its value, self the recipe.
  * Nothing when a binding would run it, or it answers nothing or faults: then it is walked as any node is. */
 HOT H own(H y) {
@@ -2204,13 +2197,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case M_EVAL: {
     H door0 = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0;
     if (!declined && door0 && door0 != seed_frame_door) { from_eval = 1; goto leaf; }  /* go-family held: try leaf first with busy */
-    declined = 0; charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+    declined = 0; tick();
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw && (!shared || !live_floor || nn >= live_next)) { if (shared && LIVE_DUE) live(); commit(); } if (lifted && !shared && live_floor && !coding && passing >= passend && since_floor() >= LIVE_AT_EXIT && (since_floor() >= PINNED_AT || pressed())) live(); } if (LIVE_DUE) live();   /* every choice is closed: what was made under one settles before */
     H bell = !ncp && !nafter && USED(A_CELLS, E(LANE)) && held[E(LANE)] != E(NO) ? held[E(LANE)] : 0; int64_t ba, bo; int bf; uint64_t *bw = 0, bv;   /* the cell of lane, (list area place recipe): a word this member is rung at, */
     if (bell) { if (!(nd[bell].comp && nd[bell].n == 3 && geti(KID(bell, 0), &ba) && geti(KID(bell, 1), &bo) && (bw = (uint64_t *)spot(ba, bo, 8, &bf, 0)))) { fault(S_RANGE); break; } if (*bw && (bv = __atomic_exchange_n(bw, 0, __ATOMIC_SEQ_CST))) { room(A_AFTER, 3); aft[0] = 2; aft[1] = KID(bell, 2); aft[2] = mki((int64_t)bv); nafter = 3; } }   /* what rang is taken */
     H d, q = nafter && !ncp ? due() : fb->me.started && W->step >= between && (between = W->step + 4096) && USED(A_CELLS, d = txt("walked.during")) ? held[d] : 0;   /* and handed to the recipe: anything runs, and what was held back for that, or rang, is done now; */
     if (q) { W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 1); W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* and once in a gap of steps what the cell of walked.during holds, under any choice (form/walked.ck) */
-    if (ended) { int s = ended; ended = 0; exit(128 + s); } if (N(A_ASKED) && !N(A_ANSWERED)) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
+    if (ended) { int s = ended; ended = 0; exit(128 + s); } if (seen_slot->name[0] == '?') published(); if (N(A_ASKED) && !N(A_ANSWERED)) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
       uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
@@ -2313,7 +2306,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     }
     break; }
   case M_RET: {
-    if (!W->k) { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+    if (!W->k) { tick();
       if (W->v && nafter) {               /* the run ends with an answer: its choices are closed, and what waited is done */
         ncp = 0; H q = due(); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
@@ -2336,7 +2329,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (busy_proto && r.v < -1) fault((Status)(-r.v - 2));
     if (r.v <= 0) { declined = !r.v && W->mode == M_EVAL; break; }
     if (from_eval) break;                 /* Form took the eval step (walk.value); continue with the head it wrote */
-    charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+    tick();
     f = fr[r.v];
     switch (f.t) {
     case F_CUT: cutto(f.cut); break;
@@ -2386,7 +2379,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(); } if (shared) commit(); f.node = W->x; }   /* a lone handle collects before handoff only if its node can still move */
       if (op == UP || op == BASE || op == STEP) {       /* a node in hand is evaluated: by step where this node */
         if (c != 1) { fault(S_ARITY); break; }           /* stands; by the others where the implementation's user */
-        if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); break; }
+        if (!a[0]) { nothing_as(S_NOTHING_IN); break; }
         W->one = op == BASE ? act[f.env].lim + 1 : 0;    /* stands, in that user's cut scope. base: the node's own */
         if (op != STEP) { W->cut = act[f.env].cut; W->env = act[f.env].up; }       /* entry means what it meant beneath */
         if (foreign_node(a[0])) stray(W->env);          /* a node no writer's file holds */
@@ -2399,7 +2392,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!ncp) op = CALL;
         else {
           for (uint32_t j = 1; j < c && a[0]; j++) if (!a[j]) a[0] = 0;
-          if (!a[0]) { W->v = 0; W->reason = notice(S_NOTHING_IN); break; }
+          if (!a[0]) { nothing_as(S_NOTHING_IN); break; }
           room(A_AFTER, (uint64_t)nafter + c + 1); aft[nafter++] = c; memcpy(aft + nafter, a, sizeof(H) * c); nafter += c;
           W->v = E(YES); break;
         }
@@ -2425,7 +2418,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         Status result = execute_code(a[0], a + 1, c - 1, 0, f.env, 1, NULL);
         if (result == S_KIND || result == S_ARITY) fault(result);
         else if (result == S_NO_PATH) W->mode = M_FAILED;
-        else if (result != S_OK) { W->v = 0; W->reason = notice(result); }
+        else if (result != S_OK) { nothing_as(result); }
         break;
       }
       if (op > LAST) { fault(S_KIND); break; }       /* an entry only code ran, and the code declined these values */
@@ -2433,7 +2426,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     default: die("the cell of frame left a frame it takes itself");
     }
     } break; }
-  case M_FAILED: { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+  case M_FAILED: { tick();
     if (!ncp) { if (!W->reason) W->reason = notice(S_NO_PATH); W->v = 0; W->outcome = '0'; W->mode = M_DONE; return; }
     ChoicePoint *q = &cp[ncp-1]; W->at = q->node; W->v = 0;      /* a fail carries no answer: what the failed path last answered is not kept */
     void *fn = cell_leaf(E(CHOICE_POINT)); Ret r;
@@ -2464,7 +2457,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     W->x = KID(q->node, q->i); W->cut = ncp - 1; W->mode = M_EVAL;
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; if (ftop) rise(q); }
     break; }
-  case M_FAULT: { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all();
+  case M_FAULT: { tick();
     uint32_t j = W->k;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
@@ -2572,15 +2565,22 @@ static void zeroed(uint8_t *p, uint64_t n) {
     memset(p, 0, (size_t)(low - p)); memset(high, 0, (size_t)(p + n - high)); }
   else memset(p, 0, (size_t)n);
 }
-/* Every page this process wrote, but the stack's and the text's, is zero again, and so are the heads. */
-static void wipe(void) {
+static void written_pages(void (*on)(uint8_t *, uint64_t), int skip) {   /* every page this process wrote, but the stack's and skip's, and the heads */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
     Area *a = AR(i); uint8_t *b = (uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off; uint64_t m = a->peak > a->n ? a->peak : a->n, hue = a->off % FB_PAGE;
-    if (i == A_STACK || i == A_TEXT) continue;
-    if (i < A_COUNT && L[i].reserve == FB_HANDLES) { for (uint64_t j = 0; j <= (hue + 4 * a->n) / FB_PAGE; j++) if (tbits[(tbit[i] + j) >> 3] >> ((tbit[i] + j) & 7) & 1) memset(b - hue + j * FB_PAGE, 0, FB_PAGE); }
-    else zeroed(b, m * a->size);
+    if (i == A_STACK || i == skip) continue;
+    if (i < A_COUNT && L[i].reserve == FB_HANDLES) { for (uint64_t j = 0; j <= (hue + 4 * a->n) / FB_PAGE; j++) if (tbits[(tbit[i] + j) >> 3] >> ((tbit[i] + j) & 7) & 1) on(b - hue + j * FB_PAGE, FB_PAGE); }
+    else on(b, m * a->size);
   }
-  memset(fb, 0, sizeof(Head)); memset(sub, 0, sizeof(Substrate)); memset(dense, 0, sizeof dense);
+  on((uint8_t *)fb, sizeof(Head)); on((uint8_t *)sub, sizeof(Substrate));
+}
+static void wipe(void) { written_pages(zeroed, A_TEXT); memset(dense, 0, sizeof dense); }   /* every page written, but the stack's and the text's, is zero again */
+/* Asked by a '?' in its row of /ck.seen, a region with no name takes /ck.pid.<pid> (spec/framebuffer.md, "The processes seen"). */
+static uint8_t *copy_to; static char asked_name[32]; static void copied(uint8_t *p, uint64_t n) { memcpy(copy_to + (p - (uint8_t *)fb), p, (size_t)n); }
+static void published(void) { uint64_t n = off[A_STACK] - FB_PAGE; snprintf(asked_name, sizeof asked_name, "/ck.pid.%d", (int)getpid()); shm_unlink(asked_name);
+  int fd = shm_open(asked_name, O_CREAT | O_EXCL | O_RDWR, 0600); copy_to = fd < 0 || ftruncate(fd, (off_t)at) ? MAP_FAILED : mmap(NULL, (size_t)n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  if (copy_to != MAP_FAILED) { written_pages(copied, A_STACK); if (mmap(fb, (size_t)n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == fb) seen_name = asked_name; munmap(copy_to, (size_t)n); }
+  if (!seen_name) shm_unlink(asked_name); snprintf(seen_slot->name, sizeof seen_slot->name, "%s", seen_name ? seen_name : ""); close(fd);   /* a failure leaves no name */
 }
 /* A start that will not use an image begins as fb_open left the region; what a look at an image did is gone. */
 static void fresh(Area t) { keep_own(); wipe(); put_own(); fb_reset(); fb->a[A_TEXT] = t; store_init(); }
@@ -2668,8 +2668,8 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     *files = w; *n = (int)nd[ps].n; program_skip = (int)v[0]; program_lead = (int)v[1]; }
   H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
   if (kept && nd[kept].comp && nd[kept].n == 5 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
-    kept_most = (uint64_t)most; memcpy(kept_at, bytes + nd[KID(kept, 0)].off, nd[KID(kept, 0)].n); kept_at[nd[KID(kept, 0)].n] = 0;
-    for (int i = 0; i < 3; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { memcpy(kept_code[i], bytes + nd[code].off, nd[code].n); kept_code[i][nd[code].n] = 0; } } }
+    kept_most = (uint64_t)most; cstr(kept_at, KID(kept, 0));
+    for (int i = 0; i < 3; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { cstr(kept_code[i], code); } } }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
@@ -2680,10 +2680,10 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     for (uint64_t i = 0; i < m; i++) { H x = i < nb ? KID(bs, i) : KID(es, i - nb); if (i == nb) v[3] = fd;
       for (int j = 0; j < 3; j++) if (!geti(KID(x, j), &v[j])) die("an image's extents are not numbers");
       e[i] = (Extent){ (uint64_t)v[0], (uint64_t)v[1], (uint64_t)v[2], v[3] }; }
-    memcpy(entered, bytes + nd[KID(r, 2)].off, nd[KID(r, 2)].n); entered[nd[KID(r, 2)].n] = 0;
+    cstr(entered, KID(r, 2));
     for (uint64_t i = 0; i < nd[stood].n; i++) { H f = KID(stood, i); char at[PATH_MAX]; int o;   /* the files it stands on, as a read names them, */
       if (nd[f].comp || nd[f].n >= sizeof at) continue;                                              /* before its pages are over these nodes */
-      memcpy(at, bytes + nd[f].off, nd[f].n); at[nd[f].n] = 0; o = open(at, O_RDONLY); read_noted(o, at); if (o >= 0) close(o); }
+      cstr(at, f); o = open(at, O_RDONLY); read_noted(o, at); if (o >= 0) close(o); }
     image_load(e, (uint32_t)m); return (int)k; }
   fresh(t); return parts ? 0 : -1;                            /* as if no image had been looked at */
 }
@@ -2769,7 +2769,7 @@ static int image_save(int n, char **paths, const char *prior, char *saved) {
   H v = got && q[3] ? rest_load() : 0;                      /* region/rest.ck writes it */
   if (v) {
     list[c++] = rest_read; q[4] = mk(1, E(LIST), list, c, &why); H r = rest_call(v, 1, q, 6);
-    if ((got = r && !nd[r].comp && nd[r].bp == E(TEXT) && nd[r].n < PATH_MAX)) { memcpy(saved, bytes + nd[r].off, nd[r].n); saved[nd[r].n] = 0; } }
+    if ((got = r && !nd[r].comp && nd[r].bp == E(TEXT) && nd[r].n < PATH_MAX)) { cstr(saved, r); } }
   else got = 0;
   reading = was;
   if (back->snap != MAP_FAILED) put_back(back);
@@ -2860,7 +2860,7 @@ static void sow(int seen) {
       continue; }
     if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
       if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
-      memcpy(name, bytes + nd[c].off, nd[c].n); name[nd[c].n] = 0; fn = host.symbol(name);
+      cstr(name, c); fn = host.symbol(name);
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }

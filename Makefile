@@ -104,7 +104,7 @@ profile:
 FB = env -u CK_FB -u CK_SHARE -u CK_IMAGES -u CK_DIGESTS ./ck text tools/fb.ck region/all.ck
 fb = echo $(1) | $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME [H], account [NAME], cost NAME, record NAME FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -863,6 +863,12 @@ check-live: ck
 	  ready=$$(dd if="$$work/ready" bs=1 count=1 2>/dev/null); child=$$(cat "$$work/walker"); kill -9 $$owner; wait $$owner 2>/dev/null || :; \
 	  n=0; while kill -0 $$child 2>/dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep .05; done; \
 	  if kill -0 $$child 2>/dev/null; then kill -9 $$child; echo "live: a private walker outlived its owner"; exit 1; fi; test "$$ready" = x; \
+	  printf '%s' '(seq (host "write" 1 "x" 1) (call {| (seq (host "usleep" 20000) (call (self)))}))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/sleeper"; \
+	  CK_NO_BOOT=1 ./ck run "$$work/sleeper" >"$$work/nameless.ready" & nameless=$$!; CK_FB=$$name.ref CK_NO_BOOT=1 ./ck run "$$work/sleeper" >"$$work/named.ready" & named=$$!; \
+	  n=0; until [ -s "$$work/nameless.ready" ] && [ -s "$$work/named.ready" ] || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+	  bypid=$$($(call fb,show $$nameless) 2>&1 | sed 1,5d); byname=$$($(call fb,show $$name.ref) 2>&1 | sed 1,5d); listed=$$($(call fb,list) 2>/dev/null | grep -c "^/ck.pid.$$nameless  pid $$nameless "); \
+	  kill -9 $$nameless $$named; wait $$nameless $$named 2>/dev/null || :; $(call fb,drop /ck.pid.$$nameless) >/dev/null 2>&1; $(call fb,drop $$name.ref) >/dev/null 2>&1; \
+	  [ -n "$$byname" ] && [ "$$bypid" = "$$byname" ] && [ "$$listed" = 1 ] || { echo "asked: a run with no name, asked by its pid, was listed $$listed times as /ck.pid.$$nameless, and its reading differs from the same run named from its start:"; printf '%s\n' "$$byname" > "$$work/byname"; printf '%s\n' "$$bypid" | diff "$$work/byname" - | head -20; exit 1; }; \
 	  ways=; for way in fails stopped killed; do $(MAKE) --no-print-directory planted-ends WAY=$$way PID="$$work/planted.$$way" > /dev/null 2>&1 & ways="$$ways $$!"; done; wait $$ways 2> /dev/null; \
 	  for way in fails stopped killed; do p=$$(cat "$$work/planted.$$way"); n=0; while kill -0 $$p 2> /dev/null && [ $$n -lt 600 ]; do n=$$((n+1)); sleep 0.05; done; \
 	    ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "live: the run of a check that $$way midway was still going 30 s after"; exit 1; }; done; \
@@ -873,6 +879,7 @@ check-live: ck
 	    if [ $$way = group ]; then kill -9 -- -$$outer; else kill -9 $$shell; fi; wait $$outer 2> /dev/null || :; \
 	    n=0; while { kill -0 $$child 2> /dev/null || [ -e "$$dir" ]; } && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
 	    ! kill -0 $$child 2> /dev/null && [ ! -e "$$scratch" ] && [ ! -e "$$dir" ] || { kill -9 $$child 2> /dev/null; echo "live: a run killed outright, its $$way, left a target's process or its folder 10 s after"; exit 1; }; done; \
+	  echo "asked: a run with no name, asked by its pid, took the name /ck.pid.PID, was listed under it and read, all but its step, pid and allowance, as the same run named from its start"; \
 	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it; a run with a target in a group of its own ended with its target and took its folder, and one whose whole group was killed outright and one whose shell alone was left no process of the target and no folder"
 
 
