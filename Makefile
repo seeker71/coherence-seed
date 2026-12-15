@@ -1310,7 +1310,7 @@ FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/
 # Each shell starts a fresh member per number and compares every answer.
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
-	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
+	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).missed $(G).o.*; exit $$rc' EXIT; \
 	  fence=1; [ -z "$$CK_DEEP" ] || fence=64; $(call FENCE,$$fence) > $(G).fence; printf '%s' '$(FENCE_PLANT)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).plant; \
 	  { ./ck run $(G).plant > $(G).planted 2>&1 || :; } & planting=$$!; \
 	  export CK_SHARE=$$name CK_WALKED="$${CK_WALKED:-$$name.w}"; \
@@ -1322,6 +1322,8 @@ ground-isolated: ck
 	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few $(G).fence > $(G).o.$$$$ 2>&1 & p=$$!; wait $$p || :; echo "$$p $$0" >> $(G).who; got=$$(cat $(G).o.$$$$); rm -f $(G).o.$$$$; [ "$$got" = "node #33" ] || echo "  $$0 (pid $$p): $$got"' > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
+	  printf '%s\n' "region(\"$$CK_WALKED\") area(\"tallies\") {.pid, .missed}" | ./ck text nums/ask.ck 2> /dev/null | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " members left no row in the tallies" }' $(G).who - > $(G).missed; \
+	  [ ! -s $(G).missed ] || { printf 'ground: members of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat $(G).missed)"; exit 1; }; \
 	  if [ -n "$$differences" ]; then printf 'ground: the lanes of the substrate when its members had ended, each with the member that held it last:\n%s\nground differences:\n%s\n' "$$(lanes)" "$$differences"; exit 1; fi; \
 	  wait $$planting; [ "$$(cat $(G).planted)" = 'node #33' ] || { echo "ground: the fence, given a binding whose code answers otherwise than its recipe and one whose recipe faults where its code answers, did not name each, or did not answer the one that calls itself: $$(cat $(G).planted)"; exit 1; }; \
 	  [ -f $(G).killed ] && ! grep -q " pid $$victim  *runs" $(G).lanes || { echo "ground: the member to kill had ended, or a lane still runs in its name"; exit 1; }; \
@@ -1433,15 +1435,17 @@ ENDLESS = printf '(call {| (call (self))})' | ./ck text lens/to-nodes.ck lens/al
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
 ground-files ground-files-form: ck
-	@set -e; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	@set -e; $(SAID) work=$(scratch_dir); own=; trap 'rm -rf "$$work"; [ -z "$$own" ] || $(call fb,drop "$$own") > /dev/null 2>&1' EXIT; export FILES_WORK="$$work"; [ -n "$${CK_WALKED:-}" ] || { own=/ck.files.$$$$; CK_FB=$$own ./ck run ground/add.ck > /dev/null; export CK_WALKED=$$own; }; note() { printf '(note "files" (quote (list%s)))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  $(NODE_FILES) > "$$work/paths"; n=$$(wc -l < "$$work/paths" | tr -d ' '); [ "$$n" -gt 100 ]; \
 	  perl -ne 'chomp; print -s $$_, " ", $$_, "\n"' "$$work/paths" | LC_ALL=C sort -rn | \
 	    awk -v n=$(SHARDS) -v dir="$$work" '{ k=0; for (i=1;i<n;i++) if (load[i]+0 < load[k]+0) k=i; load[k]+=$$1; sub(/^[0-9]+ /,""); print > (dir "/files" k) }'; \
 	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk '{ printf " \"%s\"", $$0 }' "$$work/files$$k")" > "$$work/part$$k.ck"; \
 	    cat "$$work/files$$k" >> "$$work/dealt"; echo "$(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
-	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; got=$$(./ck run ground/lens-round-trip.ck "$$@" 2>&1) || status=$$?; [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
+	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; ./ck run ground/lens-round-trip.ck "$$@" > "$$FILES_WORK/out.$$$$" & p=$$!; wait $$p || status=$$?; echo "$$p $$*" >> "$$FILES_WORK/pids"; got=$$(cat "$$FILES_WORK/out.$$$$"); [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
+	  printf '%s\n' "region(\"$$CK_WALKED\") area(\"tallies\") {.pid, .missed}" | ./ck text nums/ask.ck 2> /dev/null | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " parts left no row in the tallies" }' "$$work/pids" - > "$$work/missed"; \
+	  [ ! -s "$$work/missed" ] || { printf 'files: parts of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat "$$work/missed")"; exit 1; }; \
 	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
 	  refused() { got=$$(printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 was not refused with $$2 but $$got"; exit 1; }; }; \
@@ -1543,7 +1547,7 @@ ice-starts: ck
 	  bind() { printf '(#71 #4096 (#36 [#4 0%s]))' "$$1" | $(NODES) > "$$d/start.ck"; }; \
 	  printf '(#4096)' | $(NODES) > "$$d/program.ck"; \
 	  ask() { ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1; }; \
-	  image() { ls "$$I"/*.image 2>/dev/null; }; untaken() { printf 'ck: the image %s was not intact when this start checked it, so the start went without it' "$$1"; }; \
+	  image() { ls "$$I"/*.image 2>/dev/null; }; missed() { CK_FB=/ck.miss.$$$$ ./ck run "$$d/program.ck" "$$d/start.ck" > "$$d/answer"; printf 'region("%s") saved("start-counts")\n' /ck.miss.$$$$ | ./ck text nums/ask.ck | cut -f8; $(call fb,drop /ck.miss.$$$$) > /dev/null; }; \
 	  fail=0; is() { [ "$$1" = "$$2" ] || { echo "  $$3: '$$1', not '$$2'"; fail=1; }; }; \
 	  bind 1; is "$$(ask)" 'node [#4 01]' 'built'; one=$$(image); [ -n "$$one" ] || { echo "  no image was saved"; exit 1; }; \
 	  case "$$(uname -s)" in Darwin) uuid=$$(otool -l ck | awk '/LC_UUID/ {f=1} f && /uuid/ {print $$2; exit}' | tr -d - | tr A-F a-f);; \
@@ -1556,7 +1560,7 @@ ice-starts: ck
 	  is "$$(od -An -tx1 -j 48 -N 16 "$$one" | tr -d ' \n')" "$$digest" 'the digest of the bytes this save can supply to a layer'; \
 	  damage() { at=$$(od -An -tu8 -j 104 -N 8 "$$1" | tr -d " "); byte=$$(od -An -tu1 -j "$$at" -N 1 "$$1" | tr -d " "); \
 	    printf '%b' "$$(printf '\\%03o' "$$((byte ^ 1))")" | dd of="$$1" bs=1 seek="$$at" conv=notrunc 2>/dev/null; touch -r "$$2" "$$1"; }; \
-	  damage "$$one" "$$d/first"; is "$$(ask)" "$$(untaken "$$one"; printf '\nnode [#4 01]')" 'a damaged region page, said by the start that went without it'; \
+	  damage "$$one" "$$d/first"; is "$$(missed)" 1 'a damaged region page, kept in the member as the miss not intact (1)'; is "$$(cat "$$d/answer")" 'node [#4 01]' 'a damaged region page'; \
 	  cmp -s "$$one" "$$d/first" || { echo '  an image with a damaged page was not rebuilt'; fail=1; }; \
 	  CK_READS="$$d/reads" ask > /dev/null; is "$$(grep -c '/start.ck$$' "$$d/reads")" 1 'the file an entered start stands on, among what it read'; cmp -s "$$one" "$$d/first" || { echo "  the image entered to read its files changed"; fail=1; }; \
 	  pages() { low=$$(od -A n -t u8 -j 104 -N 8 "$$1" | tr -d ' '); spot=$$(od -A n -t u8 -j 72 -N 8 "$$1" | tr -d ' '); n=$$(od -A n -t u4 -j 12 -N 4 "$$1" | tr -d ' '); \
@@ -1665,12 +1669,12 @@ ice-starts: ck
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap through the stage again'; is "$$(kept)" "$$staged" 'the start through the stage, entered'; \
 	  is "$$(LC_ALL=C grep -ac "$$(basename "$$stage")" "$$whole")" 1 'the start through the stage, saved over the image of the stage'; \
 	  cp -p "$$stage" "$$d/base"; cp -p "$$whole" "$$d/first-layer"; damage "$$stage" "$$d/base"; \
-	  observe() { CK_IMAGES="$$B" CK_FB=/ck.layer.$$$$ env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" >"$$d/answer" 2>"$$d/said"; \
-	    printf 'region("%s") saved("start-counts")\n' /ck.layer.$$$$ | ./ck text nums/ask.ck | cut -f1; $(call fb,drop /ck.layer.$$$$) >/dev/null; }; \
-	  is "$$(observe)" 2 'a layer with a damaged base page falls back to the two-file start'; is "$$(sort -u "$$d/said")" "$$(untaken "$$stage")" 'a damaged base page, said by name'; is "$$(cat "$$d/answer")" 'node [#4 09]' 'after a base page changed'; \
+	  observe() { CK_IMAGES="$$B" CK_FB=/ck.layer.$$$$ env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" >"$$d/answer"; \
+	    printf 'region("%s") saved("start-counts")\n' /ck.layer.$$$$ | ./ck text nums/ask.ck | cut -f1,8 | tr "\t" " "; $(call fb,drop /ck.layer.$$$$) >/dev/null; }; \
+	  is "$$(observe)" '2 1' 'a layer with a damaged base page falls back to the two-file start, its miss not intact (1)'; is "$$(cat "$$d/answer")" 'node [#4 09]' 'after a base page changed'; \
 	  cp -p "$$d/base" "$$stage"; printf 'other base pages' | dd of="$$stage" bs=1 seek=48 conv=notrunc 2>/dev/null; \
-	  is "$$(observe)" 2 'a layer whose base stamp changed falls back'; cp -p "$$d/base" "$$stage"; \
-	  is "$$(observe)" 4 'the layer enters over an identical base'; cmp -s "$$d/first-layer" "$$whole" || { echo '  the identical base lost its layer'; fail=1; }; \
+	  is "$$(observe)" '2 1' 'a layer whose base stamp changed falls back, its last miss the stage image itself, whose stamp is its digest, not intact (1)'; cp -p "$$d/base" "$$stage"; \
+	  is "$$(observe)" '4 0' 'the layer enters over an identical base, and misses nothing'; cmp -s "$$d/first-layer" "$$whole" || { echo '  the identical base lost its layer'; fail=1; }; \
 	  rm -f "$$whole"; is "$$(CK_IMAGES_BYTES=1 booted)" 'node [#4 09]' 'the start through the stage, saved over a cap of one byte'; \
 	  [ -e "$$stage" ] || { echo "  eviction removed the image another image is saved over"; fail=1; }; is "$$(kept | wc -l | tr -d ' ')" 2 'over a cap of one byte, the image saved and the image it is saved over'; staged=$$(kept); \
 	  is "$$(booted)" 'node [#4 09]' 'the start entered through the image it is saved over'; is "$$(kept)" "$$staged" 'the image saved over the stage, entered'; \

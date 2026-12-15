@@ -35,8 +35,9 @@ On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocat
 `region/rest.ck` checks a start against the files it read. A checkout records its witness
 in a `.seen` file. When a checkout changes, `region/save.ck` protects an image that
 another checkout still uses. The reader verifies the source witness and the content stamp of each open image before entry.
-A start that finds an image or its base not intact says so on stderr, naming the image, and goes without it, so a
-member of a shared start that walks without its code fails `ground-isolated`, `ground-files` and `ice-starts` by name.
+A start that goes without an image of its own start that was there (not intact, its base gone or not intact, or
+stale) keeps why in `member.missed`, and its tally row holds it beside `entered` (`saved("run-processes")`), so a
+member of a shared start that lost its image fails `ground-isolated` or `ground-files` by name; `ice-starts` pins each miss.
 `ice-starts` covers a change of maker and a return to an earlier checkout.
 
 The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
