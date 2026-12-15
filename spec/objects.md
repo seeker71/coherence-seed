@@ -18,11 +18,11 @@ definitions and no operation of the bootstrap. Design nodes it follows: 5.5.1, 5
   `obj.new` answers the reference whose view is the whole shape.
 - **Slots are reached only through the view.** `(obj.get r slot)` and `(obj.set r slot v)` fault
   with `no-slot` when the view's shape does not have that slot, even though the cell does.
-- **Send.** `(obj.send r name x)` finds the method `name` in the cell's own shape: the one
+- **Send.** `(obj.send r name arguments)` finds the method `name` in the cell's own shape: the one
   definition in its line that no other definition overrides. Two parents that both define it,
-  with nothing below to choose, is `ambiguous`; the system does not guess. The method is called
-  with the reference seen through the shape that defines it, and x.
-- **Super moves the view.** `(obj.super r parent name x)` names a parent of the view's shape and
+  with nothing below to choose, is `ambiguous`; the system does not guess. Dispatch closes the method
+  over the defining view of the same cell, then supplies the argument list.
+- **Super moves the view.** `(obj.super r parent name arguments)` names a parent of the view's shape and
   runs that parent's method with the view moved to where it is defined.
 - **Cast.** `(obj.as r s)` is the same cell seen through s, when s is in the cell's line.
 - **A view by structure.** `(obj.through r face)` is the same cell seen through a shape it never
@@ -33,7 +33,17 @@ definitions and no operation of the bootstrap. Design nodes it follows: 5.5.1, 5
 - **A template is a recipe that answers a shape.** `{of | (obj.make ..)}` called twice with the
   same shape answers one node, since a shape is its content; nothing else is needed (5.5.5).
 
-A method is a recipe of two arguments: `$0` the reference it runs on, `$1` what was sent.
+A method's first formal receives the captured reference. The rest receive the elements
+of the list, in order. Use `(list)` for no arguments. The running closure carries the
+reference, so `(obj.receiver (self))` has the same cell and view even when a nested
+send changes the view. `(form.invoke method arguments)` quotes each supplied value
+before stepping the call. A node that represents an expression remains data.
+
+`(obj.annotate declaration attributes)` attaches a list of attributes to a declaration.
+`obj.declaration` and `obj.attributes` retrieve the two parts. Plain declarations
+have an empty attribute list. `obj.slot-declarations` and `obj.method-declarations`
+retain the original declarations, including attributes unknown to the reader.
+Lookup uses the underlying names. Shape construction computes the composed slots.
 
 ## What undoes it
 
@@ -62,7 +72,3 @@ asks nothing of the slots turned it red.
 - The example is this repository's own. The thesis example the path names for stage 5 (graph node
   7.6) was not at hand.
 - A fit is remembered once found; a view is not kept apart from the reference that carries it.
-- A method takes one thing sent.
-- A method is handed the reference as its first argument.
-- A shape's line and its slots are composed the first time they are asked for and kept, not
-  when the shape is made.

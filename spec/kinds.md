@@ -5,6 +5,10 @@ declare some of it in their signatures (`(b.function result parameters..)`, a li
 kinds of an object); the rest is `b.any`, and every language lens writes `b.any` as its widest type (`Object`,
 `unknown`, `any`). This page is how the nodes come to say more, and how what they say is held true.
 
+The Java, TypeScript, Go and Rust writers include the solver’s reasons for broad types in the
+documentation beside the declaration. The field name and status identify which result, member,
+local or parameter the reason belongs to.
+
 ## The kinds
 
 A kind is a node of the same shape as a declared type. Nothing new is minted.
@@ -143,11 +147,11 @@ holds the proof against change:
   a member without its kind, a wrong part in a literal of a declared object, and three changes of the blueprints
   themselves, the meta blueprint's among them.
 - **What a run gives.** `nums/kind-observe.ck` is the solver's witness, a hot swap. `nums/kind-observing.ck` takes
-  any program whose top is a `seq` and writes the same program with one change: before its last part the functions
-  of the packages named are rebound from outside (`(outside (bind F wrapper))`) to a recipe that notes the kind of
-  every argument it is given and of everything it answers, and calls the original; after it the originals are put back
-  (`(outside (unbind F))`) and the table is the answer. Its input is the program, how many functions to pass over,
-  and the packages to watch:
+  a program whose top is a `seq` and observes its last part. It wraps named functions through
+  `outside` and methods at the receiver's dispatch key. The wrapper records argument and answer
+  kinds and calls the original. The report restores both the bindings and the dispatch entries.
+  A `reflect.trace` of the observed key exposes names, calls, answers, returned kinds and the sum of walker steps to each answer. Steps include the wrapper and nested calls, so a generator’s second answer includes the path to the first.
+  Give the program, how many declarations to skip and the packages to watch.
 
   ```bash
   printf 'nums/write-text.ck\n127\nnums/write.ck\n' | ./ck text nums/kind-observing.ck > flow.ck
@@ -158,8 +162,7 @@ holds the proof against change:
   `breaks` or `any`, the status `nums/kinds.ck` stores for the slot, the declared kind and the kinds given (a list by
   the join of its parts). A `breaks` falsifies a declaration; a `breaks proved` would falsify the solver; an `owed`
   that `holds` is what the callers of that run paid. The region keeps 127 bindings from outside at once (the area
-  `outside` of `region/layout.ck`), so a package of more functions is watched in passes. A function is seen when it
-  is called through its name; a method, found in a table, is not. Observed over the render of `nums/part.ck` in Java
+  `outside` of `region/layout.ck`), so a package of more functions is watched in passes. A method call is seen when it goes through that receiver’s dispatch entry. Observed over the render of `nums/part.ck` in Java
   and of `nums/arm.ck` in TypeScript, watching the writer's functions 127 to 253, it named five declarations real
   callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
@@ -177,8 +180,8 @@ The right operand inherits only what reaching it proves. These facts stay within
 `nums/search.ck` is where a package becomes recipes (`nums.install-types`), and there every function and every method
 is wrapped (`nums.entry-guard`): before its body, each parameter whose declared kind has a test is tested, and a value
 of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the owner a function's name or
-`(list class method)`. The tests are rows (`nums.entry-tests`), one template per kind, and the solver reads the same
-rule (`kinds.entry-checkable?`), so what one tests is what the other takes for a fact:
+`(list class method)`. The loader selects a check by the blueprint of the declared shape under
+`(nums.entry-test blueprint)`. The solver uses the same rule (`kinds.entry-checkable?`), so what one tests is what the other takes for a fact:
 
 | declared | tested as |
 | --- | --- |

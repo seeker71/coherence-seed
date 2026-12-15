@@ -192,6 +192,7 @@ header: ck
 	$(REMAKE_X86) > .ck-remake-x86 && mv .ck-remake-x86 ice/remake-x86.ck
 	$(TALLY) > .ck-tally && mv .ck-tally ice/tally.ck
 	$(STAGED) form/seed.ck $(STAGE) > .ck-seed && mv .ck-seed ice/seed.ck
+	@$(HEADER_AGAIN) --no-print-directory ck
 	$(PORT) > .ck-port && mv .ck-port ice/port.ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; $(start_cpus); \
 	  for cpu in $$cpus; do $(start_runner); $(START_ICE) > "$$work/start.ck"; mv "$$work/start.ck" "$$ice"; done
@@ -215,11 +216,12 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
 	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
-	  if [ -s "$$kept" ]; then touch "$$kept"; cp "$$kept" "$$work/answer"; else \
+	  if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
 	  $(KIND_FILES) >"$$work/files"; \
 	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
 	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
-	  b=0; ls -t "$(KINDS_KEPT)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(KINDS_KEPT)/$$f"))); [ $$b -le $(KINDS_KEPT_BYTES) ] || rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
+	  LC_ALL=C ls -lnt "$(KINDS_KEPT)" | awk -v cap=$(KINDS_KEPT_BYTES) 'length($$NF)==64 && $$NF ~ /^[0-9a-f]+$$/ { bytes+=$$5; if (bytes>cap) print $$NF }' | \
+	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
 	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
@@ -248,7 +250,7 @@ SETTLED = translation/json.ck \
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck nums/render.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -1295,7 +1297,7 @@ FENCE_PLANT = (seq (step (read (file "region/all.ck"))) (step (read (file "form/
 # Each shell starts a fresh member per number and compares every answer.
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
-	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
+	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).o.*; exit $$rc' EXIT; \
 	  fence=1; [ -z "$$CK_DEEP" ] || fence=64; $(call FENCE,$$fence) > $(G).fence; printf '%s' '$(FENCE_PLANT)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).plant; \
 	  { ./ck run $(G).plant > $(G).planted 2>&1 || :; } & planting=$$!; \
 	  export CK_SHARE=$$name CK_WALKED="$${CK_WALKED:-$$name.w}"; \
@@ -1313,15 +1315,15 @@ ground-isolated: ck
 	  case "$$held" in *" settled nodes, 0 not found as themselves, "*) ;; *) printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\nground: over what the members left: %s\n' "$$(lanes)" "$$held"; exit 1;; esac; \
 	  ! $(call shown,$$name) > /dev/null 2>&1 || { echo "ground: the substrate outlived its last member"; exit 1; }; \
 	  export CK_SHARE=$$name.l; printf '(note "members" $(MANY))' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).many; rm -f $(G).hold; $(COMMITS) > $(G).commits; capture_start=$$(date +%s); \
-	  while :; do mkfifo $(G).hold; \
+	  while :; do mkfifo $(G).hold $(G).ready $(G).go; \
 	  { IFS= read -r action < $(G).hold && [ "$$action" = scan ] && cat ground/substrate-lanes.ck; } | \
 	    CK_SHARE_BYTES=67108864 ./ck text /dev/stdin $(MEMBER) $(G).many > $(G).rested 2>&1 & maker=$$!; $(call joined,$$name.l); \
-	  ./ck run $(G).commits $(MEMBER) > /dev/null 2>&1 & c=$$!; n=0; until $(call shown,$$name.l) 2> /dev/null | grep -q " pid $$c " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 2>&1) || :; kill -9 $$c 2> /dev/null || :; wait $$c 2> /dev/null || :; \
+	  ./ck run $(G).commits $(MEMBER) 7>$(G).ready 6<$(G).go >$(G).writer 2>&1 & c=$$!; \
+	  published=$$(printf %s $$c | ./ck text ground/substrate-published.ck $(MEMBER) 7<$(G).ready 6>$(G).go 2>&1) || :; kill -9 $$c 2>/dev/null || :; wait $$c 2>/dev/null || :; rm -f $(G).ready $(G).go; \
 	  case "$$published" in "lane "*" nodes marked settled above its settled mark when it was killed, and the next marked so by hand") break;; \
 	    "publication completed before the stop") echo retry > $(G).hold; wait $$maker || :; rm -f $(G).hold; \
 	      [ $$(( $$(date +%s) - capture_start )) -lt $(LIMIT) ] || { echo "ground: the observer missed publication within $(LIMIT) seconds"; exit 1; };; \
-	    *) echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; done; \
+	    *) cat $(G).writer; echo "ground: a member stopped between publishing and settling: $$published"; exit 1;; esac; done; \
 	  printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & v=$$!; \
 	  n=0; until $(call shown,$$name.l) 2> /dev/null | awk -v p=$$v '$$5 == p && $$8 - $$10 > 9999 { f = 1 } END { exit !f }' || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
 	  kill -9 $$v; wait $$v 2> /dev/null || :; [ $$n -le 400 ] || { echo "ground: the member to kill was not seen with working nodes in its lane"; exit 1; }; \
@@ -1409,9 +1411,11 @@ ground-together: ck
 # the parts hold every path once.
 # The member a check kills cannot end by itself: a call of itself with no base, which runs in the room of one round and makes
 # no node. So the kill finds it running on a quiet machine and on a loaded one, and the check's own end stops it if no kill did.
-# The writer stops at each of two rounds. When the observer misses publication, its next
-# attempt uses a fresh substrate so missed commits cannot consume later members' space.
-COMMITS = printf '(call {round | (let kept (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)) pid (host "getpid") stood (host.call (join host.function (tuple (quote host.files) (host-target) no "kill" (quote (list host.integer host.integer)) (quote host.integer) no)) (tuple pid 17)) (if (round = 0) (call (self) (round + 1)) yes))} 0)' | ./ck text lens/to-nodes.ck lens/all.ck
+# Taking a handle publishes the result even when collection is not due yet.
+# The first pipe announces that the first commit is visible. The second releases
+# the publisher after the observer has read its baseline. A missed window gets
+# a fresh substrate so completed publications cannot fill later members' space.
+COMMITS = printf '(let buffer (child (held share.seat) 1 share.seat) publish {round | (handle (outcome (call {n acc | (if (n < 20000) (call (self) (n + 1) (tuple acc round n)) acc)} 0 0)))} first-round (call publish 0) ready (host "write" 7 buffer 1) start (host "read" 6 buffer 1) (if (if (ready = 1) (start = 1) no) (seq (call publish 1) (host "read" 6 buffer 1)) (fault "publisher handshake")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ENDLESS = printf '(call {| (call (self))})' | ./ck text lens/to-nodes.ck lens/all.ck
 FEW = printf '(note "files" (quote (list "lens/lens.ck" "lens/rows.ck" "ground/units.ck")))' | ./ck text lens/to-nodes.ck lens/all.ck
 ground-files-form: READER = form
@@ -1537,6 +1541,10 @@ ice-starts: ck
 	  entries=$$(od -An -tu4 -j 12 -N 4 "$$one"); header=$$((88 + entries * 24)); \
 	  digest=$$({ head -c "$$header" /dev/zero; tail -c "+$$((header + 1))" "$$one"; } | shasum -a 256 | cut -c1-32); \
 	  is "$$(od -An -tx1 -j 48 -N 16 "$$one" | tr -d ' \n')" "$$digest" 'the digest of the bytes this save can supply to a layer'; \
+	  damage() { at=$$(od -An -tu8 -j 104 -N 8 "$$1" | tr -d " "); byte=$$(od -An -tu1 -j "$$at" -N 1 "$$1" | tr -d " "); \
+	    printf '%b' "$$(printf '\\%03o' "$$((byte ^ 1))")" | dd of="$$1" bs=1 seek="$$at" conv=notrunc 2>/dev/null; touch -r "$$2" "$$1"; }; \
+	  damage "$$one" "$$d/first"; is "$$(ask)" 'node [#4 01]' 'a damaged region page'; \
+	  cmp -s "$$one" "$$d/first" || { echo '  an image with a damaged page was not rebuilt'; fail=1; }; \
 	  CK_READS="$$d/reads" ask > /dev/null; is "$$(grep -c '/start.ck$$' "$$d/reads")" 1 'the file an entered start stands on, among what it read'; cmp -s "$$one" "$$d/first" || { echo "  the image entered to read its files changed"; fail=1; }; \
 	  pages() { low=$$(od -A n -t u8 -j 104 -N 8 "$$1" | tr -d ' '); spot=$$(od -A n -t u8 -j 72 -N 8 "$$1" | tr -d ' '); n=$$(od -A n -t u4 -j 12 -N 4 "$$1" | tr -d ' '); \
 	    od -A n -t u8 -j 88 -N $$((n * 24)) "$$1"; dd if="$$1" bs=16384 skip=$$((low / 16384)) count=$$(((spot - low + 16383) / 16384)) 2>/dev/null | head -c $$((spot - low)); }; \
@@ -1643,10 +1651,13 @@ ice-starts: ck
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap with an image of the stage'; is "$$(kept | wc -l | tr -d ' ')" 3 'the start through the stage, saved'; staged=$$(kept); whole=$$(ls -t "$$B/coherence-seed-images"/*.image | head -1); \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap through the stage again'; is "$$(kept)" "$$staged" 'the start through the stage, entered'; \
 	  is "$$(LC_ALL=C grep -ac "$$(basename "$$stage")" "$$whole")" 1 'the start through the stage, saved over the image of the stage'; \
-	  cp "$$whole" "$$d/first-layer"; printf 'other base pages' | dd of="$$stage" bs=1 seek=48 conv=notrunc 2>/dev/null; \
-	  is "$$(booted)" 'node [#4 09]' 'the start rebuilt over the same layout with a different base digest'; \
-	  if cmp -s "$$d/first-layer" "$$whole"; then echo '  the old layer entered over a different save of its base'; fail=1; fi; \
-	  staged=$$(kept); is "$$(booted)" 'node [#4 09]' 'the rebuilt layer entered'; is "$$(kept)" "$$staged" 'the rebuilt layer kept'; \
+	  cp -p "$$stage" "$$d/base"; cp -p "$$whole" "$$d/first-layer"; damage "$$stage" "$$d/base"; \
+	  observe() { CK_IMAGES="$$B" CK_FB=/ck.layer.$$$$ env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" >"$$d/answer"; \
+	    printf 'region("%s") saved("start-counts")\n' /ck.layer.$$$$ | ./ck text nums/ask.ck | cut -f1; $(call fb,drop /ck.layer.$$$$) >/dev/null; }; \
+	  is "$$(observe)" 2 'a layer with a damaged base page falls back to the two-file start'; is "$$(cat "$$d/answer")" 'node [#4 09]' 'after a base page changed'; \
+	  cp -p "$$d/base" "$$stage"; printf 'other base pages' | dd of="$$stage" bs=1 seek=48 conv=notrunc 2>/dev/null; \
+	  is "$$(observe)" 2 'a layer whose base stamp changed falls back'; cp -p "$$d/base" "$$stage"; \
+	  is "$$(observe)" 4 'the layer enters over an identical base'; cmp -s "$$d/first-layer" "$$whole" || { echo '  the identical base lost its layer'; fail=1; }; \
 	  rm -f "$$whole"; is "$$(CK_IMAGES_BYTES=1 booted)" 'node [#4 09]' 'the start through the stage, saved over a cap of one byte'; \
 	  [ -e "$$stage" ] || { echo "  eviction removed the image another image is saved over"; fail=1; }; is "$$(kept | wc -l | tr -d ' ')" 2 'over a cap of one byte, the image saved and the image it is saved over'; staged=$$(kept); \
 	  is "$$(booted)" 'node [#4 09]' 'the start entered through the image it is saved over'; is "$$(kept)" "$$staged" 'the image saved over the stage, entered'; \
@@ -1747,7 +1758,7 @@ check-native: ck
 	    if [ "$$host" = Darwin ]; then region=/ck.remake.$$cpu.$$$$; export CK_SHARE_BYTES=268435456; \
 	      alone=$$(CK_SHARE=$$region "$$runner" run ground/remake.ck 2>&1) || true; $(call fb,drop $$region) 2>/dev/null || :; \
 	      value='(tuple "settled peer payload" 746182)'; printf '(let b %s (tuple (handle (child b 0)) (handle b)))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/publish"; \
-	      printf '(seq (step (read (file "form/store.ck"))) (let b %s leaf-h (handle (child b 0)) h (handle b) (when ((store.nn) < leaf-h) (when ((store.nn) < h) (tuple (store.content-of leaf-h) (store.content-of h))))))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/resume"; \
+	      printf '(seq (step (read (file "form/store.ck"))) (let published (note "lane-payload" %s) b (held "lane-payload") leaf-h (handle (child b 0 list)) h (handle b) (when ((store.nn) < leaf-h) (when ((store.nn) < h) (tuple (store.content-of leaf-h) (store.content-of h))))))' "$$value" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/resume"; \
 	      for mode in cold seed reverse; do maker="$$runner"; peer="$$runner"; boot=CK_NO_BOOT=1; \
 	          case "$$mode" in cold) boot="-u CK_NO_BOOT";; seed) maker=./ck;; reverse) [ "$$runner" != ./ck ] || break; peer=./ck;; esac; \
 	          mkfifo "$$work/held.$$cpu"; CK_SHARE=$$region.j env $$boot "$$maker" run /dev/stdin $(MEMBER) < "$$work/held.$$cpu" > "$$work/resumed" 2>&1 & holder=$$!; exec 7> "$$work/held.$$cpu"; $(call joined,$$region.j); \
@@ -1757,6 +1768,32 @@ check-native: ck
 	        beside=$$(CK_SHARE=$$region.j ./ck run ground/remake.ck 2>&1) || true; reused=$$(CK_SHARE=$$region.j "$$runner" run ground/remake.ck 2>&1) || true; \
 	        CK_SHARE=$$region.j env $$boot "$$peer" run "$$work/publish" $(MEMBER) > "$$work/published"; cat "$$work/resume" >&7; exec 7>&-; wait $$holder || { cat "$$work/resumed"; exit 1; }; cmp "$$work/published" "$$work/resumed" || { cat "$$work/published" "$$work/resumed"; exit 1; }; rm "$$work/held.$$cpu"; \
 	        for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; done; fi; \
+	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then ( \
+	      export CK_NO_BOOT=1 CK_SHARE=/ck.view.$$$$ CK_SHARE_BYTES=67108864; mkfifo "$$work/go" "$$work/one"; \
+	      printf '(note "snapshot-gate" "%s/go")' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/gate"; \
+	      "$$runner" run ground/substrate-far.ck $(MEMBER) region/places.ck "$$work/gate" > "$$work/snapshot" 2>&1 & reader=$$!; \
+	      ( exec 9>"$$work/go"; "$$runner" run /dev/stdin $(MEMBER) < "$$work/one" > "$$work/p1" 2>&1 9>&- & pub=$$!; exec 8>"$$work/one"; \
+	        n=0; until $(call shown,$$CK_SHARE) 2>/dev/null | grep -q " pid $$pub "; do kill -0 $$pub && [ $$n -lt 400 ] || exit 1; n=$$((n+1)); sleep .025; done; \
+	        "$$runner" run ground/add.ck $(MEMBER) > "$$work/p2" 9>&- 8>&-; cat ground/add.ck >&8; exec 8>&-; wait $$pub; printf go >&9 ) & waker=$$!; \
+	      wait $$reader || { kill $$waker 2>/dev/null || :; cat "$$work/snapshot"; exit 1; }; wait $$waker; \
+	      grep -Fxq 'node #33' "$$work/snapshot" && cmp "$$work/p1" "$$work/p2" || { cat "$$work/snapshot"; exit 1; }; rm "$$work/go" "$$work/one"; \
+	    ); fi; \
+	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
+	      r0=/ck.turn.$$$$; mkfifo "$$work/turn"; \
+	      printf '(tuple (held share.lane-word) (handle "lane turn") (id "lane turn"))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/turn-read"; \
+	      turn() { CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 "$$runner" run "$$1" $(MEMBER); }; \
+	      printf stay | CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 "$$runner" run ground/substrate-lane.ck $(MEMBER) > "$$work/maker.log" 2>&1 & mp=$$!; \
+	      n=0; until $(call shown,$$r0) 2>/dev/null | awk -v p=$$mp '$$5==p && $$8-$$10>9999 {print $$(NF-1); seen=1} END {exit !seen}' > "$$work/before"; do kill -0 $$mp && [ $$n -lt 400 ] || { cat "$$work/maker.log"; exit 1; }; n=$$((n+1)); sleep .025; done; \
+	      CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 ./ck run /dev/stdin $(MEMBER) < "$$work/turn" > "$$work/turn-other" 2>&1 & pp=$$!; exec 7>"$$work/turn"; \
+	      n=0; until $(call shown,$$r0) 2>/dev/null | grep -q " pid $$pp "; do kill -0 $$pp && [ $$n -lt 400 ] || { cat "$$work/turn-other"; exit 1; }; n=$$((n+1)); sleep .025; done; \
+	      printf stay | CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 "$$runner" run ground/substrate-lane.ck $(MEMBER) 7>&- > "$$work/victim.log" 2>&1 & vp=$$!; \
+	      n=0; until $(call shown,$$r0) 2>/dev/null | awk -v p=$$vp '$$5==p && $$8-$$10>9999 {print $$(NF-1); seen=1} END {exit !seen}' > "$$work/excess"; do kill -0 $$vp && [ $$n -lt 400 ] || { cat "$$work/victim.log"; exit 1; }; n=$$((n+1)); sleep .025; done; \
+	      kill -KILL $$vp; wait $$vp 2>/dev/null || :; \
+	      kill -TERM $$mp; wait $$mp || :; $(call shown,$$r0) | awk -v b="$$(cat "$$work/before")" '$$2==0 && $$3=="rested" && $$(NF-1)<b && $$7==$$9 {ok=1} END {exit !ok}'; \
+	      $(call shown,$$r0) | awk -v p=$$vp -v b="$$(cat "$$work/excess")" '$$5==p && $$3=="rested" && $$(NF-1)<b && $$7==$$9 {ok=1} END {exit !ok}'; \
+	      turn "$$work/turn-read" > "$$work/first"; grep -Fq 'node (#16 [#4] ' "$$work/first"; turn "$$work/turn-read" > "$$work/second"; cmp "$$work/first" "$$work/second"; \
+	      cat "$$work/turn-read" >&7; exec 7>&-; wait $$pp; rm "$$work/turn"; sed 's/^node (#16 \[#4 01\]/node (#16 [#4]/' "$$work/turn-other" | cmp - "$$work/first"; \
+	    fi; \
 	    if [ "$$cpu" = x86_64 ]; then r86=/ck.remake.$$cpu.$$$$; sb=268435456; \
 	      mkfifo "$$work/lane.$$cpu"; printf '(tuple "lane read" 134 (tuple 1 2 3))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/lane-joiner.ck"; \
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run /dev/stdin $(MEMBER) < "$$work/lane.$$cpu" > "$$work/lane-read.$$cpu" 2>&1 & l86=$$!; exec 7> "$$work/lane.$$cpu"; \
@@ -2008,6 +2045,9 @@ check-native: ck
 	    n=0; while :; do got=$$(printf '%s\n(held heat.board)\n' "$$name" | CK_FB=$$asker ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
 	      aout=$$($(call fb,show $$asker) 2>/dev/null | grep '^outcome'); $(call fb,drop $$asker) >/dev/null 2>&1 || true; \
 	      case "$$got" in '(list "node" (list (list'*) break;; esac; n=$$((n+1)); [ $$n -gt 200 ] && break; sleep 0.05; done; \
+	    care() { printf '%s\n%s\n' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
+	    report=$$(care '(held heat.report)'); printf '%s\n' "$$report" | grep -q '"decision" "optimized" "class" "cfg" "calls" .*"nodes" .*"retry-at" 0 "installed" 1' || { echo "heat-care: $$report"; exit 1; }; \
+	    [ "$$(care '(host.named-call "getpid" (tuple))')" = "(list \"node\" $$run)" ] && [ "$$(care '(host.named-call "close" (tuple -1))')" = '(list "fault" "irreversible")' ] || { echo "heat-care: host row boundary"; exit 1; }; \
 	    ended=$$(printf '%s\n(note "care-end" yes)\n' "$$name" | ./ck text region/ask.ck region/all.ck | tr -d '\n'); \
 	    case "$$ended" in '(list "node"'*) ;; *) echo "heat-care: the run did not take care-end ($$ended)"; exit 1;; esac; \
 	    wait $$run || :; \
@@ -2054,7 +2094,9 @@ check-native: ck
 	    i=0; while [ $$i -lt 24 ]; do i=$$((i+1)); w=lean; [ $$((i % 2)) = 0 ] && w=full; \
 	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list #1132)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
 	      perl -e 'select(undef, undef, undef, 0.005 + rand(0.15))'; kill -9 $$pid 2> /dev/null || :; wait $$pid 2> /dev/null || :; done; \
-	    told '(lean.off (quote (list #1132)))'; held_full=$$(at); told '(lean.free (quote (list #1132)))'; \
+	    told '(lean.off (quote (list #1132)))'; held_full=$$(at); \
+	    external=$$(ask '(seq (note "lean-external" yes) (lean.free (quote (list #1132))) (note lean.looked 0) (lean.tend))'); \
+	    [ "$$external" = '(list "node" (list #1132))' ] || { echo "lean-swap: external chooser answered $$external"; exit 1; }; \
 	    till "released to the chooser, the loop was not given its lean form again" lean; \
 	    told '(lean.off (quote (list #1132)))'; told '(note "lean-stop" yes)'; \
 	    wait $$run || gone "with $$? once asked to stop"; \
@@ -2192,6 +2234,12 @@ flow-walker: ck seed-run
 	  { printf 'ground/%s.ck\nice/seed.ck\n' "$$1"; shift; printf 'ground/%s.ck\n' "$$@"; } | "$$runner" text region/leaves.ck >"$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
 	  for p in "$$@"; do grep -Eq "^ground/$$p[.]ck: [1-9][0-9]* states, [0-9]+ skipped, walk.ret [1-9][0-9]*, walk.restore [1-9][0-9]*, none differing$$" "$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
 	  ref="$$d/plant-$$cpu"; mkdir "$$ref"; cp -R form region lens ice nums bmf "$$ref"/; cp ck "$$ref"/; \
+	  printf '%s\n' '(seq (step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck"))) (base.key (base.staged)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$ref/key.ck"; \
+	  printf '(eq (id host-target file) (id "%s" file))' "$$runner" | ./ck text lens/to-nodes.ck lens/all.ck > "$$ref/runner.ck"; \
+	  test "$$(CK_NO_BOOT=1 "$$runner" run "$$ref/runner.ck")" = 'node #33'; \
+	  (cd "$$ref"; export CK_NO_BOOT=1 CK_IMAGES=; before=$$(./ck run key.ck); case "$$before" in 'node [#1 '*) ;; *) echo "compiler key: $$before"; exit 1;; esac; \
+	    for unit in word-binary doors; do mv "form/$$unit.ck" original; cp form/ult.ck "form/$$unit.ck"; after=$$(./ck run key.ck); mv original "form/$$unit.ck"; \
+	      test "$$before" != "$$after" || { echo "the compiler key missed $$unit"; exit 1; }; done; test "$$before" = "$$(./ck run key.ck)"); \
 	  if [ "$$cpu" = arm64 ]; then writer=form/base.aarch64.ck; else writer=form/walk-eval.ck; fi; \
 	  ./ck text lens/to-words.ck lens/all.ck <"$$writer" >"$$ref/base.txt"; \
 	  if [ "$$cpu" = arm64 ]; then sed 's/(a64.cbz r ((count arm-then) + 2))/(a64.cbz r ((count arm-then) + 3))/' "$$ref/base.txt" >"$$ref/planted.txt"; \

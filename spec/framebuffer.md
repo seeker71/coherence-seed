@@ -173,11 +173,12 @@ function of what was read, and is saved once; every later start with the same na
   the rows the image keeps and asks one `stat` for each file, which must be the maker's signature; else
   the signature a witness of this executable's folder holds (`<name>.<id of the folder>.seen`), else the
   file's bytes must be those the image keeps, and then the witness is written. An image made in this
-  folder whose files no longer hold is removed. Of the images under the first half of the name, the
+  folder whose files no longer hold is removed. When several images match the name, the reader tries those made here or with a witness here first. These hints never replace verification. If they miss, it searches all candidates. The
   first that holds is entered. An image saved over a base is entered only when the base's head and
   extent table are the bytes its check keeps, including the digest of the base's saved contents.
   The saver hashes once before writing the header. Exact copies and identical rebuilds can share a layer.
-  Older standalone images can still be entered, and older layers are rebuilt. It answers the open file and the
+  The reader verifies the digest of each open file, including the base, treating the header and extent
+  table as zeros as the saver did. A mismatch or a missing stamp means a miss. It answers the open file and the
   extents, and the base's file and extents before them, and only then does the bootstrap make the region zero again and map the pages
   copy-on-write (`CK_FB`: read into the shared object instead), and the words of `fb.own` are
   this process's again. Any other answer makes the region what `fb_open` made, and the start
@@ -259,7 +260,7 @@ table, by the layout's rows, and the member part after them.
 | activations, arguments | activation, words | each running recipe and its arguments, each two words (`argument`): its value and, for a nothing a `let` bound, the reason it came with, so `(let x (nothing "r") (outcome x))` answers `r`; for an implementation, the limit it runs under, which counts the program's own bindings and those made from outside, and the activation and cut scope of whoever used it; and how often a clean activation had run what our writers do not vouch for when it began (`since`), so a writer's pack in it is trusted only while that count stands |
 | choice-points | choice-point | each open choice and the marks it returns to, among them how many calls were held back |
 | gathered | gathered | answers collected by `all` |
-| born-code | code | which code leaves have a runnable copy, and where |
+| born-code | code | which code leaves have a runnable copy, and where. The region ground follows each code handle and checks that the extents are ordered, disjoint and inside the emitted bytes |
 | bindings | binding | which entries a program has given a new implementation, oldest first, each naming the one before it for the same entry, and the code that is its faster form when it has one |
 | bound-by-node | words | for each node, its newest binding; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
@@ -301,7 +302,7 @@ has, its maker's process id, in `start` its maker's member word (below), the ins
 a digest of the seeded entries' words and numbers that `region/header.ck` writes into `fb.h`; then one area entry
 per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 
-- **A lane's row** is 88 bytes: `who`, one word that is the member: its process id from bit 42
+- **A lane's row** holds `who`, one word that is the member: its process id from bit 42
   up, below that the low 40 bits of the instant the host started that process, in microseconds,
   and in its two lowest bits 2 live, 3 gone or 1 rested, 0 while the row is free; `start`, that
   instant in full, for a reader; `n`, how far the
@@ -310,7 +311,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   letter another member put for this one; `bell`, what rang this lane since its member last
   looked; `post`, a letter of this lane's waiting for another (The channel, below); `nodes`,
   `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
-  rest (A lane is used again, below); and `turn`, how many times the lane has been taken.
+  rest (A lane is used again, below). These four counts are 64-bit. The allowance sets the
+  leaf and child extents. `turn` counts claims and `refused` counts denied growth requests.
 - **Settled and working.** Every node of a lane below its `sw` is settled, and its record's
   `settled` byte is 1. A node made while no choice is open, when no working node
   stands, is settled as it is made, but for what a member's walked program makes (The commit,
@@ -418,7 +420,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   in a longer lane is known to it. A process whose processor the leaf was not written for ends there by name:
   it cannot join. It is refused while
   a choice is open, from inside machine code, twice, in a process started without `CK_SHARE`, and,
-  for a lane other than the first, in a process that has given out a handle above the catalogue
+  for any joiner, including one reusing lane zero, in a process that has given out a handle above the catalogue
   other than the one of its leaving, since that number would name another node after. A start
   may give handles, as the compiling of the walker's leaves does: when a file of the start has
   given one, the member record's `rested` holds one past the highest handle the start gave,
@@ -506,8 +508,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   it is run over the four tables until two passes free nothing, since a count made in Form is
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
-  rested with its process gone, or gone with its process gone and charged less than 4 GiB.
-  Who takes a gone row first settles what its member published and did not live to mark
+  rested or gone with its process gone, regardless of its charge.
+  The first scanner to find a dead process takes its row under its own retired member word, so another process cannot claim it during repair. If recovery itself stops, the next claimant can repeat it. The repair settles what the member published and did not live to mark
   (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
   it into the index by content, and raises `sw` once a commit is through, so the records marked
   settled from `sw` up are published, all but perhaps the last. From the last of them down, one
@@ -517,7 +519,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   end of the last settled leaf and of the last settled composite, the last id record whose node
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
-  of no id before it. What a lane settled is never given back, and the pages stay with the
+  of no id before it. A published substrate can reuse lane zero. Only the initial maker starts at handle one. On recovery the id scan skips the reserved record. What a lane settled is never given back, and the pages stay with the
   object: what moves is the count the allowance is held against.
 - `fb.check` reads the substrate's head, its areas and the member's own lane row through the
   description, and checks that `share` and the substrate's nodes area put the nodes where the head
@@ -634,6 +636,8 @@ profile of any run is in its region with nothing added:
   the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the
   bindings by it; `lean.hot` (`form/hot.ck`) reads the same rows inside the run, and `lean.tend`
   gives a binding whose time has reached the row `lean.heat` its lean form (`form/lean.ck`).
+  An external chooser can invoke `lean.tend` through a live ask. Read `(held heat.report)`
+  for the decision, class, calls, node counts, retry threshold and installation result.
 - `under`: every gap-th step each binding with an activation on the continuation is given the
   steps since the last look, once however often it stands there (`seen` holds the look that last counted it). The
   gap is 4,096, or the power of two at least four times as long as the continuation last looked
@@ -668,7 +672,9 @@ and the printing of the answer. It is the walker's own count, a word of the proc
 When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
 row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
 the process and group IDs and the program name. The leaves share the Form recipe in
-`form/walked-ledger.ck`. The writer publishes the PID last by compare-and-swap.
+`form/walked-ledger.ck`. Declined compilations record their walked steps and become eligible
+again when that work doubles. A decline without a count takes its baseline at the next
+observation. The writer publishes the PID last by compare-and-swap.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
 coding time, timed work, CPU time, total steps and program. Two processes in one

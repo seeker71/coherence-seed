@@ -284,7 +284,9 @@ choose one that fits the pipeline and extent. A group grid takes an explicit wid
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
 The driver measures the page-rounded allocations against the GPU's working set and each
 buffer against its single-allocation limit. At normal memory pressure it reads the kernel's
-free pages and free-page target, the VM page size and the explicit `CK_MEMORY_BYTES` ceiling
+free pages and free-page target. When free pages cannot cover that reserve it checks
+purgeable pages separately and preserves the same reserve. The two estimates are never
+added. The driver uses the VM page size and the explicit `CK_MEMORY_BYTES` ceiling
 when supplied. At warning it uses the process's startup allowance. Critical or unknown
 pressure declines the batch. The framebuffer rehearses the largest requested readback.
 
@@ -1384,8 +1386,9 @@ The following paths run on that catalogue. The ground programs with the prefix
   - A lookup in a table fails, so a construct the rows do not cover refuses the function. A
     word that cannot be encoded, or a target fact, label or template that is not there, is the
     fault `jit.broken`, a mistake of the compiler. Under `(run.refused declaration)` is noted
-    the category of a construct no rule takes, or, when the function was refused for another
-    reason, only that it was refused; when compiling faulted, the fault's reason.
+    the innermost category the lowering refused. A refusal outside lowering records the target,
+    declaration kind, signature and body kind. A fault records the target, declaration kind and
+    reason. A successful retry clears the note.
   - A node compiled at depth d leaves its value in the temp at d of its class and may use the
     temps above it; the temps below d hold values still waiting, and a call saves them beside
     the frame. Compiled code changes nothing outside its own frame and registers before it
@@ -1515,7 +1518,8 @@ the package and the evaluator for its methods. With `nums.search-direct`, the bo
 as NUMS. Form visits the selected expression at the point of use with the caller's slots
 and cut scope. With `nums.search-function`, the loader specializes the same operations for
 the whole body once. This is the default for a package loaded by `step`. Both modes share
-the operation table in `nums/search.ck`. The signature and locals determine
+the operation table in `nums/search.ck`. Special handlers for slots, calls, members, literals
+and constructors are held under `(nums.search-expression blueprint)`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
 value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
@@ -1772,8 +1776,9 @@ The packages check writes the writer's package in all five languages, and `groun
 back. It compares every emitted constant signature with its numeric original, installs the
 rebuilt integer and text recipes and invokes their numeric entries. The encoder and compiler
 packages are written the same way. On this machine the
-Python parses with Python's own parser; Deno, javac and Roslyn check the TypeScript, Java and C#
-against stubs of the runtime and still refuse parts of them. A record takes as many fields as
+Python is parsed with its own parser. The package gate requires the generated Java and
+TypeScript to check against their generated runtimes when javac and Deno are available.
+The independent comparisons exercise the answer streams and their effects. A record takes as many fields as
 memory holds: its fields are the arguments of one call, and the walker holds a call's values in
 the region. To show a component with its dependencies, give `nums/write-text.ck` the subject and
 language rows on the first two lines, then one dependency package path per line. For example,
@@ -1849,3 +1854,17 @@ and remainder admit an empty answer at a zero divisor. The projected PCM progres
 preserves this behavior through its frame and remainder calculations. Where an expression is
 expected the writer takes no throw, Java no `let` and BML no sequence; the BML reader takes a
 class of one interface only.
+
+### Kept compiler identity
+
+The compiler key combines the target ABI and native executable digest with the layout,
+operations, doors, node definitions, emitters and unsigned-word dependencies. A staged
+compiler also contributes the identity of its compiled leaves. A normal unit adds its
+resolved call rows and values. The walker comparison changes the binary-word adapter
+in a private copy, checks that the key moves, then restores the file and the original key.
+
+The Java writer projects public methods and interfaces with `Fault`. An indexed read
+checks the full-width index and the receiver before access. An out-of-range index
+has no value. A non-indexable receiver faults with `e.kind`. The language row
+`write.line-limit` sets the wrapping column for Java. The writer leaves quoted tokens
+intact and keeps continuation lines of comments inside the comment.

@@ -26,7 +26,7 @@ node = "(" node { space node } ")"        a composite: its blueprint, then its c
      | "{" { name } "|" node "}"          a recipe, with a name for each of its arguments
      | "(" "let" { bind node } node ")"   parts given a name, then the body that uses them
      | "(" "if" { node node } node ")"    conditions and what each gives, then what is left
-     | "(" node sign node ")"             an operation of two, written between them: (a + b)
+     | "(" node { sign node } ")"         a chain of binary operations, such as (a + b * c)
      | "[" node [ space hex ] "]"         a leaf of any blueprint, its bytes in hex
      | '"' bytes '"'                      a text leaf; \" is a quote, \\ a backslash, \n a line end
      | [ "-" ] digits                     an int leaf
@@ -60,10 +60,16 @@ lexicon and every file), and a word new to the lexicon is minted from the word (
 `lens/hands.ck` shows each row with how its number came: declared, by hand, minted from its word, a coordinate or derived from
 its content.
 
-The signs are rows too: `lens/rows.ck` binds `lens.ops` to a list of them, each a sign and the
-entry it stands for. `(n < 2)` is `(lt n 2)` and `((a + b) * c)` is `(mul (add a b) c)`. A sign
-stands between exactly two, in brackets of its own, so no rule of precedence is needed and none
-exists: `(a + b + c)` is refused.
+The home lens reads through the BMF cursor. The half-open byte ranges in `lens.patterns`
+separate words. A row of `lens.ops` gives a spelling, a two-hole template and its precedence.
+For example, `>` fills the holes of `lt` in reverse order. Printing always uses the direct
+spelling, so `a > b` means exactly `(b < a)`, including evaluation order.
+
+A whole expression or recipe body may omit the outside parentheses. Within a call, group
+an argument containing a sign. Separate signs from adjacent words with spaces. Multiplication,
+division and remainder bind first, then addition and subtraction, then comparison, then
+equality. Operators at the same precedence group to the left. The printer shows the grouping
+explicitly, so `{n | n + 2 * 3}` comes back as `{n | (n + (2 * 3))}`.
 
 ## Names
 
@@ -102,6 +108,12 @@ would land on another number, showing refuses (`unshown`, with the names of that
 show the number: a `$k` in a view is a place, and a local added above it in an edit would move it to
 another one with no sign. The name is changed where it is stored, or the word that hides it is minted
 under another word.
+
+`(lens.name-in! binder language names)` registers another spelling with the same arity.
+`(lens.names-in binder language)` answers that spelling or the home names. Select a view
+with `(note lens.lexicon language)` and restore the home view with `(note lens.lexicon no)`.
+The optional `lens.variants` record beside the home row holds the language and name lists.
+Reading a file that lacks this record clears the alternatives for that binder.
 
 ## Shapes
 
@@ -290,15 +302,13 @@ An empty proposal returns its first applicable answer before any later branch re
 
 ## Limits
 
-- Every form is in brackets: a sign stands between two operands. The BML lens uses BMF character patterns and precedence as described in
-  [the NUMS specification](nums.md#bml-and-its-bmf-character-cursor).
 - A part is read by name only from a name, not from an expression, and only where the shape's
   constructor was read before in the same reading. Nothing checks that what a name is given
   has the shape it says.
 - A recipe closes over the outer names only where every outer argument has a name. In a recipe
   whose arguments have no names, or at the top of a program, the first name a let gives takes
   `$0`. A closed recipe takes every outer place before its own arguments.
-- Two recipes that are one node have one row of names. A name belongs to one lens.
+- A binder has one spelling per lens. Identical binders within a lens share that spelling.
 - A row's hole may stand only once on each side; a shape with the same hole twice is not checked.
 - Every row is tried at every node. Words are found through cells, indexed once when the lens loads.
 - The observer prints words from a table of its own in C, not from these rows, and shows no names.

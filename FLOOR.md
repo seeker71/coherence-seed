@@ -34,7 +34,7 @@ On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocat
 
 `region/rest.ck` checks a start against the files it read. A checkout records its witness
 in a `.seen` file. When a checkout changes, `region/save.ck` protects an image that
-another checkout still uses. The reader validates the witness before taking a saved start.
+another checkout still uses. The reader verifies the source witness and the content stamp of each open image before entry.
 `ice-starts` covers a change of maker and a return to an earlier checkout.
 
 The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
@@ -58,7 +58,7 @@ code blocks the cache keeps each block's entry offset and length. The same groun
 program verifies calls through a restored recipe value and rejects a damaged entry.
 
 On arm64 the compiler can compile itself in tiers and reuse a complete compiler. Its
-key covers compiler sources. Before keeping it, a writer asks the code it made to compile
+key covers compiler inputs and the running executable. Before keeping it, a writer asks the code it made to compile
 the compiler again and keeps it only where that answers the same code, so a wrong compile
 is seen against the walker that made it. A lens beside another writer's code, which two
 processes writing one entry can leave, is not taken, and nothing is printed into a
@@ -78,8 +78,9 @@ and runs its compiler through the walker.
 ### Calls and storage
 
 The walker passes the first six native arguments in registers and further arguments
-on the stack. The current entry mask covers sixteen. `ground/threads.ck` exercises
-both ABIs, nested calls, short calls and the owning walker. Shared effects keep their
+on the stack. The current entry mask covers 23 positions. `ground/threads.ck` exercises
+both ABIs, nested calls, short calls and the owning walker. Completion events return worker stacks
+to the pool even when the caller postpones collecting the result. Shared effects keep their
 node arguments and answers through reclamation. A failed path can skip reclamation
 when it leaves no new nodes or trail entries.
 

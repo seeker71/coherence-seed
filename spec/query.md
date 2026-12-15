@@ -23,8 +23,11 @@ shows its classes and methods in Python. Execution against the framebuffer uses 
 A query is a node. Each step is an instance of a class of the package (`q.then`, `q.is`, `q.count`), and
 running a step on a subject is a search: it answers nothing, one node or many, one at a time, as the
 walker's own choice and fail give them. So a query is lazy: `take(3)` stops its source after three.
-The interface `q.step` says so: `q.run` takes a subject of any value and answers any value
-(`b.anything`, [`spec/kinds.md`](kinds.md)), a leaf, a number or a node, and every step declares the same.
+The general `q.step` interface takes an input kind and an answer kind. A dynamic query uses
+`b.anything` for each. `(q.specialize kind step)` makes a checked projection. A self step
+preserves the kind, an index uses the element or declared part kind, a field reads the
+declared kind through reflect, and composition feeds the left result into the right.
+An unknown result stays open. A subject or answer of the wrong kind yields no match.
 Nodes are read in place by `child`, `blueprint` and `count`; nothing is copied or printed on the way.
 The text below is a shorter way to write the same node: `make ask Q='node("** :child | count")'` shows
 `(q.count (q.then (q.deep) (q.is child)))`, and a kept query is shown through the lens like any node
@@ -51,7 +54,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
 | `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root |
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
-| `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`) |
+| `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`), or a package path rendered with `written("nums/lang-java.ck")` |
 | `file("p")` `open` `learn` `raw` | the node a file stores; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
 | `ledger` | read a packed walked ledger, one occupied row per answer |
 | `frames` | read the frame index, step, changed page count, packed elapsed milliseconds and page data offset from a recording |

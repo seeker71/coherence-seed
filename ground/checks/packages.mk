@@ -12,7 +12,7 @@
 # subscript that the nodes call any is cast to a node where a language casts, and not otherwise. A declaration of a
 # package written here with no doc row there is refused: the writer refuses it (e.undocumented, with its name), so a names table older than its packages is refused; a function with no row is planted. A parameter or local
 # the names rows give no name is refused e.unnamed, never called p0; a function with one more parameter than its row is planted.
-# Where deno is found the TypeScript of the twelve is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
+# Where deno is found the TypeScript of the packages is also type-checked, strictly, against the runtime nums/runtime-typescript.ck writes from
 # the nodes (every engine operation of form/operations.ck as a function; the names of every lens shape as the parts of a Node): the errors that
 # remain are counted, and a kind the nodes do not say is written any, which is counted too; neither may
 # be more than it was. The twelve are then run where they load: ground/independent-encoder.ck and ground/independent-resolver.ck write what
@@ -283,6 +283,18 @@ define verify_packages
   test "$$(ls "$$work"/*.rc | wc -l | tr -d ' ')" = "$$(wc -l < "$$work/renders" | tr -d ' ')" || { echo "a render did not run"; exit 1; }; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; head -c 500 "$$f"; cat "$$f.err" 2>/dev/null | head -c 500; echo; return 1; }; done; }; \
   answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
+    reason_holds() { tr '\n' ' ' < "$$1" | sed 's/  *\*  */ /g; s/  */ /g' | grep -Fq "open bmf.each $$why"; }; \
+    why=$$(./ck text lens/to-words.ck lens/all.ck < nums/reasons.ck | awk -F'"' '/write.row bmf.each/{seen=1} seen && /"open"/{print $$4;exit}'); test -n "$$why"; \
+    for lang in java typescript rust go; do \
+      view="$$work/items.$$lang"; reason_holds "$$view" || { echo "missing bmf.each reason in $$lang"; exit 1; }; \
+      sed 's/open bmf.each/open bmf.atom/g' "$$view" > "$$work/wrong-reason"; \
+      if reason_holds "$$work/wrong-reason"; then echo "a reason moved to a different function passed in $$lang"; exit 1; fi; \
+    done; \
+    printf '%s\n' '"nums/arm.ck" written("nums/lang-java.ck")' | ./ck text nums/ask.ck > "$$work/asked.output"; \
+    awk 'length > 120 { print FILENAME, FNR, length; exit 1 }' "$$work"/*.java || { echo "an emitted Java line exceeds 120 columns"; exit 1; }; \
+    { cat "$$work/arm.java"; echo; } | cmp - "$$work/asked.output" || { echo "the query and package writer gave different Java"; exit 1; }; \
+  fi; \
   if $(packages_arm) && [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     mkdir "$$work/walking"; $(call begun,"$$work/walking"); \
     for l in java python; do printf 'nums/write.ck\nnums/lang-%s.ck\n' $$l | CK_IMAGES="$$work/walking" CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > "$$work/walking/by-walker.$$l"; \
@@ -317,6 +329,9 @@ define verify_packages
   if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
   probe() { printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function b.any %s) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/probe-$$1.ck"; printf '%s\nnums/lang-%s.ck\n' "$$work/probe-$$1.ck" "$$2" | ./ck text nums/write-text.ck > "$$work/probe-$$1.$$2"; }; \
   probe b.any typescript; probe node typescript; probe b.any python; \
+  printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function root b.any) (list) (r.block (r.return (r.literal bml.numeric))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/literal.ck"; \
+  printf '%s\nnums/lang-typescript.ck\n' "$$work/literal.ck" | ./ck text nums/write-text.ck > "$$work/literal.ts"; \
+  grep -Fq 'new Entry("bml.numeric")' "$$work/literal.ts" && grep -Fq 'return NUMERIC;' "$$work/literal.ts" || { echo "the blueprint literal lost its value"; exit 1; }; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
   printf '((b.instance b.package r.search) (r.type e.undocumented (r.function (b.function b.any) (list) (r.block (r.return (r.call count ""))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/undocumented.ck"; \
   if printf '%s\nnums/lang-typescript.ck\n' "$$work/undocumented.ck" | ./ck text nums/write-text.ck > "$$work/undocumented.planted" 2>&1; then echo "a function with no doc row in nums/names.ck was written"; exit 1; fi; \
@@ -373,6 +388,7 @@ define verify_packages
     test "$$(errors_of "$$tree"/form/*.java "$$work/Broken.java")" -ge 1 || { echo "javac took a type error for Java"; exit 1; }; \
     errors=$$(errors_of $$(find "$$tree" -name '*.java')); \
     no_more javac-errors "$$errors" "javac errors across the generated packages"; \
+    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { echo "generated Java packages failed to compile"; exit 1; }; \
       else echo "packages: NOT JUDGED: the Java of the packages was neither parsed nor compiled, nor its errors counted: this host has no JDK (JAVA_HOME, /usr/libexec/java_home, Homebrew's openjdk)"; fi; \
   if python3 -I -c 'import ast' > /dev/null 2>&1; then \
     parses_python() { python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$$1" > /dev/null 2>&1; }; \
@@ -383,9 +399,9 @@ define verify_packages
     for f in "$$work"/*.python; do python3 -I "$$work/order.py" "$$f" || { echo "a Python class is declared before its base, so the module does not load"; exit 1; }; done; \
     printf 'class A(B):\n    pass\nclass B:\n    pass\n' > "$$work/planted-order.py"; \
     if python3 -I "$$work/order.py" "$$work/planted-order.py" > /dev/null; then echo "a class declared before its base was accepted"; exit 1; fi; \
-    echo "packages: the Python of the twelve parses, and each class comes after the classes it takes as bases"; \
+    echo "packages: the Python of the packages parses, and each class comes after the classes it takes as bases"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
-  [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/part.python" && grep -q "layer(() -> " "$$work/part.java" && grep -q "Layer(() => " "$$work/part.csharp" || { echo "a layer is written with its block evaluated first in Python, Java or C#: it is a thunk in each"; exit 1; }; \
+  [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/part.python" && grep -q "layer(() -> " "$$work/part.java" && grep -q "Layer(() => " "$$work/part.csharp" && grep -q "Bool = layer({ " "$$work/part.bml" || { echo "a layer is written with its block evaluated first in Python, Java, C# or BML"; exit 1; }; \
     printf "return layer((bind(a), b)[-1])\n" > "$$work/planted-layer.python"; if grep -q "layer(lambda: " "$$work/planted-layer.python"; then echo "a layer with its block evaluated first was taken for a thunk"; exit 1; fi; }; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ "$$(uname -s)" = Darwin ]; then \
     printf '(note "compare assembler" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/assembly.ck"; \
@@ -570,6 +586,7 @@ define verify_packages
     clones=0; for m in alphabet identifiermodel arm resolve substitution; do clones=$$((clones + $$(grep -o '\.clone()' "$$rd/five/$$m.rs" | wc -l))); done; \
     no_more rust-clones "$$clones" "clones in the Rust of the five that build"; \
     [ -z "$${PACKAGES_COUNTS_TO:-}" ] || exit 0; \
+    if grep -Eq "form::part\(&[a-zA-Z_][a-zA-Z_0-9]*\.clone\(\)," "$$rd"/all/*.rs; then echo "a part read cloned its named receiver"; exit 1; fi; \
     test "$$rerr" = 0 || { printf '%s\n' "$$(rustc --edition 2021 --crate-type lib --emit=metadata --error-format=short -o "$$rd/check.rmeta" "$$rd/all/lib.rs" 2>&1 | grep ': error' | head -20)"; echo "packages: the Rust of the packages stops at $$rerr rustc errors, where all of them build with none"; exit 1; }; \
     echo "packages: the Rust of the encoder, the identifier alphabet and its model, the resolver and the template substitution builds with no error ($$clones clones, one where a package reads a name it holds), and so do the other nine, the compiler among them"; \
     ./ck text ground/independent-rust.ck > "$$rd/drive/main.rs"; \
@@ -703,15 +720,16 @@ define verify_packages
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
     errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
-    test -n "$${errors:-}" || { echo "packages: the deno check errors in the TypeScript of the twelve were not counted"; exit 1; }; \
-    no_more deno-errors "$$errors" "deno check errors in the TypeScript of the twelve"; \
+    test -n "$${errors:-}" || { echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
+    no_more deno-errors "$$errors" "deno check errors in the TypeScript of the packages"; \
+    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { echo "generated TypeScript modules failed to type-check"; exit 1; }; \
     anys=$$(for m in $$modules; do cat "$$ts/$$m"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
-    no_more typescript-any "$$anys" "kinds written any in the TypeScript of the twelve"; \
+    no_more typescript-any "$$anys" "kinds written any in the TypeScript of the packages"; \
     clash() { (cd "$$1" && deno check ./nums-part.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -c 'TS2440\|TS2554' || true); }; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$(clash "$$ts")" = 0 || { echo "a package that declares a function named as a runtime function (part: bind) does not build in TypeScript: the runtime import is not written under an alias"; exit 1; }; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { mkdir "$$work/ts-clash"; cp "$$ts"/*.ts "$$work/ts-clash/"; sed 's/bindEngine/bind/; s/ as bind,$$/,/' "$$ts/nums-part.ts" > "$$work/ts-clash/nums-part.ts"; }; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$(clash "$$work/ts-clash")" -gt 0 || { echo "a runtime import that clashes with a declaration of the package was not found by the type check"; exit 1; }; \
-    echo "packages: the TypeScript of the twelve type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, and writes $$anys kinds the nodes do not say as any"; \
+    echo "packages: the TypeScript of the packages type-checks (strict) against the runtime made from the nodes with $$errors errors of its own, and writes $$anys kinds the nodes do not say as any"; \
     if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     mkdir "$$work/ts-probe"; cp "$$ts/form.ts" "$$work/ts-probe/"; \
     printf 'import { count } from "./form.ts";\nexport const n: number = count([1]);\n' > "$$work/ts-probe/clean.ts"; \
@@ -864,7 +882,7 @@ define verify_packages
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; java=$${jhome:+$$jhome/bin/}java; \
   if "$$javac" -version > /dev/null 2>&1; then \
     mkdir -p "$$hw/jv/form/holes"; cp "$$work/holes-package.java" "$$hw/jv/form/holes/Holes.java"; for type in Entry Blueprinted Fault Recipe Node Runtime; do printf '%s' "$$type" | ./ck text nums/runtime-text.ck > "$$hw/jv/form/$$type.java"; done; \
-    printf 'import form.holes.Holes;\npublic class Main {\n  public static void main(String[] a) {\n    var both = new Holes.Both(new Holes.Add(1), new Holes.Add(2));\n    System.out.println(Holes.go(both, 10L) + " " + Holes.label(new Holes.Word("x"), null) + " " + Holes.go(new Holes.Add(5), 1L));\n  }\n}\n' > "$$hw/jv/Main.java"; \
+    printf 'import form.holes.Holes;\npublic class Main {\n  public static void main(String[] a) {\n    var parts = java.util.List.of(7L);\n    if (form.Runtime.partAt(parts, 0L) != 7L || form.Runtime.partAt(parts, -1L) != null || form.Runtime.partAt(parts, 1L << 32) != null) throw new AssertionError();\n    try { form.Runtime.partAt("wrong", 0); throw new AssertionError(); } catch (form.Fault fault) { if (!fault.reason().equals(form.Entry.of("e.kind"))) throw fault; }\n    var both = new Holes.Both(new Holes.Add(1), new Holes.Add(2));\n    System.out.println(Holes.go(both, 10L) + " " + Holes.label(new Holes.Word("x"), null) + " " + Holes.go(new Holes.Add(5), 1L));\n  }\n}\n' > "$$hw/jv/Main.java"; \
     "$$javac" -proc:none -d "$$hw/jv/built" "$$hw/jv/Main.java" "$$hw/jv/form"/*.java "$$hw/jv/form/holes/Holes.java" > "$$hw/jv/build.out" 2>&1 || { head -20 "$$hw/jv/build.out"; echo "holes: the Java of an interface with holes does not compile"; exit 1; }; \
     test "$$("$$java" -cp "$$hw/jv/built" Main)" = "$$want" || { echo "holes: the Java of an interface with holes answers other than $$want"; exit 1; }; \
     sed 's/record Add(long amount) implements Step<Long, Long>/record Add(long amount) implements Step<Long, String>/' "$$hw/jv/form/holes/Holes.java" > "$$hw/jv/planted.java"; ! cmp -s "$$hw/jv/form/holes/Holes.java" "$$hw/jv/planted.java" || { echo "holes: the Java plant changed nothing"; exit 1; }; mkdir "$$hw/jv/planted" "$$hw/jv/planted/form" "$$hw/jv/planted/form/holes"; cp "$$hw/jv/form"/*.java "$$hw/jv/planted/form/"; cp "$$hw/jv/planted.java" "$$hw/jv/planted/form/holes/Holes.java"; cp "$$hw/jv/Main.java" "$$hw/jv/planted/"; \

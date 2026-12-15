@@ -16,7 +16,7 @@ call finds it by the blueprint of the receiver, and the receiver is the declarat
 A recipe is said by a signature, `(b.function result parameter..)`. The shapes a recipe is written in
 are `r.function` (a signature, the kinds of its locals, a body), `b.method` (a name and a function)
 and `b.function` itself; each implements the recipe interface. What is not written in one of them is
-brought to a signature by `reflect.recipe-of`, so it reads through the same interface:
+brought to a signature by the adapter table in `reflect.recipe-of`, so it reads through the same interface:
 
 | Thing | Its signature |
 | --- | --- |
@@ -24,7 +24,7 @@ brought to a signature by `reflect.recipe-of`, so it reads through the same inte
 | an operation of the bootstrap | its row of `form/operations.ck`: what it gives (`int`, `b.bool` for a yes or no, `b.void` for one that answers nothing, `node` for any other node, `no` where it gives what it runs), then what it takes |
 | an entry bound to a recipe | that recipe's |
 | a plain `recipe` | any, for each name kept beside it, or for each argument its body reads |
-| a `closed` recipe | the inner one's, less the values it holds |
+| a `closed` recipe | the arity left after its captures, with an extra capture refused |
 | a template | any, for each hole its arity says |
 
 ## The interfaces
@@ -56,6 +56,7 @@ the rest. Each method is a search: `reflect.parts` answers the parts one at a ti
 
 | Function | Answers |
 | --- | --- |
+| `reflect.lookup` entry | the declaration cell, including the absence of a declaration. Entry checks use this same recipe before the classes are installed. |
 | `reflect.shape` entry | the shape its package declares |
 | `reflect.of` node | the shape of its blueprint |
 | `reflect.up` node | its blueprint, that one's, and so on to the root |
@@ -77,6 +78,10 @@ A form is an instance of a class that keeps `emit.target`, an interface of one m
 `(emit.records)` gives the stored records, `(emit.print)` the canonical print, `(emit.words)` the
 lens's words, `(emit.code)` what `compile` answers for a recipe where the emitter is loaded. A recipe is built by
 `emit.instance` of `r.function` from a signature, its locals and a body, checked like any instance.
+
+The solver and blueprint checker read the members and faces of each object through its methods.
+The observer enumerates method declarations the same way. A computed `r.make` checks the fields of a
+declared object against its constructor signature before joining them. Lists still accept arbitrary parts.
 
 ## Query stands on them
 
@@ -119,5 +124,11 @@ read these declarations and the rows of the operations, where a table of their o
 refused `(list "part-kind" q.at 0 int "x")`, `{1, 2} made('q.at)` `(list "part-count" q.at 1 2)`;
 `node(". .1") written('emit.words)` answers `(q.then (q.self) (q.at 1))`, and the print and the records of a node are
 written the same way.
+A package path such as `"nums/arm.ck" written("nums/lang-java.ck")` uses the same renderer and dependency rows as the command line. The query loads the writer only when requested.
 
 Open: `make ask Q='saved("open-parts") [.0 = "kinds"]'`.
+
+An observed function name or receiver method key can be wrapped in `reflect.trace`.
+Its methods `reflect.names`, `reflect.calls`, `reflect.answers`, `reflect.steps` and
+`reflect.leaves` read the witness cells described in [kinds](kinds.md).
+A missing name table yields an empty list. Counts start at zero.

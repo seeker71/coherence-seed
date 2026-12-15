@@ -65,7 +65,7 @@ every `all` and `choice` on the way to the nearest `recover` or `outcome`.
 | 46, 47, 48 | add, sub, mul | a, b | integer arithmetic on `int` leaves |
 | 49 | eq | a, b | yes if a and b are the same node, otherwise no |
 | 50 | lt | a, b | yes if integer a is less than integer b, otherwise no |
-| 51 | native | code, arguments | runs a local code leaf on up to sixteen values. For a foreign target the binding of its blueprint receives the leaf and values |
+| 51 | native | code, arguments | runs a local code leaf on up to 23 values. For a foreign target the binding of its blueprint receives the leaf and values |
 | 52 | code-aarch64 | | data: the blueprint of a leaf of AArch64 machine code |
 
 ## Fail, choice and cut
@@ -308,13 +308,16 @@ and eighth arguments are at entry RSP+8 and RSP+16. RAX and RDX return value and
 Additional values follow those two metadata words in argument order. On entry the seventh
 value is at SP on AArch64 and RSP+24 on System V AMD64. The walker uses the same layout
 for a direct invocation and for an attached recipe. A suspended search retains the original
-arguments in case it needs to resume in the walker. The emitter currently supports sixteen
+arguments in case it needs to resume in the walker. Bits 8 through 30 mark node handles in the 23
 value positions. Calls beyond that width stay with the walker. Native effects recorded for
 replay by compiled callers retain the six-value layout.
 
 `x64.floor` accepts that count and handle mask as its second argument. A plain count
 selects an integer entry. The generated entry checks the whole word before using any
 argument. The compiler propagates the declared handle positions through its calls.
+If an integer and a handle reach the same slot, the caller asks for the integer node
+before passing it. A recursive entry does the same for its initial integer argument.
+The same conversion lets equality compare a computed number with an existing node.
 The store comparison passes two handles into `store.joined` and checks the returned
 node, its index entry and publication marks on both CPUs.
 
@@ -597,7 +600,7 @@ like any other.
 | --- | --- | --- | --- |
 | 76 | read | t | the node leaf t stores as records (`spec/node-encoding.md`, section 8); refused bytes answer nothing with the refusal's word, `syntax` for bytes that are not records |
 | 77 | print | x | a text leaf holding x's canonical print: `form/print.ck`'s; unbound, the fault `unbound` |
-| 78 | id | x, optionally `bytes` or `file` | a bytes leaf holding x's content id; given `bytes`, the SHA-256 of the leaf x's own bytes, hashed by the compiled leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, `form/digest.aarch64.ck`); given `file`, the SHA-256 of the file whose path is the leaf x, read in pieces of 1 MiB through the same leaf (its state stays in the leaf's scratch, and the last piece pads with the length of the whole), so a file of any size is hashed in the room of one piece; nothing with `no-file` when it cannot be read, or when its device, inode, size or either time moved while it was read. The answer is kept by those five, to the nanosecond: in the process, and as a file of its own named by them in the folder `region/rest.ck` chooses (`digests` in the user's cache, or `CK_DIGESTS`), marked when used and held to 1 MB by taking away those used longest ago, so a file is hashed once a machine while it stands as it was. A start that asks it is not saved |
+| 78 | id | x, optionally `bytes` or `file` | a bytes leaf holding x's content id; given `bytes`, the SHA-256 of the leaf x's own bytes, hashed by the compiled leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, `form/digest.aarch64.ck`); given `file`, the SHA-256 of the file whose path is the leaf x, read in pieces of 1 MiB through the same leaf (its state stays in the leaf's scratch, and the last piece pads with the length of the whole), so a file of any size is hashed in the room of one piece; nothing with `no-file` when it cannot be read, or when its device, inode, size or either time moved while it was read. With `host-target` as the subject it hashes the executable after matching the file signature from process startup. With a pair of an open descriptor and a prefix length in place of a path, it hashes the same file with that many leading bytes treated as zero, bypassing the path cache and preserving the file offset. The path answer is kept by those five, to the nanosecond: in the process, and as a file of its own named by them in the folder `region/rest.ck` chooses (`digests` in the user's cache, or `CK_DIGESTS`), marked when used and held to 1 MB by taking away those used longest ago, so a file is hashed once a machine while it stands as it was. A start that asks it is not saved |
 | 79 | file | p, optional r | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read. With a list of two whole numbers, `(file p (list at n))` answers the n bytes of the file from byte at, fewer past its end, read in place rather than whole (a model's header without its weights); the path is asked again for each piece, so a file put in its place is read anew. For a stream, use offset zero to take up to n bytes, as in `participant/random.ck`. With r, p names a stream socket of this host (a unix socket): the bytes of leaf r are written to it whole, and the answer is what the peer sends until it ends, read as a file is; nothing with `no-file` when no peer answers there. With a whole number of seconds after r, `(file p r seconds)`, a peer that has not taken the request and ended its answer by then has not answered: nothing with `no-answer`. A framed request can use `(file p r seconds yes)` to keep the write side open until the response ends. This lets a peer distinguish a complete HTTP request from a client disconnect. It is the door to a local peer, such as the shared model server, and nothing else of the network. On Windows a peer at a drive-letter path listens on a Win32 socket, which the bootstrap does not speak: `translation/http.ck` asks it through the Winsock client `host/winsock.ck`. With r and the word `store`, `(file p r store)`, the bytes of leaf r are written whole to a name of their own in the folder of p, which is then renamed to p, so no reader sees half of it; it answers `yes`, or nothing with `no-file` when it cannot be written. A start that asks a peer, reads a piece of a file or writes a file is not saved |
 | 80 | clock | | nanoseconds on a clock that only moves forward |
 
@@ -907,8 +910,9 @@ current base address when it needs a pointer. Host fields and stream packets sha
 reads up to eight bytes, returns zero at the end, and gives the byte operation's
 range outcome for an offset outside the leaf.
 `host.run` runs a row on a resolved address. `host.prepare-call` binds the address and row
-into a reusable recipe. On AArch64, signatures that fit the direct call leaf share
-one process-local door cell per native address. Each bound recipe retains its own
+into a reusable recipe. On AArch64 and System V x86_64, named and prepared calls whose signatures fit
+the direct leaf share one process-local door cell per native address. The cell carries the
+address while the recipe carries its calling convention. Each bound recipe retains its own
 argument count, effect declaration and result convention. Two rows for the same
 address can therefore read different result types, and one row can bind two addresses.
 When the cell pool is full or the ABI needs the berth, the prepared recipe uses
@@ -917,21 +921,30 @@ for conversion. Each path observes the row's effect declaration. An open choice 
 `irreversible` outside a declared cleanup scope, but for a row whose last column,
 `host.leaves-nothing`, says the call leaves nothing a fail would have to undo: `getpid`,
 `getpagesize`, `getppid`, `sqrt`, `pow` and the clock run inside a search, and `getenv`, `strlen`
-and `dlsym` do on an address already in hand. The fact is the row's; no caller picks it. A row's address is resolved once and noted
-(`host.resolve`), and resolving is a raw call of `dlsym`, so a row met first inside a search is
-refused; a text value is copied by a raw `memcpy`, so a call with one is refused there too. Entry
+and `dlsym` do on an address already in hand. The fact is the row's; no caller picks it. For a pure entry already bound in the framebuffer, `host.resolve` reads the
+address there on first use, even in a search. Resolving an unbound name still needs a raw
+call of `dlsym`, which an open search refuses; a text value is copied by a raw `memcpy`, so a call with one is refused there too. Entry
 98 carries no row and stays refused while a choice is open. Metal declares its scope in `host.guards`
 and releases its temporary objects on completion, fault or failure. The door notes the guard it is in under
 `host.within`; entering it again from inside is a fault, so a dispatch is not reentrant. A
 program that lays the berth out by hand and runs its leaf passes no row and is not refused. The
 berth's word for the function is cleared after each call, so running the berth leaf again
 calls nothing and is the fault `crash`. A raw supervisor call and a store at an absolute address are refused while a choice is
-open, as entry 98 is.
+open, as entry 98 is. A supervisor call records its error number under `host.supervisor`,
+zero on success and −1 if no host error is available. The Darwin arm64 leaf returns errors
+from the carry branch. The system call wrapper on other Unix hosts uses thread-local errno.
 
 Bind `(host.search-open)` before testing it to observe the enclosing choice. On Darwin,
 `host.spawn-wait` takes a nonempty list of text arguments starting with the executable path
 and returns the raw wait status. It invokes no shell. `host.folder` returns directory entries
 in host order, excluding `.` and `..`. These operations run outside a choice.
+
+
+`(host.copy-spans room count)` reads ordered 24-byte descriptors from the room. Each holds
+a destination address, a source address and a byte count in three 64-bit words. The caller
+must supply valid native ranges. Each move uses `memmove`, so later moves see earlier
+writes. The call returns the descriptor count. Zero moves do nothing and a nonempty
+batch requires a closed search.
 
 What the host does cannot be undone, so `host` is a fault, `irreversible`, while any choice is
 open, inside an `all` or an `outcome` included: effects happen where nothing can fail back over
@@ -974,13 +987,17 @@ The walker owns code publication, effect journals
 and search continuations. A resident event loop can watch the descriptor from `thread.events` and call `thread.receive` once for each readable event.
 
 `thread.join` waits, releases the record, and returns the result. For separate waiting and
-reading, `thread.wait` gives the stack back to the pool, `thread.answer` reads the result,
-and `thread.release` gives the record back. Reading early faults with `thread-not-joined`.
+reading, `thread.receive` joins the native worker when its completion event arrives and
+returns the stack to the pool. The ticket keeps the result record. `thread.wait` processes
+events until that record is ready and marks the result readable. `thread.answer` reads it
+and `thread.release` returns the record to the pool. Reading early faults with `thread-not-joined`.
 Reading a released ticket faults with `thread-released`. A declined leaf answers nothing.
 A processor fault in the leaf reaches the join as `crash` and `thread.signal` gives its
 signal number. A fault inside host code ends the process. A changed private header faults
 with `thread-strayed` and the number of changed words. `thread.settle` waits for and
-releases all outstanding tickets. Ground coverage is in `ground/threads.ck`.
+releases all outstanding tickets. Each stack has a protected page below it until join.
+The next start refuses a displaced signal handler. Release checks the saved gather
+address and capacity before returning storage to the pool. Ground coverage is in `ground/threads.ck`.
 
 ## Entry 100: let, a part given a place
 
@@ -1514,7 +1531,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - The root cannot be built: its blueprint is nothing, and `pack` needs a blueprint.
 - An operation that evaluates its children first holds their values in hand, in the area
   `values`, so a call passes as many arguments as memory holds, and a recipe closes over as many.
-  Native entry uses six register arguments and stack slots through the sixteenth.
+  Native entry uses six register arguments and stack slots through position 23.
   The walker handles calls beyond the native mask.
 - A replaced step decides what each node means. The bootstrap still owns the continuation,
   choice points and undo. The native search path can yield to the walker, resume a held
