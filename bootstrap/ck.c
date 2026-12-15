@@ -292,19 +292,15 @@ static void h_guard(void (*on)(int), void *stack, size_t n) {
   ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK; sigemptyset(&sa.sa_mask);
   sigaltstack(&ss, NULL); sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGFPE, &sa, NULL);
 }
+#ifdef __APPLE__
+static uint64_t counter(const char *name) { int v = 0; size_t n = sizeof v; return sysctlbyname(name, &v, &n, NULL, 0) ? 0 : (uint64_t)v; }
+#endif
 static uint64_t h_memory(void) {
   uint64_t available;
 #ifdef __APPLE__
-  int pressure = 0; size_t len = sizeof pressure;
-  if (sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &len, NULL, 0)) pressure = 0;
+  uint64_t pressure = counter("kern.memorystatus_vm_pressure_level");
   if (pressure & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
-  vm_statistics64_data_t vm; mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
-  mach_port_t port = mach_host_self();
-  kern_return_t rc = host_statistics64(port, HOST_VM_INFO64, (host_info64_t)&vm, &count);
-  mach_port_deallocate(mach_task_self(), port);
-  if (rc != KERN_SUCCESS) return 0;
-  uint64_t pages = (uint64_t)vm.free_count + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : vm.inactive_count);
-  available = pages * vm_kernel_page_size;   /* Mach counts kernel pages even when the running ABI has smaller pages. */
+  available = (counter("vm.page_free_count") + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : counter("vm.page_pageable_external_count") + counter("vm.page_purgeable_count"))) * vm_kernel_page_size;   /* the pages host/metal.ck counts for a device: free, file cache, purgeable; kernel pages even when the running ABI has smaller ones */
 #else
   long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_AVPHYS_PAGES);
   available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;
@@ -525,8 +521,10 @@ static void area_full(int a) {            /* how far memory goes follows the pro
 }
 static int host_has_growth(uint64_t old, uint64_t next) {
   if (old / GROW_CHUNK == next / GROW_CHUNK) return 1;
-  uint64_t growth = next - old; int gives = (growth < GROW_CHUNK ? GROW_CHUNK : growth) <= host.memory();
-  ln->starved += !gives; return gives;   /* a growth the host had no memory for is state of its lane */
+  uint64_t growth = next - old;
+  int gives = (growth < GROW_CHUNK ? GROW_CHUNK : growth) <= host.memory();
+  ln->starved += !gives;   /* a growth the host had no memory for is state of its lane */
+  return gives;
 }
 static uint64_t pages_for(uint64_t bytes_needed) { return (bytes_needed + FB_PAGE - 1) & ~(uint64_t)(FB_PAGE - 1); }
 static uint64_t area_extent(const Area *a, uint64_t count) {
