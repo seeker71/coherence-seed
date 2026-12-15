@@ -856,8 +856,7 @@ static void idmake(int a, H *t, H from, H to, H skip) {
   if (a == A_BY_ID) W->ids = (uint32_t)live; else sub->ids = live;
   for (H x = from; x < to; x++) if (nd[x].ida && x != skip) t[idslot(t, c, NID(x))] = x;
 }
-/* A node's id lies beside it, in the area of ids, only once it is asked for. The table by id that
- * finds it is the settled one or the process's own, as the node is; a place is counted when taken. */
+static uint64_t idgap, idstop;   /* cleared slots before a shared id that must stay in place */
 static void index_id(H h) {
   int s = nd[h].settled; H *t = s ? sidt : idtab, e = 0;
   if (s && shared) { for (uint64_t j; !LD(sidt[j = idslot(sidt, sicap, NID(h))]) && !CAS(sidt[j], &e, h); e = 0) {} return; }   /* made once: a place is swapped in */
@@ -868,8 +867,9 @@ static void index_id(H h) {
 }
 static void setid(H h, const uint8_t *id) {
   if (nd[h].ida) { if (shared && nd[h].settled) index_id(h); return; }     /* whoever gave it its id may have gone before it was found by it */
-  room(A_IDS, nids + IDREC); memcpy(ids + nids, &h, 4); memcpy(ids + nids + 4, id, 32); uint32_t z = 0, r = (uint32_t)(nids / IDREC);
-  if (shared ? CAS(nd[h].ida, &z, r) : (nd[h].ida = r, 1)) { nids += IDREC; } index_id(h);     /* the record is whole before one swap gives it to the node */
+  uint64_t *next = shared && nd[h].settled && idgap < idstop ? &idgap : &nids;   /* reuse the cleared gap for a fixed id */
+  room(A_IDS, *next + IDREC); memcpy(ids + *next, &h, 4); memcpy(ids + *next + 4, id, 32); uint32_t z = 0, r = (uint32_t)(*next / IDREC);
+  if (shared ? CAS(nd[h].ida, &z, r) : (nd[h].ida = r, 1)) *next += IDREC; else memset(ids + *next, 0, 4); index_id(h);
 }
 static const uint8_t *idof(H h) {         /* section 3 */
   if (!nd[h].ida) { uint64_t m = ntext; size_t len; uint8_t *b = cbytes(h, &len), id[32]; sha256(b, len, id); ntext = m; setid(h, id); }
@@ -1245,10 +1245,10 @@ static void reclaim(ChoicePoint *q) {
   }
   nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to);
   look = 2 * to - fm;
-  uint64_t w = q->mids;                   /* ids made since stay for the nodes that stay, moved down with them */
+  uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
-    H o; memcpy(&o, ids + r, 4); H n = fwd(o);
-    if (!n || (shared && (o < fm || o >= ftop) && (w = r + IDREC))) continue;   /* a settled node's id stays where every member reads it */
+    H o; memcpy(&o, ids + r, 4); H n = fwd(o); if (!n) continue;
+    if (shared && (o < fm || o >= ftop)) { if (w < r) { memset(ids + w, 0, r - w); idgap = w; idstop = r; } w = r + IDREC; continue; }
     if (w != r) memmove(ids + w, ids + r, IDREC);
     memcpy(ids + w, &n, 4); nd[n].ida = (uint32_t)(w / IDREC); w += IDREC;
   }
