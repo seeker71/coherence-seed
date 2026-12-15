@@ -145,6 +145,13 @@ result even when both writers produced code.
 
 A generator keeps the choices remaining at each answer. `ground/running-path.ck`
 compares resume, cut, hold, note, take, bind and host calls with the walker.
+The fence (`form/fence.ck`) holds every answer of a fenced call to the code's answer in the same
+place, and the walk's end to the code's, and names the place that differs; a call whose code kept
+a choice is handed to it with the code, which it runs again as it enters, in the state the call met,
+for up to 256 answers or until the code declines.
+`FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
+Notes the code writes when it is run again stand before the walk, and answers after the first are walked outside
+the quiet the first one has, so an observer met there is not set.
 A generator that writes a note and holds or marks something runs as code: its notes stand
 at each answer, and the journal it keeps across its answers puts a cell back to what it was
 when a later answer declines, so the walker runs the recipe again and meets what it met
