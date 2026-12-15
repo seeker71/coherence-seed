@@ -2125,7 +2125,7 @@ flow-walker: ck seed-run
 	  r1=$$(run first 2> "$$d/said"); s1=$$(share); r2=$$(run first 2>> "$$d/said"); s2=$$(share); k2=$$(kept first once); fx=$$(env CK_IMAGES="$$d/fresh/images" CK_DIGESTS="$$d/fresh/digests" CK_CODE="$$d/once" ./ck run "$$d/fixed.ck"); r3=$$(run first 2> "$$d/after"); s3=$$(share); \
 	  a1=$$(run again); t1=$$(share); a2=$$(run again); t2=$$(share); ka=$$(kept again once); \
 	  cp "$$d"/once/* "$$d/planted"/; for f in "$$d"/planted/*-lens; do dd if=/dev/zero of="$$f" bs=1 seek=8 count=32 conv=notrunc 2> /dev/null; done; kp=$$(kept again planted); \
-	  [ "$$short" = 'node (#16 [#2 736861726564] [#2 72656675736564])' ] && grep -q 'lacks code for some of its parts and is not kept' "$$d/refused" && \
+	  [ "$$short" = 'node (#16 [#2 736861726564] [#2 72656675736564])' ] && grep -q 'lacks code for some of its parts and is not kept: base\.floor ' "$$d/refused" && \
 	  grep -q 'ck:kept/.* is a kept entry that lacks code' "$$d/said" && grep -q 'ck:once/compiler-.* is a kept entry that lacks code' "$$d/said" && ! grep -q 'is a kept entry' "$$d/after" && \
 	  [ -n "$$want" ] && [ "$$r1" = "$$want" ] && [ "$$r2" = "$$want" ] && [ "$$r3" = "$$want" ] && [ "$$a1" = "$$want" ] && [ "$$a2" = "$$want" ] && \
 	  [ "$$(part "$$s3" 2)" -gt 0 ] && [ "$$(part "$$s3" 1)" -lt "$$(part "$$s1" 1)" ] && [ "$$(part "$$t2" 3)" -lt "$$(part "$$t1" 3)" ] && \
