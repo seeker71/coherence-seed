@@ -1674,7 +1674,7 @@ store-past-reservation: ck
 	  [ "$${due#node (#16 #33 }" = "$${entered#node (#16 #32 }" ] || { echo "store begun: a start that was due and compiled code no image holds left its program another store than an entered start's (entered $$entered; due $$due)"; exit 1; }; \
 	  echo "store begun: a start that was due, chose and compiled code no image can hold was put back as it was before the choice, and its program began with the nodes, leaf bytes, children, working indexes, bindings, cells and ids an entered start's program begins with"
 
-STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
+STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 check-native: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \

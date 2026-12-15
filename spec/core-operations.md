@@ -372,10 +372,7 @@ holds the operation's number.
   of its frames that a running self tail call holds, which the loop links at the member part's
   `roots`, and they move with their nodes; nothing older than where this call of code began, or last noted, is given back.
   Code asks it at the next alternative of a choice, the next integer of a range, the end of an
-  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. A
-  round of a loop is not a fail, so the ask made there sets bit 8 of the operation's number (508),
-  and the giving back keeps what the walker's live store keeps and a fail would not: each node made
-  since whose id was asked for (What is live, below; `ground/compiles-a-recipe.ck`). Where
+  `all` and the next round of such a loop, and 253 gives back the same way at the next call taken. Where
   the path is also marked it is left first (ask 248), so what it bound goes with its nodes. A function that fits its frame only without the places
   for the marks gives nothing back, nor does a suspended function entered again, nor code a member
   of a named substrate runs where no choice is open and nothing it holds is working, since what
@@ -672,7 +669,7 @@ node to store when an expected outcome is meant to change.
 | N | name | children | what it does |
 | --- | --- | --- | --- |
 | 87 | encode | x | a bytes leaf holding x's canonical bytes (`spec/node-encoding.md`, section 2) |
-| 88 | decode | b | the node the bytes of leaf b are; refused bytes answer nothing with the refusal's word |
+| 88 | decode | b | the node the bytes of leaf b are; refused bytes answer nothing with the refusal's word, and bytes that name a node the run no longer holds answer nothing with `unknown`: the ids that `encode` or `id` asked keep none of those nodes |
 
 With `read`, `print` and `id` these are the whole of what the encoding's page fixes, so what the
 bootstrap once did as commands is written in form:
@@ -761,8 +758,8 @@ program's own run, with no code running, a node
 can be reached only by what the run holds: the node being evaluated, the answer and the reason, the
 frames, links, activations and arguments, every binding and its entry, every cell that holds a
 node and the cell's key, born code and the nodes its bytes name by id, the calls `after` holds
-back, the rooms' blueprints, the files read, and any node whose id was asked for, since an id
-finds its node (`decode`, a record read later). When this lane reaches its reclamation threshold, the
+back, the rooms' blueprints and the files read. A node whose id was asked for is not held for it:
+an id names a node while something else holds it (`spec/node-encoding.md`, section 3). When this lane reaches its reclamation threshold, the
 walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
@@ -797,8 +794,9 @@ read in and no longer, as it always did across a fail. While a choice is open on
 since the newest choice's mark is given back, and the trail and the open choices are forwarded
 with the rest, so a fail puts back what it would have. What lies below that mark stays until the
 choice closes, so the store gives back at a step where at least half of what lies above the floor
-lies above the newest mark, not inside a `tuple` whose mark is a few nodes down. A run that keeps
-an id of everything it makes keeps everything.
+lies above the newest mark, not inside a `tuple` whose mark is a few nodes down. A run that asks the
+id of everything it makes keeps nothing for that: `ground/store-bounded.ck` counts 1,500,000 rounds of
+`(count (id (tuple n acc m)))` under 64 MiB, and `ground/compiles-a-recipe.ck` the same, compiled.
 `ground/store-bounded.ck` counts 1,500,000 rounds under an allowance of 64 MiB, takes a handle
 every 2000 rounds through 400,000 more, outside and inside a `tuple`, which fill that allowance if
 a handle keeps what was made before it, and finds the nodes

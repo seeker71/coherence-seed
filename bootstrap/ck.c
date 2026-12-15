@@ -1110,7 +1110,7 @@ static H seen_as(Status tag, H v) { Status why; H p[2] = { notice(tag), v }; ret
  * pass from the newest finds what is kept and one from the oldest moves it; a kept node whose
  * writer is given back is written by the choice that kept it. */
 #define MARKS (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids
-static uint32_t *fw; static H fm, ftop, fnode, ret_door, seed_frame_door; static uint64_t live_next; static uint32_t live_every = 1; static int living, rounding; static void forwarded(void); enum { LIVE_AT_EXIT = 256, PINNED_AT = 4096 };   /* living: 1 marks what the run holds, 2 forwards it */
+static uint32_t *fw; static H fm, ftop, fnode, ret_door, seed_frame_door; static uint64_t live_next; static uint32_t live_every = 1; static int living; static void forwarded(void); enum { LIVE_AT_EXIT = 256, PINNED_AT = 4096 };   /* living: 1 marks what the run holds, 2 forwards it */
 static void root(H h) { if (h >= fm && h < ftop) fw[h - fm] = 1; }
 #define FW(x) do { H f_ = (x); if (living == 1) root(f_); else if (f_ >= fm && f_ < ftop && fw[f_ - fm]) (x) = fw[f_ - fm]; } while (0)   /* a commit's forwarding: only what met equal content moves */
 static H fwd(H h) { return h >= fm && h < ftop ? fw[h - fm] : h; }
@@ -1212,10 +1212,10 @@ static void reclaim(ChoicePoint *q) {
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
   for (uint32_t i = 0; i < nreads; i++) { root(reads[i].name); root(reads[i].content); }
   for (H h = ftop; h-- > fm; ) {          /* what is kept holds its blueprint, its parts, the room it names */
-    if (!fw[h - fm] && !((living || rounding) && nd[h].ida && (fw[h - fm] = 1))) continue;   /* and, for code, the nodes its bytes name by id; living, or at a loop's round, a node with an id is found by it */
+    if (!fw[h - fm]) continue;            /* nothing is kept for having been asked its id: the id of a node given back finds nothing */
     root(nd[h].bp);
     if (nd[h].comp) for (uint64_t i = 0; i < nd[h].n; i++) root(KID(h, i));
-    else if ((icap || living) && code_target(h)) for (uint64_t o = 0; o + 32 <= nd[h].n; o++) { H r = byid(bytes + nd[h].off + o); if (r && r != TOMB) root(r); }
+    else if ((icap || living) && code_target(h)) for (uint64_t o = 0; o + 32 <= nd[h].n; o++) { H r = byid(bytes + nd[h].off + o); if (r && r != TOMB) { int newer = r > h && r < ftop && !fw[r - fm]; root(r); if (newer) { h = r + 1; break; } } }   /* the nodes its bytes name by id, one made after it passed again */
   }
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE) && trail[i].key >= fm && trail[i].key < ftop) fw[trail[i].key - fm] |= 2;
   H to = fm; uint64_t pages = 0, last = ~0ull, flast = ~0ull;   /* where each kept node goes, and each page not yet used that */
@@ -1289,9 +1289,9 @@ static void code_dropped(void) {                          /* a run of code that 
   back = NULL; fb->me.roots = 0; fb->keep = 0; code_frozen = 0; code_gathered = UINT32_MAX; pend_list_dropped(pend_now); pend_now = pend_given = 0;
   while (pend_outer) { uint32_t c = pend_outer; pend_outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
 }
-static uint64_t code_gives(uint64_t mark, int round) {   /* a round of a loop is not a fail: what the walker's live store keeps stays */
+static uint64_t code_gives(uint64_t mark) {
   uint32_t m = (uint32_t)mark;
-  if (!code_frozen && coding == 1) { rounding = round; give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32)); rounding = 0; }
+  if (!code_frozen && coding == 1) give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32));
   return (uint64_t)nn | (uint64_t)ntk << 32;
 }
 /* A store bounded by what is live: spec/core-operations.md, What is live, says when nodes are given back, and when a number or a leaf collects first. */
@@ -2115,8 +2115,8 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
 /* The machine's value is the walker's: the leaf of the cell of frame reads it between two asks, so an ask leaves it as it found it. An
  * answer of nothing leaves its reason, as the operation walked would: code that answers that nothing hands back that reason. */
 static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
-  if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0, (op >> 8) & 1), 0 };   /* the machine's value and reason move with what is kept */
-  if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP], 0); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
+  if ((op & 255) == ASK_GIVE) return (Ret){ (int64_t)code_gives((uint64_t)a0), 0 };   /* the machine's value and reason move with what is kept */
+  if ((op & 255) == ASK_PEND) { if ((a3 & 3) == PEND_POP) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; Stood s = { p[PC_BOUND], p[PC_OUT], (uint32_t)nrtrail, 0, (uint32_t)N(A_ROOMS) }; if (nnoted > p[PC_NOTED]) path_left(p[PC_NOTED], 0); restood(&s); }   /* a call taken up begins where it was put aside, as at a fail: holds and bindings put back, notes standing */ if (a3 & 4) { const uint32_t *p = pend + *(uint64_t *)(intptr_t)a0; code_gives((uint64_t)p[PC_GATHERED] << 32 | p[PC_STAMP]); } return (Ret){ (int64_t)pend_asked((uint64_t *)(intptr_t)a0, (uint64_t *)(intptr_t)a1, (uint64_t)a2, (uint64_t)a3 & 3), 0 }; }
   H v = W->v, why = W->reason; Ret r = ask(a0, a1, a2, a3, a4, a5, op, cm); W->v = v;
   if (!(r.k == 2 || (r.k == 4 && !r.v))) W->reason = why;
   return r;

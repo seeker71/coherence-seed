@@ -133,6 +133,16 @@ conf: mid
 why: The object model needs a first id that stays put while content changes, and a content hash cannot be that id.
 at: 2026-11-24
 
+n: 5.2.8
+name: id-names-a-held-node
+kind: decision
+is: An id names a node only while something else holds it: asking a node's id keeps nothing. A node nothing holds is given back like any other, and a read through its id answers nothing, with a note that says why. A program that needs the node later holds the node.
+status: given
+see: 5.2.1 5.2.2 5.2.3 5.2.7
+why: Measured on 2026-12-15: 2,000,000 rounds of a loop that asks (count (id (tuple n 7))) peaked at 480 MB resident against 7 MB without the id when an asked id kept its node, and 9 MB when it does not; builder 229 measured 586 MB against 24 MB. Keeping a node for its id made a run's memory follow its rounds, not what it holds.
+limit: A cell held under each new key still keeps each key, since a cell is the program's own hold.
+at: 2026-12-15
+
 n: 5.3
 name: grammar
 kind: hub

@@ -7,7 +7,7 @@ form, holds the readers to them through the operations read, print, id, encode a
 of stored records, and the reader and printer of the print written in form (`form/read.ck`, `form/print.ck`). Where
 the page, the vectors and a reader disagree, this page is right and the others are wrong.
 
-Design nodes this stands on: 5.1.1, 5.1.4, 5.1.5, 5.2.2, 5.2.4, 5.3.4. Choices made here that
+Design nodes this stands on: 5.1.1, 5.1.4, 5.1.5, 5.2.2, 5.2.4, 5.2.8, 5.3.4. Choices made here that
 those nodes left open are listed under "Choices" at the end.
 
 ## 1. A node
@@ -37,6 +37,14 @@ The id of 32 zero bytes names **nothing**. It is not the id of a node. It may st
 blueprint position of exactly one node, the root (section 4), and never in a child position.
 
 Two nodes are the same node exactly when their canonical bytes are equal.
+
+An id names a node while something holds that node. Asking for an id (`id`, `encode`) keeps
+nothing: when nothing else holds the node, it is given back like any other, on a fail, at a
+round of a loop and when the store collects, walked and compiled alike. A read through an id
+after that answers nothing: `decode` of bytes that name a given-back node refuses them with
+`unknown` (section 7), a node asked by id from outside the run is not found, and code that names
+a node by id keeps it for as long as the code is kept. A program that needs a node later holds
+the node, in a cell, a binding or a value it carries, and not its id (graph node 5.2.8).
 
 ## 4. The catalogue
 
