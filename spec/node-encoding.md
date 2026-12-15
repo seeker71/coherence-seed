@@ -84,11 +84,16 @@ its content identity (`form/content-name.ck`, the id of the recipe with what it 
 calls itself named whatever its order) and the low six bits of the eighth, added to 2^62, so it lies from 2^62 to 2^63 - 1 and
 is one number of the 63 bits a signed word holds. The word is a row beside it and no part of it: changing a word changes no
 number, and changing what a definition is changes its number and those of the definitions that call it. An entry that names no
-definition (a record's tag, an area, a blueprint) has no content to derive from and keeps the number it was given; two
-definitions whose content is the same (a recipe that answers 4, under two words) are one definition by content and have one
-number between them, so they keep theirs until their content tells them apart. A definition whose content holds its own word
-as data (a quoted self-name, or a table that names the recipe reading it) keeps its number too, since no number could satisfy
-it, and an entry of the catalogue keeps its coordinate. `make settle` derives the numbers of the node files the Makefile
+definition (a record's tag, an area, a blueprint), and a word whose definition is not written yet, has no content to derive
+from. It holds the number its spelling derives (`make mint`): the first six bytes of the id of the word's text, added to
+2^48, so it lies from 2^48 to 2^49 - 1, is the word's alone whatever else the lexicon holds, and two branches that mint the
+same word agree while two that mint other words do not meet. A minted word that names a definition holds it until `make
+settle` gives the definition the number of its content; any other keeps it. Two definitions whose content is the same (a
+recipe that answers 4, under two words) are one definition by content and have one number between them, so they keep theirs
+until their content tells them apart. A definition whose content holds its own word as data (a quoted self-name, or a table
+that names the recipe reading it) keeps its number too, since no number could satisfy it, as does a word the files bind
+two ways (a part replaced as it loads), whose content is whichever binding came last, and an entry of the catalogue keeps
+its coordinate. `make settle` derives the numbers of the node files the Makefile
 lists as settled and of those it is given, renumbers every stored file into a stage, moves them in when each shows the same
 words there as before, and goes on until a pass moves nothing.
 

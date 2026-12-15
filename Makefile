@@ -112,9 +112,12 @@ fb: ck
 kg: ck
 	@{ printf '%s\n%s\n' "$${DO:-check}" "$${GRAPH:-graph}"; ls -f "$${GRAPH:-graph}" 2> /dev/null; } | ./ck text tools/kg.ck
 
-# Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens. Run once per clone.
+# Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens, and meets two changes
+# of the lexicon by its words (merge-nodes), so a rebase keeps the rows each side added and moved. Run once per clone.
 views: ck
 	git config diff.ck.textconv "sh -c './ck text lens/to-words.ck lens/all.ck < \"\$$0\"'"
+	git config merge.words.name "the lexicon met by its words (lens/merge-words.ck)"
+	git config merge.words.driver "make -s merge-nodes BASE=%O OURS=%A THEIRS=%B"
 
 # bootstrap/fb.h is made from nodes: the catalogue's words and the layout of the region's records. So is
 # region/places.ck, the places of the head that machine code reads, as numbers, so code made from it holds no words.
@@ -229,9 +232,11 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	  mv "$$work/answer" "$@"
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
-# make mint NAMES="a.b c.d" gives each name lens/words.ck lacks a number derived from the name itself, between 2^19 and 2^20 (the
-# first bytes of its id, and the next free one above where that is taken), so two branches that mint the same word agree,
-# and takes away the second row of a word written twice (lens/mint.ck); with no names it only takes those away.
+# make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the number its spelling derives, the first six bytes of its id
+# added to 2^48, which it holds until make settle gives its definition the number its content derives (an entry that names no
+# definition keeps it). The number is the name's alone, never the next free one, so two branches that mint the same word agree
+# and two that mint other words do not meet; where another word holds it the name is refused with that word (lens/mint.ck).
+# It takes away the second row of a word written twice; with no names it only takes those away.
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
@@ -241,7 +246,9 @@ mint: ck
 # callers in other files, so SETTLED is always derived whole and the passes go on until one moves nothing. Every stored file, the lexicon and the lens's own among them, is
 # renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
 # before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
-# another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data.
+# another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data,
+# and a word the files bind two ways (rebound: compile in form/compile.ck over the one of form/compile.aarch64.ck), which would
+# otherwise take the number of whichever binding was loaded last.
 # The node files whose definitions hold the numbers their content derives: held-back-packages (make check-deep) holds each.
 SETTLED = translation/json.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
@@ -342,8 +349,9 @@ save: ck
 # the two changes meet, OURS.view is left with both for a person to settle. A side written before a word's number moved still
 # holds the number it had, which no word names now: merge the lexicon first, and a result holding such a number is not stored
 # (renumber it with lens/renumber.ck). STALE_NUMBERS reads saved("words-lacking") for numbers only a word held: minted from a
-# word, between 2^19 and 2^20, or derived from content, from 2^62 up to the largest int.
-STALE_NUMBERS = awk -F'\t' '{ n = substr($$2, 2) } (length(n) == 6 || length(n) == 7) && n + 0 >= 524288 && n + 0 < 1048576 || length(n) == 19 && n >= "4611686018427387904" && n < "9223372036854775807" { print $$1 " " $$2 }'
+# word, between 2^48 and 2^49 (or between 2^19 and 2^20, where an older word holds one), or derived from content, from 2^62
+# up to the largest int.
+STALE_NUMBERS = awk -F'\t' '{ n = substr($$2, 2) } (length(n) == 6 || length(n) == 7) && n + 0 >= 524288 && n + 0 < 1048576 || length(n) == 15 && n >= "281474976710656" && n < "562949953421312" || length(n) == 19 && n >= "4611686018427387904" && n < "9223372036854775807" { print $$1 " " $$2 }'
 merge-nodes: ck
 	@set -e; $(SAID) : "$${BASE:?the file both began from}" "$${OURS:?our file, which takes the result}" "$${THEIRS:?their file}"; \
 	  d=$$(mktemp -d "$$PWD/.ck-merge.XXXXXX"); trap 'rm -rf "$$d"' EXIT; \

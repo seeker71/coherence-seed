@@ -65,8 +65,8 @@
 # nums/packages.ck faults and does not write a header with nothing in it. The queries and programs that keep the lexicon are asked
 # planted cases: saved("words-lacking") lists an entry the lexicon has no word for, planted by lens/replace.ck, which refuses a
 # text that stands in more than one place; lens/mint.ck drops the second of a word written twice, gives a name the
-# lexicon lacks the first free number, mints none again, leaves lens/words.ck as it is when asked nothing, and refuses a
-# name that cannot be a word.
+# lexicon lacks the number its spelling derives in either order, mints none again, leaves lens/words.ck as it is when asked
+# nothing, and refuses a name that cannot be a word and one whose number another word holds, with that word.
 # nums/blueprint-check.ck holds every composite of the scope of nums/kinds.ck against the blueprint nums/blueprints.ck declares for
 # it, and nums/kind-check.ck is given every stored node file of the tree as the possible callers (KIND_FILES lists them at each run): the rows,
 # the conflicts, each field without a proof with its reason, and the counts by package must be what nums/kinds.ck stores. Their
@@ -197,8 +197,8 @@ define verify_packages
   test "$$(printf '%s\n' 'saved("words-lacking")' "$$work/unnamed.ck" | ./ck text nums/ask.ck | tr '\t' ' ')" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
   printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
-  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" #602396) (list "d" #645482) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
-  test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #602396 "d" #645482 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" #500088685277468) (list "d" #508741892561258) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
+  test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #500088685277468 "d" #508741892561258 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
   $(SETTLED_NUMBERED); \
@@ -208,7 +208,12 @@ define verify_packages
   printf '%s\n%s\n%s\n%s' translation/json.ck -1 -2 '(bind json.peek' | ./ck text lens/replace.ck lens/all.ck > "$$work/json-edited.ck"; \
   edited=$$(printf '%s\n' "$$work/json-edited.ck" | ./ck text lens/derive.ck); \
   test "$$(printf '%s\n' "$$edited" | awk -F'\t' '$$1 == "json.peek" || $$1 == "json.digit?" { printf "%s %s ", $$1, $$4 }')" = "json.peek ok json.digit? settled " || { echo "an edit of json.peek did not move exactly the numbers of what it changes: $$(printf '%s\n' "$$edited" | awk -F'\t' '$$4 == "ok" { print $$1 }' | head -3 | tr '\n' ' ')"; exit 1; }; \
+  rebound() { printf '%s\n' "$$@" | ./ck text lens/derive.ck | awk -F'\t' '$$1 == "json.peek" { print $$2, $$4 }'; }; \
+  test "$$(rebound "$$work/json-edited.ck" translation/json.ck)" = "$$(rebound translation/json.ck "$$work/json-edited.ck")" && rebound translation/json.ck "$$work/json-edited.ck" | grep -q ' rebound$$' || { echo "json.peek bound two ways in two files was not named rebound with the number it has, in either order"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
+  printf '(bind lens.words {| (quote (list (list "a" root) (list "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
+  if printf '%s\nc' "$$work/held.ck" | ./ck text lens/mint.ck > "$$work/held.said" 2>&1; then echo "a name whose number another word holds was minted"; exit 1; fi; \
+  sed -n 's/^fault //p' "$$work/held.said" | ./ck text lens/show-canonical.ck lens/all.ck | grep -qF '"one number with" "x"' || { echo "a name whose number another word holds was not refused with that word: $$(cat "$$work/held.said")"; exit 1; }; \
   cp nums/bml-tree.ck "$$work/unlisted.ck"; \
   printf '%s\n' "$$work/unlisted.ck" nums/lang-python.ck nums/view-patterns.ck bmf/items.ck | ./ck text nums/write-text.ck > "$$work/unlisted.text" 2>&1; \
   if grep -q '^fault ' "$$work/unlisted.text" || ! test -s "$$work/unlisted.text"; then echo "a language that names no package refused a package with no row in nums/packages.ck"; exit 1; fi; \
@@ -989,7 +994,10 @@ WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$ast
 # definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
 # either order; the same word changed two ways, one number for two words, a word one side removed and the other moved, and a
 # word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no word names is
-# not stored. $(1) of WORD_N makes a word's number.
+# not stored. Two builders mint from one base, each in a branch of a git of its own: the same word, and one word each whose ids
+# begin with the same three bytes (probe.b242 and probe.b1766, one number when a minted number was those bytes). One branch is
+# rebased onto the other through the driver make views names, and the lexicon it leaves holds every word of the base and each
+# new word once, at the number minting its name alone gives it. $(1) of WORD_N makes a word's number.
 WORD_N = \#47000000000000000$(1)
 # Named through a variable, since make runs a recipe line that names MAKE even in a dry run.
 MERGE_AGAIN = $(MAKE)
@@ -1017,7 +1025,16 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   words twice "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
   p='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; q='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; made plain "(tuple 1 $$p 3 $$q 5)"; made near "(tuple 10 $$p 3 $$q 5)"; made far "(tuple 1 $$p 3 $$q 50)"; made held "(tuple 1 $$p 3 $$q 50 $(call WORD_N,99))"; made want "(tuple 10 $$p 3 $$q 50)"; \
   merge plain near far && test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: two plain changes of a file did not merge:"; cat "$$mw/said"; exit 1; }; \
-  refused plain near held '$(call WORD_N,99)'
+  refused plain near held '$(call WORD_N,99)'; \
+  g="$$mw/git"; mkdir -p "$$g/lens"; cp "$$mw/base.ck" "$$g/lens/words.ck"; echo 'lens/words.ck merge=words' > "$$g/.gitattributes"; \
+  at() { git -C "$$g" -c user.name=builder -c user.email=builder@invalid "$$@" > /dev/null 2>&1; }; \
+  minted() { printf '%s\n%s' "$$g/lens/words.ck" "$$1" | ./ck text lens/mint.ck > "$$mw/minted" && cp "$$mw/minted" "$$g/lens/words.ck" && at commit -qam "$$1"; }; \
+  at init -q; at checkout -qb main; git -C "$$g" config merge.words.driver "at=\$$PWD; cd $(CURDIR) && $(MERGE_AGAIN) -s merge-nodes BASE=\$$at/%O OURS=\$$at/%A THEIRS=\$$at/%B"; \
+  at add -A; at commit -qm base; at checkout -qb other; minted 'probe.b242 same.word'; at checkout -q main; minted 'probe.b1766 same.word'; \
+  at checkout -q other; at rebase main || { echo "settled: a branch whose builder minted words was not rebased onto one that minted others"; exit 1; }; \
+  pairs() { grep -o '"[a-z0-9.]*" [\#a-z0-9]*' | LC_ALL=C sort | tr '\n' ' '; }; \
+  alone=$$({ ./ck text lens/to-words.ck lens/all.ck < "$$mw/base.ck"; for w in probe.b242 probe.b1766 same.word; do printf '%s\n%s' "$$mw/base.ck" "$$w" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -F "\"$$w\""; done; } | pairs); \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$g/lens/words.ck" | pairs)" = "$$alone" || { echo "settled: two builders' minted words met or moved in a rebase: $$(view "$$g/lens/words.ck")"; exit 1; }
 
 # The same question beside make check's flows, and before the full and deep runs: each definition of SETTLED has the number
 # its content derives, each word of such a number is held by a definition, and no stored file holds a number no word names.

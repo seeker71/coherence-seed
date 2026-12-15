@@ -56,7 +56,8 @@ has a showing, and reading it gives back that node.
 `lens/words.ck` binds `lens.words` to a list of rows, each a word and the entry it names. A word
 is a row beside the node and no part of it: changing a word changes no id.
 A definition's entry takes its number from its content (`spec/node-encoding.md`, section 4; `make settle` writes it into the
-lexicon and every file), and a word new to the lexicon is minted from the word (`make mint`) until its definition is settled.
+lexicon and every file), and a word new to the lexicon is minted from its spelling alone (`make mint`) until its definition is
+settled. Two changes of the lexicon meet by their words, also in a rebase (`make views` names the driver, `make merge-nodes`).
 `lens/hands.ck` shows each row with how its number came: declared, by hand, minted from its word, a coordinate or derived from
 its content.
 
