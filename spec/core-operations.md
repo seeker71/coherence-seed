@@ -1038,8 +1038,9 @@ the program's own bindings:
   program is asked to load them (`spec/framebuffer.md`).
 
 The limit an activation runs under holds both counts, the program's own bindings and the ones
-from outside, and whether what is bound under it is the program's own. At most 127 can be bound
-from outside at once; one more is a fault, `full`. `ground/from-outside.ck` holds a diagnostic
+from outside, and whether what is bound under it is the program's own: 18 bits for the program's own and 12 for
+those from outside. As many can be bound from outside at once as the area `outside` holds, 4,095; one more is a
+fault, `full`. `ground/from-outside.ck` holds a diagnostic
 that sees one use of `add` when the program binds it and both when it is bound from outside, a
 binding kept through a fail, a release, and two outside bindings of one entry with the newer
 running on the older, a layer of two that call each other, and an implementation whose own

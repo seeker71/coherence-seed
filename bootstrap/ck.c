@@ -1784,7 +1784,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     long long e = catn(x);                /* instance of one; l: a recipe, a lazy or a leaf */
     if ((e >= 0 && is_data(e)) || (e < 0 && !nd[x].comp) || (nd[l].comp && !is_recipe(l) && !is_lazy(l))) { fault(S_KIND); return; }
     if (!own) {                           /* bound from outside the run: seen at every limit, and no fail undoes it */
-      if (nout == OMOST) { fault(S_FULL); return; }
+      room(A_OUTSIDE, (uint64_t)nout + 1);
       out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .sees = nout }; nout++; W->v = E(YES); return; }
     room(A_BINDINGS, (uint64_t)nbind + 1); touch(A_BOUND_BY_NODE, x);
     bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x], .sees = nbind }; bykey[x] = ++nbind; W->v = E(YES); return;

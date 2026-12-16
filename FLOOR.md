@@ -48,6 +48,10 @@ across the read and the key is still where its scan found it, and read again oth
 that differs only through its own recursion, a generator whose second answer differs and a candidate whose
 notes do not stand; `make check-live` offers three from a second process to a running program and reads them
 from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
+An ask sent through `region/lend.ck` is lent what it loads: the run takes back every binding the ask made from
+outside when it ends, so an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has
+neither and read its own recipes in words; `make check-live` does so and finds the run's outside bindings, and
+what it prints, as before (`spec/framebuffer.md`).
 
 ### Starts and compiled units
 

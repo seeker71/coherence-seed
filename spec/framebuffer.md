@@ -778,6 +778,18 @@ before it is done or passed; row 0's ticket is the last one done. A waiting aske
 one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
 ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
 
+`region/lend.ck` asks the same way, but lends: it sends the node wrapped by `ask.lent`, which notes how many
+bindings stand from outside, evaluates the node, takes away every one it bound from outside, newest first, and
+answers the node's answer, or fails or faults as the node did. An ask can so load `region/all.ck` and the lens into a
+run that has neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way
+to show the steps and words of its own recipe `#9003`:
+
+```bash
+printf '%s\n%s' /ck.demo '(seq (step (read (file "region/all.ck"))) (let a (fb.area (fb.named (fb.areas) "bindings")) off (fb.get "area" "off" a) (all (let rec (off + ((range 0 (fb.get "area" "n" a)) * (fb.size "binding"))) (when (100000 < (fb.get "binding" "steps" rec)) (tuple (fb.get "binding" "steps" rec) (lens.show (lens.raise (fb.node (fb.get "binding" "entry" rec)))) (lens.show (lens.raise (fb.node (fb.get "binding" "impl" rec))))))))))' | ./ck text region/lend.ck region/all.ck
+```
+
+names each recipe of the run's own that has walked more than 100,000 steps, with its steps and its words.
+
 `region/swap.ck` asks for one entry by name. It reads the program and outside bindings
 without rebinding the recipe. `count` takes a baseline, `read` gives the uses since that
 baseline and `release` clears it. `cost` gives uses, walked steps, nodes made and outer
@@ -987,8 +999,8 @@ in it was complete when its count was read.
 - **What is still counted by 32 bits or fewer**: a node's handle, so at most 2^32 − 1 nodes; the
   indexes of frames, links, activations, arguments, choice points, gathered values, born code,
   trails, room trails, held-back calls, notes, values in hand, and the nodes the reader opened and
-  the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^23 − 1 of the program's
-  own bindings and 127 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
+  the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^18 − 1 of the program's
+  own bindings and 4,095 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
   row, capped by the larger of the stack share and the stack minimum. The minimum itself
   is capped at half the allowance. The reservation is charged in full.
