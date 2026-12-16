@@ -358,18 +358,16 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
 }
 static const char *running_file; static uint64_t running_stamp[5]; static char home[PATH_MAX];                             /* the executable's folder: a name that is not in the folder a run was started in is the tree's own, beside it */
 static void beside(char *path, const char *file) { if (snprintf(path, PATH_MAX, "%s%s", home, file) >= PATH_MAX) die("path beside the executable is too long"); }
-static int tree_fd(const char *path) {
-#ifdef __CYGWIN__
+static int tree_fd(const char *path) {   /* a descriptor the run was given, by its name: asked of the descriptor, as Darwin's /dev/fd answers a stat of a pipe's name EBADF while other processes ask of theirs */
   if (!strcmp(path, "/dev/stdin")) return STDIN_FILENO;
   if (!strncmp(path, "/dev/fd/", 8) && path[8] >= '0' && path[8] <= '9' && !path[9]) return path[8] - '0';
-#else
-  (void)path;
-#endif
   return -1;
 }
 static int tree_open(const char *path) {
+#ifdef __CYGWIN__
   int inherited = tree_fd(path);
   if (inherited >= 0) return dup(inherited);
+#endif
   int fd = open(path, O_RDONLY); char at[PATH_MAX]; if (fd < 0 && path[0] != '/' && *home && snprintf(at, sizeof at, "%s%s", home, path) < (int)sizeof at) { read_noted(-1, path); fd = open(at, O_RDONLY); } return fd; }
 static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t *written) { int fd = tree_open(path); read_noted(fd, path);
   struct stat st = {0}; if (fd < 0) return -1;

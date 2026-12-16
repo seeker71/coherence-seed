@@ -377,9 +377,10 @@ temporary room can hold only the largest individual selection, the turn reads ea
 selection separately. After the GPU finishes, the worker copies fresh bytes and returns
 one node per selection in caller order, including overlapping and repeated selections.
 
-Each resident turn runs at a committed boundary. Before encoding, a host memory
-pressure reading outside the normal state releases the resident objects and returns
-`e.declined`. A fault inside submission also releases the station, so a later mount
+Each resident turn runs at a committed boundary. Before encoding, a turn asks the
+driver's memory reading, as a batch does: when it gives nothing, at critical or
+unknown pressure, the turn releases the resident objects and returns `e.declined`.
+At warning the turn runs on the station it already holds. A fault inside submission also releases the station, so a later mount
 starts with fresh mutable state. Two interleaved Llama contexts used the same mapped
 weights and returned the previous decoder's token IDs on both macOS process ABIs.
 
