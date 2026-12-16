@@ -6,7 +6,7 @@ define verify_render
   printf '#32' >"$$work/none"; printf %s "$$work" >"$$work/location"; \
   cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
-  g() { printf %s "$$1" >"$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
+  $(call exchange_worker,g) \
   g channel location channel; g identity none genesis; \
   fmt='(voice.format 16000 1 voice.s16le)'; \
   turn='[bytes 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f]'; \

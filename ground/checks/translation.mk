@@ -3,7 +3,7 @@ define verify_translation_delivery
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
   word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   word no >"$$work/none"; cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
-  g() { printf %s "$$1" >"$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
+  $(call exchange_worker,g) \
   change() { g change "$$2" update "$$3"; ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
   word '"public translation reviewer"' >"$$work/actor"; word '"translation turn"' >"$$work/nonce"; \
   word "(inbox.channel \"public translation reviewer\" \"local review\" \"invited reader\" \"$$work/private\" \"$$work/letters\")" >"$$work/channel"; \

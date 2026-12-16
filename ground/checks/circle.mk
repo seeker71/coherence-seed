@@ -1,7 +1,22 @@
+# One circle start per flow. The single newline acknowledges a completed file,
+# so arbitrary bytes (including empty replies) never need shell quoting.
+define exchange_worker
+printf serve >"$$work/worker"; printf %s "$$work" >"$$work/folder"; \
+  mkfifo "$$work/exchange-in" "$$work/exchange-out"; \
+  ./ck text ground/circle-exchange.ck 3<"$$work/worker" 4<"$$work/folder" <"$$work/exchange-in" >"$$work/exchange-out" & worker=$$!; \
+  exec 7>"$$work/exchange-in" 8<"$$work/exchange-out"; \
+  trap 'exec 7>&-; wait "$$worker" || :; rm -rf "$$work"' EXIT; \
+  $(1)() { printf %s "$$1" >"$$work/request-mode"; \
+    printf %s "$$2" >"$$work/request-data"; printf %s "$${4:-none}" >"$$work/request-extra"; \
+    printf '\n' >&7; IFS= read -r reply <&8 || return 1; \
+    [ -z "$$reply" ] || { echo "$$1: $$reply" >&2; return 1; }; \
+    mv -f "$$work/request-answer" "$$work/$$3"; };
+endef
+
 define verify_exchange
 @set -eu; $(SAID) \
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
-  gen() { printf %s "$$1" > "$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
+  $(call exchange_worker,gen) \
   send() { ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/$$2" >"$$work/$$3"; }; \
   expect() { gen status "$$1" status; actual=$$(cat "$$work/status"); wanted=$$(printf %s "$$2" | $(CANONICAL_WORDS)); [ "$$actual" = "$$wanted" ] || { echo "circle $$1: $$actual, expected $$2" >&2; exit 1; }; }; \
   empty() { [ -z "$$(ls -A "$$work/letters")" ] || { echo "circle: premature publication" >&2; exit 1; }; }; \

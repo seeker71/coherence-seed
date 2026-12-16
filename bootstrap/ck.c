@@ -155,21 +155,23 @@ static int win_munmap(void *p, size_t n) {
 }
 __declspec(dllimport) void *AddVectoredExceptionHandler(unsigned, int (*)(WinFault **));
 enum { MEM_COMMIT = 4096, MEM_RESERVE = 8192, PAGE_READWRITE = 4 };
-static uintptr_t sparse_base, sparse_end, sparse_guard;
+static uintptr_t sparse_base, sparse_end, table_span;
 static int commit_page(WinFault **e) {
   WinFault *r = *e;
   if (r->code != 0xc0000005u || r->count < 2 || r->args[0] > 1) return 0;
   uintptr_t p = r->args[1] & ~(uintptr_t)(FB_PAGE - 1);
-  if (p < sparse_base || p >= sparse_end || p == sparse_guard) return 0;
+  if (p < sparse_base || p >= sparse_end) return 0;
   return VirtualAlloc((void *)p, FB_PAGE, MEM_COMMIT, PAGE_READWRITE) ? -1 : 0;
 }
 #endif
 static void *h_region(const char *name, uint64_t n) {   /* the tables reserve addresses; room() admits their touched pages */
 #ifdef __CYGWIN__
   if (!name) {
-    sparse_base = (uintptr_t)VirtualAlloc((void *)0x200000000000ULL, n, MEM_RESERVE, PAGE_READWRITE);
-    sparse_end = sparse_base + n;
-    return sparse_base && AddVectoredExceptionHandler(1, commit_page) ? (void *)sparse_base : NULL;
+    /* Publication can replace the tables while the walker stays on its stack. */
+    sparse_base = (uintptr_t)VirtualAlloc((void *)0x200000000000ULL, table_span, MEM_RESERVE, PAGE_READWRITE);
+    sparse_end = sparse_base + table_span;
+    if (!sparse_base || !VirtualAlloc((void *)sparse_end, n - table_span, MEM_RESERVE, PAGE_READWRITE) || !VirtualAlloc((void *)(sparse_end + FB_PAGE), n - table_span - FB_PAGE, MEM_COMMIT, PAGE_READWRITE)) return NULL;
+    return AddVectoredExceptionHandler(1, commit_page) ? (void *)sparse_base : NULL;
   }
 #endif
   char own[32]; int fd = -1;
@@ -178,17 +180,11 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
 #endif
   if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
 #ifdef __CYGWIN__
-  if (fd >= 0) {
-    void *view = win_view(fd, n, 1, 1, NULL); close(fd);
-    if (view == MAP_FAILED) { shm_unlink(name); return NULL; }
-    return view;
-  }
-  int anonymous = MAP_PRIVATE;  /* reserve sparse address space without a shared backing file */
+  void *p = win_view(fd, n, 1, 1, NULL);
 #else
-  int anonymous = MAP_SHARED;
-#endif
-  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, anonymous | MAP_ANON | MAP_NORESERVE, -1, 0)
+  void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)
     : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+#endif
   if (fd >= 0) { close(fd); if (p == MAP_FAILED || name == own) shm_unlink(name); }
   if (p == MAP_FAILED) { fprintf(stderr, "region %llu: %s\n", (unsigned long long)n, strerror(errno)); }
   return p == MAP_FAILED ? NULL : p;
@@ -202,8 +198,7 @@ static void *h_code_map(size_t n) {
 #else
   int flags = MAP_PRIVATE | MAP_ANON, protection = PROT_READ | PROT_EXEC;
 #endif
-  void *p = mmap(NULL, n, protection, flags, -1, 0);
-  return p == MAP_FAILED ? NULL : p;
+  void *p = mmap(NULL, n, protection, flags, -1, 0); return p == MAP_FAILED ? NULL : p;
 }
 static int h_code_publish(void *p, const void *source, size_t n) {
 #ifdef __CYGWIN__
@@ -260,15 +255,10 @@ static Ret CK_LEAF_ABI win_dispatch(const int64_t *a, int64_t b, int64_t c, int6
 #endif
 static void *h_symbol(const char *name) {
 #if defined(__CYGWIN__) && defined(__x86_64__)
-  if (!strcmp(name, "exit")) return (void *)exit;
-  if (!strcmp(name, "_exit")) return (void *)_Exit;
-  if (!strcmp(name, "__errno_location")) return win_errno;
-  if (!strcmp(name, "read")) return win_read;
-  if (!strcmp(name, "open")) return win_open;
-  if (!strcmp(name, "shm_open")) return win_shm_open;
-  if (!strcmp(name, "ck_sparse_view")) return win_view;
-  if (!strcmp(name, "mmap")) return win_mmap;
-  if (!strcmp(name, "munmap")) return win_munmap;
+  static const struct { const char *name; void *fn; } windows[] = {
+    { "exit", exit }, { "_exit", _Exit }, { "__errno_location", win_errno }, { "read", win_read }, { "open", win_open },
+    { "shm_open", win_shm_open }, { "ck_sparse_view", win_view }, { "mmap", win_mmap }, { "munmap", win_munmap } };
+  for (size_t i = 0; i < sizeof windows / sizeof *windows; i++) if (!strcmp(name, windows[i].name)) return windows[i].fn;
 #endif
   if (!strcmp(name, "ck_freeze")) return (void *)ck_freeze;
   if (!strcmp(name, "dlsym")) return (void *)h_dlsym;
@@ -628,7 +618,11 @@ static void fb_open(void) {
   for (int i = 0; i <= A_COUNT + S_COUNT; i++) {
     int a = i == A_COUNT + S_COUNT ? A_STACK : i;
     if (i == A_STACK || (a < A_COUNT && LANED[a])) continue;   /* the stack comes last; a laned table lies in the lane, below */
-    if (a == A_STACK) at += FB_PAGE;                      /* a page nothing may touch, under the stack */
+    if (a == A_STACK) {
+#ifdef __CYGWIN__
+      table_span = at = (at + 65535) & ~UINT64_C(65535);
+#endif
+      at += FB_PAGE; }                      /* a page nothing may touch, under the stack */
     if (a == SA(0)) { share = at; at += FB_PAGE; }        /* the substrate's head */
     uint64_t hue = a == A_STACK ? 0 : FB_HUE * (uint64_t)a;   /* each area's first records on a */
     off[a] = at + hue; at += (L[a].size * cap[a] + hue + FB_PAGE - 1) / FB_PAGE * FB_PAGE;     /* cache set no other's first use */
@@ -642,7 +636,7 @@ static void fb_open(void) {
   opened = AT(A_READER_OPENED); tk = AT(A_GATHERING_CHILDREN); tb = AT(A_GATHERING_BYTES); pnum = AT(A_PRINT_NUMBERS); text = AT(A_TEXT); gives = AT(A_GIVES); ids = AT(A_IDS); hand = AT(A_VALUES);
   seen = AT(A_SEEN); tbits = AT(A_TOUCHED); fcell = AT(A_FOREIGN_CELLS); stab = AT(SA(S_BY_CONTENT)); sidt = AT(SA(S_BY_ID)); ln = lanes = AT(SA(S_LANES));
 #ifdef __CYGWIN__
-  if (sparse_base) sparse_guard = sparse_base + off[A_STACK] - FB_PAGE; else
+  if (seen_name)
 #endif
   mprotect((uint8_t *)fb + off[A_STACK] - FB_PAGE, FB_PAGE, PROT_NONE);
   fb->me.allowance = sub->allowance = mem; fb_reset();
@@ -2578,8 +2572,17 @@ static void wipe(void) { written_pages(zeroed, A_TEXT); memset(dense, 0, sizeof 
 /* Asked by a '?' in its row of /ck.seen, a region with no name takes /ck.pid.<pid> (spec/framebuffer.md, "The processes seen"). */
 static uint8_t *copy_to; static char asked_name[32]; static void copied(uint8_t *p, uint64_t n) { memcpy(copy_to + (p - (uint8_t *)fb), p, (size_t)n); }
 static void published(void) { uint64_t n = off[A_STACK] - FB_PAGE; snprintf(asked_name, sizeof asked_name, "/ck.pid.%d", (int)getpid()); shm_unlink(asked_name);
-  int fd = shm_open(asked_name, O_CREAT | O_EXCL | O_RDWR, 0600); copy_to = fd < 0 || ftruncate(fd, (off_t)at) ? MAP_FAILED : mmap(NULL, (size_t)n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+  int fd = shm_open(asked_name, O_CREAT | O_EXCL | O_RDWR, 0600);
+#ifdef __CYGWIN__
+  if (fd >= 0 && (copy_to = win_view(fd, at, 1, 1, NULL)) != MAP_FAILED) {
+    written_pages(copied, A_STACK);
+    if (!VirtualFree(fb, 0, 0x8000) || win_view(fd, n, 1, 0, fb) != fb) die("cannot publish framebuffer");
+    sparse_base = sparse_end = 0; seen_name = asked_name; UnmapViewOfFile(copy_to);
+  }
+#else
+  copy_to = fd < 0 || ftruncate(fd, (off_t)at) ? MAP_FAILED : mmap(NULL, (size_t)n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
   if (copy_to != MAP_FAILED) { written_pages(copied, A_STACK); if (mmap(fb, (size_t)n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) == fb) seen_name = asked_name; munmap(copy_to, (size_t)n); }
+#endif
   if (!seen_name) shm_unlink(asked_name); snprintf(seen_slot->name, sizeof seen_slot->name, "%s", seen_name ? seen_name : ""); close(fd);   /* a failure leaves no name */
 }
 /* A start that will not use an image begins as fb_open left the region; what a look at an image did is gone. */
@@ -3029,9 +3032,6 @@ int main(int argc, char **argv) {
     beside(rest_buf, "region/rest.ck"); rest_path = access(rest_buf, R_OK) ? 0 : rest_buf; }
   fb_open();
   pthread_attr_init(&at);
-#ifdef __CYGWIN__
-  if (sparse_base && !VirtualAlloc((uint8_t *)fb + off[A_STACK], cap[A_STACK], MEM_COMMIT, PAGE_READWRITE)) die("cannot commit stack");
-#endif
   if (pthread_attr_setstack(&at, (uint8_t *)fb + fb->a[A_STACK].off, fb->a[A_STACK].cap)
       || pthread_create(&t, &at, on_region, &s) || pthread_join(t, NULL)) die("cannot run on the framebuffer's stack");
   return s.rc;
