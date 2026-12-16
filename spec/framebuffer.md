@@ -669,7 +669,9 @@ an aside frame there that holds the faulted node, the call's activation (`i`) an
 answers is the call's answer, and a fault inside it ends the run as before.
 The lane's `refused` counts every growth the allowance refused, in a process alone or shared. The walker's own look
 (`walked.during`) samples the binding charged for the activation of its aside frame, which is how `ev.watch` finds a
-recipe taking most of the steps. `make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered
+recipe taking most of the steps. When the program ends with an answer, after what was held back for later, the
+walker runs once what the cell `walked.end` holds and keeps the answer it had; `ev.watch` closes its trials there.
+`make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered
 or unanswered.
 
 The member record also counts what the start did for what walked, each a word of the process's own (`fb.own`), so a run that

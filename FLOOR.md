@@ -245,13 +245,16 @@ entries bound after it. `(ev.try (e a..))` does the same for a call under the pr
 `account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
 allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
 the walker's own look every 4,096 steps, the recipe the run is in, by its binding or, called as a value with none,
-by the recipe; one that takes `share` percent of the samples, and at least `least`, is offered the ideas
+by the recipe; one that takes `share` percent of the recent samples, its count halved for each 64 looks since it
+was last met, and at least `least`, is offered the ideas
 `form/rewrite.ck` makes, one at a time through `ab.offer` (`form/ab.ck`; without it the row is unanswered): a memo
 for a pure recursion, an inline of a small pure callee, `opt.apply`'s fold and compiled code; a recipe that binds,
 stores or calls the host is offered none. Every call of the trial window runs both, and the row's handler said
 `offered` until the look reads ab's verdict, then `kept`, `dropped`, or `unseen` when `(ev.close)` finds the trial
-still trying, each side's steps and why (`fewer steps`, `no fewer steps`, `answers differ`, `unseen`); then the next
-idea is offered. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
+still trying, each side's steps and why (`fewer steps`, `no fewer steps`, `answers differ`, `notes differ` with the cell, `unseen`); then the next
+idea is offered. The look samples while a trial runs, outside ab's own code, and a recipe it finds then waits
+until no trial is trying. `ev.watch` notes `ev.close` in the cell `walked.end`, which the walker runs once when the
+program ends with an answer, so a run that ends by itself closes its trials. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
 `ground/events.ck` and reads them from the kept region.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.

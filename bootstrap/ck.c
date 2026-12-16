@@ -2300,9 +2300,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     }
     break; }
   case M_RET: {
-    if (!W->k) { tick();
-      if (W->v && nafter) {               /* the run ends with an answer: its choices are closed, and what waited is done */
-        ncp = 0; H q = due(); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
+    if (!W->k) { tick(); H end = W->v && !nafter && fb->me.started && !answering && !parting && !choosing && !hidden && USED(A_CELLS, end = txt("walked.end")) && nd[held[end]].comp ? end : 0;
+      if (W->v && (nafter || end)) {      /* the run ends with an answer: its choices are closed, what waited is done, and then once what the cell walked.end holds */
+        ncp = 0; H q = end ? held[end] : due(); if (end) held[end] = E(NO); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
       if (W->v) W->reason = 0; else if (!W->reason) W->reason = notice(S_NO_ANSWER);
       W->outcome = W->v ? 'n' : '0'; W->mode = M_DONE; return;
