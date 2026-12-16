@@ -52,7 +52,10 @@ once the program has walked what `walked.during-at` is worth (by default what co
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
 open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
 region's areas have reached is under a quarter of its allowance (`walked.during-room`); a run near its
-allowance walks whole. When a start recipe's walking since the first look has cost `walked.during-at`,
+allowance walks whole. The allowance the gate reads is at most `walked.during-cap` (512 MB). Without the cap it
+was the host's free memory at the start, shared by every member of a substrate. So a program that reached
+more than 128 MB got code with a 34 GB share and walked with a 1 GB share. Now it walks with both. Only a
+share under the cap still moves the gate. When a start recipe's walking since the first look has cost `walked.during-at`,
 the recipes that pay get their code in that run, and their code stands past every fail. The ask puts back
 the steps its compile charged to bindings, and its last answer is the cell `walked.during-last`. A recipe
 given code in the run is not among the rows the run hands on, so the next run walks it until it asks again.
