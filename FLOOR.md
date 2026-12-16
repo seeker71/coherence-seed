@@ -46,8 +46,9 @@ regenerates both archives. `check-native` compares the cold answers with a fresh
 compile and tests recovery from a damaged leaf.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
-what the cell `walked.during` holds (`form/walked.ck`), inside an outcome and under whatever choices are
-open; what it decides is Form's. Its first look keeps what each binding has walked so far. It asks first
+what the cell `walked.during` holds (`form/walked.ck`). The active callback frame prevents a nested
+invocation until it returns or unwinds. The callback runs inside an outcome and under whatever choices are
+open. Form decides when to compile. Its first look records each binding's steps in one list. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
 open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
@@ -67,7 +68,8 @@ made 1, and the held one answers its expectation.
 Once the program has walked what compiling the compiler is taken to cost, the ask lowers the rule's
 threshold to its smaller one (`walked.rule`), so the rows that run hands on admit smaller callees. Shorter
 runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
-folder. It checks direct answers and reports CPU and elapsed time, retained disk,
+folder. On Darwin, select the runner with `START_CPU=arm64` or `START_CPU=x86_64`.
+It checks direct answers and reports CPU and elapsed time, retained disk,
 and framebuffer counters. Delivery aggregates child counters and omits the parent
 process's memory and instruction totals. `form/keep.ck` reads visible callers from the framebuffer and
 caches outgoing calls for one traversal. It includes method bodies, recipe values and
@@ -172,15 +174,13 @@ for up to 256 answers or until the code declines.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
 observes, and the fence neither hands such a call nor names a walk through its code as differing.
-`ground/code-hands-answers.ck` holds an observer reached only through two rows of code, and the same rows compiled
-without the note, which the fence names as differing.
-Notes the code writes when it is run again stand before the walk, and answers after the first are walked outside
-the quiet the first one has, so an observer met there is not set.
-A generator that writes a note and holds or marks something runs as code: its notes stand
-at each answer, and the journal it keeps across its answers puts a cell back to what it was
-when a later answer declines, so the walker runs the recipe again and meets what it met
-first. A generator that writes notes and nothing else keeps no journal: its compile declines
-(note-in-generator) and it is walked.
+`ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
+During a fenced replay the compiled binding sees its own notes through the last answer.
+Backtracking past the replay restores the cells before the reference walk.
+When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
+A generator that writes notes keeps a journal, even when it makes no other marks.
+The notes stand at each answer. If a later answer declines, the journal restores the cells
+so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
 need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
 A suspended search can still pass an answer back through all its callers. A chain

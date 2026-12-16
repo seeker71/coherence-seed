@@ -720,8 +720,8 @@ Code that answers more than once leaves a choice too: a function `base.floor` wr
 recipe is kept, with its frame and the calls it has not made, in the area `suspended` at each
 answer, and a fail back to that choice enters it again, to its next answer or its fail. When it declines after an answer, the
 walker runs the recipe from its start and passes over the answers already given. That walk must meet what the first run met. Holds,
-bindings, rooms and host calls are put back or passed over; a note stands. So a call of code that has written a note does not suspend
-where it has a recipe: it declines there, its notes are put back, and the walker runs the recipe.
+bindings, rooms and host calls are put back or passed over; a note stands. A generator that can write notes keeps a journal across answers.
+If it declines, replay begins with the cell values from the start of the search.
 The resume entry receives the original frame address, saved top and byte length. It checks the exact
 span against the stack floor and restores the frames once before returning to generated code.
 

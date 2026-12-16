@@ -682,13 +682,13 @@ over the bindings, which a run that enters an image begins at 0; `trodden` holds
 and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
 When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
 row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
-the process and group IDs and the program name. The leaves share the Form recipe in
+the process and group IDs, the program name, start entry and reason for a miss. On Darwin it also records disk bytes read and written, peak footprint and retired instructions where the host provides them. The leaves share the Form recipe in
 `form/walked-ledger.ck`. Declined compilations record their walked steps and become eligible
 again when that work doubles. A decline without a count takes its baseline at the next
 observation. The writer publishes the PID last by compare-and-swap.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
-coding time, timed work, CPU time, total steps and program. Two processes in one
+coding time, timed work, CPU time, total steps, program, start entry, miss reason and the four resource readings. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
 group retain separate rows. The release report uses this same query and groups
 the finished processes by target. The region name is in `.ck-run`.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
@@ -963,16 +963,18 @@ in it was complete when its count was read.
   the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^23 − 1 of the program's
   own bindings and 127 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
-  row, 64 MiB on the walker's own thread whatever the shell gives its first thread, and at most
-  half of the run's allowance.
+  row, capped by the larger of the stack share and the stack minimum. The minimum itself
+  is capped at half the allowance. The reservation is charged in full.
 - The runtime, live reader and observer were exercised together on macOS arm64.
 - **The channel carries a handle.** The id record of a forwarded node, and of a node given back under a
   search after a settled node's id was asked, keeps its 36 bytes. A
   process that dies while it buries a substrate is taken over by the next opener when its process
   id is gone; an id the host has given again meanwhile holds the name until `fb drop`.
-- **Two statics lie outside the region**: where each keyed table's page bits begin and the key
-  below which all its pages are used. Kept at the start of `touched` they cost the long recursion
-  1.7% more instructions, measured, so they stay where they are.
+- Each member records the page offset and dense prefix of each keyed table and the state
+  of pending code and forwarding. Its `adopts`, `joins` and `forwarded` counters follow the member.
+  A constant lookup checks the lane, live range and full identity before using a remembered handle.
+  A miss goes through the identity tables. The slots keep no nodes alive. Compare `hits` with
+  `resolves` and `recent` with `births` to see reuse for constants and code entries respectively.
 - **One request at a time.** Askers take turns in the `asks` area, so the run holds one request
   at a time. The asker waits by looking, not by an event. A request is answered between two steps of the walker,
   so code that runs long without returning to it, emitted or the host's, delays the answer; a
