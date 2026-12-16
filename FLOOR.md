@@ -151,6 +151,15 @@ then follows returns and restores in the copies. The stack and transitions betwe
 samples are outside that comparison. The compiler census above measures whether
 code was produced. The planted writer in `flow-walker` tests detection of a wrong
 result even when both writers produced code.
+At its first eight states per program it also keeps a copy before and after the start's restore
+leaf; when the program is done it restores the first by the recipe `walk.restore` itself, walked,
+with `load` and `store` sent to that copy, and holds the leaf's copy to it byte for byte. A
+program of its own fails under a choice that a hold, notes, a room's byte, an act held back and a
+binding were made under. Its plant compiles `walk.restore` with `walk.uncell`
+doing nothing and puts it on both compiled sides: they agree with each other, and the walked
+recipe names it. The start's return leaf (`walk.go`) and its digest leaf are held only against
+the seed's leaves, not the walker, and only in the full run: `make check` and the fence do not
+run a start's leaves against anything.
 
 A generator keeps the choices remaining at each answer. `ground/running-path.ck`
 compares resume, cut, hold, note, take, bind and host calls with the walker.
