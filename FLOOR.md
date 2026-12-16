@@ -65,6 +65,11 @@ program that counts what its own steps make holds the ask while it counts, with 
 set to yes and put back after; `ground/region-describes-itself.ck` and `ground/compiles-a-recipe.ck` do. Beside
 an ask that makes an 11-child node every 4,096 steps, main's region ground counts 13 children where its join
 made 1, and the held one answers its expectation.
+The collector gives back between two reads too, and in a substrate it runs when the members' charge says
+(`next_collection` reads what the substrate has charged), so a count that spans steps which make and drop nodes
+moves with the neighbours. The region ground reads the children right after each make, before the outcome that
+makes and drops 12 of its own: with `CK_LIVE=1000` (a collection every thousandth of the nodes) a ground that read
+them after it counted 1 where the other make counted 13, and this one answers its expectation.
 Once the program has walked what compiling the compiler is taken to cost, the ask lowers the rule's
 threshold to its smaller one (`walked.rule`), so the rows that run hands on admit smaller callees. Shorter
 runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
