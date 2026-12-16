@@ -697,6 +697,8 @@ the process and group IDs, the program name, start entry and reason for a miss. 
 `form/walked-ledger.ck`. Declined compilations record their walked steps and become eligible
 again when that work doubles. A decline without a count takes its baseline at the next
 observation. The writer publishes the PID last by compare-and-swap.
+For numeric fields, `make -s fb DO='tallies NAME pid steps missed'` reads published rows in batches.
+It takes column offsets and widths from the tally layout and writes tab-separated values.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
 coding time, timed work, CPU time, total steps, program, start entry, miss reason and the four resource readings. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one

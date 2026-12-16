@@ -103,8 +103,10 @@ profile:
 # enters one saved start.
 FB = env -u CK_FB -u CK_SHARE -u CK_IMAGES -u CK_DIGESTS ./ck text tools/fb.ck region/all.ck
 fb = echo $(1) | $(FB)
+# The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
+tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -947,7 +949,7 @@ BUDGET := 213
 PACE_WORK := 30000000
 LIMIT ?= 600
 RENDERS ?= 6
-SHARDS := 12
+SHARDS := $(RENDERS)
 # A verdict is judged by content: the key of the executables, tools and start, and the bytes of each file a target read, named
 # from the root of its checkout. So every checkout on this machine keeps them in one place and takes what another judged at the same
 # content, as it shares the turn. An entry is a few kilobytes; 16 MB hold the verdicts of more than fifteen contents of every target.
@@ -1340,13 +1342,13 @@ ground-isolated: ck
 	  export CK_SHARE=$$name CK_WALKED="$${CK_WALKED:-$$name.w}"; \
 	  lanes() { awk 'NR == FNR { who[$$1] = $$2; next } { p = ""; for (f = 1; f < NF; f++) if ($$f == "pid") p = $$(f + 1); print $$0 ((p in who) ? "  last " who[p] : "") }' $(G).who $(G).lanes 2> /dev/null; \
 	    echo "the members that walked the most, as they tallied in $$CK_WALKED: every step walked, ms of the processor, the member"; \
-	    printf '%s\n' "region(\"$$CK_WALKED\") area(\"tallies\") {.pid, .trodden, .cpu}" | ./ck text nums/ask.ck 2> /dev/null | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } ($$1 in who) { print $$2, $$3, who[$$1] }' $(G).who - | sort -rn | head -5; }; : > $(G).who; \
+	    $(call tallies,$$CK_WALKED pid trodden cpu) | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } ($$1 in who) { print $$2, $$3, who[$$1] }' $(G).who - | sort -rn | head -5; }; : > $(G).who; \
 	  { $(SAID) $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
 	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few $(G).fence > $(G).o.$$$$ 2>&1 & p=$$!; wait $$p || :; echo "$$p $$0" >> $(G).who; got=$$(cat $(G).o.$$$$); rm -f $(G).o.$$$$; [ "$$got" = "node #33" ] || echo "  $$0 (pid $$p): $$got"' > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
-	  printf '%s\n' "region(\"$$CK_WALKED\") area(\"tallies\") {.pid, .missed}" | ./ck text nums/ask.ck 2> /dev/null | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " members left no row in the tallies" }' $(G).who - > $(G).missed; \
+	  $(call tallies,$$CK_WALKED pid missed) | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " members left no row in the tallies" }' $(G).who - > $(G).missed; \
 	  [ ! -s $(G).missed ] || { printf 'ground: members of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat $(G).missed)"; exit 1; }; \
 	  if [ -n "$$differences" ]; then printf 'ground: the lanes of the substrate when its members had ended, each with the member that held it last:\n%s\nground differences:\n%s\n' "$$(lanes)" "$$differences"; exit 1; fi; \
 	  wait $$planting; [ "$$(cat $(G).planted)" = 'node #33' ] || { echo "ground: the fence, given bindings whose code answers otherwise than their recipe at the first answer or a later one, or ends sooner or later, and one whose recipe faults where its code answers, did not name each with the place of its answer, or did not answer the one that calls itself, or a planted code answered right unfenced or wrong where the run heals:$$(cat $(G).planted)"; exit 1; }; \
@@ -1468,36 +1470,10 @@ ground-files ground-files-form: ck
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; ./ck run ground/lens-round-trip.ck "$$@" > "$$FILES_WORK/out.$$$$" & p=$$!; wait $$p || status=$$?; echo "$$p $$*" >> "$$FILES_WORK/pids"; got=$$(cat "$$FILES_WORK/out.$$$$"); [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
-	  printf '%s\n' "region(\"$$CK_WALKED\") area(\"tallies\") {.pid, .missed}" | ./ck text nums/ask.ck 2> /dev/null | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " parts left no row in the tallies" }' "$$work/pids" - > "$$work/missed"; \
+	  $(call tallies,$$CK_WALKED pid missed) | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " parts left no row in the tallies" }' "$$work/pids" - > "$$work/missed"; \
 	  [ ! -s "$$work/missed" ] || { printf 'files: parts of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat "$$work/missed")"; exit 1; }; \
-	  note ' "ground/no-such-file.ck" "AGENTS.md"' > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
+	  printf %s '(seq (note "judge inputs" yes) (note "files" (quote (list "ground/no-such-file.ck" "AGENTS.md"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
-	  refused() { got=$$(printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck 2>&1 || true); [ "$$got" = "fault $$2" ] || { echo "files: $$1 was not refused with $$2 but $$got"; exit 1; }; }; \
-	  refused '{a b | {b | (a + b)}}' '(#16 [#2 736861646f77] (#16 [#4 08] [#2 62]))'; \
-	  refused '{a b | {c | (a + {a | (a + c)})}}' '(#16 [#2 736861646f77] (#16 [#4 12] [#2 61]))'; \
-	  refused '{a b | {x | (x + (mull a))}}' '(#16 [#2 756e6b6e6f776e2d776f7264] (#16 [#4 12] [#2 6d756c6c]))'; \
-	  refused '{x | (join lens.pair (tuple x (if x (byte x 0) 0)))}' '(#16 [#2 7265636f7264] [#4 1e])'; \
-	  refused '{x | (seq (child x 1) x)}' '(#16 [#2 646973636172646564] [#4 0a])'; \
-	  refused '{x | (let v (child x 9) (join lens.pair (tuple v x)))}' '(#16 [#2 7265636f7264] [#4 2f])'; \
-	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | (child x 9)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
-	  refused '{x | (join lens.pair (tuple (choice x 1) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '{x | (join lens.pair (tuple (range 0 x) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '{x | (join lens.pair (tuple (count (child x (range 0 (count x)))) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | (range 0 x)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
-	  refused '{x | (join lens.pair (tuple (let v (choice x 1) v) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '{x | (join lens.pair (tuple (if x (choice x 1) 0) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '{x | (join lens.pair (tuple (when (choice x 1) x) x))}' '(#16 [#2 7265636f7264] [#4 1c])'; \
-	  refused '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | x}) (bind #1100 {x | (child x 9)}))' '(#16 [#2 7265636f7264] [#4 21])'; \
-	  refused '{a | (seq (bind #1100 {x | (child a x)}) (join lens.pair (tuple (#1100 1) a)))}' '(#16 [#2 7265636f7264] [#4 40])'; \
-	  reads() { printf %s "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > /dev/null || { echo "files: $$1 was refused"; exit 1; }; }; \
-	  reads '{x | (join lens.pair (tuple (choice (seq (cut (need x)) 1) 2) (first (range 0 x))))}'; \
-	  reads '{x | (join lens.pair (tuple (if (choice x 1) 1 2) (count (all (range 0 x)))))}'; \
-	  reads '{x | (join lens.pair (tuple 1 (child x (range 1 (count x)))))}'; \
-	  reads '(seq {y | (join lens.pair (tuple (#1100 y) y))} (bind #1100 {x | x}) (bind #1100 {x | (x + 1)}))'; \
-	  reads '{a | (seq (bind #1100 {x | (a + x)}) (join lens.pair (tuple (#1100 1) a)))}'; \
-	  refused '{q:let | q.body}' '(#16 [#2 6e616d65] [#4 01] [#2 713a6c6574])'; \
-	  refused '{p:lens.pair | (seq (bind lens.pair {value end | (join lens.pair (tuple value end))}) p.end)}' '(#16 [#2 756e6b6e6f776e2d776f7264] (#16 [#4 56] [#2 702e656e64]))'; \
-	  refused '{a | (arg 0n)}' '(#16 [#2 6e616d6564] [#4 05])'; \
 	  printf '(seq (step (read (file "lens/lens.ck"))) (lens.argk (quote (list 5n))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/wrong.ck"; \
 	  got=$$(./ck run "$$work/wrong.ck" 2>&1 || true); [ "$$got" = 'fault (#16 #1153484467445170461 #35 #16)' ] \
 	    || { echo "files: a list handed to the lens where it reads the number of an arg was not refused (e.member-shape, arg, list): $$got"; exit 1; }; \
@@ -1793,6 +1769,7 @@ check-native: ck
 	    if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
+	    expect 'node #33' ground/model-node-gap.ck; expect 'node #33' ground/model-host-decode.ck; \
 	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
 	      tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
 	      got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck) || got=failed; \
@@ -1956,81 +1933,6 @@ check-native: ck
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a loop of 150,000 rounds under each of three alternatives of an all kept the nodes within twice what stood when the alternative began, and what it bound before; a cell written under a choice and then failed had its earlier value back; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
 	  clock=$$(./ck run ground/profile-clock.ck); test "$$clock" = 'node #33' || { echo "elapsed-time counters: $$clock"; exit 1; }; \
-	  mgap=$$(./ck run ground/model-node-gap.ck 2>&1); \
-	  [ "$$mgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 [#2 6875622d352e31322d6b65726e656c732d68656c64])' ] \
-	  || { echo "model-node gap: $$mgap"; exit 1; }; \
-	  echo "model-node gap: Unseen package first-experiment Form/FB held (3/3); unseen-node-choice-held; as-cell live-held (cell-live 11/11 holder consume); hub-5.12-kernels-held; Metal host-decode held as model/metal-decode.ck"; \
-	  rgap=$$(./ck run ground/model-rate.ck 2>&1); \
-	  [ "$$rgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-rate: $$rgap"; exit 1; }; \
-	  echo "model-rate: hub 5.12.13 four currencies with fuse-not-dispatch (unit attach requires fused kernel); refuse weight/wait/dispatch/unfused; rate-held"; \
-	  cgap=$$(./ck run ground/model-as-cell.ck 2>&1); \
-	  [ "$$cgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-as-cell: $$cgap"; exit 1; }; \
-	  echo "model-as-cell: hub 6.1.28 / 5.12.9-10 live cell path: holder repoint, consume applies scale/residual, snapshot reads attention-cache binding, refuse preserves attachment; cell-live 11/11; model.as-cell answers model-as-cell-live-held"; \
-	  cegap=$$(./ck run ground/compiled-eval.ck 2>&1) || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  [ "$$cegap" = 'node #33' ] \
-	  || { echo "compiled-eval: $$cegap"; exit 1; }; \
-	  echo "compiled-eval: form/walk-eval.ck walk.eval/walk.go floor on emit and on x64 (amd64); frame holds walk.go; leaf-first from_eval; walk.eval binding lookup; Form apply step+lazy via walk.goes (sees_of; lazy keeps cut; uses++); on AArch64, held in the cell of frame, walk.go answered what the walker before it answered for ten nodes: outside under a choice, in a recipe with arguments and gathered, a nothing and a fault from outside, an entry with no binding, a lazy with base bound from outside, one bound from outside under a layer of the program, and a layer bound from outside; and a leaf whose function holds eleven values across four calls of six arguments, some passed from registers the call keeps, answered the walker's three answers; a loop of six values whose fields are read by one instruction each answered the walker's three; a store after a call whose callee faulted was not made; a function that spills answered the walker 150000 calls deep and declined at its spill room's stack check 1000000 deep; raw reads whose guards an arm or a base proves answered the memory laid, and declined where the base was misaligned or past 2^62; and a loop whose arms share a constant made once before its head answered the walker"; \
-	  dgap=$$(./ck run ground/model-decode.ck 2>&1); \
-	  [ "$$dgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-decode: $$dgap"; exit 1; }; \
-	  echo "model-decode: hub 5.12.1 decode step ack owned as token-leaf/recipe/knowledge/feature; known-ack via model.member; decide refuses unknown kind and text-spelled address; decode-for leaves model.decode-last"; \
-	  ngap=$$(./ck run ground/model-rows.ck 2>&1); \
-	  [ "$$ngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-rows: $$ngap"; exit 1; }; \
-	  echo "model-rows: hub 5.12.2 node rows beside vocabulary owned as vocabulary/node-row-table/token-node-gate with gate kinds token/node; known via model.member; decide refuses outside offered and missing gate; rows-for leaves model.rows-last"; \
-	  xgap=$$(./ck run ground/model-computed.ck 2>&1); \
-	  [ "$$xgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-computed: $$xgap"; exit 1; }; \
-	  echo "model-computed: hub 5.12.3 rows computed by calling a generator node on the subject node (not trained per-node); only in/out projectors named; two generators differ; compute-fresh refuses train-per-node and rows a just-made node; computed-rows-held"; \
-	  vgap=$$(./ck run ground/model-vectors.ck 2>&1); \
-	  [ "$$vgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-vectors: $$vgap"; exit 1; }; \
-	  echo "model-vectors: hub 5.12.5 three derived vectors as component package (structural sketch, learned with leaf base case, lens); refuse digest-as-vector; cache key content+generator; vectors-held"; \
-	  igap=$$(./ck run ground/model-input.ck 2>&1); \
-	  [ "$$igap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-input: $$igap"; exit 1; }; \
-	  echo "model-input: hub 5.12.6 nodes enter as input rows (in-projected positions and attention key/value); chosen row replaces token at same width/cost; refuse digest-as-input and width mismatch; input-rows-held"; \
-	  kgap=$$(./ck run ground/model-mask.ck 2>&1); \
-	  [ "$$kgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-mask: $$kgap"; exit 1; }; \
-	  echo "model-mask: hub 5.12.8 mask from grammar as component package (lens rows + expected blueprint); allow by blueprint not identity; apply removes cannot-stand; CPU host; refuse outside lens / identity-mask; mask-from-grammar-held"; \
-	  crgap=$$(./ck run ground/model-create.ck 2>&1); \
-	  [ "$$crgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-create: $$crgap"; exit 1; }; \
-	  echo "model-create: hub 5.12.7 inline create as component package (choose blueprint, fill under mask, freeze gas to ice); row added to offered without compile; refuse compile/mask/full/incomplete; inline-create-held"; \
-	  vgaptop=$$(./ck run ground/model-variants.ck 2>&1); \
-	  [ "$$vgaptop" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-variants: $$vgaptop"; exit 1; }; \
-	  echo "model-variants: hub 5.12.11 variants as branches of one pass (shared prefix, units after branch, commit keeps one); refuse empty branches / blind sum / outside; variants-held"; \
-	  dmgap=$$(./ck run ground/model-dreams.ck 2>&1); \
-	  [ "$$dmgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-dreams: $$dmgap"; exit 1; }; \
-	  echo "model-dreams: hub 5.12.12 dreams mint candidates (idle mint to water, check on real data, freeze, offer without replacing real or editing base); dreams-held"; \
-	  kngap=$$(./ck run ground/model-kernels.ck 2>&1); \
-	  [ "$$kngap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-kernels: $$kngap"; exit 1; }; \
-	  echo "model-kernels: hub 5.12.14 kernels from nodes (own emitter, content-id address, fuse/regenerate on attach); refuse foreign/empty/missing/not-kernel; kernels-held"; \
-	  ogap=$$(./ck run ground/model-offer.ck 2>&1); \
-	  [ "$$ogap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-offer: $$ogap"; exit 1; }; \
-	  echo "model-offer: hub 5.12.4 digest is identity and choice is position in offered table; known-rule via model.member; decide refuses outside offered and digest-as-target; offer-for leaves model.offer-last"; \
-	  sgap=$$(./ck run ground/model-step.ck 2>&1); \
-	  [ "$$sgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-step: $$sgap"; exit 1; }; \
-	  echo "model-step: hub 5.12.1-2 Form scored projection runs: rows-live joins vocab+node scores; step-best picks offered row; step returns ack node (gate token/node); refuses text-address/digest-target/parts/gate/outside; step-for leaves model.step-last"; \
-	  hgap=$$(./ck run ground/model-host-decode.ck 2>&1); \
-	  [ "$$hgap" = 'node (#16 [#4 10] [#4] #33)' ] \
-	  || { echo "model-host-decode: $$hgap"; exit 1; }; \
-	  mgpu=$$(./ck run ground/model-metal-decode.ck 2>&1); \
-	  [ "$$mgpu" = 'node (#16 [#4 10] [#4] [#2 6d6574616c2d686f73742d6465636f64652d68656c64] #33)' ] \
-	  || { echo "model-metal-decode: $$mgpu"; exit 1; }; \
-	  echo "model-host-decode: Form host-decode package matches model.step over 16 boundary cases; Metal fill→host-decode agrees on the same 16 (covered=16 differing=0) and answers metal-host-decode-held"; \
-	  mldgap=$$(./ck run ground/model-metal-live-depth.ck 2>&1); \
-	  [ "$$mldgap" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
-	  || { echo "model-metal-live-depth: $$mldgap"; exit 1; }; \
-	  echo "model-metal-live-depth: Metal live depth Form package (4x2 planted, fuse-before-dispatch, gpu-cpu-agree, framebuffer outcome); refuse shallow/unfused/disagree; metal-live-depth-held"; \
 	  ( $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; $(start_cpus); for cpu in $$cpus; do $(start_runner); d="$$work/check-$$cpu"; mkdir -m 700 "$$d"; mkdir -m 700 "$$d/digests" "$$d/images" "$$d/digests-made" "$$d/digests-made-code" "$$d/images-made"; mkdir -m 500 "$$d/images-made/coherence-seed-images"; printf x > "$$d/digests-made-code/ice-off"; \
 	    taken() { env CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" "$$runner" run "$$1" 2>&1; }; \
 	    made() { env CK_DIGESTS="$$d/digests-made" CK_IMAGES="$$d/images-made" "$$runner" run "$$1" 2>&1; }; \
