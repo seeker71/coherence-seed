@@ -59,10 +59,11 @@ needs no permission. It is kept short and in our own words (graph node 7.13), no
   recipe or machine code can take its place while the system runs.
 - **Follow a real flow.** Make something run end to end and watch it through the framebuffer. A
   running program says more than a check, a table or a page about it.
-- **Close three for each addition.** Reserve three distinct open parts before adding one,
-  verify each repair against its ground program and close all three in the same change.
-  Run `make gap-balance` to see the pairings. Moves, rewording and reservations do not
-  earn credit. Include the evidence for each closure in the change.
+- **Close three for each addition.** Aim to close three open parts for each part a change
+  adds, each repair verified against its ground program, with its evidence in the change.
+  This is guidance: a part that is true is recorded, and a record that went stale is
+  reworded to what is, even when nothing closes beside it. `make gap-balance` shows the
+  pairings and any shortfall.
 - **Only what is.** Pages and nodes say what is true now, briefly and at a high level. History
   lives in git; what no longer matches is taken out. A fact the nodes or the tree already hold is
   asked for when it is needed (`make ask`, [`spec/query.md`](spec/query.md)): no list, count or

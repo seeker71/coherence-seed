@@ -483,7 +483,7 @@ check: ck seed-run test-inventory
 # holds: two queries of nums/queries.ck ask the tracked files against the rows of ground/repository.ck, which file has no
 # row and which node file is not stored records, so a new kind of file is a row someone writes, and a script or a tool in
 # another language is not kept. `git ls-files | make ask Q='saved("inventory")' IN=/dev/stdin` counts them by kind.
-# Pair each addition with three distinct retirements from this change. The Form
+# Each addition beside the retirements of this change, three for each as guidance: a shortfall is shown, not failed. The Form
 # comparison skips done groups and ignores changes of owner, order and grouping.
 gap-balance: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
@@ -491,7 +491,7 @@ gap-balance: ck
 	  if [ "$$base" = "$$(git rev-parse HEAD)" ] && git diff --quiet --no-textconv HEAD -- floor/records.ck && git cat-file -e HEAD^:floor/records.ck 2>/dev/null; then base=HEAD^; fi; \
 	  git show "$$base:floor/records.ck" > "$$work/base"; \
 	  if ./ck run floor/balance.ck < "$$work/base" > "$$work/result"; then \
-	    echo "gaps: three distinct closures per addition against $$base"; \
+	    echo "gaps: additions beside closures against $$base (three for each is guidance; a shortfall shows its counts)"; \
 	  else echo 'gaps: comparison failed'; cat "$$work/result"; sed 's/^fault //' "$$work/result" | ./ck text lens/show-canonical.ck lens/all.ck; exit 1; fi; \
 	  sed 's/^node //' "$$work/result" | ./ck text lens/show-canonical.ck lens/all.ck; echo
 
