@@ -36,9 +36,12 @@ candidate under an outcome, which puts back what it did, its notes included, wit
 and then the implementation in place, on the same arguments. Every answer the implementation in place gives is
 compared with the candidate's answer at that place, up to 256, and so is how many each gave. The cell `"ab"`
 holds a row for each entry: both implementations, the calls compared, the first call that answered otherwise
-with its arguments, and each side's walker steps and clock nanoseconds to its first answer. A candidate that
-differs is dropped at that call. After n calls that answered the same, it is bound in place of the one before
-when it walked fewer steps, or as many in less time, and dropped otherwise.
+with its arguments, and each side's steps and clock nanoseconds to its first answer. A side's steps are those
+its own binding counts, so what the run does between steps (an ask, the chooser) is not in them, and they are
+summed over the calls where both sides walked. A candidate that differs is dropped at that call. After n calls
+that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
+equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
+beside the other, and dropped otherwise.
 `make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes, whole: a cell of another
 region is read only when its key and value lie below the lane's settled count, no collection began or ended
 across the read and the key is still where its scan found it, and read again otherwise (`fb.cell-whole`). `ground/ab-trial.ck` holds six outcomes in one run, among them a candidate

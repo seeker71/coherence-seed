@@ -773,8 +773,12 @@ check-image: seed-run
 # run's start, its turn and its answer while the run lives. Before it installs the counter the check asks for 3; where images are kept
 # (macOS, CK_IMAGES not empty) the region must then say the run entered an image of its start or saved one, which a start an ask
 # reached does not. An ask that is not taken is said at once, and so is a run to ask that ended, with where the check stood.
+# The recipes the run is running are read once it has said, inside its loop, that it is there (#1007): before, it walks an
+# unnamed recursion, and a read lands in a named one or not by when the host lets the asker in.
 # Beside it ground/ab-live.ck calls three entries in a loop; a second process loads form/ab.ck into it, offers each a new recipe and
-# reads saved("ab") from its region while it runs. The check asks the run until it has decided all three, then reads the region
+# reads saved("ab") from its region while it runs. The run is first given work of some 1,200 steps to do between its steps every
+# 4,096 (walked.during), which lands inside one side's call or another by where the run stands: a side is judged by the steps of
+# its own binding, which that work does not count, so the verdicts do not move with it. The check asks the run until it has decided all three, then reads the region
 # once: a far read takes a cell only below the lane's settled count, with no collection begun or ended across it, so it is whole.
 check-live: ck
 	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
@@ -803,7 +807,7 @@ check-live: ck
 	  shapes() { printf '%s\n' "$$1 area(\"activations\") | take(1) parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '; }; \
 	  agrees() { for q in "area(\"bindings\") | take(1) {.entry, .2, ^}" "machine {.bp, .0, ^}"; do printf "%s\n" "$$1 $$q" | ./ck text nums/ask.ck; done | tr "\n" " "; }; \
 	  stored=$$(printf '%s\n' "'activation parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '); own=$$(shapes ''); bypid=$$(shapes "region(\"$$held\")"); \
-	  agreed=$$(agrees "region(\"$$held\")"); running=$$(printf '%s\n' "region(\"$$held\") saved(\"running\") [word] | count" | ./ck text nums/ask.ck); off=$$(ask '(unbind add)'); told '(note #1003 3)'; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
+	  agreed=$$(agrees "region(\"$$held\")"); k=0; until [ "$$(ask '(held #1007)')" = 'list "node" yes' ]; do goes "before it entered its loop"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it entered its loop"; exit 1; }; sleep 0.05; done; running=$$(printf '%s\n' "region(\"$$held\") saved(\"running\") [word] | count" | ./ck text nums/ask.ck); off=$$(ask '(unbind add)'); told '(note #1003 3)'; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
 	  wrong=; for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || wrong="$$wrong; asker $$p left $$?"; done; right=0; for i in $$(seq 1 16); do a="$$(tr -d '\n' < "$$work/a.$$i")"; if [ "$$a" = "(list \"node\" $$i)" ]; then right=$$((right+1)); else wrong="$$wrong; ask $$i was answered '$$(printf %s "$$a" | head -c 300)'"; fi; done; taken=$$(ask '(held "asks")'); \
@@ -817,6 +821,7 @@ check-live: ck
 	  abq() { printf '%s\n' "region(\"$$abname\") $$1" | ./ck text nums/ask.ck; }; \
 	  abgoes() { kill -0 $$abrun 2> /dev/null || { echo "ab: the run to try ended $$1, saying: $$(tr '\n' ' ' < "$$work/ab" | cut -c1-300)"; exit 1; }; }; \
 	  k=0; until case "$$(abask '(held #1006)')" in '(list "node" '[1-9]*) true;; *) false;; esac; do abgoes "before it called its entries"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "ab: the run did not call its entries"; exit 1; }; sleep 0.05; done; \
+	  aside=$$(abask '(note "walked.during" (quote (count (all (range 0 600)))))'); [ "$$aside" = '(list "node" (count (all (range 0 600))))' ] || { echo "ab: the run did not take the work it does between steps: '$$aside'"; exit 1; }; \
 	  offered=$$(abask '(seq (step (read (file "form/ab.ck"))) (tuple (ab.offer (quote #1200) {n | ((n * (n + 1)) / 2)} 8) (ab.offer (quote #1201) {n | (if (n < 1) 0 (((n * 2) + (call (self) (n - 1))) - n))} 8) (ab.offer (quote #1202) {n | (if ((n - ((n / 3) * 3)) = 0) 0 ((n * (n + 1)) / 2))} 8)))'); \
 	  [ "$$offered" = '(list "node" (list yes yes yes))' ] || { echo "ab: the three offers from outside answered '$$offered'"; exit 1; }; \
 	  k=0; until [ "$$(abask '(count (all (let rows (held "ab") r (child rows (range 0 (count rows))) (when (not ((child r 11 ab.row) = "trying")) r))))')" = '(list "node" 3)' ]; do abgoes "while its entries were tried"; k=$$((k+1)); [ $$k -lt 600 ] || { echo "ab: the run did not decide its three trials"; exit 1; }; sleep 0.05; done; \
