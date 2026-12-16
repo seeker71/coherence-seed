@@ -191,12 +191,18 @@ for up to 256 answers or until the code declines.
 A run that notes `"fence heals"` yes heals there instead of faulting: the fence takes the binding's faster form
 away (`(fast e no)`), so the binding's own recipe answers this call and every later one, and with it the faster
 form of every binding whose code holds that code: when the compiler gathers a family it notes each callee's
-callers (`emit.note-callers`, the cell `("callers" e)`), and the fence follows them up. It adds a row
+callers (`emit.note-callers`, the cell `(emit.callers e)`), and the fence follows them up. It adds a row
 (`fence.healed`: entry, code, call, what the code answered, what the walk answered, the answer's place, the
 callers whose code it took) to the cell `"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the
-rows while the run goes. It sees only the calls the fence is handed, and only a program that holds `hands` has one.
+rows while the run goes. The walk runs no code, its callees' neither, so a caller's first call already meets a
+callee's wrong code. A walk's first answer may take a share of the steps the run walked before it (a quarter,
+or one over `"fence share"`, and 4096 more), read from the region through `walked.during`; one past it, one that
+would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
+answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
+`"fence skipped"`. A call whose code was refused for acting on the host is walked outside that choice, and a
+call whose code kept no choice leaves none open. Only a program that holds `hands` is fenced.
 `FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
-takes the code of a compiled caller with it and leaves its row.
+takes the code of a compiled caller with it and leaves its row, and a walk past its share is skipped with its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
