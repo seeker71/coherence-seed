@@ -207,14 +207,21 @@ callee's wrong code. A walk's first answer may take a share of the steps the run
 or one over `"fence share"`, and 4096 more), read from the region through `walked.during`; one past it, one that
 would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
 answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
-`"fence skipped"`. A call whose code was refused for acting on the host is walked outside that choice, and a
-call whose code kept no choice leaves none open. Only a program that holds `hands` is fenced.
+named `fence.skipped`. A call whose code was refused for acting on the host is walked outside that choice, and a
+call whose code kept no choice leaves none open. The seed's start (`form/walk.ck`) holds the fence over
+each binding's first use and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more.
 `FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
 takes the code of a compiled caller with it and leaves its row, and a walk past its share is skipped with its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
 observes, and the fence neither hands such a call nor names a walk through its code as differing.
+Code that changes something beside its answer is known the same way: `emit.note-effects` takes the operations
+whose row in `form/operations.ck` notes or marks, with `step` and host calls, and every row whose body reaches one
+or whose code reaches such a row; it notes it observes, so its calls are not handed (the code's notes would be
+put back and walked again), and keeps in the cell `(emit.effects e)` its row, `fence.skipped` with why
+`emit.effects`. The cells are named, not spelled: the compiler is packed into an image that holds no text
+(`ground/nums-resolved.ck`).
 `ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
 A running program can answer what it meets as events (`form/events.ck`). An event is a row of its blueprint
 (`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`, `ev.row` with its state and what its handler did and
