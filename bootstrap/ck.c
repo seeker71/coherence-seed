@@ -1208,8 +1208,10 @@ static void reclaim(ChoicePoint *q) {
   if (fb->me.forwarding) fnode = fwd(fnode);       /* the writer of a kept node whose own was given back: the node now running, where it comes to lie */
   if (pages && !fits_growth(fb->me.charged * FB_PAGE, (fb->me.charged + pages) * FB_PAGE)) { ntext = mark; return; }
   void *put = table_leaf(); room(A_GIVES, 4);   /* nothing past here can be full until every kept node is put back */
-  for (H h = fb->me.top; h-- > fb->me.low; ) {          /* the working indexes forget them all; fb->me.forwarding, they are settled, and their indexes are made again whole */
-    if (!fb->me.forwarding || ncp || shared) forgot(h);
+  /* Before the first hole, handles and their older parts stay put. Keep both indexes for that prefix. */
+  H same = fb->me.low; while (same < to && fw[same - fb->me.low] == same) same++;
+  for (H h = fb->me.top; h-- > fb->me.low; ) {          /* only the suffix leaves the working indexes; fb->me.forwarding, they are settled, and their indexes are made again whole */
+    if (h >= same && (!fb->me.forwarding || ncp || shared)) forgot(h);
     if (!fw[h - fb->me.low]) { if (later(A_CELLS, h)) held[h] = 0; if (later(A_FOREIGN_CELLS, h)) fcell[h] = 0; }
     if (!(fb->me.forwarding && fw[h - fb->me.low]) && later(A_BOUND_BY_NODE, h)) { bykey[h] = 0; } if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0;   /* fb->me.forwarding, a binding stays with its entry */
   }
@@ -1234,8 +1236,8 @@ static void reclaim(ChoicePoint *q) {
   }
   nids = w;
   if (fb->me.forwarding) { fb->me.forwarding = 2; forwarded(); if (!ncp && !shared) { ntext = mark; return; } }   /* all the run holds is forwarded there, each once; live makes the settled indexes again, or with a choice open the working ones are made here */
-  tables(put, 0, A_BY_CONTENT, fb->me.low, (H)nn);   /* back where they were found, in places they had */
-  for (H h = fb->me.low; h < nn; h++) if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; }
+  if (same < nn) tables(put, 0, A_BY_CONTENT, same, (H)nn);   /* back where they were found, in places they had */
+  for (H h = same; h < nn; h++) if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; }
   if (icap && (uint64_t)W->ids * 2 >= icap) { idmake(A_BY_ID, idtab, sw, nn, 0); } if (fb->me.forwarding) { ntext = mark; return; }
   if (q->all == 2 || q->all == 3) { q->coll = fwd(q->coll); } if (q->all == 3) q->i = fwd(q->i);
   W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0); if (N(A_EFFECTS)) effect_handles(0);
@@ -1640,9 +1642,11 @@ static void again_in(uint64_t at) {
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k && USED(A_CELLS, k) ? held[k] : 0; }   /* (held (join w (tuple e))) */
+static int choosing;  /* A newly attached leaf is for the program. Running it here could invalidate the start that should keep it. */
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
-static int watched(void) {
+static int watched(H fast) {
+  if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 1; }
   for (uint32_t j = 0; j < nout; j++) { H e = out[j].entry; long long n = e ? catn(e) : -1;
     if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e]))) return 1; }
   return 0;
@@ -1660,7 +1664,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched() && passing >= passend) {   /* a faster form is tried first, not while a walk passes rows of effects (code reads in place, past its row): beneath one */
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend) {   /* a faster form is tried first, not while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
@@ -2737,12 +2741,13 @@ static void settle(void) {
     Area *a = AR(i); if (i == A_STACK || i == A_TEXT || i == A_TOUCHED || (i < A_COUNT && L[i].reserve == FB_HANDLES) || a->peak <= a->n) continue;
     zeroed((uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off + a->n * a->size, (a->peak - a->n) * a->size); a->peak = a->n; }
 }
+static int can_rest(void) { return !fb->me.taken && !nafter && !nout && !nnoted && !N(A_ASKED) && !N(A_ANSWERED) && !shared && rest_path; }
 /* A part of the start is over: when it is at rest its pages are copied, in place of an earlier part's, and nothing is written yet. */
 static void image_rest(int k) {
   if (nn > sw) commit();
   ntrail = nrtrail = 0;                                     /* no choice is open: nothing on the trails can be undone */
   rested.later = 1;                                         /* the region has gone on past the copy kept */
-  if (fb->me.taken || nafter || nout || nnoted || N(A_ASKED) || N(A_ANSWERED) || shared || !rest_path) return;
+  if (!can_rest()) return;
   nborn = 0; W->ncode = 0; tcap = icap = 0; W->ids = 0;   /* no code born, no working index: a later start makes them */
   settle();                                                 /* and none charged: the trails and those indexes are empty now */
   let_go(&rested);
@@ -2861,15 +2866,8 @@ static void sow(int seen) {
       memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
     if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
 }
-/* What walked, handed over and chosen from (form/walked.ck). A start with the stage notes a rule under "walked.rule": the fewest
- * steps of a binding a run hands over, the nanoseconds a walked step takes, the nanoseconds that compiling a recipe and saving a
- * start again are taken to cost until measured, and the recipe that chooses. A run that ends adds what the start's recipes walked
- * to a ledger beside the images, rows of a fixed number keyed by the id of the recipe walked, so a changed recipe reads none of
- * another's, and to a row of its start. When that row's walking passes what saving the start again would cost, the next run that
- * enters the start's image claims it, runs the chooser over what it entered and saves the image over the one it entered; a start
- * run from its files runs the chooser too. The cost doubles each time, so a start whose walking nothing takes is made again a
- * handful of times in all. Many processes write at once under a lock of the ledger's file. A row torn by a killed one can mislead
- * a choice and no code: code is kept by what it is made of (form/keep.ck). */
+/* Form owns the handoff rule and the locked ledger (form/walked.ck, form/walked-ledger.ck).
+ * Heat selects candidates only. Compiled code is keyed by its own inputs (form/keep.ck). */
 #define WROWS 512
 static uint8_t ledger[24 + 128 * WROWS];                    /* the file as the leaf reads it: what its rows are is the leaf's (form/walked-ledger.ck) */
 static uint64_t *began; static uint32_t began_n, began_out;            /* the start's bindings and their steps when the program began */
@@ -2892,32 +2890,33 @@ static int64_t ledger_call(LedgerCall *c) {
   if (!leaf) { if (t) return -1; die("the seed, ice/seed.ck, holds no leaf of the ledger for this processor"); }
   const char *n = strrchr(start_image, '/');                  /* a start is named by the first 32 characters of its image's name */
   if (n && strlen(n + 1) >= 32) { memcpy(c->id, n + 1, 32); c->start = (int64_t)(intptr_t)c->id; }
+  if (!t) c->spare = O_RDWR | O_CREAT;   /* platform flags for the ledger. Opening must never truncate a concurrent writer. */
   snprintf(path, sizeof path, "%s/.walked", kept_code[2]); c->path = (int64_t)(intptr_t)path; c->buf = (int64_t)(intptr_t)ledger;
   int64_t arg[8] = { (int64_t)(intptr_t)c, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 }; uint32_t open = ncp; ncp = 0;   /* a door declines under a choice */
   Ret r = host.call(leaf, arg); ncp = open;
   if (r.k) die("the leaf of the ledger did not run");
   return r.v;
 }
-/* A binding a later run of the start has too: a recipe without code, seen from the top as the newest of its entry. */
-static H candidate(uint32_t i) {
-  Binding *b = &bd[i]; return !b->fast && b->entry > SEEDED && is_recipe(b->impl) && bound(b->entry, 0, ~0u) == i + 1 ? b->entry : 0;
-}
 static void walked_begin(void) {                            /* the program begins: what the start's bindings have walked so far */
   int64_t v[4]; began_n = nbind; began_out = nout; if (!walked_rule(v) || !(began = malloc(((size_t)nbind + 1) * sizeof *began))) return;
-  for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].steps;
+  for (uint32_t i = 0; i < nbind; i++) began[i] = bd[i].fast ? UINT64_MAX : bd[i].steps;  /* Code attached during the run is absent from the saved start. */
 }
 static void walked_over(void) {                             /* the run is over: what its program walked in the start's recipes */
-  LedgerCall c = { .op = 2 }; uint32_t at[WROWS], n = 0, m = 0; uint64_t mark = ntext;
+  LedgerCall c = { .op = 2 }; Walk *rows = NULL; uint64_t mark = ntext;
   if (fb->me.started) { for (uint32_t i = began_n; i < nbind; i++) fb->me.later += bd[i].steps;
     for (uint32_t i = began_out; i < nout; i++) fb->me.later += out[i].steps; }
   if (!began || !walked_rule(c.v) || spent()) return;
-  for (uint32_t i = 0; i < began_n && i < nbind && n < WROWS; i++) if (bd[i].steps - began[i] >= (uint64_t)c.v[0] && candidate(i)) at[n++] = i;
-  if (!n) return;
-  Walk *w = talloc(n * sizeof *w); uint64_t then = ntext;
-  for (uint32_t k = 0; k < n; k++) { uint32_t i = at[k]; size_t len; uint8_t *e = cbytes(bd[i].entry, &len);
-    if (len <= sizeof w->entry) { memset(&w[m], 0, sizeof *w); memcpy(w[m].id, idof(bd[i].impl), 32); w[m].steps = bd[i].steps - began[i]; w[m].elen = len; memcpy(w[m++].entry, e, len); }
-    ntext = then; }
-  c.n = m; c.walks = (int64_t)(intptr_t)w; if (!ledger_call(&c)) fb->me.handed = c.sum; ntext = mark;
+  for (uint32_t i = 0; i < began_n && i < nbind && c.n < WROWS; i++) {
+    Binding *b = &bd[i];
+    if (began[i] == UINT64_MAX || b->steps - began[i] < (uint64_t)c.v[0]) continue;
+    if (b->entry <= SEEDED || !is_recipe(b->impl) || bound(b->entry, 0, ~0u) != i + 1) continue;
+    /* talloc zeroes the row. Return the encoding scratch before taking the next contiguous row. */
+    Walk *w = talloc(sizeof *w); uint64_t then = ntext; size_t len; uint8_t *e = cbytes(b->entry, &len);
+    if (len > sizeof w->entry) { ntext = then - sizeof *w; continue; }
+    memcpy(w->entry, e, len); w->elen = len; memcpy(w->id, idof(b->impl), 32); w->steps = b->steps - began[i];
+    ntext = then; if (!rows) rows = w; c.n++;
+  }
+  c.walks = (int64_t)(intptr_t)rows; if (c.n && !ledger_call(&c)) fb->me.handed = c.sum; ntext = mark;
 }
 static int walked_claim(void) {                             /* this run entered a start that is due: it takes that on, alone */
   LedgerCall c = { .op = 3 }; return walked_rule(c.v) ? (int)ledger_call(&c) : 0;
@@ -2928,11 +2927,12 @@ static int walked_claim(void) {                             /* this run entered 
 static int walked_choose(uint64_t *per, int starts) {
   LedgerCall c = { .op = 6 }; Status why; H a, q[5] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)]) || (n = ledger_call(&c)) <= 0) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
-  int back = snapshot(&before, 0); q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
-  c.ns = host.clock(); run(mk(1, E(CALL), q, 5, &why)); c.ns = host.clock() - c.ns; a = W->v;
+  if (!snapshot(&before, 0)) { let_go(&before); return 0; }
+  q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
+  c.ns = host.clock(); choosing = 1; run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock() - c.ns; a = W->v;
   c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); c.sum = (int64_t)(fb->me.trodden - from); n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += (uint64_t)c.sum;   /* the chooser's runs and steps are the region's */
-  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (back && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; }   /* what it read is not the start's */
+  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (!n || rested.later) { put_back(&before); nreads = reads_n; n = 0; }   /* what it read is not the start's */
   let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
 static int command(int argc, char **argv) {
@@ -2976,7 +2976,7 @@ static int command(int argc, char **argv) {
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
-    int again = warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(keyed && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
+    int ready = keyed && can_rest(), again = ready && warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(ready && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     LedgerCall cost = { .op = 4, .ns = again ? (int64_t)(host.clock() - t0) : 0, .sum = (int64_t)per }; if (cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took, measured, kept by that start */

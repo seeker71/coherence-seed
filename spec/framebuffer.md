@@ -338,6 +338,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   choice open, the settled nodes above the run's floor that nothing live reaches are given back and
   the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member never moves
   a node it has settled.
+- **Reclaiming working nodes.** Before the first discarded node, every surviving handle and all
+  its older parts keep their places in both indexes. Only the suffix leaves the indexes, newest
+  first. Surviving nodes there enter again under their new handles, oldest first.
 - **Entering the index.** In a named substrate the two indexes are made once, for twice the nodes
   the allowance can hold, and never grow. A settled record is written whole above the lane's
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place
@@ -664,6 +667,11 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 compile, saving the image and running `after`, then unbound startup steps, steps in surviving
 bindings added after startup, steps handed to the ledger and total walked steps. Unbound steps
 overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
+On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
+replacement recipe starts with its own count. A run that enters an image claims a due rebuild
+under the ledger lock. A run that loads startup files can also choose code. Both paths check
+whether the start can be saved before compiling. They restore the prior state if saving fails
+during the choice. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
 A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
 
@@ -680,6 +688,9 @@ code answered and declined, the two times, and `trodden`, every step the process
 same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums
 over the bindings, which a run that enters an image begins at 0; `trodden` holds it, and what a fail put back,
 and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
+The walked ledger opens for reading and writing with creation and without truncation. Writers lock
+the same file before reading and hold the lock through the update. The ledger leaf reports a failed
+lock, read, seek, write or close to its caller.
 When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
 row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
 the process and group IDs, the program name, start entry and reason for a miss. On Darwin it also records disk bytes read and written, peak footprint and retired instructions where the host provides them. The leaves share the Form recipe in

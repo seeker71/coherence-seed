@@ -90,12 +90,11 @@ value and was given a query.
 
 ## Worked queries
 
-Each was run on this tree on 2026-11-30; a count moves with the tree, which is the point.
+Run these on the current tree to see which files contribute each result.
 
-1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from, in under a second each.
-   `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`;
-   `saved("bare-reads-by-file") | rsort(.1) | take(3)` answers `region/rest.ck 244`, `nums/kind-infer.ck 140`,
-   `lens/lens.ck 135`.
+1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from.
+   `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`.
+   `saved("bare-reads-by-file") | rsort(.1) | take(3)` shows the three files with the most remaining reads.
 2. **A word written twice in the lexicon**: `lines open .1 .0 .0 * .0 | repeated` over `lens/words.ck`
    answers nothing (`saved("words-twice")`).
 3. **Entries a file uses that the lexicon has no word for**: `lines {., open *** :root [! word]} | distinct`

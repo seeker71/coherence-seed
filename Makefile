@@ -1774,9 +1774,20 @@ check-native: ck
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
-	    case "$$cpu" in x86_64|amd64) if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
-	      mkdir "$$work/ledger"; printf '(note "walked.folder" "%s/ledger")' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/folder"; \
-	      (unset CK_NO_BOOT; expect 'node (#16 (#16) #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$work/folder"); fi;; esac; \
+	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then (unset CK_NO_BOOT; \
+	      d="$$work/ledger-$$cpu"; mkdir -p "$$d/one" "$$d/four"; \
+	      note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
+	      note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
+	      expect 'node (#16 (#16) #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
+	      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck;; esac; \
+	      pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
+	      failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
+	      expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
+	      readback=$$(printf '%s\n%s\n' 'lines raw ledger .2' "$$d/four/walked" | ./ck text nums/ask.ck); \
+	      [ "$$readback" = 128000 ] || { echo "walked ledger query read $$readback steps after four writers"; exit 1; }; \
+	      head -c 100 "$$d/four/walked" > "$$d/cut"; \
+	      if printf '%s\n%s\n' 'lines raw ledger' "$$d/cut" | ./ck text nums/ask.ck >/dev/null 2>&1; then echo "query accepted a truncated ledger"; exit 1; fi; \
+	      echo "walked ledger on $$cpu agrees with the reference and retains all steps from four concurrent writers"); fi; \
 	    expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
 	    if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
@@ -1843,27 +1854,17 @@ check-native: ck
 	      CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
 	      [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
 	    echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, a start is made again in a lane by this processor's remake leaf, alone, with a cold maker and joiner and across seed members after refusing a different catalogue, and on x86_64 code x64.floor writes reads the nodes a later member settled and takes numbers, truths, node values, parameters and answers of calls by name and by (self), ult, mod, need and when as the walker does, declining what it cannot tell apart, failing and not faulting over what it has no code for, with an ask in it seen and none in its hash leaf"; done
-	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "walked ledger: ice/ledger.ck is code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
-	  mkdir "$$d/one" "$$d/four"; note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
-	  cases=$$(./ck run ground/walked-ledger.ck "$$d/cases" 2>&1); [ "$$cases" = 'node (#16 (#16) #33 #33 #33 #33 #33)' ] || { echo "walked ledger: the leaf of ice/ledger.ck and its reference differ, or a planted wrong reference agrees ($$cases)"; exit 1; }; \
-	  choice=$$(./ck run ground/walked-choice.ck 2>&1); [ "$$choice" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ] || { echo "walked ledger: the choice of form/walked.ck did not answer a planted ledger with the recipes this process holds without code, or compiled a group that its steps walked since it was last compiled do not pay for ($$choice)"; exit 1; }; \
-	  pids=; for n in 1 2 3 4; do ./ck run ground/walked-ledger.ck "$$d/rounds" > "$$d/ran.$$n" 2>&1 & pids="$$pids $$!"; done; for p in $$pids; do wait "$$p"; done; \
-	  for n in 1 2 3 4; do [ "$$(cat "$$d/ran.$$n")" = 'node [#4 d007]' ] || { echo "walked ledger: a process of the four did not write its 2,000 rounds ($$(cat "$$d/ran.$$n"))"; exit 1; }; done; \
-	  readback=$$(printf '%s\n%s\n' 'lines raw ledger .2' "$$d/four/walked" | ./ck text nums/ask.ck); \
-	  [ "$$readback" = 128000 ] || { echo "walked ledger query read $$readback steps after four writers"; exit 1; }; \
-	  head -c 100 "$$d/four/walked" > "$$d/cut"; \
-	  if printf '%s\n%s\n' 'lines raw ledger' "$$d/cut" | ./ck text nums/ask.ck >/dev/null 2>&1; then echo "query accepted a truncated ledger"; exit 1; fi; \
-	  whole=$$(./ck run ground/walked-ledger.ck "$$d/total" 2>&1); [ "$$whole" = 'node #33' ] || { echo "walked ledger: four processes writing at once left a file that is not their 128,000 steps in one row ($$whole)"; exit 1; }; \
-	  echo "walked ledger: the leaf of ice/ledger.ck, as shipped and called with the block the bootstrap gives it, left the file and the answer a reference walked in Form expects, byte for byte, over a new file, a short one and one of another magic, a start due at its bound and one step under it, a claim, a cost of saving and one of compiling kept by the start that measured it, a full ledger giving up its coolest rows, steps that wrap, the rows a choice is made from and the marks it leaves, with the steps a row given code had walked by then and its share of the choice's steps, given at an address that is not a multiple of eight; each of five planted wrong references differs, one of them the cost every start once shared and one a ledger that keeps no cost of compiling; the choice, called with a planted ledger, found the one recipe this process holds without code among rows of a changed recipe, an entry not bound, one bound to a leaf, bytes that are no node and a recipe that has code, took none when the rule's cost was above its heat, and said of the one it took what its binding then had; of three groups compiled once before, it took again the one whose steps walked since paid what compiling it was seen to cost and the one with no cost seen, left the one they did not pay for, and differs from a planted rule that always compiles; four processes writing 2,000 rounds each at once across all eight byte widths and wrapping increments left their 128,000 steps in one row"
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "born in the print: the leaf born after the print is ice/ledger.ck's, code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
 	  printf '(bind #4097 {n | (if (0 < n) (call (self) (n - 1)) 0)})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/start.ck"; \
 	  printf '(seq (#4097 2000) (count (id "%s" file)))' "$$d/fresh" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/program.ck"; \
 	  mkdir -m 700 "$$d/digests" "$$d/images"; export CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images"; unset CK_NO_BOOT CK_SHARE; \
 	  for k in 1 2 3; do echo "$$k" > "$$d/fresh"; got=$$(./ck run "$$d/program.ck" "$$d/start.ck" 2>&1) && [ "$$got" = 'node [#4 20]' ] || { echo "born in the print: run $$k of one start in one folder of images did not end with its answer alone: $$got"; exit 1; }; done; \
 	  [ -s "$$d/images/coherence-seed-images/.walked" ] || { echo "born in the print: no run wrote the ledger of what it walked, so no leaf was born after a print"; exit 1; }; \
+	  printf '(seq (step (read (file "form/base.aarch64.ck"))) (#4097 2000) (fast #4097 (base.floor #4097)) (if (fast #4097) (count (id "%s" file)) (fault "no code attached")))' "$$d/fresh" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/attached.ck"; \
 	  for folder in left right; do \
+	    program="$$d/program.ck"; if [ "$$folder" = right ]; then program="$$d/attached.ck"; fi; \
 	    export CK_IMAGES="$$d/$$folder"; mkdir -m 700 "$$CK_IMAGES"; key=/ck.cost.$$$$; \
-	    got=$$(CK_FB="$$key" ./ck run "$$d/program.ck" "$$d/start.ck"); [ "$$got" = 'node [#4 20]' ]; \
+	    got=$$(CK_FB="$$key" ./ck run "$$program" "$$d/start.ck"); [ "$$got" = 'node [#4 20]' ]; \
 	    steps=$$(printf 'region("%s") saved("start-steps")\n' "$$key" | env -u CK_IMAGES -u CK_DIGESTS ./ck text nums/ask.ck); $(call fb,drop $$key) >/dev/null; \
 	    ledger="$$CK_IMAGES/coherence-seed-images/.walked"; \
 	    printf '%s\n' 'lines raw ledger' "$$ledger" | env -u CK_IMAGES -u CK_DIGESTS ./ck text nums/ask.ck >"$$d/rows"; \
@@ -1872,7 +1873,7 @@ check-native: ck
 	    printf '%s\n' "$$steps" | awk 'NF==9 && $$2>0 && $$6<=$$9 && $$8>0 && $$1+$$2+$$3+$$4+$$5<=$$9 {good=1} END {exit !good}' || { echo "startup steps $$steps"; exit 1; }; \
 	    set -- $$steps; awk -F'\t' -v handed="$$8" '$$1==2 {n++; if ($$8==1 && $$9==handed && $$3==handed && $$10==0) hit=1} END {exit !(n==1 && hit)}' "$$d/rows" || { echo "folder ledger differs from $$steps"; exit 1; }; \
 	  done; \
-	  echo "born in the print: a start of one recipe was run three times in one folder of images by a program that walks the recipe 2,000 steps and asks the digest of a file not seen before; the second run enters the image, first bears the digest's leaf inside the answer's print, bears the ledger's leaf after it and calls the digest again while it trims the kept digests, and each run ended with its answer"
+	  echo "walked ledger: three starts preserve the digest answer and both folders retain the walked steps, including the run that attached code"
 	@set -eu; $(SAID) work=$(scratch_dir); name=/ck.remake.$$$$; trap 'for n in '$$name' '$$name'.j '$$name'.c; do $(call fb,drop $$n) 2>/dev/null || true; done; rm -rf "$$work"' EXIT; \
 	  export CK_NO_BOOT=1 CK_IMAGES= CK_SHARE_BYTES=268435456; same() { case "$$1" in 'node (#16 (#16) '*) ;; *) echo "remake: a start made again $$2 differs: $$1"; exit 1;; esac; }; \
 	  same "$$(CK_SHARE=$$name ./ck run ground/remake.ck 2>&1)" "in a lane of its own"; \
@@ -2062,7 +2063,7 @@ check-native: ck
 	    [ "$${estep:-0}" -gt 0 ] || { echo "estimate: framebuffer left no step row"; exit 1; }; \
 	    echo "estimate: shape+heat decides walk/walk/walk/emit/emit; fib 20 agrees under heat (6765); fib shape meets min; FB $$estep steps"; ); \
 	  ( $(SAID) name=/ck.heatpol.$$$$; \
-	    heatpol=$$(CK_FB=$$name ./ck run ground/heat-default-policy.ck 2>&1); \
+	    heatpol=$$(CK_FB=$$name ./ck run ground/heat-default-policy.ck 2>&1) || { echo "heat-policy: $$heatpol"; $(call fb,drop $$name) >/dev/null; exit 1; }; \
 	    out=$$($(call fb,show $$name) 2>/dev/null | grep '^outcome'); hstep=$$($(call fb,show $$name) 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    $(call fb,drop $$name) >/dev/null 2>&1 || true; \
 	    [ "$$heatpol" = 'node (#16 [#4 06] #33 #33 #33 [#4 64] ^2 #33 [#2 77616c6b] ^3 #32 #33 (#16 [#4 01] ^2 ^3) [#2 6c616e65])' ] \

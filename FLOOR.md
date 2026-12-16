@@ -59,7 +59,9 @@ more than 128 MB got code with a 34 GB share and walked with a 1 GB share. Now i
 share under the cap still moves the gate. When a start recipe's walking since the first look has cost `walked.during-at`,
 the recipes that pay get their code in that run, and their code stands past every fail. The ask puts back
 the steps its compile charged to bindings, and its last answer is the cell `walked.during-last`. A recipe
-given code in the run is not among the rows the run hands on, so the next run walks it until it asks again.
+that began without code hands on its walked steps even if the run later gave it code. Before claiming a
+rebuild the chooser checks that the start can be saved. It uses only verified leaves while choosing,
+so attaching new code does not itself prevent saving the start.
 What a look makes stays in the process: its nodes, their children, the area's peak and the code it gives. So a
 program that counts what its own steps make holds the ask while it counts, with the cell `walked.during-busy`
 set to yes and put back after; `ground/region-describes-itself.ck` and `ground/compiles-a-recipe.ck` do. Beside
