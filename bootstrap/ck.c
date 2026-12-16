@@ -501,7 +501,7 @@ static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static p
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
 static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
-  fb->me.taken += reading; if (shared && ln && a >= A_COUNT) ln->refused++;
+  fb->me.taken += reading; if (ln) ln->refused++;   /* a growth refused, in a lane alone or shared */
   if (walking && W->mode != M_FAULT) { if (back) _longjmp(*back, 1); full = a; siglongjmp(in_code, 2); }
   put(2, "ck: the framebuffer has no room left for "); put(2, AREA_NAME[a]); put(2, "\n"); exit(2);
 }
@@ -2178,8 +2178,9 @@ static int part(H s, H *t) {
 }
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint32_t top = ~COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
+static const uint8_t one_part[OUTSIDE + 1] = { [QUOTE] = 1, [ALL] = 1, [NEED] = 1, [LAYER] = 1, [OUTSIDE] = 1, [OUTCOME] = 1 };
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
-  Status why; H *a = hand; Frame f; uint32_t i;
+  Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
   const uint64_t text_base = ntext;
   stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = USED(A_CELLS, E(FRAME)) ? held[E(FRAME)] : 0; W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
@@ -2228,8 +2229,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!b && (is_data(op) || op > LAST)) {     /* data answers itself, and so does a kind: an entry of the blueprints' package */
       if (op <= LAST || op >> 56 == BLUEPRINTS) { answer(x); break; }        /* (spec/nums.md, Coordinates: bits 56 to 63) */
       W->reason = seen_as(S_UNBOUND, nd[x].bp); W->mode = M_FAULT; break; }   /* any other entry with no binding faults and names itself */
+    if (!b && (uint64_t)op <= OUTSIDE && one_part[op] && c != 1) { fault(S_ARITY); break; }   /* quote, all, need, layer, outside and outcome take one part */
     switch (b ? -1 : op) {
-    case QUOTE: if (c != 1) fault(S_ARITY); else answer(KID(x, 0)); break;
+    case QUOTE: answer(KID(x, 0)); break;
     case ARG: {
       long long j = argn(x);
       if (j < 0) fault(S_ARITY); else if (j >= act[W->env].n) fault(S_ARG); else { const Argument *g = &ARGS(act[W->env].off)[j]; if (!g->v && g->why) W->reason = g->why; answer(g->v); }   /* a nothing a let bound, with its reason */
@@ -2273,20 +2275,17 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (!c) { cutto(W->cut); answer(E(YES)); break; }
       W->k = push(F_CUT, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
     case ALL:
-      if (c != 1) { fault(S_ARITY); break; }
       choice(x, 1, (uint32_t)ncoll, ++W->gathers, W->env);
       W->k = push(F_ALL, x, 0, W->env, W->cut, W->k, 0, W->gathers); W->cut = ncp; W->x = KID(x, 0); break;
-    case NEED: if (c != 1) { fault(S_ARITY); break; }
+    case NEED:
       if (stands(KID(x, 0), DEEP) && valued(KID(x, 0), &v)) { if (v && v != E(NO)) answer(v); else { W->v = v; W->mode = M_FAILED; } break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_NEED, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
     case RECOVER: if (c != 2) { fault(S_ARITY); break; } W->k = push(F_RECOVER, x, nafter, W->env, W->cut, ncoll, W->k, ncp); W->x = KID(x, 0); break;
-    case OUTSIDE:                         /* x runs as if asked from outside the run: what it binds is seen by every */
-      if (c != 1) { fault(S_ARITY); break; }      /* layer of the program, and a fail does not take it away */
+    case OUTSIDE:                         /* x runs as if asked from outside the run: what it binds is seen by every layer of the program, and a fail does not take it away */
       W->env = again(W->env, 0); act[W->env].lim &= ~OWN; W->x = KID(x, 0); break;
-    case LAYER: if (c != 1) { fault(S_ARITY); break; } W->k = push(F_LAYER, x, 0, W->env, W->cut, nout, W->k, nbind); W->x = KID(x, 0); break;
-    case OUTCOME:                         /* x's first outcome is seen from behind a choice point, then failed into: */
-      if (c != 1) { fault(S_ARITY); break; }      /* nothing x did stays, and the outcome is the answer */
+    case LAYER: W->k = push(F_LAYER, x, 0, W->env, W->cut, nout, W->k, nbind); W->x = KID(x, 0); break;
+    case OUTCOME:                         /* x's first outcome is seen from behind a choice point, then failed into: nothing x did stays, and the outcome is the answer */
       W->reason = 0; choice(x, 2, 0, 0, W->env);
       W->k = push(F_OUTCOME, x, ncoll, W->env, W->cut, W->k, 0, ncp - 1); W->cut = ncp; W->x = KID(x, 0); break;
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
@@ -2458,6 +2457,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case M_FAULT: { tick();
     uint32_t j = W->k;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
+    if (!j && !quiet() && USED(A_CELLS, fault_at) && held[fault_at] > E(NO)) { hand_at = W->k = push(F_ASIDE, W->x, 0, W->env, W->cut, W->reason, W->k, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* a fault nothing recovers is handed where it was raised to the node the cell of walked.fault holds (not nothing, not no), its reason in the frame, and what that answers is the faulted node's */
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
     Frame f = fr[j];
     if (f.t == F_OUTCOME) { if (ncp <= f.aux) die("an outcome's choice was closed under it");

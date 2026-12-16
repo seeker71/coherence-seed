@@ -202,17 +202,23 @@ A row that observes the machine says so (`observes`); code calls code without th
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
 observes, and the fence neither hands such a call nor names a walk through its code as differing.
 `ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
-A running program can answer what it meets as events (`form/events.ck`, loaded after the program's own
-definitions). An event is a row of its blueprint (`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`,
-`ev.row` with its state and what its handler did and changed. Raising it rings a word of a room the run keeps,
-which the walker hands back at the run's next step with no choice open (the cell `lane`, as the channel uses it),
-and the handler is the recipe bound to the event's blueprint: the package's own, or one the run bound before
-loading it. `(ev.try (e a..))` answers a fault in e's call by the implementation beneath it, or by its walk when
-e has code, and calls again. `(ev.within plan body)` answers a `full` by halving the plan the cell holds and
-trying again. `(ev.watch share least)` samples, at the walker's own look every 4,096 steps, the recipe the run is
-in; one that takes `share` percent of the samples, and at least `least`, is compiled, and its code is kept
-only when it answers the sampled call as the walk does in fewer steps. `make ask Q='region("/ck.NAME") saved("events")'`
-lists the rows; `make check-live` raises each in `ground/events.ck` and reads them from the kept region.
+A running program can answer what it meets as events (`form/events.ck`). An event is a row of its blueprint
+(`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`, `ev.row` with its state and what its handler did and
+changed. Raising it rings a word of a room the run keeps, which the walker hands back at the run's next step with no
+choice open (the cell `lane`, as the channel uses it), and the handler is the recipe bound to the event's blueprint,
+looked up from the run's top, so a program's own handler may be bound before or after the package. After
+`(ev.heals)` a fault nothing recovers is handed, where it was raised, to the node the cell `"walked.fault"` holds:
+it raises `ev.fault` (or `ev.full` for a full), and when the fault was the whole body of an entry's recipe and the
+handler answered, the entry is called again and its answer is the faulted node's; otherwise the run ends with the
+fault as before, its row left in the region. The package's handler takes the entry's code, or binds the
+implementation beneath it. `(ev.try (e a..))` does the same for a call under the program's own recover.
+`(ev.within plan body)` answers a `full` by halving the plan the cell holds and trying again. A claim
+`account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
+allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
+the walker's own look every 4,096 steps, the recipe the run is in; one that takes `share` percent of the samples,
+and at least `least`, is compiled, and its code is kept only when it answers the sampled call as the walk does in
+fewer steps. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
+`ground/events.ck` and reads them from the kept region.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.
 When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
