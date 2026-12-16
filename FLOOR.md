@@ -31,10 +31,12 @@ Processes share the machine's lanes, memory and GPU turns through one account. A
 On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocations and completed command-buffer timestamps through the existing host ABI. The caller chooses when to sample. Process measurements identify the PID and its start time. The duration of a GPU command and caller-visible wall time measure different intervals. [Measurement API](spec/core-operations.md#measuring-the-darwin-host-from-form)
 
 A running program can be offered a new implementation of one of its entries, by an ask from outside or from
-inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`. Each later call of e runs the
-candidate under an outcome, which puts back what it did, its notes included, with its own name bound to itself,
-and then the implementation in place, on the same arguments. Every answer the implementation in place gives is
-compared with the candidate's answer at that place, up to 256, and so is how many each gave. The cell `"ab"`
+inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value called
+through `(call (self))`, tried through a binding of the value itself. Each later call of e runs the candidate
+with its own name bound to itself, its notes held and taken back, and then the implementation in place, on the
+same arguments; the implementation's own calls of e run as itself. Every answer the implementation in place gives
+is compared with the candidate's answer at that place, up to 256, and so is how many each gave, and each cell the
+candidate noted last must hold the same value once the implementation in place has run. The cell `"ab"`
 holds a row for each entry: both implementations, the calls compared, the first call that answered otherwise
 with its arguments, and each side's steps and clock nanoseconds to its first answer. A side's steps are those
 its own binding counts, so what the run does between steps (an ask, the chooser) is not in them, and they are
@@ -242,11 +244,14 @@ entries bound after it. `(ev.try (e a..))` does the same for a call under the pr
 `(ev.within plan body)` answers a `full` by halving the plan the cell holds and trying again. A claim
 `account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
 allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
-the walker's own look every 4,096 steps, the recipe the run is in; one that takes `share` percent of the samples,
-and at least `least`, is compiled, and a recipe calling its code is offered through `ab.offer` (`form/ab.ck`; without
-it the row is unanswered): every call of the trial window runs both, and the row's handler said `offered` until the look
-reads ab's verdict, then `kept` or `dropped`, each side's steps and why (`fewer steps`, `no fewer steps`,
-`answers differ`). `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
+the walker's own look every 4,096 steps, the recipe the run is in, by its binding or, called as a value with none,
+by the recipe; one that takes `share` percent of the samples, and at least `least`, is offered the ideas
+`form/rewrite.ck` makes, one at a time through `ab.offer` (`form/ab.ck`; without it the row is unanswered): a memo
+for a pure recursion, an inline of a small pure callee, `opt.apply`'s fold and compiled code; a recipe that binds,
+stores or calls the host is offered none. Every call of the trial window runs both, and the row's handler said
+`offered` until the look reads ab's verdict, then `kept`, `dropped`, or `unseen` when `(ev.close)` finds the trial
+still trying, each side's steps and why (`fewer steps`, `no fewer steps`, `answers differ`, `unseen`); then the next
+idea is offered. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
 `ground/events.ck` and reads them from the kept region.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.
