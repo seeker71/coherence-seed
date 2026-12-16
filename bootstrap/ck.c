@@ -1470,7 +1470,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. When such a function declines after an answer, what it marked since it began is put
  * back and the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many
  * are left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, LENT = 1u << 31, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
@@ -1662,9 +1662,9 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     if (!r || !nd[B(r)->impl].comp) { fault(S_KIND); return 1; }
     H *t = in_hand((uint64_t)c + 1); t[0] = impl; if (c) memcpy(t + 1, a, sizeof(H) * c); a = t; c++; b = r; impl = B(r)->impl;
   }
-  uint32_t cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
+  uint32_t cool = node ? 0 : act[from].lim & COOL, lent = act[from].charged & LENT; B(b)->uses += !quiet() && !lent;   /* lent: an ask's calls keep its charge, and a binding from outside it calls takes it */
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend && !quiet()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend && !quiet() && !lent) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
@@ -1680,9 +1680,9 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (nd[impl].comp) {
     uint32_t up = node ? from : act[from].up, cut = node ? W->cut : act[from].cut;      /* given answers, it has no user */
     if (!node) last(up);                                                                /* of its own: its caller's */
-    uint32_t sees = sees_of(b, lim, from) | cool;
+    uint32_t own = !lent || act[from].charged != LENT || b < OUT, sees = own ? sees_of(b, lim, from) | cool : act[from].lim;   /* a binding from outside an ask calls is the ask's own: it sees as the ask does */
     if (!nd[impl].trusted) stray(from);              /* a recipe no writer's file holds */
-    W->env = enter(impl, a, c, sees, up, cut, b); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
+    W->env = enter(impl, a, c, sees, up, cut, !lent ? b : own ? act[from].charged : b | LENT); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
   Status got = execute_code(impl, a, c, node, from, 1, NULL);
@@ -2115,9 +2115,9 @@ static uint64_t gap = 4096, looked, between; static uint32_t looks;
 COLD void under_all(void) {
   uint32_t look = ++looks; uint64_t depth = 0, since = W->step > looked && W->step - looked <= gap ? W->step - looked : gap; looked = W->step;
   for (uint32_t e = W->env, k = W->k;; e = fr[k].env, k = fr[k].t == F_ALL || fr[k].t == F_OUTCOME ? fr[k].vals : fr[k].k, depth++) {
-    uint32_t b = act[e].charged;
+    uint32_t b = act[e].charged & ~LENT;
     if (b && (b > OUT ? b - OUT <= nout : b <= nbind) && B(b)->seen != look) { B(b)->seen = look; B(b)->under += since; }
-    if (!k) break;
+    if (!k || (fr[k].t == F_ASIDE && !fr[k].aux)) break;   /* not beneath an ask */
   }
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
@@ -2187,7 +2187,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
   uint32_t during = 0; int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
-  for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb && !quiet() ? B(cb) : &nobody;
+  for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged & ~LENT; charged = cb && !quiet() ? B(cb) : &nobody;
   int from_eval = 0;                     /* leaf entered from M_EVAL: a positive answer is a step taken, not a popped frame */
   switch (W->mode) {
   case M_EVAL: {
@@ -2209,7 +2209,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (!q) { p = notice(why); q = mk(1, E(FAULT), &p, 1, &why); }
       ntext = mark; q = mk(1, E(OUTSIDE), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why);
       W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
-      W->x = q; W->env = W->one = 0; W->cut = ncp;
+      W->x = q; W->env = again(0, 0); act[W->env].charged = LENT; W->one = 0; W->cut = ncp;   /* lent: its steps count for no recipe of the run */
     }
     H x = W->x; W->at = x;   /* a node a writer's activation evaluates is its recipe's own, or was asked where it was taken in hand */
     long long op = nd[x].comp ? catn(nd[x].bp) : -1; uint32_t c = nd[x].n, b = 0; int given = 0; H v, t, u;
@@ -2399,7 +2399,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         if (!nd[to].trusted) stray(f.env);              /* a recipe no writer's file holds */
         for (lim = f.aux; (nbind || nout) && (b = bound(to, 0, lim)) && !apply(b, lim, full, n, f.env, 0); b = 0) { d = b; lim = under(b, lim); on = (lim & ~OWN) | (on & OWN); }
         if (b) break;
-        if (d && d == act[f.env].charged && a[0] == act[f.env].recipe && B(d)->impl == a[0]) B(d)->uses += !quiet();
+        if (d && !(d & LENT) && d == act[f.env].charged && a[0] == act[f.env].recipe && B(d)->impl == a[0]) B(d)->uses += !quiet();
         uint32_t up = act[f.env].up, cut = act[f.env].cut; last(up);
         W->env = enter(a[0], full, n, on, up, cut, d); act[W->env].since = since_for(a[0], f.env); W->cut = ncp; W->x = KID(to, 0); W->mode = M_EVAL; break;
       }
