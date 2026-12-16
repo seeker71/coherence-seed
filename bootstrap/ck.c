@@ -1664,13 +1664,13 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees_of(b, lim, from) | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
-    H h = hand_e && USED(A_CELLS, hand_e) ? held[hand_e] : 0, to = h && nd[h].comp && nd[h].n == 2 ? KID(h, 0) : 0; int64_t most;   /* hands: a recipe and how many calls of each binding */
-    trying = to && is_recipe(to) && geti(KID(h, 1), &most) && B(b)->uses <= most && !quiet() && !cell_of(OBSERVES, B(b)->entry); tried = 0;
+    H h = hand_e && USED(A_CELLS, hand_e) ? held[hand_e] : 0; int64_t most;   /* hands: a recipe and how many calls of each binding (node 0 is a record of none) */
+    trying = nd[h].comp && nd[h].n == 2 && is_recipe(KID(h, 0)) && geti(KID(h, 1), &most) && B(b)->uses <= most && !quiet() && !cell_of(OBSERVES, B(b)->entry); tried = 0;
     uint64_t in = fb->me.coded; Status result = execute_code(B(b)->fast, a, c, 0, from, since != UINT32_MAX, &as); B(b)->coded += fb->me.coded - in;   /* that declined, only if its own never has; the clock's time in its code, at the outermost call */
     if (result == S_OK || result == S_NO_PATH) { B(b)->ran += !quiet(); W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     Status why; H *p = in_hand((uint64_t)c + 4); p[0] = impl; if (c) memcpy(p + 1, a, sizeof(H) * c);   /* the call is handed to the recipe hands holds, given the entry, */
     H t = tried ? mk(1, E(CLOSED), p, c + 1, &why) : 0;   /* what code answered and the recipe closed over the values: the recipe is entered below as the binding's own */
-    if (t) { B(b)->ran++; hand_at = W->k = push(F_ASIDE, t, b, from, W->cut, 0, W->k, ASIDE_HAND); p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = to; }
+    if (t) { B(b)->ran++; hand_at = W->k = push(F_ASIDE, t, b, from, W->cut, 0, W->k, ASIDE_HAND); p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = KID(h, 0); }
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
   }
   if (nd[impl].comp) {
@@ -1963,8 +1963,8 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;      /* With the entry alone it answers whether that binding has one. */
     if (r && c == 1) { W->v = B(r)->fast ? E(YES) : E(NO); return; }
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
-    if (!is_recipe(B(r)->impl) || !code_target(entered(a[1], &at))) { fault(S_KIND); return; }
-    B(r)->fast = a[1]; kept(E(FAST), r, a[1]); W->v = E(YES); return;
+    if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
+    W->v = a[1] == E(NO) ? B(r)->fast : E(YES); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took */
   }
   if (op == BOUND) {                  /* what runs an entry or a recipe: its newest binding as a node, the entry, the */
     if (c < 1 || c > 2) { fault(S_ARITY); return; }     /* implementation and whether that runs on its own binding, as one made */

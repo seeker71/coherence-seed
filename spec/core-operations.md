@@ -1252,6 +1252,10 @@ undoes it.
 none; for an e that is not bound, nothing with `unbound`. The choice of what walked
 (`form/walked.ck`) asks it of each recipe the ledger names.
 
+`(fast e no)` takes that binding's faster form away and answers the code it took: from then on
+the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
+it (`form/fence.ck`, FLOOR.md).
+
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
 compiled ones too, and when it is taken off the code runs again.
