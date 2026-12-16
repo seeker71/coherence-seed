@@ -1843,7 +1843,11 @@ static uint64_t word_cas(uint8_t *p, int64_t w, uint64_t old, uint64_t v) {   /*
   if (w == 4) { uint32_t e = (uint32_t)old; CAS(*(uint32_t *)p, &e, (uint32_t)v); return e; }
   uint64_t e = old; CAS(*(uint64_t *)p, &e, v); return e;
 }
+static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [OUTCOME] = {1, 1}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
+  [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2} };   /* the fewest and most parts an operation takes, where they are a row */
+static int misfit(long long op, uint32_t c) { return (uint64_t)op <= FAST && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
+  if (misfit(op, c)) { fault(S_ARITY); return; }
   Status why; int64_t m, n, r = 0;
   if (op == HOST_TARGET) { if (c) fault(S_ARITY); else W->v = catalogue(HOST_ABI ? HOST_ABI : NO); return; }
   if (op == HAS_TARGET) {
@@ -1858,7 +1862,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     W->v = mk(1, E(CLOSED), a, c, &why); return;
   }
   if (op == FAULT) {                  /* the program's own fault: its reason is whatever node it gives */
-    if (c != 1) { fault(S_ARITY); return; }
     W->reason = a[0] ? a[0] : notice(S_NOTHING_IN); W->mode = M_FAULT; return;
   }
   if ((op >= TAKE && op <= STORE) || op == CAS) {   /* a room: bytes in the region under a blueprint, read and changed in place. While */
@@ -1903,7 +1906,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   }
   if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, act[env].lim >> 31); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || vouches(node, env); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
-    if (c != 1) { fault(S_ARITY); return; }
     if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     if (op == ENCODE) { uint64_t mark = ntext; size_t len; uint8_t *cb = cbytes(a[0], &len); W->v = mk(0, E(BYTES), cb, len, &why); ntext = mark; return; }
     if (nd[a[0]].comp) { fault(S_KIND); return; }
@@ -1946,7 +1948,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   }
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
     int64_t o = 0, n = 0; uint64_t guard = fb->a[A_STACK].off;
-    if (c != (op == PEEK ? 2u : 1u)) { fault(S_ARITY); return; }
     if (!a[0] || (op == PEEK && !a[1])) { nothing_as(S_NOTHING_IN); return; }
     if (op == HANDLE) { if (a[0] > SEEDED && a[0] < nn && a[0] != W->handed) { W->handed = a[0] > W->handed ? a[0] : W->handed; W->handeds++; } if (live_floor && a[0] >= live_floor && a[0] < nn) lifted |= ncp > 0 || coding != 0; W->v = mki(a[0]); return; }   /* adopt asks what was given: the highest handle above the catalogue, and how many changes */
     if (!geti(a[0], &o) || (op == PEEK && !geti(a[1], &n))) { fault(S_KIND); return; }
@@ -1959,19 +1960,17 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     W->v = mk(0, E(BYTES), copy, (uint64_t)n, &why); ntext = mark; return;
   }
   if (op == NOTHING) {                /* an answer of nothing, and the reason beside it */
-    if (c != 1) { fault(S_ARITY); return; }
     W->v = 0; W->reason = a[0] ? a[0] : notice(S_NOTHING_IN); return;
   }
   if (op == FAST) {                   /* code as a faster form of the newest binding of an entry or a recipe: tried first */
-    uint64_t at; if (c < 1 || c > 2) { fault(S_ARITY); return; }   /* wherever that binding runs. A form of what is there, it is not undone. */
+    uint64_t at;   /* wherever that binding runs. A form of what is there, it is not undone. */
     uint32_t r = bound(a[0], 0, ~0u);      /* With the entry alone it answers whether that binding has one. Node 0 is never bound. */
     if (r && c == 1) { W->v = B(r)->fast ? E(YES) : E(NO); return; }
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
     W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took, or no */
   }
-  if (op == BOUND) {                  /* what runs an entry or a recipe: its newest binding as a node, the entry, the */
-    if (c < 1 || c > 2) { fault(S_ARITY); return; }     /* implementation and whether that runs on its own binding, as one made */
+  if (op == BOUND) {                  /* what runs an entry or a recipe: its newest binding as a node, the entry, the implementation and whether that runs on its own binding, as one made */
     uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;       /* in a layer does. Seen from the top of the program, or, with a second */
     if (r && c == 2) {                /* entry, as that entry's own implementation sees it */
       uint32_t of = a[1] ? bound(a[1], 0, ~0u) : 0;
@@ -1981,8 +1980,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     H p[3] = { a[0], B(r)->impl, (r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r ? E(YES) : E(NO) };
     W->v = mk(1, E(BINDING), p, 3, &why); return;
   }
-  if (op == UNBIND) {                 /* the newest binding of an entry is taken out of its chain; the record */
-    if (c != 1) { fault(S_ARITY); return; }      /* that says so points back at it, so a fail restores it */
+  if (op == UNBIND) {                 /* the newest binding of an entry is taken out of its chain; the record that says so points back at it, so a fail restores it */
     if (!(act[env].lim & OWN)) {    /* from outside: the newest one made there, which no fail brings back */
       uint32_t j = nout; while (j && out[j-1].entry != a[0]) j--;
       if (j && a[0]) { out[j-1].entry = 0; while (nout && !out[nout-1].entry) nout--; }
@@ -1994,7 +1992,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   }
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
     H key = a[0];                     /* open, what it held before goes on the trail, and a fail puts it back */
-    if (c != (op == HELD ? 1u : 2u)) { fault(S_ARITY); return; }
     if (!key || (op != HELD && !a[1])) { nothing_as(S_NOTHING_IN); return; }
     if (op == HELD) { if (!(W->v = USED(A_CELLS, key) ? held[key] : 0)) W->reason = notice(S_EMPTY); else read_cell(key, env); return; }
     touch(A_CELLS, key); wrote(key, env, node ? nd[node].trusted : making);
@@ -2178,7 +2175,6 @@ static int part(H s, H *t) {
 }
 static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door is what ice planted */
 static uint32_t top = ~COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
-static const uint8_t one_part[OUTSIDE + 1] = { [QUOTE] = 1, [ALL] = 1, [NEED] = 1, [LAYER] = 1, [OUTSIDE] = 1, [OUTCOME] = 1 };
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
   const uint64_t text_base = ntext;
@@ -2229,7 +2225,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!b && (is_data(op) || op > LAST)) {     /* data answers itself, and so does a kind: an entry of the blueprints' package */
       if (op <= LAST || op >> 56 == BLUEPRINTS) { answer(x); break; }        /* (spec/nums.md, Coordinates: bits 56 to 63) */
       W->reason = seen_as(S_UNBOUND, nd[x].bp); W->mode = M_FAULT; break; }   /* any other entry with no binding faults and names itself */
-    if (!b && (uint64_t)op <= OUTSIDE && one_part[op] && c != 1) { fault(S_ARITY); break; }   /* quote, all, need, layer, outside and outcome take one part */
+    if (!b && misfit(op, c)) { fault(S_ARITY); break; }
     switch (b ? -1 : op) {
     case QUOTE: answer(KID(x, 0)); break;
     case ARG: {
@@ -2395,7 +2391,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
           W->v = E(YES); break;
         }
       }
-      if (op == CALL) {
+      if (op == CALL) {                 /* a binding as (bound e) gives it: the entry's newest, as the top sees it, applied in its own view */
+        if (nd[a[0]].bp == E(BINDING) && (b = bound(KID(a[0], 0), 0, ~0u)) && apply(b, ~0u, a + 1, c - 1, f.env, 0)) break;
         const H *full; uint32_t n, on = act[f.env].lim, d = act[f.env].charged;    /* a recipe whose code declined is charged its own walk */
         H to = callee(a[0], a + 1, c - 1, &full, &n);    /* a call its own code declined runs wholly on what lies beneath that code */
         if (!to) { fault(S_NOT_A_RECIPE); break; }
@@ -2455,9 +2452,12 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; if (fb->me.top) rise(q); }
     break; }
   case M_FAULT: { tick();
-    uint32_t j = W->k;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
+    uint32_t j = W->k, a = W->env, cb = act[a].charged;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
-    if (!j && !quiet() && USED(A_CELLS, fault_at) && held[fault_at] > E(NO)) { hand_at = W->k = push(F_ASIDE, W->x, 0, W->env, W->cut, W->reason, W->k, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* a fault nothing recovers is handed where it was raised to the node the cell of walked.fault holds (not nothing, not no), its reason in the frame, and what that answers is the faulted node's */
+    if (!j && !quiet() && USED(A_CELLS, fault_at) && held[fault_at] > E(NO)) {   /* a fault nothing recovers is handed to the node the cell of walked.fault holds (not nothing, not no), at the call of the binding it met: the frames charged to that binding are given back down to the */
+      for (j = W->k; j && act[fr[j].env].charged == cb; j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k) a = fr[j].env;   /* frame its answer goes to, with the */
+      while (ncp && cp[ncp-1].mfr > j) ncp--; nfr = j + 1;   /* choices the call opened; the frame holds the faulted node, the call's activation and the reason, */
+      hand_at = W->k = push(F_ASIDE, W->x, a, fr[j].env, W->cut, W->reason, j, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* and what that node answers is the call's */
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }
     Frame f = fr[j];
     if (f.t == F_OUTCOME) { if (ncp <= f.aux) die("an outcome's choice was closed under it");

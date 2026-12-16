@@ -662,9 +662,11 @@ A process alone answers its own events with the same bell (`form/events.ck`). It
 finds the word's place in the area `rooms`, and notes that place and a recipe in the cell `lane`, so the walker
 hands what rang to it at the next step with no choice open. An event is a row (`ev.row`: the event,
 its state, what the handler did, what it changed) in the cell `"events"`; the event is a record of its own
-blueprint, and the handler is what that blueprint is bound to. A fault nothing recovers is handed, where it was
-raised, to the node the cell `"walked.fault"` holds, in an aside frame that holds the faulted node, its activation
-and the reason; what that node answers is the faulted node's answer, and a fault inside it ends the run as before.
+blueprint, and the handler is what that blueprint is bound to. A fault nothing recovers is handed to the node the
+cell `"walked.fault"` holds at the call of the binding it met: the walker follows the frames charged to that binding
+down to the frame the call's answer goes to, closes the choices opened above it and gives back the frames, and pushes
+an aside frame there that holds the faulted node, the call's activation (`i`) and the reason (`vals`); what that node
+answers is the call's answer, and a fault inside it ends the run as before.
 The lane's `refused` counts every growth the allowance refused, in a process alone or shared. The walker's own look
 (`walked.during`) samples the binding charged for the activation of its aside frame, which is how `ev.watch` finds a
 recipe taking most of the steps. `make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered

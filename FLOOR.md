@@ -218,11 +218,13 @@ A running program can answer what it meets as events (`form/events.ck`). An even
 changed. Raising it rings a word of a room the run keeps, which the walker hands back at the run's next step with no
 choice open (the cell `lane`, as the channel uses it), and the handler is the recipe bound to the event's blueprint,
 looked up from the run's top, so a program's own handler may be bound before or after the package. After
-`(ev.heals)` a fault nothing recovers is handed, where it was raised, to the node the cell `"walked.fault"` holds:
-it raises `ev.fault` (or `ev.full` for a full), and when the fault was the whole body of an entry's recipe and the
-handler answered, the entry is called again and its answer is the faulted node's; otherwise the run ends with the
-fault as before, its row left in the region. The package's handler takes the entry's code, or binds the
-implementation beneath it. `(ev.try (e a..))` does the same for a call under the program's own recover.
+`(ev.heals)` a fault nothing recovers is handed to the node the cell `"walked.fault"` holds at the call of the
+binding it met: the walker gives back the frames and choices of that call and keeps its activation. The node raises
+`ev.fault` (entry, why, the call's arguments, the place that faulted), or `ev.full` for a full, and when the handler
+answered, the entry is called again and its answer is the call's; otherwise the run ends with the fault as before,
+its row left in the region. The package's handler takes the entry's code, or binds the implementation beneath it.
+`(call (bound e) a..)` applies the entry's newest binding in its own view, which is how the package's handlers reach
+entries bound after it. `(ev.try (e a..))` does the same for a call under the program's own recover.
 `(ev.within plan body)` answers a `full` by halving the plan the cell holds and trying again. A claim
 `account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
 allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
