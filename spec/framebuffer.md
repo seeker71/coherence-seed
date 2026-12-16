@@ -658,6 +658,14 @@ profile of any run is in its region with nothing added:
   at, so a recursion millions deep is looked at in time linear in its steps. It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.
 
+A process alone answers its own events with the same bell (`form/events.ck`). It takes a room of one word,
+finds the word's place in the area `rooms`, and notes that place and `ev.answer` in the cell `lane`, so the walker
+hands what rang to `ev.answer` at the next step with no choice open. An event is a row (`ev.row`: the event,
+its state, what the handler did, what it changed) in the cell `"events"`; the event is a record of its own
+blueprint, and the handler is what that blueprint is bound to. The walker's own look (`walked.during`) samples the
+binding charged for the activation of its aside frame, which is how `ev.watch` finds a recipe taking most of the
+steps. `make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered or unanswered.
+
 The member record also counts what the start did for what walked, each a word of the process's own (`fb.own`), so a run that
 enters an image begins at 0: `chosen` and `choosing`, how many times the chooser (`form/walked.ck`) ran and the steps it walked;
 `claimed`, whether the run entered a start that was due and took it on; `imaged`, whether it saved an image of its start;
