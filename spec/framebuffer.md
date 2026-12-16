@@ -749,10 +749,7 @@ its records. The writer marks what it has written with `hold`, which the outcome
 activation, its cut scope and the reason in hand are kept in a frame and taken up again.
 
 The node is evaluated as `(outcome (outside x))` (`spec/core-operations.md`, entries 82 and
-101), with no arguments. What it walks counts for no recipe of the run: a call it makes keeps the ask's charge, and
-the run's own bindings count no use, step, node or time beneath an ask (`under` stops at it), nor run their faster
-form there. A binding from outside that the ask calls from its top is its own: it sees as the ask sees, and what it
-walks, with every call beneath it, counts for that binding. So a request can read any cell and call anything the program has
+101), with no arguments. So a request can read any cell and call anything the program has
 bound; what it binds is bound from outside the run, seen at every layer and kept; and nothing
 else it did stays but its notes, whether it answered, failed or faulted. The writer is given the
 same 16 MiB past the allowance as the answer line and the final cache and tally writes.
@@ -781,10 +778,12 @@ before it is done or passed; row 0's ticket is the last one done. A waiting aske
 one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
 ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
 
-`region/lend.ck` asks the same way, but lends: it sends the node bound from outside as `ask.lent` and called, so
-the ask is a binding of its own. It binds `note` to `hold` while the node runs under an outcome, so the node's notes
-are put back with it; then it takes away every binding it made from outside, itself last, and answers the node's
-answer, or fails or faults as the node did. An ask can so load `region/all.ck` and the lens into a run that has
+`region/lend.ck` asks the same way, but lends: it sends the node wrapped by `ask.lent`, which keeps a copy of
+each of the run's own binding records and binds `note` to `hold` while the node runs under an outcome, so the node's
+notes are put back with it. Then it takes away every binding it made from outside, writes back, with `store`, each
+record of the run's own whose counts moved (its uses, steps, nodes and time, and those of its faster form), and
+answers the node's answer, or fails or faults as the node did. What the ask walked then counts for no recipe of the
+run. An ask can so load `region/all.ck` and the lens into a run that has
 neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way, twice,
 to show the steps and words of its own recipe `#9003`, and reads the run's own bindings' counts the same after:
 

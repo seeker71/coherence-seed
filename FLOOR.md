@@ -49,8 +49,7 @@ that differs only through its own recursion, a generator whose second answer dif
 notes do not stand; `make check-live` offers three from a second process to a running program and reads them
 from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
 An ask sent through `region/lend.ck` is lent what it loads: the run takes back every binding and note the ask
-made when it ends, and what the ask walks counts for the ask's own binding, not for the run's recipes it walks
-through. So an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has neither and
+made when it ends, and writes back the counts of each of its own bindings the ask walked through, in Form. So an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has neither and
 read its own recipes in words without changing them; `make check-live` does so twice and finds the run's own
 counts, notes, outside bindings and what it prints as before (`spec/framebuffer.md`).
 

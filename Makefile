@@ -776,8 +776,9 @@ check-image: seed-run
 # The recipes the run is running are read once it has said, inside its loop, that it is there (#1007): before, it walks an
 # unnamed recursion, and a read lands in a named one or not by when the host lets the asker in. Then region/lend.ck asks it to
 # load region/all.ck, with the lens, and show the steps and words of its own bindings of #9003, twice: what that ask binds from
-# outside is taken away when it ends and its notes are held and put back (ask.lent), and what it walks counts for its own binding,
-# so the run's own bindings count as before, but for the one it waits in, and the run still prints its answer.
+# outside is taken away when it ends, its notes are held and put back, and each of the run's own binding records whose counts
+# it moved is written back as it was (ask.lent), so the run's own bindings count as before, but for the one it waits in, and
+# the run still prints its answer.
 # Beside it ground/ab-live.ck calls three entries in a loop; a second process loads form/ab.ck into it, offers each a new recipe and
 # reads saved("ab") from its region while it runs. The run is first given work of some 1,200 steps to do between its steps every
 # 4,096 (walked.during), which lands inside one side's call or another by where the run stands: a side is judged by the steps of
