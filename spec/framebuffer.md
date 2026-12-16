@@ -670,7 +670,9 @@ answers is the call's answer, and a fault inside it ends the run as before.
 The lane's `refused` counts every growth the allowance refused, in a process alone or shared. The walker's own look
 (`walked.during`) samples the binding charged for the activation of its aside frame, which is how `ev.watch` finds a
 recipe taking most of the steps. When the program ends with an answer, after what was held back for later, the
-walker runs once what the cell `walked.end` holds and keeps the answer it had; `ev.watch` closes its trials there.
+walker runs what the cell `walked.end` holds, while it holds a node with children, and keeps the answer it had;
+`ev.watch` notes there a node that clears the cell, closes its trials and calls one recipe more, the step at which
+the walker answers the bell those verdicts rang.
 `make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered
 or unanswered.
 

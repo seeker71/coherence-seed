@@ -253,8 +253,9 @@ stores or calls the host is offered none. Every call of the trial window runs bo
 `offered` until the look reads ab's verdict, then `kept`, `dropped`, or `unseen` when `(ev.close)` finds the trial
 still trying, each side's steps and why (`fewer steps`, `no fewer steps`, `answers differ`, `notes differ` with the cell, `unseen`); then the next
 idea is offered. The look samples while a trial runs, outside ab's own code, and a recipe it finds then waits
-until no trial is trying. `ev.watch` notes `ev.close` in the cell `walked.end`, which the walker runs once when the
-program ends with an answer, so a run that ends by itself closes its trials. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
+until no trial is trying. `ev.watch` notes in the cell `walked.end` a node that clears the cell and calls `ev.close`; the
+walker runs it where it runs what `after` held, once the program ends with an answer, so a run that ends by itself
+closes its trials. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
 `ground/events.ck` and reads them from the kept region.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.
