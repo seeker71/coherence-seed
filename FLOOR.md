@@ -47,8 +47,7 @@ compile and tests recovery from a damaged leaf.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
 what the cell `walked.during` holds (`form/walked.ck`), inside an outcome and under whatever choices are
-open; what it decides is Form's. Its first look keeps what each binding has walked so far, as one list of
-their steps; every process takes that look, so it reads each binding's steps in a few steps, not byte by byte. It asks first
+open; what it decides is Form's. Its first look keeps what each binding has walked so far. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
 open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
