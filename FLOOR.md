@@ -30,6 +30,17 @@ Processes share the machine's lanes, memory and GPU turns through one account. A
 
 On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocations and completed command-buffer timestamps through the existing host ABI. The caller chooses when to sample. Process measurements identify the PID and its start time. The duration of a GPU command and caller-visible wall time measure different intervals. [Measurement API](spec/core-operations.md#measuring-the-darwin-host-from-form)
 
+A running program can be offered a new implementation of one of its entries from outside, by an ask that
+loads `form/ab.ck` and calls `(ab.offer (quote e) recipe n)`. Each later call of e runs the candidate
+under an outcome, which puts back what it did, and then the implementation in place, on the same arguments.
+The cell `"ab"` holds a row for each entry: both implementations, the calls compared, the first call that
+answered otherwise with its arguments, and each side's walker steps and clock nanoseconds. A candidate that
+differs is dropped at that call. After n calls that answered the same, it is bound in place of the one before
+when it walked fewer steps, or as many in less time, and dropped otherwise.
+`make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes. `ground/ab-trial.ck` holds
+the three outcomes in one run, and `make check-live` offers them from a second process to a running program
+and reads them from its region. What is open is the group `ab` of `floor/records.ck`.
+
 ### Starts and compiled units
 
 `region/rest.ck` checks a start against the files it read. A checkout records its witness
