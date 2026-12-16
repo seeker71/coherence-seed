@@ -52,7 +52,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `(a, b)` | what a answers, then what b answers |
 | `"text"` `12` `'word` `word` | the text, the number, the entry. A bare word that is a step of the language is the step, so the entry `count` is written `'count`. |
 | `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
-| `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root |
+| `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root. A row of a region is read the same way: its blueprint is the `bp` its record carries, and its parts are its record's fields in `region/layout.ck`, of kind `node` for a handle, `int` for a number and `bytes` otherwise, so `^`, `up`, `*` and `.2` read a row as they read a node |
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`), or a package path rendered with `written("nums/lang-java.ck")` |
 | `file("p")` `open` `learn` `raw` | the node a file stores, a package's declarations made known but for those the running query holds with another body; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
@@ -64,7 +64,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
 | `saved("bare-reads")` `node("text")` | the kept query of that name, asked; the node a text is |
 | `by-id("hex")` | the node whose content id the 64 hex digits are, when the region holds it and its id has been made; nothing otherwise. A step that is given a node's id starts from that node without reading or printing it again |
-| `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
+| `region("/ck.name")` `region("PID")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run. A process id asks a run with no name for one, as `fb show PID` does (`spec/framebuffer.md`); the id of a process that has ended reads its kept `/ck.pid.PID` |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
 | `record("activations")` | the record of that area at the place the subject, a number, says |
 | `machine` `member` `cell(key)` | the walker's registers as a row; the process's member record as a row; what the cell of that leaf holds |
@@ -131,6 +131,11 @@ Run these on the current tree to see which files contribute each result.
     answered, of a run that read every file through the lens, `lens.bare 9261579 35498 489372`: the rows
     `fb cost` shows, with the entry in its word. Without `region(..)` the query asks its own run.
 12. **The recipe each frame stands in**: `region("/ck.name") area("frames") {.node, .env record("activations") .recipe}`.
+    The entry each frame is charged to, innermost last, is `saved("running")`; `region("PID") saved("running") | tally(.)`
+    says what a run is doing now, and without `region(..)` the query says it of itself.
+    The same question over shapes answers alike over the stored layout, a kept region, a running one and the
+    asking run: `'activation parts {.place, .name, .kind}`, `region("PID") area("activations") | take(1) parts {.place, .name, .kind}`
+    (`make check-live` holds the four to each other).
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
 
@@ -140,6 +145,15 @@ pass the prepared query. A load step checks its package is present and passes on
 
 ## Limits
 
+- Asked of a running region, these answer: what it is running (`saved("running")`), which bindings are hot
+  (`area("bindings")`, `saved("recipe-cost")`), each binding's implementation, the one before it and its code
+  (`.impl`, `.prev`, `.fast`), the recipe interface of an implementation (`.impl parameters`, `arity`), what it made
+  by blueprint (`area("nodes") .bp`, about 0.3 ms a row) and each row's parts through reflect. These do not yet: a
+  recipe's declared shape and parameters as the far run holds them (`.entry declared` and `.entry parameters` read the
+  asking run's own packages); the binding an activation is charged to without the hand-taken one (the layout does not
+  say that `charged` counts from one); `'binding parts` as a record, since that entry is also the blueprint of the
+  operation's node; a run in a host call or in code it was given, which answers an ask by its id only when it steps.
+  `make ask Q='saved("open-parts") [.0 = "query"]'` lists them.
 - A single region can be watched throughout a search. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
   A cell of a far region is found by the handle of a leaf key in its first lane. A recording supplies frame metadata through `frames`.
