@@ -243,8 +243,10 @@ entries bound after it. `(ev.try (e a..))` does the same for a call under the pr
 `account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
 allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
 the walker's own look every 4,096 steps, the recipe the run is in; one that takes `share` percent of the samples,
-and at least `least`, is compiled, and its code is kept only when it answers the sampled call as the walk does in
-fewer steps. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
+and at least `least`, is compiled, and a recipe calling its code is offered through `ab.offer` (`form/ab.ck`; without
+it the row is unanswered): every call of the trial window runs both, and the row's handler said `offered` until the look
+reads ab's verdict, then `kept` or `dropped`, each side's steps and why (`fewer steps`, `no fewer steps`,
+`answers differ`). `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
 `ground/events.ck` and reads them from the kept region.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.
