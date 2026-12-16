@@ -37,8 +37,8 @@ starts and checks actual image entry.
   fifth of a second, the nodes, the binding the running activation is charged to, the outcome
   when it is done, and the five bindings of most steps (below, "Where a run spends its time").
   It takes away the rows of the gone as a start does.
-- **Asking a run with no name for one.** `fb show PID` (and `cost`, `record`) names a process by
-  its id. When its row has no name, the observer writes `?` there and waits up to two seconds; at
+- **Asking a run with no name for one.** `fb show PID` (and `cost`, `record`), and a query's `region("PID")`
+  (`region/far.ck`, `far.published`), name a process by its id. When its row has no name, the observer writes `?` there and waits up to two seconds; at
   its next step the walker copies every page its areas and heads have written, the text's too,
   into a new object `/ck.pid.<pid>` and maps it where the region lies, all but the stack and the
   page under it, then writes that name in its row. The run goes on in a region others see, as if
