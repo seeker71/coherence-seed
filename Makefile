@@ -2256,7 +2256,7 @@ held-back-packages: ck $(KINDS)
 # return and restore. At its first eight states it also keeps a copy before and after the held restore leaf, and once the
 # program is done restores the first by the recipe walk.restore, walked, its loads and stores sent to that copy, and holds
 # the leaf's copy to it byte for byte. Both Darwin targets use their own
-# calling leaves and the host constant rows. Beside the seven programs a fail is taken under a choice that a hold, notes,
+# calling leaves and the host constant rows. Beside six programs a fail is taken under a choice that a hold, notes,
 # a room's byte, an act held back and a binding were made under, so each part the restore puts back is compared. The
 # planted restore is compiled from walk.restore with walk.uncell doing nothing and stands on both compiled sides: they agree,
 # and the walked recipe names it.
@@ -2265,7 +2265,7 @@ flow-walker: ck seed-run
 	  if [ "$$(uname -s)" = Darwin ]; then work="$$d"; \
 	  for cpu in arm64 x86_64; do if ! arch -$$cpu /usr/bin/true 2>/dev/null; then continue; fi; $(darwin_test_runner); \
 	  printf '%s\n' '(let r (take u8 8) set (store r 0 1 5) kept (seq (hold "probe.h" 0) (note "probe.n" 0) yes) (first (choice (seq (hold "probe.h" 1) (note "probe.n" 1) (note "probe.n" 2) (store r 0 1 9) (after {x | (note "probe.a" x)} 3) (bind #134960 {x | (x + 1)}) (fail)) (tuple (held "probe.h") (held "probe.n") (load r 0 1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/restores.ck"; \
-	  set -- ground/recursion.ck ground/cut-through.ck ground/recover-through-all.ck ground/choice-reentered.ck ground/exhausted.ck ground/held-back.ck ground/need-moves-on.ck "$$d/restores.ck"; \
+	  set -- ground/recursion.ck ground/cut-through.ck ground/recover-through-all.ck ground/choice-reentered.ck ground/exhausted.ck ground/need-moves-on.ck "$$d/restores.ck"; \
 	  { printf '%s\nice/seed.ck\n' "$$1"; shift; printf '%s\n' "$$@"; } | "$$runner" text region/leaves.ck >"$$d/comparisons.$$cpu" || { cat "$$d/comparisons.$$cpu"; exit 1; }; \
 	  for p in ground/recursion.ck "$$@"; do grep -F "$$p: " "$$d/comparisons.$$cpu" | grep -Eq ": [1-9][0-9]* states, [0-9]+ skipped, walk.ret [1-9][0-9]*, walk.restore [1-9][0-9]*, walked [1-9][0-9]*, none differing$$" || { cat "$$d/comparisons.$$cpu"; exit 1; }; done; \
 	  printf '%s\n' '(seq (if ((host-target) = amd64-sysv) (step (read (file "form/floor-x86.ck"))) (step (read (file "form/compile.aarch64.ck")))) (layer (seq (bind walk.uncell {t m | 0}) (bind walk.restore (child (bound walk.restore) 1 binding)))) (note form.took 0) (note form.fell 0) (note "leaves.planted-restore" (if ((host-target) = amd64-sysv) (x64.floor walk.restore 1) (emit.floor (op.spread {entry body sees | body} (bound walk.restore))))) (step (read (file "region/leaves.ck"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/restore-planted.ck"; \
@@ -2286,7 +2286,7 @@ flow-walker: ck seed-run
 	  (cd "$$ref" && ./ck text lens/to-nodes.ck lens/all.ck <planted.txt >planted.ck && mv planted.ck "$$writer" && CK_NO_BOOT=1 ./ck text form/seed.ck >seed.planted); \
 	  rc=0; printf 'ground/recursion.ck\n%s' "$$ref/seed.planted" | "$$runner" text region/leaves.ck >"$$d/planted.out" 2>&1 || rc=$$?; \
 	  { [ "$$rc" != 0 ] && grep -q 6c65617665732d646966666572 "$$d/planted.out"; } || { echo "held back: a seed whose writer was changed is not told from the leaf compiled at the start: $$(head -c 300 "$$d/planted.out")"; exit 1; }; \
-	  echo "walker: $$cpu return and restore agree on the copied region across seven programs and a fail under each mark the restore puts back, the held restore agrees with walk.restore walked over a copy, and the planted seed and a planted restore both compiled sides share are each named"; \
+	  echo "walker: $$cpu return and restore agree on the copied region across six programs and a fail under each mark the restore puts back, the held restore agrees with walk.restore walked over a copy, and the planted seed and a planted restore both compiled sides share are each named"; \
 	  done; else echo "walker: region copy comparison requires Darwin"; fi
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.asked.$$$$) > /dev/null 2>&1 || true' EXIT; \
 	  mkdir -m 700 "$$d/first" "$$d/again" "$$d/once" "$$d/planted" "$$d/torn" "$$d/fresh" "$$d/forge" "$$d/together" "$$d/b1" "$$d/b2" "$$d/w1" "$$d/s1" "$$d/s2" "$$d/s3"; { printf '%s\n' 'saved("bare-reads")'; $(NODE_FILES); } > "$$d/in"; \

@@ -155,7 +155,8 @@ At its first eight states per program it also keeps a copy before and after the 
 leaf; when the program is done it restores the first by the recipe `walk.restore` itself, walked,
 with `load` and `store` sent to that copy, and holds the leaf's copy to it byte for byte. A
 program of its own fails under a choice that a hold, notes, a room's byte, an act held back and a
-binding were made under. Its plant compiles `walk.restore` with `walk.uncell`
+binding were made under; it stands where `ground/held-back.ck` stood, whose first host call the
+comparison's `outcome` refuses (irreversible), so it had compared only the start of what it steps. Its plant compiles `walk.restore` with `walk.uncell`
 doing nothing and puts it on both compiled sides: they agree with each other, and the walked
 recipe names it. The start's return leaf (`walk.go`) and its digest leaf are held only against
 the seed's leaves, not the walker, and only in the full run: `make check` and the fence do not
