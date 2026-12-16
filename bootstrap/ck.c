@@ -2452,10 +2452,10 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (q->i + 1 >= nd[q->node].n) ncp--; else { q->i++; q->by = W->at; if (fb->me.top) rise(q); }
     break; }
   case M_FAULT: { tick();
-    uint32_t j = W->k, a = W->env, cb = act[a].charged;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
+    uint32_t j = W->k, a = W->env;                    /* an all's frame keeps the way out of it in vals; its own k is nothing */
     while (j && fr[j].t != F_RECOVER && fr[j].t != F_OUTCOME) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k;
-    if (!j && !quiet() && USED(A_CELLS, fault_at) && held[fault_at] > E(NO)) {   /* a fault nothing recovers is handed to the node the cell of walked.fault holds (not nothing, not no), at the call of the binding it met: the frames charged to that binding are given back down to the */
-      for (j = W->k; j && act[fr[j].env].charged == cb; j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k) a = fr[j].env;   /* frame its answer goes to, with the */
+    if (!j && !quiet() && USED(A_CELLS, fault_at) && held[fault_at] > E(NO)) {   /* a fault nothing recovers is handed to the node the cell of walked.fault holds (not nothing, not no), at the call it met: the frames of that call and those it made are given back down to the */
+      for (j = W->k; j && fr[j].env >= W->env; j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k) a = fr[j].env;   /* frame its answer goes to, with the */
       while (ncp && cp[ncp-1].mfr > j) ncp--; nfr = j + 1;   /* choices the call opened; the frame holds the faulted node, the call's activation and the reason, */
       hand_at = W->k = push(F_ASIDE, W->x, a, fr[j].env, W->cut, W->reason, j, ASIDE_HAND); W->x = held[fault_at]; W->env = 0; W->cut = ncp; W->mode = M_EVAL; break; }   /* and what that node answers is the call's */
     if (!j) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; }

@@ -663,8 +663,8 @@ finds the word's place in the area `rooms`, and notes that place and a recipe in
 hands what rang to it at the next step with no choice open. An event is a row (`ev.row`: the event,
 its state, what the handler did, what it changed) in the cell `"events"`; the event is a record of its own
 blueprint, and the handler is what that blueprint is bound to. A fault nothing recovers is handed to the node the
-cell `"walked.fault"` holds at the call of the binding it met: the walker follows the frames charged to that binding
-down to the frame the call's answer goes to, closes the choices opened above it and gives back the frames, and pushes
+cell `"walked.fault"` holds at the call it met: the walker follows the frames of the faulted activation and those above it
+in the stack of activations down to the frame the call's answer goes to, so a recursion heals at the call that faulted, closes the choices opened above it and gives back the frames, and pushes
 an aside frame there that holds the faulted node, the call's activation (`i`) and the reason (`vals`); what that node
 answers is the call's answer, and a fault inside it ends the run as before.
 The lane's `refused` counts every growth the allowance refused, in a process alone or shared. The walker's own look
