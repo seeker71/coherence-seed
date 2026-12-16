@@ -612,9 +612,9 @@ executable and run after the program in its region on the bootstrap's code alone
 program bound changes it; a copy of `ck` takes that file with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
-`ck run` does, written in form. `ground/ab-trial.ck` offers three entries a new recipe each
-(`form/ab.ck`), runs both on the same calls, and keeps the candidate that answered the same and walked fewer
-steps: a measure the clock and the machine's load do not move.
+`ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each
+(`form/ab.ck`), runs both on the same calls and compares every answer, and keeps the candidate that answered
+the same and walked fewer steps: a measure the clock and the machine's load do not move.
 
 ## Entry 81: the step
 

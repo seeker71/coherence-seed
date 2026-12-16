@@ -774,8 +774,8 @@ check-image: seed-run
 # (macOS, CK_IMAGES not empty) the region must then say the run entered an image of its start or saved one, which a start an ask
 # reached does not. An ask that is not taken is said at once, and so is a run to ask that ended, with where the check stood.
 # Beside it ground/ab-live.ck calls three entries in a loop; a second process loads form/ab.ck into it, offers each a new recipe and
-# reads saved("ab") from its region while it runs. A region read while its nodes move is a sample, so the rows are read until one
-# read holds all three verdicts.
+# reads saved("ab") from its region while it runs. The check asks the run until it has decided all three, then reads the region
+# once: a far read takes a cell only below the lane's settled count, with no collection begun or ended across it, so it is whole.
 check-live: ck
 	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
@@ -819,7 +819,8 @@ check-live: ck
 	  k=0; until case "$$(abask '(held #1006)')" in '(list "node" '[1-9]*) true;; *) false;; esac; do abgoes "before it called its entries"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "ab: the run did not call its entries"; exit 1; }; sleep 0.05; done; \
 	  offered=$$(abask '(seq (step (read (file "form/ab.ck"))) (tuple (ab.offer (quote #1200) {n | ((n * (n + 1)) / 2)} 8) (ab.offer (quote #1201) {n | (if (n < 1) 0 (((n * 2) + (call (self) (n - 1))) - n))} 8) (ab.offer (quote #1202) {n | (if ((n - ((n / 3) * 3)) = 0) 0 ((n * (n + 1)) / 2))} 8)))'); \
 	  [ "$$offered" = '(list "node" (list yes yes yes))' ] || { echo "ab: the three offers from outside answered '$$offered'"; exit 1; }; \
-	  k=0; until abrows=$$(abq 'saved("ab") {.0, .11, .4, .5, .6, .7, .8, .9, .10}'); [ "$$(printf '%s\n' "$$abrows" | awk -F'\t' '$$2 == "kept" || $$2 == "dropped"' | wc -l | tr -d ' ')" = 3 ]; do abgoes "while its entries were tried"; k=$$((k+1)); [ $$k -lt 600 ] || { echo "ab: three verdicts were not read"; printf '%s\n' "$$abrows"; exit 1; }; sleep 0.05; done; \
+	  k=0; until [ "$$(abask '(count (all (let rows (held "ab") r (child rows (range 0 (count rows))) (when (not ((child r 11 ab.row) = "trying")) r))))')" = '(list "node" 3)' ]; do abgoes "while its entries were tried"; k=$$((k+1)); [ $$k -lt 600 ] || { echo "ab: the run did not decide its three trials"; exit 1; }; sleep 0.05; done; \
+	  abrows=$$(abq 'saved("ab") {.0, .11, .4, .5, .6, .7, .8, .9, .10}'); \
 	  abafter=$$(abask '(tuple (#1200 40) (#1201 40) (#1202 24))'); \
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "#1200" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "#1201" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "#1202" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
