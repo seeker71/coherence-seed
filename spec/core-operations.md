@@ -1252,7 +1252,7 @@ undoes it.
 none; for an e that is not bound, nothing with `unbound`. The choice of what walked
 (`form/walked.ck`) asks it of each recipe the ledger names.
 
-`(fast e no)` takes that binding's faster form away and answers the code it took: from then on
+`(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
 the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
 it (`form/fence.ck`, FLOOR.md).
 

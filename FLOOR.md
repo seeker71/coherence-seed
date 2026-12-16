@@ -189,12 +189,14 @@ place, and the walk's end to the code's, and names the place that differs; a cal
 a choice is handed to it with the code, which it runs again as it enters, in the state the call met,
 for up to 256 answers or until the code declines.
 A run that notes `"fence heals"` yes heals there instead of faulting: the fence takes the binding's faster form
-away (`(fast e no)`), so the binding's own recipe answers this call and every later one, and adds a row
-(`fence.healed`: entry, code, call, what the code answered, what the walk answered, the answer's place) to the cell
-`"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the rows while the run goes. It sees only the
-calls the fence is handed, and a caller whose code reaches the healed code code to code keeps calling it.
-`FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right
-and leaves its row.
+away (`(fast e no)`), so the binding's own recipe answers this call and every later one, and with it the faster
+form of every binding whose code holds that code: when the compiler gathers a family it notes each callee's
+callers (`emit.note-callers`, the cell `("callers" e)`), and the fence follows them up. It adds a row
+(`fence.healed`: entry, code, call, what the code answered, what the walk answered, the answer's place, the
+callers whose code it took) to the cell `"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the
+rows while the run goes. It sees only the calls the fence is handed, and only a program that holds `hands` has one.
+`FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
+takes the code of a compiled caller with it and leaves its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
