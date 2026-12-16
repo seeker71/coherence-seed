@@ -108,8 +108,9 @@ Written this way, code holds the first time and is not written again (graph node
 ## Before a commit
 
 `make check` covers at most three end-to-end flows. The whole suite has room for 86 maintained
-tests, one place per ground expectation or named Makefile check. Improve or replace a test in
-place. Run the affected comparison directly, or `make check-full`, the gate before a push.
+tests, one place per ground expectation or named Makefile check. When adding regression coverage,
+consolidate overlapping examples into one reference comparison and keep distinct boundary cases.
+Run the affected comparison directly, or `make check-full`, the gate before a push.
 The full run has 213 seconds (3:33) on this machine, counted at the pace of a quiet run: it
 measures the machine beside itself, so other sessions' work does not spend its budget and a slower
 tree still does. It keeps them by not running again a

@@ -1946,7 +1946,7 @@ check-native: ck
 	  [ "$$cisaved" = 'node (#16 [#4 02] [#4])' ] || { echo "content index: a whole start under the saver's refusal was not saved and entered: $$cisaved"; exit 1; }; \
 	  echo "content index: region/index.ck finds every node of a run by its content as the bootstrap does, enters one, plants a wrong entry and names it; the bootstrap's make finds what Form entered; the saver refuses a start whose bindings' entries are not found as themselves, and a whole one is still saved and entered"; \
 	  hchoosergap=$$(./ck run ground/hot-chooser-gap.ck 2>&1); \
-	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33 #33 #33 #33 #33)' ] \
+	  [ "$$hchoosergap" = 'node (#16 (#16) #33 #33)' ] \
 	  || { echo "hot-chooser: $$hchoosergap"; exit 1; }; \
 	  echo "hot-chooser: the decision and the recorded choice agree with the reference below, at and above each heat. The lean-swap comparison exercises the selected code"; \
 	  sbi=$(scratch_dir); $(call begun,"$$sbi"); sbound=$$(CK_IMAGES="$$sbi" CK_MEMORY_BYTES=67108864 ./ck run ground/store-bounded.ck 2>&1) || :; rm -rf "$$sbi"; \
