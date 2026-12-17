@@ -2549,10 +2549,28 @@ resident-replay: ck seed-run
 	    test "$$result" = "[$$token]" || { cat "$$work/log" >&2; exit 1; }; done; done; \
 	  echo 'resident inference: two batches retained request ownership through lane reuse; a bad token left its batch unpublished'
 
+# The resident manifest whose batch makes its attention mask on the device, written to standard output, from RESIDENT_MANIFEST,
+# one whose frames give the mask: its library's modules (model/library-modules.ck) linked with the kernels of
+# nums/matvec-source.ck, causal_mask_f16 among them, and each frame's mask, held to the causal mask of its positions, taken
+# out for a first stage of its batch (model/mask-manifest.ck, stream.masked-batch).
+.PHONY: resident-manifest
+resident-manifest: ck
+	@set -eu; $(SAID) : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to a manifest whose frames give the mask}"; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  printf '%s' '(seq (step (read (file "nums/access.ck"))) (nums.member-access metal.model 0 (nums.member-access list 3 (nums.member-access nums.image 1 (read (file "/dev/stdin"))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/library-of"; \
+	  ./ck text "$$work/library-of" < "$$RESIDENT_MANIFEST" > "$$work/given.metallib"; printf %s "$$work/given.metallib" > "$$work/path"; \
+	  ./ck text model/library-modules.ck 3<"$$work/path" > "$$work/modules.a"; \
+	  ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
+	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; \
+	  xcrun -sdk macosx metallib "$$work/modules.a" "$$work/matvec.air" -o "$$work/library.metallib"; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
+	  ./ck text "$$work/store" 7<model/mask-manifest.ck 3<"$$work/library.metallib" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
+	  case "$$(head -c 5 "$$work/manifest")" in CKNOD) cat "$$work/manifest";; *) echo "resident manifest: $$(cat "$$work/manifest")" >&2; exit 1;; esac
+
 # Texts given to the resident model and each one's final state read back. In a recipe with $$work, from the node file
 # $$work/texts (a list of texts) to the node file $$work/states (for each text its next token and the 3,072 Float32 values
 # of its normed final state): model/text-image.ck builds the worker's image with a frame for every position of the texts,
 # up to eight streams a batch. Exact token prefixes can share a stream and select separate readback turns. The manifest and GGUF are inputs.
+# $$work/turned holds those states and, for each requested turn, the positions and the device mask read back.
 RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
 	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
 	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; \
@@ -2566,10 +2584,12 @@ RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its sin
 	  ./ck text "$$work/shape-of" < "$$work/manifest" > "$$work/shape"; \
 	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.resident.$$$$; \
 	  CK_FB=$$asked CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; exec 8>"$$work/turns"; \
-	  printf '%s\nduring' $$asked | ./ck run ground/asked-worker.ck > "$$work/during" 8>&- & asker=$$!; \
-	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/states" 8>&- || true; wait "$$asker" || true; \
+	  printf '%s\nduring' $$asked | ./ck text "$$work/store" 7<ground/asked-worker.ck > "$$work/during" 8>&- & asker=$$!; \
+	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/turned" 8>&- || true; wait "$$asker" || true; \
 	  printf '%s\nresident' $$asked | ./ck run ground/asked-worker.ck > "$$work/between" 8>&- || true; exec 8>&-; wait "$$worker"; $(call fb,drop $$asked) > /dev/null 2>&1 || true; \
-	  case "$$(head -c 5 "$$work/states")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/states")"; exit 1;; esac
+	  case "$$(head -c 5 "$$work/turned")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/turned")"; exit 1;; esac; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (nums.member-access list 0 (read (file "/dev/stdin")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/states-of"; \
+	  ./ck text "$$work/states-of" < "$$work/turned" > "$$work/states"
 
 # The final states of eight texts held against llama.cpp's (ground/resident-states.ck, ground/resident-states-rows.ck),
 # given in order, in reverse and the first again: three batches, the last of one text, so each batch's start again at
@@ -2580,13 +2600,12 @@ resident-states: ck seed-run
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (let rows (read (file "/dev/stdin")) n (count rows) text-at {r | (nums.member-access list 0 (child rows r))} (all (choice (call text-at (range 0 n)) (call text-at ((n - 1) - (range 0 n))) (call text-at 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/texts-of"; \
 	  ./ck text "$$work/texts-of" < ground/resident-states-rows.ck > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
-	  out=$$(./ck text ground/resident-states.ck < "$$work/states" 3<ground/resident-states-rows.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
-	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values)";; \
-	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac; \
-	  during=$$(cat "$$work/during"); between=$$(cat "$$work/between"); \
-	  case "$$during" in 'node (#16 #33 '*) ;; *) echo "resident states: asked through its region while its turns ran, the worker did not answer its bound inputs: $$during"; exit 1;; esac; \
+	  out=$$(./ck text ground/resident-states.ck < "$$work/turned" 3<ground/resident-states-rows.ck 4<"$$work/texts" 5<"$$work/shape" 6<"$$work/during" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
+	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values, turns whose mask was read back, of them with lanes at different positions, mask cells)";; \
+	    *) echo "resident states: a text's state or next token differs from llama.cpp's, the device mask from the CPU's, or the worker was given its mask: $$out"; exit 1;; esac; \
+	  between=$$(cat "$$work/between"); \
 	  case "$$between" in 'node (#16 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place: $$between"; exit 1;; esac; \
-	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, and between turns its held copied and bound inputs as its own cells hold them"
+	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \

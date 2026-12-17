@@ -44,7 +44,7 @@ its embedded vocabulary. Run each command from the Seed checkout.
 
 ```sh
 export RELAY_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf"
-export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck"
+export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest-device-mask.ck"
 printf '%s' 'रामः सीतायै फलं ददाति। सीता गृहं गच्छति।' |
   make -s relay-tokenize > passage.nums
 make -s relay-embed < passage.nums > embedding.nums

@@ -179,7 +179,7 @@ request needs no sorting. Responses retain their input names in a new
 
 ```bash
 export RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf"
-export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck"
+export RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest-device-mask.ck"
 d=$(mktemp -d)
 printf ABAB > "$d/groups"
 printf '%s' '{"prompt":"Count by ones: 1, 2,","n_predict":8,"temperature":0,"cache_prompt":true}' > "$d/01.json"

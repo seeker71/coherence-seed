@@ -847,7 +847,10 @@ reading the positions where their leaf is bound. A concurrent batch gets a barri
 before its first own stage. The mounted library holds that kernel beside the model's.
 `ground/metal-orders.ck` reads the positions and the mask after turns whose lanes
 stand at different positions and holds the mask to `metal.kv-causal-mask`, byte for
-byte, with the ledger empty.
+byte, with the ledger empty. The resident text turn's batch begins with the same stage
+(`model/mask-manifest.ck` puts it there when `make resident-manifest` links the kernel
+into the manifest's library), so its frames give positions, cache rows and tokens only
+([resident inference](resident-inference.md)).
 
 For Llama 3.2 3B Q4_K_M on the 40-core M4 Max, the encoder trace matched all 112
 attention-family dispatches per turn in order, kernel entry, grid, threadgroup,
