@@ -86,19 +86,47 @@ a body, and generated code can decline particular arguments. Frames evaluate eit
 | Process target | Native coverage |
 | --- | --- |
 | macOS AArch64 | The existing Form emitter and optimizing NUMS compiler, including calls, branches, typed integer operations, and floating point. |
-| macOS and Linux x86-64, System V ABI | Up to six integer inputs, integer and Boolean literals, addition, subtraction, multiplication, bitwise operations and comparisons. A Boolean condition selects one of two integer or Boolean arms of matching kind. NUMS supports nested conditionals, two returning arms and a sequence of guarded returns ending in a return. Form also supplies checked arithmetic, wrapping arithmetic and unsigned less-than. Single-width signed integer procedures support parameters, locals, assignment, conditional returns and counted or conditional loops at 8, 16, 32 and 64 bits. Calls and floating-point procedure bodies use frames. |
+| macOS and Linux x86-64, System V ABI | Up to six register inputs. NUMS supports typed integer and binary32/64 arithmetic, comparisons, casts, conditionals, local writes, loops, scalar calls and self calls. Form also supplies checked arithmetic, wrapping arithmetic and unsigned less-than. |
 
 `nums/word-target.ck` holds the expression compiler as a NUMS component. The target supplies
 argument encodings, instruction and result-kind rows, literal and return encodings, and the
 entry convention. The compiler recursively combines fragments and keeps the required argument
-count and result kind alongside the bytes. Checked x86-64 arithmetic restores the entry stack
-and declines on overflow, so the caller observes Form's original outcome.
+count and result kind alongside the bytes. The separate checked Form word templates restore
+the entry stack on overflow. A result that overflows gives `range`. A missing operand gives
+`nothing-in`. The compiler carries operand use through both arms of a conditional. NUMS integer
+addition wraps at its layout's width.
 
 The seed and numeric port carry both ABI implementations. The x86-64 floor compiler consumes
 the placed expressions used to build the walker and digest. Its assembler resolves labels and
-relative displacements. The NUMS procedure compiler uses that assembler and the word target
-to generate the signed integer loops. A recipe template lowers a counted loop to the same
-conditional loop as a handwritten one.
+relative displacements. Both Form targets recognize `eq`, `lt` and `ult` returned
+directly or through an `if` that gives `yes` and `no` in either order. The x86-64
+entry reads the caller's handle bits for argument slots and accepts literals and
+quoted values on either side. It follows operand order even when a slot is repeated.
+Equality compares like representations and answers false
+for a number paired with a nonnumeric node. Ordering such a node faults with `kind`.
+The NUMS procedure compiler uses the same assembler.
+`x64.loop` places the test, body, continuation and exit for all three loop forms.
+A counted loop continues through its post expression. A do loop enters the body first.
+
+`nums/procedure-x86.ck` owns the register, extension and operator tables and builds
+the native frame. Its layouts list starts with the result, followed by parameters and
+locals. Each slot uses eight bytes. Calls evaluate arguments in order and save each
+result before filling the argument registers. A recursive call reloads the region
+pointer saved below the slots and enters through the stack-space check.
+
+`nums/scalar-x86.ck` uses the same arithmetic for a single return and for an expression
+inside a procedure. It loads the left operand in RAX and the right in R10. Floating
+operations use XMM0 and XMM1. An unordered comparison selects the NaN payload before
+arithmetic, giving a signalling operand priority. A procedure assembles each operation
+with its own labels. It checks the returned status before using the result and unwinds
+the native frame on a terminal reason.
+
+For casts, `run.x64-unpack` separates the magnitude in RAX, its power of two in R8
+and a sign mask in R9. `run.x64-scale` computes the shift to the target unit and
+the exponent prefix. `run.x64-round` checks the discarded bits for exact conversion
+and keeps the guard and sticky bits for nearest even. `run.x64-encode` applies the
+range rule and restores the sign. This also works for binary16 without requiring
+half-precision instructions.
 
 Both Form and NUMS word-expression conditionals lower through the same branch component. The target describes
 each forward jump by its opcode bytes and displacement width. The compiler measures the distance
@@ -124,17 +152,48 @@ linking a class from BML and invoking its specialized method.
 
 ### Metal word maps
 
-The macOS GPU runs a batch through one NUMS declaration with signature `(b.function int int int)`.
-The Metal profile in `nums/metal.ck` lowers the two parameters, integer literals and nested
-addition, subtraction, multiplication, AND, OR and XOR. It uses unsigned 64-bit Metal arithmetic
-to preserve Seed's wrapping word results. It shares declaration and return-shape recognition with
-the CPU compiler. Other expressions decline during lowering.
+The macOS GPU maps two packed word vectors through a NUMS function or a stored Form
+recipe. A NUMS entry can use zero, one or both inputs. Input and result kinds are
+`int` or `b.bool`. Each lane returns one 64-bit word, with false and true encoded
+as zero and one. A Form entry receives both integers and can ignore either.
+
+`metal.words` in `nums/metal.ck` gives each operator its input and result kinds
+and the text between operands. Single expressions can use the CPU's return-shape
+recognition directly. `nums/metal-program.ck` uses the same rules for procedures
+with mutable slots, short-circuit conditions, loops, break and continue, early
+returns, calls to embedded functions and tail calls to self outside loops.
+It evaluates arguments in order and saves every next argument before replacing
+any parameter. The generated loop uses volatile temporaries to keep Metal from
+turning word recurrences into arithmetic wider than 64 bits.
+
+`nums/metal-form.ck` translates scalar Form operations, lets, guarded choices,
+embedded calls and integer tail calls into that procedure representation. A let passes the value
+and its status to the body. A failed guard takes the next arm. An operation that
+uses a missing operand gives `e.nothing-in`. The builder reports the source ID,
+source and failing part when it cannot lower a program. Host effects, dynamic
+dispatch and general recursion remain outside this map.
+
+For a recipe that calls named helpers, capture the bindings while they are in
+scope. The resulting recipe contains its callees, so changing a helper changes
+the map's identity. Both targets take the same captured recipe.
+
+```
+(call (read (file "nums/metal-close.ck"))
+  (child (bound emit.disp) 1 binding)
+  (tuple (bound emit.signed)))
+```
+
+`ground/metal-programs.ck` compares both targets with the original bindings.
+It runs `lens.wordchar?` and `lens.hexval` over all bytes, `emit.jump-kind` and
+`emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
 ```sh
+work=$(mktemp -d)
+root=$PWD
 make metal-image METAL_RECIPE=ground/metal-polynomial.ck \
   METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck \
-  METAL_IMAGE=/tmp/words.image
-./ck text ground/metal-requests.ck | ./seed-run /tmp/words.image | ./ck run ground/metal-replies.ck
+  METAL_IMAGE="$work/image"
+./ck text ground/metal-requests.ck | (cd "$work" && "$root/seed-run" image) | ./ck run ground/metal-replies.ck
 ```
 
 The builder projects the declaration to temporary Metal source and invokes Apple's Metal compiler
@@ -149,7 +208,13 @@ both operand orders and returns the direct, attached and batched results in a si
 
 The `metal-map64` ABI binds one shared word buffer at index 0 and the unsigned 32-bit lane count
 at index 1. For `n` lanes the two inputs start at words 0 and `n`, and the output starts at word
-`2*n`. The device must advertise Apple GPU family 3 or Metal family 3 for 64-bit
+`2*n`. The host reserves a zeroed 32-bit status word at byte offset `24*n`. A batch that
+uses a generated kernel with fallible operations must also provide that word and read it
+after dispatch. Bit zero records division by zero, bit one records arithmetic overflow
+or a shift outside 0 through 63, and bit two records a missing operand. If lanes
+fail, the whole map returns nothing. Both targets choose the first reason present
+in the order `e.zero`, `e.range`, `e.nothing-in`.
+The device must advertise Apple GPU family 3 or Metal family 3 for 64-bit
 integer arithmetic. [Metal feature tables](https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf)
 
 The bootstrap recognizes the process CPU. Form binds the Metal target, opens the host
@@ -161,12 +226,259 @@ waits for completion and returns immutable bytes. One process-owned word per res
 holds its live handle until the driver releases it. Backtracking leaves these words
 available to the cleanup recipe, including the encoder when a buffer binding faults.
 
-For a replaceable map, call `metal.adapt` with the public entry and its reference recipe
-before linking consumers. `fast` can then install a library while earlier consumers of that
-entry continue to use its ID. Unsupported operands run the reference body. When a program
-attaches a library to an ordinary binding after linking, existing lexical callers keep their
-binding. The image comparison exercises the registered entry in both operand orders and
-checks the result of a declined call.
+For a replaceable map, load `nums/run.ck` before `host/metal-all.ck` and open the device
+with `(step (held after))`. Register the map before linking consumers. The same entry then
+keeps its identity while the caller switches targets.
+
+```text
+(metal.adapt entry (run.word-map declaration))
+(fast entry library)
+(metal.compare key entry left right)
+(metal.select entry b.cpu)
+(metal.select entry b.gpu)
+```
+
+`run.word-map` applies the CPU compiler to the scalar declaration. A supplied reference
+recipe can also take the two byte vectors directly. Installing a CPU leaf with `fast` on
+this binding requires that same packed-vector interface. It replaces only the CPU alternative.
+`metal.selected` reports the selected alternative, or `no` before selection. Attaching a
+library to an ordinary binding leaves earlier lexical callers on their original binding.
+
+`metal.compare` measures the two installed bodies on the same operands without changing
+the selection. `nums.same-content` compares their answer IDs. A dispatch failure or
+reference fallback during sampling leaves the previous pair at `key` intact.
+The [event records](framebuffer.md#where-a-run-spends-its-time) retain the reason.
+`make check-image` compares the operator rows with frames on both macOS ABIs and
+checks repeated swaps, a deliberate mismatch and recovery after invalid inputs.
+
+For a word entry with both variants installed, call
+`(call (read (file "host/metal-choose.ck")) entry left right)` to measure
+and select. Each call uses one checked pair and updates the estimates.
+Replacing either body starts fresh measurements. A mismatch raises a
+Metal event and preserves the selection.
+
+With the Metal host open, `run.word-map` uses `host/word-map.ck` to wrap a compiled
+NUMS function in a loop over both input buffers. The loop calls the same scalar
+code once per lane, normalizes Boolean inputs, and combines terminal reasons.
+`nums/map-arm.ck` and `nums/map-x86.ck` emit the two native calling conventions.
+The cache key includes the actual scalar code and parameter kinds. A changed
+function therefore gets the loop for its new code. The frame reference and
+stored Form recipes use the lane-by-lane adapter.
+
+For repeated dispatches of a compiled word kernel, keep the library, queue and
+pipeline alive with the model owner. The input and output buffer is per call.
+Mount before selecting the GPU and retire the token when the caller finishes.
+
+```
+(let token (call (read (file "host/metal-word-mount.ck")) kernel)
+  result (outcome (call work))
+  released (metal.retire token)
+  result)
+```
+
+Only the matching mounted library on the same device lends its resources.
+Other kernels and calls after retirement use the ordinary dispatch path.
+
+#### Measuring CPU and Metal
+
+```sh
+make -s bench-metal
+make -s bench-metal METAL_CASE=recurrence METAL_LANES='4096 65536 1048576'
+make -s bench-metal METAL_CASE=lens
+make -s bench-metal METAL_CASE=emit.disp
+make -s bench-metal METAL_CASE=expressions
+```
+
+The default is `ground/metal-polynomial.ck`. Supply a stored map with
+`METAL_RECIPE`, select a case from `ground/metal-programs.ck` with `METAL_CASE`,
+set `METAL_RESIDENT=no` for a fresh word-map dispatch, or change `METAL_ROUNDS`.
+The lens and Arm cases repeat their reference inputs. Other maps repeat pairs
+of integers from 0 through 31, with the second column seven positions ahead.
+The expression case compares parsing and x86-64 emission for the same texts.
+
+`ground/metal-measure.ck` alternates target order, checks every result and
+reports unexpected fallback or dispatch events. The CSV keeps trial zero so
+first use can be read separately. Wall times bracket the selected call, excluding
+input construction, offline compilation and the mount. Host counters include a
+sampling interval. The probe columns give an empty measurement for comparison.
+RSS and peak physical footprint are process readings in bytes, shared by both
+targets. A separate replay records Metal allocation during buffer creation and
+the command's GPU timestamps. Unavailable command timing is −1. For a word
+map, divide 24 times the lane count by elapsed nanoseconds for effective GB/s.
+That counts the two inputs and the output once. Hardware traffic can differ.
+
+#### Resident word chains
+
+Give `nums/metal-source.ck` an ordered list of word maps to compile one Metal
+library. The first map gets both input words. Each later map gets the previous
+result and the original right word at the same index. A Boolean crosses the
+boundary as zero or one. The kernel name includes the content ID of the list.
+
+Load `nums/run.ck`, load the `nums/metal.ck` package with `part.load`, and open
+the Metal host as in `ground/metal-measure.ck`. For three maps, the following
+places the first on CPU and the next two on the GPU.
+
+```
+(let
+  owner (call (read (file "host/metal-chain.ck")) library declarations left right)
+  token (child owner 0 list)
+  prepare (child owner 1 list)
+  result (recover
+           (let plan (call prepare (tuple b.cpu b.gpu b.gpu) "fused")
+             (call (child plan 1 list) yes))
+           {why | (seq (metal.retire token) (fault why))})
+  retired (metal.retire token)
+  result)
+```
+
+Prepare several placements on one mount and switch between them. The first
+part of each plan lists the processor and half-open recipe range for each
+submission or CPU call. The second part runs it. Pass yes for a byte leaf or
+no for the final buffer index. The next call starts with the mounted inputs
+and may overwrite the scratch space. Call the third part of the owner with
+two new byte leaves of the same lengths to replace both inputs. Each prepared
+call checks its owner before using the buffers. Retire the token when done.
+
+The two inputs, two alternating result buffers and stage status words use
+shared Metal storage. Native loops and Form word access use the CPU address
+of each binding. A GPU submission completes before CPU access. The three
+schedules keep the same placement and differ in how GPU work is grouped.
+
+- `separate` submits each GPU stage on its own.
+- `batch` groups adjacent GPU stages with buffer barriers.
+- `fused` keeps the intermediate word inside one kernel for each compatible
+  range. `nums/metal-chain-plan.ck` checks the scalar laws from
+  `nums/instructions.ck` and the structure of local operations. CPU placements
+  and unclassified operations end a fused range. Order and error checks stay
+  in place. A chain event identifies the ordered list and failing stage.
+
+#### Automatic placement and grouping
+
+Use `(call prepare "auto" "auto")` on the same owner. The first part of
+the returned plan shows the predicted spans. Keep calling the second part
+to follow changes. Call the third part with the readback flag to see the
+current targets, spans, measurements, prediction, grouping, whether a
+checkpoint was restored and how many calls have accrued since the last
+accepted comparison. Call the fourth part with a target
+list and the flag to race that placement against CPU and update the plan.
+Use `"fused"`, `"batch"` or `"separate"` as the second argument of
+`prepare` to fix the grouping. Explicit target lists keep their placement.
+
+`nums/metal-placement.ck` estimates stage costs from lane count, execution
+kind, loop bounds, size, depth, branches, calls and searches. It analyzes
+the chain once, reuses those features across lane counts and works
+backwards for each grouping, pricing submissions,
+shared buffer accesses and compatible fusion spans. Related abstract terms
+can suggest a first trial. Measurements belong to the exact chain, library,
+device registry ID, CPU target, runtime era, lane count, grouping policy
+and readback choice.
+
+A CPU prediction delays the first comparison until the fourth call.
+Other predictions race on first use. Calibration runs the CPU reference
+once. It times a second GPU call when GPU work looks competitive or the
+CPU time reaches a quarter of the estimated dispatch cost. Adjacent GPU
+stages can then try the other grouping against the same reference.
+When one fused span covers the whole GPU chain, the first comparison
+defers the batch alternative to a later probe. Fusion boundaries keep
+both groupings in the initial comparison. Each
+candidate must match the CPU answer. After execution, `host/metal-content.ck`
+computes the canonical byte leaf ID with SHA-256 over the prefix and the
+result bytes. Resident results stay in shared storage during verification.
+
+`nums/metal-learn.ck` tracks smoothed elapsed time, sample count, absolute
+deviation and the latest timing for each schedule. `nums/metal-confidence.ck`
+compares both recent and smoothed costs. A challenger needs a smoothed
+gain above ten percent and a second win in the same direction. A twofold
+advantage on both measures can switch on the first comparison.
+
+The seventh part of the measurements contains the confidence reason,
+retry target, leader, runner-up, agreement streak, retry count, gap and
+combined deviation. Confidence is a scheduling heuristic. Close results,
+reversals and variation as large as the gap bring the next comparison
+forward. When a material lead over CPU needs confirmation, the first
+retry comes four calls after the accepted pair, even after a reversal. If CPU came second,
+the retry can omit the slower GPU grouping. Repeated ties and expensive
+probes lengthen the interval. A retry compares the contender with the
+current schedule on the same inputs.
+Regular probes alternate order and also explore mixed placements.
+An error, fallback or mismatch leaves the measured costs unchanged.
+A mismatch blocks the affected placement and invalidates its checkpoint.
+
+`host/metal-cache.ck` saves decisions in
+`~/Library/Caches/coherence-seed/metal`. Set `CK_METAL_CACHE` to a private
+directory to isolate a run, or set it empty to disable disk reuse.
+Checkpoints hold numeric features, timings, choices, content IDs and
+progress toward the next comparison. Accepted comparisons reset progress
+and save immediately. Successful ordinary calls advance it in memory.
+`metal.retire` saves changed counters for each placement and readback
+choice, including calls before the first comparison. Saving progress
+preserves the age of the evidence. An interrupted process loses calls
+since its last checkpoint.
+Buffers, executable plans and device addresses stay in the process.
+A fresh mount rebuilds the selected plan. The reader checks the key and
+content digest and ignores records older than a day. A damaged record
+or failed write raises a Metal cache event. Writers replace a complete
+file atomically. The last writer for a key wins.
+
+```sh
+make -s bench-metal-chain METAL_LANES='128 4096 1048576' METAL_ROUNDS=8
+make -s bench-metal-chain METAL_CASE=recurrence
+make -s bench-metal-chain METAL_CASE=lens
+```
+
+The benchmark appends two maps to the chosen recipe. It compares packed CPU
+results, resident placements, and a fused call including both input
+uploads and readback from the shared room. A placement such as `gcg` means GPU, CPU, GPU. Wall time for a resident
+call stops before reading the answer for verification. A replay sums GPU
+command times and counts payload bytes passed through the Metal host copy
+operation. It checks both the zero-copy schedules and the full round trip.
+The `auto` rows report the prediction, chosen targets, grouping, number
+of measured candidates and whether a checkpoint was restored.
+`tuning_ns` repeats the one-time preparation and calibration cost for
+each size. `calibration_ns` isolates the forced comparison on a cache
+miss and is zero on a hit. `confidence`, `gap_ns`, `deviation_ns`,
+`streak` and `interval` describe the current decision. `comparisons` counts
+accepted races. A row with `recheck` set to one includes the cost of a new
+comparison in `wall_ns`. `restored_calls` gives the starting count and
+`elapsed_calls` the count after that call. `retire_ns` includes saving
+progress and releasing the mount, counted once per size. The instrumented
+replay follows the selected placement and grouping. `pressure_level` records
+the host reading just before the timed call. A failed sample includes
+the declaration ID, lane count, measurement phase, reason, pressure history
+and available event and fallback records.
+Run the same command twice with a fresh `CK_METAL_CACHE` directory to
+compare first use with a restart.
+The expression compiler has its own text and tree buffers and uses
+`bench-metal METAL_CASE=expressions`.
+
+#### Parsing and compiling expressions on Metal
+
+On a Mac with Metal and its command-line compiler, give one expression per line.
+
+```sh
+printf '%s\n' '(20 + (2 * 11))' '(4 / 2)' '(4 ** 2)' '(-9 >= -7)' | make -s metal-expressions
+```
+
+Each success prints the NUMS tree and a zero-argument x86-64 System V code leaf.
+The command displays the code without executing it. The input language is the
+word projection in `nums/go.ck`, with signed decimal integers, parentheses
+and the exact spaces in the operator rows. Arithmetic, bit operations and shifts
+produce words. A comparison can produce the final Boolean result. Constructor expressions, full Go
+programs, BML and general Form recipes are outside this path.
+
+`nums/metal-expressions.ck` takes a compiled Metal library and a list of texts.
+Form supplies the projection delimiters and the instruction fragments from
+`word.x64`. The first kernel in `host/metal-expression-source.ck` parses each
+source into a postfix tree. The second reads that tree on the device and emits
+the native code. Form unpacks both results after the batch completes. Each
+lane has room for the longest line, so group similarly sized sources together.
+
+A rejected line returns its reason, phase, byte offset and source. Its event
+and tally use the source ID. The double asterisk leaves a lens event at byte 2
+and the comparison still compiles. `make check-image` compares trees with
+`nums.read-expr` and code bytes with `word.declared`. On x86-64 it executes the
+matching bytes and compares with frames. On arm64 the execution comparison
+uses the CPU JIT for the same declaration.
 
 #### Named Metal batches
 
@@ -182,7 +494,7 @@ Stages in the submission share the allocations and one pipeline per distinct ent
 | `metal.resources` | Ordered allocation list, ordered readback list |
 | `metal.file-region` | UTF-8 path bytes, file offset, logical length |
 | `metal.weight` | A file region that kernels read as immutable model weights |
-| `metal.scratch` | Length in bytes of a zero-initialized private buffer |
+| `metal.scratch` | Length in bytes of a zero-initialized buffer in shared storage |
 | `metal.readback` | Allocation index, byte offset, length of the requested reply |
 | `metal.stage` | Entry-name bytes or a `metal.specialization`, ordered buffer views or inline arguments, trailing unsigned 32-bit constants, grid |
 | `metal.specialization` | UTF-8 function name and an ordered list of `metal.constant-value` nodes |
@@ -282,13 +594,23 @@ The BMF literal matcher reads the named triple-quoted fragments at build time.
 Views bind in order, followed by the constants. A thread grid accepts a width of zero to
 choose one that fits the pipeline and extent. A group grid takes an explicit width within
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
-The driver measures the page-rounded allocations against the GPU's working set and each
-buffer against its single-allocation limit. At normal memory pressure it reads the kernel's
-free pages and free-page target. When free pages cannot cover that reserve it checks
-purgeable pages separately and preserves the same reserve. The two estimates are never
-added. The driver uses the VM page size and the explicit `CK_MEMORY_BYTES` ceiling
-when supplied. At warning it uses the process's startup allowance. Critical or unknown
-pressure declines the batch. The framebuffer rehearses the largest requested readback.
+The GPU works in the region's own pages. The rooms area of the region is wrapped once, the
+first time a process uses the device, as one shared Metal buffer made without a copy
+(`metal.wrapped`, `newBufferWithBytesNoCopy`), from the first page of the area to its last. A wrap
+sees the pages it was made over: when the region is mapped again, as publishing a run by its
+process id does, the old wrap would read and write pages the region no longer holds. Each use
+therefore asks the host which memory object holds the wrap's first page (`metal.pages`,
+`mach_vm_region_recurse`) and, when it changed, makes a new wrap and releases the old one; a mounted
+station bound through the old wrap declines its turn (`metal.station-current`). A station takes one
+room for its scratch and bytes allocations, each at an aligned place in it, copies the bytes
+of a bytes allocation there once, and binds each by its offset in the wrap. A readback is
+read where the device wrote it; only a mapped file, which lies outside the region, is
+copied into a room first. The driver measures the page-rounded allocations against the
+GPU's working set and each buffer against its single-allocation limit. Metal counts the
+whole wrapped span as allocated; the driver takes it out of that count, since the room a
+station uses is among its own allocations. Memory pressure has no say: the room is taken as any growth of
+the region is, through the process's allowance. The framebuffer rehearses the largest
+requested readback.
 
 A plain file region gets its own private mapping. A `metal.weight` uses a shared,
 read-only mapping. When every file region in a model holds immutable weights,
@@ -374,12 +696,12 @@ Form validates each selection against the allocation, then groups consecutive se
 of the same buffer whose combined span fits within one logical VM page. A selection
 already covered by a window can reuse it even when that window spans pages. If the
 temporary room can hold only the largest individual selection, the turn reads each
-selection separately. After the GPU finishes, the worker copies fresh bytes and returns
-one node per selection in caller order, including overlapping and repeated selections.
+selection separately. After the GPU finishes, the worker reads the fresh bytes where the
+device wrote them and returns one node per selection in caller order, including overlapping and repeated selections.
 
-Each resident turn runs at a committed boundary. Before encoding, a host memory
-pressure reading outside the normal state releases the resident objects and returns
-`e.declined`. A fault inside submission also releases the station, so a later mount
+Each resident turn runs at a committed boundary, on the station it already holds: it writes
+its inputs into the station's room and takes no new memory, so the pressure level does not
+enter. A fault inside submission releases the station, so a later mount
 starts with fresh mutable state. Two interleaved Llama contexts used the same mapped
 weights and returned the previous decoder's token IDs on both macOS process ABIs.
 
@@ -1351,7 +1673,10 @@ The following paths run on that catalogue. The ground programs with the prefix
   itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. The word an
   encoding gives an instruction is kept under the encoding and the instruction, so an
   instruction is packed once.
-- `nums/instructions.ck` owns the three target-independent emission recipes. `jit.encode` calls
+- `nums/instructions.ck` shares scalar laws and structural hints with the query engine.
+  It defines the record for a native call that still needs frames, and keeps repeated
+  events in a list of trees. Appending joins equal-sized trees, leaving the newest
+  events first. It also owns the target-independent emission recipes. `jit.encode` calls
   the encoder held under `jit.encoder` and streams its words. `jit.word` selects the first
   usable word and faults with `jit.broken` when the search is exhausted. `jit.encoded` builds
   the instruction from an opcode and ordered operands. Callers use the same three numeric IDs
@@ -1393,6 +1718,19 @@ The following paths run on that catalogue. The ground programs with the prefix
     the innermost category the lowering refused. A refusal outside lowering records the target,
     declaration kind, signature and body kind. A fault records the target, declaration kind and
     reason. A successful retry clears the note.
+  - [Structural hints](query.md#from-a-structural-match-to-a-jit-hint) let a left integer
+    literal use the immediate path with a whole parameter or local. For instance,
+    `48 + x` in `start.digit` can use the same instruction as `x + 48`. For multiplication
+    by a positive power of two on either side of a slot read, `pat.power-shift` gives
+    the shift. The immediate template adds the shifted value to the zero register.
+    Shifting by k and multiplying by 2 to the power k have identical low bits. Both
+    paths apply the same final sign or zero extension. The rule also applies to a
+    computed left operand with a literal multiplier on the right.
+  - On both targets the runtime can
+    specialize a pure return for the actual result layout, eliminate a local copy
+    through an untyped slot, or fold a literal using its peer's layout. A generic
+    parameter carrying a typed number can use a cached variant with a concrete
+    signature. The caller still receives the conversion specified by `run.as`.
   - A node compiled at depth d leaves its value in the temp at d of its class and may use the
     temps above it; the temps below d hold values still waiting, and a call saves them beside
     the frame. Compiled code changes nothing outside its own frame and registers before it
@@ -1400,12 +1738,14 @@ The following paths run on that catalogue. The ground programs with the prefix
     again on frames.
   Parameters and locals stay unboxed in registers for the whole call, integers and hardware
   floats each in their homes, values being computed in temps saved beside the frame across a
-  call. Integers are kept at their width after every operation. Where the runtime would
-  answer nothing or fault, a division by zero or by −1, a shift outside 0 to 63, a callee that
-  declined, the code declines and the whole call runs on frames, so the machine's answer is
-  the runtime's or there is none. A function's first call asks the compiler held in
-  `run.compiler` and keeps what it gives under the declaration; a fault while compiling is
-  caught, noted and answered by frames. A float instance's machine form is the compiler applied
+  call. Integers are kept at their width after every operation. Signed division
+  by −1 checks the minimum word separately. Division by zero, out-of-range shifts
+  and failed conversions return a [kind 5 reason](core-operations.md) through the
+  same restore path as a value. A compiled caller forwards it before using the
+  result register. At the outer boundary `run.attempt` restores the corresponding
+  nothing or fault, including the distinction between `e.kind` and the text `"kind"`.
+  A function's first call asks `run.compiler` and caches the code for that declaration.
+  A float instance's machine form is the compiler applied
   to the function that returns the operator on its two parameters, and it is given only what
   its form would take: numbers of its layout, ints and integer layouts.
 - A function compiles together with every declaration it calls into one leaf: the callee is
@@ -1413,18 +1753,16 @@ The following paths run on that catalogue. The ground programs with the prefix
   by `run.declare`. Each has its own frame, and a call is a branch with its arguments in x0 to
   x7 and its answer in x0 and x1, so two declarations that call each other stay in machine
   code. Between declarations an argument is converted to the callee's parameter as a slot
-  converts it, a whole number extended by its own sign; a return between two different integer
-  layouts, and a conversion into int, which frames keep as a node, are not compiled. A callee that
+  converts it, a whole number extended by its own sign. A callee that
   does not compile fails the whole leaf. `run.declare` counts the declarations of entries, and
   code compiled before the newest one is compiled again at its next call.
-- `(r.cast value B rule)` compiles between integer layouts and the hardware float layouts. Each
-  of the five rules is a row of how it rounds and what it does beyond B's range: exact,
-  nearest and truncate decline there, saturate clamps, wrap keeps the low bits. A float is taken
-  to binary64, rounded and bounded there before it becomes an integer. Where the hardware would
-  answer otherwise than the runtime, a NaN, a value beyond 64 bits, an inexact narrowing under
-  exact or truncate, an infinity under saturate, the code declines. Wrap into a float, which the
-  runtime faults, and an exact or truncating conversion into a float too narrow for every value
-  of the integer layout, do not compile.
+- `(r.cast value B rule)` compiles between integer layouts and hardware float layouts.
+  The rounding and range rules are separate columns. Exact conversion checks the
+  round trip. Truncation corrects a rounded magnitude that went too far. Saturation
+  clamps an overflow. Integer wrap takes the low bits, including those reconstructed
+  from the significand of a large finite float. Float results use the destination's
+  quiet NaN. An impossible conversion answers nothing with `e.conversion` and
+  wrapping into a float faults with `e.float-wrap`.
 - With `run.reference` held, every call and every float operator runs on frames all the way
   down. `ground/nums-compiled-agrees.ck` runs each of its cases that way and as machine code
   and answers the cases whose outcomes differ:
@@ -1432,8 +1770,10 @@ The following paths run on that catalogue. The ground programs with the prefix
     parameter, a sum, an equality, a bit and, a ternary, and a local of the result's class;
   - each kind of value, a number, yes, no, a typed integer, a float and a NaN, passed to each
     class;
-  - a literal right operand of every size for each operator, NaN, the infinities and −0, and a
-    product nested twenty deep;
+  - literals on the right, and on the left for addition, subtraction and multiplication,
+    powers of two in both orders, NaN, the infinities and −0, and a product nested twenty
+    deep. On AArch64 the encodable examples also have to produce identical native code
+    in either order for addition and multiplication;
   - every operator on six integer and two float layouts through a call of a second function
     that takes its arguments swapped, over fourteen boundary values on both sides;
   - every cast between nine layouts by each rule over the same values;
@@ -1446,22 +1786,22 @@ The following paths run on that catalogue. The ground programs with the prefix
     fewer and one more; every inversion, the pieces of eight constants, the bytes of two lists
     of words and the target's facts. Two encodings agree when they give the same word, both
     refuse or both fault for the same reason.
-  Its expectation holds that none differ, that some compiled and some were answered by the
-  machine, and that every planned encoding was compared; on 2026-11-26 that was 37,822 cases,
-  30,269 compiled and 27,108 answered by the machine code, the rest declined, and on 2026-11-27
-  3,742 encodings over the 60 rows, of which 2,436 gave the same word, 1,145 were refused by
-  both and 161 faulted in both on an operand beyond 64 bits. It runs with the other ground
-  programs and ends holding 57,464 nodes, since a fail gives back what it returns past.
+  Every outcome must agree and every planned encoding must be compared. Both targets
+  exercise rounding boundaries and raw floating-point bit patterns. The trace must
+  be empty after those calls. A separate wrong-arity probe must then leave its exact
+  decline record.
   `ground/nums-compiled.ck` runs fib on frames
   to 15 and as machine code to 30, Newton's root of 2 in binary64, a harmonic sum to 1,000 in
   binary32, and the area under x² by 1,000 rectangles, each a call of a second declaration,
-  cast to an integer by nearest. Beyond the 9 ms that loading and compiling take, a million
-  rectangles took about 1 ms as machine code; a thousand took 159 ms on frames. It also calls
-  a declaration quoted in the call, compiled into the same leaf, and a function that uses
-  `r.callee` as a value, which no rule takes: it runs on frames and its refusal notes
-  `r.callee`.
+  cast to an integer by nearest. A quoted declaration compiles into the same leaf.
+  Two reads of `r.callee` in one equality identify the same declaration. The
+  comparison checks both the result and the presence of native code.
 
-A function the compiler refuses runs on frames.
+If NUMS still needs frames during ordinary execution, `run.signal` records the
+phase, declaration, inputs, reason, host and declaration epoch in the region.
+The [fallback query](query.md#find-calls-that-still-need-native-work) reads
+compilation misses, argument failures and runtime declines, including nested
+float operations. Explicit reference execution is excluded.
 
 ## BML and its BMF character cursor
 
@@ -1470,9 +1810,10 @@ productions by number. The BMF cursor in `bmf/cursor.ck` serves both those produ
 and the rules a BML program declares inside `syntax { … }`. The language-specific terminals
 and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.terminal-matcher`
 returns the callback BMF invokes with the expected terminal, input and position.
-It skips BML whitespace and comments, then matches a literal, identifier, number,
-quoted string or other BML terminal. It caches each answer with its end position so
-a choice can retry the same terminal under the same reserved words.
+Alternatives at the same input position share the scan past whitespace and comments.
+An ASCII literal whose first byte differs from the next scalar fails before a cache
+entry is made. Other trials share their answers and end positions by terminal,
+input, first significant position and reserved words.
 
 ### Parse items and the search protocol
 

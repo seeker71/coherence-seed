@@ -214,7 +214,6 @@ is: A human language is a lens whose rows linearise concept nodes, with lexeme m
 status: inferred
 from: 3.10.1.8 3.10.2.6 3.10.8.2 3.10.8.3 4.4.8.8 4.4.4.3 4.4.2.3 4.4.2.1
 conf: mid
-open: 6.1.19
 at: 2026-11-24
 
 n: 5.3.8
@@ -625,7 +624,6 @@ status: inferred
 from: 4.5.8.8 4.5.3.5 1.9.4 5.5.1
 conf: mid
 limit: A content id of known content is not a secret, so reading by id cannot be what protects a cell's interior.
-open: 6.1.9
 at: 2026-11-24
 
 n: 5.8.5
@@ -808,7 +806,6 @@ status: inferred
 from: 4.2.8.5 4.2.1.7 4.2.2.5 4.2.2.3
 conf: low
 why: CPython's emitter alone gave parity; its gains came once work was removed in front of it.
-open: 6.1.23
 at: 2026-11-24
 
 n: 5.10.7
@@ -901,4 +898,3 @@ status: inferred
 from: 3.12 3.13 3.4.2.7
 conf: mid
 at: 2026-11-24
-

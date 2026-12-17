@@ -89,10 +89,11 @@ at: 2026-12-14
 n: 6.1.9
 name: breach-prevented-or-observed
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: An offered view authorizes a crossing. A request outside that view must be refused and leave observable evidence. This is an interface rule. Raw host access remains trusted.
+status: answered
+ans: 5.8.4
 see: 1.9.4 5.8.4
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.10
 name: seed-form
@@ -178,10 +179,11 @@ at: 2026-12-14
 n: 6.1.19
 name: first-human-language-lens
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Success means that an identified reading survives another wording with its source and alternatives intact. The English and Indonesian participation lens separates who is included, possibility and permission. A reading grants no right to deliver.
+status: answered
+ans: 5.19.38
 see: 5.3.7 3.10
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.20
 name: executable-nums
@@ -213,18 +215,20 @@ at: 2026-12-14
 n: 6.1.23
 name: speculative-tier-shape
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: The optimizer takes a recipe and the callees it reaches. Heat selects recipes. Ordered effects and control flow remain explicit. The design uses local equivalences for pure values and needs no global sea of nodes.
+status: answered
+ans: 5.10.2 5.10.6
 see: 5.10.6 4.2.2.1 4.2.2.3
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.24
 name: held-work-at-the-leaf
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Pending work is visible to its owner as an outstanding offer. A leaf receives no acknowledgment while the offer is pending. A deadline can deliver nothing with a timeout reason.
+status: answered
+ans: 5.4.11 3.3.4.8
 see: 3.13 3.3.4.8 1.7.17
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.25
 name: are-live-nodes-interned
@@ -310,39 +314,39 @@ at: 2026-12-14
 
 n: 6.3.1
 name: nums-executes-nothing
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: ground/nums-lenses.ck executes a Go expression and compares its numeric form with the BML reading. The observation about the old NUMS.Go sources concerns that earlier program.
 status: inferred
-from: 3.1.1.2 3.1.1.3 3.1.1.5 3.1.1.8 3.2.1.1 3.2.4.1 3.8.2.4 3.1.3.2
+from: 5.19.8 5.19.9 3.1.1.2 3.1.1.3 3.1.1.5 3.1.1.8 3.2.1.1 3.2.4.1 3.8.2.4 3.1.3.2
 conf: high
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.3.2
 name: object-model-records
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: Parents compose into one cell. ground/two-parents.ck checks the shared ancestor, receiver view and explicit super dispatch. The old separate-base design has no bearing on this execution.
 status: inferred
-from: 3.12.4.1 3.12.4.2 3.12.4.8 3.12.4.4 3.12.4.5 3.12.2.4 3.5.3.3 3.5.3.5
+from: 5.5.4 5.16.2 3.12.4.1 3.12.4.2 3.12.4.8 3.12.4.4 3.12.4.5 3.12.2.4 3.5.3.3 3.5.3.5
 conf: high
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.3.3
 name: bml-is-several-things
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: nums/bml.ck is the grammar the seed runs through BMF. ground/nums-lenses.ck checks the expression, declaration and syntax paths. Older dialects remain distinct.
 status: inferred
-from: 3.5.1.1 3.5.1.2 3.5.1.3 3.5.2.4 3.5.2.7
+from: 5.19.27 5.19.28 3.5.1.1 3.5.1.2 3.5.1.3 3.5.2.4 3.5.2.7
 conf: high
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.3.4
 name: human-language-evidence
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: English and Indonesian participation readings preserve ambiguity about permission and the listener. This extends the copula example. It establishes a bounded correspondence only.
 status: inferred
-from: 3.10.1.8 3.10.2.1 3.10.2.6
+from: 5.3.7 5.19.38 3.10.1.8 3.10.2.1 3.10.2.6
 conf: high
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.3.5
 name: shared-identity-across-languages
@@ -382,8 +386,8 @@ at: 2026-11-24
 
 n: 6.3.9
 name: open-fault-in-the-old-emitter-path
-kind: limit
-is: Its text is a part of the gap record "evidence-limits" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "evidence-limits"]'.
+kind: finding
+is: The closure fault belongs to the archived emitter. In this implementation ground/code-or-walker.ck calls closures over locally supplied values across five passes of 317 indices, comparing compiled construction with the walked recipe on every call. This does not diagnose the archive.
 status: inferred
 from: 3.7.2.3 3.9.5.5 3.9.5.3
 conf: mid
@@ -400,18 +404,20 @@ at: 2026-11-24
 n: 6.1.26
 name: unseen-node-choice
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Yes under an offered, computed row. ground/model-node-gap.ck scores a new node and a fitted alternative through the same fixed projection. This establishes selection by the decoder, with no claim about semantic accuracy on unfamiliar tasks.
+status: answered
+ans: 5.12.3
 see: 5.12.3 3.16.9
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.27
 name: which-layers-can-learn
 kind: question
-is: Its text is a part of the gap record "open-questions" in floor/records.ck: make ask Q='saved("open-parts") [.0 = "open-questions"]'.
-status: open
+is: Keep the base frozen and fit a separate projection from activations. Bind the learned component to the base identity. The finite grammar comparison in ground/rank-compare.ck checks the fit against a zero adapter and a rotated control. It gives no 27B quality estimate.
+status: answered
+ans: 5.12.9
 see: 3.16.8 3.16.7
-at: 2026-11-24
+at: 2026-12-17
 
 n: 6.1.28
 name: model-as-cell
@@ -447,4 +453,3 @@ status: inferred
 from: 5.14.13 5.7.6
 conf: mid
 at: 2026-11-25
-

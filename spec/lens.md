@@ -124,7 +124,7 @@ to a recipe that joins its arguments under it. The lens takes that recipe's name
 of the entry's parts.
 
 A name may say what shape it names: `{mine:emit.row | ..}` or `(let mine:emit.row (child rows
-k) ..)`. Then `mine.ints` is `(child mine 2)`: the part is found when the text is read, so
+k) ..)`. Then `mine.ints` is `(child mine 2 emit.row)`: the part is found when the text is read, so
 reading a part by its name costs nothing when the program runs, and the stored node holds no
 names. Showing gives `mine.ints` back wherever a part of a name with a shape is read by a
 number that the shape has a name for. A name with a shape is refused (`name`) where one of its parts
@@ -134,9 +134,10 @@ the same text gives it none. A plain name that is a word of the lexicon is refus
 the refusal carries the place and the name: `(let up 2 up)` answers `fault ("name" 5 "up")`. The lexicon can name the parts of an entry as well: its
 row for `let` is the word, the entry, and `place`, `value`, `body`, so `{x:let | x.value}`
 reads the value of a let node. An entry that only names parts, with no meaning of its own, is
-an interface: `emit.two` names `left` and `right` for any operation of two. A name written with two colons,
-`{vf::form.values | vf.vector}`, says more: its value is a record whose blueprint is the shape, so `vf.vector` is
-`(child vf 10 form.values)`, a field read that faults on any other record and is not a bare read. The allocator of
+an interface: `emit.two` names `left` and `right` for any operation of two. Both `{vf:form.values | vf.vector}` and
+`{vf::form.values | vf.vector}` read `(child vf 10 form.values)`. A different blueprint faults.
+For a structural interface shared by different blueprints, `{x:?emit.two | x.left}` explicitly
+asks for a positional read. Previously stored reads keep their original semantics. The allocator of
 `form/compile.aarch64.ck` reads the places of its rooms' records that way. The shape is written into the name as it is stored
 beside the node (`mine:emit.row`), so the names stored after the node carry it.
 

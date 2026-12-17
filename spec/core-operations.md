@@ -601,7 +601,7 @@ like any other.
 | 76 | read | t | the node leaf t stores as records (`spec/node-encoding.md`, section 8); refused bytes answer nothing with the refusal's word, `syntax` for bytes that are not records |
 | 77 | print | x | a text leaf holding x's canonical print: `form/print.ck`'s; unbound, the fault `unbound` |
 | 78 | id | x, optionally `bytes` or `file` | a bytes leaf holding x's content id; given `bytes`, the SHA-256 of the leaf x's own bytes, hashed by the compiled leaf in the cell of id (on AArch64 the leaf of the SHA-256 instructions, `form/digest.aarch64.ck`); given `file`, the SHA-256 of the file whose path is the leaf x, read in pieces of 1 MiB through the same leaf (its state stays in the leaf's scratch, and the last piece pads with the length of the whole), so a file of any size is hashed in the room of one piece; nothing with `no-file` when it cannot be read, or when its device, inode, size or either time moved while it was read. With `host-target` as the subject it hashes the executable after matching the file signature from process startup. With a pair of an open descriptor and a prefix length in place of a path, it hashes the same file with that many leading bytes treated as zero, bypassing the path cache and preserving the file offset. The path answer is kept by those five, to the nanosecond: in the process, and as a file of its own named by them in the folder `region/rest.ck` chooses (`digests` in the user's cache, or `CK_DIGESTS`), marked when used and held to 1 MB by taking away those used longest ago, so a file is hashed once a machine while it stands as it was. A start that asks it is not saved |
-| 79 | file | p, optional r | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read. With a list of two whole numbers, `(file p (list at n))` answers the n bytes of the file from byte at, fewer past its end, read in place rather than whole (a model's header without its weights); the path is asked again for each piece, so a file put in its place is read anew. For a stream, use offset zero to take up to n bytes, as in `participant/random.ck`. With r, p names a stream socket of this host (a unix socket): the bytes of leaf r are written to it whole, and the answer is what the peer sends until it ends, read as a file is; nothing with `no-file` when no peer answers there. With a whole number of seconds after r, `(file p r seconds)`, a peer that has not taken the request and ended its answer by then has not answered: nothing with `no-answer`. A framed request can use `(file p r seconds yes)` to keep the write side open until the response ends. This lets a peer distinguish a complete HTTP request from a client disconnect. It is the door to a local peer, such as the shared model server, and nothing else of the network. On Windows a peer at a drive-letter path listens on a Win32 socket, which the bootstrap does not speak: `translation/http.ck` asks it through the Winsock client `host/winsock.ck`. With r and the word `store`, `(file p r store)`, the bytes of leaf r are written whole to a name of their own in the folder of p, which is then renamed to p, so no reader sees half of it; it answers `yes`, or nothing with `no-file` when it cannot be written. A start that asks a peer, reads a piece of a file or writes a file is not saved |
+| 79 | file | p, optional r | a bytes leaf holding the file whose path is the bytes of leaf p; nothing with `no-file` when it cannot be read. With a list of two whole numbers, `(file p (list at n))` answers the n bytes of the file from byte at, fewer past its end, read in place rather than whole (a model's header without its weights); the path is asked again for each piece, so a file put in its place is read anew. A descriptor the run was given, `/dev/stdin` or `/dev/fd/0` to `/dev/fd/9`, is asked of the descriptor itself: Darwin answers a stat of a pipe's name `EBADF` now and then while other processes read theirs. For a stream, use offset zero to take up to n bytes, as in `participant/random.ck`. With r, p names a stream socket of this host (a unix socket): the bytes of leaf r are written to it whole, and the answer is what the peer sends until it ends, read as a file is; nothing with `no-file` when no peer answers there. With a whole number of seconds after r, `(file p r seconds)`, a peer that has not taken the request and ended its answer by then has not answered: nothing with `no-answer`. A framed request can use `(file p r seconds yes)` to keep the write side open until the response ends. This lets a peer distinguish a complete HTTP request from a client disconnect. It is the door to a local peer, such as the shared model server, and nothing else of the network. On Windows a peer at a drive-letter path listens on a Win32 socket, which the bootstrap does not speak: `translation/http.ck` asks it through the Winsock client `host/winsock.ck`. With r and the word `store`, `(file p r store)`, the bytes of leaf r are written whole to a name of their own in the folder of p, which is then renamed to p, so no reader sees half of it; it answers `yes`, or nothing with `no-file` when it cannot be written. A start that asks a peer, reads a piece of a file or writes a file is not saved |
 | 80 | clock | | nanoseconds on a clock that only moves forward |
 
 Text comes in through `file`, which reads the standard input under its usual path, and goes out
@@ -612,9 +612,9 @@ executable and run after the program in its region on the bootstrap's code alone
 program bound changes it; a copy of `ck` takes that file with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
-`ck run` does, written in form. `ground/keeps-the-faster.ck` runs one workload on `add` in form
-and on `add` as machine code, and binds the one whose binding row in the region counts fewer walker steps
-for each use: a measure the clock and the machine's load do not move.
+`ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each
+(`form/ab.ck`), runs both on the same calls and compares every answer, and keeps the candidate that answered
+the same and walked fewer steps: a measure the clock and the machine's load do not move.
 
 ## Entry 81: the step
 
@@ -720,8 +720,8 @@ Code that answers more than once leaves a choice too: a function `base.floor` wr
 recipe is kept, with its frame and the calls it has not made, in the area `suspended` at each
 answer, and a fail back to that choice enters it again, to its next answer or its fail. When it declines after an answer, the
 walker runs the recipe from its start and passes over the answers already given. That walk must meet what the first run met. Holds,
-bindings, rooms and host calls are put back or passed over; a note stands. So a call of code that has written a note does not suspend
-where it has a recipe: it declines there, its notes are put back, and the walker runs the recipe.
+bindings, rooms and host calls are put back or passed over; a note stands. A generator that can write notes keeps a journal across answers.
+If it declines, replay begins with the cell values from the start of the search.
 The resume entry receives the original frame address, saved top and byte length. It checks the exact
 span against the stack floor and restores the frames once before returning to generated code.
 
@@ -1038,8 +1038,9 @@ the program's own bindings:
   program is asked to load them (`spec/framebuffer.md`).
 
 The limit an activation runs under holds both counts, the program's own bindings and the ones
-from outside, and whether what is bound under it is the program's own. At most 127 can be bound
-from outside at once; one more is a fault, `full`. `ground/from-outside.ck` holds a diagnostic
+from outside, and whether what is bound under it is the program's own: 18 bits for the program's own and 12 for
+those from outside. As many can be bound from outside at once as the area `outside` holds, 4,095; one more is a
+fault, `full`. `ground/from-outside.ck` holds a diagnostic
 that sees one use of `add` when the program binds it and both when it is bound from outside, a
 binding kept through a fail, a release, and two outside bindings of one entry with the newer
 running on the older, a layer of two that call each other, and an implementation whose own
@@ -1251,6 +1252,10 @@ undoes it.
 `(fast e)`, the entry alone, answers yes when that binding has a faster form and no when it has
 none; for an e that is not bound, nothing with `unbound`. The choice of what walked
 (`form/walked.ck`) asks it of each recipe the ledger names.
+
+`(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
+the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
+it (`form/fence.ck`, FLOOR.md).
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the

@@ -37,8 +37,8 @@ starts and checks actual image entry.
   fifth of a second, the nodes, the binding the running activation is charged to, the outcome
   when it is done, and the five bindings of most steps (below, "Where a run spends its time").
   It takes away the rows of the gone as a start does.
-- **Asking a run with no name for one.** `fb show PID` (and `cost`, `record`) names a process by
-  its id. When its row has no name, the observer writes `?` there and waits up to two seconds; at
+- **Asking a run with no name for one.** `fb show PID` (and `cost`, `record`), and a query's `region("PID")`
+  (`region/far.ck`, `far.published`), name a process by its id. When its row has no name, the observer writes `?` there and waits up to two seconds; at
   its next step the walker copies every page its areas and heads have written, the text's too,
   into a new object `/ck.pid.<pid>` and maps it where the region lies, all but the stack and the
   page under it, then writes that name in its row. The run goes on in a region others see, as if
@@ -82,15 +82,14 @@ starts and checks actual image entry.
   the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
-  children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two
+  children, 32 GiB for each settled index), 4 GiB each for rooms, effects and declines, 1 GiB for the process's two
   working indexes, one word for each handle a lane has for the four tables keyed by handle, and
-  the stack last, up to 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
-  addresses, so below those reservations the allowance is the one limit on an area. The
-  allowance is a word of its own, `member.allowance`, not an area's capacity.
-- At startup, available memory is divided by the number of online CPUs plus one, leaving room
-  for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
-  at warning, and zero at critical pressure. On Linux the kernel’s `MemAvailable` includes reclaimable cache. When it is unavailable
-  the host uses available physical pages, as on other Unix builds. Linux also checks free backing space for a named region. A finite address-space
+  the stack last, up to 64 MiB, under a page nothing may touch. These reservations use
+  address space. Pages count against `member.allowance` as the process fills them.
+- At startup, the machine's physical memory is divided by the number of online CPUs plus one,
+  leaving room for other work: a share of the machine, not the free pages of one moment, which a
+  neighbour's passing spike can empty. Each megabyte of growth asks the same share again; on macOS
+  a critical pressure level gives none. Linux also checks free backing space for a named region. A finite address-space
   limit lowers the allowance. Under a finite address-space limit, a private process caps each
   reservation at what its allowance and finishing space can cover. Named regions and substrate
   members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in
@@ -281,6 +280,7 @@ table, by the layout's rows, and the member part after them.
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
 | asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
+| declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
@@ -338,6 +338,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   choice open, the settled nodes above the run's floor that nothing live reaches are given back and
   the rest move down, `sw` with them (`spec/core-operations.md`, What is live); a member never moves
   a node it has settled.
+- **Reclaiming working nodes.** Before the first discarded node, every surviving handle and all
+  its older parts keep their places in both indexes. Only the suffix leaves the indexes, newest
+  first. Surviving nodes there enter again under their new handles, oldest first.
 - **Entering the index.** In a named substrate the two indexes are made once, for twice the nodes
   the allowance can hold, and never grow. A settled record is written whole above the lane's
   count, its `settled` byte first, and then one compare-and-swap puts its handle in an empty place
@@ -520,7 +523,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
   rested or gone with its process gone, regardless of its charge.
-  The first scanner to find a dead process takes its row under its own retired member word, so another process cannot claim it during repair. If recovery itself stops, the next claimant can repeat it. The repair settles what the member published and did not live to mark
+  The first scanner to find a dead process in a live or departing lane takes its row under its own retired member word, so another process cannot claim it during repair. If recovery itself stops, the next claimant can repeat it. The repair settles what the member published and did not live to mark
   (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
   it into the index by content, and raises `sw` once a commit is through, so the records marked
   settled from `sw` up are published, all but perhaps the last. From the last of them down, one
@@ -531,7 +534,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
   of no id before it. A published substrate can reuse lane zero. Only the initial maker starts at handle one. On recovery the id scan skips the reserved record. What a lane settled is never given back, and the pages stay with the
-  object: what moves is the count the allowance is held against.
+  object. The allowance follows the counts. At rest `share.charge-balance` compares the head
+  with the reservation for the index, head and lanes. It declines a changing snapshot.
+  `ground/substrate-recycled.ck` interrupts a reservation between the header and lane writes
+  and checks the exact excess. A discrepancy alone never authorizes subtracting a live
+  member's reservation.
 - `fb.check` reads the substrate's head, its areas and the member's own lane row through the
   description, and checks that `share` and the substrate's nodes area put the nodes where the head
   says. It runs inside a choice, so it also checks that `seen` holds the lane's `sw`, and that every
@@ -655,6 +662,24 @@ profile of any run is in its region with nothing added:
   at, so a recursion millions deep is looked at in time linear in its steps. It is a
   look, not a count: a recipe left by a call in its last place is no longer on the continuation.
 
+A process alone answers its own events with the same bell (`form/events.ck`). It takes a room of one word,
+finds the word's place in the area `rooms`, and notes that place and a recipe in the cell `lane`, so the walker
+hands what rang to it at the next step with no choice open. An event is a row (`ev.row`: the event,
+its state, what the handler did, what it changed) in the cell `"events"`; the event is a record of its own
+blueprint, and the handler is what that blueprint is bound to. A fault nothing recovers is handed to the node the
+cell `"walked.fault"` holds at the call it met: the walker follows the frames of the faulted activation and those above it
+in the stack of activations down to the frame the call's answer goes to, so a recursion heals at the call that faulted, closes the choices opened above it and gives back the frames, and pushes
+an aside frame there that holds the faulted node, the call's activation (`i`) and the reason (`vals`); what that node
+answers is the call's answer, and a fault inside it ends the run as before.
+The lane's `refused` counts every growth the allowance refused, in a process alone or shared. The walker's own look
+(`walked.during`) samples the binding charged for the activation of its aside frame, which is how `ev.watch` finds a
+recipe taking most of the steps. When the program ends with an answer, after what was held back for later, the
+walker runs what the cell `walked.end` holds, while it holds a node with children, and keeps the answer it had;
+`ev.watch` notes there a node that clears the cell, closes its trials and calls one recipe more, the step at which
+the walker answers the bell those verdicts rang.
+`make ask Q='region("/ck.name") saved("events")'` reads the rows, raised, answered
+or unanswered.
+
 The member record also counts what the start did for what walked, each a word of the process's own (`fb.own`), so a run that
 enters an image begins at 0: `chosen` and `choosing`, how many times the chooser (`form/walked.ck`) ran and the steps it walked;
 `claimed`, whether the run entered a start that was due and took it on; `imaged`, whether it saved an image of its start;
@@ -664,6 +689,11 @@ enters an image begins at 0: `chosen` and `choosing`, how many times the chooser
 compile, saving the image and running `after`, then unbound startup steps, steps in surviving
 bindings added after startup, steps handed to the ledger and total walked steps. Unbound steps
 overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
+On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
+replacement recipe starts with its own count. A run that enters an image claims a due rebuild
+under the ledger lock. A run that loads startup files can also choose code. Both paths check
+whether the start can be saved before compiling. They restore the prior state if saving fails
+during the choice. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
 A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
 
@@ -680,15 +710,20 @@ code answered and declined, the two times, and `trodden`, every step the process
 same for each binding by its walked steps. What a start walks, the compiling done in it among it, is not in the sums
 over the bindings, which a run that enters an image begins at 0; `trodden` holds it, and what a fail put back,
 and the printing of the answer. It is the walker's own count, a word of the process's own like the times.
+The walked ledger opens for reading and writing with creation and without truncation. Writers lock
+the same file before reading and hold the lock through the update. The ledger leaf reports a failed
+lock, read, seek, write or close to its caller.
 When `CK_WALKED` names a published region, the seed's arm64 or x86_64 tally leaf claims one
 row of `tallies` as the process ends. It writes those seven numbers, processor time in milliseconds,
-the process and group IDs and the program name. The leaves share the Form recipe in
+the process and group IDs, the program name, start entry and reason for a miss. On Darwin it also records disk bytes read and written, peak footprint and retired instructions where the host provides them. The leaves share the Form recipe in
 `form/walked-ledger.ck`. Declined compilations record their walked steps and become eligible
 again when that work doubles. A decline without a count takes its baseline at the next
 observation. The writer publishes the PID last by compare-and-swap.
+For numeric fields, `make -s fb DO='tallies NAME pid steps missed'` reads published rows in batches.
+It takes column offsets and widths from the tally layout and writes tab-separated values.
 `region("/ck.run.N") saved("run-processes")` lists published rows while other processes
 are still running. Each row holds the process group, PID, steps, uses, runs, falls,
-coding time, timed work, CPU time, total steps and program. Two processes in one
+coding time, timed work, CPU time, total steps, program, start entry, miss reason and the four resource readings. The release report gives the number of processes with readings alongside the total. It sums traffic and instructions and takes the largest individual peak. Two processes in one
 group retain separate rows. The release report uses this same query and groups
 the finished processes by target. The region name is in `.ck-run`.
 It is there for what a region cannot be asked of, the many processes of a target that are gone: `make check-deep`
@@ -750,6 +785,21 @@ run's `asks` area, writes its row (ticket, pid, state: 1 waiting, 2 asking, 3 do
 before it is done or passed; row 0's ticket is the last one done. A waiting asker passes a row whose asker has ended, or
 one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
 ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
+
+`region/lend.ck` asks the same way, but lends: it sends the node wrapped by `ask.lent`, which keeps a copy of
+each of the run's own binding records and binds `note` to `hold` while the node runs under an outcome, so the node's
+notes are put back with it. Then it takes away every binding it made from outside, writes back, with `store`, each
+record of the run's own whose counts moved (its uses, steps, nodes and time, and those of its faster form), and
+answers the node's answer, or fails or faults as the node did. What the ask walked then counts for no recipe of the
+run. An ask can so load `region/all.ck` and the lens into a run that has
+neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way, twice,
+to show the steps and words of its own recipe `#9003`, and reads the run's own bindings' counts the same after:
+
+```bash
+printf '%s\n%s' /ck.demo '(seq (step (read (file "region/all.ck"))) (let a (fb.area (fb.named (fb.areas) "bindings")) off (fb.get "area" "off" a) (all (let rec (off + ((range 0 (fb.get "area" "n" a)) * (fb.size "binding"))) (when (100000 < (fb.get "binding" "steps" rec)) (tuple (fb.get "binding" "steps" rec) (lens.show (lens.raise (fb.node (fb.get "binding" "entry" rec)))) (lens.show (lens.raise (fb.node (fb.get "binding" "impl" rec))))))))))' | ./ck text region/lend.ck region/all.ck
+```
+
+names each recipe of the run's own that has walked more than 100,000 steps, with its steps and its words.
 
 `region/swap.ck` asks for one entry by name. It reads the program and outside bindings
 without rebinding the recipe. `count` takes a baseline, `read` gives the uses since that
@@ -960,19 +1010,21 @@ in it was complete when its count was read.
 - **What is still counted by 32 bits or fewer**: a node's handle, so at most 2^32 − 1 nodes; the
   indexes of frames, links, activations, arguments, choice points, gathered values, born code,
   trails, room trails, held-back calls, notes, values in hand, and the nodes the reader opened and
-  the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^23 − 1 of the program's
-  own bindings and 127 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
+  the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^18 − 1 of the program's
+  own bindings and 4,095 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
-  row, 64 MiB on the walker's own thread whatever the shell gives its first thread, and at most
-  half of the run's allowance.
+  row, capped by the larger of the stack share and the stack minimum. The minimum itself
+  is capped at half the allowance. The reservation is charged in full.
 - The runtime, live reader and observer were exercised together on macOS arm64.
 - **The channel carries a handle.** The id record of a forwarded node, and of a node given back under a
   search after a settled node's id was asked, keeps its 36 bytes. A
   process that dies while it buries a substrate is taken over by the next opener when its process
   id is gone; an id the host has given again meanwhile holds the name until `fb drop`.
-- **Two statics lie outside the region**: where each keyed table's page bits begin and the key
-  below which all its pages are used. Kept at the start of `touched` they cost the long recursion
-  1.7% more instructions, measured, so they stay where they are.
+- Each member records the page offset and dense prefix of each keyed table and the state
+  of pending code and forwarding. Its `adopts`, `joins` and `forwarded` counters follow the member.
+  A constant lookup checks the lane, live range and full identity before using a remembered handle.
+  A miss goes through the identity tables. The slots keep no nodes alive. Compare `hits` with
+  `resolves` and `recent` with `births` to see reuse for constants and code entries respectively.
 - **One request at a time.** Askers take turns in the `asks` area, so the run holds one request
   at a time. The asker waits by looking, not by an event. A request is answered between two steps of the walker,
   so code that runs long without returning to it, emitted or the host's, delays the answer; a

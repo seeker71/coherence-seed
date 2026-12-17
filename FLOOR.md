@@ -8,7 +8,7 @@ Form stores programs and data as numeric nodes. The bootstrap runs them, and the
 | --- | --- | --- |
 | Encoding and identity | A stored node is a blueprint with ordered children or a leaf of bytes. Its canonical encoding gives it a content ID. A process uses handles to reach nodes in memory. | [Encoding and vectors](spec/node-encoding.md) · [Store and handle visibility](spec/framebuffer.md) |
 | Execution | The walker evaluates recipes, closes over bindings, backtracks to an open choice and resumes continuations. The compiler can install machine code for supported recipes. A declined operation retains its evaluator path. | [Core operations](spec/core-operations.md) · [Compiled evaluation](ground/compiled-eval.ck) |
-| Components and languages | NUMS resolves named packages, applies inferred kinds and writes supported packages through language-specific views. Blueprints and recipes expose their structure to reflection and queries. A loaded package and run code agree on signed 64-bit wrapping, shifts and floor division. Both CPU compilers compare their answers with frames. The independent operator comparison runs the same integer boundaries in Python, TypeScript, Go, Rust, Java and C# and reads the BML back into nodes. Python and C# have operator runtimes only. | [NUMS](spec/nums.md) · [Kinds](spec/kinds.md) · [Reflection](spec/reflect.md) · [Objects](spec/objects.md) |
+| Components and languages | NUMS resolves named packages, applies inferred kinds and writes supported packages through language-specific views. Blueprints and recipes expose their structure to reflection and queries, and so does a row of a region, kept or running, asked by its name or its process id. A loaded package and run code agree on signed 64-bit wrapping, shifts and floor division. Both CPU compilers compare their answers with frames. The independent operator comparison runs the same integer boundaries in Python, TypeScript, Go, Rust, Java and C# and reads the BML back into nodes. Python and C# have operator runtimes only. | [NUMS](spec/nums.md) · [Kinds](spec/kinds.md) · [Reflection](spec/reflect.md) · [Objects](spec/objects.md) |
 | Source and queries | The lens reads words into nodes and prints stored records. Queries can inspect stored files and the contents of a named execution region. The claim graph records design decisions and open work. | [Lens](spec/lens.md) · [Queries](spec/query.md) · `make -s kg DO=brief` |
 | Images and the shared region | An image can preserve a start across processes. Members of a named substrate use lanes and a shared content index. A member gives back what it has not settled, so a long walked loop runs in a bounded substrate. A handle keeps what the run holds and not what was made before it, so a loop that takes numbers runs in bounded room too: alone, and in a member past an eighth of the allowance. The region exposes the owning lane, settled marks, choices and process state. A second process, the observer `tools/fb.ck` in Form, lists the processes and shows, costs, records and replays a region. | [Framebuffer](spec/framebuffer.md) · `make check-image` · `make ground-isolated` · `make check-replay` · `make -s fb DO='show NAME'` |
 | Host calls and resource choice | Form calls typed host functions. On macOS, synchronous and asynchronous waiters share the event-driven CPU/GPU admission path. It handles preference, an absolute deadline, cancellation and ordering among waiting requests. | [Host operations and waits](spec/core-operations.md) · [Event comparisons](ground/wait-events.ck) |
@@ -22,13 +22,40 @@ The C bootstrap supplies the cold start, the evaluator and host facilities used 
 
 ## Memory and measurement
 
-The runtime asks the host how much memory it can give: without `CK_MEMORY_BYTES` a process takes the host's free, file-cache and purgeable pages (the ones a device is given, `host/metal.ck`) shared among the processors, and each megabyte of growth asks again, also under a named allowance. A host that has none to give stops the run, and its region says how many growths it stopped (`make fb`, the lane's `starved`, whatever area it was; the lane's `refused` counts a shared area's refusals of any cause, so a host's stop there is in both; a critical pressure level takes nothing, a warning drops the inactive pages); a device's memory is refused by the kernel's pressure level and its reclaimable pages, not by a moment of the free list. No kept check makes a host report less, so these cases are seen only through a build that interposes `sysctlbyname` and `host_statistics64`. A caller can set `CK_MEMORY_BYTES` for a process or `CK_SHARE_BYTES` when creating a substrate. The 64 MiB case in `make check-native` exercises reclamation with a constrained caller. The store test checks its answers, retained values and node growth. The framebuffer shows what the process actually used. The machine stack is charged whole and is sized by the allowance, so under a small allowance most of it goes to the tables; compiled recursion deeper than that stack is handed to the walker. [Memory accounting](spec/framebuffer.md) · [Store comparison](ground/store-bounded.ck)
+The runtime asks the host how much memory it can give: without `CK_MEMORY_BYTES` a process takes its share of the machine's memory, divided among the processors plus one, not the free pages of the moment it starts, and each megabyte of growth asks again, also under a named allowance (`make check-live` holds a start made while a neighbour holds free pages to the allowance one at rest gets). A host that has none to give, at critical pressure, stops the run, and its region says how many growths it stopped (`make fb`, the lane's `starved`, whatever area it was; the lane's `refused` counts a shared area's refusals of any cause, so a host's stop there is in both). The GPU takes no memory apart from the region: it reads and writes the region's rooms through one shared buffer made without a copy (`metal.wrapped`, made again when the region is mapped again, as publishing it by its process id does), so a GPU turn grows the process through this same account, and the pressure level is not asked again for it. No kept check makes a host report less, so these cases are seen only through a build that interposes `sysctlbyname` and `host_statistics64`. A caller can set `CK_MEMORY_BYTES` for a process or `CK_SHARE_BYTES` when creating a substrate. The 64 MiB case in `make check-native` exercises reclamation with a constrained caller. The store test checks its answers, retained values and node growth. The framebuffer shows what the process actually used. The machine stack is charged whole and is sized by the allowance, so under a small allowance most of it goes to the tables; compiled recursion deeper than that stack is handed to the walker. [Memory accounting](spec/framebuffer.md) · [Store comparison](ground/store-bounded.ck) · [The GPU in the region](spec/nums.md)
 
 An id names a node while something holds that node, and asking for the id holds nothing: a run that asks a new id at every round runs in the room of what it holds, walked and compiled, and a read through the id of a node given back answers nothing (`unknown`, `spec/node-encoding.md` section 3; `ground/store-bounded.ck`, `ground/compiles-a-recipe.ck`). A cell held under each new key keeps each key, since a cell is the program's own hold; the `ids` and `nodes` areas of `make -s fb DO='show NAME'` show what a run keeps.
 
 Processes share the machine's lanes, memory and GPU turns through one account. A claim says whether it is admitted or still asking; an asking claim is decided without waiting for a peer, by refusing by compare-and-swap whichever later asker no longer fits, so the last place goes to exactly one however late a peer is scheduled. A claim names its resource from the moment it is published and says in its amount that it is still asking, so a process built before this reads it as held and hands out nothing beside it. A later claim of a smaller amount is placed where first fit in slot order places it. Every scan reads to a mark that only rises. Opening a Metal device and making a compute pipeline are each waited for under a bound of their own (`metal.opening`, else the wait limit): the first ask runs where it can be given up on, the answer is taken after it has come, and past the bound the map declines. [Admission](share/account.ck) · [Every order of the steps](ground/account-claims.ck) · [Bounded opening](ground/metal-holds.ck)
 
 On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocations and completed command-buffer timestamps through the existing host ABI. The caller chooses when to sample. Process measurements identify the PID and its start time. The duration of a GPU command and caller-visible wall time measure different intervals. [Measurement API](spec/core-operations.md#measuring-the-darwin-host-from-form)
+
+A running program can be offered a new implementation of one of its entries, by an ask from outside or from
+inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value called
+through `(call (self))`, tried through a binding of the value itself. Each later call of e runs the candidate
+with its own name bound to itself, its notes held and taken back, and then the implementation in place, on the
+same arguments; the implementation's own calls of e run as itself. Every answer the implementation in place gives
+is compared with the candidate’s answer at that place, up to 256. Both sides must give the same number
+of answers and note the same cells with the same final values. Private trial keys have their own blueprint.
+The sampler follows the entry’s binding chain and checks live outside bindings. The cell `"ab"` holds
+a row for each entry with both implementations, calls compared and the first call that answered otherwise
+with its arguments, and each side's steps and clock nanoseconds to its first answer. A side's steps are those
+its own binding counts, so what the run does between steps (an ask, the chooser) is not in them, and they are
+summed over the calls where both sides walked. A candidate that differs is dropped at that call. After n calls
+that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
+equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
+beside the other, and dropped otherwise.
+`make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes. `fb.cell-whole` looks up
+the key in the content index and checks the key and value against their lanes' settled counts. It retries
+once if a collection has moved the nodes. A value still settling or a collection in progress gives no answer.
+`ground/ab-trial.ck` holds six outcomes in one run, among them a candidate
+that differs only through its own recursion, a generator whose second answer differs and a candidate whose
+notes do not stand; `make check-live` offers three from a second process to a running program and reads them
+from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
+An ask sent through `region/lend.ck` is lent what it loads: the run takes back every binding and note the ask
+made when it ends, and writes back the counts of each of its own bindings the ask walked through, in Form. So an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has neither and
+read its own recipes in words without changing them; `make check-live` does so twice and finds the run's own
+counts, notes, outside bindings and what it prints as before (`spec/framebuffer.md`).
 
 ### Starts and compiled units
 
@@ -46,28 +73,35 @@ regenerates both archives. `check-native` compares the cold answers with a fresh
 compile and tests recovery from a damaged leaf.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
-what the cell `walked.during` holds (`form/walked.ck`), inside an outcome and under whatever choices are
-open; what it decides is Form's. Its first look keeps what each binding has walked so far. It asks first
+what the cell `walked.during` holds (`form/walked.ck`). The active callback frame prevents a nested
+invocation until it returns or unwinds. The callback runs inside an outcome and under whatever choices are
+open. Form decides when to compile. Its first look records each binding's steps in one list. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
-open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
-region's areas have reached is under a quarter of its allowance (`walked.during-room`); a run near its
-allowance walks whole. The allowance the gate reads is at most `walked.during-cap` (512 MB). Without the cap it
-was the host's free memory at the start, shared by every member of a substrate. So a program that reached
-more than 128 MB got code with a 34 GB share and walked with a 1 GB share. Now it walks with both. Only a
-share under the cap still moves the gate. When a start recipe's walking since the first look has cost `walked.during-at`,
+open. Compiling leaves pages charged to the region. The chooser requires its charged areas to
+be below `walked.during-working-set` and room for that much again within the allowance. It reads
+the live binding table at each look. A package installed since the first look contributes all
+its steps. When a recipe's walking since that look has cost `walked.during-at`,
 the recipes that pay get their code in that run, and their code stands past every fail. The ask puts back
 the steps its compile charged to bindings, and its last answer is the cell `walked.during-last`. A recipe
-given code in the run is not among the rows the run hands on, so the next run walks it until it asks again.
+that began without code hands on its walked steps even if the run later gave it code. Before claiming a
+rebuild the chooser checks that the start can be saved. It uses only verified leaves while choosing,
+so attaching new code does not itself prevent saving the start.
 What a look makes stays in the process: its nodes, their children, the area's peak and the code it gives. So a
 program that counts what its own steps make holds the ask while it counts, with the cell `walked.during-busy`
 set to yes and put back after; `ground/region-describes-itself.ck` and `ground/compiles-a-recipe.ck` do. Beside
 an ask that makes an 11-child node every 4,096 steps, main's region ground counts 13 children where its join
 made 1, and the held one answers its expectation.
+The collector gives back between two reads too, and in a substrate it runs when the members' charge says
+(`next_collection` reads what the substrate has charged), so a count that spans steps which make and drop nodes
+moves with the neighbours. The region ground reads the children right after each make, before the outcome that
+makes and drops 12 of its own: with `CK_LIVE=1000` (a collection every thousandth of the nodes) a ground that read
+them after it counted 1 where the other make counted 13, and this one answers its expectation.
 Once the program has walked what compiling the compiler is taken to cost, the ask lowers the rule's
 threshold to its smaller one (`walked.rule`), so the rows that run hands on admit smaller callees. Shorter
 runs hand over only the more expensive bindings. `make -s bench-starts` compares three starts per flow in a fresh
-folder. It checks direct answers and reports CPU and elapsed time, retained disk,
+folder. On Darwin, select the runner with `START_CPU=arm64` or `START_CPU=x86_64`.
+It checks direct answers and reports CPU and elapsed time, retained disk,
 and framebuffer counters. Delivery aggregates child counters and omits the parent
 process's memory and instruction totals. `form/keep.ck` reads visible callers from the framebuffer and
 caches outgoing calls for one traversal. It includes method bodies, recipe values and
@@ -95,9 +129,11 @@ before its code. It reads the folder on each pass, which costs a scan per evicti
 `check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
 A query's search below a node (`until`, as `lines open until(:quote) :child ...`) tests each node it meets. When the
-test is a kind (`:quote`), `q.skip` compares the node's blueprint with that kind itself, and any other test goes
-through `q.walk` and the step's own `q.run`; `flow-walker` asks both ways of seven kinds over five stored files and
-holds them equal. What a fresh folder's first query walks, where it goes and what it costs is asked with
+test is a kind (`:quote`) or a filter on one (`[:quote]`), `q.skip` checks the blueprint directly.
+A pair of kinds shares the same descent. The shortcuts require the dispatcher and all three
+methods installed by the query loader to remain current. Otherwise `q.walk` dispatches at each
+visit, as it does for general tests. `flow-walker` compares ordered answers across stored files,
+replacements and restoration. What a fresh folder's first query walks, where it goes and what it costs is asked with
 `make ask Q='region("/ck.name") saved("walked")'` (run it with `CK_FB=/ck.name`); `saved("start-steps")` names the
 share of a second run that decides what to compile. A query that opens a stored package declares what the package
 declares (`q.stored`), but for a class or function the running query holds with another body (`q.as-data`, `q.running`):
@@ -151,6 +187,16 @@ then follows returns and restores in the copies. The stack and transitions betwe
 samples are outside that comparison. The compiler census above measures whether
 code was produced. The planted writer in `flow-walker` tests detection of a wrong
 result even when both writers produced code.
+At its first eight states per program it also keeps a copy before and after the start's restore
+leaf; when the program is done it restores the first by the recipe `walk.restore` itself, walked,
+with `load` and `store` sent to that copy, and holds the leaf's copy to it byte for byte. A
+program of its own fails under a choice that a hold, notes, a room's byte, an act held back and a
+binding were made under; it stands where `ground/held-back.ck` stood, whose first host call the
+comparison's `outcome` refuses (irreversible), so it had compared only the start of what it steps. Its plant compiles `walk.restore` with `walk.uncell`
+doing nothing and puts it on both compiled sides: they agree with each other, and the walked
+recipe names it. The start's return leaf (`walk.go`) and its digest leaf are held only against
+the seed's leaves, not the walker, and only in the full run: `make check` and the fence do not
+run a start's leaves against anything.
 
 A generator keeps the choices remaining at each answer. `ground/running-path.ck`
 compares resume, cut, hold, note, take, bind and host calls with the walker.
@@ -158,19 +204,65 @@ The fence (`form/fence.ck`) holds every answer of a fenced call to the code's an
 place, and the walk's end to the code's, and names the place that differs; a call whose code kept
 a choice is handed to it with the code, which it runs again as it enters, in the state the call met,
 for up to 256 answers or until the code declines.
+A run that notes `"fence heals"` yes heals there instead of faulting: the fence takes the binding's faster form
+away (`(fast e no)`), so the binding's own recipe answers this call and every later one, and with it the faster
+form of every binding whose code holds that code: when the compiler gathers a family it notes each callee's
+callers (`emit.note-callers`, the cell `(emit.callers e)`), and the fence follows them up. It adds a row
+(`fence.healed`: entry, code, call, what the code answered, what the walk answered, the answer's place, the
+callers whose code it took) to the cell `"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the
+rows while the run goes. The walk runs no code, its callees' neither, so a caller's first call already meets a
+callee's wrong code. The first answer can take 4096 steps plus the smaller of
+8192 and the preceding steps divided by `"fence share"` (four by default). A walk past that limit, one that
+would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
+answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
+named `fence.skipped`. A call whose code was refused for acting on the host is walked outside that choice, and a
+call whose code kept no choice leaves none open. The seed's start (`form/walk.ck`) holds the fence over
+the first call through each binding's code and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more.
+`FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
+takes the code of a compiled caller with it and leaves its row, and a walk past its share is skipped with its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.
 A row that observes the machine says so (`observes`); code calls code without the walker applying the callee, so
 when the compiler gathers a family (`emit.gather`) it notes as observing every row whose code reaches one that
 observes, and the fence neither hands such a call nor names a walk through its code as differing.
-`ground/code-hands-answers.ck` holds an observer reached only through two rows of code, and the same rows compiled
-without the note, which the fence names as differing.
-Notes the code writes when it is run again stand before the walk, and answers after the first are walked outside
-the quiet the first one has, so an observer met there is not set.
-A generator that writes a note and holds or marks something runs as code: its notes stand
-at each answer, and the journal it keeps across its answers puts a cell back to what it was
-when a later answer declines, so the walker runs the recipe again and meets what it met
-first. A generator that writes notes and nothing else keeps no journal: its compile declines
-(note-in-generator) and it is walked.
+Code that changes something beside its answer is known the same way: `emit.note-effects` takes the operations
+whose row in `form/operations.ck` notes or marks, with `step` and host calls, and every row whose body reaches one
+or whose code reaches such a row; it notes it observes, so its calls are not handed (the code's notes would be
+put back and walked again), and keeps in the cell `(emit.effects e)` its row, `fence.skipped` with why
+`emit.effects`. The cells are named, not spelled: the compiler is packed into an image that holds no text
+(`ground/nums-resolved.ck`).
+`ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
+A running program can answer what it meets as events (`form/events.ck`). An event is a row of its blueprint
+(`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`. The event and its response share an `ev.row`.
+A refused `account.take` claim uses the same queue. The walker rings a room word when the lane is free.
+When another listener holds the lane, Form schedules the handler with `after` and leaves the listener in place.
+The handler is the recipe bound to the event’s blueprint, looked up from the run’s top.
+`ev.heals` hands an unhandled fault to `walked.fault` at the call that met it. A handler may take away
+the entry’s code or bind the implementation beneath it. If that succeeds the walker retries the call
+with its original arguments. Otherwise the fault stands and the row remains in the region.
+`(ev.try (e a..))` evaluates the arguments once for both attempts. `(ev.within plan body)` retries a full
+allocation with a smaller plan in the caller’s view.
+
+`(ev.watch share least)` loads the trial and rewrite recipes on demand. It samples the active binding
+or recipe value every 4,096 steps outside dispatch and trial bookkeeping. An entry with at least
+`least` samples and `share` percent of the current window of up to 64 samples can try a memo, inline,
+fold or compiled recipe. The watcher reads frames, activations and bindings directly from the region.
+An offer’s row receives its verdict at the deciding call. Trials of different entries run side by
+side; a call of one inside another's run takes its incumbent. When other work waits and a trial makes
+no progress for a window, it releases its turn as `unseen` between calls. The next waiting entry
+can then run. The bell takes a handler's first answer and leaves no choice open; a handler that
+fails is answered `declined`. With the cell `ab.kept-file` naming a path, a trial that keeps its
+candidate stores an `ab.kept` row there as records: the entry, the recipe it replaced, the winner, the
+verdict and each side's steps. `(ab.resume path n)` at a later start tries each kept winner whose entry
+still holds the recipe it replaced for its first n calls; a winner that answers otherwise is dropped and
+its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. At an answered end the watcher restores the previous hooks and closes unfinished trials.
+`make ask Q='region("/ck.NAME") saved("events")'` reads the rows. `make check-live` compares the
+answers and the recorded reasons before and after shutdown.
+During a fenced replay the compiled binding sees its own notes through the last answer.
+Backtracking past the replay restores the cells before the reference walk.
+When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
+A generator that writes notes keeps a journal, even when it makes no other marks.
+The notes stand at each answer. If a later answer declines, the journal restores the cells
+so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
 need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
 A suspended search can still pass an answer back through all its callers. A chain

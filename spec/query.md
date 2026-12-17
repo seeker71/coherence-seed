@@ -52,7 +52,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `(a, b)` | what a answers, then what b answers |
 | `"text"` `12` `'word` `word` | the text, the number, the entry. A bare word that is a step of the language is the step, so the entry `count` is written `'count`. |
 | `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
-| `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root |
+| `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root. A row of a region is read the same way: its blueprint is the `bp` its record carries, and its parts are its record's fields in `region/layout.ck`, of kind `node` for a handle, `int` for a number and `bytes` otherwise, so `^`, `up`, `*` and `.2` read a row as they read a node |
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`), or a package path rendered with `written("nums/lang-java.ck")` |
 | `file("p")` `open` `learn` `raw` | the node a file stores, a package's declarations made known but for those the running query holds with another body; the same for a subject that is a path, `learn` with the names beside it; the file's bytes |
@@ -61,13 +61,22 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `from("/ck.name",.pid)` | collect the projected leaf values from a region before running the enclosing query |
 | `starts` | read the start counters once for each distinct named region supplied on the input lines |
 | `let("v",2,plus(var("v"),3))` | bind each answer within the body. Integer operations include `plus`, `minus`, `times` and `divide` |
+| `traits` `folded` | facts about the head of a node, or the answer of closed integer arithmetic |
+| `hints` `power-shift` | a candidate for commuting a literal with a slot read, or the exponent of a positive integer power of two |
+| `pattern` `family` | structural keys for grouping, preserving operators or grouping related operators |
+| `skeleton` | compare bodies across helper names, or objects by named fields |
+| `outliers` | positions where all but one subject agree, for groups of three or more |
+| `complexity` | count composite nodes, depth, branches, calls and search forms |
+| `differences` `generalize` | differing positions across a list of subjects, or a checked template with its arguments and differences |
 | `lines` `words` | each line given to the query, which `make ask` fills with every stored node file under the tree; each row of the lexicon |
 | `saved("bare-reads")` `node("text")` | the kept query of that name, asked; the node a text is |
 | `by-id("hex")` | the node whose content id the 64 hex digits are, when the region holds it and its id has been made; nothing otherwise. A step that is given a node's id starts from that node without reading or printing it again |
-| `region("/ck.name")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run |
+| `region("/ck.name")` `region("PID")` | the head of a published region, which the rest of the query then reads; without it, the region is the query's own run. A process id asks a run with no name for one, as `fb show PID` does (`spec/framebuffer.md`); the id of a process that has ended reads its kept `/ck.pid.PID` |
 | `area("bindings")` | each record of that area as a row, its fields named by `region/layout.ck`: a handle answers the node, a number the number. `area("lanes")` is the substrate's. |
 | `record("activations")` | the record of that area at the place the subject, a number, says |
 | `machine` `member` `cell(key)` | the walker's registers as a row; the process's member record as a row; what the cell of that leaf holds |
+
+A watched member opens its separately published substrate read-only. Both mappings must agree on its address in the framebuffer. Switching regions releases both mappings. For a watched region, `cell(key)` follows the settled content index and compares the leaf at each candidate slot. It checks the key and value against their lanes. If a collection moved the nodes, it looks up the key again in the new generation. An unsettled value or a collection still in progress yields no answer for that read.
 
 After a `\|` a stage takes everything before it; a path may follow it directly. `count(q)` is `q \| count`.
 
@@ -88,14 +97,168 @@ Text that cannot be read is a fault that says what and where: `unknown-word`, `t
 step is made by `emit.instance`, against its blueprint), `literal` where a step takes a
 value and was given a query.
 
+## From a family to the exact differences
+
+The same node can answer questions at several levels. Its identity keeps every detail.
+[`nums/patterns.ck`](../nums/patterns.ck) computes coarser views on request. A key is a way
+to find candidates. The comparison uses the originals.
+
+```sh
+make ask Q="'r.plus traits"
+make ask Q="{{2, 3} made('r.multiply), 10} made('r.plus) folded"
+make ask Q='file("nums/write.ck") saved("recipe-families") [* .shape arity > 0] differences'
+make ask Q='file("nums/query.ck") saved("blueprint-families") generalize .template | take(1)'
+```
+
+`traits` follows the declared search lowering from `r.plus` to `add`. The family rows give
+`pat.arithmetic`, `pat.binary` and `pat.commutative`. The declared result gives
+`(pat.gives int)` and the operation row gives `op.reads`. A number gives `(pat.constant int)`.
+The effect belongs to the operation itself. An operand may still write, fail or yield many
+answers. Commutativity here concerns scalar values. Both keys keep operand order.
+
+`folded` answers 16 for the second query. It accepts integer literals and binary arithmetic
+with a direct primitive in the rule table, using that primitive's own overflow and division
+behavior. An unknown call, a nonconstant operand or an operation without an answer gives
+no fold. The declared search result does not predict the layout of mixed typed operands
+in `run.math`. That runtime can choose a layout by operand order.
+
+### From a structural match to a JIT hint
+
+```sh
+make ask Q="{48, {0} made('r.parameter)} made('r.plus) hints"
+make ask Q='saved("jit-hints") | take(5)'
+make ask Q="saved(\"jit-hints\") [.2 .operator = 'r.multiply] {.0, .1, .2 .value power-shift}"
+```
+
+The first query answers `(pat.commute r.plus (r.parameter 0) 48)`. Its parts are
+`.operator`, `.operand` and `.value`. The matcher in [nums/instructions.ck](../nums/instructions.ck)
+requires a binary recipe with an integer literal on the left and a parameter or local
+read on the right. It follows the direct lowering and checks the same scalar law as
+`traits`. Only commutative arithmetic and bitwise operations qualify. An expression
+that calls a helper or updates a local in place fails the shape test.
+
+The saved query walks function and method bodies outside `r.literal`. Each row gives
+the file, enclosing declaration and hint. The last query asks which multipliers are
+powers of two and gives their shift counts. For example, the scale 8 in `sysv.offset`
+gives 3. A candidate says nothing about whether the enclosing function compiles.
+
+The [AArch64 JIT](nums.md) runs the same matcher on the original operator node.
+It resolves the slot in the current routine, requires a whole number and tries the
+target's immediate template. An unsupported template or value leaves the original
+operand order available. No query text is evaluated while compiling.
+
+### Find calls that still need native work
+
+For a running Form program, `saved("declines")` reads the current compiler
+refusals. Use `saved("walked")` to inspect bindings and their handoff counts.
+The framebuffer records native declines even when the walker later answers.
+The histogram groups repeated events by binding, code offset, argument mask,
+return kind and reason. The first column of each individual event is its step.
+
+```sh
+make ask Q='region("/ck.name") saved("form-fallback-histogram") | take(10)'
+make ask Q='region("/ck.name") saved("form-fallbacks") | take(3)'
+```
+
+For a NUMS program run with `CK_FB=/ck.name`, ask the kept region for the phase,
+the reason and the declaration with its actual arguments.
+
+```sh
+make ask Q='region("/ck.name") saved("jit-fallbacks") | tally(.phase)'
+make ask Q='region("/ck.name") saved("jit-fallbacks") {.phase, .reason, .subject, .inputs} | take(3)'
+```
+
+The record also gives the host target and declaration epoch. The region keeps
+each occurrence, including repeats of a cached compilation miss. An explicit
+reference run leaves no such record. A compiled division by zero returns its
+reason directly and also leaves this query empty. The comparison on both targets
+checks the empty trace before deliberately calling code with the wrong arity
+to check that the decline is visible.
+
+### Comparing structures
+
+`pattern` keeps constructors, nesting, arity, parameter and local positions, member reads
+and call targets. It groups constants by kind, abstracts declaration and field names, and
+uses `pat.type` for entries in type positions. For example, `(list int)` and `(list text)`
+share a key. A dictionary retains its own constructor and key and value positions.
+`family` also groups operators such as addition and subtraction. The saved queries group
+declarations within one package by the key of their shape and return each nonsingleton
+group. Use `lines open .declarations .shape :r.function | group(family)` across packages.
+
+The third query finds `write.deeper` and `write.shallower`. Besides their names, the
+change is `r.plus` versus `r.minus` in the expression that updates the indentation.
+This is an intentional difference. To check a suspected missed edit, compare a list of
+known siblings directly, even when an added guard has changed one sibling's key.
+
+For comparisons across files, `saved("recipe-siblings")` groups functions with inputs by
+`skeleton`. This key keeps the number of parameters and the body. It ignores the declared
+parameter, result and local types and abstracts direct helper names. Primitive call targets,
+operators and binding positions remain distinct. For objects, `saved("blueprint-siblings")`
+uses the same key to retain field and method names. Each query returns groups of original
+declarations. Keep the group together to ask for a template or a difference.
+
+```sh
+make ask Q='saved("recipe-siblings") outliers {.item .name, .path, .common, .value}'
+make ask Q="saved(\"blueprint-siblings\") [* .name = 'r.parameter] generalize .template"
+```
+
+An outlier carries its original `.item` and zero-based `.place`. For instance,
+`share.channel-turn` reads a value with `share.get` where the other selectors use
+`share.address`. The callers need that distinction. A helper can change effects or
+failure behavior. Check both helpers and their callers before sharing code.
+
+`differences` answers a `pat.change` for each differing position. Its `.path` contains
+zero-based child positions and `blueprint` for a change of head. Its `.values` follow
+input order. A leaf, a change of arity or a nested template ends descent at that position.
+`generalize` takes a list of at least two nodes and answers a `pat.match` with
+`.template`, `.arguments` and `.changes`. Each distinct column of values gets one hole.
+
+```sh
+make ask Q='{ {1, 1, 3}, {2, 2, 3}, {4, 4, 3} } generalize .template'
+# (b.template 1 (list (b.hole 0) (b.hole 0) 3))
+```
+
+The repeated hole records that both positions vary together. A shared free hole would
+be captured and is refused. Before returning a match, Form applies the template to every
+argument list with `nums.apply-template` and checks exact equality with the input group.
+That proves reconstruction of the examples. Whether other substitutions make valid
+programs still depends on the declarations and behavior being compared.
+[`ground/patterns.ck`](../ground/patterns.ck) exercises these boundaries in `make check`.
+
+### Reviewing large recipes
+
+```sh
+make ask Q='saved("recipe-complexity") | rsort(.2 .branches) | take(8)'
+make ask Q='saved("method-complexity") | rsort(.3 .depth) | take(8)'
+make ask Q='saved("bound-complexity") | rsort(.2 .size) | take(8)'
+```
+
+The first two queries cover package functions and object methods. Each row gives the
+file, declaration name, method name when present, and measures. The third walks
+`bind` nodes outside quotes with a direct `recipe` as their value. A bound recipe
+includes its local recipes. To see those directly inside it, start at the body
+and stop at the next recipe boundary.
+
+```sh
+make ask Q='file("translation/route.ck") until(:quote) :bind [.0 = route.run] .1 .0 until(:recipe) * :recipe complexity | rsort(.size) | take(5)'
+```
+
+`complexity` measures syntax. It visits the body of an `r.function`, counts each
+composite once per occurrence and treats a quotation or literal as one node. A leaf
+has depth zero. Branches count conditionals, short-circuit operators, loops, choices
+and `need`. Calls count explicit `call` and `r.call` nodes. Direct uses of named Form
+recipes have their own heads. Searches count collection, range, choice and
+`r.commit` forms. A choice contributes to both branches and searches.
+Large tables can have few decisions. A short loop can still do quadratic work.
+Use these measures to choose what to inspect, then compare behavior with a reference.
+
 ## Worked queries
 
-Each was run on this tree on 2026-11-30; a count moves with the tree, which is the point.
+Run these on the current tree to see which files contribute each result.
 
-1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from, in under a second each.
-   `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`;
-   `saved("bare-reads-by-file") | rsort(.1) | take(3)` answers `region/rest.ck 244`, `nums/kind-infer.ck 140`,
-   `lens/lens.ck 135`.
+1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from.
+   `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`.
+   `saved("bare-reads-by-file") | rsort(.1) | take(3)` shows the three files with the most remaining reads.
 2. **A word written twice in the lexicon**: `lines open .1 .0 .0 * .0 | repeated` over `lens/words.ck`
    answers nothing (`saved("words-twice")`).
 3. **Entries a file uses that the lexicon has no word for**: `lines {., open *** :root [! word]} | distinct`
@@ -132,6 +295,14 @@ Each was run on this tree on 2026-11-30; a count moves with the tree, which is t
     answered, of a run that read every file through the lens, `lens.bare 9261579 35498 489372`: the rows
     `fb cost` shows, with the entry in its word. Without `region(..)` the query asks its own run.
 12. **The recipe each frame stands in**: `region("/ck.name") area("frames") {.node, .env record("activations") .recipe}`.
+    In a query, `.charged` is the zero-based binding position or −1 for an uncharged activation.
+    The layout declares the stored base. `record("bindings")` follows outside positions into their own area.
+    Use `"binding" parts` for the record schema and `'binding parts` for the operation.
+    The entry each frame is charged to, innermost last, is `saved("running")`; `region("PID") saved("running") | tally(.)`
+    says what a run is doing now, and without `region(..)` the query says it of itself.
+    The same question over shapes answers alike over the stored layout, a kept region, a running one and the
+    asking run: `'activation parts {.place, .name, .kind}`, `region("PID") area("activations") | take(1) parts {.place, .name, .kind}`
+    (`make check-live` holds the four to each other).
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
 
@@ -141,6 +312,12 @@ pass the prepared query. A load step checks its package is present and passes on
 
 ## Limits
 
+- Asked of a running region, these answer: what it is running (`saved("running")`), which bindings are hot
+  (`area("bindings")`, `saved("recipe-cost")`), each binding's implementation, the one before it and its code
+  (`.impl`, `.prev`, `.fast`), the recipe interface of an implementation (`.impl parameters`, `arity`), what it made
+  by blueprint (`area("nodes") .bp`, about 0.3 ms a row) and each row's parts through reflect.
+  `.entry declared` and `.entry parameters` read the asking process's packages. A process
+  in a host call or executing supplied code handles an inspection request when it resumes stepping.
 - A single region can be watched throughout a search. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
   A cell of a far region is found by the handle of a leaf key in its first lane. A recording supplies frame metadata through `frames`.

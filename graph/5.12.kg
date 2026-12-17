@@ -26,7 +26,6 @@ from: 3.16.3 3.16.4 3.16.9 3.16.7 1.9.4
 conf: mid
 why: A million rows of width 256 cost about 1 percent of a step by arithmetic, and an exact scan of a million vectors measured 2.5 to 2.9 ms on the first machine.
 flip: Above about ten million offered rows an index or a two-level choice is needed.
-open: 6.1.26
 at: 2026-11-24
 
 n: 5.12.3
@@ -36,8 +35,7 @@ is: A node's row is computed from the node, by a generator that is itself a node
 status: inferred
 from: 3.16.9 3.16.11
 conf: low
-limit: That one shared out-projector lets a frozen model choose nodes it never saw is the central unproven step; the published 33.7 percent top-5 on unseen tools is the nearest evidence.
-open: 6.1.26
+limit: ground/model-node-gap.ck verifies that the fixed decoder can choose a newly computed row. How well a learned projector selects unfamiliar nodes for their meaning remains an empirical question.
 at: 2026-11-24
 
 n: 5.12.4
@@ -151,4 +149,3 @@ is: The cheapest test of this hub: on the frozen 27B, append computed node rows 
 status: inferred
 from: 3.16.7 5.12.2 5.12.3
 at: 2026-11-24
-
