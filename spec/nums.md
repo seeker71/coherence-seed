@@ -339,14 +339,15 @@ places the first on CPU and the next two on the GPU.
 Prepare several placements on one mount and switch between them. The first
 part of each plan lists the processor and half-open recipe range for each
 submission or CPU call. The second part runs it. Pass yes for a byte leaf or
-no for the final buffer index. The next call starts with the mounted inputs
-and may overwrite the scratch space. Call the third part of the owner with
+no for the final buffer index. Call the third part of the owner with
 two new byte leaves of the same lengths to replace both inputs. Each prepared
 call checks its owner before using the buffers. Retire the token when done.
 
-The two inputs, two alternating result buffers and stage status words use
-shared Metal storage. Native loops and Form word access use the CPU address
-of each binding. A GPU submission completes before CPU access. The three
+The two inputs are never copied: each GPU submission gives them as the frame's
+inputs, so they are bound where their leaves lie, and a CPU stage reads them at
+the leaves' addresses; replacing them binds the new leaves at the next call.
+The two alternating result buffers and stage status words use shared Metal
+storage. Native loops and Form word access use the CPU address of each binding. A GPU submission completes before CPU access. The three
 schedules keep the same placement and differ in how GPU work is grouped.
 
 - `separate` submits each GPU stage on its own.
@@ -696,8 +697,8 @@ back at scratch when no input is given, and `metal.inputs-led` holds each such p
 its binding. The recorded bundle shares one call among stages whose call is the same; a
 reader call shared with its writer is first given its own (`metal.reader-call`), or the
 writer would write the leaf. An input that fills part of an allocation, or one a kernel
-writes without such a writer, is copied into scratch, and `metal.input-copied` names it
-with its length. `metal.retire`
+writes without such a writer, is copied into scratch, and `metal.input-copied` names each
+view a turn copied into since mount, with its bytes summed, until retire. `metal.retire`
 releases the worker's ownership and makes the ID available for a fresh mount.
 
 During recording, `metal.invocation-book` indexes each encoder action by the
