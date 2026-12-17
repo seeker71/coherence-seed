@@ -33,8 +33,8 @@ endif
 endif
 endif
 SAID = case "$${BASH_VERSION:-}" in ?*) set -E; trap 'ck_end=$$?; case "$${BASH_SUBSHELL:-0}:$$-" in 0:*e*) printf "%s: ended with %s at: %s\n" "$@" "$$ck_end" "$$BASH_COMMAND" >&2; case "$$BASH_COMMAND" in [A-Za-z_]*=*) ck_var=$${BASH_COMMAND%%=*}; case "$$ck_var" in *[!A-Za-z0-9_]*) ;; *) eval "ck_said=\$${$$ck_var-}"; printf "%s: %s answered: %.800s\n" "$@" "$$ck_var" "$$ck_said" >&2;; esac;; esac;; esac' ERR;; esac;
-# What the host reads of its memory, said beside a failure that may follow it: a run is stopped for the host's pressure level and
-# a device's memory is refused by it (host/metal.ck, bootstrap/ck.c), whatever the program asked. Of a run kept under the name in
+# What the host reads of its memory, said beside a failure that may follow it: a run is stopped for the host's pressure level
+# (bootstrap/ck.c), whatever the program asked; the GPU works in the region's own pages and is not asked apart. Of a run kept under the name in
 # host_region the line is what its own region says: the lane's count of growths the host stopped (`make fb`).
 HOST_SAID = if [ "$$(uname -s)" = Darwin ]; then printf 'the host says: memory pressure level %s (1 normal, 2 warning, 4 critical), %s free pages, %s%% of memory available\n' "$$(sysctl -n kern.memorystatus_vm_pressure_level)" "$$(sysctl -n vm.page_free_count)" "$$(sysctl -n kern.memorystatus_level)" >&2; fi; [ -z "$${host_region:-}" ] || { echo show $$host_region | $(FB) 2>/dev/null | grep -o 'the host stopped growth.*' | sed 's/^/the run: /' >&2; :; }
 LONG = ground/long-recursion.ck

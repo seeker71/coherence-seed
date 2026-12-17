@@ -287,7 +287,7 @@ static uint64_t h_memory(void) {
 #ifdef __APPLE__
   uint64_t pressure = counter("kern.memorystatus_vm_pressure_level");
   if (pressure & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
-  available = (counter("vm.page_free_count") + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : counter("vm.page_pageable_external_count") + counter("vm.page_purgeable_count"))) * vm_kernel_page_size;   /* the pages host/metal.ck counts for a device: free, file cache, purgeable; kernel pages even when the running ABI has smaller ones */
+  available = (counter("vm.page_free_count") + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : counter("vm.page_pageable_external_count") + counter("vm.page_purgeable_count"))) * vm_kernel_page_size;   /* free, file cache, purgeable; kernel pages even when the running ABI has smaller ones; the GPU grows the region through here too */
 #else
   long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_AVPHYS_PAGES);
   available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;

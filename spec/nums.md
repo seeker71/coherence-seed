@@ -282,13 +282,18 @@ The BMF literal matcher reads the named triple-quoted fragments at build time.
 Views bind in order, followed by the constants. A thread grid accepts a width of zero to
 choose one that fits the pipeline and extent. A group grid takes an explicit width within
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
-The driver measures the page-rounded allocations against the GPU's working set and each
-buffer against its single-allocation limit. At normal memory pressure it reads the kernel's
-free pages and free-page target. When free pages cannot cover that reserve it checks
-purgeable pages separately and preserves the same reserve. The two estimates are never
-added. The driver uses the VM page size and the explicit `CK_MEMORY_BYTES` ceiling
-when supplied. At warning it uses the process's startup allowance. Critical or unknown
-pressure declines the batch. The framebuffer rehearses the largest requested readback.
+The GPU works in the region's own pages. The rooms area of the region is wrapped once, the
+first time a process uses the device, as one shared Metal buffer made without a copy
+(`metal.wrapped`, `newBufferWithBytesNoCopy`), from the first page of the area to its last; it
+lives as long as the process and its region, which never move under it. A station takes one
+room for its scratch and bytes allocations, each at an aligned place in it, copies the bytes
+of a bytes allocation there once, and binds each by its offset in the wrap. A readback is
+read where the device wrote it; only a mapped file, which lies outside the region, is
+copied into a room first. The driver measures the page-rounded allocations against the
+GPU's working set, which Metal charges with the wrapped span too, and each buffer against
+its single-allocation limit. Memory pressure has no say: the room is taken as any growth of
+the region is, through the process's allowance. The framebuffer rehearses the largest
+requested readback.
 
 A plain file region gets its own private mapping. A `metal.weight` uses a shared,
 read-only mapping. When every file region in a model holds immutable weights,
@@ -374,13 +379,12 @@ Form validates each selection against the allocation, then groups consecutive se
 of the same buffer whose combined span fits within one logical VM page. A selection
 already covered by a window can reuse it even when that window spans pages. If the
 temporary room can hold only the largest individual selection, the turn reads each
-selection separately. After the GPU finishes, the worker copies fresh bytes and returns
-one node per selection in caller order, including overlapping and repeated selections.
+selection separately. After the GPU finishes, the worker reads the fresh bytes where the
+device wrote them and returns one node per selection in caller order, including overlapping and repeated selections.
 
-Each resident turn runs at a committed boundary. Before encoding, a turn asks the
-driver's memory reading, as a batch does: when it gives nothing, at critical or
-unknown pressure, the turn releases the resident objects and returns `e.declined`.
-At warning the turn runs on the station it already holds. A fault inside submission also releases the station, so a later mount
+Each resident turn runs at a committed boundary, on the station it already holds: it writes
+its inputs into the station's room and takes no new memory, so the pressure level does not
+enter. A fault inside submission releases the station, so a later mount
 starts with fresh mutable state. Two interleaved Llama contexts used the same mapped
 weights and returned the previous decoder's token IDs on both macOS process ABIs.
 
