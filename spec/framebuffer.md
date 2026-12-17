@@ -61,10 +61,10 @@ The substrate header also identifies its version and extent within the region.
   the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
-  children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two
+  children, 32 GiB for each settled index), 4 GiB each for rooms, effects and declines, 1 GiB for the process's two
   working indexes, one word for each handle a lane has for the four tables keyed by handle, and
-  the stack last, 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
-  addresses, so below those reservations the allowance is the one limit on an area. The
+  the stack last, 64 MiB, under a page nothing may touch. The reservation uses address space.
+  The process pays for pages as it fills them, up to the area's reservation or the shared allowance. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
 - At startup, available memory is divided by the number of online CPUs plus one, leaving room
   for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
@@ -257,6 +257,7 @@ table, by the layout's rows, and the member part after them.
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
 | asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
+| declines | decline | one row per missed native entry or return, including resumed calls, preserved across undo |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |
@@ -565,6 +566,25 @@ record, its blueprint first, and what is shown is the node and not the number. T
 in the cell `fb.where` and the address of the mapping in `fb.mapped`.
 
 ## Where a run spends its time
+
+The `declines` area keeps the step, catalogue entry (zero for direct calls
+and −1 for bindings without a catalogue number),
+byte offset in the code table, argument word, return kind and reason. The
+argument word has the count in its low byte, handle bits from bit 8, and bit
+31 set on resumption. Kind zero records a miss before entry, with the status
+number in the reason field. Kinds 5 and 7 retain the leaf's reason bits.
+Other kinds leave that field zero. These numbers remain readable after the
+binding, arguments and code have gone out of scope. The [queries](query.md#find-calls-that-still-need-native-work)
+separate these events from active compiler gaps and from the binding costs.
+
+For an adaptive word map, `(held metal.events)` gives the newest `metal.signal`.
+Its fields are the phase, entry or library ID, target, reason, running count for
+that combination and previous signal (`no` at the start). A missing target, a
+failed GPU dispatch and a call handed to the reference each have their own phase.
+A dispatch followed by a reference call therefore records both steps. Read
+`(held (join metal.tally (tuple phase entry target reason)))` for one count.
+The notes survive a failed search and later successful calls. CPU compilation
+misses and native declines also remain in `(held run.fallbacks)`.
 
 `nums/measure.ck` measures one resolved expression inside the worker. Load the package
 with `part.load` and call `nums.measure-answer(slot, expression)` by ID. It identifies the

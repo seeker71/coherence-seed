@@ -65,7 +65,7 @@ every `all` and `choice` on the way to the nearest `recover` or `outcome`.
 | 46, 47, 48 | add, sub, mul | a, b | integer arithmetic on `int` leaves |
 | 49 | eq | a, b | yes if a and b are the same node, otherwise no |
 | 50 | lt | a, b | yes if integer a is less than integer b, otherwise no |
-| 51 | native | code, arguments | runs a code leaf of this processor on up to six values; a leaf of another target is run by what its blueprint is bound to, given the leaf and the values |
+| 51 | native | code, arguments | runs a local code leaf on up to 23 values. A leaf of another target is run by what its blueprint is bound to, given the leaf and the values |
 | 52 | code-aarch64 | | data: the blueprint of a leaf of AArch64 machine code |
 
 ## Fail, choice and cut
@@ -285,9 +285,10 @@ before any host object is made. These reasons are the catalogue's entries in bot
 where the bootstrap's own reasons are words in the authoring tool.
 
 A replaceable Form map has a component slot. `metal.adapt` registers its reference recipe
-before callers link. Attaching a Metal library selects its specialized body for that slot,
-so an already-linked caller can reach the GPU under an open choice. The generic bootstrap
-`fast` operation continues to handle CPU code. [Metal word maps](nums.md#metal-word-maps)
+before callers link. For that entry the host routes CPU and Metal installations through
+the same slot, so an already-linked caller follows each selection under an open choice.
+The ordinary bootstrap `fast` path still handles unregistered CPU bindings.
+[Metal word maps](nums.md#metal-word-maps) describes comparison, selection and image building.
 
 A map may run while a choice is open, as code of the processor may, and a search can gather
 maps: the door is opened ahead. Everything the host is asked by name, and so through entry
@@ -301,24 +302,43 @@ be failed into from outside, since it answers once and holds no choice open when
 a fail that returns past a map finds nothing of it to undo. Entry 98 is refused under a
 choice as before, and so are the package's supervisor call and absolute store.
 
-The CPU call has six value positions, followed by the framebuffer address and the argument-count
-and handle-mask word. On AArch64 these are x0 through x7, with value and kind returned in
+The CPU call starts with six value positions, the framebuffer address and the argument-count
+and handle-mask word. Positions 7 through 23 follow that word on the stack.
+On AArch64 the first eight words are x0 through x7, with value and kind returned in
 x0 and x1. On System V AMD64 the values occupy RDI, RSI, RDX, RCX, R8 and R9. The seventh
 and eighth arguments are at entry RSP+8 and RSP+16. RAX and RDX return value and kind.
 The generated x86-64 word backend preserves the callee-saved registers and restores RSP on
 each return. [AMD64 calling convention](https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/master/x86-64-ABI/low-level-sys-info.tex)
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
-node handle. The low byte of the last argument gives the count, and the following bits
-identify the positions containing handles. The return kind is 0 for an integer, 1 for a
+node handle. The low byte of the eighth word gives the count, and the following bits
+identify the positions containing handles. Bit 31 marks a resumed search.
+The return kind is 0 for an integer, 1 for a
 Boolean, and 4 for a node handle. Kind 3 or a zero handle in kind 4 declines the call.
+Kind 5 returns nothing. Its value selects the reason shared with the caller.
+
+| Value | Reason |
+| --- | --- |
+| 0x10 | `range` |
+| 0x40 | keep the last step's reason |
+| 0x100 | `zero` |
+| 0x200 | `nothing-in` |
+| 0x400 | `kind` |
+| 0x800 | `no-answer` |
+| 0x1000 | `arg` |
+| 0x2000 | `empty` |
+| 0x4000 | `fault` |
+
+An unknown kind 5 value declines. [NUMS](nums.md) translates its terminal reasons
+at the boundary of the compiled call. Kind 6 with value 0x400 raises a kind fault.
+Kind 7 with value 4 reports failure when the search has a definite reason.
 A malformed result answers nothing with reason `range`. An explicit `native` call that
 the code declines answers nothing with reason `declined`. Where code that answers more than
 once declines after it has given answers to an explicit `native` call, that is the fault
 `declined`: with no recipe to go on with, a nothing there would end the answers as if they were
 all. Where there is a recipe to go on with (a binding's implementation, code reached through a
-name), code that declines, faults or fills an area ends as a decline: what it did is put back and
-the recipe runs, which meets the fault or the full area itself where the walker would. The
+name), a decline puts back what the code did and runs the recipe. A fault the leaf can
+report directly ends the call with that fault. The
 runtime copies each local leaf into executable memory on its first use.
 
 ### Code asks the bootstrap
@@ -326,7 +346,12 @@ runtime copies each local leaf into executable memory on its first use.
 The machine's `serve`, at the place of the region's head the layout's rows give it, is the address of one function of the
 bootstrap that does an operation on values in hand. Code calls it as it is called itself: the
 values in x0 to x5, numbers as they are and nodes as handles, x7 saying how many and which; x6
-holds the operation's number.
+holds the operation's number. For reads such as `child`, `byte` and `at`, for ordering
+node values and for `fault`, bit 9 tells the bootstrap to propagate a fault directly.
+The emitter leaves that bit clear where it elides recovery
+handlers. A resumed search can end with a fault without repeating its earlier answers.
+On `nothing`, bit 9 takes a kind 5 reason in x0 and returns the empty handle for a
+continuation. This preserves the reason across a suspension.
 
 - `quote` is the value itself, so a number comes back as its node.
 - `all` is the list of those values that are something.
@@ -625,7 +650,12 @@ region, answers the leaves itself and declines the rest to the step beneath.
 
 | N | name | children | what it does |
 | --- | --- | --- | --- |
-| 82 | outcome | x | evaluates x to its first outcome and answers it as a list of a word and a node |
+| 82 | outcome | optional x | with x, observe its first outcome. Without x, return the active port's status table |
+
+`(outcome)` gives the tags and reasons in the order of `fb.statuses`.
+The low byte of a status entry in 16.2.3 is its index. For example,
+`(child (outcome) (byte e.node 0) list)` gives the success tag on either port.
+This lets a numeric image recognize outcomes without storing their display names.
 
 The answer is `node` and x's answer, `nothing` and the reason, or `fault` and the reason: what
 `ck run` prints, as a node a program can hold and compare. Everything x did is undone as by a
@@ -1325,8 +1355,9 @@ For any other node the emitter emits a byte that `pack` refuses, so a recipe is 
 not at all, and what is not compiled stays on the walker.
 
 **Every value has a kind, a number or a node**, and the emitter knows it as it writes. A
-parameter that is used as a number, in arithmetic, in a comparison with a number or as an index,
-is taken as a number, and the code declines a call that gives it anything else. A use in the arm
+parameter used in arithmetic can be taken as a number. An index into `child` or `byte`,
+an input to `at` or a direct operand of the recipe's final comparison can arrive as a node.
+The operation then checks the value. A use in the arm
 of an `if` whose test is that the parameter is a number or a leaf says nothing of it, and so does
 one whose test is a call to a definition of the unit that tests its own parameter so, as
 `(base.loop-int? x)` does (`emit.int-tested-in`). A parameter
@@ -1337,10 +1368,29 @@ given for it is made a node on the way in. Where a number is wanted and a node i
 other way round, the bootstrap is asked for the one from the other. A definition answers a node if
 any of its ways out does. The kinds decide how fast the code is and never what it answers.
 
-**Once it has declined, code asks for nothing more.** After an overflow, a nothing where a
-number was wanted or a decline from a call, no call is made, of the bootstrap or of another
-definition: the code is marked declined instead. So the bootstrap is never handed a value that
-means nothing, and a fault the code did not reach is the walker's to find.
+A comparison with a missing operand gives `nothing-in` when it ends the recipe.
+In a condition the enclosing operation still decides how to continue.
+An overflowing address gives a load a missing operand. An offset
+outside the area gives `range`. A binding can carry either absence into
+the body, and a sequence can discard it and continue. A cut keeps the
+kind of the answer it commits to, even inside another choice.
+When the body of a `let` asks for the `outcome` of its binding, the value has already
+been evaluated. The emitter pairs a present value with its tag or reads the saved reason
+for an absent value. A fault while evaluating the binding still leaves the `let` as a fault.
+When a recipe returns the first answer from a search, that answer can itself be
+nothing. The entry returns the saved reason, including a parser's reason for
+declining its input. A search that found no answer still fails.
+
+For `op.spread`, a short input proves an `arg` fault when the recipe reads its
+arguments directly in a projection, tuple, arithmetic operation or comparison.
+Form reads children before entering the recipe, so a nonempty leaf faults with
+`kind` first. A conditional may skip a missing argument. The compiler keeps
+that case out of the early fault check.
+
+**Once it has declined, code asks for nothing more.** A decline stops later calls on that
+path. At an answer of a search, an arithmetic operation can give nothing with its reason.
+The last part of a sequence and the selected arm of a conditional share the continuation
+that takes that answer.
 
 **A definition may fail.** Inside code a failure is a quiet mark: what follows it is passed
 over without a call being made, until something that takes a failure is reached, the condition
@@ -1365,40 +1415,109 @@ caller, and says whether to go on. A `first` that has its answer says stop, and 
 anything that declined. So a search crosses from one definition into another, and a definition
 may call itself while answering: every node under a node, each handed up through the calls
 above it. What a search keeps between answers lies in its frame for this reason: the code that
-takes an answer runs beneath the definition that gave it. Such a definition is compiled only in
-the leaf of one that searches it; asked for by itself it is refused, since the walker takes one
-answer at a time.
+takes an answer runs beneath the definition that gave it. A leaf called from the walker
+can suspend at an answer and resume at the next alternative. When a recipe starts with an
+`if`, a branch known to give at most one answer returns it directly. This keeps a cached
+answer such as `account.self` from leaving an open choice across the next host call.
+`first` can take an empty answer. `all` leaves it out and goes on.
 
-**The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
-left at its end, when it was given fewer arguments than the recipe reads, and when the machine
+**A call can take its recipe from a value.** AArch64 checks a registered slot against the
+unit, the recipe and the argument positions the recipe reads. A note alone cannot select a
+branch. When the slot is absent, stale or short of arguments, the caller passes the recipe
+and evaluated arguments to a shared native entry in the same leaf. It puts the captures of
+nested closures before the supplied values, with the innermost captures first.
+
+The compiler can resolve a quoted recipe directly. For an operation that forwards
+one argument to a held recipe, it checks the held value before calling the
+specialization. A replacement takes the ordinary value-call path. The call table
+uses four bytes per entry. When the offset exceeds one immediate, the writer adds
+the high part separately and counts both instructions in the continuation.
+
+The printer exercises this path. Its nested native call has six arguments. The
+leaf and its arguments cross the bootstrap in one list, and the result can be a
+node. The effect log keeps that result for replay.
+
+The entry handles constants, projections, counts, binary arithmetic and comparisons, and
+choices among these and failure. A missing argument faults when its position is read.
+A choice can therefore return an earlier answer to `first` without touching a later arm.
+A shape outside the template signals a decline through the same continuation. The
+comparison in `ground/code-or-walker.ck` checks answers, faults, notes and handoffs.
+
+**A protected expression has its own frame.** On AArch64, `base.floor` writes a local
+block and copies the argument places it reads. When a fault unwinds the block, a
+shadowing `let` leaves the handler's bindings intact. The nearest `recover` gets the
+reason. A second fault in the handler reaches the enclosing handler. An `outcome`
+restores the choice's state and reports the first value or reason. The active runtime
+supplies the names of those reasons through `(outcome)`. A speculative exit travels
+to the caller and stays visible in `saved("form-fallbacks")`.
+
+When a generator under `all` has made notes, the runtime can resume it inside
+the same call and gather the answers before publishing the notes. A hold that
+would need to survive a suspension still signals a decline.
+
+A generator that hands its continuation directly to a callee can release its
+frame before jumping to that callee when the arguments fit in registers.
+The last branch of a top-level choice can do this too. Earlier branches keep
+their frames so they can resume the search.
+
+When a newer definition appears after compilation, the entry guard can ask
+which binding the caller's layer sees. It still checks the binding number and
+implementation against the compiled assumptions. A direct native call can
+recover the layer of a named owner while that owner's recipe still matches.
+When an unconditional call has lost its binding, the guard can name the
+missing callee in the fault.
+
+When a name is absent in one caller's layer, that call faults before evaluating
+its arguments. Resolving the absence there lets another caller in the same unit
+use a later definition of the name. The comparison in `ground/code-or-walker.ck`
+compiles the callers in both orders.
+
+**The leaf can return a value, nothing, a failure or a fault.** A call can still decline
+when it was given fewer arguments than the recipe reads, or when the machine
 stack, whose floor it reads from the region's head, has no room for its frame
 (`ground/deep-on-code.ck` goes 600,000 deep). A decline travels up through the calls above it,
 and the walker then runs the whole call. What that call then calls does not try code again: a
 called recipe runs beneath its declined code, and beneath a faster form that declined no faster
 form is tried, since the reason to decline is still there. So wherever emitted code cannot be sure, the answer, the
 reason and the fault are the walker's own: emitted code is faster or it is the walker, never
-different. It keeps its arguments, fourteen places for them and for the parts a let names, and
-the registers it uses in a frame of 208 bytes on the machine stack, and a node's result in a
-register chosen by its depth, x19 to x25.
+different. Its machine frame keeps the arguments, local bindings and saved registers.
+A node's result goes in a register chosen by its depth, x19 to x25.
+
+`base.counted` recognizes a recursion that returns zero at zero and adds the same
+integer on each step down by one. The recursive call can stand on either side of
+the addition. Code uses the product when the input is a nonnegative integer and
+the result fits. The original body handles the other inputs.
+
+Both writers use `emit.countdown` for a unit step down to a value below one.
+When each step adds one to a result that starts at zero, the positive input
+already gives the answer. A countdown that drops an argument needed at the
+end faults on the recursive branch. An entry that starts with arithmetic
+on required arguments can distinguish a missing argument from a wrong kind
+before it enters the frame.
 
 `base.floor` tries its loop path first. The path takes a recipe
 that only does arithmetic and loads, reaches a loop, calls itself only in tail place and calls
 others small enough to place in line. Its arguments and lets
 stay in registers. Each area's start and limit are read once before the loop, and each load is
 checked against them in three to five instructions. Constants are set before the loop, and a test
-branches without making a value. What it cannot hold, it declines, as above. `store.hash` runs
-there in about 46 instructions per 8 bytes. The stage's compiled `base.floor` runs the path as code
+branches without making a value. When a comparison also accepts handles, a loop
+with a numeric result and no machine calls can share an entry with the general
+native body. The handle bits select the body before the loop changes any registers
+holding arguments. A checked load can leave a let with no value. Its body
+can still run. Returning an overflowing update gives `range`, while using
+the missing value in more arithmetic gives `nothing-in`.
+The stage's compiled `base.floor` runs the path as code
 and writes what the walked one writes, so the stage stands at its fixed point with it.
 
-`ground/code-or-walker.ck` runs twenty-nine recipes on the walker and again after asking for
-their code, and holds the two outcomes equal: every shape above, the largest and the most
-negative numbers, a division by zero, a shift too far, tests with a nothing inside, and two
-the emitter must refuse. Its last lines show an entry's code used by another definition of its layer, stepping
-aside while `add` is watched from outside and back after; an entry bound outside a layer left on
-the walker; two definitions that call each other and a loop that calls a third, compiled
-together; that loop run for thirty million rounds; and a recursion deeper than the machine stack
-answered by the walker. Nine faults planted in the emitter each turned it red. Its loop-path
-section runs `store.hash` at lengths 0, 5 and 13 and at several offsets, loads at the edge of an
+`ground/code-or-walker.ck` compares the outcomes of recipes on the walker and in code.
+It checks arithmetic boundaries, comparisons with empty inputs and searches that resume
+after an answer. It also asks which searches handed work back to the walker, even when
+their answers agree. It checks the region's event count around an invalid
+code entry and a deliberately broken argument guard. Each must record its own
+event. Any additional event fails the comparison, including a handoff that
+produces the right answer. The comparison also runs a deep countdown and a
+loop that calls another definition. Its loop section runs `store.hash`
+at several lengths and offsets, loads at the edge of an
 area, past it and below it, and a nothing in range, each written once by the walked
 `base.floor` and once by `base.loop-fn` compiled. It turns red when a load guard is planted one
 byte too wide from outside, when a let's move past a search's parts moves the search's parts too,
@@ -1426,18 +1545,17 @@ refused. Five planted faults each turned it red, and a sixth made it never end. 
 nodes of the lens's definition were handed up by a definition calling itself, counted the same
 as on the walker.
 
-`ground/compiles-its-own.ck` has the emitter compile the system and then itself. Walked, it
-compiles the 228 definitions the other modules bind, and 112 of them give code. Then it
-compiles its own 149: 95 give code, all 55 instruction builders among them. Then, running on
-that code, it compiles the 228 again, and the program holds two things: every leaf is byte for
-byte the one the walked emitter wrote, and the second pass took less than half the time of the
-first (2.1 s and 0.5 s when measured). Each of the 207 also compiles the same alone in a fresh
-process. That count once came out differently in two programs, which is how a wrong kind for
-the root as a constant was found.
-The reader of the print written in form (`form/read.ck`) read the lens's 19,780 bytes in 20 ms
-on the walker and in 7 ms after this, to the same node; the lens showed its own definition and
-read it back in 54 ms and then in 50 ms. The emitter compiles a definition again with each one
-that calls it, and the rest of it, 30 definitions, is walked. `ground/compiles-a-recipe.ck` loads the
+`ground/compiles-its-own.ck` has the emitter compile the other definitions in its layer,
+compile itself and compile the others again. It checks that both passes produced code,
+that the results agree and that the second pass used newly born code. A call can still
+hand work back while producing the same leaf. Ask `saved("walked") [.4 > 0]` over the
+run to see those calls.
+
+The emitter writes an argument position with `emit.argn` and reads it with `emit.k`.
+Position zero has one child, the natural number whose payload has zero bytes.
+`ground/code-or-walker.ck` compares the encoded node and the native reader's result
+at zero and on both sides of the change from one byte to two.
+`ground/compiles-a-recipe.ck` loads the
 emitter, runs a recursion on the walker, compiles it and runs a much longer one on the leaf.
 
 Code for an entry is the faster form of the entry's own binding (entry 112), so it runs wherever
@@ -1468,7 +1586,8 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - The root cannot be built: its blueprint is nothing, and `pack` needs a blueprint.
 - An operation that evaluates its children first holds their values in hand, in the area
   `values`, so a call passes as many arguments as memory holds, and a recipe closes over as many.
-  Code takes six values in registers: given more, it declines, and the recipe runs on the walker.
+  AArch64 Form functions and generators accept up to 23 values. The separate
+  operation request from a leaf to the bootstrap has six value positions.
 - A replaced step decides what each node means, and the bootstrap's walker still carries the run
   between nodes: the continuation, the choice points and the undo are its own and have no binding.
   The one step in machine code is written by hand and takes only the leaves.
@@ -1476,8 +1595,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
   searches it, and each answer passes through the code of every search above it, so answers
   from deep inside a recursion cost their depth. A search stands only under an `all` or a
   `first`, or as the whole of a definition: not as the condition of an `if`. No `cut` of its
-  own, no `recover`, and no call of a recipe held as a value, which is how the emitter passes
-  what follows an answer. What comes after an answer is written again for each alternative, so
+  own and no general `recover` inside a search. What comes after an answer is written again for each alternative, so
   code for a wide search grows. No mark but a note: no `hold`, `bind` or written file, because a declined call is run again from
   its start, and building a node twice gives the same node while writing a cell twice does not.
   An expression nested deeper than seven registers is not compiled. So the emitter compiles

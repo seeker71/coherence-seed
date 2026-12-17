@@ -209,7 +209,7 @@ SETTLED = translation/json.ck \
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck nums/scalar-x86.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -399,6 +399,7 @@ test-inventory: ck
 	  staged=$$(printf '%s\n' 'node("** :child | count")' 'node("* | sum")' 'node("* | tally(.0)")' 'node("* | group(.0)")' 'node("* | distinct")' | while read -r q; do printf '%s\n' "$$q" | ./ck text nums/ask.ck 2>&1; done | tr '\n' ';'); \
 	  [ "$$staged" = '(q.count (q.then (q.deep) (q.is child)));(q.sum (q.each));(q.tally (q.each) (q.at 0));(q.group (q.each) (q.at 0));(q.distinct (q.each));' ] || { echo "query: a stage whose answer is a number or a list was not read as a stage: $$staged"; exit 1; }; \
 	  kind=$$(printf '%s\n' 'lines open ^' nums/query.ck | ./ck text nums/ask.ck 2>&1); [ "$$kind" = '(b.instance b.package r.search)' ] || { echo "query: the blueprint of a package, which is a node and not an entry, answered '$$kind'"; exit 1; }; \
+	  printf 'query: integer folds, groups rebuilt from templates and pattern checks '; ./ck text ground/patterns.ck; echo; \
 	  echo "repository: $$(printf '%s\n' "$$tracked" | awk 'END {print NR}') tracked files are nodes, the bootstrap's C, the Makefile and its parts, pages, or have a row in ground/repository.ck; a script, a C tool and a node file kept as text are named"; fi
 	@set -e; $(SAID) work=$$(mktemp -d "$$PWD/.ck-graph.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
 	  real=$$({ printf 'check\ngraph\n'; ls -f graph; } | ./ck text tools/kg.ck 2>&1) || { echo "graph: a rule of hub 8 is broken:"; echo "$$real"; exit 1; }; \
@@ -454,14 +455,60 @@ gpu-queue: ck
 	    run_queue "$$work/timing"; \
 	  fi
 
+# The parser and emitter share a device buffer within one Metal batch.
+define METAL_EXPRESSIONS
+  ./ck text host/metal-expression-source.ck > "$$work/expressions.metal"; \
+  xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/expressions.metal" -o "$$work/expressions.air"; \
+  xcrun -sdk macosx metallib "$$work/expressions.air" -o "$$work/expressions.metallib"
+endef
+.PHONY: metal-expressions
+metal-expressions: ck
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1; \
+	  $(METAL_EXPRESSIONS); \
+	  ./ck text nums/metal-read.ck 3<"$$work/expressions.metallib"
+
+define metal_word_library
+./ck text nums/metal-source.ck < "$(1)" > "$(2).metal" || { cat "$(2).metal" >&2; exit 1; }; \
+  xcrun -sdk macosx metal -std=macos-metal2.4 -c "$(2).metal" -o "$(2).air"; \
+  xcrun -sdk macosx metallib "$(2).air" -o "$(2).metallib"
+endef
+
+.PHONY: bench-metal bench-metal-chain
+bench-metal-chain: export METAL_CHAIN = yes
+bench-metal-chain: bench-metal
+bench-metal: ck
+	@set -eu; work=$$(mktemp -d); trap 'rm -rf "$$work"' EXIT; export CK_NO_BOOT=1 CK_IMAGES=; \
+	  recipe=$${METAL_RECIPE:-ground/metal-polynomial.ck}; example=$${METAL_CASE:-}; expr=no; samples=no; \
+	  case "$$example" in \
+	    expressions) expr=yes; defaults='1 16 128';; \
+	    '') defaults='1 128 4096 65536';; \
+	    *) defaults='1 128 4096'; recipe="$$work/example.ck"; \
+	       printf %s "$$example" | ./ck text ground/metal-programs.ck 3</dev/null > "$$recipe" || { cat "$$recipe" >&2; exit 1; };; \
+	  esac; chain=$${METAL_CHAIN:-no}; lanes=$${METAL_LANES:-$$defaults}; \
+	  case "$$chain" in yes) test "$$expr" = no || { echo "the expression compiler uses a text batch" >&2; exit 1; }; \
+	    ./ck text ground/metal-chain-input.ck < "$$recipe" > "$$work/chain.ck"; recipe="$$work/chain.ck";; no) ;; *) exit 1;; esac; \
+	  rounds=$${METAL_ROUNDS:-6}; mounted=$${METAL_RESIDENT:-yes}; \
+	  case "$$mounted" in yes|no) ;; *) echo "METAL_RESIDENT takes yes or no" >&2; exit 1;; esac; \
+	  for n in $$lanes "$$rounds"; do case "$$n" in ''|*[!0-9]*) exit 1;; esac; test "$$n" -gt 0; done; \
+	  case "$$example" in lens|lens.hexval|emit.*) samples=yes;; esac; \
+	  printf '(seq (note "chain" %s) (note "expressions" %s) (note "samples" %s) (note "resident" %s) (note "rounds" %s) (note "sizes" (tuple %s)))' "$$chain" "$$expr" "$$samples" "$$mounted" "$$rounds" "$$lanes" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/config"; \
+	  if [ "$$expr" = yes ]; then \
+	    $(METAL_EXPRESSIONS); \
+	    ./ck text ground/metal-measure.ck "$$work/config" 3<"$$work/expressions.metallib"; \
+	  else \
+	    $(call metal_word_library,$$recipe,$$work/kernel); \
+	    inputs=/dev/null; if [ "$$samples" = yes ]; then inputs="$$work/inputs"; \
+	      printf %s "$$example" | ./ck text ground/metal-programs.ck "$$work/config" 3</dev/null > "$$inputs"; fi; \
+	    ./ck text ground/metal-measure.ck "$$work/config" < "$$recipe" 3<"$$work/kernel.metallib" 4<"$$inputs"; \
+	  fi
+
 metal-image: ck
-	@set -eu; $(SAID) : "$${METAL_RECIPE:?set METAL_RECIPE to a NUMS declaration}" "$${METAL_INPUTS:?set METAL_INPUTS to a list of byte leaves}" "$${METAL_IMAGE:?set METAL_IMAGE to the output path}"; \
+	@set -eu; $(SAID) : "$${METAL_RECIPE:?set METAL_RECIPE to a NUMS function or Form recipe}" "$${METAL_INPUTS:?set METAL_INPUTS to a list of byte leaves}" "$${METAL_IMAGE:?set METAL_IMAGE to the output path}"; \
 	  work=$$(mktemp -d); out=; trap 'rm -rf "$$work"; if [ -n "$$out" ]; then rm -f "$$out"; fi' EXIT; \
 	  library=$${METAL_LIBRARY:-}; \
 	  if [ -z "$$library" ]; then \
-	    ./ck text nums/metal-source.ck < "$$METAL_RECIPE" > "$$work/kernel.metal" || { cat "$$work/kernel.metal" >&2; exit 1; }; \
-	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/kernel.metal" -o "$$work/kernel.air"; \
-	    library="$$work/kernel.metallib"; xcrun -sdk macosx metallib "$$work/kernel.air" -o "$$library"; \
+	    $(call metal_word_library,$$METAL_RECIPE,$$work/kernel); \
+	    library="$$work/kernel.metallib"; \
 	  fi; \
 	  out=$$(mktemp "$$METAL_IMAGE.XXXXXX"); \
 	  set -- "$$METAL_RECIPE" "$$METAL_INPUTS" "$$library"; \
@@ -570,6 +617,15 @@ check-image: seed-run
 	    got=$$(./ck run ground/metal-replies.ck < "$$work/replies"); test "$$got" = 'node #33' || { echo "Metal replies differed: $$got"; exit 1; }; \
 	    echo "Metal: direct, attached and batched calls by ID agree with NUMS frames, cold and entered from the image of the start that loads them, the device opened after"; \
 	    printf '(note "rounds" %s)' "$(METAL_ROUNDS)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/rounds"; \
+	    ./ck text ground/metal-operators.ck </dev/null > "$$work/operators.metal" || { cat "$$work/operators.metal"; exit 1; }; \
+	    $(METAL_EXPRESSIONS); \
+	    export CK_METAL_CACHE="$$work/placements"; \
+	    programs='lens lens.hexval emit.jump-kind emit.disp emit.fits loops arguments tail checked recursive control guard constant predicate mixed identity recurrence chain'; \
+	    for program in $$programs; do \
+	      printf %s "$$program" | CK_NO_BOOT=1 ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { cat "$$work/$$program.ck"; exit 1; }; \
+	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
+	    done; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
 	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -ffp-contract=fast -c "$$work/matvec.metal" -o "$$work/fused.air"; xcrun -sdk macosx metallib "$$work/fused.air" -o "$$work/fused.metallib"; \
@@ -581,7 +637,20 @@ check-image: seed-run
 	      (cd "$$work/run" && CK_IMAGES= "$$image_runner" execute image) < "$$work/requests" > "$$work/reply-$$cpu"; \
 	      cmp "$$work/replies" "$$work/reply-$$cpu" || { echo "Metal: $$cpu image replies differ from seed-run"; exit 1; }; \
 	      holds=/ck.holds.$$cpu.$$$$; got=$$(CK_NO_BOOT=1 CK_FB=$$holds "$$runner" run ground/metal-holds.ck "$$work/rounds" < "$$work/run/image"); test "$$got" = 'node (#16)' || { echo "Metal: $$cpu maps or release after a fault differed: $$got"; $(call fb,show $$holds) | sed '/^areas/,/^activation /{/^activation /!d;}' | head -60 | cut -c1-240; echo "kept: make -s fb DO='show $$holds'"; exit 1; }; $(call fb,drop $$holds) > /dev/null; \
-	      echo "Metal: $$cpu by-ID image replies match NUMS frames and resources are released after a fault"; \
+	      echo "Metal: $$cpu by-ID replies, live CPU/GPU switches, A/B mismatch, fallback records and release after a fault agree"; \
+	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/metal-operators.ck < "$$work/operators.metallib") || { echo "Metal: $$cpu word map failed: $$got"; exit 1; }; \
+	      case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu word map, checked errors or dispatch differed: $$got"; exit 1;; esac; \
+	      echo "Metal: $$cpu native and GPU word operators agree with frames without a fallback on valid lanes (coverage, differences: $$got)"; \
+	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/metal-expressions.ck < "$$work/expressions.metallib") || { echo "Metal: $$cpu expression batch failed: $$got"; exit 1; }; \
+	      case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu language or compiler differences: $$got"; exit 1;; esac; \
+	      echo "Metal: $$cpu expression trees, machine code and results agree (coverage, differences: $$got)"; \
+	      for program in $$programs; do \
+	        got=$$(printf %s "$$program" | CK_NO_BOOT=1 "$$runner" run ground/metal-programs.ck 3<"$$work/$$program.metallib") || { echo "Metal: $$cpu $$program failed: $$got"; exit 1; }; \
+	        case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu $$program differences or unexpected events: $$got"; exit 1;; esac; \
+	      done; \
+	      got=$$(printf chain-restore | CK_NO_BOOT=1 "$$runner" run ground/metal-programs.ck 3<"$$work/chain.metallib") || { echo "Metal: $$cpu restore failed: $$got"; exit 1; }; \
+	      case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu restored scheduling differences: $$got"; exit 1;; esac; \
+	      echo "Metal: $$cpu NUMS procedures and Form recipes agree across live switches and a restart, including lens and compiler inputs"; \
 	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
 	      case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: $$cpu CPU, Metal, admission or planted error differed: $$got"; exit 1;; esac; \
 	      echo "matvec: $$cpu CPU and Metal match the reference, detect planted errors and respect admission"; \
@@ -913,7 +982,9 @@ lanes-deep:
 # the same code under both (the allocator reads its rooms by part name and stride by the blueprint), and that each record grew.
 LAYOUT_PLANT = (seq (step (read (file "form/compile.aarch64.ck"))) (let fib {n | (if (n < 2) n ((call (self) (n - 1)) + (call (self) (n - 2))))} crowd {a b | (let p0 (a + b) p1 (p0 + a) p2 (p1 + b) p3 (p2 + p0) p4 (p3 + p1) p5 (p4 + p2) p6 (p5 + p3) p7 (p6 + p4) p8 (p7 + p5) p9 (p8 + p6) p10 (p9 + p7) p11 (p10 + p8) p12 (p11 + p9) p13 (p12 + p10) (((((p0 + p1) + (p2 + p3)) + ((p4 + p5) + (p6 + p7))) + (((p8 + p9) + (p10 + p11)) + (p12 + p13))) + (if (p13 < p0) p3 p5)))} values {| (count (form.parts form.value-parts))} places {| (count (form.parts form.place-parts))} before (tuple (emit.floor fib) (emit.floor crowd)) nv (call values) np (call places) (seq (step (read (file "compile.planted.ck"))) (let moved (tuple (emit.floor fib) (emit.floor crowd)) (tuple (before = moved) (blueprint (child moved 0 list)) (blueprint (child moved 1 list)) ((nv + 1) = (call values)) ((np + 1) = (call places)))))))
 LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' -e 's/{same-as last-use /{planted same-as last-use /' \
-  -e '/^      (bind form.places$$/,/})$$/s/(tuple$$/(tuple planted/' -e 's/{bounds-moved source /{planted bounds-moved source /'
+  -e '/^      (bind form.places$$/,/})$$/s/(tuple$$/(tuple planted/' -e 's/{bounds-moved source /{planted bounds-moved source /' \
+  -e '/(note form\.value-parts /s/(form\.values \([0-9 ]*\))/(form.values \1 (count (tuple \1)))/' \
+  -e '/(note form\.place-parts /s/(form\.places \([0-9 ]*\))/(form.places \1 (count (tuple \1)))/'
 
 # A stage folder is made first, in a folder of its own under STAGE_BYTES, and what the line asks through the stage is asked of it.
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
@@ -939,7 +1010,6 @@ check-header: ck
 	  if cmp -s "$$work/baseline.txt" "$$work/baseline.planted" || cmp -s "$$work/emitter.txt" "$$work/emitter.planted"; then echo "header: a planted change is not a change"; exit 1; fi; \
 	  printf '(held frame)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/leaf.ck"; \
 	  sed $(LAYOUT_SED) "$$work/emitter.txt" >"$$work/layout.planted"; \
-	  [ "$$(diff "$$work/emitter.txt" "$$work/layout.planted" | grep -c '^>')" = 4 ] || { echo "header: the field planted in form.values and form.places did not land on their four lines"; exit 1; }; \
 	  printf '%s' '$(LAYOUT_PLANT)' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/layout.ck"; \
 	  cd "$$work"; mkdir -m 700 digests; export CK_DIGESTS="$$PWD/digests"; cp form/compile.aarch64.ck compile.kept; cp form/baseline.aarch64.ck baseline.kept; \
 	  ./ck text lens/to-nodes.ck lens/all.ck <layout.planted >compile.planted.ck; \

@@ -77,7 +77,7 @@ to walked over takes, binds, notes and holds). A search that binds gives back to
 back, before its nodes are given (builder 208). Each caller an answer passes through takes a frame, and code declines to
 the walker where the stack runs low; with an answer at every level the cost grows as the square of the depth
 (`floor/records.ck`, "compiler-coverage"). `base.floor`'s code notes the handle it gives, as `compile`'s does, so a collection keeps the
-node, and the compiler's own code, which reads a node's number and keeps none, notes nothing (builder 191). `x64.floor` (`nums/floor-x86.ck`) takes every number as true in an `if`, keeps truths apart from numbers, answers a recipe whose answers are some of each, and declines a shift past 63, the least number divided by -1 and arithmetic on a truth; `ground/lane-read.ck` holds it to the walker under `check-native`, and the x86-64 rebuild leaf is refused at `make header` if it asks the walker (builder 187). A `need` or a `when` that does not hold declines the call, so the walker answers it, and a recipe with an operation it has no code for fails and notes it (`(held "x64.untaken")`) where it faulted (builder 202). It writes no search, so x86-64 walks one. The compiler finds a function of its list by name in one
+node, and the compiler's own code, which reads a node's number and keeps none, notes nothing (builder 191). `x64.floor` (`nums/floor-x86.ck`) takes every number as true in an `if` and keeps truths apart from numbers. Checked overflow, a shift past 63 and the least number divided by -1 return `range`. Division by zero returns `zero`. A known truth used in arithmetic faults, and failed `need` and `when` guards fail in code. `ground/lane-read.ck` compares these outcomes with the walker. Mixed kinds and unsupported searches can still require the walker. The last unwritten expression is in `(held "x64.untaken")`, with earlier misses in `saved("form-declines")`. The compiler finds a function of its list by name in one
 pass of a generator, so a walked compile of the stage takes about 343 G instructions. No start holds the make yet: a
 start's makes come from C registers and the records a file read gives, and through store.make each would cost more.
 What stands in its way is in the `c-leaving` group of `floor/records.ck`.
@@ -94,7 +94,10 @@ lifted into a function of its unit: what it read around it becomes arguments, an
 `ground/code-or-walker.ck` holds five such shapes to the walker. In a second run of `ground/account-claims.ck`,
 `account.spot`, `where`, `set` and `count` run as code with no decline for `yields-root-pushed`.
 
-`form/compiler-asked.ck` asks each definition alone, and some causes it counts come from that. A generator that calls a
+`form/compiler-asked.ck` checks the outcome and the returned code for each definition alone.
+`saved("form-unsupported")` gives the entries and reasons from that survey.
+The [Form queries](spec/query.md#find-calls-that-still-need-native-work) keep compilation
+misses and runtime declines available after retries. A generator that calls a
 held recipe declines `yields-root-pushed` where the unit holds no recipe as a value; asked with one, each of those
 definitions gets code, which does not show that the code answers. In the kind check and the query, run three times each in new folders, the chooser declined
 nothing for that cause and no code fell back after it was attached (`saved("declines")` and `saved("walked")` over a
