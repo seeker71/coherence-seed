@@ -265,9 +265,15 @@ The notes stand at each answer. If a later answer declines, the journal restores
 so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
 The compiler handles cuts in a sequence, a let body and a choice arm, including after a
 need with multiple answers, as an operand of arithmetic or comparison after operands that answer once, and with no part. A cut after an operand that answers more than once still declines.
-A suspended search can still pass an answer back through all its callers. A chain
-with an answer at every level can therefore take quadratic time. Code declines
-to the walker when the stack runs low.
+A straight integer chain is one counted loop. The body is an if whose condition is
+the stepped argument against zero, the stepped parameter is an integer, the then-arm
+does not call the recipe or mark, and the else is a choice whose first arm is one
+self-call that subtracts one from that argument and passes every other argument
+through, with the later arms plain. Each answer suspends once from that frame.
+A negative argument declines to the walker. A chain that marks, steps by something
+other than one, or calls itself more than once can still pass an answer back through
+all its callers and take quadratic time. Code declines to the walker when the stack
+runs low.
 
 ## What a process writes beside its region
 
