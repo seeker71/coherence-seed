@@ -306,6 +306,7 @@ define verify_route_receipt
   done; \
   for plant in 'two-findings illegal-state event 3 turn-item' 'wrong-repair repair-role event 5 repair' 'role-swap corrected-extraction event 4 role-draft' 'legacy-extra two-findings event 2 turn-draft' 'unresolved-you invented event 2 turn-draft' 'missing-facet ungrounded event 3 obligations' 'unknown ungrounded event 4 compare' 'changed unknown event 0 student' 'reason-conflict clean event 5 grounds'; do \
     set -- $$plant; reference=$$1; written=$$2; shift 2; test "$$(./ck text ground/route-same.ck 3<"$$work/$$reference.shell" 4<"$$work/$$written")" = "differs at $$*"; done; \
+  cp -R "$$work" "$$root/live"; ( work=$$root/live; \
   live="$$work/l"; mkdir -p "$$live/answers"; printf %s "$$live" >"$$live/folder"; printf 3 >"$$live/version"; printf '%s\n900' "$$live/model.sock" >"$$live/model"; printf '%s\n180' "$$live/student.sock" >"$$live/student"; \
   printf %s "$$live/answers" >"$$live/answers-path"; printf 'ordinary whole conversation' >"$$live/modes"; printf fr >"$$live/target"; \
   ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" 10</dev/null <"$$work/u" >"$$live/answer"; \
@@ -346,6 +347,7 @@ define verify_route_receipt
   cp "$$live/receipt" "$$work/kept"; if ROUTE_RECEIPT="$$live/receipt" $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND=two-findings <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A route wrote over a receipt.' >&2; exit 1; fi; \
   test ! -s "$$work/out"; cmp "$$work/kept" "$$live/receipt"; said 'never writes over a receipt'; \
   echo 'translation: the live route at policies 3, 4 and 6 wrote the ground receipts byte for byte from kept answers and a student on a unix socket, and at policies 7, 8, 10, 11 and 12 with no student it reviewed the fallback and its revision; with no student there, or one that never answered within its seconds, it recorded the transport failure as curl does; a passage that is not UTF-8 was refused'; \
+  ) & live_worker=$$!; ( \
   export ROUTE_RECEIPT="$$work/plants/provider-student"; \
   if $(ROUTE_CHECK) translate-route-replay <"$$work/u" >"$$work/out" 2>&1; then echo 'A substituted route verified.' >&2; exit 1; fi; \
   for plant in tf-0 tf-1 tf-2 tf-3 tf-4 tf-5; do export ROUTE_RECEIPT="$$work/plants/$$plant"; \
@@ -360,6 +362,7 @@ define verify_route_receipt
   if $(ROUTE_CHECK) translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; said 'route.refused "turn-item"'; \
   export ROUTE_RECEIPT="$$work/failure"; if $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; said 'fallback did not return a complete translation'; \
+  ) & refusals=$$!; failed=0; wait "$$live_worker" || failed=1; wait "$$refusals" || failed=1; test "$$failed" = 0; \
   ) & early=$$!; \
   ( work=$$work/review; \
   export ROUTE_GROUND_VERSION=7; printf 'Elle a dit non.' >"$$work/expected"; \
