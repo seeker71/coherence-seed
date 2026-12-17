@@ -154,6 +154,11 @@ refusals. Use `saved("walked")` to inspect bindings and their handoff counts.
 The framebuffer records native declines even when the walker later answers.
 The histogram groups repeated events by binding, code offset, argument mask,
 return kind and reason. The first column of each individual event is its step.
+Binding zero covers calls without a named binding, so a single row can combine
+different recipes. The low byte of the mask counts arguments. Bits 8 through 30
+mark node handles and bit 31 marks a resumed call. A fault delivered directly
+to the caller is an answer. A fault that requires replay through a recovery
+handler still appears in the histogram.
 
 ```sh
 make ask Q='region("/ck.name") saved("form-fallback-histogram") | take(10)'
