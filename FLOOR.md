@@ -78,12 +78,10 @@ invocation until it returns or unwinds. The callback runs inside an outcome and 
 open. Form decides when to compile. Its first look records each binding's steps in one list. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
 taken to cost), then each time it has walked as much again, and not while the program's own compile is
-open. The pages a compile touches stay charged to the region after it, so it compiles only while what the
-region's areas have reached is under a quarter of its allowance (`walked.during-room`); a run near its
-allowance walks whole. The allowance the gate reads is at most `walked.during-cap` (512 MB). Without the cap it
-was the host's free memory at the start, shared by every member of a substrate. So a program that reached
-more than 128 MB got code with a 34 GB share and walked with a 1 GB share. Now it walks with both. Only a
-share under the cap still moves the gate. When a start recipe's walking since the first look has cost `walked.during-at`,
+open. Compiling leaves pages charged to the region. The chooser requires its charged areas to
+be below `walked.during-working-set` and room for that much again within the allowance. It reads
+the live binding table at each look. A package installed since the first look contributes all
+its steps. When a recipe's walking since that look has cost `walked.during-at`,
 the recipes that pay get their code in that run, and their code stands past every fail. The ask puts back
 the steps its compile charged to bindings, and its last answer is the cell `walked.during-last`. A recipe
 that began without code hands on its walked steps even if the run later gave it code. Before claiming a
@@ -131,9 +129,10 @@ before its code. It reads the folder on each pass, which costs a scan per evicti
 `check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
 A query's search below a node (`until`, as `lines open until(:quote) :child ...`) tests each node it meets. When the
-test is a kind (`:quote`), `q.skip` compares the node's blueprint with that kind itself, and any other test goes
-through `q.walk` and the step's own `q.run`; `flow-walker` asks both ways of seven kinds over five stored files and
-holds them equal. What a fresh folder's first query walks, where it goes and what it costs is asked with
+test is a kind (`:quote`) or a filter on one (`[:quote]`), `q.skip` checks the blueprint directly.
+A pair of kinds shares the same descent. For a general test, `q.walk` takes the method resolved
+at the root of the search and falls back to ordinary dispatch when needed. `flow-walker` compares
+all four paths over stored files. What a fresh folder's first query walks, where it goes and what it costs is asked with
 `make ask Q='region("/ck.name") saved("walked")'` (run it with `CK_FB=/ck.name`); `saved("start-steps")` names the
 share of a second run that decides what to compile. A query that opens a stored package declares what the package
 declares (`q.stored`), but for a class or function the running query holds with another body (`q.as-data`, `q.running`):
@@ -211,13 +210,13 @@ callers (`emit.note-callers`, the cell `(emit.callers e)`), and the fence follow
 (`fence.healed`: entry, code, call, what the code answered, what the walk answered, the answer's place, the
 callers whose code it took) to the cell `"healed"`; `make ask Q='region("/ck.NAME") saved("healed")'` lists the
 rows while the run goes. The walk runs no code, its callees' neither, so a caller's first call already meets a
-callee's wrong code. A walk's first answer may take a share of the steps the run walked before it (a quarter,
-or one over `"fence share"`, and 4096 more), read from the region through `walked.during`; one past it, one that
+callee's wrong code. The first answer can take 4096 steps plus the smaller of
+8192 and the preceding steps divided by `"fence share"` (four by default). A walk past that limit, one that
 would act on the host inside the fence's choice, or one the lens refuses to show (`unshown`), is stopped,
 answers by the code and leaves a row (`fence.skipped`: entry, call, why, the answer's place) in the cell
 named `fence.skipped`. A call whose code was refused for acting on the host is walked outside that choice, and a
 call whose code kept no choice leaves none open. The seed's start (`form/walk.ck`) holds the fence over
-each binding's first use and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more.
+the first call through each binding's code and notes `"fence heals"`, so every run heals; a program holds `hands` to fence more.
 `FENCE_PLANT` holds it: a planted code answers wrong unfenced, faults fenced, and with the heal answers right,
 takes the code of a compiled caller with it and leaves its row, and a walk past its share is skipped with its row.
 `FENCE_PLANT` and the generator plant of `ground/code-or-walker.ck` show it: their first answers agree.

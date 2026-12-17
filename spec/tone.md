@@ -55,13 +55,12 @@ a form that carries its own person (`y`, as *solltest*, *deberías*) binds the r
 threshold. `make tone-request` puts the instruction (`tone.instruction`) around it for any model or person.
 `make tone-turn MEANING_GGUF=...` hands the request to the local model, as `meaning-read-local` does, for up to
 `TONE_ROUNDS` rounds; the request asks the model not to think aloud first, and a line that only announces the
-answer (*Here is the reworded text:*) is left off it. `tone.prefer` takes a rewording only when it names fewer phrases and reads less contracted per word, and none
-of these holds: it says nothing; it repeats the feedback; it grew past half again its length and twenty words; a
-number or name of the text before it is gone, or one is new; it says *you said* where the text did not; it holds
-more claims of certainty (a sense over on the truth band, as *has been shown*) than the text did; or the text
-held a real hurry and the rewording keeps no time. A name is a capitalised word inside a sentence, outside the
-phrases the feedback named, and is not counted where German role words lead, since German capitalises every
-noun. Otherwise the text before it stands and the round says why.
+answer (*Here is the reworded text:*) is left off it. `tone.prefer` compares contraction in the active bands.
+Both total contraction and contraction per word must fall. Over, under and away are compared
+separately so one cannot increase as another subsides. The reader also rejects an empty reply,
+repeated feedback, excessive growth, a changed name or number, a new attribution, increased
+certainty or a lost deadline. It recognizes names by capitals inside a sentence outside the
+phrases the feedback named, with an exception for German role words. Otherwise the text before it stands and the round says why.
 
 A hurry is real when the text names a danger as a fact (*a vulnerability*, *data loss*, the `hazard` sense):
 then an urgency beside it is turned by the operator `real` to a fifth, is not offered as pressure, and a
@@ -90,10 +89,11 @@ state of a prefix is the line's state at that word when their tokens agree. Cons
 share one stream. The reader keeps anchor states beside a writable manifest, keyed by the manifest, anchors and
 state readers. It verifies the saved digest before using those states. A missing or damaged file is rebuilt.
 
-`tone/stance.ck` takes the values as integers of 1/1024 and removes from each anchor the mean of its topic, so what is
+`tone/stance.ck` passes the states, anchors and lines to `tone/stance-model.ck`. The package
+reads the width from the states, takes the values as integers of 1/1024 and removes from each anchor the mean of its topic, so what is
 left is how the fact was said. It averages what is left by direction, one vector for each, and reads a state by its cosine to
 each, in thousandths, after removing the mean of all anchors. A line comes back with
-the direction its whole state is nearest and, for each direction, its cosine and the word where that cosine rose most
+the nearest direction, the language reader’s active bands, stance and contraction and, for each direction, its cosine and the word where that cosine rose most
 from the word before it: where the current comes in. The directions are not at right angles to each other, so they are
 read side by side, and the answer gives their cosines to each other, also in thousandths, which say which currents the model holds close.
 Words are separated by spaces, tabs and carriage returns, and those at a line's start and end are not part of it. The
@@ -121,7 +121,7 @@ the mean, over topics, of its anchor's state less the reference anchor's state o
 logits stage, a direction gives every word of the vocabulary its pull: how much more the model expects to say that word
 next after a sentence told that way. It is what follows a current, not a word that carries it. Of the whole lowercase
 words of the vocabulary (a token that is a space and three or more letters a to z, so a piece of a word can pass), the
-eight each direction pulls most are its seeds.
+number retained per direction is the number of topics, limited by the vocabulary.
 
 Whether a way's seeds belong to the way and not to the sentences that happen to tell it is asked of the anchors
 themselves: each topic is left out in turn and the seeds learned again, and the answer gives, in thousandths, how many
@@ -130,16 +130,15 @@ turning, for every turning short of a full one), which keeps every topic telling
 is which. A way whose seeds come back more often than under every turning stands on these anchors; one that a turning
 matches does not.
 
-The seeds' rows of the word matrix, less their mean row and each scaled to length one, are then taken apart into their
-principal axes: twelve vectors iterated together and kept at right angles until they settle, the first eight given. For
-each axis the answer gives its share of the seeds' variance, its correlation with the word's place in the vocabulary
-(a lower place is a more frequent word), the seeds that load most and least with the ways that chose them, and the words
-of the whole dictionary whose rows have the largest and smallest dot with it. Last comes each seed word's row: the ways
-that chose it and its loading on each axis. The axes describe how the seed words lie in the word matrix: families of
-one word, frequency and part of speech. They are not measures of the currents: a seed is chosen by its way, so an axis
-gathering one way's seeds follows that way by construction, and two axes of equal share are fixed only as the plane
-they span. The arithmetic is integers: states in 1/1024, rows and axes in 2^-20. Eight seeds and eight axes are the
-stage's lane count, one dispatch each.
+The reader centres the seeds' word rows, scales each to unit length and removes the linear
+effect of vocabulary position from each column. This controls for a proxy for frequency.
+The leading candidate count is the integer square root of the number of distinct seeds.
+The reader keeps directions above the mean variance share and reports tied shares at
+thousandth precision together, without naming individual axes for them. Dispatches batch
+the retained axes by the available lanes. Each current is projected directly onto the
+reported axes using its difference from the reference across topics. The resulting cosines
+describe those directions in the fitted space. The dictionary rankings still describe
+next-token preferences. These are measurements on the anchors.
 
 ## Read by the model's answers about words
 

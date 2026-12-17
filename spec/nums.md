@@ -92,7 +92,9 @@ a body, and generated code can decline particular arguments. Frames evaluate eit
 argument encodings, instruction and result-kind rows, literal and return encodings, and the
 entry convention. The compiler recursively combines fragments and keeps the required argument
 count and result kind alongside the bytes. The separate checked Form word templates restore
-the entry stack and return the Form range reason on overflow. NUMS integer addition wraps at its layout's width.
+the entry stack on overflow. A result that overflows gives `range`. A missing operand gives
+`nothing-in`. The compiler carries operand use through both arms of a conditional. NUMS integer
+addition wraps at its layout's width.
 
 The seed and numeric port carry both ABI implementations. The x86-64 floor compiler consumes
 the placed expressions used to build the walker and digest. Its assembler resolves labels and

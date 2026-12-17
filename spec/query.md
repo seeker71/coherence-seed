@@ -315,10 +315,9 @@ pass the prepared query. A load step checks its package is present and passes on
 - Asked of a running region, these answer: what it is running (`saved("running")`), which bindings are hot
   (`area("bindings")`, `saved("recipe-cost")`), each binding's implementation, the one before it and its code
   (`.impl`, `.prev`, `.fast`), the recipe interface of an implementation (`.impl parameters`, `arity`), what it made
-  by blueprint (`area("nodes") .bp`, about 0.3 ms a row) and each row's parts through reflect. These do not yet: a
-  recipe's declared shape and parameters as the far run holds them (`.entry declared` and `.entry parameters` read the
-  asking run’s own packages) and a run in a host call or in code it was given, which answers an ask by its id only when it steps.
-  `make ask Q='saved("open-parts") [.0 = "query"]'` lists them.
+  by blueprint (`area("nodes") .bp`, about 0.3 ms a row) and each row's parts through reflect.
+  `.entry declared` and `.entry parameters` read the asking process's packages. A process
+  in a host call or executing supplied code handles an inspection request when it resumes stepping.
 - A single region can be watched throughout a search. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.
   A cell of a far region is found by the handle of a leaf key in its first lane. A recording supplies frame metadata through `frames`.

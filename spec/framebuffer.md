@@ -523,7 +523,7 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   itself a node, and what was freed leaves the lane's charge and the substrate's. One swap of
   the row's word from gone to rested ends it. A row is taken (`share.claim`) when it is free, or
   rested or gone with its process gone, regardless of its charge.
-  The first scanner to find a dead process takes its row under its own retired member word, so another process cannot claim it during repair. If recovery itself stops, the next claimant can repeat it. The repair settles what the member published and did not live to mark
+  The first scanner to find a dead process in a live or departing lane takes its row under its own retired member word, so another process cannot claim it during repair. If recovery itself stops, the next claimant can repeat it. The repair settles what the member published and did not live to mark
   (`share.mend`): a member publishes oldest first, setting a record's `settled` and then swapping
   it into the index by content, and raises `sw` once a commit is through, so the records marked
   settled from `sw` up are published, all but perhaps the last. From the last of them down, one
@@ -534,7 +534,11 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   is settled in the lane, and sets the charge to the pages those hold. `adopt` then goes on above
   the row's counts; the first lane's row is written by `share.make` with handle 0 and a record
   of no id before it. A published substrate can reuse lane zero. Only the initial maker starts at handle one. On recovery the id scan skips the reserved record. What a lane settled is never given back, and the pages stay with the
-  object: what moves is the count the allowance is held against.
+  object. The allowance follows the counts. At rest `share.charge-balance` compares the head
+  with the reservation for the index, head and lanes. It declines a changing snapshot.
+  `ground/substrate-recycled.ck` interrupts a reservation between the header and lane writes
+  and checks the exact excess. A discrepancy alone never authorizes subtracting a live
+  member's reservation.
 - `fb.check` reads the substrate's head, its areas and the member's own lane row through the
   description, and checks that `share` and the substrate's nodes area put the nodes where the head
   says. It runs inside a choice, so it also checks that `seen` holds the lane's `sw`, and that every
