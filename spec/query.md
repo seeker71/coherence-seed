@@ -69,6 +69,8 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `record("activations")` | the record of that area at the place the subject, a number, says |
 | `machine` `member` `cell(key)` | the walker's registers as a row; the process's member record as a row; what the cell of that leaf holds |
 
+A watched member opens its separately published substrate read-only. Both mappings must agree on its address in the framebuffer. Switching regions releases both mappings. For a watched region, `cell(key)` follows the settled content index and compares the leaf at each candidate slot. It checks the key and value against their lanes. If a collection moved the nodes, it looks up the key again in the new generation. An unsettled value or a collection still in progress yields no answer for that read.
+
 After a `\|` a stage takes everything before it; a path may follow it directly. `count(q)` is `q \| count`.
 
 | Stage | Answers |
@@ -131,6 +133,9 @@ Run these on the current tree to see which files contribute each result.
     answered, of a run that read every file through the lens, `lens.bare 9261579 35498 489372`: the rows
     `fb cost` shows, with the entry in its word. Without `region(..)` the query asks its own run.
 12. **The recipe each frame stands in**: `region("/ck.name") area("frames") {.node, .env record("activations") .recipe}`.
+    In a query, `.charged` is the zero-based binding position or −1 for an uncharged activation.
+    The layout declares the stored base. `record("bindings")` follows outside positions into their own area.
+    Use `"binding" parts` for the record schema and `'binding parts` for the operation.
     The entry each frame is charged to, innermost last, is `saved("running")`; `region("PID") saved("running") | tally(.)`
     says what a run is doing now, and without `region(..)` the query says it of itself.
     The same question over shapes answers alike over the stored layout, a kept region, a running one and the
@@ -150,9 +155,7 @@ pass the prepared query. A load step checks its package is present and passes on
   (`.impl`, `.prev`, `.fast`), the recipe interface of an implementation (`.impl parameters`, `arity`), what it made
   by blueprint (`area("nodes") .bp`, about 0.3 ms a row) and each row's parts through reflect. These do not yet: a
   recipe's declared shape and parameters as the far run holds them (`.entry declared` and `.entry parameters` read the
-  asking run's own packages); the binding an activation is charged to without the hand-taken one (the layout does not
-  say that `charged` counts from one); `'binding parts` as a record, since that entry is also the blueprint of the
-  operation's node; a run in a host call or in code it was given, which answers an ask by its id only when it steps.
+  asking run’s own packages) and a run in a host call or in code it was given, which answers an ask by its id only when it steps.
   `make ask Q='saved("open-parts") [.0 = "query"]'` lists them.
 - A single region can be watched throughout a search. A region's nodes are read through
   `region/region.ck`, which builds each far node once on this side; its own run's are read in place.

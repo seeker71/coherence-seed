@@ -784,6 +784,8 @@ check-image: seed-run
 # 4,096 (walked.during), which lands inside one side's call or another by where the run stands: a side is judged by the steps of
 # its own binding, which that work does not count, so the verdicts do not move with it. The check asks the run until it has decided all three, then reads the region
 # once: a far read takes a cell only below the lane's settled count, with no collection begun or ended across it, so it is whole.
+# The retry counter and the faulting argument in ground/events.ck share a home slot
+# in the content index through 2^20 slots. Read both and an absent key with the event rows.
 check-live: ck
 	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
@@ -808,9 +810,9 @@ check-live: ck
 	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note #1002 0) (note #1003 1) (bind add (lazy (seq (let n (held #1002) (if (n < (held #1003)) (note #1002 (add 1 n)) yes)) (base $$0)))) (held #1002))'); \
 	  [ "$$on" = 'list "node" 0' ] || { echo "live: the ask that installs the counter answered '$$on', so nothing counts and nothing is waited for"; exit 1; }; \
 	  one=$$(counted 1); goes "after the counter was installed, at '$$one'"; told '(note #1003 2)'; two=$$(counted 2); goes "while it counted, at '$$two'"; seen=$$($(call fb,list) 2> /dev/null | grep -c "^$$name  pid "); cost=$$($(call fb,cost $$name) 2> /dev/null | grep -c '^cost .* steps in bound recipes'); \
-	  shapes() { printf '%s\n' "$$1 area(\"activations\") | take(1) parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '; }; \
+	  shapes() { printf '%s\n' "$$1 (0 record(\"activations\"), 0 record(\"bindings\")) parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '; }; \
 	  agrees() { for q in "area(\"bindings\") | take(1) {.entry, .2, ^}" "machine {.bp, .0, ^}"; do printf "%s\n" "$$1 $$q" | ./ck text nums/ask.ck; done | tr "\n" " "; }; \
-	  stored=$$(printf '%s\n' "'activation parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '); own=$$(shapes ''); bypid=$$(shapes "region(\"$$held\")"); \
+	  stored=$$(printf '%s\n' "('activation, \"binding\") parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '); own=$$(shapes ''); bypid=$$(shapes "region(\"$$held\")"); \
 	  agreed=$$(agrees "region(\"$$held\")"); k=0; until [ "$$(ask '(held #1007)')" = 'list "node" yes' ]; do goes "before it entered its loop"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it entered its loop"; exit 1; }; sleep 0.05; done; running=$$(printf '%s\n' "region(\"$$held\") saved(\"running\") [word] | count" | ./ck text nums/ask.ck); \
 	  outside() { $(call fb,show $$name) 2> /dev/null | awk '$$1 == "outside" && $$2 == "binding" { print $$3 }'; }; was=$$(outside); \
 	  own() { printf '%s\n' "region(\"$$name\") area(\"bindings\") {.entry, .steps, .uses, .made, .under, .ran, .fell, .coded}" | ./ck text nums/ask.ck | grep -v '^ground\.waits	'; }; mine=$$(own); \
@@ -849,7 +851,7 @@ check-live: ck
 	  events=/ck.events.$$$$; mkdir -m 700 "$$work/ev" "$$work/ev-images" "$$work/ev-plant"; \
 	  printf '(seq (note account.name "/ck.evacct.%s") (step (read (file "share/account.ck"))) (step (read (file "ground/events.ck"))))' "$$$$" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/ev/run.ck"; \
 	  evgot=$$(CK_IMAGES="$$work/ev-images" CK_MEMORY_BYTES=268435456 CK_FB=$$events ./ck run "$$work/ev/run.ck" 2>&1); \
-	  evall=$$(printf '%s\n' "region(\"$$events\") saved(\"events\")" | ./ck text nums/ask.ck 2>&1); $(call fb,drop $$events) > /dev/null 2>&1; \
+	  evall=$$(printf '%s\n' "region(\"$$events\") [cell(2402) = 1] [cell(32823) = 4] [! cell(592000)] saved(\"events\")" | ./ck text nums/ask.ck 2>&1); $(call fb,drop $$events) > /dev/null 2>&1; \
 	  evrows=$$(printf '%s\n' "$$evall" | cut -f1-3 | uniq | tr '\t\n' ' ;'); evsteps=$$(printf '%s\n' "$$evall" | awk -F'\t' '$$1 == "ev.hot" { print $$4 }'); \
 	  printf '(seq (step (read (file "form/ab.ck"))) (bind ev.hot {e s t a | (seq (ab.offer (quote ev.sample) {n | 1} 16) (tuple "offered" {n | 1}))}) (step (read (file "form/events.ck"))) (layer (bind ev.sample {n | (if (n < 1) 0 (ev.sample (n - 1)))})) (note "walked.during-at" (shl 1 50)) (ev.watch 50 8) (ev.sample 300000) (call {k | (if (k < 1) 0 (seq (ev.sample 2000) (call (self) (k - 1))))} 20) (call {k | (if (k < 1) 0 (call (self) (k - 1)))} 3000) (let row (child (held "events") 0 list) (tuple (child row 2 ev.row) (child (child row 3 ev.row) 1 list))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/ev/plant.ck"; \
 	  evplant=$$(CK_IMAGES="$$work/ev-plant" ./ck text "$$work/ev/plant.ck" 2>&1); \

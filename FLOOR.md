@@ -45,9 +45,10 @@ summed over the calls where both sides walked. A candidate that differs is dropp
 that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
 equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
 beside the other, and dropped otherwise.
-`make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes, whole: a cell of another
-region is read only when its key and value lie below the lane's settled count, no collection began or ended
-across the read and the key is still where its scan found it, and read again otherwise (`fb.cell-whole`). `ground/ab-trial.ck` holds six outcomes in one run, among them a candidate
+`make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes. `fb.cell-whole` looks up
+the key in the content index and checks the key and value against their lanes' settled counts. It retries
+once if a collection has moved the nodes. A value still settling or a collection in progress gives no answer.
+`ground/ab-trial.ck` holds six outcomes in one run, among them a candidate
 that differs only through its own recursion, a generator whose second answer differs and a candidate whose
 notes do not stand; `make check-live` offers three from a second process to a running program and reads them
 from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
