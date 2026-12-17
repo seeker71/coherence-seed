@@ -35,9 +35,10 @@ inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e ma
 through `(call (self))`, tried through a binding of the value itself. Each later call of e runs the candidate
 with its own name bound to itself, its notes held and taken back, and then the implementation in place, on the
 same arguments; the implementation's own calls of e run as itself. Every answer the implementation in place gives
-is compared with the candidate's answer at that place, up to 256, and so is how many each gave, and each cell the
-candidate noted last must hold the same value once the implementation in place has run. The cell `"ab"`
-holds a row for each entry: both implementations, the calls compared, the first call that answered otherwise
+is compared with the candidate’s answer at that place, up to 256. Both sides must give the same number
+of answers and note the same cells with the same final values. Private trial keys have their own blueprint.
+The sampler follows the entry’s binding chain and checks live outside bindings. The cell `"ab"` holds
+a row for each entry with both implementations, calls compared and the first call that answered otherwise
 with its arguments, and each side's steps and clock nanoseconds to its first answer. A side's steps are those
 its own binding counts, so what the run does between steps (an ask, the chooser) is not in them, and they are
 summed over the calls where both sides walked. A candidate that differs is dropped at that call. After n calls
@@ -230,33 +231,25 @@ put back and walked again), and keeps in the cell `(emit.effects e)` its row, `f
 (`ground/nums-resolved.ck`).
 `ground/code-hands-answers.ck` checks an observer reached through two compiled calls.
 A running program can answer what it meets as events (`form/events.ck`). An event is a row of its blueprint
-(`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`, `ev.row` with its state and what its handler did and
-changed. Raising it rings a word of a room the run keeps, which the walker hands back at the run's next step with no
-choice open (the cell `lane`, as the channel uses it), and the handler is the recipe bound to the event's blueprint,
-looked up from the run's top, so a program's own handler may be bound before or after the package. After
-`(ev.heals)` a fault nothing recovers is handed to the node the cell `"walked.fault"` holds at the call of the
-binding it met: the walker gives back the frames and choices of that call and keeps its activation. The node raises
-`ev.fault` (entry, why, the call's arguments, the place that faulted), or `ev.full` for a full, and when the handler
-answered, the entry is called again and its answer is the call's; otherwise the run ends with the fault as before,
-its row left in the region. The package's handler takes the entry's code, or binds the implementation beneath it.
-`(call (bound e) a..)` applies the entry's newest binding in its own view, which is how the package's handlers reach
-entries bound after it. `(ev.try (e a..))` does the same for a call under the program's own recover.
-`(ev.within plan body)` answers a `full` by halving the plan the cell holds and trying again. A claim
-`account.take` refuses, the GPU's among them, leaves an `ev.full` row in the claimant's region, and a growth the
-allowance refuses is counted in the lane's `refused`, in a process alone too. `(ev.watch share least)` samples, at
-the walker's own look every 4,096 steps, the recipe the run is in, by its binding or, called as a value with none,
-by the recipe; one that takes `share` percent of the recent samples, its count halved for each 64 looks since it
-was last met, and at least `least`, is offered the ideas
-`form/rewrite.ck` makes, one at a time through `ab.offer` (`form/ab.ck`; without it the row is unanswered): a memo
-for a pure recursion, an inline of a small pure callee, `opt.apply`'s fold and compiled code; a recipe that binds,
-stores or calls the host is offered none. Every call of the trial window runs both, and the row's handler said
-`offered` until the look reads ab's verdict, then `kept`, `dropped`, or `unseen` when `(ev.close)` finds the trial
-still trying, each side's steps and why (`fewer steps`, `no fewer steps`, `answers differ`, `notes differ` with the cell, `unseen`); then the next
-idea is offered. The look samples while a trial runs, outside ab's own code, and a recipe it finds then waits
-until no trial is trying. `ev.watch` notes in the cell `walked.end` a node that clears the cell and calls `ev.close`; the
-walker runs it where it runs what `after` held, once the program ends with an answer, so a run that ends by itself
-closes its trials. `make ask Q='region("/ck.NAME") saved("events")'` lists the rows; `make check-live` raises each in
-`ground/events.ck` and reads them from the kept region.
+(`ev.fault`, `ev.full`, `ev.hot`) in the cell `"events"`. The event and its response share an `ev.row`.
+A refused `account.take` claim uses the same queue. The walker rings a room word when the lane is free.
+When another listener holds the lane, Form schedules the handler with `after` and leaves the listener in place.
+The handler is the recipe bound to the event’s blueprint, looked up from the run’s top.
+`ev.heals` hands an unhandled fault to `walked.fault` at the call that met it. A handler may take away
+the entry’s code or bind the implementation beneath it. If that succeeds the walker retries the call
+with its original arguments. Otherwise the fault stands and the row remains in the region.
+`(ev.try (e a..))` evaluates the arguments once for both attempts. `(ev.within plan body)` retries a full
+allocation with a smaller plan in the caller’s view.
+
+`(ev.watch share least)` loads the trial and rewrite recipes on demand. It samples the active binding
+or recipe value every 4,096 steps outside dispatch and trial bookkeeping. An entry with at least
+`least` samples and `share` percent of the current window of up to 64 samples can try a memo, inline,
+fold or compiled recipe. The watcher reads frames, activations and bindings directly from the region.
+An offer’s row receives its verdict at the deciding call. When other work waits and a trial makes
+no progress for a window, it releases its turn as `unseen` between calls. The next waiting entry
+can then run. At an answered end the watcher restores the previous hooks and closes unfinished trials.
+`make ask Q='region("/ck.NAME") saved("events")'` reads the rows. `make check-live` compares the
+answers and the recorded reasons before and after shutdown.
 During a fenced replay the compiled binding sees its own notes through the last answer.
 Backtracking past the replay restores the cells before the reference walk.
 When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
