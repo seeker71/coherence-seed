@@ -73,7 +73,8 @@ regenerates both archives. `check-native` compares the cold answers with a fresh
 compile and tests recovery from a damaged leaf.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
-what the cell `walked.during` holds (`form/walked.ck`). The active callback frame prevents a nested
+what the cell `walked.during` holds (`form/walked.ck`). Printing the answer and trimming the cache
+run outside that callback's scope. The active callback frame prevents a nested
 invocation until it returns or unwinds. The callback runs inside an outcome and under whatever choices are
 open. Form decides when to compile. Its first look records each binding's steps in one list. It asks first
 once the program has walked what `walked.during-at` is worth (by default what compiling the compiler is
@@ -150,6 +151,10 @@ both ABIs, nested calls, short calls and the owning walker. Completion events re
 to the pool even when the caller postpones collecting the result. Shared effects keep their
 node arguments and answers through reclamation. A failed path can skip reclamation
 when it leaves no new nodes or trail entries.
+
+For a direct `count (all ...)`, the walker on both processors and the arm64 baseline
+compiler count answers as they arrive. The walker adds the length of a remaining range
+when only the counter can see its values. A replacement for `count` still receives the list.
 
 The seed uses `store.table-op` on both processors. A commit settles oldest first.
 `ground/node-door.ck` compares the arm64 maker with the bootstrap, checks lookup
