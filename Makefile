@@ -985,6 +985,18 @@ check-live: ck
 	  head -c 16411 /dev/urandom >"$$work/stream"; printf '%s' '(let pieces {from | (let piece (file "/dev/stdin" (tuple from 37)) (choice piece (if ((count piece) = 37) (call (self) (from + 37)) (fail))))} got (all (call pieces 0)) (pack bytes (all (let block (child got (range 0 (count got))) (byte block (range 0 (count block)))))))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/pieces.ck"; \
 	  readers=; for i in 1 2 3 4 5 6 7 8; do { cat "$$work/stream" | ./ck text "$$work/pieces.ck" >"$$work/pieces.$$i"; } & readers="$$readers $$!"; done; wait $$readers; \
 	  for i in 1 2 3 4 5 6 7 8; do cmp -s "$$work/stream" "$$work/pieces.$$i" || { echo "digest: of eight readers at once, each taking a pipe in pieces of 37 bytes, reader $$i gave back other bytes, $$(wc -c <"$$work/pieces.$$i" | tr -d ' ') of 16411"; exit 1; }; done; \
+	  if [ "$$(uname -s)" = Darwin ]; then \
+	    printf '%s' '(let signal (file "/dev/fd/3" (tuple 0 1)) (if ((count signal) = 1) (count (all (range 0 200000))) (fault e.short)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/wait.ck"; \
+	    allowance() { for t in $$(seq 1 100); do a=$$($(call fb,show $$1) 2>/dev/null | sed -n 's/^memory allowance \([0-9]*\) bytes$$/\1/p'); [ -n "$$a" ] && { echo "$$a"; return; }; sleep 0.1; done; }; \
+	    held=$$(( $$(sysctl -n vm.page_free_count) * $$(sysctl -n hw.pagesize) / 10 * 9 )); [ $$held -le 4294967296 ] || held=4294967296; \
+	    mkfifo "$$work/held" "$$work/release" "$$work/go"; \
+	    perl -e 'my $$x = "\1" x $$ARGV[0]; open(my $$h, ">", $$ARGV[1]) or die; print $$h "held\n"; close $$h; open(my $$r, "<", $$ARGV[2]) or die; my $$l = <$$r>; exit(length($$x) == $$ARGV[0] ? 0 : 1);' $$held "$$work/held" "$$work/release" & neighbour=$$!; \
+	    read -r said <"$$work/held"; CK_FB=/ck.held.$$$$ ./ck run "$$work/wait.ck" 3<>"$$work/go" >"$$work/beside" & run=$$!; \
+	    beside=$$(allowance /ck.held.$$$$); echo released >"$$work/release"; wait $$neighbour; printf g >"$$work/go"; wait $$run; \
+	    printf g >"$$work/g"; CK_FB=/ck.rest.$$$$ ./ck run "$$work/wait.ck" 3<"$$work/g" >"$$work/rest"; rest=$$(allowance /ck.rest.$$$$); \
+	    $(call fb,drop /ck.held.$$$$) >/dev/null; $(call fb,drop /ck.rest.$$$$) >/dev/null; \
+	    [ "$$said" = held ] && [ -n "$$beside" ] && [ "$$beside" = "$$rest" ] && [ "$$(cat "$$work/beside")" = 'node [#4 400d03]' ] && [ "$$(cat "$$work/rest")" = 'node [#4 400d03]' ] || { echo "allowance: a start beside a neighbour holding $$held bytes of the free pages was given '$$beside' bytes and answered '$$(cat "$$work/beside")'; at rest '$$rest' and '$$(cat "$$work/rest")'"; exit 1; }; \
+	    echo "allowance: a start made while a neighbour held $$held bytes of the free pages was given the allowance a start at rest is given, the machine's share and not the free pages of that moment, and answered once they were given back"; fi; \
 	  head -c 40 /dev/urandom >"$$work/w"; head -c 32 /dev/urandom >"$$work/r"; printf 'a request\n' >"$$work/q"; \
 	  [ "$$(./ck text translation/answer-key.ck 3<"$$work/w" 4<"$$work/r" 5<"$$work/q")" = "$$(cat "$$work/w" "$$work/r" "$$work/q" | shasum -a 256 | cut -c1-64)" ] || { echo "digest: the key of an answer is not the SHA-256 of the three files laid end to end"; exit 1; }; \
 	  for s in 'A' 'AAA' 'AA=A' 'A=AA' 'AAAA=AAA' 'AA==AAAA' 'A===' 'AA!A' 'AAAA ' 'A.AA' '@@@@'; do printf %s "$$s" | ./ck text translation/base64-decode.ck >/dev/null && { echo "digest: base64-decode took '$$s'"; exit 1; }; done; \

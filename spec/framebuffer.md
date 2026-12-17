@@ -87,10 +87,10 @@ starts and checks actual image entry.
   the stack last, up to 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
   addresses, so below those reservations the allowance is the one limit on an area. The
   allowance is a word of its own, `member.allowance`, not an area's capacity.
-- At startup, available memory is divided by the number of online CPUs plus one, leaving room
-  for other work. On macOS this uses free and inactive kernel pages under normal pressure, free pages
-  at warning, and zero at critical pressure. On Linux the kernel’s `MemAvailable` includes reclaimable cache. When it is unavailable
-  the host uses available physical pages, as on other Unix builds. Linux also checks free backing space for a named region. A finite address-space
+- At startup, the machine's physical memory is divided by the number of online CPUs plus one,
+  leaving room for other work: a share of the machine, not the free pages of one moment, which a
+  neighbour's passing spike can empty. Each megabyte of growth asks the same share again; on macOS
+  a critical pressure level gives none. Linux also checks free backing space for a named region. A finite address-space
   limit lowers the allowance. Under a finite address-space limit, a private process caps each
   reservation at what its allowance and finishing space can cover. Named regions and substrate
   members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in

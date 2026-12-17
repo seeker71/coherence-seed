@@ -282,26 +282,12 @@ static void h_guard(void (*on)(int), void *stack, size_t n) {
 #ifdef __APPLE__
 static uint64_t counter(const char *name) { int v = 0; size_t n = sizeof v; return sysctlbyname(name, &v, &n, NULL, 0) ? 0 : (uint64_t)v; }
 #endif
-static uint64_t h_memory(void) {
-  uint64_t available;
+static uint64_t h_memory(void) {   /* the process's share of the machine's memory, not the free pages of one moment, which a neighbour's passing spike empties; none while the host says its memory is critical */
 #ifdef __APPLE__
-  uint64_t pressure = counter("kern.memorystatus_vm_pressure_level");
-  if (pressure & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
-  available = (counter("vm.page_free_count") + (pressure & DISPATCH_MEMORYPRESSURE_WARN ? 0 : counter("vm.page_pageable_external_count") + counter("vm.page_purgeable_count"))) * vm_kernel_page_size;   /* free, file cache, purgeable; kernel pages even when the running ABI has smaller ones; the GPU grows the region through here too */
-#else
-  long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_AVPHYS_PAGES);
-  available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size : 0;
-#ifdef __linux__
-  FILE *info = fopen("/proc/meminfo", "r");   /* Free pages alone exclude the file cache a reader can reclaim. */
-  if (info) {
-    char line[128]; unsigned long long kib;
-    while (fgets(line, sizeof line, info)) if (sscanf(line, "MemAvailable: %llu", &kib) == 1) { available = kib * 1024; break; }
-    fclose(info);
-  }
+  if (counter("kern.memorystatus_vm_pressure_level") & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;   /* the GPU grows the region through here too */
 #endif
-#endif
-  long cpus = sysconf(_SC_NPROCESSORS_ONLN);
-  available /= 1 + (uint64_t)(cpus > 0 ? cpus : 1);
+  long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_PHYS_PAGES), cpus = sysconf(_SC_NPROCESSORS_ONLN);
+  uint64_t available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size / (1 + (uint64_t)(cpus > 0 ? cpus : 1)) : 0;
 #ifdef __linux__
   struct statvfs fs;
   if (seen_name && !statvfs("/dev/shm", &fs)) {
