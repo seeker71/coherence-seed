@@ -1120,6 +1120,8 @@ UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-f
 define lanes_run
 @t=$$(if [ "$$(uname -s)" = Darwin ]; then mktemp -d /tmp/ck.XXXXXX; else mktemp -d; fi) || exit 1; live() { awk '/^done /{d[$$2]=1;next} /^[0-9]/{p[NR]=$$1} END{for(i in p) if(!(p[i] in d)) print p[i]}' "$$1"; }; $(call guard,$$t) trap 'for g in $$(live "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
+  export CK_FIXTURE_IMAGES="$$t/fixture-images"; ( d="$$CK_FIXTURE_IMAGES"; mkdir -m 700 "$$d" && { $(private_images) :; }; ) || exit 1; \
+  flow_images="$$t/flow-images"; mkdir "$$flow_images" && cp -Rp "$(START_IMAGES)/." "$$flow_images/" || exit 1; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   cold=$$(cd "$$t/cold" && pwd -P); \
@@ -1171,9 +1173,11 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
+      src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; \
+      images="$$t/$$target.images"; case "$$target" in flow-*) if [ "$$src" = "$(START_IMAGES)" ]; then images="$$flow_images"; fi;; esac; \
+      if [ "$$images" != "$$flow_images" ]; then mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; fi; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$t/$$target.images" /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & timer=$$!; \
+      CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images" /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & timer=$$!; \
       perl -MTime::HiRes=time,sleep -e '($$lim, $$pid, $$late, $$f) = @ARGV; sub paced { open F, "<", $$f or return; seek F, -80, 2; local $$/; $$_ = <F>; close F; /(\S+) \S+\n\z/ ? $$1 : undef } $$prev = paced; $$at = time; $$e = 0; while ($$e < $$lim) { sleep 1; $$n = paced; $$now = time; $$prev //= $$n; if (defined $$n && $$n != $$prev) { $$e += $$n - $$prev; $$prev = $$n; $$at = $$now } elsif ($$now - $$at > 60) { $$e += $$now - $$at; $$at = $$now; $$prev = $$n } } open F, "<", $$pid or exit 1; my $$g = <F>; close F; $$g =~ /^[1-9][0-9]*$$/ or exit 1; chomp $$g; open F, ">", $$late; for (qx{ps -axo pgid,time}) { print F $$_ if /^\s*$$g\s/ } close F; my @members = grep { /^[1-9][0-9]*$$/ && $$_ != $$g } split /\s+/, qx{pgrep -g $$g}; if (@members) { kill "TERM", @members } else { kill "TERM", $$g } sleep 2; kill "KILL", -$$g if kill 0, -$$g' $(LIMIT) "$$t/$$target.group" "$$t/$$target.late" "$$t/pace" & watch=$$!; \
       wait $$timer || r=FAILED; [ -e "$$t/$$target.late" ] || kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; group=$$(cat "$$t/$$target.group" 2>/dev/null); kill -0 $$$$ 2> /dev/null || exit 1; \
       if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
@@ -1394,6 +1398,19 @@ PLAIN = form/plain.ck
 NODES = ./ck text form/from-print.ck
 # Signed feature protocols retain the canonical print; stored Form programs use records.
 CANONICAL_WORDS = ./ck text lens/to-canonical.ck lens/all.ck
+# Each sequential flow owns its lens, JIT bindings and buffers. Only a newline crosses each pipe.
+define fixture_worker
+fixture_root=$(1)/fixtures; mkdir "$$fixture_root"; \
+  printf %s "$$fixture_root/input" >"$$fixture_root/in"; printf %s "$$fixture_root/output" >"$$fixture_root/out"; \
+  mkfifo "$$fixture_root/ask" "$$fixture_root/done"; \
+  CK_IMAGES="$${CK_FIXTURE_IMAGES:-$${CK_IMAGES:-}}" ./ck text ground/fixture-worker.ck ground/fixture-start.ck 3<"$$fixture_root/in" 4<"$$fixture_root/out" <"$$fixture_root/ask" >"$$fixture_root/done" & fixture_pid=$$!; \
+  exec 9>"$$fixture_root/ask" 6<"$$fixture_root/done"; \
+  fixture() { printf '%s%s' "$$1" "$$2" >"$$fixture_root/input" || return 1; \
+    printf '\n' >&9 && IFS= read -r fixture_ack <&6 && test -z "$$fixture_ack" || return 1; \
+    { while IFS= read -r fixture_line; do printf '%s\n' "$$fixture_line"; done; printf %s "$$fixture_line"; } <"$$fixture_root/output"; }; \
+  word() { fixture w "$$1"; }; \
+  trap 'exec 9>&-; wait "$$fixture_pid" || { rm -rf "$(1)"; exit 1; }; rm -rf "$(1)"' EXIT
+endef
 shown = printf %s $(1) | ./ck text share/show.ck share/load.ck
 # Wait until the substrate named $(1) has a member, for at most ten seconds.
 joined = n=0; until $(call shown,$(1)) > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done

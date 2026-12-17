@@ -1,9 +1,8 @@
 define verify_resume
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
+  $(call fixture_worker,$$work); \
   printf '#32' >"$$work/none"; printf '[#2 31]' >"$$work/one"; printf '[#2 32]' >"$$work/two"; printf '[#2 63616c6c6572]' >"$$work/caller"; printf '[#2 6775657374]' >"$$work/other"; printf %s "$$work" >"$$work/location"; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   value() { printf %s "$$2" >"$$work/mode"; ./ck text "ground/$$1.ck" 3<"$$work/mode" 4<"$$work/$${5:-none}" <"$$work/$$3" >"$$work/$$4"; }; \
   g() { value circle-exchange "$$@"; }; \
   c() { value continuation-case "$$@"; }; \

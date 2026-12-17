@@ -1,8 +1,7 @@
 define verify_key_recovery
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  $(call fixture_worker,$$work); \
   row() { printf %s "$$2" > "$$work/label"; ./ck text "ground/$$1.ck" 3<"$$work/label" <"$$work/none"; }; \
   entry() { ./ck text "$$1.ck" 3<"$$work/channel" <"$$work/$$2"; }; \
   decision() { ./ck text circle/apply.ck 3<"$$work/channel" 4<"$$work/$$1-change" <"$$work/$$2"; }; \

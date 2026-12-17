@@ -1,8 +1,7 @@
 define verify_instrument
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  $(call fixture_worker,$$work); \
   station() { word "(meter.station (world.station \"$$work/sensor\" (list [bytes 4c] [bytes 48] [bytes 3f]) (list (world.rule \"stay\" (list 0 1 2)))) (meter.profile \"io-kit\" \"registry-tool\" \"mV\" 12090 $$1 [bytes 4c] [bytes 48] [bytes 3f]))"; }; \
   packet() { word "(meter.packet $$1 (meter.reading \"io-kit\" \"mV\" $$2 $$3 $$4) (meter.reading \"$$5\" \"mV\" $$6 $$7 $$8))" >"$$work/sensor"; }; \
   sample() { printf '%s' "$$1" | $(CANONICAL_WORDS) >"$$work/index"; ./ck text ground/instrument-input.ck <"$$work/index" >"$$work/sensor"; }; \
@@ -28,8 +27,7 @@ endef
 define verify_forecast
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  $(call fixture_worker,$$work); \
   word "(world.station \"$$work/source\" (list [bytes 30] [bytes 31]) (list (world.rule \"hold\" (list 0 1)) (world.rule \"toggle\" (list 1 0))))" >"$$work/station"; \
   predict() { ./ck text world/predict.ck 3<"$$work/station" <"$$work/$$1"; }; \
   observe() { ./ck text world/observe.ck 3<"$$work/station" 4<"$$work/$$2" <"$$work/$$1"; }; \

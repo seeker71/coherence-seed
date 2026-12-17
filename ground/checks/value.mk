@@ -1,14 +1,13 @@
 define verify_stewardship
 @set -eu; $(SAID) \
   stewardship_root=$(scratch_dir); \
-  trap 'rm -rf "$$stewardship_root"' EXIT; \
+  $(call fixture_worker,$$stewardship_root); \
   for scene in normal before collected; do work="$$stewardship_root/$$scene"; mkdir "$$work"; \
   mkdir "$$work/private" "$$work/letters"; \
   printf '#32' > "$$work/none"; \
   cp "$$work/none" "$$work/private/authority"; \
   cp "$$work/none" "$$work/private/listening"; \
   printf %s "$$work" > "$$work/location"; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   case_value() { \
   printf %s "$$2" > "$$work/mode"; \
   ./ck text "$$1.ck" 3<"$$work/mode" 4<"$$work/$${5:-none}" <"$$work/$$3" > "$$work/$$4"; \

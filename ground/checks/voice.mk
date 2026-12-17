@@ -1,11 +1,10 @@
 define verify_render
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
+  $(call fixture_worker,$$work); \
   mkdir "$$work/private" "$$work/letters"; \
   printf '#32' >"$$work/none"; printf %s "$$work" >"$$work/location"; \
   cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   $(call exchange_worker,g) \
   g channel location channel; g identity none genesis; \
   fmt='(voice.format 16000 1 voice.s16le)'; \
@@ -45,7 +44,7 @@ define verify_render
   if [ -n "$${VOICE_PAUSED:-}" ]; then cp "$$work/playback" "$$VOICE_PAUSED"; fi; \
   head -c 1 "$$work/expected" >"$$work/playback"; window 0; test "$$(cat "$$work/window-result")" = "$$(word '(voice.result 0 1 0 1 voice.paused)')"; \
   window "$$((firstlen/2))"; cmp "$$work/playback" "$$work/en.pcm"; test "$$(cat "$$work/window-result")" = "$$(word "(voice.result 1 $$firstlen $$((firstlen/2)) 0 voice.paused)")"; \
-  window "$$((length/2))" & pid=$$!; word "$$((length/2))" >"$$work/final-limit"; ./ck text voice/window.ck 3<"$$work/final-limit" 5<>"$$work/playback" <"$$work/queue" >"$$work/concurrent"; wait "$$pid"; \
+  word "$$((length/2))" >"$$work/final-limit"; window "$$((length/2))" & pid=$$!; ./ck text voice/window.ck 3<"$$work/final-limit" 5<>"$$work/playback" <"$$work/queue" >"$$work/concurrent"; wait "$$pid"; \
   cmp "$$work/playback" "$$work/expected"; test "$$(cat "$$work/window-result")" = "$$(cat "$$work/receipt")"; cmp "$$work/window-result" "$$work/concurrent"; \
   printf x >>"$$work/playback"; cp "$$work/playback" "$$work/unaltered"; rc=0; window 3 || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/window-result")" = "fault $$(word voice.different)"; cmp "$$work/playback" "$$work/unaltered"; \
   printf '\377' >"$$work/playback"; rc=0; window 1 || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/window-result")" = "fault $$(word voice.different)"; test "$$(wc -c <"$$work/playback")" -eq 1; \

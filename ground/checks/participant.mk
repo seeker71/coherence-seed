@@ -17,7 +17,7 @@ define participant_turns
   p turn-sign >"$$work/correction"; advance_packet owner correction >"$$work/corrected"; \
   TURN_HEAD="$$work/corrected"; KEY_DIR="$$work/listener"; ACTION=silence; refuse satsang.malformed p turn-sign; READING_ID=; \
   p turn-sign >"$$work/quiet"; advance_packet listener quiet >"$$work/quiet-head"; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/quiet" | sed 's/peer\.listener/peer.owner/g' | $(CANONICAL_WORDS) >"$$work/changed-signer"; \
+  fixture s "$$work/quiet" | sed 's/peer\.listener/peer.owner/g' | $(CANONICAL_WORDS) >"$$work/changed-signer"; \
   refuse ed25519.invalid-signature p turn-advance <"$$work/changed-signer"; \
   ACTION=refuse; p turn-sign >"$$work/refusal"; advance_packet listener refusal >"$$work/refused-head"; \
   TURN_HEAD="$$work/quiet-head"; refuse satsang.stale p turn-advance <"$$work/refusal"; refuse satsang.stale p turn-advance <"$$work/proposal"; \
@@ -80,9 +80,8 @@ endef
 define verify_participant_account
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
-  trap 'rm -rf "$$work"' EXIT; \
+  $(call fixture_worker,$$work); \
   p() { $(MAKE) --no-print-directory -s "circle-$$@"; }; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   refuse() { reason=$$1; shift; rc=0; "$$@" >"$$work/failure" 2>"$$work/error" || rc=$$?; test "$$rc" != 0 && test "$$(cat "$$work/failure")" = "fault $$(word "$$reason")" || { echo "participant expected $$reason, received $$(cat "$$work/failure")" >&2; return 1; }; }; \
   inspect_roster() { (unset KEY_DIR BROKER; p inspect) >"$$work/inspected.words"; \
     ./ck text form/from-print.ck <"$$ROSTER" >"$$work/roster.records"; ./ck text lens/to-nodes.ck lens/all.ck <"$$work/inspected.words" | cmp - "$$work/roster.records"; \
@@ -121,7 +120,7 @@ define verify_participant_account
   refuse inbox.paused p read <"$$work/ticket2"; KEY_DIR="$$work/listener"; HEAD="$$work/listener2"; ACTION=listen; p sign <"$$work/ticket2" >"$$work/listen2"; p submit <"$$work/listen2" >"$$work/listener3"; p read <"$$work/ticket2" >"$$work/heard2"; \
   printf 'Juniper (first-person account)\nI am ready to listen.' | cmp - "$$work/heard2"; \
   set -- "$$BROKER/letters/"*; test "$$#" = 2; test "$$(find "$$work/owner/journal" -name "account-edition-*" | wc -l)" -eq 2; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/permit2" | sed 's/I am ready to listen[.]/Incorrect attribution./' | $(CANONICAL_WORDS) >"$$work/inconsistent"; p ticket <"$$work/inconsistent" >"$$work/inconsistent-ticket"; \
+  fixture s "$$work/permit2" | sed 's/I am ready to listen[.]/Incorrect attribution./' | $(CANONICAL_WORDS) >"$$work/inconsistent"; p ticket <"$$work/inconsistent" >"$$work/inconsistent-ticket"; \
   KEY_DIR="$$work/owner"; HEAD="$$work/owner3"; ACTION=share; p sign <"$$work/inconsistent" >"$$work/inconsistent-grant"; p submit <"$$work/inconsistent-grant" >"$$work/owner4"; \
   KEY_DIR="$$work/listener"; HEAD="$$work/listener3"; ACTION=listen; p sign <"$$work/inconsistent-ticket" >"$$work/inconsistent-listen"; p submit <"$$work/inconsistent-listen" >"$$work/listener4"; refuse journal.invalid p read <"$$work/inconsistent-ticket"; \
   set -- "$$BROKER/letters/"*; test "$$#" = 2; \
