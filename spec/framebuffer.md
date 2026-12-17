@@ -267,7 +267,7 @@ table, by the layout's rows, and the member part after them.
 | Area | Records | Holds |
 | --- | --- | --- |
 | nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, or code they wrote running only those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
-| leaf-bytes, children | bytes, words | the payloads of leaves and composites, in the lane |
+| leaf-bytes, children | bytes, words | the payloads of leaves and composites, in the lane; each leaf starts at a 4-byte boundary, so a device binds it where it lies |
 | by-content, by-id | words | the working index: the two indexes over the nodes not yet settled; they can be rebuilt from the nodes |
 | frames | frame | the walker's continuations |
 | links | link | values gathered for an operation that takes several |
