@@ -674,8 +674,18 @@ resolve ranges through that binding. Turns reuse the device, library, pipeline
 cache, buffers and queue. On first use, Form resolves the batch into a list of Metal calls under its content ID.
 Subsequent frames replay that list on a fresh encoder. The station owns the cache,
 so eviction or a fresh mount can prepare the list again. A `metal.input-frame`
-pairs the batch with byte updates to declared scratch views. This lets one plan
-serve changing rotary positions, KV slots, masks and initial token IDs. `metal.retire`
+pairs the batch with inputs to declared scratch views. This lets one plan
+serve changing rotary positions, KV slots, masks and initial token IDs. An input
+that fills a scratch allocation from its start, where no kernel of the batch binds
+that allocation for writing (`metal.written-places`, from the pipelines' bindings), is
+bound where its leaf lies: the turn's station binds the allocation to the leaf, the
+recorded calls that bind it are pointed there before the replay (`metal.bind-calls`),
+and a readback of it reads the leaf. It stays bound on later turns until another input
+takes its place; `metal.inputs-bound` holds each with its binding. A batch whose kernel
+would write a place bound so, or an input copied into one, faults `metal.leaf-written`
+before anything is encoded. An input that fills part of an allocation, or one a kernel
+of the batch writes, is copied into scratch, and `metal.input-copied` names it with its
+length. `metal.retire`
 releases the worker's ownership and makes the ID available for a fresh mount.
 
 During recording, `metal.invocation-book` indexes each encoder action by the
