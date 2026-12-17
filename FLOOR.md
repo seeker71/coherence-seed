@@ -39,9 +39,9 @@ is compared with the candidate’s answer at that place, up to 256. Both sides m
 of answers and note the same cells with the same final values. Private trial keys have their own blueprint.
 The sampler follows the entry’s binding chain and checks live outside bindings. The cell `"ab"` holds
 a row for each entry with both implementations, calls compared and the first call that answered otherwise
-with its arguments, and each side's steps and clock nanoseconds to its first answer. A side's steps are those
-its own binding counts, so what the run does between steps (an ask, the chooser) is not in them, and they are
-summed over the calls where both sides walked. A candidate that differs is dropped at that call. After n calls
+with its arguments, and each side's steps and clock nanoseconds to its first answer. Each side counts steps in
+its binding and transitively named callees once per binding, summed over calls where both sides walked.
+Darwin uses the raw monotonic clock. A candidate that differs is dropped at that call. After n calls
 that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
 equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
 beside the other, and dropped otherwise.
@@ -245,7 +245,7 @@ allocation with a smaller plan in the caller’s view.
 `(ev.watch share least)` loads the trial and rewrite recipes on demand. It samples the active binding
 or recipe value every 4,096 steps outside dispatch and trial bookkeeping. An entry with at least
 `least` samples and `share` percent of the current window of up to 64 samples can try a memo, inline,
-fold or compiled recipe. The watcher reads frames, activations and bindings directly from the region.
+loop invariant hoist, fold or compiled recipe. The watcher reads frames, activations and bindings directly from the region.
 An offer’s row receives its verdict at the deciding call. Trials of different entries run side by
 side; a call of one inside another's run takes its incumbent. When other work waits and a trial makes
 no progress for a window, it releases its turn as `unseen` between calls. The next waiting entry
@@ -254,11 +254,11 @@ fails is answered `declined`. With the cell `ab.kept-file` naming a path, a tria
 candidate stores an `ab.kept` row there as records: the entry, the recipe it replaced, the winner, the
 verdict and each side's steps. `(ab.resume path n)` at a later start tries each kept winner whose entry
 still holds the recipe it replaced for its first n calls; a winner that answers otherwise is dropped and
-its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. At an answered end the watcher restores the previous hooks and closes unfinished trials.
+its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. On answer, fault or no answer the watcher restores the hooks and marks unfinished trials `unseen`.
 `make ask Q='region("/ck.NAME") saved("events")'` reads the rows. `make check-live` compares the
 answers and the recorded reasons before and after shutdown.
-During a fenced replay the compiled binding sees its own notes through the last answer.
-Backtracking past the replay restores the cells before the reference walk.
+`ev.compiled` records the live chooser’s attachments and declines. A minimum above the sample window leaves only the chooser active.
+A fenced replay sees its own notes until backtracking restores the cells for the reference walk.
 When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
 A generator that writes notes keeps a journal, even when it makes no other marks.
 The notes stand at each answer. If a later answer declines, the journal restores the cells

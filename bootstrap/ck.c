@@ -1,12 +1,6 @@
-/* The Seed bootstrap keeps nodes in substrate lane 0 of the shared framebuffer.
- * ck run evaluates the input after its optional preludes. ck text emits a leaf's bytes.
- * seed-run opens a numeric image and accepts requests by content ID.
- * CK_FB publishes a region for observers; one with no name takes one when asked. Anonymous regions end with their process. Every process stands in /ck.seen, with the name it published.
- * A process becomes a member of a named substrate through one door, adopt; share/share.ck does the rest.
- * The host provides virtual memory, files, threads, timing and native dispatch.
- * The node encoding, core operations and framebuffer specs describe the interfaces.
- * region/header.ck derives fb.h from the numeric catalogue and layout.
- */
+/* Seed bootstrap. ck run evaluates a program, ck text emits its bytes, and seed-run accepts numeric requests.
+ * The host backs the shared framebuffer. share/share.ck joins it through adopt.
+ * region/header.ck derives fb.h from the catalogue and layout. See spec/framebuffer.md. */
 #define _GNU_SOURCE   /* Darwin's headers do not read it */
 #ifdef __CYGWIN__
 #include <io.h>
@@ -50,10 +44,12 @@
 static void *h_completion(dispatch_block_t event) { return event ? (void *)Block_copy(^(void *value){ (void)value; event(); }) : (void *)dispatch_block_create(0, ^{}); }
 static void *h_dlsym(void *handle, const char *name) { return handle == RTLD_DEFAULT && !strcmp(name, "ck_completion") ? (void *)h_completion : dlsym(handle, name); }
 #define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
+static int64_t h_clock(void) { return (int64_t)clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW); }
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
 #else
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Darwin's default handle is -2, Linux's NULL. */
 #define h_profile_clock h_clock
+static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 #define STAMP(st, w) (st).st_##w##tim
 #endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
@@ -115,7 +111,6 @@ typedef struct {
                                                    stat says of it: device, inode, size, and its times of change and of status to the nanosecond */
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
 } Host;
-static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 #ifdef __CYGWIN__
 /* Windows x64 exception record prefix. The SDK's BYTE, INT and HANDLE
  * names collide with the catalogue. */
@@ -2286,7 +2281,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     break; }
   case M_RET: {
     if (!W->k) { tick();
-      if (W->v && (nafter || nd[in_cell(txt("walked.end"))].comp)) {   /* the run ends with an answer: its choices are closed, what waited is done, then what the cell walked.end holds */
+      if (W->v && (nafter || (!answering && nd[in_cell(txt("walked.end"))].comp))) {   /* the run ends with an answer: its choices are closed, what waited is done, then what the cell walked.end holds */
         ncp = 0; H q = nafter ? due() : in_cell(txt("walked.end")); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
       if (W->v) W->reason = 0; else if (!W->reason) W->reason = notice(S_NO_ANSWER);
@@ -2459,6 +2454,10 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 }
 
 static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; cell_leaf(E(CHOICE_POINT)); walking = 1; walk(top); walking = 0; if (shared && !ncp && nn > sw) commit(); fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs; what a member still holds as working is settled, its answer forwarded; the restore a fail runs is born first, with no choice open, as born inside a fail it would take the trail, and an outcome taking a full trail's fault would fail into it again */
+/* A finalizer runs above the original result. Its own failure cannot replace that result. */
+static void finalize(H action) {
+  Machine m = *W; ntk = ntb = nafter = 0; run(action); m.ncode = W->ncode; m.ids = W->ids; *W = m;
+}
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #define SAYS(s) ((s) ? status_words[s] : "")   /* S_OK says nothing */
 static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
@@ -2920,11 +2919,7 @@ static int command(int argc, char **argv) {
   if ((ported = argc == 2)) { argv = as_port; argc = 3; }                          /* ck execute IMAGE, its start keyed apart and its process untallied */
   const char *cmd = argc > 1 ? argv[1] : "";
   numeric_io = argc == 3 && !strcmp(cmd, "execute");
-  /* The seed's leaves are the baseline's: every run starts with the files that compile the walker's return and restore and the digest again,
-   * so that what a run walks with is the optimizing compiler's, and the region at rest after them is saved once and entered by every later run.
-   * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
-   * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
-  /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
+  /* Enter a kept stage before the walker and digest. CK_NO_BOOT uses the seed alone. */
   static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     beside(walk_path, "form/walk.ck"); beside(digest_path, "form/digest.ck");
@@ -2963,9 +2958,10 @@ static int command(int argc, char **argv) {
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
-    fb->me.started = 1; hand_e = catalogue(HANDS);   /* a call is handed from here on, not in the start */
+    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end");   /* a call is handed from here on, not in the start */
     if (getenv("CK_LIVE")) { live_every = (uint32_t)atoi(getenv("CK_LIVE")); } live_floor = live_every ? (H)nn : 0; live_next = next_collection();   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
+    if (W->outcome != 'n' && nd[in_cell(end)].comp) { stacked = 1; finalize(in_cell(end)); }
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
     }
@@ -2982,8 +2978,8 @@ static void ending(int sig) {             /* outside a run nothing is half done,
   if (!walking) { exit(128 + sig); } ended = sig;   /* not in the word of an ask: an answer clears that, and one left answered hides it */
 }
 static void leaving(void) {
-  H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; m.ids = W->ids; *W = m;
+  H l = fb->me.leave; if (!l || !pthread_equal(pthread_self(), walker)) return;
+  fb->me.leave = 0; parting = 1; finalize(l);
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;
