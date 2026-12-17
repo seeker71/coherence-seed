@@ -721,6 +721,7 @@ typedef int Status;
 /* spec/node-encoding.md sections 4 and 5: the rule a node with this blueprint breaks, or S_OK. For a catalogue kind the leaf the seed
  * holds in the cell of leaf answers it (form/store.ck, store.rule); before the seed is sown there is none, and its own nodes are taken. */
 static int numeric_io, ported;             /* ids in and out (ck execute IMAGE); ported: the numeric port, called with the image alone (seed-run IMAGE) */
+static const char *const status_words[] = { FB_STATUS_NAMES };
 static H notice(Status status); static H make_far(int comp, H bp, const void *payload, uint64_t n);
 static Status rule(int comp, H bp, const void *payload, uint64_t n) {
   if (!bp) return S_NOTHING_BLUEPRINT;
@@ -1459,7 +1460,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * Code of base.floor declines with k 7 and its status, and fails when the fail is all of it. The walker's reason after a fail is the last nothing's: where
  * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
  * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
-#define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : (s) == 0x80 ? S_NOTHING_IN : S_DECLINED)   /* any other declines */
+#define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : (s) == 0x100 ? S_ZERO : (s) == 0x80 || (s) == 0x200 ? S_NOTHING_IN : (s) == 0x400 ? S_KIND : (s) == 0x800 ? S_NO_ANSWER : (s) == 0x1000 ? S_ARG : (s) == 0x2000 ? S_EMPTY : (s) == 0x4000 ? S_FAULT : S_DECLINED)
 /* ---- code that answers more than once ---------------------------------------------------------------------------------
  * A function base.floor writes for a recipe that answers more than once is suspended at each answer: it asks to have its frame
  * and the place it goes on at kept (ASK_SUSPEND), and returns with k 9. The record lies in the area suspended under a choice
@@ -1841,7 +1842,7 @@ static uint64_t word_cas(uint8_t *p, int64_t w, uint64_t old, uint64_t v) {   /*
   if (w == 4) { uint32_t e = (uint32_t)old; CAS(*(uint32_t *)p, &e, (uint32_t)v); return e; }
   uint64_t e = old; CAS(*(uint64_t *)p, &e, v); return e;
 }
-static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [OUTCOME] = {1, 1}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
+static const uint8_t parts_of[FAST + 1][2] = { [QUOTE] = {1, 1}, [ALL] = {1, 1}, [NEED] = {1, 1}, [LAYER] = {1, 1}, [OUTSIDE] = {1, 1}, [OUTCOME] = {0, 1}, [FAULT] = {1, 1}, [ENCODE] = {1, 1}, [DECODE] = {1, 1},
   [NOTHING] = {1, 1}, [UNBIND] = {1, 1}, [AT] = {1, 1}, [PEEK] = {2, 2}, [HELD] = {1, 1}, [NOTE] = {2, 2}, [HOLD] = {2, 2}, [HANDLE] = {1, 1}, [FAST] = {1, 2}, [BOUND] = {1, 2} };   /* the fewest and most parts an operation takes, where they are a row */
 static int misfit(long long op, uint32_t c) { return (uint64_t)op <= FAST && parts_of[op][1] && (c < parts_of[op][0] || c > parts_of[op][1]); }
 static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
@@ -2280,6 +2281,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->env = again(W->env, 0); act[W->env].lim &= ~OWN; W->x = KID(x, 0); break;
     case LAYER: W->k = push(F_LAYER, x, 0, W->env, W->cut, nout, W->k, nbind); W->x = KID(x, 0); break;
     case OUTCOME:                         /* x's first outcome is seen from behind a choice point, then failed into: nothing x did stays, and the outcome is the answer */
+      if (!c) { H tags[sizeof status_words / sizeof *status_words]; Status why; uint32_t n = sizeof tags / sizeof *tags; for (uint32_t i = 0; i < n; i++) tags[i] = notice(i); answer(mk(1, E(LIST), tags, n, &why)); break; }
       W->reason = 0; choice(x, 2, 0, 0, W->env);
       W->k = push(F_OUTCOME, x, ncoll, W->env, W->cut, W->k, 0, ncp - 1); W->cut = ncp; W->x = KID(x, 0); break;
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
@@ -2473,10 +2475,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 
 static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; cell_leaf(E(CHOICE_POINT)); walking = 1; walk(top); walking = 0; if (shared && !ncp && nn > sw) commit(); fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs; what a member still holds as working is settled, its answer forwarded; the restore a fail runs is born first, with no choice open, as born inside a fail it would take the trail, and an outcome taking a full trail's fault would fail into it again */
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
-static const char *const status_words[] = { FB_STATUS_NAMES };
 #define SAYS(s) ((s) ? status_words[s] : "")   /* S_OK says nothing */
-static H notice(Status status) {
-  if (!numeric_io) return txt(SAYS(status));
+static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
   uint8_t ordinal[8] = { (uint8_t)status, 0, 0, 0, 3, 0, 2, 16 }; Status why;
   return mk(0, ROOT, ordinal, sizeof ordinal, &why);
 }
