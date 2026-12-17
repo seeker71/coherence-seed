@@ -683,9 +683,21 @@ recorded calls that bind it are pointed there before the replay (`metal.bind-cal
 and a readback of it reads the leaf. It stays bound on later turns until another input
 takes its place; `metal.inputs-bound` holds each with its binding. A batch whose kernel
 would write a place bound so, or an input copied into one, faults `metal.leaf-written`
-before anything is encoded. An input that fills part of an allocation, or one a kernel
-of the batch writes, is copied into scratch, and `metal.input-copied` names it with its
-length. `metal.retire`
+before anything is encoded. What a kernel writes is what its pipeline's bindings report,
+except where the report cannot know: Metal reports a `device const void *` argument,
+like every untyped pointer, as read and written, and a row of `metal.declared-accesses`
+names such an argument that the kernel's source only reads (`metal.declared`, asked only
+where the binding's data type is none). An input whose allocation a later stage writes
+is bound for the stages before its first writer when every view that writer has of the
+allocation is declared written without being read (`metal.led-place`); the writer and
+what follows use the allocation itself, so a turn without that input reads what the
+writer left there. Each turn points the calls of those earlier stages at the leaf, or
+back at scratch when no input is given, and `metal.inputs-led` holds each such place with
+its binding. The recorded bundle shares one call among stages whose call is the same; a
+reader call shared with its writer is first given its own (`metal.reader-call`), or the
+writer would write the leaf. An input that fills part of an allocation, or one a kernel
+writes without such a writer, is copied into scratch, and `metal.input-copied` names it
+with its length. `metal.retire`
 releases the worker's ownership and makes the ID available for a fresh mount.
 
 During recording, `metal.invocation-book` indexes each encoder action by the
