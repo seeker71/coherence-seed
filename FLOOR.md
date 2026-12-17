@@ -259,7 +259,9 @@ its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. On a
 answers and the recorded reasons before and after shutdown.
 `ev.compiled` records the live chooser’s attachments and declines. A minimum above the sample window leaves only the chooser active.
 A fenced replay sees its own notes until backtracking restores the cells for the reference walk.
-When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
+The AArch64 compiler matches local recipe values by node identity and calls their entries in
+the same unit. A recursive recipe can pass its own value on. Externally attached recipes use
+the unit tag, and the walker confirms failure across that lookup.
 A generator that writes notes keeps a journal, even when it makes no other marks.
 The notes stand at each answer. If a later answer declines, the journal restores the cells
 so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
