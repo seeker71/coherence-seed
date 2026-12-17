@@ -246,9 +246,11 @@ allocation with a smaller plan in the caller’s view.
 or recipe value every 4,096 steps outside dispatch and trial bookkeeping. An entry with at least
 `least` samples and `share` percent of the current window of up to 64 samples can try a memo, inline,
 fold or compiled recipe. The watcher reads frames, activations and bindings directly from the region.
-An offer’s row receives its verdict at the deciding call. When other work waits and a trial makes
+An offer’s row receives its verdict at the deciding call. Trials of different entries run side by
+side; a call of one inside another's run takes its incumbent. When other work waits and a trial makes
 no progress for a window, it releases its turn as `unseen` between calls. The next waiting entry
-can then run. At an answered end the watcher restores the previous hooks and closes unfinished trials.
+can then run. The bell takes a handler's first answer and leaves no choice open; a handler that
+fails is answered `declined`. At an answered end the watcher restores the previous hooks and closes unfinished trials.
 `make ask Q='region("/ck.NAME") saved("events")'` reads the rows. `make check-live` compares the
 answers and the recorded reasons before and after shutdown.
 During a fenced replay the compiled binding sees its own notes through the last answer.
