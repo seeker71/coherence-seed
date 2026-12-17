@@ -685,12 +685,18 @@ check-image: seed-run
 	  rc=0; { printf '\001'; head -c 5 /dev/zero; } | (cd "$$work/run" && CK_IMAGES= "$$root/seed-run" image) > "$$work/short" || rc=$$?; \
 	  [ "$$rc" = 1 ] && [ "$$(head -c 1 "$$work/short" | od -An -tu1 | tr -d ' ')" = 2 ] && [ "$$(wc -c < "$$work/short" | tr -d ' ')" = 90 ] || { echo "image: a request cut short is not refused, and the port left with 1"; exit 1; }; \
 	  for part in policy first second; do printf %s "$$part" | ./ck text ground/resident-case.ck > "$$work/$$part"; done; \
-	  mkfifo "$$work/turns" "$$work/returns"; \
-	  (cd "$$work/run" && exec "$$root/seed-run" image) <"$$work/turns" >"$$work/returns" & worker=$$!; \
+	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.asked.$$$$; trap '$(call fb,drop '$$asked') > /dev/null 2>&1; $(call fb,drop '$$asked'.plant) > /dev/null 2>&1; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	  (cd "$$work/run" && CK_FB=$$asked exec "$$root/seed-run" image) <"$$work/turns" >"$$work/returns" & worker=$$!; \
 	  exec 5>"$$work/turns" 6<"$$work/returns"; \
-	  for part in first second; do ./ck text resident/call.ck 3<"$$work/policy" 4<"$$work/$$part" <&6 >"$$work/$$part.out"; done; \
+	  for part in first second; do ./ck text resident/call.ck 3<"$$work/policy" 4<"$$work/$$part" <&6 >"$$work/$$part.out"; \
+	    [ $$part = second ] || between=$$(printf '%s\nbetween' $$asked | ./ck run ground/asked-worker.ck 5>&- 6<&-); done; \
 	  exec 5>&- 6<&-; wait "$$worker"; \
 	  [ "$$(printf verify | ./ck text ground/resident-case.ck 3<"$$work/first.out" 4<"$$work/second.out")" = '#33' ]; \
+	  [ "$$between" = 'node (#16 #33 #33 #33)' ] || { echo "image: the worker waiting between its turns, asked through its region, did not answer what it holds: $$between"; exit 1; }; \
+	  (printf '%s\nplant' $$asked.plant | CK_FB=$$asked.plant exec ./ck run ground/asked-worker.ck > /dev/null) & plant=$$!; \
+	  planted=$$(printf '%s\nplanted' $$asked.plant | ./ck run ground/asked-worker.ck); kill $$plant; wait $$plant 2> /dev/null || :; \
+	  [ "$$planted" = 'node (#16 #33 #33)' ] || { echo "image: a run that takes no step, asked, did not leave a note that its ask was not taken, the request taken back: $$planted"; exit 1; }; \
+	  $(call fb,drop $$asked) > /dev/null 2>&1; $(call fb,drop $$asked.plant) > /dev/null 2>&1; \
 	  echo "image: the standalone runtime answered by content id from a directory containing only the image, cold and entered from its start saved at rest, the same bytes; a second checkout, its own executable folder and directory, entered that image and replied the same bytes; the reply naming the image's own root is the image file, an id no node has is refused and the next request read, and a request cut short is refused and the port leaves with 1"; \
 	  if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    name=/ck.image.$$$$; trap 'rc=$$?; set +e; ends '$$$$'; $(call fb,drop '$$name') 2>/dev/null; rm -rf "$$work" "$$images"; exit $$rc' EXIT; idof() { printf '(#78 #%s)' $$1 | $(NODES) | ./ck text /dev/stdin; }; \
@@ -2548,9 +2554,11 @@ RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its sin
 	  ./ck text "$$work/exports" < "$$work/manifest" > "$$work/ids"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (child (child (read (file "/dev/stdin")) 1) 5)))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/shape-of"; \
 	  ./ck text "$$work/shape-of" < "$$work/manifest" > "$$work/shape"; \
-	  mkfifo "$$work/turns" "$$work/returns"; \
-	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
-	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/states" || true; wait "$$worker"; \
+	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.resident.$$$$; \
+	  CK_FB=$$asked CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; exec 8>"$$work/turns"; \
+	  printf '%s\nduring' $$asked | ./ck run ground/asked-worker.ck > "$$work/during" 8>&- & asker=$$!; \
+	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/states" 8>&- || true; wait "$$asker" || true; \
+	  printf '%s\nresident' $$asked | ./ck run ground/asked-worker.ck > "$$work/between" 8>&- || true; exec 8>&-; wait "$$worker"; $(call fb,drop $$asked) > /dev/null 2>&1 || true; \
 	  case "$$(head -c 5 "$$work/states")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/states")"; exit 1;; esac
 
 # The final states of eight texts held against llama.cpp's (ground/resident-states.ck, ground/resident-states-rows.ck),
@@ -2564,7 +2572,11 @@ resident-states: ck seed-run
 	  $(RESIDENT_TEXT_STATES); \
 	  out=$$(./ck text ground/resident-states.ck < "$$work/states" 3<ground/resident-states-rows.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
 	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values)";; \
-	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac
+	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac; \
+	  during=$$(cat "$$work/during"); between=$$(cat "$$work/between"); \
+	  case "$$during" in 'node (#16 #33 '*) ;; *) echo "resident states: asked through its region while its turns ran, the worker did not answer its bound inputs: $$during"; exit 1;; esac; \
+	  case "$$between" in 'node (#16 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place: $$between"; exit 1;; esac; \
+	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, and between turns its held copied and bound inputs as its own cells hold them"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \
