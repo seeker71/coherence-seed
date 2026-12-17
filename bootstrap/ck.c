@@ -2963,8 +2963,8 @@ static int command(int argc, char **argv) {
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
-    fb->me.started = 1; hand_e = catalogue(HANDS);   /* a call is handed from here on, not in the start */
-    if (getenv("CK_LIVE")) { live_every = (uint32_t)atoi(getenv("CK_LIVE")); } live_floor = live_every ? (H)nn : 0; live_next = next_collection();   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
+    fb->me.started = 1; hand_e = catalogue(HANDS); H hands = hand_e ? in_cell(hand_e) : 0; const char *pace = getenv("CK_LIVE"); /* code and its reference share the growth interval */
+    live_every = pace ? (uint32_t)atoi(pace) : hands && nd[hands].comp && nd[hands].n == 2 ? 2 : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection();
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
