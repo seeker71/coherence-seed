@@ -1444,13 +1444,12 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 /* Kind 5 carries the reason for nothing. A loose failure lacks that reason and declines. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : (s) == 0x100 ? S_ZERO : (s) == 0x80 || (s) == 0x200 ? S_NOTHING_IN : (s) == 0x400 ? S_KIND : (s) == 0x800 ? S_NO_ANSWER : (s) == 0x1000 ? S_ARG : (s) == 0x2000 ? S_EMPTY : (s) == 0x4000 ? S_FAULT : S_DECLINED)
 /* ASK_SUSPEND keeps the frame and return address under CHOICE_RESUME. Kind 9 gives one answer.
- * Backtracking supplies RESUMED so ASK_RESUME can restore that frame. A cut leaves the record
- * for the next suspension to reclaim. On decline, undo the marks and walk from the beginning,
- * with CHOICE_PASS and ASIDE_PASS skipping answers already given. */
+ * Backtracking supplies RESUMED so ASK_RESUME can restore that frame. A cut leaves it for the next suspension.
+ * A root recover can revoke gathered answers on re-entry, just as F_RECOVER restores f.vals. */
 enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
-typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
+typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; uint32_t gathered; } Suspended;
 static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
                                            * Each call of code has its own: one made within another leaves the other's as it was */
 static int trying, tried_more; static uint32_t hand_at; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
@@ -1539,7 +1538,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own) {
   if (!made) { stray(W->env); fb->me.unvouched++; }   /* landings of code no writer vouched for: a row of the region */
   fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here, in an image or read back by base.leaf, may */
   Stood stands = stood(); uint64_t rooms_n = stands.rooms;         /* code that declines is run again by the walker: what */
-  if (!(arg[7] & RESUMED)) who->began = stands;                    /* it marked is put back first */
+  if (!(arg[7] & RESUMED)) { who->began = stands; who->gathered = ncoll; } /* it marked is put back first */
   uint64_t chain = fb->me.roots, held_back = nafter; fb->me.roots = 0;      /* each call of code links its own loops */
   uint32_t floor = fb->keep, began = (uint32_t)nn, gathering = (uint32_t)ntk, trailed = (uint32_t)ntrail, bindings = nbind + nout; fb->keep = began;
   uint64_t effects = N(A_EFFECTS), redone = passing < passend ? passing : effects;     /* its rows of effects, and those a walk of it passes */
@@ -1602,8 +1601,7 @@ static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
   return b > OUT ? (lim & PM) | out[b-OUT-1].sees << FB_OUTSIDE_SHIFT                         /* bound from outside, it acts from there */
                  : (lim & OMOST << FB_OUTSIDE_SHIFT) | bd[b-1].sees | (act[from].lim & OWN);  /* the program's own acts as its user does */
 }
-/* A fail came back to a choice of a suspended function: it is entered again where it was. When it declines, what it marked
- * since it began is put back, and the walker runs its recipe and passes over the answers given. */
+/* On a resumed decline an immediate all can gather afresh: a late recover may replace earlier answers. Other callers already used them. */
 static void again_in(uint64_t at) {
   unsuspended(at + 1); Suspended s; memcpy(&s, susp + at, sizeof s); N(A_SUSPENDED) = at; resuming = at; fb->me.pending = s.pend;   /* those above it are of choices the fail passed */
   Suspended as = s, *outer = who; as.given++;
@@ -1617,8 +1615,9 @@ static void again_in(uint64_t at) {
   if (got != S_DECLINED) { if (got != S_FAULT) W->mode = got == S_NO_PATH ? M_FAILED : M_RET; return; }
   if (!s.impl) { fault(S_DECLINED); return; }    /* code asked for as it is has no recipe: a nothing after its answers would end them as all there are */
   restood(&s.began); uncells(s.began.trail);   /* what the function did before its answers is done again by the walker */
-  B(s.b)->fell++; uint32_t i = ncp; choice(W->at, CHOICE_PASS, s.given + 1, 0, W->env);
-  W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS);
+  B(s.b)->fell++; if (W->k && fr[W->k].t == F_ALL) ncoll = s.gathered;
+  else { uint32_t i = ncp; choice(W->at, CHOICE_PASS, s.given + 1, 0, W->env);
+    W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS); }
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
@@ -2038,6 +2037,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     path_left((uint32_t)(a0 - 1), 1); return (Ret){ a0, 0 };
   }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
+  if (op == (RECOVER | 512) && !c && who && who->given && who->gathered <= ncoll) { ncoll = who->gathered; return (Ret){ E(YES), 4 }; }
   if ((op & 255) == ASK_MKI) return (Ret){ mki(a0), 4 };
   if (op == (HELD | 768)) return (Ret){ geti(in_cell(known(a0)), &m) ? m : -1, 0 };   /* An optional dispatch hint cannot change the caller's reason. */
   int terminal = op & 512; op &= 255; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
