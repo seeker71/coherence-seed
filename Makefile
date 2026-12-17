@@ -999,14 +999,14 @@ check-live: ck
 	    echo "allowance: a start made while a neighbour held $$held bytes of the free pages was given the allowance a start at rest is given, the machine's share and not the free pages of that moment, and answered once they were given back"; \
 	    acct=/ck.acct.$$$$; waits=/ck.waits.$$$$; mkfifo "$$work/give"; \
 	    printf '%s' "(seq (step (read (file \"share/account.ck\"))) (note account.name \"$$acct\") (account.ready) (let slot (account.hold 2 ((account.capacity 2) - 33554432)) marked (file \"$$work/claimed\" \"held\" store) given (file \"/dev/fd/3\" (tuple 0 1)) (account.give slot)))" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/neighbour.ck"; \
-	    printf '%s' '(count (all (range 0 4000000)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/grows.ck"; \
+	    printf '%s' '(let size (68 * 1048576) last (size - 8) slot (take "account" size) (seq (store slot last 8 size) (load slot last 8)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/grows.ck"; \
 	    ./ck run "$$work/neighbour.ck" 3<>"$$work/give" >"$$work/neighbour" 2>&1 & neighbour=$$!; \
 	    for t in $$(seq 1 200); do [ -s "$$work/claimed" ] && break; sleep 0.05; done; \
 	    CK_ACCOUNT=$$acct CK_FB=$$waits ./ck run "$$work/grows.ck" >"$$work/grown" 2>&1 & run=$$!; \
 	    waited() { $(call fb,show $$waits) 2>/dev/null | sed -n "s/.*waited on the machine's account \([0-9]*\) ns.*/\1/p"; }; \
 	    for t in $$(seq 1 100); do seen=$$(waited); [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && break; sleep 0.1; done; \
 	    kill -0 $$run 2>/dev/null && live=yes || live=no; printf g >"$$work/give"; wait $$neighbour; wait $$run; ended=$$?; all=$$(waited); $(call fb,drop $$waits) >/dev/null; \
-	    [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && [ $$live = yes ] && [ $$ended = 0 ] && [ "$$(cat "$$work/grown")" = 'node [#4 00093d]' ] && [ "$$(cat "$$work/neighbour")" = 'node [#4 01]' ] && [ "$$all" -ge "$$seen" ] || { echo "account: a run beside a neighbour holding all of the machine's account but 32 MiB was seen waiting '$$seen' ns, running $$live, ended $$ended with '$$(cat "$$work/grown")', the neighbour '$$(cat "$$work/neighbour")', waited in all '$$all' ns"; exit 1; }; \
+	    [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && [ $$live = yes ] && [ $$ended = 0 ] && [ "$$(cat "$$work/grown")" = 'node [#4 00004004]' ] && [ "$$(cat "$$work/neighbour")" = 'node [#4 01]' ] && [ "$$all" -ge "$$seen" ] || { echo "account: a run beside a neighbour holding all of the machine's account but 32 MiB was seen waiting '$$seen' ns, running $$live, ended $$ended with '$$(cat "$$work/grown")', the neighbour '$$(cat "$$work/neighbour")', waited in all '$$all' ns"; exit 1; }; \
 	    echo "account: a run whose growth past 64 MiB met a neighbour holding all of the machine's account but 32 MiB waited on it, its wait seen growing in its region ($$seen ns), and answered once the neighbour gave its claim back, having waited $$all ns"; fi; \
 	  head -c 40 /dev/urandom >"$$work/w"; head -c 32 /dev/urandom >"$$work/r"; printf 'a request\n' >"$$work/q"; \
 	  [ "$$(./ck text translation/answer-key.ck 3<"$$work/w" 4<"$$work/r" 5<"$$work/q")" = "$$(cat "$$work/w" "$$work/r" "$$work/q" | shasum -a 256 | cut -c1-64)" ] || { echo "digest: the key of an answer is not the SHA-256 of the three files laid end to end"; exit 1; }; \
@@ -1879,6 +1879,8 @@ store-past-reservation: ck
 	  [ "$${due#node (#16 #33 }" = "$${entered#node (#16 #32 }" ] || { echo "store begun: a start that was due and compiled code no image holds left its program another store than an entered start's (entered $$entered; due $$due)"; exit 1; }; \
 	  echo "store begun: a start that was due, chose and compiled code no image can hold was put back as it was before the choice, and its program began with the nodes, leaf bytes, children, working indexes, bindings, cells and ids an entered start's program begins with"
 
+# profile-clock leaves a fault armed in walked.during. Its answer and the final trim must run outside the program.
+PROFILE_WANT := node (\#85 [\#4])
 STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
 check-native: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
@@ -1933,14 +1935,14 @@ check-native: ck
 	    expect 'node #33' ground/model-node-gap.ck; expect 'node #33' ground/model-host-decode.ck; \
 	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
 	      tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
-	      got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck) || got=failed; \
+	      got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck 2>&1) || got=failed; \
 	      reported() { printf 'region("%s") saved("run-processes")\n' "$$tally" | ./ck text nums/ask.ck; }; \
 	      first=$$(reported); CK_WALKED=$$tally "$$runner" run ground/add.ck >/dev/null; row=$$(reported); \
 	      projection=$$(echo "tallies $$tally pid steps missed" | "$$runner" text tools/fb.ck region/all.ck); \
 	      test "$$projection" = "$$(printf "%s\n" "$$row" | cut -f2,3,13)" || { echo "tally fields differ on $$cpu"; exit 1; }; \
 	      $(call fb,drop $$tally) >/dev/null; \
-	      test "$$got" = 'node #33' && test "$$first" = "$$(printf '%s\n' "$$row" | head -1)" && printf '%s\n' "$$row" | awk -F'\t' -v os="$$host" 'os=="Darwin" && ($$16<=0 || $$14<0 || $$15<0 || $$17<0) {bad=1} NR == 1 && $$2 > 0 && $$3 > 0 && $$10 >= $$3 && $$11 ~ /^\[bytes 67726f756e642f70726f66696c652d636c6f636b2e636b/ { group=$$1; pid=$$2 } NR == 2 && group == $$1 && pid != $$2 && $$2 > 0 { hit=1 } END {exit !(NR==2 && hit && !bad)}' || { echo "native: $$cpu profile returned $$got and left tally $$row"; exit 1; }; \
-	    else expect 'node #33' ground/profile-clock.ck; fi; expect 'node (#16)' ground/vectors.ck; \
+	      test "$$got" = '$(PROFILE_WANT)' && test "$$first" = "$$(printf '%s\n' "$$row" | head -1)" && printf '%s\n' "$$row" | awk -F'\t' -v os="$$host" 'os=="Darwin" && ($$16<=0 || $$14<0 || $$15<0 || $$17<0) {bad=1} NR == 1 && $$2 > 0 && $$3 > 0 && $$10 >= $$3 && $$11 ~ /^\[bytes 67726f756e642f70726f66696c652d636c6f636b2e636b/ { group=$$1; pid=$$2 } NR == 2 && group == $$1 && pid != $$2 && $$2 > 0 { hit=1 } END {exit !(NR==2 && hit && !bad)}' || { echo "native: $$cpu profile returned $$got and left tally $$row"; exit 1; }; \
+	    else expect '$(PROFILE_WANT)' ground/profile-clock.ck; fi; expect 'node (#16)' ground/vectors.ck; \
 	    expect 'node (#16 [#14 000000000000f8bf] [#1 34322f312e352f6f6b] #33 #33 #33 #33)' ground/host-parameters.ck; \
 	    expect 'node (#16 #33 #33 (#16) ^1 ^1 ^1 ^1 ^1 ^1 ^1 ^1 (#16 [#4 fc] ^3 [#4 fd] [#4 ff] ^3 [#4 03] [#4 05] ^5 [#4 fa] #33 #32 #32) (#16 ^3 [#4 7c] [#4 07] ^4 [#4 f8] [#4 01]) (#16 [#2 6661756c74] (#16 #1153484467445170467 #144678189568884741)) (#16 ^15 #1153484467445170191))' ground/operations-as-described.ck; \
 	    CK_MEMORY_BYTES=67108864 expect '$(STORE_BOUNDED_WANT)' ground/store-bounded.ck; \
@@ -2095,7 +2097,7 @@ check-native: ck
 	  [ "$$sbound" = '$(STORE_BOUNDED_WANT)' ] \
 	  || { echo "store bounded: $$sbound"; exit 1; }; \
 	  echo "store bounded: with 64 MiB a loop with no choice open counted 1,500,000 rounds and answered what the rule of its short count gives, the nodes in use within twice what stood before it; a loop of 150,000 rounds under each of three alternatives of an all kept the nodes within twice what stood when the alternative began, and what it bound before; a cell written under a choice and then failed had its earlier value back; a binding, the frames of a deep recursion, a cell and a note found again by their keys' content, a handle kept as a number, an id and a recovered fault held what they held through it"; \
-	  clock=$$(./ck run ground/profile-clock.ck); test "$$clock" = 'node #33' || { echo "elapsed-time counters: $$clock"; exit 1; }; \
+	  clock=$$(./ck run ground/profile-clock.ck); test "$$clock" = '$(PROFILE_WANT)' || { echo "elapsed-time counters: $$clock"; exit 1; }; \
 	  ( $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; $(start_cpus); for cpu in $$cpus; do $(start_runner); d="$$work/check-$$cpu"; mkdir -m 700 "$$d"; mkdir -m 700 "$$d/digests" "$$d/images" "$$d/digests-made" "$$d/digests-made-code" "$$d/images-made"; mkdir -m 500 "$$d/images-made/coherence-seed-images"; printf x > "$$d/digests-made-code/ice-off"; \
 	    taken() { env CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" "$$runner" run "$$1" 2>&1; }; \
 	    made() { env CK_DIGESTS="$$d/digests-made" CK_IMAGES="$$d/images-made" "$$runner" run "$$1" 2>&1; }; \

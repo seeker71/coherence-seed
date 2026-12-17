@@ -966,9 +966,7 @@ static uint32_t foreign;                  /* how often a step of a clean activat
 static uint32_t push(uint32_t t, H node, uint32_t i, uint32_t env, uint32_t cut, uint32_t vals, uint32_t k, uint32_t aux) {
   room(A_FRAMES, (uint64_t)nfr + 1); fr[nfr] = (Frame){ E(FRAME), W->at, t, node, i, env, cut, vals, k, aux, nact, nlink }; return nfr++;
 }
-/* Before a call or a let in the last position makes its activation: the activations made since the
- * frame it answers to are given back when no open choice and no user above (up) can return to
- * them. So a loop written as a recursion runs in the room of one round. */
+/* A tail call or let reuses activations above its frame, open choices and user (up). */
 static void last(uint32_t up) {
   uint32_t keep = W->k ? fr[W->k].mact : act_floor;
   if (ncp && cp[ncp-1].mact > keep) keep = cp[ncp-1].mact;
@@ -980,8 +978,7 @@ static uint32_t again(uint32_t env, uint32_t n) {       /* a new activation like
   last(o.up); room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
   memmove(ARGS(nargp), ARGS(o.off), sizeof(Argument) * o.n);      /* its own arguments may be the ones just given back */
   for (uint32_t i = o.n; i < n; i++) ARGS(nargp)[i] = (Argument){ 0, 0 };
-  o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += 2 * n;
-  return nact++;
+  o.by = W->at; o.off = nargp; o.n = n; act[nact] = o; nargp += 2 * n; return nact++;
 }
 static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t up, uint32_t cut, uint32_t charged) {   /* charged: the binding its steps count for */
   room(A_ACTIVATIONS, (uint64_t)nact + 1); room(A_ARGUMENTS, (uint64_t)nargp + 2 * (uint64_t)n);
@@ -989,13 +986,8 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t u
   act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged, foreign }; nargp += 2 * n;
   return nact++;
 }
-/* What runs entry e. A program's own bindings are counted from 1 and a limit says how many of them
- * count: an implementation runs on the bindings beneath its own, so it can use the entry it
- * replaces and two entries can each be written with the other. Bindings made from outside the run
- * lie above all of those, are seen at every limit and are counted from OUT + 1. A limit holds
- * both counts, OWN when what is bound under it is the program's own, and COOL when a faster form
- * has declined above it: beneath that, the faster form of a binding that has declined in this run is not
- * tried again, so a recursion deeper than the stack declines once. 0: the bootstrap's code. */
+/* Each implementation sees earlier bindings and outside ones above OUT. Limit 0 selects the bootstrap.
+ * OWN selects program bindings. COOL avoids retrying a faster form that already declined higher in the call. */
 #define B(b) ((b) > OUT ? &out[(b) - OUT - 1] : &bd[(b) - 1])
 static uint32_t newest(H e, uint32_t lim) {             /* down the chain of e's own bindings, newest first */
   uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] : 0;
@@ -1456,7 +1448,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
  * which the next record made takes away. When such a function declines after an answer, what it marked since it began is put
  * back and the walker runs the recipe from its start and passes over the answers already given: a choice of all 5 holds how many
  * are left, beneath the walked run, and a frame F_ASIDE 4 passes them. */
-enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5 };
+enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, RESUMED = 1u << 31, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; } Suspended;
@@ -2103,8 +2095,7 @@ COLD void under_all(void) {
   for (gap = 4096; gap < 4 * depth; gap *= 2) {}   if (!parting && getppid() != parent) ended = SIGHUP;   /* a walker whose parent is gone ends as one hung up on */
 }
 HOT void tick(void) { charged->steps++; W->step++; if (!(W->step & (gap - 1))) under_all(); }   /* a step taken, counted for the binding it runs in */
-/* What a node answers where it stands, with no step of its own: data itself, a quote its part, an argument its value, self the recipe.
- * Nothing when a binding would run it, or it answers nothing or faults: then it is walked as any node is. */
+/* A direct value needs no step. A binding, nothing or a fault sends it back to the walker. */
 HOT H own(H y) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; const Activation *e = &act[W->env];
   if ((nbind || nout) && bound(nd[y].comp && (op >= QUOTE || op < 0) ? nd[y].bp : 0, E(STEP), e->lim)) return 0;
@@ -2113,10 +2104,8 @@ HOT H own(H y) {
   if (op == ARG) { long long j = argn(y); return j >= 0 && j < e->n ? ARGS(e->off)[j].v : 0; }
   return op == SELF ? e->recipe : 0;
 }
-/* The operations that only make a value from values. A node stands when it answers itself or is such an operation on nodes that stand,
- * DEEP levels down: by its shape alone, so nothing is done for a node that will be walked. Its value is then had in the step of the
- * node it is a part of, with no frame, link or return of its own: valued says 0 when a binding, an argument that is nothing or a
- * fault ends that, and the node is walked as before, or the fault is the step's. */
+/* Check shape alone before evaluating up to DEEP levels of pure operations in their parent's step.
+ * A binding, absent argument or fault ends this fast path in valued. */
 #define DEEP 4
 static int stands(H y, int deep) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n;
@@ -2125,9 +2114,7 @@ static int stands(H y, int deep) {
   for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
   return 1;
 }
-/* What the walker would step through of x that no writer's file holds: x, or a part of a call x that is walked and not a
- * writer's. A writer's node has only its own parts, a call is judged by its recipe, and a part that stands is a value made from
- * values where it stands, so the look stops there. */
+/* Stop at trusted nodes and standing arguments. A call is judged by its recipe and the parts the walker steps through. */
 static int foreign_node(H x) {
   if (!nd[x].comp || nd[x].trusted) return 0;
   if (nd[x].bp != E(CALL)) return 1;
@@ -2178,7 +2165,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw && (!shared || !live_floor || nn >= live_next)) { if (shared && LIVE_DUE) live(); commit(); } if (lifted && !shared && live_floor && !coding && passing >= passend && since_floor() >= LIVE_AT_EXIT && (since_floor() >= PINNED_AT || pressed())) live(); } if (LIVE_DUE) live();   /* every choice is closed: what was made under one settles before */
     H bell = !ncp && !nafter && in_cell(E(LANE)) != E(NO) ? in_cell(E(LANE)) : 0; int64_t ba, bo; int bf; uint64_t *bw = 0, bv;   /* the cell of lane, (list area place recipe): a word this member is rung at, */
     if (bell) { if (!(nd[bell].comp && nd[bell].n == 3 && geti(KID(bell, 0), &ba) && geti(KID(bell, 1), &bo) && (bw = (uint64_t *)spot(ba, bo, 8, &bf, 0)))) { fault(S_RANGE); break; } if (*bw && (bv = __atomic_exchange_n(bw, 0, __ATOMIC_SEQ_CST))) { room(A_AFTER, 3); aft[0] = 2; aft[1] = KID(bell, 2); aft[2] = mki((int64_t)bv); nafter = 3; } }   /* what rang is taken */
-    int pending = nafter && !ncp; H q = pending ? due() : fb->me.started && W->step >= between && (between = W->step + 4096) && !(during && during < nfr && fr[during].t == F_ASIDE && fr[during].aux == ASIDE_DURING) ? in_cell(txt("walked.during")) : 0;   /* and handed to the recipe: anything runs, and what was held back for that, or rang, is done now; */
+    int pending = nafter && !ncp; H q = pending ? due() : fb->me.started && !answering && !finishing && W->step >= between && (between = W->step + 4096) && !(during && during < nfr && fr[during].t == F_ASIDE && fr[during].aux == ASIDE_DURING) ? in_cell(txt("walked.during")) : 0;
     if (q) { W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, pending ? 1 : ASIDE_DURING); if (!pending) during = W->k; W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* and once in a gap of steps what the cell of walked.during holds, under any choice (form/walked.ck) */
     if (ended) { int s = ended; ended = 0; exit(128 + s); } if (seen_slot->name[0] == '?') published(); if (N(A_ASKED) && !N(A_ANSWERED)) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
       uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
@@ -2250,9 +2237,13 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (c > 1) { fault(S_ARITY); break; }
       if (!c) { cutto(W->cut); answer(E(YES)); break; }
       W->k = push(F_CUT, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 0); break;
-    case ALL:
-      choice(x, 1, (uint32_t)ncoll, ++W->gathers, W->env);
-      W->k = push(F_ALL, x, 0, W->env, W->cut, W->k, 0, W->gathers); W->cut = ncp; W->x = KID(x, 0); break;
+    case ALL: {
+      Frame *p = &fr[W->k];   /* count of this search consumes each answer once. A rebound count still receives the list. */
+      int tally = W->k && p->t == F_ARGS && p->i == 1 && nd[p->node].n == 1 && KID(p->node, 0) == x
+        && catn(nd[p->node].bp) == COUNT && !bound(nd[p->node].bp, 0, p->aux)
+        && W->k + 1 == nfr && (!ncp || cp[ncp-1].mfr <= W->k);   /* no choice can return to the consumed frame */
+      if (tally) { nfr--; W->k = p->k; choice(x, CHOICE_COUNT, 0, 0, W->env); } else choice(x, 1, (uint32_t)ncoll, ++W->gathers, W->env);
+      W->k = push(F_ALL, x, tally ? ncp : 0, W->env, W->cut, W->k, 0, W->gathers); W->cut = ncp; W->x = KID(x, 0); break; }
     case NEED:
       if (stands(KID(x, 0), DEEP) && valued(KID(x, 0), &v)) { if (v && v != E(NO)) answer(v); else { W->v = v; W->mode = M_FAILED; } break; }
       if (W->mode == M_FAULT) break;
@@ -2309,7 +2300,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     switch (f.t) {
     case F_CUT: cutto(f.cut); break;
     case F_ALL:
-      if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
+      if (W->v && f.i) { ChoicePoint *sum = &cp[f.i-1]; if (!++sum->i) sum->coll++; }
+      else if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
       W->mode = M_FAILED; break;
     case F_ASIDE: {                       /* something done between two steps is over: the run goes on where it was */
       if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND) { hand_at = 0; W->env = f.env; break; }   /* the recipe a call was handed to answered for it */
@@ -2413,9 +2405,17 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     reclaim(q);   /* the leaf left one entry a noted key, the last; with nothing made it gives back the rooms only, else each kept note stands in its cell, moved with it */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
+    if (q->all == CHOICE_COUNT) { ncp--; W->mode = M_RET;
+      if (q->coll >> 31) nothing_as(S_RANGE); else W->v = mki((int64_t)((uint64_t)q->coll << 32 | q->i)); break; }
     if (q->all == 3) {                    /* a range: its next integer, and the choice closes with the last */
       int64_t m = 0, n = 0; geti((H)q->i, &m); geti((H)q->coll, &n);
-      W->v = (H)q->i; if (m + 1 < n) { q->i = mki(m + 1); if (fb->me.top) rise(q); } else ncp--;
+      if (q->k && fr[q->k].t == F_ALL && fr[q->k].i) {   /* Only the counter sees the remaining range. */
+        ChoicePoint *sum = &cp[fr[q->k].i-1]; uint64_t before = (uint64_t)sum->coll << 32 | sum->i, more = (uint64_t)n - (uint64_t)m;
+        uint64_t total = more > INT64_MAX || before > INT64_MAX - more ? 1ull << 63 : before + more;
+        sum->i = (uint32_t)total; sum->coll = (uint32_t)(total >> 32); ncp--; break; }
+      W->v = (H)q->i; if (m + 1 < n) { q->i = mki(m + 1);
+        if (fb->me.top && ncp > 1 && cp[ncp-2].all == CHOICE_COUNT && ncoll == q->mcoll && ntrail == q->mtrail)
+          look += FB_PAGE / sizeof(Node); else if (fb->me.top) rise(q); } else ncp--;   /* recycle counted inputs a page at a time */
       W->mode = M_RET; break;
     }
     if (q->all == 2) {                    /* an outcome: what was seen, or that no path was left */

@@ -111,8 +111,12 @@ A counted loop continues through its post expression. A do loop enters the body 
 `nums/procedure-x86.ck` owns the register, extension and operator tables and builds
 the native frame. Its layouts list starts with the result, followed by parameters and
 locals. Each slot uses eight bytes. Calls evaluate arguments in order and save each
-result before filling the argument registers. A recursive call reloads the region
-pointer saved below the slots and enters through the stack-space check.
+result before filling the argument registers. For a call by ID the x86-64 emitter
+resolves the declaration in the current compiler era and emits its procedure.
+An active declaration cannot be expanded again through a cycle of IDs.
+An explicit `r.callee` reloads the region pointer saved below the slots and enters
+through the stack-space check. `ground/profile-clock.ck` compares a call by content
+ID with frames and runs the resulting floating-point code on both targets.
 
 `nums/scalar-x86.ck` uses the same arithmetic for a single return and for an expression
 inside a procedure. It loads the left operand in RAX and the right in R10. Floating
