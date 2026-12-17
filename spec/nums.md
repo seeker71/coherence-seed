@@ -839,7 +839,15 @@ A `metal.flash128-layout` describes the query and KV heads, stream count, padded
 cache capacity and scale for the upstream 128-wide vector kernel. The decode frame
 maps each stream's current position to an indexed cache row and writes its Float16
 causal mask. Positions and tokens can change while the batch ID stays the same.
-The next embedding gather reads the preceding GPU argmax results.
+The next embedding gather reads the preceding GPU argmax results. A stream decoder
+(`stream.decode-model`, `host/streams.ck`) gives no mask at all: its batch begins with
+`stream.mask-stage`, which runs `causal_mask_f16` from `nums/matvec-source.ck` over
+every lane and cell, Float16 zero up to the lane's position and minus infinity past it,
+reading the positions where their leaf is bound. A concurrent batch gets a barrier
+before its first own stage. The mounted library holds that kernel beside the model's.
+`ground/metal-orders.ck` reads the positions and the mask after turns whose lanes
+stand at different positions and holds the mask to `metal.kv-causal-mask`, byte for
+byte, with the ledger empty.
 
 For Llama 3.2 3B Q4_K_M on the 40-core M4 Max, the encoder trace matched all 112
 attention-family dispatches per turn in order, kernel entry, grid, threadgroup,

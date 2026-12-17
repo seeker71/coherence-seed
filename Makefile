@@ -754,6 +754,9 @@ check-image: seed-run
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \
 	    $(MAKE) --no-print-directory gpu-queue; \
 	    $(MAKE) --no-print-directory metal-image METAL_RECIPE=ground/metal-polynomial.ck METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck METAL_IMAGE="$$work/run/image"; \
+	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
+	    ln "$$work/matvec.metallib" "$$work/run/matvec.metallib"; \
 	    ./ck text ground/metal-requests.ck > "$$work/requests"; \
 	    metal_run() { (cd "$$work/run" && { if [ -n "$$3" ]; then export CK_FB="$$3"; else unset CK_FB; fi; } && CK_IMAGES="$$2" "$$root/seed-run" image) < "$$work/requests" > "$$work/$$1"; }; \
 	    mkdir -m 700 "$$work/metal-cache"; metal_run cold "" ""; metal_run replies "$$work/metal-cache" ""; \
@@ -775,8 +778,6 @@ check-image: seed-run
 	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
 	    done; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
-	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
-	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -ffp-contract=fast -c "$$work/matvec.metal" -o "$$work/fused.air"; xcrun -sdk macosx metallib "$$work/fused.air" -o "$$work/fused.metallib"; \
 	    printf '(seq (note "dir" "%s/") (note "fused" "%s"))' "$$work" "$$work/fused.metallib" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matvec-where"; \
 	    peer=./ck; for cpu in arm64 x86_64; do \
