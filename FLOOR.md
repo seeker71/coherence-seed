@@ -259,7 +259,9 @@ its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. On a
 answers and the recorded reasons before and after shutdown.
 `ev.compiled` records the live chooser’s attachments and declines. A minimum above the sample window leaves only the chooser active.
 A fenced replay sees its own notes until backtracking restores the cells for the reference walk.
-When compiled code looks up a recipe dynamically, the walker confirms a failure across that call.
+The AArch64 compiler matches local recipe values by node identity and calls their entries in
+the same unit. A recursive recipe can pass its own value on. Externally attached recipes use
+the unit tag, and the walker confirms failure across that lookup.
 A generator that writes notes keeps a journal, even when it makes no other marks.
 The notes stand at each answer. If a later answer declines, the journal restores the cells
 so the walker can replay the original search. `ground/code-hands-answers.ck` compares both paths.
@@ -269,13 +271,12 @@ A straight integer chain is one counted loop. The body is an if whose condition 
 the stepped argument against zero, the stepped parameter is an integer, the then-arm
 does not call the recipe or mark, and the else is a choice with one self-call that
 subtracts one from that argument and passes every other argument through. That call
-is the choice's first arm or its last, and every other arm is plain. The loop yields
-the deep answer first when the call is first, and the current arms first when the
-call is last. Each answer suspends once from that frame. A negative argument declines
-to the walker. A chain that marks, steps by something other than one, calls itself
-from the middle of the choice, or calls itself more than once can still pass an
-answer back through all its callers and take quadratic time. Code declines to the
-walker when the stack runs low.
+may be any one arm of the choice, and every other arm is plain. The loop yields the
+arms before the call while counting down, the then-arm at zero, and the arms after
+the call while counting back up. Each answer suspends once from that frame. A negative
+argument declines to the walker. A chain that marks, steps by something other than one,
+or calls itself more than once can still pass an answer back through all its callers
+and take quadratic time. Code declines to the walker when the stack runs low.
 
 ## What a process writes beside its region
 
