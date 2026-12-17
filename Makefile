@@ -1682,17 +1682,23 @@ endef
 # The large file has its own region and temporary directory. It can be
 # hashed while the independent image fixtures run under the same watch.
 check-ice: ck
-	@$(MAKE) --no-print-directory -j2 ice-starts ice-area
+	@$(MAKE) --no-print-directory -j3 ice-starts ice-area
 
-.PHONY: ice-starts ice-area
-ice-starts: ck
+.PHONY: ice-starts ice-area ice-owned ice-replay ice-image
+ice-owned: ck
+	$(verify_owned_model)
+
+ice-replay: ck
+	$(verify_fit_replay)
+
+ice-starts: ice-owned ice-replay ice-image
+
+ice-image: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
 	  word '(trial.template "Read: " ".")' >"$$work/template"; word '"B"' >"$$work/other"; \
 	  word '(trial.scene "room" "A" (list (trial.statement "A" "Both statements") (trial.statement "B" "Both statements")))' >"$$work/scene"; \
 	  rc=0; ./ck text learning/pair.ck 3<"$$work/template" 4<"$$work/other" <"$$work/scene" >"$$work/out" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/out")" = "fault $$(word trial.indistinguishable)"
-	$(verify_owned_model)
-	$(verify_fit_replay)
 	@name=/ck.ice.$$$$; export CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456; trap '$(call fb,drop '$$name') 2>/dev/null; rm -f .ck-check.ice .ck-check.named' EXIT; \
 	  ./ck text ice/freeze.ck lens/all.ck ice/ice.ck < ground/recursion.ck > .ck-check.ice && \
 	  b=$$({ $(call joined,$$name); CK_SHARE=$$name ./ck text ice/named.ck $(MEMBER) lens/all.ck ice/ice.ck < .ck-check.ice > .ck-check.named; cat .ck-check.named; } | CK_SHARE=$$name ./ck run /dev/stdin $(MEMBER)); \
