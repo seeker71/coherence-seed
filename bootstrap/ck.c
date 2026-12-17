@@ -2540,12 +2540,12 @@ static void zeroed(uint8_t *p, uint64_t n) {
 }
 static void written_pages(void (*on)(uint8_t *, uint64_t), int skip) {   /* every page this process wrote, but the stack's and skip's, and the heads */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
+    if (i == A_STACK || i == skip || (shared && (i >= A_COUNT || LANED[i]))) continue;   /* the named substrate owns its tables, including the member lane */
     Area *a = AR(i); uint8_t *b = (uint8_t *)fb + (i < A_COUNT ? 0 : share) + a->off; uint64_t m = a->peak > a->n ? a->peak : a->n, hue = a->off % FB_PAGE;
-    if (i == A_STACK || i == skip) continue;
     if (i < A_COUNT && L[i].reserve == FB_HANDLES) { for (uint64_t j = 0; j <= (hue + 4 * a->n) / FB_PAGE; j++) if (tbits[(PAGE_KEY(i,bit) + j) >> 3] >> ((PAGE_KEY(i,bit) + j) & 7) & 1) on(b - hue + j * FB_PAGE, FB_PAGE); }
     else on(b, m * a->size);
   }
-  on((uint8_t *)fb, sizeof(Head)); on((uint8_t *)sub, sizeof(Substrate));
+  on((uint8_t *)fb, sizeof(Head)); if (!shared) on((uint8_t *)sub, sizeof(Substrate));
 }
 static void wipe(void) { written_pages(zeroed, A_TEXT); }   /* every page written, but the stack's and the text's, is zero again */
 /* Asked by a '?' in its row of /ck.seen, a region with no name takes /ck.pid.<pid> (spec/framebuffer.md, "The processes seen"). */
