@@ -1599,6 +1599,8 @@ ground-isolated: ck
 TOGETHER := 3
 # Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
+# A pair that differs is run once more in its own folders, which says whether their state brings it back, and its two answers and
+# both settings' folders (the start images, the ledger .walked and the digests) are kept where the last line names, to be read by hand.
 # The groups and both collection settings share six workers. Start the known slow programs first.
 # Each setting has its own working directory for files the witness creates.
 # The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
@@ -1617,7 +1619,14 @@ ground-together: ck
 	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1) || { rc=$$?; printf "ground-together part %s exited %s\n%s\n" "$$path" "$$rc" "$$got" >&2; exit "$$rc"; }; \
 	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
 	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" $$slice </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
-	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" || { echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16"; diff -u "$$d/$$n.0" "$$d/$$n.16"; exit 1; }; done < "$$d/live"; \
+	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" && continue; \
+	    at=$$(cmp "$$d/$$n.0" "$$d/$$n.16" | sed -n 's/.*differ: [a-z]* \([0-9]*\),.*/\1/p'); from=$$(( $${at:-1} > 100 ? $${at:-1} - 100 : 1 )); again=; \
+	    for v in 0 16; do slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
+	      (cd "$$d/cwd$$v"; CK_LIVE=$$v CK_IMAGES="$$d/live$$v" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$d/$$n.$$v.again" 2>&1 || echo "exit $$?" >> "$$d/$$n.$$v.again"); \
+	      cmp -s "$$d/$$n.$$v" "$$d/$$n.$$v.again" && again="$$again $$v:same" || again="$$again $$v:other"; \
+	      printf 'at %s from byte %s: ' $$v $$from; tail -c +$$from "$$d/$$n.$$v" | head -c 240; echo; done; \
+	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/live0" "$$d/live16" "$$d/k0" "$$d/k16" "$$kept/"; \
+	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
