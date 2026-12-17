@@ -2026,7 +2026,9 @@ static int basic(long long op) {
 }
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
-  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
+  if (op == (NOTHING | 512)) {   /* A yielded nothing keeps the last ask's reason or the arithmetic reason encoded by the caller. */
+    why = NOTHING_WHY(a0); if (why == S_DECLINED) { fault(S_KIND); faulted(); } if (why != S_OK) W->reason = notice(why); return (Ret){ 0, 4 }; }
+  if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || (a0 && !known(a0))) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
   if ((op & 255) == ASK_MARKS) {          /* 0: a mark where a path code may leave begins, and its place in the journal is answered, one more than it is. A place: the path left, to that mark */
     if (c != 1) { fault(S_KIND); faulted(); }
     if (!coding) return (Ret){ a0 ? a0 : 1, 0 };          /* a leaf the walker calls for itself marks the walker's own state, which no path of its is to put back */
@@ -2037,6 +2039,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   }
   if ((op & 255) == ASK_RESUME) return (Ret){ resume_frame((uint8_t *)(intptr_t)a0), 4 };
   if ((op & 255) == ASK_MKI) return (Ret){ mki(a0), 4 };
+  if (op == (HELD | 768)) return (Ret){ geti(in_cell(known(a0)), &m) ? m : -1, 0 };   /* An optional dispatch hint cannot change the caller's reason. */
   int terminal = op & 512; op &= 255; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
@@ -2048,13 +2051,10 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if (c != 1 || cm != 1 || a0 < 0 || (uint64_t)a0 > ntk) { fault(S_KIND); faulted(); }
     x = mk(1, E(LIST), tk + a0, ntk - (uint32_t)a0, &why); ntk = (uint32_t)a0; return (Ret){ x, 4 };
   }
-  if (op == NOTE || op == HELD || op == HOLD) {
-    H key = !c ? 0 : cm >> 8 & 1 ? known(a0) : mki(a0), v = c != 2 ? 0 : cm >> 9 & 1 ? known(a1) : mki(a1);
-    if (c == (op == HELD ? 1u : 2u) && key && (op == HELD || v)) {
-      if (op == HELD && num && recipe_of(key)) W->loose = 1;   /* base.find reads a dynamic call target. Only the walker can confirm failure across that continuation. */
-      if (op != HELD && coding) { touch(A_CELLS, key); uint32_t *e = journal(op == NOTE ? J_NOTE : J_HOLD);   /* in the cell at once, and in the journal */
-        e[1] = key; e[2] = held[key]; e[3] = v; e[4] = (uint32_t)nn; held[key] = v; return (Ret){ v, 4 }; }
-    }
+  if (coding && c == 2 && (op == NOTE || op == HOLD)) {
+    H key = cm >> 8 & 1 ? known(a0) : mki(a0), value = cm >> 9 & 1 ? known(a1) : mki(a1);
+    if (key && value) { touch(A_CELLS, key); uint32_t *e = journal(op == NOTE ? J_NOTE : J_HOLD);   /* in the cell at once, and in the journal */
+      e[1] = key; e[2] = held[key]; e[3] = value; e[4] = (uint32_t)nn; held[key] = value; return (Ret){ value, 4 }; }
   }
   if (op == NODE) { fault(S_NO_NODE); faulted(); }
   for (uint32_t j = 0; j < c; j++) a[j] = (cm >> (8 + j) & 1) ? known(v[j]) : 0;
@@ -2064,11 +2064,11 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == AT && !num && c == 1 && !(cm >> 8 & 1) && known(v[0])) return (Ret){ v[0], 4 };
   if (x && op == CHILD && c == 2 && !(cm >> 9 & 1) && nd[x].comp && (uint64_t)v[1] < nd[x].n) W->v = KID(x, v[1]);
   else {
-    if ((op == STORE || op == CAS) && c && (!(cm >> 8 & 1) || geti(a[0], &m))) return (Ret){ 0, num ? 3 : 4 };   /* an area is written by code only inline, as its last act: */
+    if ((op == STORE || op == CAS) && c && (cm >> 8 & 1 ? geti(a[0], &m) : (m = v[0], 1)) && (uint64_t)m < A_COUNT + S_COUNT) return (Ret){ 0, num ? 3 : 4 };   /* Only a writable area requires an inline store. */
     for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);   /* (declined before a number is made for it, so asking made nothing) */
     if (back && (op == HOST || (op == FILE_OP && c >= 2) || (shared && nn > sw && (op == HANDLE || op == AT)))) { fault(S_IRREVERSIBLE); faulted(); }   /* what cannot be put back is not done by code the walker may run again, and code holds handles, so a member's walker settles for them */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
-    else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
+    else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; if (terminal && n != c) { fault(S_NOTHING_IN); faulted(); } W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
     else if (op == NATIVE_OP) native_asked(a, c); else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
     if (W->mode == M_FAULT) { if (terminal && back && !W->loose) _longjmp(*back, 2); faulted(); }
