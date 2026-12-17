@@ -607,7 +607,9 @@ the mapped region that holds it or every half of that length after, so a room or
 longer than half a span lies whole in one and is bound by its offset there. The region grows by
 mapping more pages, so a room can lie across two mapped regions: a span reaches over the mapped
 regions that follow one another from its start (`metal.reach`). It is made the first time
-something in it is bound and kept by where it starts; when bytes reach past a kept span a longer
+something in it is bound and kept in one list (`metal.span`): a later binding takes any kept span
+made over the memory object under its address that holds its bytes within half a span of its
+start (`metal.view-in`), whatever mapped region the host now says starts where; when bytes reach past every kept span a longer
 one is made and the shorter kept beside it, since a mounted station may be bound through it. Each leaf starts at a 4-byte
 boundary, the offset the device keeps when it binds a buffer (it rounds a smaller step down), so
 both operands of a word map and the bytes allocations of a station are bound in place, and
@@ -617,12 +619,18 @@ writes (`metal.written-by`), and a stage that binds a bytes allocation at one of
 before anything is encoded (`metal.leaf-check`). A span sees the pages it was made over: when
 the region is mapped again, as publishing a run by its process id does, it would read and write
 pages the region no longer holds. Each use therefore asks the host for the mapped region at the
-address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`) and, when
-the object changed, makes the span again and releases every one kept there; a mounted station bound
-through an old span declines its turn (`metal.station-current`). A station takes one room for
-its scratch allocations, each at an aligned place in it. A frame's input leaf is still copied
-into its scratch view each turn: the plan gives an input no allocation of its own, only a view
-into scratch that kernels also write. A readback is read where the device wrote it; only a mapped file, which lies outside the
+address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); before it
+makes a span it releases every kept span whose start no longer lies on the object it was made over
+(`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
+and a mounted station bound through an old span declines its turn (`metal.station-current`).
+`ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
+bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
+turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
+spans: a turn that mapped its window and gave it back left the release to Metal, which under load
+came after the turn had answered and was read as growth. A station takes one room for
+its scratch allocations, each at an aligned place in it. A frame's input is bound where its leaf
+lies, for the stages before any that writes its place (`metal.led-place`), and copied into its
+scratch view only when that cannot be (`(held metal.input-copied)` names each). A readback is read where the device wrote it; only a mapped file, which lies outside the
 region, is copied into a room first. The driver measures the page-rounded allocations against
 the GPU's working set and each buffer against its single-allocation limit. Metal counts every
 span as allocated; the driver takes the spans out of that count (`metal.spans`), since their
