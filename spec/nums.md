@@ -206,11 +206,12 @@ recipe that builds one during packing. In this example its
 caller receives the map entry and two byte operands by ID. One search calls the map in
 both operand orders and returns the direct, attached and batched results in a single reply.
 
-The `metal-map64` ABI binds one shared word buffer at index 0 and the unsigned 32-bit lane count
-at index 1. For `n` lanes the two inputs start at words 0 and `n`, and the output starts at word
-`2*n`. The host reserves a zeroed 32-bit status word at byte offset `24*n`. A batch that
+The `metal-map64` ABI binds the output word buffer at index 0, the two input leaves where they
+lie at indexes 1 and 2, and the unsigned 32-bit lane count at index 3. For `n` lanes the output
+starts at word 0, and the host reserves a zeroed 32-bit status word at byte offset `8*n`. A batch that
 uses a generated kernel with fallible operations must also provide that word and read it
-after dispatch. Bit zero records division by zero, bit one records arithmetic overflow
+after dispatch. The host reads the word and the output before the dispatch's guard ends
+(`metal.attempt`): the guard puts back what was stored inside it, the cleared word with it. Bit zero records division by zero, bit one records arithmetic overflow
 or a shift outside 0 through 63, and bit two records a missing operand. If lanes
 fail, the whole map returns nothing. Both targets choose the first reason present
 in the order `e.zero`, `e.range`, `e.nothing-in`.
@@ -594,23 +595,35 @@ The BMF literal matcher reads the named triple-quoted fragments at build time.
 Views bind in order, followed by the constants. A thread grid accepts a width of zero to
 choose one that fits the pipeline and extent. A group grid takes an explicit width within
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
-The GPU works in the region's own pages. The rooms area of the region is wrapped once, the
-first time a process uses the device, as one shared Metal buffer made without a copy
-(`metal.wrapped`, `newBufferWithBytesNoCopy`), from the first page of the area to its last. A wrap
-sees the pages it was made over: when the region is mapped again, as publishing a run by its
-process id does, the old wrap would read and write pages the region no longer holds. Each use
-therefore asks the host which memory object holds the wrap's first page (`metal.pages`,
-`mach_vm_region_recurse`) and, when it changed, makes a new wrap and releases the old one; a mounted
-station bound through the old wrap declines its turn (`metal.station-current`). A station takes one
-room for its scratch and bytes allocations, each at an aligned place in it, copies the bytes
-of a bytes allocation there once, and binds each by its offset in the wrap. A readback is
-read where the device wrote it; only a mapped file, which lies outside the region, is
-copied into a room first. The driver measures the page-rounded allocations against the
-GPU's working set and each buffer against its single-allocation limit. Metal counts the
-whole wrapped span as allocated; the driver takes it out of that count, since the room a
-station uses is among its own allocations. Memory pressure has no say: the room is taken as any growth of
-the region is, through the process's allowance. The framebuffer rehearses the largest
-requested readback.
+The GPU works in the region's own pages and reads a leaf where it lies. The device sees memory
+through spans, shared Metal buffers made without a copy (`metal.view-of`,
+`newBufferWithBytesNoCopy`), each at most as long as the rooms area and starting at the first page of
+the mapped region that holds it or every half of that length after, so a room or a leaf no
+longer than half a span lies whole in one and is bound by its offset there. The region grows by
+mapping more pages, so a room can lie across two mapped regions: a span reaches over the mapped
+regions that follow one another from its start (`metal.reach`). It is made the first time
+something in it is bound and kept by where it starts; when bytes reach past a kept span a longer
+one is made and the shorter kept beside it, since a mounted station may be bound through it. Each leaf starts at a 4-byte
+boundary, the offset the device keeps when it binds a buffer (it rounds a smaller step down), so
+both operands of a word map and the bytes allocations of a station are bound in place, and
+nothing is copied into a room for the GPU to read. A leaf bound where it lies is never written: when
+the device makes an entry's pipeline with its bindings it reports which buffers the kernel
+writes (`metal.written-by`), and a stage that binds a bytes allocation at one of them faults
+before anything is encoded (`metal.leaf-check`). A span sees the pages it was made over: when
+the region is mapped again, as publishing a run by its process id does, it would read and write
+pages the region no longer holds. Each use therefore asks the host for the mapped region at the
+address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`) and, when
+the object changed, makes the span again and releases every one kept there; a mounted station bound
+through an old span declines its turn (`metal.station-current`). A station takes one room for
+its scratch allocations, each at an aligned place in it. A frame's input leaf is still copied
+into its scratch view each turn: the plan gives an input no allocation of its own, only a view
+into scratch that kernels also write. A readback is read where the device wrote it; only a mapped file, which lies outside the
+region, is copied into a room first. The driver measures the page-rounded allocations against
+the GPU's working set and each buffer against its single-allocation limit. Metal counts every
+span as allocated; the driver takes the spans out of that count (`metal.spans`), since their
+pages are the region's own. Memory pressure has no say: a room is taken as any growth of the
+region is, through the process's allowance. The framebuffer rehearses the largest requested
+readback.
 
 A plain file region gets its own private mapping. A `metal.weight` uses a shared,
 read-only mapping. When every file region in a model holds immutable weights,

@@ -1,12 +1,6 @@
-/* The Seed bootstrap keeps nodes in substrate lane 0 of the shared framebuffer.
- * ck run evaluates the input after its optional preludes. ck text emits a leaf's bytes.
- * seed-run opens a numeric image and accepts requests by content ID.
- * CK_FB publishes a region for observers; one with no name takes one when asked. Anonymous regions end with their process. Every process stands in /ck.seen, with the name it published.
- * A process becomes a member of a named substrate through one door, adopt; share/share.ck does the rest.
- * The host provides virtual memory, files, threads, timing and native dispatch.
- * The node encoding, core operations and framebuffer specs describe the interfaces.
- * region/header.ck derives fb.h from the numeric catalogue and layout.
- */
+/* Seed bootstrap. ck run evaluates a program, ck text emits its bytes, and seed-run accepts numeric requests.
+ * The host backs the shared framebuffer. share/share.ck joins it through adopt.
+ * region/header.ck derives fb.h from the catalogue and layout. See spec/framebuffer.md. */
 #define _GNU_SOURCE   /* Darwin's headers do not read it */
 #ifdef __CYGWIN__
 #include <io.h>
@@ -50,10 +44,12 @@
 static void *h_completion(dispatch_block_t event) { return event ? (void *)Block_copy(^(void *value){ (void)value; event(); }) : (void *)dispatch_block_create(0, ^{}); }
 static void *h_dlsym(void *handle, const char *name) { return handle == RTLD_DEFAULT && !strcmp(name, "ck_completion") ? (void *)h_completion : dlsym(handle, name); }
 #define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
+static int64_t h_clock(void) { return (int64_t)clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW); }
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
 #else
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Darwin's default handle is -2, Linux's NULL. */
 #define h_profile_clock h_clock
+static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 #define STAMP(st, w) (st).st_##w##tim
 #endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
@@ -115,7 +111,6 @@ typedef struct {
                                                    stat says of it: device, inode, size, and its times of change and of status to the nanosecond */
   int (*file_kept)(const char *, uint8_t *to, uint64_t n);   /* a kept answer of exactly n bytes, marked used; not a read of the run */
 } Host;
-static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 #ifdef __CYGWIN__
 /* Windows x64 exception record prefix. The SDK's BYTE, INT and HANDLE
  * names collide with the catalogue. */
@@ -758,10 +753,10 @@ COLD H publish(H h, uint64_t s) { Node *x = &nd[h]; H o, e = 0; x->settled = 1; 
 static H node_door, hand_e; static void *node_fn;
 COLD H through_node(int comp, H bp, const void *payload, uint64_t n) { H door = in_cell(E(NODE)); uint64_t was = nn, top = comp ? nkids : nbytes;
   if (door != node_door) { node_fn = NULL; node_door = door; node_fn = door && local_code(door) ? birth(door) : NULL; } if (!node_fn) return 0;
-  room(A_NODES, nn + 1); if (comp) { room(A_CHILDREN, top + n); memcpy(kids + top, payload, n * sizeof(H)); nkids = top + n; } else { room(A_LEAF_BYTES, top + n); memcpy(bytes + top, payload, n); nbytes = top + n; }
+  room(A_NODES, nn + 1); if (comp) { room(A_CHILDREN, top + n); memcpy(kids + top, payload, n * sizeof(H)); nkids = top + n; } else { room(A_LEAF_BYTES, top + ((n + 3) & ~3ull)); memcpy(bytes + top, payload, n); nbytes = top + ((n + 3) & ~3ull); }
   void *fn = node_fn; int64_t arg[8] = { comp, bp, (int64_t)(comp ? top * 4 : top), (int64_t)n, 0, 0, (int64_t)(intptr_t)fb, 4 }; node_fn = NULL; Ret r = host.call(fn, arg); node_fn = fn;
   int no = r.k == 3 || r.k == 7; uint64_t at = no ? 0 : (uint64_t)r.v >> 32; H h = no ? 0 : (H)r.v; if ((r.k && !no) || nn != was || (at ? h != was || at > tcap || tab[at - 1] : h >= was)) die("the cell of node holds no maker for this processor, or it answered no node of this content");
-  if (at) { tab[at - 1] = h; nn++; charged->made++; } else if (comp) nkids = top; else nbytes = top; return h; }
+  if (at) { tab[at - 1] = h; nn++; charged->made++; } else *(comp ? &nkids : &nbytes) = top; return h; }
 /* The one node with this content. Refused content sets *why and answers nothing. A node made while
  * no choice is open, and none made under one still stands, is settled at once: no fail can reach
  * it. Any other is working and found by the process's own index until a commit settles it (walk).
@@ -781,8 +776,8 @@ HOT H make(int comp, H bp, const void *payload, uint64_t n, Status *why, const i
   room(A_NODES, nn + 1); Node *x = &nd[nn]; memset(x, 0, sizeof *x);
   x->bp = bp; x->by = W->at; x->comp = (uint8_t)comp; x->n = n; x->settled = (uint8_t)settle;
   if (comp) { room(A_CHILDREN, nkids + n); x->off = nkids; memcpy(kids + nkids, payload, sz); nkids += n; }
-  else { room(A_LEAF_BYTES, nbytes + n); x->off = nbytes; if (payload != bytes + nbytes) memcpy(bytes + nbytes, payload, sz); nbytes += n; }   /* a file read whole lies there */
-  if (!settle) tab[i] = (H)nn; else if (!far) stab[s] = (H)nn; else if ((h = publish((H)nn, s)) != nn) { if (comp) nkids -= n; else nbytes -= n; return h; }   /* its place is free again: none saw it */
+  else { room(A_LEAF_BYTES, nbytes + ((n + 3) & ~3ull)); x->off = nbytes; if (payload != bytes + nbytes) memcpy(bytes + nbytes, payload, sz); nbytes += (n + 3) & ~3ull; }   /* a file read whole lies there */
+  if (!settle) tab[i] = (H)nn; else if (!far) stab[s] = (H)nn; else if ((h = publish((H)nn, s)) != nn) { *(comp ? &nkids : &nbytes) = x->off; return h; }   /* its place is free again: none saw it */
   h = (H)nn++; charged->made++; if (settle && !far) sw = (uint32_t)nn; else if (far) { ST(ln->n, (uint32_t)nn); if (settle) { TIDE; ST(sw, (uint32_t)nn); } } return h;
 }
 COLD H make_far(int comp, H bp, const void *payload, uint64_t n) { return make(comp, bp, payload, n, NULL, 1); }   /* two makers, so that a process alone runs what */
@@ -1217,7 +1212,7 @@ static void reclaim(ChoicePoint *q) {
     H n = fw[h - fb->me.low]; if (!n) continue;
     Node x = nd[h]; x.bp = fwd(x.bp); x.by = byfwd(x.by);
     if (x.comp) { for (uint64_t i = 0; i < x.n; i++) kids[k + i] = fwd(kids[x.off + i]); x.off = k; k += x.n; }
-    else { memmove(bytes + b, bytes + x.off, x.n); x.off = b; b += x.n; }
+    else { memmove(bytes + b, bytes + x.off, x.n); x.off = b; b += (x.n + 3) & ~3ull; }
     nd[n] = x;
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
@@ -1317,11 +1312,11 @@ COLD void commit(void) {
     if (*c == ~0ull) *c = x.off;
     if (any) {
       FW(x.bp); FW(x.by); for (uint64_t i = 0; x.comp && i < x.n; i++) FW(kids[x.off + i]);
-      if (x.comp) memmove(kids + k, kids + x.off, (size_t)x.n * sizeof(H)); else memmove(bytes + b, bytes + x.off, x.n);
+      if (x.comp) memmove(kids + k, kids + x.off, (size_t)x.n * sizeof(H)); else memmove(bytes + (b = (b + 3) & ~3ull), bytes + x.off, x.n);
       x.off = *c; nd[to] = x;
     }
     uint64_t s = hash(x.comp, x.bp, payload_of(to), x.n); if (shared) o = publish(to, s); else if (found(stab, scap, &s, x.comp, x.bp, payload_of(to), x.n, 0)) die("a commit met content already settled"); else { nd[to].settled = 1; stab[s] = to; }
-    if (o == to) *c += x.n; else ln->forwarded++;
+    if (o == to) *c = x.off + x.n; else ln->forwarded++;
     if (o != h) {
       if (!any) { any = 1; room(A_GIVES, 4); gives[0]++; gives[1] = 0; gives[2] = fb->me.low; gives[3] = fb->me.top; N(A_GIVES) = 4; nn = to; ST(ln->n, to); }   /* a watcher sees places given back */
       fw[h - fb->me.low] = o;
@@ -1334,7 +1329,7 @@ COLD void commit(void) {
     if (x.ida) { if (o != to) CAS(nd[o].ida, &z, x.ida); index_id(o); }
     to += o == to;
   }
-  if (any) { nn = to; if (k != ~0ull) nkids = k; if (b != ~0ull) nbytes = b; ST(ln->n, to); top = to; forwarded(); }
+  if (any) { nn = to; if (k != ~0ull) nkids = k; if (b != ~0ull) nbytes = (b + 3) & ~3ull; ST(ln->n, to); top = to; forwarded(); }
   ntext = mark; if (shared) { TIDE; ST(sw, top); } else sw = top;
   if (over) area_full(A_CELLS);            /* the cells a forwarding moved took pages past the allowance: all is forwarded, and the run is told full */
 }
@@ -1342,7 +1337,7 @@ COLD void commit(void) {
 /* A choice point is about to be made. The first one open keeps in seen how far each lane was settled
  * when the search began: one moment for all of them, so the lanes are looked at again when the tide moved meanwhile. */
 static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
-  if (!shared) seen[0] = sw; else do { t = LD(sub->tide); for (uint64_t j = LD(sub->a[S_LANES].n); j-- > 0; ) seen[j] = lsw(j, 0); } while (t != LD(sub->tide)); }
+  if (shared) do { t = LD(sub->tide); for (uint64_t j = LD(sub->a[S_LANES].n); j-- > 0; ) seen[j] = lsw(j, 0); } while (t != LD(sub->tide)); else seen[0] = sw; }
 static void choice(H x, uint32_t all, uint32_t i, uint32_t coll, uint32_t env) {   /* a choice point made at x, where things stand now */
   opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids }; ncp++; }
 static void CK_LEAF_ABI remake_request(void) { die("a remake leaf asked the walker while its node tables were moving"); }
@@ -1986,7 +1981,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (op == HELD) { if (!(W->v = in_cell(key))) W->reason = notice(S_EMPTY); else read_cell(key, env); return; }
     touch(A_CELLS, key); wrote(key, env, node ? nd[node].trusted : making);
     if (op == NOTE) kept(E(NOTE), key, a[1]);      /* a note is what was seen of a run, not part of it: no fail undoes it */
-    else if (!ncp) ntrail = 0; else kept(E(TRAIL), key, held[key]);
+    else if (ncp) kept(E(TRAIL), key, held[key]); else ntrail = 0;
     W->v = held[key] = a[1]; return;
   }
   if (c != 2) { fault(S_ARITY); return; }
@@ -2286,7 +2281,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     break; }
   case M_RET: {
     if (!W->k) { tick();
-      if (W->v && (nafter || nd[in_cell(txt("walked.end"))].comp)) {   /* the run ends with an answer: its choices are closed, what waited is done, then what the cell walked.end holds */
+      if (W->v && (nafter || (!answering && nd[in_cell(txt("walked.end"))].comp))) {   /* the run ends with an answer: its choices are closed, what waited is done, then what the cell walked.end holds */
         ncp = 0; H q = nafter ? due() : in_cell(txt("walked.end")); W->k = push(F_ASIDE, W->v, 0, 0, 0, 0, 0, 2); W->x = q; W->env = W->cut = 0; W->mode = M_EVAL; break;
       }
       if (W->v) W->reason = 0; else if (!W->reason) W->reason = notice(S_NO_ANSWER);
@@ -2459,6 +2454,10 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
 }
 
 static void run(H top) { int64_t t = h_profile_clock(); uint64_t from = W->step; cell_leaf(E(CHOICE_POINT)); walking = 1; walk(top); walking = 0; if (shared && !ncp && nn > sw) commit(); fb->me.trodden += W->step - from; fb->me.timed += (uint64_t)(h_profile_clock() - t); }   /* timed: the clock's time in runs; what a member still holds as working is settled, its answer forwarded; the restore a fail runs is born first, with no choice open, as born inside a fail it would take the trail, and an outcome taking a full trail's fault would fail into it again */
+/* A finalizer runs above the original result. Its own failure cannot replace that result. */
+static void finalize(H action) {
+  Machine m = *W; ntk = ntb = nafter = 0; run(action); m.ncode = W->ncode; m.ids = W->ids; *W = m;
+}
 /* ---- commands: a program is run, and everything else is a program -------------------------- */
 #define SAYS(s) ((s) ? status_words[s] : "")   /* S_OK says nothing */
 static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
@@ -2920,11 +2919,7 @@ static int command(int argc, char **argv) {
   if ((ported = argc == 2)) { argv = as_port; argc = 3; }                          /* ck execute IMAGE, its start keyed apart and its process untallied */
   const char *cmd = argc > 1 ? argv[1] : "";
   numeric_io = argc == 3 && !strcmp(cmd, "execute");
-  /* The seed's leaves are the baseline's: every run starts with the files that compile the walker's return and restore and the digest again,
-   * so that what a run walks with is the optimizing compiler's, and the region at rest after them is saved once and entered by every later run.
-   * CK_NO_BOOT says a run walks with the seed's own, as the checks of the image itself do. A member of a substrate starts the same way and
-   * joins after: its start lies in the first lane as the maker's start made it, so the handles its compiling gave still name their nodes. */
-  /* Before them the stage and its passes are offered: region/rest.ck takes them when an image of them is kept. */
+  /* Enter a kept stage before the walker and digest. CK_NO_BOOT uses the seed alone. */
   static char walk_path[PATH_MAX], digest_path[PATH_MAX], stage_path[PATH_MAX], passes_path[PATH_MAX]; char *av[argc + 5];
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text")) && *home && !getenv("CK_NO_BOOT")) {
     beside(walk_path, "form/walk.ck"); beside(digest_path, "form/digest.ck");
@@ -2963,9 +2958,10 @@ static int command(int argc, char **argv) {
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
-    fb->me.started = 1; hand_e = catalogue(HANDS);   /* a call is handed from here on, not in the start */
+    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end");   /* a call is handed from here on, not in the start */
     if (getenv("CK_LIVE")) { live_every = (uint32_t)atoi(getenv("CK_LIVE")); } live_floor = live_every ? (H)nn : 0; live_next = next_collection();   /* the start is over, saved or not; a file stepped from here is the program's, and member.started tells it from a start (form/keep.ck) */
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
+    if (W->outcome != 'n' && nd[in_cell(end)].comp) { stacked = 1; finalize(in_cell(end)); }
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
       return send_fd(1, bytes + nd[W->v].off, nd[W->v].n) ? 0 : 2;
     }
@@ -2982,8 +2978,8 @@ static void ending(int sig) {             /* outside a run nothing is half done,
   if (!walking) { exit(128 + sig); } ended = sig;   /* not in the word of an ask: an answer clears that, and one left answered hides it */
 }
 static void leaving(void) {
-  H l = fb->me.leave; Machine m = *W; if (!l || !pthread_equal(pthread_self(), walker)) return;
-  fb->me.leave = 0; parting = 1; ntk = ntb = 0; run(l); m.ncode = W->ncode; m.ids = W->ids; *W = m;
+  H l = fb->me.leave; if (!l || !pthread_equal(pthread_self(), walker)) return;
+  fb->me.leave = 0; parting = 1; finalize(l);
 }
 /* The process starts on the host's stack only long enough to move onto the region's. */
 typedef struct { int argc; char **argv; int rc; } Start;
