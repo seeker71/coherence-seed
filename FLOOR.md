@@ -250,7 +250,11 @@ An offer’s row receives its verdict at the deciding call. Trials of different 
 side; a call of one inside another's run takes its incumbent. When other work waits and a trial makes
 no progress for a window, it releases its turn as `unseen` between calls. The next waiting entry
 can then run. The bell takes a handler's first answer and leaves no choice open; a handler that
-fails is answered `declined`. At an answered end the watcher restores the previous hooks and closes unfinished trials.
+fails is answered `declined`. With the cell `ab.kept-file` naming a path, a trial that keeps its
+candidate stores an `ab.kept` row there as records: the entry, the recipe it replaced, the winner, the
+verdict and each side's steps. `(ab.resume path n)` at a later start tries each kept winner whose entry
+still holds the recipe it replaced for its first n calls; a winner that answers otherwise is dropped and
+its row says so. `make ask Q='saved("kept-rewrites")'` reads `.ck-kept.ck`. At an answered end the watcher restores the previous hooks and closes unfinished trials.
 `make ask Q='region("/ck.NAME") saved("events")'` reads the rows. `make check-live` compares the
 answers and the recorded reasons before and after shutdown.
 During a fenced replay the compiled binding sees its own notes through the last answer.
