@@ -126,8 +126,10 @@ that cannot gain, and the decline costs that one walk and the explaining of it. 
 code computes. `flow-walker` plants short files in both cache locations, a compiler that
 answers other code and a torn pair, runs three writers into one shared place at once,
 two of them with such a name bound, and checks what each leaves. `region/trim.ck` removes the lens
-before its code. It reads the folder on each pass, which costs a scan per eviction.
-`check-live` exercises concurrent trimming. The x86_64 backend emits its own leaves
+before its code. At exit it checks the oldest file first, then selects up to 16 per scan,
+preferring larger files at equal age. Writers mark the folder after a write so a later
+visitor can resume interrupted cleanup. A stable pass with no removals clears the mark.
+`check-live` exercises recovery and concurrent trimming. The x86_64 backend emits its own leaves
 and runs its compiler through the walker.
 A query's search below a node (`until`, as `lines open until(:quote) :child ...`) tests each node it meets. When the
 test is a kind (`:quote`) or a filter on one (`[:quote]`), `q.skip` checks the blueprint directly.

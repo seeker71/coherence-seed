@@ -956,8 +956,8 @@ check-live: ck
 	  cp -p "$$work/piece" "$$work/before"; head -c 1048640 /dev/urandom >"$$work/piece"; touch -r "$$work/before" "$$work/piece"; \
 	  [ "$$(ask)" = "node [#1 $$(shasum -a 256 "$$work/piece" | cut -c1-64)]" ] || { echo "digest: a file changed in place with its size and time put back kept its old digest"; exit 1; }; \
 	  ln -s ../piece "$$work/digests/link"; head -c 409600 /dev/zero > "$$work/digests/.private"; \
-	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; (CK_MEMORY_BYTES=67108864 ask >"$$work/trim"); test -L "$$work/digests/link" && test -f "$$work/digests/.private" && ! grep -q "fault" "$$work/trim" || { cat "$$work/trim"; exit 1; }; \
-	  [ -e "$$work/digests/1" ] && [ ! -e "$$work/digests/2" ] && [ -e "$$work/digests/3" ] || { echo "digest: of three kept files and a use the bound did not keep the two used last"; exit 1; }; \
+	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; head -c 4096 /dev/zero >>"$$work/digests/3"; touch -r "$$work/digests/2" "$$work/digests/3"; mkdir -p "$$work/digests/.ck-trim-due"; (CK_MEMORY_BYTES=67108864 ask >"$$work/trim"); test -L "$$work/digests/link" && test -f "$$work/digests/.private" && ! grep -q "fault" "$$work/trim" || { cat "$$work/trim"; exit 1; }; \
+	  [ -e "$$work/digests/1" ] && [ -e "$$work/digests/2" ] && [ ! -e "$$work/digests/3" ] || { echo "digest: recovery did not reclaim the larger of two equally old files"; exit 1; }; \
 	  mkfifo "$$work/channel"; printf '(file "%s" "delivered" store)' "$$work/channel" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/stream.ck"; \
 	  (exec 8<>"$$work/channel"; ./ck run "$$work/stream.ck" | grep -qx 'node #33' && test -p "$$work/channel" && test "$$(head -c 9 <&8)" = delivered) || { echo "a write replaced the FIFO or lost its bytes"; exit 1; }; \
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
