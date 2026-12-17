@@ -462,10 +462,11 @@ static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBST
 static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
+static int choosing;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
 static jmp_buf *back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
   fb->me.taken += reading; if (ln) ln->refused++;   /* a growth refused, in a lane alone or shared */
-  if (walking && W->mode != M_FAULT) { if (back) _longjmp(*back, 1); full = a; siglongjmp(in_code, 2); }
+  if (walking && (choosing || W->mode != M_FAULT)) { if (back && !choosing) _longjmp(*back, 1); full = a; siglongjmp(in_code, 2); }
   put(2, "ck: the framebuffer has no room left for "); put(2, AREA_NAME[a]); put(2, "\n"); exit(2);
 }
 /* The machine's account (share/account.ck): past 64 MiB what a process touched is its claim of bytes, which a growth waits on. */
@@ -1629,7 +1630,6 @@ static void again_in(uint64_t at) {
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
 }
 static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1, &why); return k ? in_cell(k) : 0; }   /* (held (join w (tuple e))) */
-static int choosing;  /* A newly attached leaf is for the program. Running it here could invalidate the start that should keep it. */
 /* Something bound from outside sits on an operation of the bootstrap or on an entry the program defines:
  * while it does, a binding's faster form steps aside, so what watches sees every use. */
 static int watched(H fast) {
@@ -2163,7 +2163,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
   case 1: code_dropped(); coding = making = 0; ntk = left; unjournal(0); nnoted = 0; fb->me.taken += reading; fault(S_CRASH); break;              /* the processor faulted inside code a program gave */
   case 2: code_dropped(); if (answering == 2) answering = 0; printing_dropped(0);
-    unjournal(0); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT; break;
+    unjournal(0); nnoted = 0; coding = making = 0; ntb = 0; ntext = text_base; W->reason = full_at[full]; W->mode = M_FAULT;
+    if (choosing) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; } break;
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
   uint32_t during = 0; int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
@@ -2900,18 +2901,17 @@ static void walked_over(void) {                             /* the run is over: 
 static int walked_claim(void) {                             /* this run entered a start that is due: it takes that on, alone */
   LedgerCall c = { .op = 3 }; return walked_rule(c.v) ? (int)ledger_call(&c) : 0;
 }
-/* The chooser takes recipe rows, the compile estimate, handoffs and measured rebuild cost for this start. It finds those this start holds, compiles the ones without code whose
- * steps walked since they were last compiled pay for compiling them, and answers a leaf: what it did, then each recipe it compiled and
- * whether it has code now. The leaf marks those rows (op 7) with their share of the choice's steps. A start no image can hold with its code is put back as before the choice: its program begins as one entered. */
+/* Compile recipes whose walked steps pay for the work. Restore a failed choice before the ledger itself needs nodes. */
 static int walked_choose(uint64_t *per, int starts) {
   LedgerCall c = { .op = 6 }; Status why; H a, q[5] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
   if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)]) || (n = ledger_call(&c)) <= 0) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
   if (!snapshot(&before, 0)) { let_go(&before); return 0; }
   q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
   c.ns = host.clock(); choosing = 1; run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock() - c.ns; a = W->v;
-  c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = (int64_t)(intptr_t)(bytes + nd[a].off); c.sum = (int64_t)(fb->me.trodden - from); n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
+  c.op = 7; c.n = W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = c.n ? (int64_t)(intptr_t)(bytes + nd[a].off) : 0; c.sum = (int64_t)(fb->me.trodden - from);
+  if (!c.n) { put_back(&before); nreads = reads_n; } n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += (uint64_t)c.sum;   /* the chooser's runs and steps are the region's */
-  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (!n || rested.later) { put_back(&before); nreads = reads_n; n = 0; }   /* what it read is not the start's */
+  if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (c.n && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; }
   let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
 static int command(int argc, char **argv) {
