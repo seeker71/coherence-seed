@@ -88,8 +88,12 @@ starts and checks actual image entry.
   address space. Pages count against `member.allowance` as the process fills them.
 - At startup, the machine's physical memory is divided by the number of online CPUs plus one,
   leaving room for other work: a share of the machine, not the free pages of one moment, which a
-  neighbour's passing spike can empty. Each megabyte of growth asks the same share again; on macOS
-  a critical pressure level gives none. Linux also checks free backing space for a named region. A finite address-space
+  neighbour's passing spike can empty. Past 64 MiB a process claims what it has touched as a row of
+  bytes in the machine's account (`share/account.ck`, `/ck.account` or `CK_ACCOUNT`), and each
+  megabyte of growth past that waits, up to ten seconds, while the living claims with it would pass
+  the machine's memory or, on macOS, the host says its memory is critical. The lane's `waited` holds
+  for how long, growing as it waits; a growth still refused then faults `full`. A row of a process
+  gone is given back by the next process that reads the rows. Linux also checks free backing space for a named region. A finite address-space
   limit lowers the allowance. Under a finite address-space limit, a private process caps each
   reservation at what its allowance and finishing space can cover. Named regions and substrate
   members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in

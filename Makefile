@@ -996,7 +996,18 @@ check-live: ck
 	    printf g >"$$work/g"; CK_FB=/ck.rest.$$$$ ./ck run "$$work/wait.ck" 3<"$$work/g" >"$$work/rest"; rest=$$(allowance /ck.rest.$$$$); \
 	    $(call fb,drop /ck.held.$$$$) >/dev/null; $(call fb,drop /ck.rest.$$$$) >/dev/null; \
 	    [ "$$said" = held ] && [ -n "$$beside" ] && [ "$$beside" = "$$rest" ] && [ "$$(cat "$$work/beside")" = 'node [#4 400d03]' ] && [ "$$(cat "$$work/rest")" = 'node [#4 400d03]' ] || { echo "allowance: a start beside a neighbour holding $$held bytes of the free pages was given '$$beside' bytes and answered '$$(cat "$$work/beside")'; at rest '$$rest' and '$$(cat "$$work/rest")'"; exit 1; }; \
-	    echo "allowance: a start made while a neighbour held $$held bytes of the free pages was given the allowance a start at rest is given, the machine's share and not the free pages of that moment, and answered once they were given back"; fi; \
+	    echo "allowance: a start made while a neighbour held $$held bytes of the free pages was given the allowance a start at rest is given, the machine's share and not the free pages of that moment, and answered once they were given back"; \
+	    acct=/ck.acct.$$$$; waits=/ck.waits.$$$$; mkfifo "$$work/give"; \
+	    printf '%s' "(seq (step (read (file \"share/account.ck\"))) (note account.name \"$$acct\") (account.ready) (let slot (account.hold 2 ((account.capacity 2) - 33554432)) marked (file \"$$work/claimed\" \"held\" store) given (file \"/dev/fd/3\" (tuple 0 1)) (account.give slot)))" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/neighbour.ck"; \
+	    printf '%s' '(count (all (range 0 4000000)))' | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/grows.ck"; \
+	    ./ck run "$$work/neighbour.ck" 3<>"$$work/give" >"$$work/neighbour" 2>&1 & neighbour=$$!; \
+	    for t in $$(seq 1 200); do [ -s "$$work/claimed" ] && break; sleep 0.05; done; \
+	    CK_ACCOUNT=$$acct CK_FB=$$waits ./ck run "$$work/grows.ck" >"$$work/grown" 2>&1 & run=$$!; \
+	    waited() { $(call fb,show $$waits) 2>/dev/null | sed -n "s/.*waited on the machine's account \([0-9]*\) ns.*/\1/p"; }; \
+	    for t in $$(seq 1 100); do seen=$$(waited); [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && break; sleep 0.1; done; \
+	    kill -0 $$run 2>/dev/null && live=yes || live=no; printf g >"$$work/give"; wait $$neighbour; wait $$run; ended=$$?; all=$$(waited); $(call fb,drop $$waits) >/dev/null; \
+	    [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && [ $$live = yes ] && [ $$ended = 0 ] && [ "$$(cat "$$work/grown")" = 'node [#4 00093d]' ] && [ "$$(cat "$$work/neighbour")" = 'node [#4 01]' ] && [ "$$all" -ge "$$seen" ] || { echo "account: a run beside a neighbour holding all of the machine's account but 32 MiB was seen waiting '$$seen' ns, running $$live, ended $$ended with '$$(cat "$$work/grown")', the neighbour '$$(cat "$$work/neighbour")', waited in all '$$all' ns"; exit 1; }; \
+	    echo "account: a run whose growth past 64 MiB met a neighbour holding all of the machine's account but 32 MiB waited on it, its wait seen growing in its region ($$seen ns), and answered once the neighbour gave its claim back, having waited $$all ns"; fi; \
 	  head -c 40 /dev/urandom >"$$work/w"; head -c 32 /dev/urandom >"$$work/r"; printf 'a request\n' >"$$work/q"; \
 	  [ "$$(./ck text translation/answer-key.ck 3<"$$work/w" 4<"$$work/r" 5<"$$work/q")" = "$$(cat "$$work/w" "$$work/r" "$$work/q" | shasum -a 256 | cut -c1-64)" ] || { echo "digest: the key of an answer is not the SHA-256 of the three files laid end to end"; exit 1; }; \
 	  for s in 'A' 'AAA' 'AA=A' 'A=AA' 'AAAA=AAA' 'AA==AAAA' 'A===' 'AA!A' 'AAAA ' 'A.AA' '@@@@'; do printf %s "$$s" | ./ck text translation/base64-decode.ck >/dev/null && { echo "digest: base64-decode took '$$s'"; exit 1; }; done; \
