@@ -7,16 +7,16 @@
  * The node encoding, core operations and framebuffer specs describe the interfaces.
  * region/header.ck derives fb.h from the numeric catalogue and layout.
  */
-#if !defined(__APPLE__)
-#define _GNU_SOURCE
-#endif
+#define _GNU_SOURCE   /* Darwin's headers do not read it */
 #ifdef __CYGWIN__
 #include <io.h>
+#define CK_LEAF_ABI __attribute__((sysv_abi))   /* a leaf is called as the Seed calls, not as Windows does */
+#else
+#define CK_LEAF_ABI
 #endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdint.h>
 #include <stddef.h>
 #include <limits.h>
 #include <errno.h>
@@ -40,7 +40,6 @@
 #include <sys/socket.h>
 #include <poll.h>
 #include <sys/un.h>
-#include <time.h>
 #include <dlfcn.h>
 #include <signal.h>
 #include <setjmp.h>
@@ -60,10 +59,7 @@ static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (v
 /* Code leaves name the Seed calling convention and the processor that implements it. */
 #if defined(__aarch64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
 #define HOST_ABI TARGET_AAPCS64
-#elif defined(__CYGWIN__) && defined(__x86_64__)
-#define HOST_ABI TARGET_AMD64_SYSV
-#define CK_LEAF_ABI __attribute__((sysv_abi))
-#elif defined(__x86_64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__))
+#elif defined(__x86_64__) && defined(__LP64__) && (defined(__APPLE__) || defined(__linux__) || defined(__CYGWIN__))
 #define HOST_ABI TARGET_AMD64_SYSV
 #else
 #define HOST_ABI 0
@@ -87,12 +83,13 @@ static void unseen(void) {
   uint32_t me = (uint32_t)getpid();
   __atomic_compare_exchange_n(&seen_slot->pid, &me, 0, 0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);   /* registered once a row is its own */
 }
+static void *everyone(const char *name, size_t n) {   /* a table every process shares by its name, sized by the first that made it */
+  int fd = shm_open(name, O_CREAT | O_RDWR, 0600); void *rows = MAP_FAILED;
+  if (fd >= 0) { if (ftruncate(fd, (off_t)n)) errno = 0; rows = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd); }
+  return rows == MAP_FAILED ? NULL : rows;
+}
 static const char *shown_as(const char *asked) {
-  uint32_t me = (uint32_t)getpid(), none = 0; int fd; Seen *seen_rows = NULL;
-  if ((fd = shm_open("/ck.seen", O_CREAT | O_RDWR, 0600)) >= 0) {
-    if (ftruncate(fd, (off_t)(SEEN * sizeof(Seen)))) errno = 0;                 /* sized by the first that made it */
-    seen_rows = mmap(NULL, SEEN * sizeof(Seen), PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0); close(fd);
-    if (seen_rows == MAP_FAILED) seen_rows = NULL; }
+  uint32_t me = (uint32_t)getpid(), none = 0; Seen *seen_rows = everyone("/ck.seen", SEEN * sizeof(Seen));
   for (int i = 0; seen_rows && i < SEEN; i++) { uint32_t pid = seen_rows[i].pid;
     if (!pid || !kill((pid_t)pid, 0) || errno != ESRCH) continue;
     __atomic_compare_exchange_n(&seen_rows[i].pid, &pid, 0, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST); }
@@ -209,13 +206,9 @@ static int h_code_publish(void *p, const void *source, size_t n) {
   if (!VirtualProtect(p, n, 0x20, &old)) die("cannot seal executable pages");
   __builtin___clear_cache((char *)p, (char *)p + n);
 #elif defined(__APPLE__)
-#if defined(__aarch64__)
-  pthread_jit_write_protect_np(0);
-#endif
+  pthread_jit_write_protect_np(0);   /* on an Intel processor, which has no such protection, it does nothing */
   memcpy(p, source, n);
-#if defined(__aarch64__)
   pthread_jit_write_protect_np(1);
-#endif
   sys_icache_invalidate(p, n);
 #else
   long page = sysconf(_SC_PAGESIZE);
@@ -229,9 +222,6 @@ static int h_code_publish(void *p, const void *source, size_t n) {
 #endif
   return 1;
 }
-#ifndef CK_LEAF_ABI
-#define CK_LEAF_ABI
-#endif
 static Ret h_call(void *fn, const int64_t *a) {
   return ((Ret (CK_LEAF_ABI *)(int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t, int64_t))fn)(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
 }
@@ -279,13 +269,7 @@ static void h_guard(void (*on)(int), void *stack, size_t n) {
   ss.ss_sp = stack; ss.ss_size = n; sa.sa_handler = on; sa.sa_flags = SA_ONSTACK; sigemptyset(&sa.sa_mask);
   sigaltstack(&ss, NULL); sigaction(SIGSEGV, &sa, NULL); sigaction(SIGBUS, &sa, NULL); sigaction(SIGILL, &sa, NULL); sigaction(SIGFPE, &sa, NULL);
 }
-#ifdef __APPLE__
-static uint64_t counter(const char *name) { int v = 0; size_t n = sizeof v; return sysctlbyname(name, &v, &n, NULL, 0) ? 0 : (uint64_t)v; }
-#endif
-static uint64_t h_memory(void) {   /* the process's share of the machine's memory, not the free pages of one moment, which a neighbour's passing spike empties; none while the host says its memory is critical */
-#ifdef __APPLE__
-  if (counter("kern.memorystatus_vm_pressure_level") & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;   /* the GPU grows the region through here too */
-#endif
+static uint64_t h_memory(void) {   /* the process's share of the machine's memory, not the free pages of one moment, which a neighbour's passing spike empties */
   long size = sysconf(_SC_PAGESIZE), pages = sysconf(_SC_PHYS_PAGES), cpus = sysconf(_SC_NPROCESSORS_ONLN);
   uint64_t available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size / (1 + (uint64_t)(cpus > 0 ? cpus : 1)) : 0;
 #ifdef __linux__
@@ -489,12 +473,32 @@ static void area_full(int a) {            /* how far memory goes follows the pro
   if (walking && W->mode != M_FAULT) { if (back) _longjmp(*back, 1); full = a; siglongjmp(in_code, 2); }
   put(2, "ck: the framebuffer has no room left for "); put(2, AREA_NAME[a]); put(2, "\n"); exit(2);
 }
-static int host_has_growth(uint64_t old, uint64_t next) {
+/* The machine's account (share/account.ck): past 64 MiB what a process touched is its claim of bytes, which a growth waits on. */
+static uint64_t *account, *claim, mine, came;
+static int machine_gives(uint64_t growth) {
+#ifdef __APPLE__
+  struct kinfo_proc kp; size_t n = sizeof kp; int asked[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() }, level = 0;   /* a row the account's processes see living */
+  if (!came && !sysctl(asked, 4, &kp, &n, NULL, 0)) came = ((uint64_t)kp.kp_proc.p_starttime.tv_sec * 1000000 + (uint64_t)kp.kp_proc.p_starttime.tv_usec) & 0xffffffffff;
+  if (!sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &(size_t){ sizeof level }, NULL, 0) && level & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
+#endif
+  uint64_t held = mine + growth, none = 0, top, who, me = (uint64_t)getpid() << 42 | came << 2 | 2;
+  if (held < (64u << 20) || (!account && !(account = everyone(getenv("CK_ACCOUNT") ? getenv("CK_ACCOUNT") : "/ck.account", 16384)))) { mine = held; return 1; }
+  for (int i = 0; !claim && i < 128; i++, none = 0) if (CAS(account[8 + 4 * i], &none, me)) { claim = account + 8 + 4 * i; ST(claim[3], 0); ST(claim[2], mine); ST(claim[1], 2);
+    for (top = LD(account[3]); top <= (uint64_t)i && !CAS(account[3], &top, (uint64_t)i + 1);) ; }   /* the account reads its rows up to the top */
+  for (uint64_t *row = account + 8; row < account + 8 + 4 * 128; row += 4)
+    if (kill((pid_t)((who = LD(row[0])) >> 42), 0) && errno == ESRCH) CAS(row[0], &who, 0);   /* a row of a process gone is given back */
+    else if (row != claim && who % 4 == 2 && LD(row[1]) % 256 == 2 && !(LD(row[2]) >> 50 & 1)) held += LD(row[2]);   /* the standing claims, not those asking */
+  if (held > (uint64_t)sysconf(_SC_PHYS_PAGES) * (uint64_t)sysconf(_SC_PAGESIZE)) return 0;
+  mine += growth; if (claim) ST(claim[2], mine);
+  return 1;
+}
+static int host_has_growth(uint64_t old, uint64_t next) {   /* how long its growths waited on the account, and those it gave up on, are state of its lane */
   if (old / GROW_CHUNK == next / GROW_CHUNK) return 1;
-  uint64_t growth = next - old;
-  int gives = (growth < GROW_CHUNK ? GROW_CHUNK : growth) <= host.memory();
-  ln->starved += !gives;   /* a growth the host had no memory for is state of its lane */
-  return gives;
+  for (int waits = 0; !machine_gives(next - old < GROW_CHUNK ? GROW_CHUNK : next - old); waits++, ln->waited += 10000000) {
+    if (waits == 1000) { ln->starved++; return 0; }
+    usleep(10000);
+  }
+  return 1;
 }
 static uint64_t pages_for(uint64_t bytes_needed) { return (bytes_needed + FB_PAGE - 1) & ~(uint64_t)(FB_PAGE - 1); }
 static uint64_t area_extent(const Area *a, uint64_t count) {
@@ -1048,7 +1052,15 @@ static int is_recipe(H f) { return f && nd[f].comp && nd[f].bp == E(RECIPE) && n
 static int is_lazy(H f) { return f && nd[f].comp && nd[f].bp == E(LAZY) && nd[f].n == 1; }
 /* Entry e names data: a node under it answers itself and e cannot be bound. A leaf, e below 0, is data too. */
 enum { BLUEPRINTS = 1 };              /* the package of the kinds */
-static int is_data(long long e) { return e < QUOTE || e == RECIPE || (e > NATIVE_OP && e < BLUEPRINT) || e == BINDING || e == LAZY || e == TRAIL || e == CLOSED || e == ROOM || e == ROOM_TRAIL || e == SUBSTRATE || e == LANE; }
+/* What each operation is: data answers itself, basic acts on values in hand, quick makes a value, standing takes no step. */
+enum { K_DATA = 1, K_BASIC = 2, K_QUICK = 4, K_STANDS = 8, DATUM = K_DATA | K_STANDS, VALUED = K_BASIC | K_QUICK };
+static const uint8_t kind_of[LAST + 1] = { [0 ... QUOTE - 1] = DATUM, [QUOTE] = K_STANDS, [ARG] = K_STANDS, [RECIPE] = DATUM, [SELF] = K_STANDS,
+  [ADD ... LT] = VALUED, [NATIVE_OP + 1 ... BLUEPRINT - 1] = DATUM, [BLUEPRINT ... JOIN] = VALUED, [BIND] = K_BASIC, [BINDING] = DATUM, [LAZY] = DATUM,
+  [READ ... CLOCK] = K_BASIC, [DIV] = VALUED, [MOD] = VALUED, [FAULT] = K_BASIC, [ENCODE ... HOLD] = K_BASIC, [HELD] = VALUED, [TRAIL] = DATUM,
+  [NOTE ... HOST] = K_BASIC, [BOUND] = K_BASIC, [NOTHING ... CLOSE] = K_BASIC, [CLOSED] = DATUM, [BAND ... SHR] = VALUED, [FAST] = K_BASIC,
+  [ROOM ... ROOM_TRAIL] = DATUM, [TAKE ... STORE] = K_BASIC, [WADD ... UMOD] = VALUED, [HOST_TARGET ... HAS_TARGET] = K_BASIC, [SUBSTRATE ... LANE] = DATUM };
+static int is(long long op, int k) { return (uint64_t)op <= LAST && kind_of[op] & k; }
+static int is_data(long long e) { return e < 0 || is(e, K_DATA); }
 /* What is called is a recipe, or a recipe closed over values: those come first among its arguments.
  * Answers the recipe or nothing, and in full the n values of a made ready for it, in hand. */
 static int closed(H v) { return v && nd[v].comp && nd[v].bp == E(CLOSED) && nd[v].n; }
@@ -1076,7 +1088,6 @@ static H seen_as(Status tag, H v) { Status why; H p[2] = { notice(tag), v }; ret
  * names. Those move down in the order they were made. A node is always newer than its parts, so one
  * pass from the newest finds what is kept and one from the oldest moves it; a kept node whose
  * writer is given back is written by the choice that kept it. */
-#define MARKS (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids
 static uint32_t *fw; static H fnode, ret_door, seed_frame_door; static uint64_t live_next; static uint32_t live_every = 1; static void forwarded(void); enum { LIVE_AT_EXIT = 256, PINNED_AT = 4096 };   /* fb->me.forwarding: 1 marks what the run holds, 2 forwards it */
 static void root(H h) { if (h >= fb->me.low && h < fb->me.top) fw[h - fb->me.low] = 1; }
 #define FW(x) do { H f_ = (x); if (fb->me.forwarding == 1) root(f_); else if (f_ >= fb->me.low && f_ < fb->me.top && fw[f_ - fb->me.low]) (x) = fw[f_ - fb->me.low]; } while (0)   /* a commit's forwarding: only what met equal content moves */
@@ -1333,7 +1344,7 @@ COLD void commit(void) {
 static void opening(void) { uint64_t t; room(A_CHOICE_POINTS, (uint64_t)ncp + 1); if (ncp) return;
   if (!shared) seen[0] = sw; else do { t = LD(sub->tide); for (uint64_t j = LD(sub->a[S_LANES].n); j-- > 0; ) seen[j] = lsw(j, 0); } while (t != LD(sub->tide)); }
 static void choice(H x, uint32_t all, uint32_t i, uint32_t coll, uint32_t env) {   /* a choice point made at x, where things stand now */
-  opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, MARKS }; ncp++; }
+  opening(); cp[ncp] = (ChoicePoint){ E(CHOICE_POINT), x, all, x, i, env, W->k, nfr, nlink, nact, nargp, coll, nbind, ntrail, nafter, nrtrail, (uint32_t)nn, (uint32_t)ncoll, nkids, nbytes, N(A_ROOMS), nids }; ncp++; }
 static void CK_LEAF_ABI remake_request(void) { die("a remake leaf asked the walker while its node tables were moving"); }
 static Ret remade(void *leaf, int64_t *arg) { uint64_t serve = W->serve; W->serve = (uintptr_t)remake_request; Ret r = host.call(leaf, arg); W->serve = serve; return r; }
 /* Remake the start oldest first. Once forwarding begins the member must finish or exit. */
@@ -1661,9 +1672,8 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (nd[impl].comp) {
     uint32_t up = node ? from : act[from].up, cut = node ? W->cut : act[from].cut;      /* given answers, it has no user */
     if (!node) last(up);                                                                /* of its own: its caller's */
-    uint32_t sees = sees_of(b, lim, from) | cool;
     if (!nd[impl].trusted) stray(from);              /* a recipe no writer's file holds */
-    W->env = enter(impl, a, c, sees, up, cut, b); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
+    W->env = enter(impl, a, c, sees_of(b, lim, from) | cool, up, cut, b); act[W->env].since = since_for(impl, from); if (!node || !is_lazy(impl)) W->cut = ncp;
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
   Status got = execute_code(impl, a, c, node, from, 1, NULL);
@@ -1683,9 +1693,11 @@ static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 t
 }
 /* Entries 64 to 71: a node taken apart, a node built from parts, and an entry bound. A build
  * the encoding refuses answers nothing, and the reason is the refusal's word. */
+static const uint8_t takes[DIV - BLUEPRINT][2] = { {1, 1}, {1, 1}, {2, 3}, {2, 2}, {1, 1}, [PACK - BLUEPRINT ... LAZY - BLUEPRINT] = {2, 2},
+  {1, 1}, {1, 1}, {1, 2}, {1, 4}, {0, 0}, {1, 1}, {1, 1} };   /* the fewest and most parts of blueprint, count, child, byte, leaf; pack to lazy; read, print, id, file, clock, step, outcome */
 static void parts(long long op, const H *a, uint32_t c, int own) {
   Status why = S_OK; int64_t k = 0; H x = a[0], l = c >= 2 ? a[1] : 0;
-  if (c != (op == CLOCK ? 0u : op == BLUEPRINT || op == COUNT || op == LEAF || op >= READ ? 1u : 2u) && !(op == CHILD && c == 3) && !((op == ID || op == FILE_OP) && c == 2) && !(op == FILE_OP && (c == 3 || c == 4))) { fault(S_ARITY); return; }
+  if (c < takes[op - BLUEPRINT][0] || c > takes[op - BLUEPRINT][1]) { fault(S_ARITY); return; }
   int64_t within = 0;                    /* (file path request seconds): the peer answers within seconds, or has not answered */
   if (op == FILE_OP && c == 4 && (a[3] != E(YES) || a[2] == E(STORE))) { fault(S_KIND); return; }
   if (op == FILE_OP && c >= 3 && a[2] != E(STORE) && (!a[2] || !geti(a[2], &within) || within <= 0)) { fault(S_KIND); return; }
@@ -1855,8 +1867,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
       if (o < 0) { nothing_as(S_RANGE); return; }
       at = N(A_ROOMS); uint64_t len = sizeof(Room) + (((uint64_t)o + 7) & ~7ull); room(A_ROOMS, at + len);
       memset(rooms + at, 0, len); *(Room *)(rooms + at) = (Room){ a[0], W->at, 0, {0}, (uint64_t)o }; N(A_ROOMS) = at + len;
-      uint8_t b[8]; for (int i = 0; i < 8; i++) b[i] = (uint8_t)(at >> (8 * i));
-      W->v = mk(0, E(ROOM), b, 8, &why); return;
+      W->v = mk(0, E(ROOM), &at, 8, &why); return;   /* its place, as the region's words lie: little-endian */
     }
     uint64_t mask = w == 8 ? ~0ull : (1ull << (8 * w)) - 1;
     if (!nd[a[0]].comp && nd[a[0]].bp != E(ROOM) && geti(a[0], &ar)) {   /* an area of the region by its number, past them the head and the substrate's */
@@ -1916,15 +1927,13 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (W->mode == M_FAULT) { ntext = mark; return; }
     fb->me.taken += reading;          /* a start that takes from the host is not saved */
     if (!arg[0]) { nothing_as(S_NO_SYMBOL); ntext = mark; return; }
-    Ret r;
     ntext = mark;                     /* given back before the call, since a crash does not return here */
 #ifdef __CYGWIN__
     int64_t block[8] = { (int64_t)(intptr_t)arg };
-    r = called(win_dispatch, block, 0, 0);
+    W->v = mki(called(win_dispatch, block, 0, 0).v);
 #else
-    r = called((void *)(intptr_t)arg[0], arg + 1, 0, 0);
+    W->v = mki(called((void *)(intptr_t)arg[0], arg + 1, 0, 0).v);
 #endif
-    W->v = mki(r.v);
     return;
   }
   if (op == PEEK || op == HANDLE || op == AT) {   /* the region read by a program in it: its bytes, and where a node is */
@@ -2021,10 +2030,6 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
  * answers: code that declines is run again by the walker, so the cells are put back. With 256 added the answer is
  * asked as a number: k 0, or k 2 for nothing, or k 3 for a node that is no number. Otherwise k 4 and a handle, none for
  * nothing. A fault goes to the walker and does not come back here. */
-static int basic(long long op) {
-  return op >= ADD && op <= LAST && !is_data(op) && op != NATIVE_OP && op != UP && op != BASE && op != STEP
-      && op != OUTCOME && op != LAYER && !(op >= RANGE && op <= OUTSIDE) && op != AFTER;
-}
 static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t op, int64_t cm) {
   int64_t v[6] = { a0, a1, a2, a3, a4, a5 }, m; H a[8] = {0}, x; uint32_t c = cm & 255, n = 0; int num = op >> 8 & 1; Status why;
   if ((op & 255) == ASK_SUSPEND) { if (coding != 1 || !known(a0)) { fault(S_KIND); faulted(); } suspend((H)a0, (const uint8_t *)(intptr_t)a1, a2, a3); return (Ret){ 1, 4 }; }
@@ -2070,7 +2075,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
-    else if (op == NATIVE_OP) native_asked(a, c); else if (!basic(op)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
+    else if (op == NATIVE_OP) native_asked(a, c); else if (!is(op, K_BASIC)) fault(S_KIND); else { H at = W->at; if (op == PACK && making && codex == foreign) W->at = E(PACK); base(op, a, c, W->env, 0); W->at = at; }
     if (W->mode == M_FAULT) faulted();
   }
   if (!num) return (Ret){ W->v, 4 };
@@ -2118,11 +2123,10 @@ HOT H own(H y) {
  * node it is a part of, with no frame, link or return of its own: valued says 0 when a binding, an argument that is nothing or a
  * fault ends that, and the node is walked as before, or the fault is the step's. */
 #define DEEP 4
-static int quick(long long op) { return (op >= ADD && op <= LT) || (op >= BLUEPRINT && op <= JOIN) || op == DIV || op == MOD || op == HELD || (op >= BAND && op <= SHR) || (op >= WADD && op <= UMOD); }
 static int stands(H y, int deep) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n;
-  if (op < 0 ? !nd[y].comp : is_data(op) || op == QUOTE || op == ARG || op == SELF) return 1;
-  if (!deep || !quick(op) || !c || c > 6) return 0;
+  if (op < 0 ? !nd[y].comp : is(op, K_STANDS)) return 1;
+  if (!deep || !is(op, K_QUICK) || !c || c > 6) return 0;
   for (uint32_t j = 0; j < c; j++) if (!stands(KID(y, j), deep - 1)) return 0;
   return 1;
 }
@@ -2137,7 +2141,7 @@ static int foreign_node(H x) {
 }
 static int valued(H y, H *v) {
   long long op = nd[y].comp ? catn(nd[y].bp) : -1; uint32_t c = nd[y].n; H b[6], at = W->at;
-  if (!quick(op)) return (*v = own(y)) != 0;
+  if (!is(op, K_QUICK)) return (*v = own(y)) != 0;
   if ((nbind || nout) && bound(nd[y].bp, E(STEP), act[W->env].lim)) return 0;
   for (uint32_t j = 0; j < c; j++) if (!valued(KID(y, j), &b[j])) return 0;
   W->at = y; base(op, b, c, W->env, y); if (W->mode == M_FAULT) return 0;
@@ -2220,8 +2224,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         uint32_t j = (uint32_t)argn(KID(x, 0)); W->env = again(W->env, j + 1); ARGS(act[W->env].off)[j] = (Argument){ v, 0 }; W->x = KID(x, 2); break; }
       if (W->mode == M_FAULT) break;
       W->k = push(F_LET, x, 0, W->env, W->cut, 0, W->k, 0); W->x = KID(x, 1); break;
-    case SEQ:
-      if (!c) { answer(E(YES)); break; }
+    case SEQ:                             /* none: yes, as the parts below answer when there are none */
       i = 0; v = E(YES);
     parts:                                /* its parts that stand are done here, in order: a need that fails fails the step, a cut cuts */
       for (int k; i < c && (k = part(KID(x, i), &t)) >= 0 && valued(t, &v); i++) {
@@ -2477,8 +2480,7 @@ static H program_node(const char *path, int from, int to) {   /* the program's n
   H x = file_node(path); if (!from && !to) return x;
   uint64_t n = (to ? (uint64_t)to : nd[x].n) - (uint64_t)from; H *rest = talloc(n * sizeof *rest); Status why;
   for (uint64_t i = 0; i < n; i++) rest[i] = KID(x, (uint64_t)from + i);
-  if (!(x = mk(1, E(SEQ), rest, n, &why))) { say("refused ", SAYS(why)); exit(1); }
-  return x;
+  return mk(1, E(SEQ), rest, n, &why);   /* a seq has no rule and these parts are a node's: it is never refused */
 }
 /* The numeric port accepts resolved content ids. A frozen graph already contains its links. */
 static const uint8_t ice_header[8] = { 67, 75, 73, 67, 69, 49, 10, 0 };
@@ -2612,13 +2614,16 @@ static H rest_load(void) {
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
 }
-static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, called with a: its answer, or nothing */
-  Status why; H q[8]; if (!v || n > 7) return 0;
+static H turn(H *q, uint32_t n) {        /* q[0] called with the rest, each as it is: its answer, or nothing */
+  Status w; for (uint32_t i = 0; i < n; i++) q[i] = mk(1, E(QUOTE), &q[i], 1, &w);
+  run(mk(1, E(CALL), q, n, &w)); return W->outcome == 'n' ? W->v : 0;
+}
+static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, called with a */
+  H q[8], r; if (!v || n > 7) return 0;
   q[0] = KID(v, w); for (uint32_t i = 0; i < n; i++) q[i + 1] = a[i];
-  for (uint32_t i = 0; i <= n; i++) q[i] = mk(1, E(QUOTE), &q[i], 1, &why);
-  run(mk(1, E(CALL), q, n + 1, &why));
+  r = turn(q, n + 1);
   if (W->outcome == 'f') show(2, "region/rest.ck faulted: ", W->reason ? W->reason : E(NO));   /* a mistake of the saver is seen, not taken for no image */
-  return W->outcome == 'n' ? W->v : 0;
+  return r;
 }
 static int spent(void) { for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return 1; return 0; }   /* a region that is full takes no more */
 /* A folder written to is held to its bytes when the process ends, by taking away the files used longest ago: region/trim.ck, read only then and
@@ -2789,18 +2794,13 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
 /* The numeric port is the recipe of ice/port.ck beside the executable, built by form/port.ck. A call of it answers the reply to the
  * request before (a status and what to say, or nothing) and then reads the next, which it answers as a list of the node to run,
  * or answers the number the process leaves with. A request is run here, alone, since a choice open under it refuses the host. */
-static H turn(H code, H status, H why, H more) {
-  Status w; H q[4] = { code, status, why, more };
-  for (int i = 0; i < 4; i++) q[i] = mk(1, E(QUOTE), &q[i], 1, &w);
-  run(mk(1, E(CALL), q, 4, &w)); return W->outcome == 'n' ? W->v : 0;
-}
 static int port(int status, H why) {
   char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
-  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w), r = code ? turn(code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO)) : 0;
+  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
-    r = turn(code, mki(W->outcome == 'n' ? 1 : W->outcome == 'f' ? 2 : 0), v, E(YES));
+    r = turn((H[]){ code, mki(W->outcome == 'n' ? 1 : W->outcome == 'f' ? 2 : 0), v, E(YES) }, 4);
   }
   return r && geti(r, &rc) ? (int)rc : 2;
 }
