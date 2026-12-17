@@ -82,11 +82,10 @@ starts and checks actual image entry.
   the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
-  children, 32 GiB for each settled index), 4 GiB for the rooms, 1 GiB for the process's two
+  children, 32 GiB for each settled index), 4 GiB each for rooms, effects and declines, 1 GiB for the process's two
   working indexes, one word for each handle a lane has for the four tables keyed by handle, and
-  the stack last, up to 64 MiB, under a page nothing may touch. A process alone reserves 2.72 TiB of
-  addresses, so below those reservations the allowance is the one limit on an area. The
-  allowance is a word of its own, `member.allowance`, not an area's capacity.
+  the stack last, up to 64 MiB, under a page nothing may touch. These reservations use
+  address space. Pages count against `member.allowance` as the process fills them.
 - At startup, the machine's physical memory is divided by the number of online CPUs plus one,
   leaving room for other work: a share of the machine, not the free pages of one moment, which a
   neighbour's passing spike can empty. Each megabyte of growth asks the same share again; on macOS
@@ -281,6 +280,7 @@ table, by the layout's rows, and the member part after them.
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
 | asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
+| declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
 | suspended | byte-table | the functions of code suspended at an answer: for each, its recipe and values, its leaf, the answers given, the place it goes on at and its frame; one lies under each choice that enters it again, and records of choices that are gone are taken away when the next is made |

@@ -151,6 +151,14 @@ operand order available. No query text is evaluated while compiling.
 
 For a running Form program, `saved("declines")` reads the current compiler
 refusals. Use `saved("walked")` to inspect bindings and their handoff counts.
+The framebuffer records native declines even when the walker later answers.
+The histogram groups repeated events by binding, code offset, argument mask,
+return kind and reason. The first column of each individual event is its step.
+
+```sh
+make ask Q='region("/ck.name") saved("form-fallback-histogram") | take(10)'
+make ask Q='region("/ck.name") saved("form-fallbacks") | take(3)'
+```
 
 For a NUMS program run with `CK_FB=/ck.name`, ask the kept region for the phase,
 the reason and the declaration with its actual arguments.

@@ -1380,9 +1380,7 @@ static void printing_dropped(uint32_t from) {            /* the marks of a print
   while (ntk > from) { H h = tk[--ntk]; if (later(A_PRINT_NUMBERS, h)) pnum[h] = 0; }
   for (uint32_t j = 0; j < nopen; j++) if (later(A_PRINT_NUMBERS, opened[j])) pnum[opened[j]] = 0;
 }
-/* A fault in code, or an area it fills, is met by the walker too, at the same place only when code took everything in the walker's
- * order, and code that keeps what the walker does not (calls not made yet, its own frames) can fill an area the walker does not. Where there is a recipe
- * to fall back on, either one ends the code as a decline: what it did is put back and the walker says what happens. */
+/* A speculative fault rolls the call back so the walker can report the result in execution order. */
 static Ret called(void *fn, const int64_t *a, int again, uint32_t count) {        /* coding: how deep in calls of code; coded, the clock's time in them */
   int was = coding; volatile int64_t t = was ? 0 : h_profile_clock();
   jmp_buf here, *outer = back; uint64_t text = ntext, parts = ntb; volatile Ret r = { 0, 3 };
@@ -1441,11 +1439,7 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
   for (int i = 0; w && nd[w].comp && nd[w].n && KID(w, 0) == E(CODE) && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) { if (act[env].since == UINT32_MAX) fb->me.unclean++; else fb->me.moved++; } return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
   return 0;
 }
-/* Code answers nothing (k 5) with its status in v, when its answer is the nothing a last step gave and no bit of the four of
- * decline, nothing, fail and cut is set: 0x10, a sum out of range; 0x40, an operation it asked, whose reason is in the machine.
- * Code of base.floor declines with k 7 and its status, and fails when the fail is all of it. The walker's reason after a fail is the last nothing's: where
- * code turned a nothing into a fail it marks the machine loose, since an inline step's nothing left no reason there, and a fail
- * of code marked loose declines. The mark of a call is its callers' too: what it saw, they saw. */
+/* Kind 5 carries the reason for nothing. A loose failure lacks that reason and declines. */
 #define NOTHING_WHY(s) ((s) == 0x10 ? S_RANGE : (s) == 0x40 ? S_OK : (s) == 0x100 ? S_ZERO : (s) == 0x80 || (s) == 0x200 ? S_NOTHING_IN : (s) == 0x400 ? S_KIND : (s) == 0x800 ? S_NO_ANSWER : (s) == 0x1000 ? S_ARG : (s) == 0x2000 ? S_EMPTY : (s) == 0x4000 ? S_FAULT : S_DECLINED)
 /* ---- code that answers more than once ---------------------------------------------------------------------------------
  * A function base.floor writes for a recipe that answers more than once is suspended at each answer: it asks to have its frame
@@ -1526,6 +1520,19 @@ static void uncells(uint32_t from) {      /* the holds on the cells' trail since
   ntrail = w;
 }
 static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : r.k == 4 ? known(r.v) : 0; }
+static int declined(Ret r) { return r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED); }
+static H entered(H x, uint64_t *at) { int64_t k; *at = 0;
+  if (!x || !nd[x].comp) return x;
+  H leaf = nd[x].bp;
+  if (nd[x].n != 1 || !leaf || nd[leaf].comp || !code_target(leaf) || !geti(KID(x, 0), &k) || k < 0 || (uint64_t)k + 2 > nd[leaf].n / 4) return 0;
+  if (bytes[nd[leaf].off + 4 * ((uint64_t)k + 1) + 3] >> 2 != 5) return 0;
+  *at = 4 * ((uint64_t)k + 1); return leaf;
+}
+/* A decline survives undo. Keep catalogue numbers and table offsets, never handles into released frames. */
+COLD void missed(uint32_t b, H target, uint64_t told, Ret r) {
+  uint64_t off; entered(target, &off); uint64_t n = N(A_DECLINES); room(A_DECLINES, n + 1);
+  ((Decline *)PLACE(A_DECLINES))[n] = (Decline){ W->step, b ? (uint64_t)catn(B(b)->entry) : 0, off, told, (uint32_t)r.k, !r.k || r.k == 5 || r.k == 7 ? (uint32_t)r.v : 0 };
+  N(A_DECLINES) = n + 1; }
 static int landed(void *fn, int64_t *arg, H leaf, int own) {
   H prior_reason = W->reason; int fc = trying; trying = 0;   /* A declined call leaves the walker its incoming reason, below the keep floor. */
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
@@ -1547,7 +1554,8 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   fb->me.roots = chain; fb->keep = floor ? (uint32_t)nn : 0;
   int failed = r.k == 7 && r.v == 4 && !W->loose; W->loose |= loose; owned = was_owned;
   H v = 0; if (fc && ((v = answered(r)) || failed || (r.k == 5 && NOTHING_WHY(r.v) != S_DECLINED) || r.k == 9)) {   /* a call tried keeps its first answer and declines; code that kept a choice for more is handed too */ if ((tried_more = r.k == 9)) memcpy(&v, susp + (suspended - 1) * 8 + offsetof(Suspended, v), sizeof v), unsuspended((suspended - 1) * 8); tried = v ?seen_as(S_NODE, v) : seen_as(S_NOTHING, notice(failed ? S_NO_PATH : NOTHING_WHY(r.v))); r.k = 3; }
-  if (r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
+  if (declined(r) || (r.k == 7 && !failed)) {   /* a note stands, so no walk can redo what follows one: code that noted answers more than once only where it has no recipe */
+    if (!(fc && tried)) missed(who->b, who->leaf, arg[7], r);
     unjournal(0); nnoted = 0; restood(&stands); W->reason = prior_reason; codex = had; if (who->impl) passing = redone, passend = N(A_EFFECTS); else N(A_EFFECTS) = effects;   /* the walker makes again what it */
     if (!coding && !tried && ntrail == trailed && nbind + nout == bindings && nafter == held_back) give_since(began, gathering);   /* needs, */
     return 0; }                                                                           /* so the nodes made here are given back */
@@ -1567,30 +1575,17 @@ static int landed(void *fn, int64_t *arg, H leaf, int own) {
   else { nothing_as(S_RANGE); }
   return 1;
 }
-/* The values code is given: an integer as the number it is, any other as its node's handle. The
- * eighth argument says how many there are and, above its low byte, has a bit for each that came
- * as a handle. Code that takes numbers only declines when a bit is set. */
+/* The low byte counts arguments. Each bit above it identifies a node handle among raw numbers. */
 static int given(const H *a, uint32_t c, int64_t *arg, uint32_t slots) {
   if (c > slots) return 0;   /* base.args. Values past the sixth follow the region and mask on the stack. */
   arg[7] = c; for (uint32_t j = 0; j < c; j++) { int64_t *p = arg + j + (j < 6 ? 0 : 2); if (!geti(a[j], p)) { *p = a[j]; arg[7] |= 256u << j; } }
   return 1; }
-/* A leaf entered at function k of its table, (LEAF k): a node whose blueprint is the leaf, as base.floor writes one leaf for a
- * list of recipes. The leaf, and in at the offset of that word of its table, which must be a branch; else nothing. */
-static H entered(H x, uint64_t *at) {
-  int64_t k; *at = 0;
-  if (!x || !nd[x].comp) return x;
-  H leaf = nd[x].bp;
-  if (nd[x].n != 1 || !leaf || nd[leaf].comp || !code_target(leaf) || !geti(KID(x, 0), &k) || k < 0 || (uint64_t)k + 2 > nd[leaf].n / 4) return 0;
-  if (bytes[nd[leaf].off + 4 * ((uint64_t)k + 1) + 3] >> 2 != 5) return 0;
-  *at = 4 * ((uint64_t)k + 1); return leaf;
-}
-/* Every invocation, direct or attached to a recipe, uses the ABI carried by the leaf. */
 static Status execute_code(H leaf, const H *values, uint32_t count, H node, uint32_t from, int own, Suspended *as) {
   H whole = leaf; uint64_t at; leaf = entered(leaf, &at);
-  uint64_t abi = code_target(leaf); int64_t args[25] = {0}; if (!abi) return S_KIND;
+  uint64_t abi = code_target(leaf); int64_t args[25] = {0}; uint32_t b = as ? as->b : 0;
+  if (!abi || (!node && !given(values, count, args, sizeof args / sizeof *args - 2))) { missed(b, whole, count, (Ret){ S_KIND, 0 }); return S_KIND; }
   if (node) { args[0] = node; args[1] = from; args[7] = count; }
-  else if (!given(values, count, args, sizeof args / sizeof *args - 2)) return S_KIND;
-  void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL; if (!fn) return S_NO_NATIVE;
+  void *fn = HOST_ABI && abi == HOST_ABI ? birth(leaf) : NULL; if (!fn) { missed(b, whole, args[7], (Ret){ S_NO_NATIVE, 0 }); return S_NO_NATIVE; }
   Suspended bare = { .argn = node ? 0 : count }, *outer = who; who = as ? as : &bare; who->leaf = at ? whole : leaf; who->told = args[7]; who->own = (uint32_t)own;
   int got = landed((uint8_t *)fn + at, args, leaf, own); who = outer; return got == 2 ? S_NO_PATH : got ? S_OK : S_DECLINED;     /* no-path: it failed */
 }
@@ -1601,6 +1596,7 @@ static int passed(H leaf, const H *a, uint32_t c, int code) { int64_t arg[8] = {
 static void native_asked(const H *a, uint32_t c) {
   uint64_t at, n = N(A_EFFECTS), *e; H leaf = c ? entered(a[0], &at) : 0; int64_t arg[8] = {0}; void *fn = leaf && local_code(leaf) ? birth(leaf) : NULL;
   if (!fn || !given(a + 1, c - 1, arg, 6)) { fault(S_KIND); return; } if (passed(a[0], a + 1, c - 1, 1)) return; arg[6] = (int64_t)(intptr_t)fb; Ret r = host.call((uint8_t *)fn + at, arg);
+  if (declined(r)) missed(0, a[0], arg[7], r);
   room(A_EFFECTS, n + 8 * FX); e = fx + n / 8; e[0] = a[0]; memcpy(e + 1, arg, 64); e[9] = (uint64_t)r.v; e[10] = (uint64_t)r.k; N(A_EFFECTS) = n + 8 * FX; W->v = answered(r); }
 /* What the walker runs a recipe on when binding b of it is applied under lim from activation from. */
 static uint32_t sees_of(uint32_t b, uint32_t lim, uint32_t from) {
