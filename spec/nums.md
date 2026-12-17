@@ -596,14 +596,19 @@ choose one that fits the pipeline and extent. A group grid takes an explicit wid
 the pipeline limit. A concurrent batch can place a buffer barrier before a dependent stage.
 The GPU works in the region's own pages. The rooms area of the region is wrapped once, the
 first time a process uses the device, as one shared Metal buffer made without a copy
-(`metal.wrapped`, `newBufferWithBytesNoCopy`), from the first page of the area to its last; it
-lives as long as the process and its region, which never move under it. A station takes one
+(`metal.wrapped`, `newBufferWithBytesNoCopy`), from the first page of the area to its last. A wrap
+sees the pages it was made over: when the region is mapped again, as publishing a run by its
+process id does, the old wrap would read and write pages the region no longer holds. Each use
+therefore asks the host which memory object holds the wrap's first page (`metal.pages`,
+`mach_vm_region_recurse`) and, when it changed, makes a new wrap and releases the old one; a mounted
+station bound through the old wrap declines its turn (`metal.station-current`). A station takes one
 room for its scratch and bytes allocations, each at an aligned place in it, copies the bytes
 of a bytes allocation there once, and binds each by its offset in the wrap. A readback is
 read where the device wrote it; only a mapped file, which lies outside the region, is
 copied into a room first. The driver measures the page-rounded allocations against the
-GPU's working set, which Metal charges with the wrapped span too, and each buffer against
-its single-allocation limit. Memory pressure has no say: the room is taken as any growth of
+GPU's working set and each buffer against its single-allocation limit. Metal counts the
+whole wrapped span as allocated; the driver takes it out of that count, since the room a
+station uses is among its own allocations. Memory pressure has no say: the room is taken as any growth of
 the region is, through the process's allowance. The framebuffer rehearses the largest
 requested readback.
 
@@ -1805,9 +1810,10 @@ productions by number. The BMF cursor in `bmf/cursor.ck` serves both those produ
 and the rules a BML program declares inside `syntax { … }`. The language-specific terminals
 and the translation to NUMS live in `nums/bml-reader.ck`. Its `bml.terminal-matcher`
 returns the callback BMF invokes with the expected terminal, input and position.
-It skips BML whitespace and comments, then matches a literal, identifier, number,
-quoted string or other BML terminal. It caches each answer with its end position so
-a choice can retry the same terminal under the same reserved words.
+Alternatives at the same input position share the scan past whitespace and comments.
+An ASCII literal whose first byte differs from the next scalar fails before a cache
+entry is made. Other trials share their answers and end positions by terminal,
+input, first significant position and reserved words.
 
 ### Parse items and the search protocol
 

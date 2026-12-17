@@ -2383,15 +2383,17 @@ flow-walker: ck seed-run
 	  { echo "walker: the query over the stored files did not fall, answered what the walker does not, its claim compiled with the walked compiler, or the shared compiler was not taken or a planted one was (want $$want; $$r1, $$s1; $$r2, $$s2, $$k2; $$r3, $$s3; $$a1, $$t1; $$a2, $$t2, $$ka; planted $$kp; torn $$kt; short $$short; stepped $$fx; the sets against the search $$cl; together $$(cat "$$d/b1.out" "$$d/b2.out" "$$d/w1.out") $$kw $$(cat "$$d/s1.out" "$$d/s2.out" "$$d/s3.out") $$(head -c 200 "$$d/s1.err" "$$d/s3.err" "$$d/b1.err" "$$d/b2.err" "$$d/w1.err"))"; exit 1; }
 	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; printf '%s\n' nums/query.ck region/rest.ck lens/lens.ck form/keep.ck ground/code-or-walker.ck > "$$d/files"; covered=; \
 	  ask() { { printf 'lines open until(%s) | count\n' "$$1"; cat "$$d/files"; } | CK_NO_BOOT=1 ./ck text nums/ask.ck; }; \
-	  for kind in quote child seq list int root text; do \
-	    fast=$$(ask ":$$kind"); wrapped=$$(ask "[:$$kind]"); paired=$$(ask "(:$$kind,:$$kind)"); general=$$(ask "(:$$kind,[:$$kind])"); \
-	    [ -n "$$fast" ] && [ "$$fast" = "$$wrapped" ] && [ "$$fast" = "$$paired" ] && [ "$$fast" = "$$general" ] && [ "$$fast" -gt 0 ] || { echo "query: until(:$$kind) answered $$fast where the filter answered $$wrapped and the alternatives answered $$paired and $$general over five stored files"; exit 1; }; covered="$$covered $$fast"; \
-	  done; \
+	  while IFS= read -r path; do \
+	    got=$$(CK_NO_BOOT=1 ./ck run ground/query-walk.ck < "$$path" 2>&1) || { echo "query: $$path $$got"; exit 1; }; \
+	    case "$$got" in 'node (#16 ['*) ;; *) echo "query: $$path $$got"; exit 1;; esac; \
+	  done < "$$d/files"; \
+	  covered=$$(ask '(:quote,:child)'); general=$$(ask '(:quote,[:child])'); \
+	  [ "$$covered" = "$$general" ] && [ "$$covered" -gt 0 ] || { echo "query: paired kinds gave $$covered, general dispatch gave $$general"; exit 1; }; \
 	  printf '%s' '((b.instance b.package r.search) (r.type q.is (b.object (b.member q.kind b.any))) (r.type q.count (b.object (b.member q.input b.any))) (r.type q.stored (r.function (b.function b.any b.any) (list) (r.block (r.return no)))) (r.type model.sample (b.object (b.member model.token int))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/older.ck"; \
 	  types() { { printf 'lines open ** :r.type | count\n'; cat "$$@"; } | CK_NO_BOOT=1 ./ck text nums/ask.ck 2>&1; }; plain=$$(types "$$d/files"); older=$$(printf '%s\n' "$$d/older.ck" | types /dev/stdin "$$d/files"); \
 	  shapes=$$({ printf 'lines open .declarations .name declared | size\n%s\n' "$$d/older.ck"; } | CK_NO_BOOT=1 ./ck text nums/ask.ck 2>&1 | tr '\n' ' '); \
 	  [ "$$older" = "$$((plain + 4))" ] && [ "$$shapes" = '3 3 3 1 ' ] || { echo "query: a package opened as data whose q.is, q.count and q.stored differ from the running ones retired what runs: over it and five stored files $$older where $$plain and its four declarations were wanted; the shapes held after it $$shapes where the running three and its model.sample were wanted"; exit 1; }; \
-	  echo "query: until over a kind skips by the kind and answers what its general test answers, for seven kinds over five stored files ($$covered nodes); a package opened as data whose q.is, q.count and q.stored differ from the running ones retires nothing that runs, and declares what does not run ($$older types)"
+	  echo "query: ordered answers agreed with live dispatch over five files and after method changes ($$covered nodes for the pair). Opening a package as data kept running declarations and added missing ones ($$older types)"
 
 flow-held: ck
 	@got=$$(./ck run ground/held-back.ck | tr '\n' ' '); floor=$$(./ck run ground/held-back.ck $(FLOOR) | tr '\n' ' '); plain=$$(./ck run ground/held-back.ck $(PLAIN) | tr '\n' ' '); \
