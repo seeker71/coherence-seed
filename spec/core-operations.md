@@ -1066,6 +1066,12 @@ outside a layer the name means what it meant before, and the code would not be t
 emitter asks whether an operation it would replace by an instruction means, inside f, what the
 bootstrap means by it.
 
+Emitted code can also ask for `bound` with bit 512 set. The lookup starts in the running
+call's scope, optionally through the second entry. It gives the visible recipe body, a zero
+handle for no binding, or `no` for another implementation. A compiled arithmetic expression
+can then use a replacement read, argument or constant when its guards match. An unknown
+replacement still leaves a decline.
+
 ## Entry 103: after, a call held back
 
 `(after f a..)` is a call of the recipe f with the values a.., made later: when every choice
@@ -1440,9 +1446,9 @@ caller, and says whether to go on. A `first` that has its answer says stop, and 
 anything that declined. So a search crosses from one definition into another, and a definition
 may call itself while answering: every node under a node, each handed up through the calls
 above it. What a search keeps between answers lies in its frame for this reason: the code that
-takes an answer runs beneath the definition that gave it. Such a definition is compiled only in
-the leaf of one that searches it; asked for by itself it is refused, since the walker takes one
-answer at a time.
+takes an answer runs beneath the definition that gave it. For a recipe asked for on its own,
+the emitter can use the baseline compiler's `base.build` when loaded. Its native code suspends
+after giving an answer and resumes when the caller asks for the next one.
 
 **The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
 left at its end, when it was given fewer arguments than the recipe reads, and when the machine

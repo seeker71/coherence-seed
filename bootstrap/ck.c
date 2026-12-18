@@ -1949,12 +1949,8 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
     W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took, or no */
   }
-  if (op == BOUND) {                  /* what runs an entry or a recipe: its newest binding as a node, the entry, the implementation and whether that runs on its own binding, as one made */
-    uint32_t r = a[0] ? bound(a[0], 0, ~0u) : 0;       /* in a layer does. Seen from the top of the program, or, with a second */
-    if (r && c == 2) {                /* entry, as that entry's own implementation sees it */
-      uint32_t of = a[1] ? bound(a[1], 0, ~0u) : 0;
-      r = of ? bound(a[0], 0, of > OUT ? (PM | out[of-OUT-1].sees << FB_OUTSIDE_SHIFT) : (OMOST << FB_OUTSIDE_SHIFT | bd[of-1].sees)) : 0;
-    }
+  if (op == BOUND) { uint32_t of = c == 2 && a[1] ? bound(a[1], 0, ~0u) : 0;
+    uint32_t r = a[0] && (c != 2 || of) ? bound(a[0], 0, of ? sees_of(of, ~0u, env) : ~0u) : 0;
     if (!r) { nothing_as(S_UNBOUND); return; }
     H p[3] = { a[0], B(r)->impl, (r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r ? E(YES) : E(NO) };
     W->v = mk(1, E(BINDING), p, 3, &why); return;
@@ -2040,6 +2036,10 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   if (op == (RECOVER | 512) && !c && who && who->given && who->gathered <= ncoll) { ncoll = who->gathered; return (Ret){ E(YES), 4 }; }
   if ((op & 255) == ASK_MKI) return (Ret){ mki(a0), 4 };
   if (op == (HELD | 768)) return (Ret){ geti(in_cell(known(a0)), &m) ? m : -1, 0 };   /* An optional dispatch hint cannot change the caller's reason. */
+  if (op == (BOUND | 512) && who && (c == 1 || c == 2)) {   /* Code guards the body visible at this call, optionally through a callee. */
+    uint32_t lim = who->impl ? who->sees : act[W->env].lim, via = c == 2 && known(a1) ? bound((H)a1, 0, lim) : 0;
+    uint32_t b = known(a0) && (c == 1 || via) ? bound((H)a0, 0, via ? sees_of(via, lim, W->env) : lim) : 0;
+    H f = b ? B(b)->impl : 0; return (Ret){ !b ? 0 : is_recipe(f) ? KID(f, 0) : E(NO), 4 }; }
   int terminal = op & 512; op &= 255; if (c > 6) c = 6;   /* base.op sets bit 9 only where a fault can leave the call */
   if (op == GATHERED && c < 2) {
     if (!c) return (Ret){ ntk, num ? 0 : 3 };
