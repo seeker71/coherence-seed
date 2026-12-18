@@ -1353,7 +1353,7 @@ check-header: ck
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.kept.$$$$) > /dev/null 2>&1 || true; $(call fb,drop /ck.steps.$$$$) > /dev/null 2>&1 || true' EXIT; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text lens/to-words.ck lens/all.ck <lens/rows.ck | shasum -a 256); \
 	  cp -R .ck-header-stage "$$d/images"; for n in 1 2 3 4; do printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib$$n.ck"; done; \
-	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
+	  run() { env CK_MEMORY_BYTES=$(STAGE_BYTES) CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.kept.$$$$ ./ck text lens/to-words.ck lens/all.ck "$$d/lib$$1.ck" <lens/rows.ck | shasum -a 256; }; \
 	  share() { $(MAKE) -s ask Q="region(\"/ck.kept.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$1, $$3}'; $(call fb,drop /ck.kept.$$$$) > /dev/null 2>&1 || true; }; \
 	  r1=$$(run 1); s1=$$(share); f=$$(ls "$$d"/digests-code/*-lens); [ "$$(ls "$$d"/digests-code/*-lens | wc -l | tr -d ' ')" = 1 ] || { echo "header: the lens's code was not kept as one file by what it was made from"; exit 1; }; \
 	  cp "$$f" "$$d/kept"; touch -t 202001010000 "$$f"; touch -t 202001010001 "$$d/then"; \
@@ -1369,7 +1369,7 @@ check-header: ck
 	  ./ck text lens/to-words.ck lens/all.ck <form/keep.ck | ./ck text lens/to-canonical.ck lens/all.ck > "$$d/good"; \
 	  printf 'junk' > "$$d/junk"; printf '#33\n(#16)\nextra' > "$$d/trailing"; : > "$$d/empty"; printf '(#16 (#' > "$$d/open"; \
 	  asked() { cp "$$d/$$1" "$$d/case"; shift; rc=0; out=$$(env "$$@" ./ck run "$$d/reads.ck" lens/all.ck form/interchange.ck 2> "$$d/said") || rc=$$?; printf '%s %s' "$$rc" "$$out"; }; \
-	  walker() { asked "$$1" -u CK_IMAGES CK_NO_BOOT=1; }; staged() { asked "$$1" CK_IMAGES="$$d/images" CK_DIGESTS="$$d/seen" CK_WALKED=/ck.steps.$$$$; }; \
+	  walker() { asked "$$1" -u CK_IMAGES CK_NO_BOOT=1; }; staged() { asked "$$1" CK_MEMORY_BYTES=$(STAGE_BYTES) CK_IMAGES="$$d/images" CK_DIGESTS="$$d/seen" CK_WALKED=/ck.steps.$$$$; }; \
 	  env -u CK_IMAGES CK_FB=/ck.steps.$$$$ ./ck run ground/add.ck > /dev/null; for case in junk trailing empty open good; do walker $$case > "$$d/walker.$$case"; done; answer=$$(cat "$$d/walker.good"); case "$$answer" in "0 node (#16 [#1 "*) ;; *) echo "header: the walker did not read the canonical print ($$answer)"; exit 1;; esac; \
 	  loop=; for n in 1 2 3 4; do [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-$$n"; done; \
 	  ls "$$d/images" > "$$d/before"; [ "$$(staged good)" = "$$answer" ] || loop="$$loop differs-at-5"; ls "$$d/images" | cmp -s - "$$d/before" || loop="$$loop unsettled"; \
@@ -1387,7 +1387,7 @@ check-header: ck
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" .ck-header-stage' EXIT; \
 	  printf '0' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/zero.run"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
 	  printf '(seq (step (read (file "region/places.ck"))) (load (fb.head-area) (fb.entered-at) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/entered.run"; \
-	  cp -R .ck-header-stage "$$d/images"; export CK_IMAGES="$$d/images"; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); alone=$$(./ck run "$$d/entered.run"); \
+	  cp -R .ck-header-stage "$$d/images"; export CK_MEMORY_BYTES=$(STAGE_BYTES) CK_IMAGES="$$d/images"; export CK_DIGESTS="$$d/digests"; ./ck run "$$d/zero.run" > /dev/null; ./ck run "$$d/zero.run" > /dev/null; got=$$(./ck run "$$d/entered.run" "$$d/lib.ck"); alone=$$(./ck run "$$d/entered.run"); \
 	  [ "$$got" = "$$alone" ] && [ "$$got" != 'node [#4]' ] && echo "header: a start through the stage whose list no saved start has, a library more, is entered from the longest saved start it begins with, the stage, its passes, the walker's files and the digest, and steps only what follows (in a digests folder of its own, where the first default start writes the walker's kept leaves and the second is the one saved)" || \
 	  { echo "header: a start through the stage with a library the saved starts do not hold was not entered from the saved start it begins with ($$got files, where that start alone entered $$alone)"; exit 1; }
 
