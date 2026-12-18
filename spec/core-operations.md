@@ -261,6 +261,12 @@ an executable payload for that ABI. The original bare `code` blueprint identifie
 `native` answers nothing with reason `no-native` when the identities differ. A binding
 declines that implementation and can continue with its recipe.
 
+A native fault keeps its reason through direct and attached calls. Return kind 6 carries
+the fault already raised by the runtime or a reason encoded as for kind 5. For a strict
+numeric expression that reads its last parameter, both CPU compilers can report a missing
+argument as `arg` before reading the stack. `ground/threads.ck` compares that short call
+with the walker alongside the full calls.
+
 `(has-target abi)` (entry 125) answers whether the process can use that target. The bootstrap
 answers yes for the current CPU ABI and no for every other; a target that is not the
 processor's binds the entry, as `host/metal-bind.ck` does for `metal-map64`. Its answer for
@@ -607,9 +613,10 @@ like any other.
 Text comes in through `file`, which reads the standard input under its usual path, and goes out
 at the end of a run: `./ck text F` runs F as `./ck run F` does and writes an answer that is a
 leaf as its own bytes. Nothing is written while a program runs, so nothing written needs undoing.
-The answer line of `ck run` is printed by the recipe `form/print.ck` answers, read from beside the
-executable and run after the program in its region on the bootstrap's code alone, so nothing the
-program bound changes it; a copy of `ck` takes that file with it.
+After the program ends, `ck run` reads `form/print.ck` beside the executable and prints the answer
+in the same region. The root activation sees no program bindings. In that scope the AArch64
+printer enters its compiled recipe directly at table entry zero. In a running program it keeps
+the binding checks. A copy of `ck` takes the printer with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
 `ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each
@@ -822,15 +829,15 @@ the binding beneath, or the bootstrap's own code, and a fail restores what it to
 that `all`, and so `(tuple ..)`, fails between its answers: a binding or an unbinding made inside
 one of them is gone before the next.
 
-With these a run can watch itself and change what runs it. `form/heat.ck` binds `heat.watch`,
-which puts a `lazy` on `call`: each call is counted in a note under its recipe, and at the
-hundredth the watcher steps off `call`, asks the emitter to compile that recipe, and takes its
-place again above the code that was bound. After ten thousand calls that bring nothing new it
-steps off for good. `ground/warms-itself.ck` runs three recursions under it: the long one starts
-on the walker and ends on machine code, a second is compiled the same way, and a third the
-emitter does not know stays on the walker until the watcher rests. The answers are the
-walker's, in 1.6 million walker steps where the first recursion alone takes 158.6 million
-there. The observer shows the bindings afterwards: watched, released, compiled, watched again.
+With these a run can watch itself and change what runs it. In `form/heat.ck`, `heat.watch`
+puts a `lazy` on `call`. It evaluates the target once and counts calls until the policy
+chooses whether to compile the recipe. For compiled self-recursion the watcher lets the
+caller evaluate each argument, including any nested calls. If the same code and watcher
+are still in place, it steps off `call` for the native invocation and returns on an answer
+or fault. Other bindings keep their usual checks. A fail restores the binding by undo.
+
+`ground/warms-itself.ck` checks the answers, the observations, the absence of native
+declines and the eventual release of the watcher while a third recursion waits for retry.
 
 ## Entries 94 to 96: the region, read by a program
 

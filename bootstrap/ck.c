@@ -1565,7 +1565,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own) {
     if (!suspended) die("code answered that it suspended and kept nothing");
     memcpy(&W->v, susp + (suspended - 1) * 8 + offsetof(Suspended, v), sizeof W->v); choice(W->at, CHOICE_RESUME, (uint32_t)(suspended - 1), 0, W->env);
     return S_OK; }
-  if (r.k == 6 && W->mode == M_FAULT) return S_FAULT;
+  if (r.k == 6) { if (W->mode != M_FAULT) fault(NOTHING_WHY(r.v)); return S_FAULT; }
   if ((uint64_t)r.k <= 1) W->v = answered(r);
   else if (r.k == 4 && known(r.v)) { W->v = (H)r.v; if (nd[r.v].comp && in_cell(E(FAST)) && nd[r.v].bp == held[E(FAST)]) W->k = push(F_ASIDE, (H)r.v, 0, 0, W->cut, W->reason, W->k, 1); }   /* code answered a node under the entry the cell of fast holds: the rest of its call, which the walker goes on with from the top, so what waits between two steps has its turn */
   else if (r.k == 5) { W->v = 0; if (NOTHING_WHY(r.v) != S_OK) W->reason = notice(NOTHING_WHY(r.v)); }   /* nothing with its reason */
@@ -1665,7 +1665,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     W->x = KID(impl, 0); W->mode = M_EVAL; return 1;
   }
   Status got = execute_code(impl, a, c, node, from, 1, NULL);
-  if (got != S_OK && got != S_NO_PATH) return 0;
+  if (got != S_OK && got != S_NO_PATH) return got == S_FAULT;
   W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
 /* The kept code: a file named "ck:kept/NAME" is read or written (file path content store) in a folder of its own beside the
@@ -2395,7 +2395,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         Status result = execute_code(a[0], a + 1, c - 1, 0, f.env, 1, NULL);
         if (result == S_KIND || result == S_ARITY) fault(result);
         else if (result == S_NO_PATH) W->mode = M_FAILED;
-        else if (result != S_OK) { nothing_as(result); }
+        else if (result != S_OK && result != S_FAULT) nothing_as(result);
         break;
       }
       if (op > LAST) { fault(S_KIND); break; }       /* an entry only code ran, and the code declined these values */
