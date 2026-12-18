@@ -76,10 +76,11 @@ starts and checks actual image entry.
   The stack grows with no call that could be asked, so it is charged whole when the region is made
   and is sized by the allowance: a part in `fb.stack-share` of it, at least `fb.stack-least` or
   half of a smaller allowance, and no more than its row of `fb.reserve`.
-- Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
-  allowance, so the layout is a fact of the nodes alone, the same on every host and at every
-  allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
-  the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
+- Each area has a ceiling from `region/layout.ck` (`fb.reserve`). The bootstrap caps
+  each ordinary reservation at twice the memory allowance plus finishing space.
+  This covers the program and its answer even when one table takes all available memory.
+  The layout ceilings include 2^31 records or words for walker tables, 4 GiB for born code,
+  the binding counts addressable by a limit word, and 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
   children, 32 GiB for each settled index), 4 GiB each for rooms, effects and declines, 1 GiB for the process's two
@@ -94,9 +95,9 @@ starts and checks actual image entry.
   the machine's memory or, on macOS, the host says its memory is critical. The lane's `waited` holds
   for how long, growing as it waits; a growth still refused then faults `full`. A row of a process
   gone is given back by the next process that reads the rows. Linux also checks free backing space for a named region. A finite address-space
-  limit lowers the allowance. Under a finite address-space limit, a private process caps each
-  reservation at what its allowance and finishing space can cover. Named regions and substrate
-  members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in
+  limit lowers the allowance. Named framebuffers use the same reservation rule as private
+  ones. Shared members retain the full handle range in their keyed tables so they can
+  address other lanes. Only touched pages are charged. `CK_MEMORY_BYTES` names the allowance in
   decimal bytes, below that share or above it; the host is still asked at each step of growth.
 - A request past the allowance follows Form's existing `full` fault for the growing area.
   As an area's high-water mark crosses a MiB boundary, the runtime samples the host again
@@ -131,7 +132,7 @@ function of what was read, and is saved once; every later start with the same na
   the program alone decides, as `irreversible`, `arity` or its own, leaves the start at rest.
 - **The name** is `region/rest.ck`'s, in two halves of 32 hex digits. The first is known before the
   start runs: the id of a list of whether the port is numeric, the executable's `LC_UUID`, the layout
-  version and the start's paths as given, a path under the executable's folder named from that folder,
+  version, the substrate offset and the start's paths as given, a path under the executable's folder named from that folder,
   so every checkout of one content gives the same. The second is the id of every file the start read,
   each path named the same way with its bytes. The file is `<name>.image` in a folder of the saver's own: `coherence-seed-images` in
   the folder `CK_IMAGES` names, otherwise `~/Library/Caches/coherence-seed/images` on macOS and
@@ -147,7 +148,7 @@ function of what was read, and is saved once; every later start with the same na
   and removes the images used longest ago, never the one just saved nor one another kept image is
   saved over, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
-  with an image signature (`CKREST3\n` or `CKREST1\n` for an older image). A builder's temporary file of that name older than ten seconds goes too. They are
+  with an image signature (`CKREST3\n` or `CKREST1\n`) or a witness signature (`CKREST2\n`) matching the file name. A witness older than ten seconds whose image is missing is removed. A builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
   no more than 256 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
   read) and a sixteenth of the disk's free space.

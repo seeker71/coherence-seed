@@ -1757,11 +1757,12 @@ ice-image: ck
 	  damage "$$one" "$$d/first"; is "$$(missed)" 1 'a damaged region page, kept in the member as the miss not intact (1)'; is "$$(cat "$$d/answer")" 'node [#4 01]' 'a damaged region page'; \
 	  cmp -s "$$one" "$$d/first" || { echo '  an image with a damaged page was not rebuilt'; fail=1; }; \
 	  CK_READS="$$d/reads" ask > /dev/null; is "$$(grep -c '/start.ck$$' "$$d/reads")" 1 'the file an entered start stands on, among what it read'; cmp -s "$$one" "$$d/first" || { echo "  the image entered to read its files changed"; fail=1; }; \
-	  pages() { low=$$(od -A n -t u8 -j 104 -N 8 "$$1" | tr -d ' '); spot=$$(od -A n -t u8 -j 72 -N 8 "$$1" | tr -d ' '); n=$$(od -A n -t u4 -j 12 -N 4 "$$1" | tr -d ' '); \
-	    od -A n -t u8 -j 88 -N $$((n * 24)) "$$1"; dd if="$$1" bs=16384 skip=$$((low / 16384)) count=$$(((spot - low + 16383) / 16384)) 2>/dev/null | head -c $$((spot - low)); }; \
-	  pages "$$one" > "$$d/pages"; rm -f "$$one"; CK_MEMORY_BYTES=67108864 ./ck run "$$d/program.ck" "$$d/start.ck" > /dev/null; \
-	  pages "$$one" | cmp -s - "$$d/pages" || { echo "  a start saved at another allowance saved other pages"; fail=1; }; \
-	  rm -f "$$one"; ask > /dev/null; cmp -s "$$one" "$$d/first" || { echo "  a build after the others differs from the first"; fail=1; }; \
+	  is "$$(CK_MEMORY_BYTES=67108864 ask)" 'node [#4 01]' 'a smaller layout'; small=$$(image | grep -Fxv "$$one"); \
+	  [ -f "$$small" ] && cmp -s "$$one" "$$d/first" || { echo "  distinct layouts did not keep separate images"; exit 1; }; \
+	  cp "$$small" "$$d/small"; rm -f "$$small"; is "$$(CK_MEMORY_BYTES=67108864 ask)" 'node [#4 01]' 'rebuilt smaller layout'; \
+	  cmp -s "$$small" "$$d/small" || { echo "  two builds of the smaller layout differ"; fail=1; }; \
+	  before=$$(ls -i "$$I"); ask > /dev/null; (CK_MEMORY_BYTES=67108864 ask) > /dev/null; \
+	  is "$$(ls -i "$$I")" "$$before" 'alternating layouts keep both images'; rm -f "$$small"; \
 	  bind 2; is "$$(ask)" 'node [#4 02]' 'a start file changed'; \
 	  cp -p "$$d/start.ck" "$$d/before"; bind 3; touch -r "$$d/before" "$$d/start.ck"; is "$$(ask)" 'node [#4 03]' 'changed with its size and times put back'; \
 	  bind 1; ask > /dev/null; cp "$$one" "$$d/first"; \
@@ -1769,6 +1770,7 @@ ice-image: ck
 	  printf '\000\000\000\000' | dd of="$$one" bs=1 seek=8 conv=notrunc 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'another layout'; cmp -s "$$one" "$$d/first" || { echo "  the image of another layout was not replaced"; fail=1; }; \
 	  cold=$$(CK_IMAGES= CK_MEMORY_BYTES=262144 ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1); is "$$(CK_MEMORY_BYTES=262144 ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1)" "$$cold" 'an allowance smaller than the image charges'; \
 	  is "$$(CK_SHARE=/ck.stale.$$$$ ask)" 'node [#4 01]' 'another layout by the setting CK_SHARE'; \
+	  shared=$$(image | grep -Fxv "$$one"); if [ -n "$$shared" ]; then rm -f "$$shared"; fi; \
 	  dd if="$$d/first" of="$$one" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'an image cut short'; cmp -s "$$one" "$$d/first" || { echo "  an image cut short was not replaced"; fail=1; }; \
 	  rm -f "$$one"; dd if="$$d/first" of="$$one.ab12cd" bs=16384 count=2 2>/dev/null; is "$$(ask)" 'node [#4 01]' 'a builder killed mid-save'; cmp -s "$$one" "$$d/first" && [ -e "$$one.ab12cd" ] || { echo "  a young builder's file was taken for an image, or removed"; fail=1; }; \
 	  rm -f "$$one"; touch -t 202001010000 "$$one.ab12cd"; is "$$(ask)" 'node [#4 01]' 'a builder killed long ago'; cmp -s "$$one" "$$d/first" && [ ! -e "$$one.ab12cd" ] || { echo "  an old builder's file was not removed"; fail=1; }; \
@@ -1840,7 +1842,11 @@ ice-image: ck
 	  is "$$(inside two)" 'node [#4 01]' 'the same start in a second checkout'; is "$$(inodes)" "$$first" 'the image of the first checkout, entered by the second and not made again'; seen=$$(witnesses); is "$$(printf '%s\n' "$$seen" | grep -c '\.seen$$')" 1 'the witness the second checkout keeps of its files'; touch -t 202001010000 "$$I"/*; touch -t 202001010001 "$$d/then"; \
 	  is "$$(inside two)" 'node [#4 01]' 'the second checkout, entered by its witness'; is "$$(witnesses)" "$$seen" 'the witness, kept as it was'; \
 	  is "$$(find "$$I" -newer "$$d/then" \( -name '*.seen' -o -name "$${first#* }" \) | wc -l | tr -d ' ')" 2 'the image and the witness an entry used, their last use moved'; \
+	  orphan="$$I/$$(printf '%064d.%032d.seen' 0 0)"; foreign="$$I/$$(printf '%064d.%032d.seen' 0 1)"; \
+	  live="$$I/$${first#* }"; live="$${live%.image}.$$(printf %032d 2).seen"; cp "$$I/$${seen#* }" "$$live"; \
+	  cp "$$live" "$$orphan"; printf 'unrelated' > "$$foreign"; touch -t 202001010000 "$$orphan" "$$foreign" "$$live"; \
 	  printf '(#71 #4096 (#36 [#4 02]))' | $(NODES) > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 02]' 'a start file of the second checkout changed, at its size'; \
+	  [ ! -e "$$orphan" ] && [ -f "$$live" ] && [ "$$(cat "$$foreign")" = unrelated ] || { echo "  saving a start did not distinguish orphan, live and unrelated witnesses"; exit 1; }; rm -f "$$foreign" "$$live"; \
 	  is "$$(inodes | wc -l | tr -d ' ')" 2 'the images of two checkouts that differ'; is "$$(inodes | grep -cxF "$$first")" 1 'the image of the first checkout, kept'; second=$$(inodes | grep -vxF "$$first"); \
 	  is "$$(inside one)" 'node [#4 01]' 'the first checkout after the second changed'; is "$$(inside two)" 'node [#4 02]' 'the second checkout entered again'; is "$$(inodes | sort)" "$$(printf '%s\n%s' "$$first" "$$second" | sort)" 'the two images, each entered'; \
 	  printf '(#71 #4096 (#36 [#4 03]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 03]' 'a start file of the first checkout changed'; \
@@ -2310,7 +2316,8 @@ check-replay: ck
 	  CK_FB="$$key" ./ck run "$$d/seen" >/dev/null; $(call fb,show $$key refusals) > "$$d/report"; \
 	  grep -E '^refusal .*"arg".*\(list 2 "first"\)' "$$d/report" >/dev/null && grep -E '^refusal .*"return".*\(list 1 "other"\)' "$$d/report" >/dev/null || { cat "$$d/report"; exit 1; }; \
 	  printf '(let inner {x | (let v (fault (tuple "boom" x)) v)} outer {y | (let w (call inner y) w)} (let a (call outer 5) a))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/read"; \
-	  got=$$(CK_FB="$$key" ./ck run "$$d/read") && { echo "fault region: a program that faults answered '$$got'"; exit 1; }; $(call fb,show $$key) > "$$d/at"; \
+	  got=$$(CK_MEMORY_BYTES=67108864 CK_FB="$$key" ./ck run "$$d/read") && { echo "fault region: a program that faults answered '$$got'"; exit 1; }; $(call fb,show $$key) > "$$d/at"; \
+	  reserved() { awk '/bytes reserved$$/ {print $$(NF-2); exit}' "$$1"; }; \
 	  grep -A1 '^activation .*(fault (join list (all (choice "boom"' "$$d/at" | grep -qx '  arguments  5' && grep -q '^  frame .* let .*(call (arg 1n) 5)' "$$d/at" || \
 	    { echo "fault region: after the answer line, the activation and the calls above it are not the faulting program's"; sed -n '/^activation/,/^cost/p' "$$d/at" | cut -c1-200; exit 1; }; \
 	  for grown in '(let build {n acc | (if (n = 0) acc (call (self) (n - 1) (tuple n acc)))} (let pick (choice 1 2) (call build 100000000 (tuple pick))))' '(let build {n | (if (n = 0) 0 ((call (self) (n - 1)) + 1))} (call build 100000000))'; do \
@@ -2319,7 +2326,8 @@ check-replay: ck
 	    case "$$got" in 'fault (#16 [#2 66756c6c] '*) ;; *) echo "fault region: a run that filled its region under 128 MB did not say so: '$$got'"; exit 1;; esac; \
 	    grep -Eq '^  (frame .*|x +)[(]call [(]self[)] [(]sub [(]arg 0n[)] 1[)]' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
 	  done; \
-	  echo "fault region: after the answer line the region still holds the faulting arguments and the calls above them; a region filled under 128 MB says full and which area"
+	  small=$$(reserved "$$d/at"); test "$$((small + 67108864))" -lt "$$(reserved "$$d/full")" || { echo "fault region: halving the allowance did not reduce the mapping"; exit 1; }; \
+	  echo "fault region: smaller allowances reserve less address space and both faults retain their calls and arguments"
 	$(verify_instrument)
 	$(verify_forecast)
 	@$(ends_started); name=/ck.check.$$$$; $(call fb,list) > /dev/null || exit 1; images=$(IMAGES); gate=$(scratch_dir); trap 'ends $$$$; rm -rf "$$images" "$$gate"' EXIT; mkfifo "$$gate/go"; printf '(seq (note "gate" (file "%s")) (step (read (file "%s"))))' "$$gate/go" "$(LONG)" | ./ck text lens/to-nodes.ck lens/all.ck > "$$gate/run.ck"; \

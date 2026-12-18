@@ -581,7 +581,7 @@ static void fb_open(void) {
   if (limited && limit.rlim_cur < budget) budget = limit.rlim_cur;
   uint64_t mem = budget / FB_PAGE * FB_PAGE;
   if (mem < (1u << 17) + 4 * FB_PAGE) die("insufficient host memory for the framebuffer");
-  uint64_t bound = limited && !seen_name && !getenv("CK_SHARE") && mem <= UINT64_MAX - SPARE ? mem + SPARE : UINT64_MAX;
+  uint64_t bound = mem <= (UINT64_MAX - SPARE) / 2 ? 2 * mem + SPARE : UINT64_MAX;   /* run, answer and finishing space */
   for (int i = 0; i < A_COUNT + S_COUNT; i++) {
     uint64_t bytes = L[i].reserve < bound ? L[i].reserve : bound;
     cap[i] = bytes > FB_BITS ? bytes / L[i].size : 0; }
@@ -589,7 +589,7 @@ static void fb_open(void) {
     if (LANED[i]) cap[i] = cap[SA(LANED[i] - 1)];
     if (L[i].reserve == FB_HANDLES) { cap[i] = getenv("CK_SHARE") ? SPAN : cap[SA(S_NODES)] + 8;   /* one for each handle: of the lane, or of any lane */
       bits += cap[i] * 4 / FB_PAGE + 2; } }                                           /* where the process may become a member */
-  cap[A_BINDINGS] = cap[A_BINDINGS] < PM ? cap[A_BINDINGS] : PM;   /* numbered inside a limit word: 23 bits for the program's, 7 from outside */
+  cap[A_BINDINGS] = cap[A_BINDINGS] < PM ? cap[A_BINDINGS] : PM;
   cap[A_TOUCHED] = (bits + 7) / 8;
   uint64_t deep = mem / FB_STACK_SHARE, least = mem / 2 < FB_STACK_LEAST ? mem / 2 : FB_STACK_LEAST; if (cap[A_STACK] > (deep > least ? deep : least)) cap[A_STACK] = (deep > least ? deep : least) / FB_PAGE * FB_PAGE;   /* the stack is charged whole: a part of the allowance, up to what the layout reserves; the walker's thread's own */
   if (cap[A_STACK] < (uint64_t)PTHREAD_STACK_MIN) die("insufficient host memory for the stack");
