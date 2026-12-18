@@ -715,7 +715,10 @@ records the sequence of native invocations emitted by that action. The next
 occurrence appends the same sequence to the batch in order. Inline bytes, word
 values and grid dimensions enter the key before they pass through native scratch
 storage. The index belongs to one recording. The finished batch owns the
-invocations and copied argument data it needs for replay.
+invocations and copied argument data it needs for replay. Recording a new invocation
+replaces any buffer metadata at its address, including when the new selector has
+no buffer arguments. Each new plan replaces its original and most recent binding
+lists together. A cache hit can reuse the latest list for the same input slots.
 
 A worker can call `metal.schedule-batch(batch, boundary)` by ID. A positive boundary
 counts the stages in the first submission and must leave at least one stage in the

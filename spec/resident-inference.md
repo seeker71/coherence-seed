@@ -73,6 +73,11 @@ RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" \
 make resident-states
 ```
 
+The resident decoder keeps one eight-byte GGUF offset per vocabulary entry in
+its region. It reads each output piece from that offset. Encoding uses the
+piece-to-ID bindings. The replay checks the decoded text and token ID of each
+reply across two batches that reuse the same lanes.
+
 ## Fractional Q8_0 projection
 
 The same native revision ran 1 × 32, 3 × 96 and 65 × 3,072 GGUF Q8_0 matrices with mixed binary16 scales, signed coefficients, and Float32 activations. An independent CPU decoder fed the dequantized matrix to Apple Accelerate. Exact dyadic arithmetic supplied a third result for every row. All 69 physical Metal and CPU results met a forward-error bound based on the sum of absolute products. Their values differed on 60 rows. Nineteen rows had enough cancellation to make their exact magnitude less than one millionth of that sum. On the 1 × 32 row, the exact dot was −3.279456 × 10⁻⁸, Metal returned zero, and Accelerate returned +1.281500 × 10⁻⁶.

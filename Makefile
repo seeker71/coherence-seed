@@ -2543,11 +2543,19 @@ resident-replay: ck seed-run
 	      printf '{"prompt":[%s],"temperature":0,"n_predict":1,"return_tokens":true}' "$$history" >"$$work/$$batch/0$$i.json"; done; done; \
 	  mkdir "$$work/bad"; printf X >"$$work/bad/groups"; printf '{"prompt":[-1],"n_predict":1}' >"$$work/bad/01.json"; \
 	  if printf '%s\n' "$$work/a" "$$work/b" "$$work/bad" | env -u LOCAL_MODEL_SOCKET CK_INFER_ORDER=fifo CK_INFER_SLOTS=2 $(MAKE) -s resident-infer >"$$work/log" 2>&1; then echo 'invalid token accepted' >&2; exit 1; fi; \
-	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; \
+	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; printf '["content"]' >"$$work/text"; \
 	  for batch in a b; do i=0; for token in 128006 14 56012; do i=$$((i+1)); \
-	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$work/$$batch/replies/0$$i.json"); \
-	    test "$$result" = "[$$token]" || { cat "$$work/log" >&2; exit 1; }; done; done; \
+	    reply="$$work/$$batch/replies/0$$i.json"; test -s "$$reply" || { cat "$$work/log" >&2; exit 1; }; \
+	    case $$token in 128006) piece='<|start_header_id|>';; 14) piece='/';; 56012) piece='-Day';; esac; \
+	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$reply"); \
+	    content=$$(./ck text translation/receipt-at.ck 3<"$$work/text" <"$$reply"); \
+	    test "$$result" = "[$$token]" && test "$$content" = "$$piece" || { cat "$$work/log" "$$reply" >&2; exit 1; }; done; done; \
 	  echo 'resident inference: two batches retained request ownership through lane reuse; a bad token left its batch unpublished'
+
+# Give inference and state extraction a device-mask manifest. Keep the source intact.
+RESIDENT_DEVICE_MASK = mask=$$(./ck text model/device-mask.ck <"$$RESIDENT_MANIFEST"); \
+	  case "$$mask" in ready) ;; convert) $(MAKE) -s resident-manifest >"$$work/device-mask" || exit 1; RESIDENT_MANIFEST="$$work/device-mask";; \
+	    *) echo "resident mask: $$mask" >&2; exit 1;; esac
 
 # The resident manifest whose batch makes its attention mask on the device, written to standard output, from RESIDENT_MANIFEST,
 # one whose frames give the mask: its library's modules (model/library-modules.ck) linked with the kernels of
@@ -2573,6 +2581,7 @@ resident-manifest: ck
 # $$work/turned holds those states and, for each requested turn, the positions and the device mask read back.
 RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
 	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
+	  $(RESIDENT_DEVICE_MASK); \
 	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<model/text-image.ck 4<"$$work/path" 5<"$$work/texts" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
