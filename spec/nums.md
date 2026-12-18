@@ -531,7 +531,10 @@ and SwiGLU with a separate destination.
 `nums/projection.ck` supplies `metal.gguf-simd32` for libraries with the 32-lane Q8_0,
 Q4_K and Q6_K matrix-vector entries. These read 34 bytes per 32 values, 144 per 256 and
 210 per 256 respectively. Each evaluates the dot product on the mapped blocks. Q8_0 assigns two output rows to a
-128-thread group and uses 64-bit byte offsets. Q4_K and Q6_K assign one SIMD group
+128-thread group and uses 64-bit byte offsets. The Q8_0 entry in `nums/matvec-source.ck`
+reads signed coefficients and a binary16 scale directly from each block. Two 32-lane
+groups reduce alternating blocks of a row and share their partial sums within
+the threadgroup. Q4_K and Q6_K assign one SIMD group
 to each output row and use 32-bit offsets within the matrix. The
 matrix extent must match its file region and each vector must fit its view. An unlisted
 format answers `e.kind`. A different library can supply its own matching rows. The

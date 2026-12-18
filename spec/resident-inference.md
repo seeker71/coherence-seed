@@ -80,6 +80,16 @@ reply across two batches that reuse the same lanes.
 
 ## Fractional Q8_0 projection
 
+`ground/matvec-pair.ck` checks physical row order with a second input to the
+same Q8_0 projection. Three 96-column rows each have two opposite products
+of magnitude 1,065,353,216. Their remaining products are 0.5, −1 and 1.5.
+Even one Float32 unit roundoff times the sum of absolute products exceeds
+the separation of these results. A second vector selects only column 32,
+whose three products are exactly representable. The check requires the
+expected bytes at every position, then exchanges the edge rows in storage
+and requires only their output positions to change. The third row also
+exercises a partially filled threadgroup.
+
 The same native revision ran 1 × 32, 3 × 96 and 65 × 3,072 GGUF Q8_0 matrices with mixed binary16 scales, signed coefficients, and Float32 activations. An independent CPU decoder fed the dequantized matrix to Apple Accelerate. Exact dyadic arithmetic supplied a third result for every row. All 69 physical Metal and CPU results met a forward-error bound based on the sum of absolute products. Their values differed on 60 rows. Nineteen rows had enough cancellation to make their exact magnitude less than one millionth of that sum. On the 1 × 32 row, the exact dot was −3.279456 × 10⁻⁸, Metal returned zero, and Accelerate returned +1.281500 × 10⁻⁶.
 
 Recomputing the kernel's lane-level fused multiply-add operations gave a tighter absolute bound that held for all 69 GPU rows. The last row of the largest matrix differed from each of nine tested CPU reduction orders. Reversing a coefficient failed exactly its physical output row. Swapping the first and last rows of the 3 × 96 matrix failed exactly their two positional comparisons. For the 65 × 3,072 matrix, exchanging the two heavily cancelling edge rows falls inside both error envelopes. Those bounds alone cannot establish positional identity for every row. The measured boundary covers finite inputs at these extents on the observed Apple backend. Subnormal handling, additional quantizations and other devices need separate comparisons.
