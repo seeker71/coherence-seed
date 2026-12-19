@@ -259,6 +259,7 @@ endef
 # read and printed pretty gives it back again. The edge cases, the refusals and what jq printed of the vectors are
 # ground/vectors.ck's, run in the full run.
 define verify_json_codec
+test "$$(./ck run ground/json-check.ck translation/json-start.ck)" = 'node (#16 #33 #33 (#16))' || exit 1; \
 printf pretty >"$$work/json-mode"; ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/correct" >"$$work/by-form"; cmp "$$work/correct" "$$work/by-form"; \
   printf compact >"$$work/json-mode"; ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/correct" >"$$work/compact"; \
   printf pretty >"$$work/json-mode"; ./ck text translation/json-codec.ck 3<"$$work/json-mode" <"$$work/compact" >"$$work/by-form"; cmp "$$work/correct" "$$work/by-form"
