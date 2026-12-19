@@ -46,7 +46,10 @@ starts and checks actual image entry.
   printed and no signal is sent; a `fb show` of the run reads the same as one of the run named
   from its start, all but its step, pid and allowance (`make check-live`, "asked"). A mounted GPU
   station whose views lay over the old pages takes new views at its next turn, empties its plan
-  cache and records a `rebound` signal in `metal.events` (`metal.remounted`, `ground/matvec-pair.ck`). What this does
+  cache and records a `rebound` signal in `metal.events` (`metal.remounted`, `ground/matvec-pair.ck`).
+  A publish inside a turn leaves the turn's views alive: a view over pages that moved is released only
+  as the next GPU work opens its pool, so the turn finishes on the old pages, sees the region moved
+  and runs once more on new views. What this does
   not cover: a run that takes no step (in a host call, in code a program gave, or not yet walking)
   answers when it steps again, or not at all; the stack stays the process's own; a process of an
   older bootstrap leaves the `?` unanswered. What the rows do not cover: a process id
