@@ -141,6 +141,7 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 # Each writer layout needs its own stage image. Compile once with room for the compiler,
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
 # with the walker and check the framebuffer for calls answered by compiled code.
+# Count the reference in the compiler image just made. The candidate also builds and runs at STAGE_BYTES.
 # The reference build copies this recipe into an older checkout. Keep its scratch path here.
 scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
@@ -158,7 +159,7 @@ define verify_packages
     mkdir "$$work/stage"; export CK_IMAGES="$$work/stage"; \
     ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
       printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck > /dev/null ); \
-    $(call stage_folder,"$$CK_IMAGES"); \
+    if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then export CK_MEMORY_BYTES=1073741824; else $(call stage_folder,"$$CK_IMAGES"); fi; \
   fi; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \
