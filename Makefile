@@ -1141,7 +1141,7 @@ define RECIPE_NAMES
 endef
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
-UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages settled-hosts store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+UNITS := $(sort recheck ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages settled-hosts store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # The run's watch, shared by the full and deep runs and by make check. $(run_dir) makes the run's folder $$t, which the guard
 # ends with every group it names; $(pace_sampler) starts the sampler, which measures the machine beside the run into $$t/pace;
 # $(call run_open,NAME,FILE) starts the region ground/run.ck holds, names it in FILE, and gives the shell ask and tell, a row
@@ -2754,11 +2754,49 @@ check-bare: ck check-c
 	  elif [ "$$n" -lt "$$m" ]; then echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, $$((m - n)) fewer than the $$m of the tree this came from ($(BASE), $$short)"; \
 	  else echo "parts by name: $$n reads of a part by a bare number are left in the stored nodes, as many as in the tree this came from ($(BASE), $$short)"; fi
 
+# make recheck (in make check-deep) runs the C walker alone over the stored nodes and the answers a run gave. Each row runs in
+# folders of its own under the seed alone (CK_NO_BOOT), so no start is entered, no kept code is read and no verdict is asked,
+# and afterwards its region is asked that no binding's code answered and no image stood for its start. The printer's code
+# (form/print.ck) is what it still takes on trust. A row is an answer and the program that gave it: each ground program whose
+# nodes ask no compiler and no code (RECHECKED asks which), with the answer ground/expect.ck holds it to, and three answers a
+# run took on trust, planted: one a reader that holds a kept compiler only to its bytes gives under a wrong compile with code
+# for every part (ground/recheck-wrong.ck plants it), one a verdict kept from when its program answered otherwise, and one a
+# start gave from an image saved before the prelude it stands for changed. saved("trusted") over the regions of those runs
+# names each, and the recheck refuses each.
+RECHECKED = lines [! (open ** :native, open ** :fast, open ** :compile, open ** :base.floor, open ** :base.leaf)]
+recheck: ck
+	@set -eu; $(SAID) d=$(scratch_dir); trap 'for r in $$(cat "$$d/regions" 2> /dev/null); do $(call fb,drop $$r) > /dev/null 2>&1 || :; done; rm -rf "$$d"' EXIT; : > "$$d/regions"; \
+	  words() { ./ck text lens/to-nodes.ck lens/all.ck; }; named() { printf '%s\n' "region(\"$$1\") saved(\"trusted\") .0 | distinct" | ./ck text nums/ask.ck 2>&1 | tr '\n' ';'; }; \
+	  folder() { mkdir -p "$$d/$$1/i" "$$d/$$1/g" "$$d/$$1/c"; }; at() { k=$$1; shift; echo /ck.rk.$$k.$$$$ >> "$$d/regions"; env CK_IMAGES="$$d/$$a/i" CK_DIGESTS="$$d/$$a/g" CK_CODE="$$d/$$a/c" CK_FB=/ck.rk.$$k.$$$$ "$$@"; }; \
+	  alone() { w=$$1; i=$$2; shift 2; f=$$(mktemp -d "$$d/r.XXXXXX"); mkdir "$$f/i" "$$f/c" "$$f/g"; r=/ck.r.$$$$.$${f##*.}; [ "$$i" = - ] && i=; \
+	    got=$$(printf %s "$$i" | CK_NO_BOOT=1 CK_IMAGES="$$f/i" CK_CODE="$$f/c" CK_DIGESTS="$$f/g" CK_FB=$$r ./ck run "$$@" 2>&1 | head -c 300) || :; \
+	    used=$$(printf '%s\n' "region(\"$$r\") (area(\"bindings\") [.ran > 0], member [.entered > 0]) | count" | ./ck text nums/ask.ck 2>&1) || :; $(call fb,drop $$r) > /dev/null 2>&1 || :; rm -rf "$$f"; \
+	    if [ "$$got" = "$$w" ] && [ "$$used" = 0 ]; then echo "held $$i $$*"; else echo "refused $$i $$*: walked alone it answered $$got where the run gave $$w; bindings whose code answered and starts entered: $$used"; fi; }; \
+	  files='(step (read (file "form/nodes.ck"))) (step (read (file "region/layout.ck"))) (step (read (file "form/baseline.aarch64.ck"))) (step (read (file "form/base.aarch64.ck")))'; \
+	  printf '%s\n' "(seq $$files (id (blueprint (child (base.floor (tuple {x | (x + 1)})) 0))))" | words > "$$d/compiles.ck"; \
+	  printf '%s\n' "(seq $$files (let five (child (base.leaf (tuple {roots | (count roots)})) 0) took (fast base.floor five) (id (blueprint (child (base.floor (tuple {x | (x + 1)})) 0)))))" | words > "$$d/taken.ck"; \
+	  a=a; folder a; planted=$$(at p ./ck run ground/recheck-wrong.ck 2>&1); rm -rf "$$d/a/i"; folder a; fast=$$(at a ./ck run "$$d/compiles.ck" 2>&1) || :; ra=/ck.rk.a.$$$$; \
+	  a=t; folder t; taken=$$(at t ./ck run "$$d/taken.ck" 2>&1 | head -c 300) || :; \
+	  printf '(1 + 1)' | words > "$$d/verdict.ck"; printf '(note "run" (tuple (tuple "%s" "kept" 0 0 "planted")))' "$$d/verdict.ck" | words > "$$d/kept-run.ck"; \
+	  a=b; folder b; at b ./ck run "$$d/kept-run.ck" > /dev/null; rb=/ck.rk.b.$$$$; \
+	  printf '(note "recheck.v" 1)' | words > "$$d/pre.ck"; printf '(note "recheck.v" 2)' | words > "$$d/pre2.ck"; printf '(held "recheck.v")' | words > "$$d/main.ck"; \
+	  a=c; folder c; at s ./ck run "$$d/main.ck" "$$d/pre.ck" > /dev/null; started=$$(at c ./ck run "$$d/main.ck" "$$d/pre.ck"); rc=/ck.rk.c.$$$$; cp "$$d/pre2.ck" "$$d/pre.ck"; \
+	  ta=$$(named $$ra); tb=$$(named $$rb); tc=$$(named $$rc); \
+	  { printf '%s\n' '$(RECHECKED)'; ./ck text ground/paths.ck ground/for-host.ck; } | ./ck text nums/ask.ck > "$$d/grounds"; \
+	  n=0; while IFS= read -r p; do alone 'node #33' "$$p" ground/check-one.ck >> "$$d/out" & n=$$((n + 1)); [ $$((n % 6)) != 0 ] || wait; done < "$$d/grounds"; wait; \
+	  alone "$$taken" - "$$d/compiles.ck" > "$$d/a.out"; alone 'node [#4 03]' - "$$d/verdict.ck" > "$$d/b.out"; alone "$$started" - "$$d/main.ck" "$$d/pre.ck" > "$$d/c.out"; \
+	  held=$$(grep -c '^held ' "$$d/out" || :); grounds=$$(wc -l < "$$d/grounds" | tr -d ' '); \
+	  case "$$planted|$$ta|$$tb|$$tc" in 'node (#16 #33 #33)|'*'kept code refused;'*'|'*'verdict reused;'*'|'*'start reused;'*) ;; \
+	    *) echo "recheck: saved(\"trusted\") did not name each planted trust: the wrong compile ($$planted, a run on it answered $$fast) gave '$$ta', the kept verdict '$$tb', the reused start '$$tc'"; exit 1;; esac; \
+	  [ "$$held" = "$$grounds" ] && [ "$$grounds" -gt 0 ] || { echo "recheck: of $$grounds ground programs walked alone, $$held answered as ground/expect.ck holds with no code and no start:"; grep -v '^held ' "$$d/out" | head -5; exit 1; }; \
+	  grep -q '^refused ' "$$d/a.out" && grep -q '^refused ' "$$d/b.out" && grep -q '^refused ' "$$d/c.out" || { echo "recheck: a planted answer was held: $$(cat "$$d/a.out" "$$d/b.out" "$$d/c.out")"; exit 1; }; \
+	  echo "recheck: $$held ground programs whose nodes ask no compiler and no code answered, walked alone by the seed with no start, kept code or verdict, as ground/expect.ck holds them, no binding's code answering and no image entered; saved(\"trusted\") named the planted wrong compile with code for every part (kept code refused), the kept verdict and the reused start, and the recheck refused the answer each gave: $$(sed "s|.*: walked alone it answered \(.*\) where the run gave \(.*\); bindings.*|\1 against \2|" "$$d/a.out"), $$(sed "s|.*: walked alone it answered \(.*\) where the run gave \(.*\); bindings.*|\1 against \2|" "$$d/b.out"), $$(sed "s|.*: walked alone it answered \(.*\) where the run gave \(.*\); bindings.*|\1 against \2|" "$$d/c.out")"
+
 clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
+.PHONY: recheck gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
 .PHONY: translate-local
 translate-local: ck
