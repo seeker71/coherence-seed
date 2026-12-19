@@ -316,6 +316,10 @@ Run these on the current tree to see which files contribute each result.
     (`make check-live` holds the four to each other).
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
+14. **What a run took on trust**: `region("/ck.name") saved("trusted") | tally(.0)`, rows of a kind, what and a
+    detail: verdicts reused, starts entered, landings no writer vouched for, kept code taken (held to its probe or
+    to its own bytes) or refused, operations still bootstrap calls and kinds the solver did not prove.
+    `make recheck` walks again, with the seed alone, what does not need that trust, and refuses an answer that differs.
 
 Both the command and `q.ask` use `q.prepare` to expand saved queries and load the packages
 named by their `load` steps before starting the search. A caller using `q.go` directly should

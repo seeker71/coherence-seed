@@ -77,7 +77,8 @@ starts and checks actual image entry.
   Cells, bound-by-node, print-numbers and foreign-cells are keyed by handle, so they are charged by the pages
   they use instead: a page is charged when it is first used, one bit for it in `touched`, and a
   page not yet used is never read, since reading it would take it.
-  Backtracking can reuse charged pages. Each table retains space to grow into the common pool.
+  Backtracking can reuse charged pages. A give-back ends each table where the nodes end, in a member past the last key it holds, and a page
+  wholly past that end is no longer charged and goes back to the host. Each table retains space to grow into the common pool.
   `fb show NAME` reports both the virtual reservation and the shared memory allowance.
   The stack grows with no call that could be asked, so it is charged whole when the region is made
   and is sized by the allowance: a part in `fb.stack-share` of it, at least `fb.stack-least` or
@@ -290,7 +291,7 @@ table, by the layout's rows, and the member part after them.
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
-| asks | ask | the askers' turns: a row for each ticket, written by the askers, and what a lent ask cost (below) |
+| asks | ask | the askers' turns: a row for each ticket, written by the askers, and what each ask cost (below) |
 | declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
@@ -298,7 +299,7 @@ table, by the layout's rows, and the member part after them.
 | pending | words | the calls code has not made yet, one block for each: the block under it in its chain, its neighbours in the list of this call of code, how long the nodes stood when it was written, how many values, and the values; blocks taken are reused by their count; no nodes are made for them |
 | rooms | bytes | rooms: each a head, its blueprint, the node that last stored into it, how many stores it has had and its size, then its bytes, changed in place (`spec/core-operations.md`, entries 113 to 117) |
 | room-trail | room-trail | while a choice is open, and while code runs, the four bytes of a room as they were before each store, and its writer and count, so a fail, or code that declines, puts them back; code does not keep them for a room it took itself |
-| gives | words | how many times nodes were given back, by a fail or as no longer live, and the choice or the node then running, the mark or the floor, and the top of the last time |
+| gives | give | how many times nodes were given back, by a fail or as no longer live, and the choice or the node then running, the mark or the floor, and the top of the last time; the most the cells came to before a give-back lowered them (`crest`), and the give-back that last returned pages to the host (`returning`) |
 | ids | bytes | each content id once asked for: the node's handle, then the id's 32 bytes; when a fail gives nodes back, the ids of those that stay move down with them; in the lane |
 | values | words | the values in hand: those of a node's children while its operation runs, and what a call is given; all given back at the walker's next step |
 | seen | words | for each lane, how far it was settled when the oldest open choice was made: what a search sees of it |
@@ -819,12 +820,21 @@ each of the run's own binding records and binds `note` to `hold` while the node 
 notes are put back with it. Then it takes away every binding it made from outside, writes back, with `store`, each
 record of the run's own whose counts moved (its uses, steps, nodes and time, and those of its faster form), and
 answers the node's answer, or fails or faults as the node did. What the ask walked counts for no recipe of the run; it
-counts for the ask: `ask.lent` writes in the asker's row the steps the node walked and the cells level it raised, and
-the asker, once answered, the level the run is left at. A give-back ends the four tables keyed by handle where the nodes
-now end, in a process alone, so that level falls once the ask's nodes are gone, and the run's next growth takes again the
-pages the ask was charged: `make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'`.
-`ground/lent-cost.ck`, in `make check-live`, lends a run that load three times and a small ask between, and holds the
-answers the same, each load's steps and raise in its own row and each level back within 4,096 rows of where it began. An ask can so load `region/all.ck` and the lens into a run that has
+counts for the ask. Every ask, lent or not, is sent wrapped by `ask.counted`, which writes in the asker's row the steps
+the node walked and `raised`, the most the cells came to while it ran: the level at its end, or the give record's
+`crest` if a give-back inside the ask lowered them from higher (the ask sets the crest to where it began). The asker,
+once answered, writes the level the run is left at. So a running region shows what being asked cost:
+`make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'` (a plain `(1 + 2)` walks 31 steps, a
+lent one some 39,000, for the copy of the run's binding records it keeps and writes back, and a lent load of
+`region/all.ck` 2.6 million). A give-back ends each of the four tables keyed by handle where the nodes now end, so that level falls once the ask's
+nodes are gone; a member of a named substrate ends them past the last key it still holds, not below, and so keeps what it
+holds at a sibling lane's handles. Alone, a cell keyed past the end can still hold a value, which the next nodes born there
+would read. A page wholly past a table's end is no longer charged and goes back to the host
+(`madvise`, also for a region others see), the machine's account is given back as it is taken, and `returning` in the
+give record names the give-back that last did. `ground/lent-cost.ck`, in `make check-live`, lends a run that load three
+times and a small ask between, asks plainly, and asks a node that holds 20,000 cells under a choice and then fails; it
+holds the answers the same, each ask's steps and most cells in its own row, each level and the pages charged back within
+a page of where they began, and pages returned; it asks the same of a member of a named substrate. An ask can so load `region/all.ck` and the lens into a run that has
 neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way, twice,
 to show the steps and words of its own recipe `#9003`, and reads the run's own bindings' counts the same after:
 

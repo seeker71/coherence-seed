@@ -53,6 +53,14 @@ quoted form for a text whose only control byte is the line end, the bracket form
 other leaf, and the sign between its two children for an operation that has one. What fits in a hundred columns is shown on one line. So showing is total: every node
 has a showing, and reading it gives back that node.
 
+A view's layout is read too, because it is the second signal of where a form ends. The printer starts a
+part on a new line two places past the indent of the form that holds it (four for a long `if`'s odd parts),
+and the parts of one form that start lines share a column. So a part that starts a line at or left of where
+its form's parts must stand, or left or right of its siblings, is refused as `nesting`: a closing
+parenthesis left out or added. A refusal about where a form ends (`nesting`, `unclosed`, `trailing`,
+`unexpected`, `if`, `infix`, `empty`, `let`) is the tuple of its word, the line and column where reading
+stopped matching, and the opening line of the form it was in.
+
 `lens/words.ck` binds `lens.words` to a list of `lens.lexeme` rows. Each names a word and its entry. A part can be a name alone or `(lens.part-type "name" kind)`. Both expose the name to the reader. Reflection also reads the declared kind. A word
 is a row beside the node and no part of it: changing a word changes no id.
 A definition's entry takes its number from its content (`spec/node-encoding.md`, section 4; `make settle` writes it into the
