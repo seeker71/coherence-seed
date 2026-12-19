@@ -284,7 +284,9 @@ and the arms after the call while counting back up, moving by that same integer.
 Each answer suspends once from that frame. A negative argument declines to the walker.
 A chain that notes and does not mark uses that loop when the then-arm is a leaf.
 The suspend keeps the journal with the frame, and the cell holds the last note.
-Each suspend copies the notes taken so far, so a long note chain still grows with the square of its answers.
+The journal stays in place across that suspend. A note written while an answer is out
+copies the journal aside once, and the resume puts that copy back. The work an answer
+adds still rises as the chain lengthens.
 A then-arm that is not a leaf stays on the caller chain.
 When the integer does not land on zero, the chain keeps a frame for each caller.
 A chain that marks, or calls itself more than once, can still pass an answer back
