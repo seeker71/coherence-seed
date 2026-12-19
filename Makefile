@@ -332,6 +332,30 @@ ask: ck
 	  { printf '%s\n' "$$Q"; if [ -n "$${IN:-}" ]; then cat "$$IN"; else $(NODE_FILES); fi; } | ./ck text nums/ask.ck > "$$answer" || \
 	  { printf 'not asked: '; sed 's/^fault //' "$$answer" | ./ck text lens/show-canonical.ck lens/all.ck; echo; exit 1; }; cat "$$answer"
 
+# The field of this host is one published region, held by field/hold.ck, whose name is in .ck-field: every resource that does
+# work tells it an event and every cell tells it what it wants to hear (spec/field.md). make field opens it, or names the one
+# that stands; field-say, field-want and field-hear ask it; field-close ends it. Texts lose their quotes, backslashes and controls.
+FIELD_ASK = field_ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
+  field_text() { printf %s "$$1" | LC_ALL=C tr -d '"\\\000-\037'; }; \
+  name=$$(cat .ck-field 2> /dev/null); [ -n "$$name" ] && $(call fb,list) 2> /dev/null | grep -q "^$$name  pid "
+.PHONY: field field-say field-want field-hear field-close
+field: ck
+	@$(FIELD_ASK) && { echo "$$name"; exit 0; }; [ -z "$$name" ] || $(call fb,drop $$name) > /dev/null 2>&1 || :; \
+	  name=/ck.field.$$$$; (CK_FB=$$name CK_MEMORY_BYTES=268435456 nohup ./ck run field/hold.ck > /dev/null 2>&1 &); \
+	  n=0; until field_ask '(held "field.interest")' | grep -q '^(list "node"' || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+	  [ $$n -le 200 ] || { echo "field: $$name did not open"; exit 1; }; echo $$name > .ck-field; echo $$name
+field-say: ck
+	@$(FIELD_ASK) || { echo "field-say: no field stands; make field opens one"; exit 1; }; \
+	  field_ask "$$(printf '(field.say "%s" "%s" "%s" %s %s)' "$$(field_text '$(WRITER)')" "$$(field_text '$(or $(KIND),gave)')" "$$(field_text '$(TOPIC)')" '$(or $(GIVES),no)' '$(or $(COSTS),(list))')"
+field-want: ck
+	@$(FIELD_ASK) || { echo "field-want: no field stands; make field opens one"; exit 1; }; \
+	  field_ask "(field.want \"$$(field_text "$(CELL)")\" \"$$(field_text "$(TOPIC)")\" \"$$(field_text "$(or $(REACH),local)")\")"
+field-hear: ck
+	@$(FIELD_ASK) || { echo "field-hear: no field stands; make field opens one"; exit 1; }; \
+	  field_ask "(field.heard \"$$(field_text "$(CELL)")\")"
+field-close: ck
+	@$(FIELD_ASK) || exit 0; field_ask '(note "field.end" yes)' > /dev/null; sleep 0.1; $(call fb,drop $$name) > /dev/null 2>&1 || :; rm -f .ck-field
+
 # make account shows what is claimed on the shared resource account (ACCOUNT, default /ck.account): bytes held,
 # GPU places held, and one row per claim (slot, owner pid, resource, amount, instant of the lease, 0 for standing).
 # It is read by a program in Form (ground/account-show.ck); fb account [NAME] reads the mapped rows without sweeping them.
