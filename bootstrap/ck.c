@@ -2057,7 +2057,7 @@ static Ret ask(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64
   else {
     if ((op == STORE || op == CAS) && c && (cm >> 8 & 1 ? geti(a[0], &m) : (m = v[0], 1)) && (uint64_t)m < A_COUNT + S_COUNT) return (Ret){ 0, num ? 3 : 4 };   /* Only a writable area requires an inline store. */
     for (uint32_t j = 0; j < c; j++) if (!(cm >> (8 + j) & 1)) a[j] = mki(v[j]);   /* (declined before a number is made for it, so asking made nothing) */
-    if (back && (op == HOST || (op == FILE_OP && c >= 2) || (shared && nn > sw && (op == HANDLE || op == AT)))) { fault(S_IRREVERSIBLE); faulted(); }   /* what cannot be put back is not done by code the walker may run again, and code holds handles, so a member's walker settles for them */
+    if (back && (op == HOST || (op == FILE_OP && c >= 2) || (shared && nn > sw && op == HANDLE))) { fault(S_IRREVERSIBLE); faulted(); }   /* what cannot be put back is not done by code the walker may run again, and code holds handles, so a member's walker settles for them */
     if (op == QUOTE) W->v = c == 1 ? a[0] : 0;   /* asked here, code declines unwritten and the walker writes once */
     else if (op == ALL) { for (uint32_t j = 0; j < c; j++) if (a[j]) a[n++] = a[j]; if (terminal && n != c) { fault(S_NOTHING_IN); faulted(); } W->v = mk(1, E(LIST), a, n, &why); }
     else if (op == ASK_MADE) { if (!c || !(W->v = a[0] ? mk(1, a[0], a + 1, c - 1, &why) : 0)) W->reason = notice(c && a[0] ? why : S_NOTHING_IN); }
