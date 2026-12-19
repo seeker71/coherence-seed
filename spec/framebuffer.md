@@ -289,7 +289,7 @@ table, by the layout's rows, and the member part after them.
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
-| asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
+| asks | ask | the askers' turns: a row for each ticket, written by the askers, and what a lent ask cost (below) |
 | declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
@@ -814,8 +814,13 @@ copied and bound inputs, held against its own cells read in place (`fb.cell-whol
 each of the run's own binding records and binds `note` to `hold` while the node runs under an outcome, so the node's
 notes are put back with it. Then it takes away every binding it made from outside, writes back, with `store`, each
 record of the run's own whose counts moved (its uses, steps, nodes and time, and those of its faster form), and
-answers the node's answer, or fails or faults as the node did. What the ask walked then counts for no recipe of the
-run. An ask can so load `region/all.ck` and the lens into a run that has
+answers the node's answer, or fails or faults as the node did. What the ask walked counts for no recipe of the run; it
+counts for the ask: `ask.lent` writes in the asker's row the steps the node walked and the cells level it raised, and
+the asker, once answered, the level the run is left at. A give-back ends the four tables keyed by handle where the nodes
+now end, in a process alone, so that level falls once the ask's nodes are gone, and the run's next growth takes again the
+pages the ask was charged: `make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'`.
+`ground/lent-cost.ck`, in `make check-live`, lends a run that load three times and a small ask between, and holds the
+answers the same, each load's steps and raise in its own row and each level back within 4,096 rows of where it began. An ask can so load `region/all.ck` and the lens into a run that has
 neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way, twice,
 to show the steps and words of its own recipe `#9003`, and reads the run's own bindings' counts the same after:
 

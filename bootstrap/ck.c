@@ -1174,7 +1174,7 @@ static void reclaim(ChoicePoint *q) {
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
   if (q->all == 2 || q->all == 3) { root(q->coll); } if (q->all == 3) root(q->i);
-  root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (fb->me.forwarding) forwarded(); else if (N(A_EFFECTS)) effect_handles(1);
+  root(W->v); root(W->reason); if (code_gathered != UINT32_MAX) code_holds(1); if (fb->me.forwarding) forwarded(); else effect_handles(1);
   for (uint32_t i = q->mcoll; i < ncoll; i++) root(coll[i].v);
   for (uint32_t i = q->mtrail; i < ntrail; i++) { root(trail[i].old); if (trail[i].bp == E(NOTE)) { root(trail[i].key); kept_room(trail[i].key, q, &rtop, 1); kept_room(trail[i].old, q, &rtop, 1); } }
   for (uint32_t i = 0; i < nout; i++) { root(out[i].entry); root(out[i].impl); root(out[i].fast); }
@@ -1213,7 +1213,7 @@ static void reclaim(ChoicePoint *q) {
     nd[n] = x;
     rekey(A_CELLS, held, h, n, !fb->me.forwarding); rekey(A_FOREIGN_CELLS, fcell, h, n, 0); if (fb->me.forwarding) rekey(A_BOUND_BY_NODE, bykey, h, n, 0);
   }
-  nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to);
+  nn = to; nkids = k; nbytes = b; if (shared) ST(ln->n, to); else for (int i = 0, t[] = { A_CELLS, A_BOUND_BY_NODE, A_PRINT_NUMBERS, A_FOREIGN_CELLS }; i < 4; i++) if (N(t[i]) > to) N(t[i]) = to;   /* alone, a table keyed by handle ends where the nodes end: what lay above was given back */
   look = 2 * to - fb->me.low;
   uint64_t w = q->mids; if (w < idstop) idstop = 0;   /* ids made since stay for the nodes that stay, moved down with them */
   for (uint64_t r = q->mids; r < nids; r += IDREC) {
@@ -1228,7 +1228,7 @@ static void reclaim(ChoicePoint *q) {
   for (H h = same; h < nn; h++) if (nd[h].ida) { uint64_t j = idslot(idtab, icap, NID(h)); W->ids += !idtab[j]; idtab[j] = h; }
   if (icap && (uint64_t)W->ids * 2 >= icap) { idmake(A_BY_ID, idtab, sw, nn, 0); } if (fb->me.forwarding) { ntext = mark; return; }
   if (q->all == 2 || q->all == 3) { q->coll = fwd(q->coll); } if (q->all == 3) q->i = fwd(q->i);
-  W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0); if (N(A_EFFECTS)) effect_handles(0);
+  W->v = fwd(W->v); W->reason = fwd(W->reason); if (code_gathered != UINT32_MAX) code_holds(0); effect_handles(0);
   for (uint32_t i = q->mcoll; i < ncoll; i++) { coll[i].v = fwd(coll[i].v); coll[i].by = byfwd(coll[i].by); }
   for (uint32_t i = q->mtrail; i < ntrail; i++) {
     Trail *e = &trail[i]; e->old = fwd(e->old); e->by = byfwd(e->by);
@@ -1282,7 +1282,7 @@ static uint64_t next_collection(void) {
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
 static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if (2 * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } fb->me.forwarding = 1; give_since(f, (uint32_t)ntk);
   fb->me.forwarding = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
-static void forwarded(void) { fb->me.forwarded++; if (N(A_EFFECTS)) effect_handles(0);   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
+static void forwarded(void) { fb->me.forwarded++; effect_handles(0);   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(hand_e); FW(W->reason); FW(W->at); for (uint64_t i = 0; i < nhand; i++) FW(hand[i]); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
   for (uint32_t i = 0; i < ncp; i++) { FW(cp[i].node); FW(cp[i].by); if (cp[i].all == 2 || cp[i].all == 3) FW(cp[i].coll); if (cp[i].all == 3) FW(cp[i].i); } for (uint32_t i = 0; i < nrtrail; i++) FW(rtrail[i].by);
   for (uint32_t i = 1; i < nfr; i++) { FW(fr[i].node); FW(fr[i].by); if (fr[i].t == F_ASIDE) FW(fr[i].vals); }
@@ -2170,8 +2170,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
-      char *s = talloc((size_t)n + 1); memcpy(s, (uint8_t *)fb + fb->a[A_ASKED].off, n); s[n] = 0; N(A_ANSWERED) = 1;
-      why = S_ID; q = read_nodes((uint8_t *)s, n, &why);   /* records, on the numeric port too: an id names only what the run already holds */
+      N(A_ANSWERED) = 1;
+      why = S_ID; q = read_nodes((uint8_t *)fb + fb->a[A_ASKED].off, n, &why);   /* records, on the numeric port too, read where the asker wrote them once taken: an id names only what the run already holds */
       if (q && nd[q].comp && nd[q].bp == E(LIST) && nd[q].n == 2 && is_recipe(KID(q, 0))) { w = KID(q, 0); q = KID(q, 1); } else if (q) { why = S_KIND; q = 0; }   /* a writer and a node */
       if (!q) { p = notice(why); q = mk(1, E(FAULT), &p, 1, &why); }
       ntext = mark; q = mk(1, E(OUTSIDE), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why);
