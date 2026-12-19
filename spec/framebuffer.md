@@ -44,13 +44,13 @@ starts and checks actual image entry.
   page under it, then writes that name in its row. The run goes on in a region others see, as if
   `CK_FB` had named it, and the region stays after the process until `fb drop` takes it. Nothing is
   printed and no signal is sent; a `fb show` of the run reads the same as one of the run named
-  from its start, all but its step, pid and allowance (`make check-live`, "asked"). A mounted GPU
-  station whose views lay over the old pages takes new views at its next turn, empties its plan
-  cache and records a `rebound` signal in `metal.events` (`metal.remounted`, `ground/matvec-pair.ck`).
-  A publish inside a turn leaves the turn's views alive: a view over pages that moved is released only
-  as the next GPU work opens its pool, so the turn finishes on the old pages, sees the region moved
-  and runs once more on new views. The one-shot map checks the same identity after readback
-  and retries once (`ground/metal-operators.ck`). What this does
+  from its start, all but its step, pid and allowance (`make check-live`, "asked"). GPU work bound over the old pages
+  heals by one path, `metal.healed`, for a mounted station's turn, a one-shot batch and a one-shot
+  map alike: before the run and after it, it asks whether every view still lies on the region's
+  object; if one does not, it takes new views, empties the plan cache, records a `rebound` signal in
+  `metal.events` and runs once more, and a region that moved again declines. A view over pages that
+  moved is released only as the next GPU work opens its pool, so a run finishes on the old pages
+  before its answer is read (`ground/matvec-pair.ck`, `ground/metal-operators.ck`). What this does
   not cover: a run that takes no step (in a host call, in code a program gave, or not yet walking)
   answers when it steps again, or not at all; the stack stays the process's own; a process of an
   older bootstrap leaves the `?` unanswered. What the rows do not cover: a process id
@@ -663,6 +663,9 @@ profile of any run is in its region with nothing added:
 - `ran` and `fell`: of those, the times its faster form answered as code, and the times that code
   declined and the walker ran the recipe instead. A use that is neither was walked: the binding has
   no faster form, it was given its node, or it ran beneath a faster form that declined.
+  For a step bound directly to native code, `ran` counts completed calls and `fell`
+  counts unsuccessful attempts that went to the next binding. The remaining uses
+  (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
 - `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
   the outermost call, as the member's `coded` is: code called beneath other code adds to the binding
   the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the

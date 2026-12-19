@@ -622,12 +622,10 @@ writes (`metal.written-by`), and a stage that binds a bytes allocation at one of
 before anything is encoded (`metal.leaf-check`). A span sees the pages it was made over: when
 the region is mapped again, as publishing a run by its process id does, it would read and write
 pages the region no longer holds. Each use therefore asks the host for the mapped region at the
-address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); before it
-makes a span it releases every kept span whose start no longer lies on the object it was made over
+address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); as GPU work
+opens its pool it releases every kept span whose start no longer lies on the object it was made over
 (`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
-and a mounted station takes fresh views on its next turn (`metal.remounted`). A one-shot map
-checks the backing object of its first view after copying the answer. It retries once if the
-object changed and declines if it moves again (`ground/metal-operators.ck`).
+and GPU work bound through an old span takes new views and runs again (`metal.healed`).
 `ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
 bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
 turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
