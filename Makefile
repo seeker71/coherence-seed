@@ -693,7 +693,10 @@ check-image: seed-run
 	  exec 5>&- 6<&-; wait "$$worker"; \
 	  [ "$$(printf verify | ./ck text ground/resident-case.ck 3<"$$work/first.out" 4<"$$work/second.out")" = '#33' ]; \
 	  [ "$$between" = 'node (#16 #33 #33 #33)' ] || { echo "image: the worker waiting between its turns, asked through its region, did not answer what it holds: $$between"; exit 1; }; \
-	  (printf '%s\nplant' $$asked.plant | CK_FB=$$asked.plant exec ./ck run ground/asked-worker.ck > /dev/null) & plant=$$!; \
+	  mkfifo "$$work/parked"; \
+	  printf '%s\nplant' $$asked.plant > "$$work/plant"; \
+	  CK_FB=$$asked.plant ./ck run ground/asked-worker.ck < "$$work/plant" > /dev/null 7>"$$work/parked" & plant=$$!; \
+	  [ "$$(dd bs=1 count=1 < "$$work/parked" 2>/dev/null)" = p ] || { echo "image: worker did not signal readiness"; exit 1; }; \
 	  planted=$$(printf '%s\nplanted' $$asked.plant | ./ck run ground/asked-worker.ck); kill $$plant; wait $$plant 2> /dev/null || :; \
 	  [ "$$planted" = 'node (#16 #33 #33)' ] || { echo "image: a run that takes no step, asked, did not leave a note that its ask was not taken, the request taken back: $$planted"; exit 1; }; \
 	  $(call fb,drop $$asked) > /dev/null 2>&1; $(call fb,drop $$asked.plant) > /dev/null 2>&1; \

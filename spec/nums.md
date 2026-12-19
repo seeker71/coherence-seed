@@ -625,7 +625,9 @@ pages the region no longer holds. Each use therefore asks the host for the mappe
 address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); before it
 makes a span it releases every kept span whose start no longer lies on the object it was made over
 (`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
-and a mounted station bound through an old span declines its turn (`metal.station-current`).
+and a mounted station takes fresh views on its next turn (`metal.remounted`). A one-shot map
+checks the backing object of its first view after copying the answer. It retries once if the
+object changed and declines if it moves again (`ground/metal-operators.ck`).
 `ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
 bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
 turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
@@ -742,8 +744,9 @@ callback that signals it. The callback uses no Form rooms or walker state.
 An expired wait records `metal.late` and skips readback. The automatic matrix
 selector can then retry on the CPU. The device can finish submitted work
 after the caller returns. Command buffers retain their resources to completion.
-The deadline covers the completion wait. Device and pipeline creation can
-still block.
+The earlier of the caller deadline and the local limit bounds the device and pipeline waits.
+Form checks again before dispatching setup and before committing each command, including
+the first part of a split submission. Work already handed to the host can finish later.
 
 The station keeps the layout of its most recent readback list. When the list changes,
 Form validates each selection against the allocation, then groups consecutive selections

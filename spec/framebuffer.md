@@ -49,7 +49,8 @@ starts and checks actual image entry.
   cache and records a `rebound` signal in `metal.events` (`metal.remounted`, `ground/matvec-pair.ck`).
   A publish inside a turn leaves the turn's views alive: a view over pages that moved is released only
   as the next GPU work opens its pool, so the turn finishes on the old pages, sees the region moved
-  and runs once more on new views. What this does
+  and runs once more on new views. The one-shot map checks the same identity after readback
+  and retries once (`ground/metal-operators.ck`). What this does
   not cover: a run that takes no step (in a host call, in code a program gave, or not yet walking)
   answers when it steps again, or not at all; the stack stays the process's own; a process of an
   older bootstrap leaves the `?` unanswered. What the rows do not cover: a process id
