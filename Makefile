@@ -1605,6 +1605,9 @@ TOGETHER := 3
 # The groups and both collection settings share six workers. Start the known slow programs first.
 # Each setting has its own working directory for files the witness creates.
 # The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
+# Then ground/patterns.ck runs again and again in one folder, past the run whose start is due and chooses code (27 here):
+# its pattern keys count answers that can be absent, which code once counted and the walker does not (62cf4cf1).
+CHOSEN_RUNS := 40
 LIVE_APART := $(STORE) ground/store-bounded.ck
 ground-together: ck
 	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
@@ -1629,6 +1632,14 @@ ground-together: ck
 	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/live0" "$$d/live16" "$$d/k0" "$$d/k16" "$$kept/"; \
 	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.chosen.$$$$) > /dev/null 2>&1 || true' EXIT; mkdir -m 700 "$$d/images" "$$d/digests"; \
+	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text ground/patterns.ck); first=; i=1; \
+	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.chosen.$$$$ ./ck text ground/patterns.ck; }; \
+	  seen() { printf 'region("/ck.chosen.%s") {saved("walked-share") .0, saved("walked-share") .1}\n' $$$$ | env -u CK_IMAGES ./ck text nums/ask.ck | tr '\t' ' '; }; \
+	  bad() { echo "chosen: ground/patterns.ck, run again in a folder of its own until its start was due and code was chosen for it, answered what the walker does not or walked as much ($$1; want $$want)"; exit 1; }; \
+	  while [ $$i -le $(CHOSEN_RUNS) ]; do [ "$$(run)" = "$$want" ] || bad "run $$i: $$(run | head -c 300)"; [ $$i != 2 ] || first=$$(seen | cut -d' ' -f1); i=$$((i + 1)); done; \
+	  set -- $$(seen); [ "$$1" -lt "$$first" ] && [ "$$2" -gt 0 ] || bad "the first warm run walked $$first steps, the last $$1 with $$2 uses by code"; \
+	  echo "chosen: ground/patterns.ck answered the walker in each of $(CHOSEN_RUNS) runs in a folder of its own, past the run where its start was due and code was chosen for it: the first warm run walked $$first steps, the last $$1 with $$2 uses by code"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree
