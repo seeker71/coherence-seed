@@ -2266,6 +2266,27 @@ preserves this behavior through its frame and remainder calculations. Where an e
 expected the writer takes no throw, Java no `let` and BML no sequence; the BML reader takes a
 class of one interface only.
 
+### Rattle and AnTT
+
+`nums/lang-rattle.ck` is the Rust lens with a few rows of its own: its first row, `write.extends`, names
+`nums/lang-rust.ck`, and `write.language` (`nums/render.ck`) takes the rows a lens has and then each row of
+the lens it extends whose key it does not have. Before each function's body it writes what the nodes say the
+function takes and gives, as AnTT clauses: `requires left { specs.int left }` for a parameter whose kind has
+a claim row, `ensures { specs.int result }` for a result that answers once. The kinds are the signature's
+after `kinds.apply`, so they are the solver's where it proved one. `nums/lang-antt.ck` writes a blueprint as
+a record, a function as its signature and definition, and after it the statement of what it takes and
+gives, `plus-meets : (left : Form.Val) → (right : Form.Val) → Form.Int left → Form.Int right → Form.Int
+(plus left right)`, whose proof is a hole. The writer (`write.contract`, `write.claims`, `write.binders-of`)
+writes these where a lens has a `write.contract-close` row for the function's head.
+
+`nums/rows-read.ck` reads such a text back to nodes by the same rows: a template's text is matched, its
+holes are read as names, kinds or expressions, and Form's ordered choice tries every row, so the reader also
+finds a text that more than one node is written as. `ground/proof-lenses.ck`, which `ground/nums-lenses.ck` runs, writes
+`ground/package-operations.ck` through both lenses, reads it back, and holds what differs: in AnTT nothing,
+in Rattle the four operations whose text the Rust rows share and the one function written as statements; a
+contract planted to say a text where the nodes say an int is refused in both. Checking the files with
+`antt check` and Rattle's bootstrap are parts of `proof-lenses` (`floor/records.ck`).
+
 ### Kept compiler identity
 
 The compiler key combines the target ABI and native executable digest with the layout,
