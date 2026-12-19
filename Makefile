@@ -1704,27 +1704,33 @@ TOGETHER := 3
 # its pattern keys count answers that can be absent, which code once counted and the walker does not (62cf4cf1).
 CHOSEN_RUNS := 40
 LIVE_APART := $(STORE) ground/store-bounded.ck
+# Give each collection pair the same seed. A previous program can install different compiler passes in its image.
 ground-together: ck
 	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
 	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
 	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
-	  test -s "$$d/live"; for v in 0 16; do mkdir "$$d/live$$v" "$$d/k$$v" "$$d/cwd$$v"; $(call begun,"$$d/live$$v"); for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
+	  test -s "$$d/live"; mkdir "$$d/seed"; CK_IMAGES="$$d/seed" ./ck run ground/add.ck >/dev/null; \
+	  for v in 0 16; do mkdir "$$d/k$$v" "$$d/cwd$$v"; for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
 	  $(call DEAL,0,$(DEALT_SLICE)) > "$$d/slice"; \
 	  { k=0; while [ $$k -lt $(TOGETHER) ]; do printf 'part\0%s\0' "$$k"; k=$$((k+1)); done; \
-	    while IFS= read -r path; do printf '%s\0%s\0' 0 "$$path" 16 "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
+	    while IFS= read -r path; do printf 'pair\0%s\0' "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
 	  xargs -0 -n 2 -P 6 sh -ec 'd=$$LIVE_D; mode=$$1; path=$$2; \
 	    if [ "$$mode" = part ]; then start="$$d/$$path.ck"; export CK_IMAGES="$$d/$$path"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))) (note \"compiles.part\" (quote (list 0 $(DEALT_SLICE)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1) || { rc=$$?; printf "ground-together part %s exited %s\n%s\n" "$$path" "$$rc" "$$got" >&2; exit "$$rc"; }; \
 	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
-	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" $$slice </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
+	    else out="$$d/$${path##*/}"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
+	      for v in 0 16; do cd "$$d/cwd$$v"; images="$$out.$$v.images"; \
+	        case "$$(uname -s)" in Darwin) cp -cRp "$$d/seed" "$$images";; *) cp -Rp "$$d/seed" "$$images";; esac; \
+	        CK_LIVE=$$v CK_IMAGES="$$images" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$out.$$v" 2>&1 || echo "exit $$?" >> "$$out.$$v"; \
+	      done; if cmp -s "$$out.0" "$$out.16"; then rm -r "$$out.0.images" "$$out.16.images"; fi; fi' sh < "$$d/jobs"; \
 	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" && continue; \
 	    at=$$(cmp "$$d/$$n.0" "$$d/$$n.16" | sed -n 's/.*differ: [a-z]* \([0-9]*\),.*/\1/p'); from=$$(( $${at:-1} > 100 ? $${at:-1} - 100 : 1 )); again=; \
 	    for v in 0 16; do slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
-	      (cd "$$d/cwd$$v"; CK_LIVE=$$v CK_IMAGES="$$d/live$$v" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$d/$$n.$$v.again" 2>&1 || echo "exit $$?" >> "$$d/$$n.$$v.again"); \
+	      (cd "$$d/cwd$$v"; CK_LIVE=$$v CK_IMAGES="$$d/$$n.$$v.images" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$d/$$n.$$v.again" 2>&1 || echo "exit $$?" >> "$$d/$$n.$$v.again"); \
 	      cmp -s "$$d/$$n.$$v" "$$d/$$n.$$v.again" && again="$$again $$v:same" || again="$$again $$v:other"; \
 	      printf 'at %s from byte %s: ' $$v $$from; tail -c +$$from "$$d/$$n.$$v" | head -c 240; echo; done; \
-	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/live0" "$$d/live16" "$$d/k0" "$$d/k16" "$$kept/"; \
+	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/k0" "$$d/k16" "$$kept/"; \
 	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.chosen.$$$$) > /dev/null 2>&1 || true' EXIT; mkdir -m 700 "$$d/images" "$$d/digests"; \
