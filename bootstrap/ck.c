@@ -1451,10 +1451,10 @@ enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RE
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; uint32_t gathered; } Suspended;
-static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
-                                           * Each call of code has its own: one made within another leaves the other's as it was */
-static int trying, tried_more; static uint32_t hand_at; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
-static int quiet(void) { return hand_at && nfr > hand_at && fr[hand_at].t == F_ASIDE && (fr[hand_at].aux == ASIDE_HAND || fr[hand_at].aux == ASIDE_COMPARE); }   /* hand_e: the cell of hands, read once the start is over; hand_at: the frame beneath the recipe, which counts no cost and hands nothing, while a fail or a fault has not taken it */
+static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
+static int trying, tried_more; static uint32_t hand_at; static H tried;   /* The comparison recipe sees the compiled outcome first. */
+static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
+static int quiet(void) { return hand_at && nfr > hand_at && hand_frame(hand_at); }
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
@@ -1526,7 +1526,6 @@ static H entered(H x, uint64_t *at) { int64_t k; *at = 0;
   if (bytes[nd[leaf].off + 4 * ((uint64_t)k + 1) + 3] >> 2 != 5) return 0;
   *at = 4 * ((uint64_t)k + 1); return leaf;
 }
-/* A decline survives undo. Keep catalogue numbers and table offsets, never handles into released frames. */
 COLD void missed(uint32_t b, H target, uint64_t told, Ret r) {
   uint64_t off; entered(target, &off); uint64_t n = N(A_DECLINES); room(A_DECLINES, n + 1);
   ((Decline *)PLACE(A_DECLINES))[n] = (Decline){ W->step, b ? (uint64_t)catn(B(b)->entry) : 0, off, told, (uint32_t)r.k, !r.k || r.k == 5 || r.k == 7 ? (uint32_t)r.v : 0 };
@@ -2400,8 +2399,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     int64_t arg[8] = { ncp - 1, 0, 0, 0, 0, 0, (int64_t)(intptr_t)fb, 1 };   /* the leaf the seed holds in the cell of choice-point puts back */
     if (!fn || (r = host.call(fn, arg)).k || r.v != (int64_t)ncp - 1 || nfr != q->mfr || nbind != q->mbind || nrtrail != q->mroom || ntrail < q->mtrail)   /* what lies below */
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
-    /* Once restored, the cells themselves mark the last note for each key. Earlier values no longer keep nodes alive. */
-    reclaim(q);   /* the leaf left one entry a noted key, the last; with nothing made it gives back the rooms only, else each kept note stands in its cell, moved with it */
+    reclaim(q);   /* Only the last note for each key still holds its value. */
+    if (hand_e && in_cell(hand_e) > E(NO)) {   /* A resumed alternative can reenter the reference walk after it returned. */
+      uint32_t j = q->k; while (j && !hand_frame(j)) j = fr[j].t == F_ALL ? fr[j].vals : fr[j].k; hand_at = j; }
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */
     if (q->all == CHOICE_COUNT) { ncp--; W->mode = M_RET;
