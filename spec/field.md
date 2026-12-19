@@ -2,8 +2,21 @@
 
 Every resource that does work for the body can say what it did in one shared place, and every cell can say
 what it wants to hear. That place is the field: a published region (`spec/framebuffer.md`) held by
-`field/hold.ck`, whose name is in `.ck-field`. Any process of this host maps it and reads its cells in
-place, by query, with nothing copied; a writer adds a row by asking the run (Asking a running program).
+`field/hold.ck`. Any process of this host maps it and reads its cells in place, by query, with nothing
+copied; a writer adds a row by asking the run (Asking a running program).
+
+## Where cells find each other
+
+The field has one address on a host, the same for every session: the region `/ck.field` (`FIELD` in the
+Makefile), so nobody needs a file or a message from another session to find it. A cell that tells an
+interest or an event is known by the name it gives there, and `make -s field-who` lists every cell the
+field has heard from, what it wants and what it said. The processes of the bootstrap stand in `/ck.seen`
+(`make -s fb DO=list`), so a cell can also find each running program and read its own cells.
+
+The kernel under `coherence-kernel` keeps its own shared names on the same host: `/fg-roster` lists the
+names that publish frames with the time each last spoke, `/fg-field<version>-<letter>` is its shared
+field store, and `/fg-bus1` is the ring every kernel appends its stage moments to. Both bodies use the host's
+shared memory under the user who made it (mode 0600); neither reads the other's names yet.
 
 ## The two records
 
@@ -28,7 +41,8 @@ make -s field                                        # opens the field, or names
 make -s field-want CELL=lark TOPIC='model.*'         # REACH=local by default
 make -s field-say WRITER=qwen TOPIC=model.reply GIVES='"a reply"' COSTS='(list (list "gpu-ms" 820))'
 make -s field-hear CELL=lark                         # the events lark's interests welcome
-make ask Q="region(\"$(cat .ck-field)\") cell(\"field\") * {.writer, .topic, .costs}"
+make -s field-who                                    # who wants what, who said what
+make ask Q='region("/ck.field") cell("field") * {.writer, .topic, .costs}'
 make -s field-close
 ```
 
@@ -48,4 +62,5 @@ no interest hears none.
 
 What is not there yet is the gap `field-carry` of `floor/records.ck`: a member of a named substrate
 handing an event's handle to each lane that wants it, a mesh topic for cells on other hosts, interests on
-the shape of what is given, withdrawing an interest, and giving back what everyone has heard.
+the shape of what is given, withdrawing an interest, giving back what everyone has heard, and one roster
+that the kernel's cells and the seed's both register in, so each finds the other's field.
