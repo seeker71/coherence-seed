@@ -1451,10 +1451,10 @@ enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RE
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[23]; int64_t told; int64_t pc; Stood began; uint32_t gathered; } Suspended;
-static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
-static int trying, tried_more; static uint32_t hand_at; static H tried;   /* The comparison recipe sees the compiled outcome first. */
+static Suspended *who; static int trying, tried_more; static uint32_t hand_at, during; static H tried;   /* The comparison recipe sees the compiled outcome first. */
 static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
 static int quiet(void) { return hand_at && nfr > hand_at && hand_frame(hand_at); }
+static int sampling(void) { return during && during < nfr && fr[during].t == F_ASIDE && fr[during].aux == ASIDE_DURING; }  /* The chooser runs independently of the code it measures. */
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
@@ -1640,7 +1640,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   }
   uint32_t sees = sees_of(b, lim, from), cool = node ? 0 : act[from].lim & COOL; B(b)->uses += !quiet();
   if (quiet() && cell_of(OBSERVES, B(b)->entry)) { touch(A_CELLS, catalogue(OBSERVES)); held[catalogue(OBSERVES)] = E(YES); }   /* the handed call read the machine: (held observes) */
-  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend && !quiet()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
+  if (nd[impl].comp && !node && B(b)->fast && !(cool && B(b)->fell) && !watched(B(b)->fast) && passing >= passend && !quiet() && !sampling()) {   /* a faster form is tried first, not in the fence's walk nor while a walk passes rows of effects (code reads in place, past its row): beneath one */
     uint32_t since = since_for(impl, from);
     Suspended as = {0};
     if (c <= sizeof as.a / sizeof *as.a) { as.impl = impl; as.b = b; as.argn = c; if (c) memcpy(as.a, a, sizeof(H) * c); as.sees = sees | cool; as.up = act[from].up; as.cut = act[from].cut; as.since = since; }
@@ -2142,7 +2142,7 @@ static void *ret_fn;   /* the leaf of the cell of frame, born; seed_frame_door i
 static uint32_t top = ~COOL;            /* what the top of a run sees: every binding, or with 0 the bootstrap's code alone */
 static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n' node, '0' nothing, 'f' fault */
   Status why; H *a = hand, fault_at = txt("walked.fault"); Frame f; uint32_t i;   /* the cell a fault nothing recovers is handed to, named before a run can fill its region */
-  const uint64_t text_base = ntext;
+  const uint64_t text_base = ntext; during = 0;
   stacked |= answering == 1 && W->outcome == 'f'; ret_door = 0; ret_fn = NULL; seed_frame_door = in_cell(E(FRAME)); W->serve = (uint64_t)(uintptr_t)serve; fb->mki = (uint64_t)(uintptr_t)mki; W->x = x0; W->v = W->reason = 0; W->env = W->cut = W->k = 0; W->outcome = 0; W->mode = M_EVAL;
   if (!stacked) { nfr = nlink = nact = 1; nargp = 0; } act_floor = stacked ? nact : 1; ncp = ncoll = foreign = 0; act[0] = (Activation){ E(ACTIVATION), 0, 0, 0, 0, top, 0, 0, 0, 0 }; W->one = 0;
   switch (sigsetjmp(in_code, 1)) {        /* the walker goes on from here after what cannot go on where it happened: */
@@ -2152,7 +2152,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (choosing) { W->v = 0; W->outcome = 'f'; W->mode = M_DONE; return; } break;
   case 3: code_dropped(); coding = making = 0; ntk = left; stay(0, 0); break;                              /* an operation code asked for faulted: the fault is the program's */
   }
-  uint32_t during = 0; int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
+  int declined = 0, ready = 0;           /* a replacement left this step to the seed; C did its step's preamble */
   for (nhand = 0;; nhand = 0) { uint32_t cb = act[W->env].charged; charged = cb && !quiet() ? B(cb) : &nobody;
   int from_eval = 0;                     /* leaf entered from M_EVAL: a positive answer is a step taken, not a popped frame */
   switch (W->mode) {
@@ -2163,7 +2163,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     if (!ncp) { ntrail = 0; nrtrail = 0; if (nn > sw && (!shared || !live_floor || nn >= live_next)) { if (shared && LIVE_DUE) live(); commit(); } if (lifted && !shared && live_floor && !coding && passing >= passend && since_floor() >= LIVE_AT_EXIT && (since_floor() >= PINNED_AT || pressed())) live(); } if (LIVE_DUE) live();   /* every choice is closed: what was made under one settles before */
     H bell = !ncp && !nafter && in_cell(E(LANE)) != E(NO) ? in_cell(E(LANE)) : 0; int64_t ba, bo; int bf; uint64_t *bw = 0, bv;   /* the cell of lane, (list area place recipe): a word this member is rung at, */
     if (bell) { if (!(nd[bell].comp && nd[bell].n == 3 && geti(KID(bell, 0), &ba) && geti(KID(bell, 1), &bo) && (bw = (uint64_t *)spot(ba, bo, 8, &bf, 0)))) { fault(S_RANGE); break; } if (*bw && (bv = __atomic_exchange_n(bw, 0, __ATOMIC_SEQ_CST))) { room(A_AFTER, 3); aft[0] = 2; aft[1] = KID(bell, 2); aft[2] = mki((int64_t)bv); nafter = 3; } }   /* what rang is taken */
-    int pending = nafter && !ncp; H q = pending ? due() : fb->me.started && !answering && !finishing && W->step >= between && (between = W->step + 4096) && !(during && during < nfr && fr[during].t == F_ASIDE && fr[during].aux == ASIDE_DURING) ? in_cell(txt("walked.during")) : 0;
+    int pending = nafter && !ncp; H q = pending ? due() : fb->me.started && !answering && !finishing && W->step >= between && (between = W->step + 4096) && !sampling() ? in_cell(txt("walked.during")) : 0;
     if (q) { W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, pending ? 1 : ASIDE_DURING); if (!pending) during = W->k; W->x = q; W->env = W->one = 0; W->cut = ncp; }   /* and once in a gap of steps what the cell of walked.during holds, under any choice (form/walked.ck) */
     if (ended) { int s = ended; ended = 0; exit(128 + s); } if (seen_slot->name[0] == '?') published(); if (N(A_ASKED) && !N(A_ANSWERED)) {   /* asked to end it ends; another process asks: its node is evaluated here, between two steps of the */
       uint64_t n = LD(N(A_ASKED)), mark = ntext; H q, p, w = 0;  /* run, as from outside and leaving no other trace; in text, */
