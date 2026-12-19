@@ -83,7 +83,7 @@ endef
 # The endpoint supervisor supplies the peer identity on a separate descriptor.
 # Only the scoped publication and original object enter the serving process.
 define mesh_material_ports
-view() { fixture s "$$1"; }; \
+view() { fixture s "$$1" | tr "\n" " "; }; \
 first_item() { ./ck text ground/mesh-unpack.ck 3<"$$m/zero"; }; \
 publish() { ./ck text mesh/export.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
 meet() { ./ck text mesh/meet.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
@@ -127,7 +127,7 @@ define verify_teaching_mesh
   endpoint() { word "[bytes $$(od -An -tx1 -v "$$1" | tr -d ' \n')]" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
   description() { word "\"$$1\"" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
   key() { printf '[bytes %064x]' "$$1"; }; \
-  show() { fixture s "$$1"; }; \
+  show() { fixture s "$$1" | tr "\n" " "; }; \
   interface() { word "(mesh.interface $$2 (list $$3) (list $$4))" >"$$m/$$1"; }; \
   ad() { ./ck text mesh/advertise.ck <"$$m/$$1" >"$$m/$$1.ad"; }; \
   link() { printf '(mesh.neighbor %s %s)' "$$1" "$$(show "$$m/$$2.ad")"; }; \

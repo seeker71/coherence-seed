@@ -150,8 +150,8 @@ define verify_signed_controls
     fi; \
   }; \
   validity() { ./ck text circle/validity.ck 3<"$$work/finite-roster" 4<"$$work/finite-$$1" <"$$work/finite-$$2-proof"; }; \
-  expect_validity() { sample control "finite-$$1-proof" > "$$work/control"; control=$$(fixture s "$$work/control"); terms=$$(word "($$2 $$control $$3)"); actual=$$(validity "$$1" "$$1"); test "$$actual" = "$$terms"; }; \
-  ticket=$$(fixture s "$$work/finite-ticket"); expect_validity grant peer.window "$$ticket 100 110"; expect_validity withdraw peer.withdrawal ""; \
+  expect_validity() { sample control "finite-$$1-proof" > "$$work/control"; control=$$(fixture s "$$work/control" | tr '\n' ' '); terms=$$(word "($$2 $$control $$3)"); actual=$$(validity "$$1" "$$1"); test "$$actual" = "$$terms"; }; \
+  ticket=$$(fixture s "$$work/finite-ticket" | tr '\n' ' '); expect_validity grant peer.window "$$ticket 100 110"; expect_validity withdraw peer.withdrawal ""; \
   refused peer.not-owner validity listener listener; refused peer.wrong-control validity withdraw grant; \
   lease_fresh first/owner; lease_fresh first/isolated; \
   lease_receive first/owner 99 share.early; lease_receive first/isolated 99 share.early; \

@@ -49,7 +49,7 @@ IMAGE_ROOT ?= $${CK_RUN_TMP:-$$PWD}
 # The bootstrap locates its own stage by physical path. Use the same paths for explicit starts.
 IMAGES = "$$(image_dir=$$(mktemp -d "$(IMAGE_ROOT)/.ck-images.XXXXXX") && CDPATH= cd "$$image_dir" && pwd -P)"
 # A running check can remove its private tree while another caller enumerates source.
-FIND_NODES = find . -path './.*' -prune -o -name '*.ck'
+FIND_NODES = find . \( -path './.*' -o -path ./scratchpad \) -prune -o -name '*.ck'
 # A start saves its images in the user's cache unless CK_IMAGES says where, and what make runs shares that folder with every
 # checkout and with ./ck run directly; a check that must start cold makes a folder of its own ($(IMAGES)). The folder is held to
 # 256 MB (region/save.ck's `most`, or CK_IMAGES_BYTES) and a sixteenth of the free disk, removing the image used longest ago: one
