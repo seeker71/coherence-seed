@@ -1415,8 +1415,10 @@ fixture_root=$(1)/fixtures; mkdir "$$fixture_root"; \
   mkfifo "$$fixture_root/ask" "$$fixture_root/done"; \
   CK_IMAGES="$${CK_FIXTURE_IMAGES:-$${CK_IMAGES:-}}" ./ck text ground/fixture-worker.ck ground/fixture-start.ck 3<"$$fixture_root/in" 4<"$$fixture_root/out" <"$$fixture_root/ask" >"$$fixture_root/done" & fixture_pid=$$!; \
   exec 9>"$$fixture_root/ask" 6<"$$fixture_root/done"; \
+  stored() { printf %s "$$2" >"$$fixture_root/output" && fixture n "$$1"; }; \
   fixture() { printf '%s%s' "$$1" "$$2" >"$$fixture_root/input" || return 1; \
     printf '\n' >&9 && IFS= read -r fixture_ack <&6 && test -z "$$fixture_ack" || return 1; \
+    if [ "$$1" = n ]; then return 0; fi; \
     { while IFS= read -r fixture_line; do printf '%s\n' "$$fixture_line"; done; printf %s "$$fixture_line"; } <"$$fixture_root/output"; }; \
   word() { fixture w "$$1"; }; \
   trap 'exec 9>&-; wait "$$fixture_pid" || { rm -rf "$(1)"; exit 1; }; rm -rf "$(1)"' EXIT
@@ -1752,7 +1754,9 @@ ice-image: ck
 	  if [ "$$b" = "node $$(./ck text lens/to-print.ck < ground/recursion.ck)" ]; then echo "ice: frozen by a program in form, thawed by a member of a substrate, and named by its handle alone, $$(./ck text lens/to-print.ck < .ck-check.named), by a second member: the same node"; \
 	  else echo "ice: named '$$(./ck text lens/to-print.ck < .ck-check.named)', which is '$$b'"; exit 1; fi
 	@d=$(IMAGES) || exit 1; $(private_images) mkdir -p "$$d/images"; export CK_IMAGES="$$d/images" CK_NO_BOOT=1; I="$$CK_IMAGES/coherence-seed-images"; trap 'rm -rf "$$d"' EXIT; \
-	  bind() { printf '(#71 #4096 (#36 [#4 0%s]))' "$$1" | $(NODES) > "$$d/start.ck"; }; \
+	  ( set -e; mkdir "$$d/writer"; CK_IMAGES=; $(call fixture_worker,$$d/writer); \
+	    for v in 1 2 3 4 5 6 7 8 9; do stored "(bind #4096 {| $$v})" "$$d/bind.$$v" || exit 1; done ) || exit 1; \
+	  bind() { cat "$$d/bind.$$1" > "$$d/start.ck"; }; \
 	  printf '(#4096)' | $(NODES) > "$$d/program.ck"; \
 	  ask() { ./ck run "$$d/program.ck" "$$d/start.ck" 2>&1; }; \
 	  image() { ls "$$I"/*.image 2>/dev/null; }; missed() { CK_FB=/ck.miss.$$$$ ./ck run "$$d/program.ck" "$$d/start.ck" > "$$d/answer"; printf 'region("%s") saved("start-counts")\n' /ck.miss.$$$$ | ./ck text nums/ask.ck | cut -f8; $(call fb,drop /ck.miss.$$$$) > /dev/null; }; \
@@ -1816,25 +1820,25 @@ ice-image: ck
 	  rm -f "$$one"; is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 05]' 'a start whose last file read the clock'; \
 	  is "$$(ls "$$I" | wc -l | tr -d ' ')" 1 'the part of a start before a file that read the clock'; cmp -s "$$one" "$$d/first" || { echo "  the part of a start at rest was not saved as that part alone is"; fail=1; }; \
 	  saved=$$(ls -i "$$one"); is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 05]' 'a start entered at its part at rest'; is "$$(ls -i "$$one")" "$$saved" 'the image of the part entered'; \
-	  printf '(#71 #4096 (#36 [#4 06]))' | $(NODES) > "$$d/impure.ck"; is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 06]' 'the rest of a start made pure'; \
+	  cat "$$d/bind.6" > "$$d/impure.ck"; is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 06]' 'the rest of a start made pure'; \
 	  is "$$(ls "$$I" | wc -l | tr -d ' ')" 2 'the whole start saved after its part was entered'; whole=$$(ls -i "$$I"); \
-	  printf '(#71 #4096 (#36 [#4 07]))' | $(NODES) > "$$d/start.ck"; is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 06]' 'the first file of a whole start changed'; \
+	  cat "$$d/bind.7" > "$$d/start.ck"; is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 06]' 'the first file of a whole start changed'; \
 	  is "$$(./ck run "$$d/program.ck" "$$d/start.ck" "$$d/impure.ck" 2>&1)" 'node [#4 06]' 'the whole start entered'; [ "$$(ls -i "$$I")" != "$$whole" ] || { echo "  a whole start saved from an entered part does not check that part's files"; fail=1; }; \
 	  rm -f "$$I"/*.image; printf '(#89 [#2 76] (#45 (#39 (#115 #5 [#4 80f0fa02]) [#2 626967]) (#36 [#2 736d616c6c])))' | $(NODES) > "$$d/big.ck"; printf '(#90 [#2 76])' | $(NODES) > "$$d/v.ck"; \
 	  is "$$(CK_MEMORY_BYTES=41943040 ./ck run "$$d/v.ck" "$$d/big.ck")" 'node [#2 736d616c6c]' 'a start that caught full at 40 MiB'; is "$$(ls "$$I" | wc -l | tr -d ' ')" 0 'a start that met the end of its allowance'; \
 	  is "$$(CK_MEMORY_BYTES=62914560 ./ck run "$$d/v.ck" "$$d/big.ck")" "$$(CK_IMAGES= CK_MEMORY_BYTES=62914560 ./ck run "$$d/v.ck" "$$d/big.ck")" 'the same start at 60 MiB, as a cold start answers there'; is "$$(CK_MEMORY_BYTES=41943040 ./ck run "$$d/v.ck" "$$d/big.ck")" 'node [#2 736d616c6c]' 'its image offered at 40 MiB'; \
 	  if [ "$$(uname -m)" = arm64 ]; then rm -f "$$I"/*.image; printf '(#89 [#2 64] (#45 (#51 [#52 fd7bbfa9ffffff97]) (#36 (#35 [#3]))))' | $(NODES) > "$$d/deep.ck"; printf '(#90 [#2 64])' | $(NODES) > "$$d/d.ck"; \
 	    is "$$(./ck run "$$d/d.ck" "$$d/deep.ck")" 'node [#2 6372617368]' 'a start that caught code falling off the stack'; is "$$(ls "$$I" | wc -l | tr -d ' ')" 0 'a start that met the depth of its stack'; fi; \
-	  rm -f "$$I"/*.image; cap=67108864; for k in 1 2 3; do printf '(#71 #4096 (#36 [#4 0%s]))' $$k | $(NODES) > "$$d/e$$k.ck"; CK_IMAGES_BYTES=$$cap ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; [ $$k != 1 ] || cap=$$(($$(cat "$$I"/*.image | wc -c) * 3 / 2)); done; \
+	  rm -f "$$I"/*.image; cap=67108864; for k in 1 2 3; do cat "$$d/bind.$$k" > "$$d/e$$k.ck"; CK_IMAGES_BYTES=$$cap ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; [ $$k != 1 ] || cap=$$(($$(cat "$$I"/*.image | wc -c) * 3 / 2)); done; \
 	  last=$$(ls -t "$$I"/*.image | head -1); kept=$$(ls -i "$$last"); is "$$(cat "$$I"/*.image | wc -c | awk -v c=$$cap '{print ($$1 <= c)}')" 1 'a directory of images over its cap after a save'; \
 	  is "$$(CK_IMAGES_BYTES=$$cap ./ck run "$$d/program.ck" "$$d/e3.ck")" 'node [#4 03]' 'the start whose image was saved last'; is "$$(ls -i "$$last")" "$$kept" 'the image saved last, kept and entered'; \
-	  printf '(#71 #4096 (#36 [#4 06]))' | $(NODES) > "$$d/e6.ck"; for k in 1 2; do ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; eval "i$$k=\"\$$(ls -t \"\$$I\"/*.image | head -1)\""; done; touch -t 202001010000 "$$I"/*.image; touch -t 202001010001 "$$d/used"; \
+	  cat "$$d/bind.6" > "$$d/e6.ck"; for k in 1 2; do ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; eval "i$$k=\"\$$(ls -t \"\$$I\"/*.image | head -1)\""; done; touch -t 202001010000 "$$I"/*.image; touch -t 202001010001 "$$d/used"; \
 	  is "$$(./ck run "$$d/program.ck" "$$d/e1.ck")" 'node [#4 01]' 'the start saved first, entered after both were saved'; is "$$(find "$$i1" -newer "$$d/used")" "$$i1" 'its image, its last use moved by the entry'; \
 	  cat "$$i2" > /dev/null; CK_IMAGES_BYTES=$$(($$(cat "$$i1" "$$i2" | wc -c) + 16384)) ./ck run "$$d/program.ck" "$$d/e6.ck" > /dev/null; \
 	  is "$$([ -e "$$i1" ] && echo kept)$$([ -e "$$i2" ] || echo ' gone')" 'kept gone' 'over its cap, the image entered last kept and the one used longest ago gone'; \
 	  s="$$d/shared"; mkdir -p "$$s/sub.image"; dd if=/dev/zero of="$$s/Pharo.image" bs=16384 count=128 2>/dev/null; printf 'tiny!' > "$$s/tiny.image"; printf 'notes' > "$$s/notes.txt"; ln -s "$$s/notes.txt" "$$s/link.image"; \
 	  mkdir -p "$$s/coherence-seed-images"; printf 'not an image' > "$$s/coherence-seed-images/0123456789abcdef0123456789abcdef.image"; ln -s "$$s/notes.txt" "$$s/coherence-seed-images/fedcba9876543210fedcba9876543210.image"; \
-	  for k in 4 5; do printf '(#71 #4096 (#36 [#4 0%s]))' $$k | $(NODES) > "$$d/e$$k.ck"; CK_IMAGES="$$s" CK_IMAGES_BYTES=1 ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; done; \
+	  for k in 4 5; do cat "$$d/bind.$$k" > "$$d/e$$k.ck"; CK_IMAGES="$$s" CK_IMAGES_BYTES=1 ./ck run "$$d/program.ck" "$$d/e$$k.ck" > /dev/null; done; \
 	  for f in Pharo.image tiny.image notes.txt link.image sub.image coherence-seed-images/0123456789abcdef0123456789abcdef.image coherence-seed-images/fedcba9876543210fedcba9876543210.image; do [ -e "$$s/$$f" ] || [ -L "$$s/$$f" ] || { echo "  eviction removed $$f, which is not its image"; fail=1; }; done; \
 	  [ "$$(cat "$$s/notes.txt")" = notes ] && [ "$$(ls "$$s/coherence-seed-images" | wc -l | tr -d ' ')" = 3 ] || { echo "  eviction under a shared folder: $$(ls "$$s/coherence-seed-images" | tr '\n' ' ')"; fail=1; }; \
 	  mkdir -m 777 "$$d/open" "$$d/open/coherence-seed-images"; chmod 777 "$$d/open/coherence-seed-images"; is "$$(CK_IMAGES="$$d/open" ask)" "$$(CK_IMAGES= ask)" 'a folder others may write'; is "$$(ls "$$d/open/coherence-seed-images" | wc -l | tr -d ' ')" 0 'images kept in a folder others may write'; \
@@ -1850,7 +1854,7 @@ ice-image: ck
 	  words '(seq (step (read (file "region/places.ck"))) (let p (fb.area-at) c (p + ((fb.children-area) * (fb.area-record))) k {a | (load (fb.head-area) ((p + (a * (fb.area-record))) + (fb.area-peak)) 8)} (tuple (load (fb.head-area) (p + (fb.area-peak)) 8) (load (fb.head-area) (c + (fb.area-peak)) 8) (call k (fb.by-content-area)) (call k (fb.trail-area)))))' > "$$d/peaks.ck"; \
 	  for k in run entered; do is "$$(./ck run "$$d/peaks.ck" "$$d/give.ck")" "$$(./ck run "$$d/peaks.ck" "$$d/none.ck")" "the pages a start's nodes, children, working index and trail are charged for, $$k, after it gave back what it made"; done; \
 	  rm -f "$$I"/*.image; for c in one two; do mkdir -p "$$d/$$c/region" "$$d/$$c/form" "$$d/$$c/ice"; cp ck "$$d/$$c/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$d/$$c/region/"; cp form/nodes.ck form/print.ck "$$d/$$c/form/"; cp ice/seed.ck "$$d/$$c/ice/"; \
-	    cp "$$d/program.ck" "$$d/$$c/"; printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$d/$$c/start.ck"; done; \
+	    cp "$$d/program.ck" "$$d/$$c/"; cat "$$d/bind.1" > "$$d/$$c/start.ck"; done; \
 	  inside() { (cd "$$d/$$1" && ./ck run program.ck start.ck 2>&1); }; inodes() { ls -i "$$I" | awk '/\.image$$/ {print $$1, $$2}'; }; witnesses() { ls -i "$$I" | awk '/\.seen$$/ {print $$1, $$2}'; }; \
 	  is "$$(inside one)" 'node [#4 01]' 'a start in one checkout'; first=$$(inodes); \
 	  is "$$(inside two)" 'node [#4 01]' 'the same start in a second checkout'; is "$$(inodes)" "$$first" 'the image of the first checkout, entered by the second and not made again'; seen=$$(witnesses); is "$$(printf '%s\n' "$$seen" | grep -c '\.seen$$')" 1 'the witness the second checkout keeps of its files'; touch -t 202001010000 "$$I"/*; touch -t 202001010001 "$$d/then"; \
@@ -1859,23 +1863,23 @@ ice-image: ck
 	  orphan="$$I/$$(printf '%064d.%032d.seen' 0 0)"; foreign="$$I/$$(printf '%064d.%032d.seen' 0 1)"; \
 	  live="$$I/$${first#* }"; live="$${live%.image}.$$(printf %032d 2).seen"; cp "$$I/$${seen#* }" "$$live"; \
 	  cp "$$live" "$$orphan"; printf 'unrelated' > "$$foreign"; touch -t 202001010000 "$$orphan" "$$foreign" "$$live"; \
-	  printf '(#71 #4096 (#36 [#4 02]))' | $(NODES) > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 02]' 'a start file of the second checkout changed, at its size'; \
+	  cat "$$d/bind.2" > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 02]' 'a start file of the second checkout changed, at its size'; \
 	  [ ! -e "$$orphan" ] && [ -f "$$live" ] && [ "$$(cat "$$foreign")" = unrelated ] || { echo "  saving a start did not distinguish orphan, live and unrelated witnesses"; exit 1; }; rm -f "$$foreign" "$$live"; \
 	  is "$$(inodes | wc -l | tr -d ' ')" 2 'the images of two checkouts that differ'; is "$$(inodes | grep -cxF "$$first")" 1 'the image of the first checkout, kept'; second=$$(inodes | grep -vxF "$$first"); \
 	  is "$$(inside one)" 'node [#4 01]' 'the first checkout after the second changed'; is "$$(inside two)" 'node [#4 02]' 'the second checkout entered again'; is "$$(inodes | sort)" "$$(printf '%s\n%s' "$$first" "$$second" | sort)" 'the two images, each entered'; \
-	  printf '(#71 #4096 (#36 [#4 03]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 03]' 'a start file of the first checkout changed'; \
+	  cat "$$d/bind.3" > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 03]' 'a start file of the first checkout changed'; \
 	  is "$$(inodes | grep -cxF "$$first")" 0 'the image a checkout made, once its own file no longer holds'; is "$$(inodes | grep -cxF "$$second")" 1 'the image of the other checkout, kept'; is "$$(inodes | wc -l | tr -d ' ')" 2 'the images after the first checkout changed'; \
-	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/two/start.ck"; printf '(#71 #4096 (#36 [#4 04]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
+	  cat "$$d/bind.5" > "$$d/two/start.ck"; cat "$$d/bind.4" > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 04]' 'the first checkout changed again, the second moved on'; \
 	  is "$$(inodes | grep -cxF "$$second")" 0 'the image whose maker no longer holds it, replaced by a new one under its start name'; is "$$(inodes | wc -l | tr -d ' ')" 1 'the images after a replacement'; \
 	  is "$$(inside two)" 'node [#4 05]' 'the second checkout at its new content'; \
 	  rm -f "$$I"/*.image "$$I"/*.seen; is "$$(inside two)" 'node [#4 05]' 'new image by the second checkout'; first=$$(inodes); \
-	  printf '(#71 #4096 (#36 [#4 05]))' | $(NODES) > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 05]' 'one borrows the second image'; seen=$$(witnesses); \
+	  cat "$$d/bind.5" > "$$d/one/start.ck"; is "$$(inside one)" 'node [#4 05]' 'one borrows the second image'; seen=$$(witnesses); \
 	  is "$$(printf '%s\n' "$$seen" | grep -c '\.seen$$')" 1 'one holds a witness'; \
-	  printf '(#71 #4096 (#36 [#4 06]))' | $(NODES) > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 06]' 'the maker moved while a witness still uses the image'; \
+	  cat "$$d/bind.6" > "$$d/two/start.ck"; is "$$(inside two)" 'node [#4 06]' 'the maker moved while a witness still uses the image'; \
 	  is "$$(inodes | grep -cxF "$$first")" 1 'a witness keeps its image when the maker moves'; is "$$(inside one)" 'node [#4 05]' 'the witness after its maker moved'; \
 	  is "$$(inodes | grep -cxF "$$first")" 1 'the witness entered the same image'; is "$$(witnesses)" "$$seen" 'the matching witness kept its identity'; \
 	  b="$$d/boot"; B="$$d/booted"; mkdir -p "$$b/region" "$$b/form" "$$b/ice" "$$B"; cp ck "$$b/"; cp region/rest.ck region/save.ck region/index.ck region/places.ck "$$b/region/"; cp form/nodes.ck form/print.ck "$$b/form/"; cp ice/seed.ck "$$b/ice/"; \
-	    v=6; for f in stage.aarch64 passes.aarch64 walk digest; do printf '(#71 #4096 (#36 [#4 0%s]))' $$v | $(NODES) > "$$b/form/$$f.ck"; v=$$((v + 1)); done; \
+	    v=6; for f in stage.aarch64 passes.aarch64 walk digest; do cat "$$d/bind.$$v" > "$$b/form/$$f.ck"; v=$$((v + 1)); done; \
 	  booted() { CK_IMAGES="$$B" env -u CK_NO_BOOT "$$b/ck" run "$$d/program.ck" 2>&1; }; kept() { ls -i "$$B/coherence-seed-images" | awk '/\.image$$/ {print $$1, $$2}'; }; \
 	  is "$$(booted)" 'node [#4 09]' 'the bootstrap offered the stage with no image of it'; is "$$(kept | wc -l | tr -d ' ')" 1 'the start without the stage, saved alone'; \
 	  is "$$(CK_IMAGES="$$B" "$$b/ck" run "$$d/program.ck" "$$b/form/stage.aarch64.ck" "$$b/form/passes.aarch64.ck")" 'node [#4 07]' 'the stage and its passes alone'; stage=$$(ls -t "$$B/coherence-seed-images"/*.image | head -1); \
@@ -1960,10 +1964,11 @@ check-native: ck
 	    got=$$(./ck run ground/cuda-dispatch.ck); test "$$got" = 'node #33' || { echo "CUDA dispatch returned $$got"; exit 1; }; \
 	    echo "CUDA: squares and dependency queues match Form"; \
 	  fi; \
-	  printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matrix-dir"; \
-	  printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$work/start.ck"; printf '(#4096)' | $(NODES) > "$$work/program.ck"; \
-	  printf '(note "thread store only" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/thread-store"; \
-	  printf '%s' '(seq (share.open-door) (let own ((host.region-address) + (share.get ((share.doors) + (share.bytes-of "doors")) "member" "share")) (seq (share.set own "substrate" "catalogue" (bxor (share.catalogue) 1)) (share.enter))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/mismatch"; \
+	  ( mkdir "$$work/writer"; $(call fixture_worker,$$work/writer); \
+	    stored "$$(printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work")" "$$work/matrix-dir"; \
+	    printf '(#71 #4096 (#36 [#4 01]))' | $(NODES) > "$$work/start.ck"; printf '(#4096)' | $(NODES) > "$$work/program.ck"; \
+	    stored '(note "thread store only" yes)' "$$work/thread-store"; \
+	    stored '(seq (share.open-door) (let own ((host.region-address) + (share.get ((share.doors) + (share.bytes-of "doors")) "member" "share")) (seq (share.set own "substrate" "catalogue" (bxor (share.catalogue) 1)) (share.enter))))' "$$work/mismatch" ); \
 	  for cpu in $$cpus; do runner=./ck; if [ "$$host" = Darwin ]; then \
 	    if ! arch -$$cpu /usr/bin/true 2>/dev/null; then echo "native: $$cpu unavailable"; continue; fi; $(darwin_test_runner); fi; \
 	    expect() { wanted=$$1; shift; got=$$("$$runner" run "$$@" </dev/null); [ "$$got" = "$$wanted" ] || { echo "native: $$cpu $$1 returned $$got"; exit 1; }; }; \
@@ -2086,7 +2091,7 @@ check-native: ck
 	    work=$(scratch_dir); name=/ck.channel.$$$$; over() { $(call fb,drop $$name) 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
 	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
-	    for role in receiver victim poster leaver sender answers asks tells heir; do printf '(seq (note "role" "%s") (note "left" "%s") (note "park" "%s") (note "after" "%s"))' $$role "$$work/left" "$$work/park" "$$work/after" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; mkfifo "$$work/left" "$$work/park" "$$work/after"; \
+	    ( mkdir "$$work/writer"; $(call fixture_worker,$$work/writer); for role in receiver victim poster leaver sender answers asks tells heir; do stored "$$(printf '(seq (note "role" "%s") (note "left" "%s") (note "park" "%s") (note "after" "%s"))' $$role "$$work/left" "$$work/park" "$$work/after")" "$$work/$$role"; done ); mkfifo "$$work/left" "$$work/park" "$$work/after"; \
 	    mkfifo "$$work/ready"; heard_event() { event=$$(dd bs=1 count=1 <&8 2>/dev/null); [ "$$event" = "$$1" ] || { echo "channel: expected $$1, received $$event"; exit 1; }; }; \
 	    $$as "$$work/receiver" $(MEMBER) 7>"$$work/ready" > "$$work/heard" 2>&1 & receiver=$$!; exec 8<"$$work/ready"; heard_event r; \
 	    $$as "$$work/victim" $(MEMBER) 7>"$$work/ready" > /dev/null 2>&1 & victim=$$!; heard_event v; \
