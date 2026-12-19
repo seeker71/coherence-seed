@@ -2072,14 +2072,16 @@ check-native: ck
 	    work=$(scratch_dir); name=/ck.channel.$$$$; over() { $(call fb,drop $$name) 2> /dev/null || :; rm -rf "$$work"; }; \
 	    as="env CK_SHARE=$$name CK_SHARE_BYTES=67108864 CK_MEMORY_BYTES=268435456 ./ck run ground/member-channel.ck"; \
 	    words() { printf %s "$${1#* }" | ./ck text lens/show-canonical.ck lens/all.ck; }; \
-	    for role in receiver victim poster leaver sender answers asks tells heir; do printf '(seq (note "role" "%s") (note "left" "%s") (note "after" "%s"))' $$role "$$work/left" "$$work/after" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; mkfifo "$$work/left" "$$work/after"; \
-	    $$as "$$work/receiver" $(MEMBER) > "$$work/heard" 2>&1 & receiver=$$!; $(call joined,$$name); $$as "$$work/victim" $(MEMBER) > /dev/null 2>&1 & victim=$$!; \
-	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$victim " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	    for k in 1 2 3; do $$as "$$work/poster" $(MEMBER) > "$$work/posted.$$k" 2>&1 & eval "q$$k=$$!"; done; \
-	    $$as "$$work/sender" $(MEMBER) > "$$work/sent" 2>&1 & sender=$$!; n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$sender " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; \
-	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; { printf left > "$$work/left"; } & told=$$!; wait $$sender || :; kill $$told 2> /dev/null || :; sent=$$(cat "$$work/sent"); kill -9 $$victim 2> /dev/null || :; wait $$victim 2> /dev/null || :; \
-	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; \
+	    for role in receiver victim poster leaver sender answers asks tells heir; do printf '(seq (note "role" "%s") (note "left" "%s") (note "park" "%s") (note "after" "%s"))' $$role "$$work/left" "$$work/park" "$$work/after" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/$$role"; done; mkfifo "$$work/left" "$$work/park" "$$work/after"; \
 	    mkfifo "$$work/ready"; heard_event() { event=$$(dd bs=1 count=1 <&8 2>/dev/null); [ "$$event" = "$$1" ] || { echo "channel: expected $$1, received $$event"; exit 1; }; }; \
+	    $$as "$$work/receiver" $(MEMBER) 7>"$$work/ready" > "$$work/heard" 2>&1 & receiver=$$!; exec 8<"$$work/ready"; heard_event r; \
+	    $$as "$$work/victim" $(MEMBER) 7>"$$work/ready" > /dev/null 2>&1 & victim=$$!; heard_event v; \
+	    for k in 1 2 3; do $$as "$$work/poster" $(MEMBER) 7>"$$work/ready" > "$$work/posted.$$k" 2>&1 & eval "q$$k=$$!"; done; \
+	    heard_event p; heard_event p; heard_event p; printf posted > "$$work/after"; \
+	    $$as "$$work/sender" $(MEMBER) 7>"$$work/ready" > "$$work/sent" 2>&1 & sender=$$!; heard_event s; exec 8<&-; \
+	    wait $$q1 || :; wait $$q2 || :; wait $$q3 || :; \
+	    left=$$($$as "$$work/leaver" $(MEMBER) 2>&1) || :; { printf left > "$$work/left"; } & told=$$!; wait $$sender || :; kill $$told 2> /dev/null || :; sent=$$(cat "$$work/sent"); kill -9 $$victim 2> /dev/null || :; wait $$victim 2> /dev/null || :; \
+	    wait $$receiver || :; heard=$$(cat "$$work/heard"); posted=$$(cat "$$work/posted.1" "$$work/posted.2" "$$work/posted.3"); stands=no; ! $(call shown,$$name) > /dev/null 2>&1 || stands=yes; \
 	    $$as "$$work/answers" $(MEMBER) 7>"$$work/ready" > "$$work/answered" 2>&1 & answers=$$!; exec 8<"$$work/ready"; heard_event a; \
 	    $$as "$$work/asks" $(MEMBER) 7>"$$work/ready" > /dev/null 2>&1 & asks=$$!; heard_event q; printf posted > "$$work/left"; heard_event r; \
 	    tells=$$($$as "$$work/tells" $(MEMBER) 2>&1) || :; kill -9 $$asks 2> /dev/null || :; wait $$asks 2> /dev/null || :; \
