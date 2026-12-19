@@ -1277,7 +1277,7 @@ static uint64_t next_collection(void) {
   return nn + (interval ? interval : 1);
 }
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
-static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if ((live_every > 2 ? (uint64_t)live_every : 2) * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } fb->me.forwarding = 1; give_since(f, (uint32_t)ntk);
+static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if ((!shared && live_every > 2 ? (uint64_t)live_every : 2) * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 4); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } fb->me.forwarding = 1; give_since(f, (uint32_t)ntk);
   fb->me.forwarding = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
 static void forwarded(void) { fb->me.forwarded++; effect_handles(0);   /* everything the run holds, as a fail's giving back forwards what it keeps; with no choice open no fail is left for the trail to serve */
   FW(W->x); FW(W->v); FW(hand_e); FW(W->reason); FW(W->at); for (uint64_t i = 0; i < nhand; i++) FW(hand[i]); if (!ncp) ntrail = 0; for (uint32_t i = 0; i < ntrail; i++) { FW(trail[i].old); FW(trail[i].by); if (trail[i].bp == E(TRAIL) || trail[i].bp == E(NOTE)) FW(trail[i].key); }   /* with a choice open, what a fail would put back */
@@ -2342,7 +2342,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       W->cut = f.cut; W->env = f.env;     /* lazy bound after this node began: it takes nodes, and here are answers */
       while ((nbind || nout) && (b = bound(op == STEP ? 0 : nd[f.node].bp, 0, lim)) && (is_lazy(B(b)->impl) || !apply(b, lim, a, c, f.env, 0))) { lim = under(b, lim); b = 0; }
       if (b) break; else if (!ncp && (shared ? nn > sw && (op == HANDLE || op == AT || op == NATIVE_OP) : op == HANDLE && c == 1 && a[0] >= live_floor && a[0] > W->handed && since_floor())) { W->x = f.node; if (!shared && nn > sw) commit();   /* a number leaves or enters, or a leaf may publish: what is live settles first, */
-        if (live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(); } if (shared) commit(); f.node = W->x; }   /* a lone handle collects before handoff only if its node can still move */
+        if (op != AT && live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(); } if (shared) commit(); f.node = W->x; }   /* an incoming numeric handle must survive until AT consumes it */
       if (op == UP || op == BASE || op == STEP) {       /* a node in hand is evaluated: by step where this node */
         if (c != 1) { fault(S_ARITY); break; }           /* stands; by the others where the implementation's user */
         if (!a[0]) { nothing_as(S_NOTHING_IN); break; }
@@ -2957,7 +2957,7 @@ static int command(int argc, char **argv) {
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
     fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; const char *pace = getenv("CK_LIVE"); /* code and its reference share the growth interval */
-    live_every = pace ? (uint32_t)atoi(pace) : hands && nd[hands].comp && nd[hands].n == 2 ? 8 : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection();
+    live_every = pace ? (uint32_t)atoi(pace) : hands && nd[hands].comp && nd[hands].n == 2 ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection();
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (W->outcome != 'n' && nd[in_cell(end)].comp) { stacked = 1; finalize(in_cell(end)); }
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
