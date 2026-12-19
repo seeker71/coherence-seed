@@ -2279,13 +2279,25 @@ gives, `plus-meets : (left : Form.Val) → (right : Form.Val) → Form.Int left 
 (plus left right)`, whose proof is a hole. The writer (`write.contract`, `write.claims`, `write.binders-of`)
 writes these where a lens has a `write.contract-close` row for the function's head.
 
-`nums/rows-read.ck` reads such a text back to nodes by the same rows: a template's text is matched, its
-holes are read as names, kinds or expressions, and Form's ordered choice tries every row, so the reader also
-finds a text that more than one node is written as. `ground/proof-lenses.ck`, which `ground/nums-lenses.ck` runs, writes
-`ground/package-operations.ck` through both lenses, reads it back, and holds what differs: in AnTT nothing,
-in Rattle the four operations whose text the Rust rows share and the one function written as statements; a
-contract planted to say a text where the nodes say an int is refused in both. Checking the files with
-`antt check` and Rattle's bootstrap are parts of `proof-lenses` (`floor/records.ck`).
+`nums/rows-read.ck` reads the text of any lens back to nodes by the same rows. A template's text is matched,
+its holes are read as names, kinds or expressions, and Form's ordered choice tries every row, so the reader
+also finds a text that more than one node is written as. An expression is read by the precedence its rows
+give; a body may be lets, conditionals, throws and returns, as statements or as one expression. A name is
+read as the entry whose spelling in the lens's casing and escapes it is; a kind the text does not name, a
+local's or one written as the lens's catch-all, is left to the solver (`kinds.apply-decl`), as the writer
+took it from there.
+
+Where two nodes would be written alike, the lens names the node: Python writes `strict_eq(a, b)` and
+`ne(a, b)` where it writes `same(a, b)` for `eq`, and the other statement lenses say the same in their
+casing; each runtime has the operation under that name. Rust names an int, a text, a bool and a recipe
+(`form::Int` and the others, each a `Val`). `ground/proof-lenses.ck`, which
+`ground/nums-lenses.ck` runs, writes `ground/package-operations.ck` and `nums/substitution.ck` through every
+lens, reads them back, and holds for each lens and package the count of functions read back to one node,
+the one they were written from, and each other function with what came back: `unread`, `folded` (more than
+one node) or `differs`. A row planted in Python's rows that writes `shift-left-logical` as `shl(` is refused:
+`shift-left` then reads to two nodes; and a contract planted to say a text where the nodes say an int is
+refused in AnTT and in Rattle. What is still not read back, a loop among it, is in `proof-lenses`
+(`floor/records.ck`), with checking the files with `antt check` and Rattle's bootstrap.
 
 ### Kept compiler identity
 

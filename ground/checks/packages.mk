@@ -701,7 +701,7 @@ define verify_packages
     pooled rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
     pooled rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
     pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count_ref(\&node))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count_ref(\&node))) {/' evaluator.rs; \
-    pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
+    pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<form::Int>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
     pooled rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
     pooled rustmutate surfacearity 's/^\treturn form::equal(form::count_ref(\&pattern), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
     pooled rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
