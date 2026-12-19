@@ -2176,7 +2176,9 @@ check-native: ck
 	  ( $(SAID) name=/ck.estim.$$$$; \
 	    estim=$$(CK_FB=$$name ./ck run ground/estimate-walk-or-emit.ck 2>&1); \
 	    out=$$($(call fb,show $$name) 2>/dev/null | grep '^outcome'); estep=$$($(call fb,show $$name) 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
+	    declines=$$(printf 'region("%s") saved("form-fallbacks") | count\n' "$$name" | CK_NO_BOOT=1 ./ck text nums/ask.ck); \
 	    $(call fb,drop $$name) >/dev/null 2>&1 || true; \
+	    [ "$$declines" = 0 ] || { echo "estimate: watched recursion and answer printing recorded $$declines declines"; exit 1; }; \
 	    [ "$$estim" = 'node (#16 [#2 77616c6b] ^1 ^1 [#2 656d6974] ^2 #33 [#4 6d1a] #33)' ] \
 	      || { echo "estimate: walk-vs-emit pin moved ($$estim)"; exit 1; }; \
 	    echo "$$out" | grep -q 'emit' || { echo "estimate: framebuffer outcome missing emit evidence ($$out)"; exit 1; }; \

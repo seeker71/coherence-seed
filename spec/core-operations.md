@@ -261,6 +261,12 @@ an executable payload for that ABI. The original bare `code` blueprint identifie
 `native` answers nothing with reason `no-native` when the identities differ. A binding
 declines that implementation and can continue with its recipe.
 
+A native fault keeps its reason through direct and attached calls. Return kind 6 carries
+the fault already raised by the runtime or a reason encoded as for kind 5. For a strict
+numeric expression that reads its last parameter, both CPU compilers can report a missing
+argument as `arg` before reading the stack. `ground/threads.ck` compares that short call
+with the walker alongside the full calls.
+
 `(has-target abi)` (entry 125) answers whether the process can use that target. The bootstrap
 answers yes for the current CPU ABI and no for every other; a target that is not the
 processor's binds the entry, as `host/metal-bind.ck` does for `metal-map64`. Its answer for
@@ -607,9 +613,10 @@ like any other.
 Text comes in through `file`, which reads the standard input under its usual path, and goes out
 at the end of a run: `./ck text F` runs F as `./ck run F` does and writes an answer that is a
 leaf as its own bytes. Nothing is written while a program runs, so nothing written needs undoing.
-The answer line of `ck run` is printed by the recipe `form/print.ck` answers, read from beside the
-executable and run after the program in its region on the bootstrap's code alone, so nothing the
-program bound changes it; a copy of `ck` takes that file with it.
+After the program ends, `ck run` reads `form/print.ck` beside the executable and prints the answer
+in the same region. The root activation sees no program bindings. In that scope the AArch64
+printer enters its compiled recipe directly at table entry zero. In a running program it keeps
+the binding checks. A copy of `ck` takes the printer with it.
 
 `ground/runs-a-file.ck` reads a program from a file, reads its records into a node and runs it: what
 `ck run` does, written in form. `ground/ab-trial.ck` offers six entries a new recipe each
@@ -634,14 +641,19 @@ that compiles, or that runs elsewhere is then one more implementation in the sam
   children are evaluated as the user sees them, so the step meets each of them in turn.
 - **An AArch64 code leaf gets the node's handle in x0 and the number of the activation it stands in in
   x1**, and reads what it needs from the region, whose address every call of code carries in x6
-  (`spec/framebuffer.md`). It answers as any code does, or declines.
+  (`spec/framebuffer.md`). Returning kind 10 with that same handle asks for `(base $0)`.
+  Its effects stand and evaluation continues in the user's activation beneath this step.
+  Only a step given its node can do this. A different handle gives `range`. Kind 3 still
+  records a decline and puts the attempted call back.
 - **The implementation itself runs on the bindings beneath it**, so it is not given its own nodes.
 
 In `ground/step-in-form.ck` a step reads every 2 as 3, inside the recipes the program calls too,
 so the recursion answers 32; a fail takes the step away and it answers 55 again. In
-`ground/step-in-code.ck` a step in form makes every leaf answer the
-word "form", and a step of ten instructions laid over it reads each node's record in the
-region, answers the leaves itself and declines the rest to the step beneath.
+`ground/step-in-code.ck` the native step reads each node's record and answers leaves.
+It delegates composites to a Form step that supplies the recursion depth and would replace
+any leaf it saw with the word "form". The ground program checks the answer and that the
+decline table did not grow. It collects the generated code before installing the two steps
+so the generator's own binding ends before the test begins.
 `form/step.traced.ck`, which leaves a mark for every node evaluated and changes no answer, and
 `form/step.leaf.aarch64.ck` are bindings for `ck run`.
 
@@ -767,7 +779,9 @@ walker gives back unreachable nodes as it would on a fail: what stays moves
 down in the order it was made, with its parts, its cell, its bindings and its id, everything the
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand: a process alone takes the given-back nodes out of them and puts the moved ones in. So a loop that counts, with no choice open, runs in the room of what it holds and
-twice that, however far it counts. The interval normally follows the lane’s population. Under memory pressure it shortens using
+twice that, however far it counts. The interval normally follows the lane’s population. When the fence checks native answers,
+the walker collects after a quarter of that growth because the comparison keeps both paths live.
+An explicit `CK_LIVE` sets the interval for either case. Under memory pressure it shortens using
 the remaining process allowance and the average bytes already charged per node. The area `gives` counts it with the fails, and names the node
 that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
 givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes far more often
@@ -822,15 +836,15 @@ the binding beneath, or the bootstrap's own code, and a fail restores what it to
 that `all`, and so `(tuple ..)`, fails between its answers: a binding or an unbinding made inside
 one of them is gone before the next.
 
-With these a run can watch itself and change what runs it. `form/heat.ck` binds `heat.watch`,
-which puts a `lazy` on `call`: each call is counted in a note under its recipe, and at the
-hundredth the watcher steps off `call`, asks the emitter to compile that recipe, and takes its
-place again above the code that was bound. After ten thousand calls that bring nothing new it
-steps off for good. `ground/warms-itself.ck` runs three recursions under it: the long one starts
-on the walker and ends on machine code, a second is compiled the same way, and a third the
-emitter does not know stays on the walker until the watcher rests. The answers are the
-walker's, in 1.6 million walker steps where the first recursion alone takes 158.6 million
-there. The observer shows the bindings afterwards: watched, released, compiled, watched again.
+With these a run can watch itself and change what runs it. In `form/heat.ck`, `heat.watch`
+puts a `lazy` on `call`. It evaluates the target once and counts calls until the policy
+chooses whether to compile the recipe. For compiled self-recursion the watcher lets the
+caller evaluate each argument, including any nested calls. If the same code and watcher
+are still in place, it steps off `call` for the native invocation and returns on an answer
+or fault. Other bindings keep their usual checks. A fail restores the binding by undo.
+
+`ground/warms-itself.ck` checks the answers, the observations, the absence of native
+declines and the eventual release of the watcher while a third recursion waits for retry.
 
 ## Entries 94 to 96: the region, read by a program
 
@@ -1059,6 +1073,12 @@ outside a layer the name means what it meant before, and the code would not be t
 emitter asks whether an operation it would replace by an instruction means, inside f, what the
 bootstrap means by it.
 
+Emitted code can also ask for `bound` with bit 512 set. The lookup starts in the running
+call's scope, optionally through the second entry. It gives the visible recipe body, a zero
+handle for no binding, or `no` for another implementation. A compiled arithmetic expression
+can then use a replacement read, argument or constant when its guards match. An unknown
+replacement still leaves a decline.
+
 ## Entry 103: after, a call held back
 
 `(after f a..)` is a call of the recipe f with the values a.., made later: when every choice
@@ -1256,10 +1276,59 @@ none; for an e that is not bound, nothing with `unbound`. The choice of what wal
 `(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
 the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
 it (`form/fence.ck`, FLOOR.md).
+The fence compares an answer by closing the recipe over its arguments. A missing argument
+has no node to capture. That call keeps the native result directly. A native decline still
+records its reason and returns the call to the walker.
 
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
 compiled ones too, and when it is taken off the code runs again.
+
+### Checking a wrapping addition before installation
+
+`form/verified-wadd.ck` offers a two-argument binding with an optional AArch64
+implementation. A program can use it from its own scope.
+
+```
+(seq
+  (step (read (file "form/verified-wadd.ck")))
+  (let status (a64.wadd-start)
+    (tuple status (verified.wadd 9223372036854775807 1))))
+```
+
+The answer is the low 64 bits of the sum, interpreted as a signed integer.
+Load the package where `wadd` is the primitive. It checks this before loading
+NUMS, whose own arithmetic depends on it. The recipe remains available on
+every host. On AArch64 the start reads the
+retained leaf or uses the ARM encoder. Both routes pass the same bytes to
+`a64.wadd-proof` before `fast`. An intact leaf that fails the check gives
+`"refused"` and leaves the current binding alone.
+
+The checker recognizes one straight-line addition with two exits. The first
+compare and branch admit only the argument word 2 (two integers, no handles).
+The other path returns kind 3 to decline. The success path writes an unshifted
+64-bit register sum to x0, sets x1 to the integer tag and returns via x30.
+It touches neither memory nor the stack. The checker reads the instruction
+words independently of the encoder, extracts the two source registers and
+asks whether the resulting expression equals the bound recipe's sum.
+
+[`nums/antt.ck`](../nums/antt.ck) implements a small judgment inspired by
+[AnTT](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt).
+`antt.equal` is a proposition about two sums over the input registers.
+`antt.by-carry` names its claim and supplies a table indexed by the two input
+bits and the incoming carry. `antt.check` checks the claim and every row
+against both expressions, the bitwise full adder and the small integer sum.
+Each row determines both the low bit and the next carry. Equal incoming
+carries therefore give equal next carries and output bits. Starting at zero
+and discarding the last carry gives equality modulo 2⁶⁴. `math.wadd` runs that
+recurrence as a reference.
+
+The lifting of the bit rule to a word, the instruction meanings, the primitive
+operations and the evaluator are trusted here. This is a specialized checker.
+It does not check arbitrary AnTT terms, other emitters, or unrestricted calls
+to `fast` and `native`. [The native comparison](../ground/verified-wadd.ck)
+reads the binding's execution and decline counters across separate starts.
+It also supplies a retained leaf with a valid storage record for the wrong sum.
 
 ## Entries 113 to 117: rooms, bytes changed in place
 
@@ -1433,9 +1502,9 @@ caller, and says whether to go on. A `first` that has its answer says stop, and 
 anything that declined. So a search crosses from one definition into another, and a definition
 may call itself while answering: every node under a node, each handed up through the calls
 above it. What a search keeps between answers lies in its frame for this reason: the code that
-takes an answer runs beneath the definition that gave it. Such a definition is compiled only in
-the leaf of one that searches it; asked for by itself it is refused, since the walker takes one
-answer at a time.
+takes an answer runs beneath the definition that gave it. For a recipe asked for on its own,
+the emitter can use the baseline compiler's `base.build` when loaded. Its native code suspends
+after giving an answer and resumes when the caller asks for the next one.
 
 **The leaf answers a number or a node, or declines.** It declines when an overflow or a division by zero is
 left at its end, when it was given fewer arguments than the recipe reads, and when the machine
@@ -1494,18 +1563,14 @@ refused. Five planted faults each turned it red, and a sixth made it never end. 
 nodes of the lens's definition were handed up by a definition calling itself, counted the same
 as on the walker.
 
-`ground/compiles-its-own.ck` has the emitter compile the system and then itself. Walked, it
-compiles the 228 definitions the other modules bind, and 112 of them give code. Then it
-compiles its own 149: 95 give code, all 55 instruction builders among them. Then, running on
-that code, it compiles the 228 again, and the program holds two things: every leaf is byte for
-byte the one the walked emitter wrote, and the second pass took less than half the time of the
-first (2.1 s and 0.5 s when measured). Each of the 207 also compiles the same alone in a fresh
-process. That count once came out differently in two programs, which is how a wrong kind for
-the root as a constant was found.
-The reader of the print written in form (`form/read.ck`) read the lens's 19,780 bytes in 20 ms
-on the walker and in 7 ms after this, to the same node; the lens showed its own definition and
-read it back in 54 ms and then in 50 ms. The emitter compiles a definition again with each one
-that calls it, and the rest of it, 30 definitions, is walked. `ground/compiles-a-recipe.ck` loads the
+`ground/compiles-its-own.ck` compiles the other modules, then the emitter itself,
+then the other modules again. It checks that both groups produce code, new code runs
+and the two passes agree byte for byte. The emitter keeps the calls, references and
+argument tests of a body by the body itself. A search for operations also includes the
+set sought in its key. Binding resolution, effects through callees and argument kinds
+still depend on the current rows. Inlining and register allocation read the fields of
+the site, environment and row directly.
+`ground/compiles-a-recipe.ck` loads the
 emitter, runs a recursion on the walker, compiles it and runs a much longer one on the leaf.
 
 Code for an entry is the faster form of the entry's own binding (entry 112), so it runs wherever
