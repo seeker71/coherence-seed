@@ -63,6 +63,20 @@ After replay checks the events, consulted evidence and decision, the command emi
 
 Version nine binds the model’s reported names back to their literal positions in each original turn. When a reader drops punctuation in surrounding text, the bridge uses the order of all remaining characters, including spaces and combining marks, to locate the reported name. It checks the exact original spelling and restores the original gaps. Punctuation between lexical characters stays significant. A split across a potential compound-name connector leaves the reading open. This lets a Spanish opening question mark remain in the delivered sentence while keeping Anne-Marie distinct from Anne and Marie.
 
+Version 13 applies the version nine review and checks English–French and English–Indonesian turns in either
+direction before delivery. The BMF cursor reads the words and numbers. The tables in
+`translation/route-forms.ck` give corresponding phrases a common value. For French, the ordered
+values include times, quantities, permission, kinship, commitment, negation and names
+from speaker headings. The Indonesian terms focus on offers, including the difference
+between an unspecified sample quantity and an explicit number or plural. A mismatch sends a student draft to the teacher. If a final
+candidate still differs, the receipt records the turn and both sequences, and replay
+withholds the wording. Older receipts retain their own policy.
+
+This check can miss paraphrases outside the tables and withhold faithful reordering.
+Other language pairs keep the ordinary review. `ground/route-contrasts.ck` compares
+faithful and altered examples. The receipt check follows delivery and refusal through
+replay.
+
 Set `ROUTE_QUALIFIER_MODE=turn` on `translate-route-local` to extract qualifiers from one numbered turn at a time. A reference can stay open at this stage. The subsequent bilingual review receives all turns and their grounded observations. An observation must cite a unique phrase from the current turn. A reader that cites discontinuous or altered words gets one attempt to locate the same observation in the actual turn. Each turn must complete before its observations enter the ordinary meaning review. The default conversation reading remains available under `ROUTE_QUALIFIER_MODE=conversation`. Replay reconstructs the reading mode from the receipt.
 
 ### Reusing a local review on a later delivery
@@ -272,7 +286,7 @@ The receipt retains the local student request and reply, the reviewer's observed
 
 ### Experimental review in both directions
 
-Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version nine is the default for new route requests. Replay reads the version from the receipt.
+Set `ROUTE_POLICY_VERSION=4` on `translate-route-local` to try a more detailed review. Direct translation uses the 27B. Version 13 is the default for new route requests. Replay reads the version from the receipt.
 
 The reviewer sees both complete conversations. It asks in each direction whether every claim in the corresponding turn follows from the premise. NUMS checks that each turn appears once in order and that both quoted excerpts occur uniquely in their respective turns. It retains the findings in `.decision.coverage`. An identical draft across different declared languages triggers referral, including for names or expressions legitimately shared by both languages.
 
@@ -284,7 +298,7 @@ Both cells found seven of the eleven warranted referrals named the material issu
 
 ### Rereading a disputed role and checking personal names
 
-Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version nine is the default for new route requests. Version five is available for replaying the comparison receipts.
+Use `ROUTE_POLICY_VERSION=6` with `translate-route-local` for this experiment. Direct translation uses the 27B, and version 13 is the default for new route requests. Version five is available for replaying the comparison receipts.
 
 For a disputed event in corresponding turns, the 27B reads the two passages in separate requests. Each request contains one conversation, its local quotation and a shared table of participant IDs and names. The earlier role assignments and event description stay outside both requests. NUMS compares the two readings against the two earlier assignments. Agreement on a third interpretation remains uncertain. The cited byte interval must include the disputed event's original anchor and intersect only that event's anchor in its turn. This matters when one sentence describes two transfers. In a controlled example a French draft swapped the two recipients. Overlapping quotations made it possible to justify either transfer with the same words. Separate quotations let a faithful draft clear the same check.
 

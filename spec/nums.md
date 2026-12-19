@@ -1735,9 +1735,9 @@ The following paths run on that catalogue. The ground programs with the prefix
   name, a number and the inverse) and the target's facts (`Fact`: a role and its value, such as
   which registers hold the region, the count, the answer and its kind, the arguments, the temps
   and the homes of each family, and how the stack floor is read) are rows, and each row keeps
-  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. The word an
-  encoding gives an instruction is kept under the encoding and the instruction, so an
-  instruction is packed once.
+  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. Packing
+  reuses a word by format, base and resolved operands. Direct and inverse conditions read
+  the current rows before lookup.
 - `nums/instructions.ck` shares scalar laws and structural hints with the query engine.
   It defines the record for a native call that still needs frames, and keeps repeated
   events in a list of trees. Appending joins equal-sized trees, leaving the newest
