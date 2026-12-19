@@ -76,7 +76,11 @@ make resident-states
 The resident decoder keeps one eight-byte GGUF offset per vocabulary entry in
 its region. It reads each output piece from that offset. Encoding uses the
 piece-to-ID bindings. The replay checks the decoded text and token ID of each
-reply across two batches that reuse the same lanes.
+reply across two batches that reuse the same lanes, and the eight lanes' tokens
+before them. The Metal door's send refuses `setArgument:atIndex:` past what an
+invocation's selector takes before the host is called, with a fault naming the
+send, the invocation's selector and the counts given and taken
+(`ground/metal-holds.ck`).
 
 ## Fractional Q8_0 projection
 
