@@ -44,7 +44,13 @@ starts and checks actual image entry.
   page under it, then writes that name in its row. The run goes on in a region others see, as if
   `CK_FB` had named it, and the region stays after the process until `fb drop` takes it. Nothing is
   printed and no signal is sent; a `fb show` of the run reads the same as one of the run named
-  from its start, all but its step, pid and allowance (`make check-live`, "asked"). What this does
+  from its start, all but its step, pid and allowance (`make check-live`, "asked"). GPU work bound over the old pages
+  heals by one path, `metal.healed`, for a mounted station's turn, a one-shot batch and a one-shot
+  map alike: before the run and after it, it asks whether every view still lies on the region's
+  object; if one does not, it takes new views, empties the plan cache, records a `rebound` signal in
+  `metal.events` and runs once more, and a region that moved again declines. A view over pages that
+  moved is released only as the next GPU work opens its pool, so a run finishes on the old pages
+  before its answer is read (`ground/matvec-pair.ck`, `ground/metal-operators.ck`). What this does
   not cover: a run that takes no step (in a host call, in code a program gave, or not yet walking)
   answers when it steps again, or not at all; the stack stays the process's own; a process of an
   older bootstrap leaves the `?` unanswered. What the rows do not cover: a process id
@@ -76,10 +82,11 @@ starts and checks actual image entry.
   The stack grows with no call that could be asked, so it is charged whole when the region is made
   and is sized by the allowance: a part in `fb.stack-share` of it, at least `fb.stack-least` or
   half of a smaller allowance, and no more than its row of `fb.reserve`.
-- Each area reserves what `region/layout.ck` says for it (`fb.reserve`), whatever the host or the
-  allowance, so the layout is a fact of the nodes alone, the same on every host and at every
-  allowance: for a table of the walker what its count can reach, 2^31 records or words (born code
-  the 4 GiB its offsets reach; the bindings 512 MiB, 2^23 of them, what a limit word numbers), 256 GiB each for the
+- Each area has a ceiling from `region/layout.ck` (`fb.reserve`). The bootstrap caps
+  each ordinary reservation at twice the memory allowance plus finishing space.
+  This covers the program and its answer even when one table takes all available memory.
+  The layout ceilings include 2^31 records or words for walker tables, 4 GiB for born code,
+  the binding counts addressable by a limit word, and 256 GiB each for the
   text and the asked, answered, gathering and suspended bytes, for the store's areas of a process
   alone what a handle reaches (2^32 nodes and 144 GiB of their ids, 256 GiB each of leaf bytes and
   children, 32 GiB for each settled index), 4 GiB each for rooms, effects and declines, 1 GiB for the process's two
@@ -94,9 +101,9 @@ starts and checks actual image entry.
   the machine's memory or, on macOS, the host says its memory is critical. The lane's `waited` holds
   for how long, growing as it waits; a growth still refused then faults `full`. A row of a process
   gone is given back by the next process that reads the rows. Linux also checks free backing space for a named region. A finite address-space
-  limit lowers the allowance. Under a finite address-space limit, a private process caps each
-  reservation at what its allowance and finishing space can cover. Named regions and substrate
-  members keep the shared layout. `CK_MEMORY_BYTES` names the allowance in
+  limit lowers the allowance. Named framebuffers use the same reservation rule as private
+  ones. Shared members retain the full handle range in their keyed tables so they can
+  address other lanes. Only touched pages are charged. `CK_MEMORY_BYTES` names the allowance in
   decimal bytes, below that share or above it; the host is still asked at each step of growth.
 - A request past the allowance follows Form's existing `full` fault for the growing area.
   As an area's high-water mark crosses a MiB boundary, the runtime samples the host again
@@ -131,7 +138,7 @@ function of what was read, and is saved once; every later start with the same na
   the program alone decides, as `irreversible`, `arity` or its own, leaves the start at rest.
 - **The name** is `region/rest.ck`'s, in two halves of 32 hex digits. The first is known before the
   start runs: the id of a list of whether the port is numeric, the executable's `LC_UUID`, the layout
-  version and the start's paths as given, a path under the executable's folder named from that folder,
+  version, the substrate offset and the start's paths as given, a path under the executable's folder named from that folder,
   so every checkout of one content gives the same. The second is the id of every file the start read,
   each path named the same way with its bytes. The file is `<name>.image` in a folder of the saver's own: `coherence-seed-images` in
   the folder `CK_IMAGES` names, otherwise `~/Library/Caches/coherence-seed/images` on macOS and
@@ -147,7 +154,7 @@ function of what was read, and is saved once; every later start with the same na
   and removes the images used longest ago, never the one just saved nor one another kept image is
   saved over, and only what it wrote: a
   name of hex digits and `.image` or a witness's `.seen`, a regular file by `lstat`, this user's, beginning
-  with an image signature (`CKREST3\n` or `CKREST1\n` for an older image). A builder's temporary file of that name older than ten seconds goes too. They are
+  with an image signature (`CKREST3\n` or `CKREST1\n`) or a witness signature (`CKREST2\n`) matching the file name. A witness older than ten seconds whose image is missing is removed. A builder's temporary file of that name older than ten seconds goes too. They are
   removed until they hold
   no more than 256 MB (`CK_IMAGES_BYTES`, in decimal digits, sets another; anything else is not
   read) and a sixteenth of the disk's free space.
@@ -283,7 +290,7 @@ table, by the layout's rows, and the member part after them.
 | reader-opened, gathering-children, gathering-bytes, print-numbers, text | words, bytes | working lists of the reader of records and of the store, and every file read |
 | stack | bytes | the machine stack of the C code and of code leaves |
 | asked, answered | bytes | the records of a node another process asks the run to evaluate, and the records of its outcome |
-| asks | ask | the askers' turns: a row for each ticket, written by the askers (below) |
+| asks | ask | the askers' turns: a row for each ticket, written by the askers, and what a lent ask cost (below) |
 | declines | decline | native calls that could not enter or finish, in execution order, including resumed calls. The records survive rollback. |
 | after | words | calls held back until every open choice is closed: for each, how many words follow, the recipe and its values |
 | noted | words | notes written by code that has not answered yet: a cell and what it will hold, in pairs |
@@ -324,7 +331,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
   back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
   letter another member put for this one; `bell`, what rang this lane since its member last
-  looked; `post`, a letter of this lane's waiting for another (The channel, below); `nodes`,
+  looked. The sender's `post` and `pending` hold waiting letters and `postFirst` names
+  the older slot when both are occupied (The channel, below). The fields `nodes`,
   `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
   rest (A lane is used again, below). These four counts are 64-bit. The allowance sets the
   leaf and child extents. `turn` counts claims and `refused` counts denied growth requests.
@@ -485,11 +493,13 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   looks whether the lane's member stands, asking the host when the row says live, and puts the
   letter in the receiver's `inbox` by a compare-and-swap from the empty word, which holds the
   lane's turn, so a swap meant for an earlier member fails. A member that takes a lane empties
-  its `inbox`, `post` and `bell` before its row says live. When the inbox is full, the letter
-  waits in the sender's own `post`, with the receiver's address above the handle; a sender has
-  one letter waiting
-  there, and a post for a member that stands no more is taken back before another is put. Either
-  way the sender rings the receiver's `bell`. Bit 0 announces the inbox and bit 1 a post.
+  its inbox, both posts and its bell before its row says live. When the inbox is full or
+  the sender already has a post for that address, the letter waits in one of two slots
+  on the sender's lane, with the receiver's address above the handle. The receiver takes
+  the older matching post first. When checking a slot for reuse or finding its own inbox
+  and incoming posts empty, the sender can take back a post for a departed member.
+  Each such check reports at most one lane and handle in `share.channel-returned`.
+  On delivery the sender rings the receiver's `bell`. Bit 0 announces the inbox and bit 1 a post.
   Each of the next 32 bits identifies eight consecutive sender lanes. The receiver combines
   those sets until it has drained the announced groups. A post without a group bit asks it
   to check all lanes. The waiting count still reads the sender rows directly. Only
@@ -653,6 +663,9 @@ profile of any run is in its region with nothing added:
 - `ran` and `fell`: of those, the times its faster form answered as code, and the times that code
   declined and the walker ran the recipe instead. A use that is neither was walked: the binding has
   no faster form, it was given its node, or it ran beneath a faster form that declined.
+  For a step bound directly to native code, `ran` counts completed calls and `fell`
+  counts unsuccessful attempts that went to the next binding. The remaining uses
+  (`uses - ran - fell`) requested `base` explicitly. The decline table keeps actual declines.
 - `coded`: the clock's nanoseconds inside the binding's code, counted where the walker called it at
   the outermost call, as the member's `coded` is: code called beneath other code adds to the binding
   the walker entered, not to its own. `make ask Q='region("/ck.name") saved("hot")'` answers the
@@ -805,8 +818,13 @@ copied and bound inputs, held against its own cells read in place (`fb.cell-whol
 each of the run's own binding records and binds `note` to `hold` while the node runs under an outcome, so the node's
 notes are put back with it. Then it takes away every binding it made from outside, writes back, with `store`, each
 record of the run's own whose counts moved (its uses, steps, nodes and time, and those of its faster form), and
-answers the node's answer, or fails or faults as the node did. What the ask walked then counts for no recipe of the
-run. An ask can so load `region/all.ck` and the lens into a run that has
+answers the node's answer, or fails or faults as the node did. What the ask walked counts for no recipe of the run; it
+counts for the ask: `ask.lent` writes in the asker's row the steps the node walked and the cells level it raised, and
+the asker, once answered, the level the run is left at. A give-back ends the four tables keyed by handle where the nodes
+now end, in a process alone, so that level falls once the ask's nodes are gone, and the run's next growth takes again the
+pages the ask was charged: `make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'`.
+`ground/lent-cost.ck`, in `make check-live`, lends a run that load three times and a small ask between, and holds the
+answers the same, each load's steps and raise in its own row and each level back within 4,096 rows of where it began. An ask can so load `region/all.ck` and the lens into a run that has
 neither, some thousand bindings, and leave the run with what it had. `make check-live` asks a run this way, twice,
 to show the steps and words of its own recipe `#9003`, and reads the run's own bindings' counts the same after:
 

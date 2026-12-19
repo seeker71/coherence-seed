@@ -562,6 +562,18 @@ define verify_route_receipt
     ./ck text ground/route-keep.ck 3<"$$work/name" 4<"$$work/$$fixture.shell" | cmp - ground/route-receipts.ck; done; \
   plant10 negation-reply 'route.refused "events"'; \
   plant10 revision-record 'route.refused "decision"'; \
+  printf 'She declined at the hotel on Friday.' | $(MAKE) -s meaning-utterance MEANING_OWNER=reader MEANING_OCCURRENCE=turn MEANING_LANGUAGE=en >"$$work/omission"; \
+  for sample in focus-invalid omission referral faithful; do \
+    export ROUTE_RECEIPT="$$work/protection-$$sample"; input=u; policy=13; fixture=clean; \
+    case "$$sample" in focus-invalid) policy=10; fixture=focus-invalid;; referral) fixture=force-student;; omission) input=omission;; esac; \
+    for reader in ground-route-receipt translate-route-replay; do \
+      if $(ROUTE_CHECK) "$$reader" ROUTE_GROUND_VERSION="$$policy" ROUTE_GROUND="$$fixture" <"$$work/$$input" >"$$work/out" 2>"$$work/error"; then \
+        case "$$sample" in faithful) printf "Elle a refusé." | cmp - "$$work/out";; referral) printf "Elle a dit non." | cmp - "$$work/out";; *) exit 1;; esac; \
+      else test "$$sample" != faithful && test "$$sample" != referral && test ! -s "$$work/out" && said 'Translation unresolved:' || exit 1; fi; done; \
+    case "$$sample" in \
+      focus-invalid) test "$$(grep -c '"stage": "student-focus"' "$$ROUTE_RECEIPT")" = 1 && ! grep -q '"stage": "final-focus"' "$$ROUTE_RECEIPT" && grep -q '"status": "commitment-incomplete"' "$$ROUTE_RECEIPT" || exit 1;; \
+      referral) grep -q '"student_protection":' "$$ROUTE_RECEIPT" && grep -q '"provider": "teacher"' "$$ROUTE_RECEIPT" || exit 1;; \
+      omission) grep -q '"reason": "protected-contrast"' "$$ROUTE_RECEIPT" || exit 1;; esac; done; \
   export ROUTE_GROUND_VERSION=1; \
   for fixture in two-findings changed; do \
     export ROUTE_RECEIPT="$$work/policy1-$$fixture"; \

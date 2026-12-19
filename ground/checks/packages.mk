@@ -138,15 +138,9 @@ ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
 # does for the targets Form's estimator says emit for.
 stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck" > /dev/null; CK_IMAGES=$(1) ./ck run ground/add.ck > /dev/null
-# The writer runs as code: nums/write-load.ck names its roots, and a start through the stage keeps them. On AArch64 the packages'
-# renders therefore have an image folder of their own that begins with the stage, whatever the run that asked staged, and one
-# render with 1 GB before them compiles the writer once (a cold start of it needs 384 MB; an entered one keeps to the 128 MB of
-# the renders). nums/write.ck in Java and Python is also written by the walker alone, in a folder without the stage, and must
-# give the same bytes, and a render of the staged folder must have uses answered by code. A stage is found by the paths of the
-# tree it was made from, so the folder is asked for this tree's after any copy of the run's: entered where the copy holds it, and
-# made where it does not, as in the base's tree, which would else write every package with the walker. The base's run is
-# started under the renders' bound, so it is handed the memory this tree's run began with (BEGAN) and makes its stage folder
-# under that, as this one does; nothing else of it runs under another bound.
+# Each writer layout needs its own stage image. Compile once with room for the compiler,
+# then let the 128 MiB stage load that code for the renders. Compare Java and Python
+# with the walker and check the framebuffer for calls answered by compiled code.
 # The reference build copies this recipe into an older checkout. Keep its scratch path here.
 scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
@@ -159,13 +153,13 @@ define verify_packages
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
   $(ends_started); trap 'ends $$$$; $(call fb,drop /ck.write.$$$$) > /dev/null 2>&1 || :; $(call fb,drop /ck.read.$$$$) > /dev/null 2>&1 || :; rm -rf "$$work"' EXIT; \
-  ulimit -s 65520; began=$${PACKAGES_BEGAN-$${CK_MEMORY_BYTES:-}}; \
+  ulimit -s 65520; export CK_MEMORY_BYTES=$(STAGE_BYTES); \
   if $(packages_arm); then \
-    mkdir "$$work/stage"; [ -z "$${CK_STAGE_IMAGES:-}" ] || cp -Rp "$$CK_STAGE_IMAGES/." "$$work/stage/"; \
-    ( if [ -n "$$began" ]; then export CK_MEMORY_BYTES="$$began"; else unset CK_MEMORY_BYTES; fi; $(call stage_folder,"$$work/stage") ); \
-    export CK_IMAGES="$$work/stage"; printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > /dev/null; \
+    mkdir "$$work/stage"; export CK_IMAGES="$$work/stage"; \
+    ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
+      printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck > /dev/null ); \
+    $(call stage_folder,"$$CK_IMAGES"); \
   fi; \
-  export CK_MEMORY_BYTES=134217728; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \
   if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then held="the counts of the tree another came from"; \
@@ -181,7 +175,7 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
-        PACKAGES_BEGAN="$$began" PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
+        PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   mkfifo "$$work/turns"; exec 9<> "$$work/turns"; printf '%$(MUTANTS_AT_ONCE)s' '' >&9; \
   pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!"; }; \
@@ -651,7 +645,7 @@ define verify_packages
     pooled rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
     pooled rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
     pooled rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
-    pooled rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
+    pooled rustmutate slots 's/form::lt(index\.clone(), form::count_ref(\&arguments))/form::le(index.clone(), form::count_ref(\&arguments))/' substitution.rs; \
     pooled rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
     pooled rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
     pooled rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
@@ -660,14 +654,14 @@ define verify_packages
     pooled rustmutate absent '/^pub fn octet(/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
     pooled rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
     pooled rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
-    pooled rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
+    pooled rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count_ref(\&chars), Val::Int(1)))/form::lt(place.clone(), form::count_ref(\&chars))/' methods.rs; \
     pooled rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::read_field::<Point, _>(p\.clone(), |object| &object.depth))) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
     pooled rustmutate inflight 's/form::holds(lazies.clone()) || /true || /' evaluator.rs; \
     pooled rustmutate cells 's/if form::holds(form::equal(form::read_field::<Cell, _>(form::index(cells.clone(), place.clone()), |object| &object.key), key.clone())) {/if true {/' evaluator.rs; \
     pooled rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
     pooled rustmutate handler 's/if form::holds(form::lt(form::read_field::<Cont, _>(k\.clone(), |object| &object.born), form::read_field::<Point, _>(p\.clone(), |object| &object.born))) {/if false {/' evaluator.rs; \
     pooled rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
-    pooled rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
+    pooled rustmutate kind 's/form::count_ref(\&entry), Val::Int(8)/form::count_ref(\&entry), Val::Int(7)/' evaluator.rs; \
     pooled rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
     pooled rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
     pooled rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
@@ -705,10 +699,10 @@ define verify_packages
     pooled rustmutate appendermarks 's/self.marks.get_or_insert_with(|| vec!\[entry; before\]).push(mark());/let _ = (entry, before);/' form.rs; \
     pooled rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
     pooled rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
-    pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count(node.clone()))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count(node.clone()))) {/' evaluator.rs; \
+    pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count_ref(\&node))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count_ref(\&node))) {/' evaluator.rs; \
     pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
     pooled rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
-    pooled rustmutate surfacearity 's/^\treturn form::equal(form::count(pattern.clone()), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
+    pooled rustmutate surfacearity 's/^\treturn form::equal(form::count_ref(\&pattern), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
     pooled rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
     pooled rustmutate udivsigned 's/form::offer(form::udiv(left.clone(), right.clone()))/form::offer(form::div(left.clone(), right.clone()))/' evaluator.rs; \
     drained rustmutate; \

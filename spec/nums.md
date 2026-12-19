@@ -622,10 +622,10 @@ writes (`metal.written-by`), and a stage that binds a bytes allocation at one of
 before anything is encoded (`metal.leaf-check`). A span sees the pages it was made over: when
 the region is mapped again, as publishing a run by its process id does, it would read and write
 pages the region no longer holds. Each use therefore asks the host for the mapped region at the
-address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); before it
-makes a span it releases every kept span whose start no longer lies on the object it was made over
+address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); as GPU work
+opens its pool it releases every kept span whose start no longer lies on the object it was made over
 (`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
-and a mounted station bound through an old span declines its turn (`metal.station-current`).
+and GPU work bound through an old span takes new views and runs again (`metal.healed`).
 `ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
 bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
 turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
@@ -1735,9 +1735,9 @@ The following paths run on that catalogue. The ground programs with the prefix
   name, a number and the inverse) and the target's facts (`Fact`: a role and its value, such as
   which registers hold the region, the count, the answer and its kind, the arguments, the temps
   and the homes of each family, and how the stack floor is read) are rows, and each row keeps
-  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. The word an
-  encoding gives an instruction is kept under the encoding and the instruction, so an
-  instruction is packed once.
+  itself where the compiler reads it. `encode`, `bytes` and `pieces` are functions. Packing
+  reuses a word by format, base and resolved operands. Direct and inverse conditions read
+  the current rows before lookup.
 - `nums/instructions.ck` shares scalar laws and structural hints with the query engine.
   It defines the record for a native call that still needs frames, and keeps repeated
   events in a list of trees. Appending joins equal-sized trees, leaving the newest
