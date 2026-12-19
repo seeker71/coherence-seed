@@ -1141,7 +1141,7 @@ define RECIPE_NAMES
 endef
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
-UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages settled-hosts store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # The run's watch, shared by the full and deep runs and by make check. $(run_dir) makes the run's folder $$t, which the guard
 # ends with every group it names; $(pace_sampler) starts the sampler, which measures the machine beside the run into $$t/pace;
 # $(call run_open,NAME,FILE) starts the region ground/run.ck holds, names it in FILE, and gives the shell ask and tell, a row
@@ -2758,7 +2758,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
+.PHONY: gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
 .PHONY: translate-local
 translate-local: ck

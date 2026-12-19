@@ -1049,3 +1049,18 @@ settled-held: ck
 	  test -z "$$stale" || { echo "a stored file holds a number no word names, which a word held before it moved:"; printf '%s\n' "$$stale" | head -8; exit 1; }; \
 	  $(WORDS_PLANTED); \
 	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: each definition of SETTLED has the number its content derives"
+
+# A number derived from content is the same on every host: each runnable processor of this machine derives every definition
+# of SETTLED (lens/derive.ck), and the rows, each with its kind and its number, are the same bytes. A package one processor's
+# host loads and another's does not would give a definition that calls into it another number on each. Deep, for the
+# processor emulated beside the native one. On a host with one processor there is nothing to set beside it: not run.
+settled-hosts: ck
+	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; work="$$d"; ran=; \
+	  [ "$$(uname -s)" = Darwin ] || { echo "settled hosts: one processor on this host, nothing to derive beside it: not run"; exit 0; }; \
+	  for cpu in arm64 x86_64; do arch -$$cpu /usr/bin/true 2>/dev/null || continue; $(darwin_test_runner); \
+	    printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 "$$runner" text lens/derive.ck > "$$d/rows.$$cpu" || { head -3 "$$d/rows.$$cpu"; echo "settled hosts: $$cpu did not derive SETTLED"; exit 1; }; \
+	    LC_ALL=C sort "$$d/rows.$$cpu" > "$$d/sorted.$$cpu"; ran="$$ran $$cpu"; done; \
+	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
+	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '$$3 != $$6 || $$4 != $$7 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
+	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 derive another number or kind for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
+	  echo "settled hosts: $$1 and $$2 derive the same number and kind for each of the $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"
