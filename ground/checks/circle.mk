@@ -76,9 +76,13 @@ endef
 
 define verify_signed_controls
 @set -eu; $(SAID) \
-  work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; printf '#32' > "$$work/none"; \
+  work=$(scratch_dir); $(call fixture_worker,$$work); mkdir "$$work/private" "$$work/letters"; printf '#32' > "$$work/none"; \
+  for source in '(let apple 3 apple)' '(let pear 3 pear)' '(let apple 3 apple)' '(list 0 -1 9223372036854775807 [bytes 00ff] "à")'; do \
+    word "$$source" >"$$work/rendered"; printf %s "$$source" | $(CANONICAL_WORDS) | cmp - "$$work/rendered"; \
+    fixture s "$$work/rendered" >"$$work/shown"; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/rendered" | cmp - "$$work/shown"; \
+    fixture d "$$work/rendered" >"$$work/digest"; ./ck text translation/hex-digest-stdin.ck <"$$work/rendered" | cmp - "$$work/digest"; \
+  done; \
   sample() { printf %s "$$1" > "$$work/mode"; ./ck text ground/peer-case.ck 3<"$$work/mode" <"$$work/$${2:-none}"; }; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
   apply() { ./ck text circle/apply.ck 3<"$$work/channel" 4<"$$work/$$1" <"$$work/$$2"; }; \
   verify() { ./ck text circle/check-proof.ck 3<"$$work/$$1" 4<"$$work/$$2" <"$$work/$$3"; }; \
   refused() { expected=$$1; shift; rc=0; "$$@" >"$$work/reason" || rc=$$?; actual=$$(cat "$$work/reason"); [ "$$rc" = 1 ] && [ "$$actual" = "fault $$(word "$$expected")" ] || { echo "signed control: $$actual, expected $$expected" >&2; return 1; }; }; \
@@ -145,8 +149,8 @@ define verify_signed_controls
     fi; \
   }; \
   validity() { ./ck text circle/validity.ck 3<"$$work/finite-roster" 4<"$$work/finite-$$1" <"$$work/finite-$$2-proof"; }; \
-  expect_validity() { sample control "finite-$$1-proof" > "$$work/control"; control=$$(./ck text lens/show-canonical.ck lens/all.ck <"$$work/control"); terms=$$(word "($$2 $$control $$3)"); actual=$$(validity "$$1" "$$1"); test "$$actual" = "$$terms"; }; \
-  ticket=$$(./ck text lens/show-canonical.ck lens/all.ck <"$$work/finite-ticket"); expect_validity grant peer.window "$$ticket 100 110"; expect_validity withdraw peer.withdrawal ""; \
+  expect_validity() { sample control "finite-$$1-proof" > "$$work/control"; control=$$(fixture s "$$work/control"); terms=$$(word "($$2 $$control $$3)"); actual=$$(validity "$$1" "$$1"); test "$$actual" = "$$terms"; }; \
+  ticket=$$(fixture s "$$work/finite-ticket"); expect_validity grant peer.window "$$ticket 100 110"; expect_validity withdraw peer.withdrawal ""; \
   refused peer.not-owner validity listener listener; refused peer.wrong-control validity withdraw grant; \
   lease_fresh first/owner; lease_fresh first/isolated; \
   lease_receive first/owner 99 share.early; lease_receive first/isolated 99 share.early; \

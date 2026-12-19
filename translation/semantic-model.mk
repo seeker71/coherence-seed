@@ -90,6 +90,7 @@ resident-infer: ck
 	    : "$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST to the resident Metal manifest}"; \
 	    model=$${RESIDENT_GGUF:-$${MEANING_GGUF:?set RESIDENT_GGUF to the manifest checkpoint}}; \
 	    printf %s "$$model" | ./ck run model/resident-gguf.ck >/dev/null; printf %s "$$model" >"$$work/model"; \
+	    $(RESIDENT_DEVICE_MASK); \
 	    printf %s "$$work" >"$$work/source"; printf %s "$$work/rows" >"$$work/result"; printf %s "$$slots" >"$$work/slots"; \
 	    mkfifo "$$work/go" "$$work/events"; \
 	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec ./ck text model/resident-infer.ck) 5<"$$work/go" >"$$work/events" \

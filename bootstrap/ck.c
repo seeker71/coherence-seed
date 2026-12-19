@@ -678,6 +678,10 @@ static int digest(const uint8_t *msg, size_t len, uint8_t out[32], int fd, uint6
   } while ((done += k) < len);
   memcpy(out, w, 32); ntext = mark; return 1; }
 static char kept_at[PATH_MAX]; static uint64_t kept_most; static unsigned kept_due;   /* 1 digests written, 2 code */
+static int trim_path(char *path, const char *dir) {
+  return *dir && snprintf(path, PATH_MAX, "%s/.ck-trim-due", dir) < PATH_MAX; }
+static void written_cache(const char *dir, unsigned flag) {
+  char p[PATH_MAX]; kept_due |= flag; if (trim_path(p, dir)) mkdir(p, 0700); }
 static int kept_name(char *to, const uint64_t s[5]) {
   return *kept_at && snprintf(to, PATH_MAX, "%s/%016llx%016llx%016llx%016llx%016llx", kept_at,
     (unsigned long long)s[0], (unsigned long long)s[1], (unsigned long long)s[2], (unsigned long long)s[3], (unsigned long long)s[4]) < PATH_MAX; }
@@ -692,7 +696,7 @@ static int sha256_file(int fd, int cache, uint64_t prefix, uint8_t out[32], cons
   if (!hit && (prefix > first[2] || !digest(NULL, first[2], out, fd, prefix))) return 0;
   if (fstat(fd, &st)) return 0;
   file_signature(st, last); if (memcmp(first, last, sizeof last)) return 0;
-  if (keep && !hit && host.file_write(name, out, 32) == 32) kept_due |= 1;
+  if (keep && !hit && host.file_write(name, out, 32) == 32) written_cache(kept_at, 1);
   return 1; }
 
 /* The store compares content for equality and computes ids on demand. */
@@ -1667,12 +1671,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
   if (got != S_OK && got != S_NO_PATH) return 0;
   W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
-/* The kept code: a file named "ck:kept/NAME" is read or written (file path content store) in a folder of its own beside the
- * digests. What a program keeps there is code written once for what it was made from, entered by every start that makes the
- * same: the program names it by a key of what the code depends on, so a change of any of that reads another file and the old
- * one is never found. It is no read of the start (the image of a start that read it stands on what named it), it is held to
- * kept_code_most bytes by taking away those used longest ago. Its folder, and that of "ck:once/NAME" every folder shares, are region/rest.ck's,
- * made and found the user's own (kept_code[0] and [1], empty when not), and a name is one of its files, not hidden. */
+/* region/rest.ck checks ownership. Local code is content keyed and trimmed. Shared compiler slots rotate in form/once.ck. */
 static char kept_code[3][PATH_MAX];   /* local code, shared code, images */ static const uint64_t kept_code_most = 32u << 20;
 static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
   const char *at = !strncmp(in, "ck:kept/", 8) ? kept_code[0] : !strncmp(in, "ck:once/", 8) ? kept_code[1] : NULL;
@@ -1694,7 +1693,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
-    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept && put >= 0) kept_due |= 2; ntext = m;   /* a line on stderr is what this run met, not part of the start */
+    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0 && !strncmp(s, "ck:kept/", 8)) written_cache(kept_code[0], 2); ntext = m;
     if (put < 0) { nothing_as(S_NO_FILE); } else W->v = E(YES);
     return;
   }
@@ -2172,8 +2171,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
       char *s = talloc((size_t)n + 1); memcpy(s, (uint8_t *)fb + fb->a[A_ASKED].off, n); s[n] = 0; N(A_ANSWERED) = 1;
-      why = S_ID; q = numeric_io ? (n == 32 ? (catalogue_ids(), byid((uint8_t *)s)) : 0) : read_nodes((uint8_t *)s, n, &why);
-      if (!numeric_io) { if (q && nd[q].comp && nd[q].bp == E(LIST) && nd[q].n == 2 && is_recipe(KID(q, 0))) { w = KID(q, 0); q = KID(q, 1); } else if (q) { why = S_KIND; q = 0; } }   /* a writer and a node */
+      why = S_ID; q = read_nodes((uint8_t *)s, n, &why);   /* records, on the numeric port too: an id names only what the run already holds */
+      if (q && nd[q].comp && nd[q].bp == E(LIST) && nd[q].n == 2 && is_recipe(KID(q, 0))) { w = KID(q, 0); q = KID(q, 1); } else if (q) { why = S_KIND; q = 0; }   /* a writer and a node */
       if (!q) { p = notice(why); q = mk(1, E(FAULT), &p, 1, &why); }
       ntext = mark; q = mk(1, E(OUTSIDE), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why);
       W->k = push(F_ASIDE, W->x, W->one, W->env, W->cut, W->reason, W->k, 0); if (w) W->k = push(F_ASIDE, w, 0, 0, 0, 0, W->k, 3);
@@ -2310,9 +2309,9 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (f.aux == 3) { H c[2] = { f.node, mk(1, E(QUOTE), &W->v, 1, &why) }; W->x = mk(1, E(CALL), c, 2, &why);   /* the outcome, */
         W->x = mk(1, E(OUTCOME), &W->x, 1, &why); W->env = enter(0, 0, 0, 0, 0, ncp, 0); W->cut = ncp; W->mode = M_EVAL; answering = 2; break; }   /* with SPARE */   /* written beneath every binding */
       if (!f.aux) {                       /* it was asked from outside: the outcome goes back to who asked */
-        H b = nd[W->v].comp && nd[W->v].n == 2 && KID(W->v, 0) == notice(S_NODE) && !nd[KID(W->v, 1)].comp ? KID(W->v, 1) : 0;   /* in text: the bytes */
-        uint64_t n = numeric_io ? 32 : b && nd[b].n <= fb->a[A_ANSWERED].cap ? nd[b].n : 0;  /* the asked node answered, */
-        room(A_ANSWERED, n); memcpy((uint8_t *)fb + fb->a[A_ANSWERED].off, numeric_io ? idof(W->v) : bytes + nd[b].off, n);  /* or none */
+        H b = nd[W->v].comp && nd[W->v].n == 2 && KID(W->v, 0) == notice(S_NODE) && !nd[KID(W->v, 1)].comp ? KID(W->v, 1) : 0;   /* the bytes */
+        uint64_t n = b && nd[b].n <= fb->a[A_ANSWERED].cap ? nd[b].n : 0;  /* the asked node answered, */
+        room(A_ANSWERED, n); memcpy((uint8_t *)fb + fb->a[A_ANSWERED].off, bytes + nd[b].off, n);  /* or none */
         N(A_ANSWERED) = n; ST(N(A_ASKED), 0); if (answering == 2) answering = 0;
       }
       W->env = f.env; W->cut = f.cut; W->x = f.node; W->one = f.i; W->reason = f.vals; W->mode = M_EVAL; break; }
@@ -2626,25 +2625,24 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
   return r;
 }
 static int spent(void) { for (int i = 0; W->outcome != 'n' && i < A_COUNT + S_COUNT; i++) if (W->reason == full_at[i]) return 1; return 0; }   /* a region that is full takes no more */
-/* A folder written to is held to its bytes when the process ends, by taking away the files used longest ago: region/trim.ck, read only then and
- * walked, is given the handle recipe 2 of region/rest.ck makes. (Taken at each write it would run a walk inside the run that wrote.) */
+/* A writer can die before trim. The next visitor takes up its work. A changing directory needs another look. */
 static void kept_trimmed(void) {
-  char path[PATH_MAX]; size_t len; Status why;
+  char path[PATH_MAX]; size_t len; Status why; struct stat mark; const char *dirs[] = { kept_at, kept_code[0] };
+  for (int i = 0; i < 2; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
   if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
   uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
-  if (t && (kept_due & 1) && *kept_at) { H a[3] = { h, txt(kept_at), mki((int64_t)kept_most) }; rest_call(t, 0, a, 3); }
-  if (t && (kept_due & 2) && *kept_code[0]) { H a[3] = { h, txt(kept_code[0]), mki((int64_t)kept_code_most) }; rest_call(t, 0, a, 3); }
+  for (int i = 0; t && i < 2; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
+    struct stat before, after; int seen = !stat(dirs[i], &before); int64_t removed;
+    H a[3] = { h, txt(dirs[i]), mki((int64_t)(i ? kept_code_most : kept_most)) }, result = rest_call(t, 0, a, 3);
+    if (seen && result && geti(result, &removed) && !removed && !stat(dirs[i], &after) && trim_path(path, dirs[i]) &&
+        STAMP(before,m).tv_sec == STAMP(after,m).tv_sec && STAMP(before,m).tv_nsec == STAMP(after,m).tv_nsec) rmdir(path); }
   hidden = 0; top = ~COOL; kept_due = 0; m.ncode = W->ncode; m.ids = W->ids; *W = m;
 }
-/* Whether an image of this start may be entered is region/rest.ck's, run in a region that has the catalogue alone: the
- * name, the head, the extents, the layout and the files the start read. What it answers is mapped. Answers how many of
- * the start's files the image stands for, 0 when none does, -1 when no image is kept; and in skip how many of the
- * optional first files the start goes without: all of them unless region/rest.ck says. Its last part is the folder the
- * digests of files are kept in and the bytes they are held to (kept_at, kept_most); after it, the start as it spread it:
- * its files, the program's loads among them (program_skip, program_lead), which take the place of the files given in *files. */
+/* region/rest.ck checks the catalogue, layout and reads. Map its answer and replace the files with the spread start.
+ * Return the number entered (0 for a miss, -1 without a cache). skip counts omitted optional files. */
 static int image_enter(int *n, char ***files, int start, char *entered, int *skip) {
   Area t = fb->a[A_TEXT]; H g = told(*n, *files + start), r = g ? rest_call(rest_load(), 0, &g, 1) : 0; int64_t k = 0, fd = -1, v[4], s = optional;
   uint32_t parts = r && nd[r].comp ? (uint32_t)nd[r].n : 0; H spread = parts ? KID(r, --parts) : 0, ps = spread && nd[spread].comp && nd[spread].n == 3 ? KID(spread, 0) : 0;

@@ -685,12 +685,18 @@ check-image: seed-run
 	  rc=0; { printf '\001'; head -c 5 /dev/zero; } | (cd "$$work/run" && CK_IMAGES= "$$root/seed-run" image) > "$$work/short" || rc=$$?; \
 	  [ "$$rc" = 1 ] && [ "$$(head -c 1 "$$work/short" | od -An -tu1 | tr -d ' ')" = 2 ] && [ "$$(wc -c < "$$work/short" | tr -d ' ')" = 90 ] || { echo "image: a request cut short is not refused, and the port left with 1"; exit 1; }; \
 	  for part in policy first second; do printf %s "$$part" | ./ck text ground/resident-case.ck > "$$work/$$part"; done; \
-	  mkfifo "$$work/turns" "$$work/returns"; \
-	  (cd "$$work/run" && exec "$$root/seed-run" image) <"$$work/turns" >"$$work/returns" & worker=$$!; \
+	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.asked.$$$$; trap '$(call fb,drop '$$asked') > /dev/null 2>&1; $(call fb,drop '$$asked'.plant) > /dev/null 2>&1; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
+	  (cd "$$work/run" && CK_FB=$$asked exec "$$root/seed-run" image) <"$$work/turns" >"$$work/returns" & worker=$$!; \
 	  exec 5>"$$work/turns" 6<"$$work/returns"; \
-	  for part in first second; do ./ck text resident/call.ck 3<"$$work/policy" 4<"$$work/$$part" <&6 >"$$work/$$part.out"; done; \
+	  for part in first second; do ./ck text resident/call.ck 3<"$$work/policy" 4<"$$work/$$part" <&6 >"$$work/$$part.out"; \
+	    [ $$part = second ] || between=$$(printf '%s\nbetween' $$asked | ./ck run ground/asked-worker.ck 5>&- 6<&-); done; \
 	  exec 5>&- 6<&-; wait "$$worker"; \
 	  [ "$$(printf verify | ./ck text ground/resident-case.ck 3<"$$work/first.out" 4<"$$work/second.out")" = '#33' ]; \
+	  [ "$$between" = 'node (#16 #33 #33 #33)' ] || { echo "image: the worker waiting between its turns, asked through its region, did not answer what it holds: $$between"; exit 1; }; \
+	  (printf '%s\nplant' $$asked.plant | CK_FB=$$asked.plant exec ./ck run ground/asked-worker.ck > /dev/null) & plant=$$!; \
+	  planted=$$(printf '%s\nplanted' $$asked.plant | ./ck run ground/asked-worker.ck); kill $$plant; wait $$plant 2> /dev/null || :; \
+	  [ "$$planted" = 'node (#16 #33 #33)' ] || { echo "image: a run that takes no step, asked, did not leave a note that its ask was not taken, the request taken back: $$planted"; exit 1; }; \
+	  $(call fb,drop $$asked) > /dev/null 2>&1; $(call fb,drop $$asked.plant) > /dev/null 2>&1; \
 	  echo "image: the standalone runtime answered by content id from a directory containing only the image, cold and entered from its start saved at rest, the same bytes; a second checkout, its own executable folder and directory, entered that image and replied the same bytes; the reply naming the image's own root is the image file, an id no node has is refused and the next request read, and a request cut short is refused and the port leaves with 1"; \
 	  if ./ck text ground/paths.ck ground/for-host.ck | grep -Fxq ground/host-refused.ck; then \
 	    name=/ck.image.$$$$; trap 'rc=$$?; set +e; ends '$$$$'; $(call fb,drop '$$name') 2>/dev/null; rm -rf "$$work" "$$images"; exit $$rc' EXIT; idof() { printf '(#78 #%s)' $$1 | $(NODES) | ./ck text /dev/stdin; }; \
@@ -748,6 +754,9 @@ check-image: seed-run
 	    gpu=$$(./ck run "$$work/target" host/metal-all.ck); case "$$gpu" in 'node #32') exit 0;; 'node #33') ;; *) echo "$$gpu"; exit 1;; esac; \
 	    $(MAKE) --no-print-directory gpu-queue; \
 	    $(MAKE) --no-print-directory metal-image METAL_RECIPE=ground/metal-polynomial.ck METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck METAL_IMAGE="$$work/run/image"; \
+	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
+	    ln "$$work/matvec.metallib" "$$work/run/matvec.metallib"; \
 	    ./ck text ground/metal-requests.ck > "$$work/requests"; \
 	    metal_run() { (cd "$$work/run" && { if [ -n "$$3" ]; then export CK_FB="$$3"; else unset CK_FB; fi; } && CK_IMAGES="$$2" "$$root/seed-run" image) < "$$work/requests" > "$$work/$$1"; }; \
 	    mkdir -m 700 "$$work/metal-cache"; metal_run cold "" ""; metal_run replies "$$work/metal-cache" ""; \
@@ -769,8 +778,6 @@ check-image: seed-run
 	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
 	    done; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
-	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
-	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; xcrun -sdk macosx metallib "$$work/matvec.air" -o "$$work/matvec.metallib"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -ffp-contract=fast -c "$$work/matvec.metal" -o "$$work/fused.air"; xcrun -sdk macosx metallib "$$work/fused.air" -o "$$work/fused.metallib"; \
 	    printf '(seq (note "dir" "%s/") (note "fused" "%s"))' "$$work" "$$work/fused.metallib" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/matvec-where"; \
 	    peer=./ck; for cpu in arm64 x86_64; do \
@@ -956,8 +963,8 @@ check-live: ck
 	  cp -p "$$work/piece" "$$work/before"; head -c 1048640 /dev/urandom >"$$work/piece"; touch -r "$$work/before" "$$work/piece"; \
 	  [ "$$(ask)" = "node [#1 $$(shasum -a 256 "$$work/piece" | cut -c1-64)]" ] || { echo "digest: a file changed in place with its size and time put back kept its old digest"; exit 1; }; \
 	  ln -s ../piece "$$work/digests/link"; head -c 409600 /dev/zero > "$$work/digests/.private"; \
-	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; printf x >>"$$work/piece"; (CK_MEMORY_BYTES=67108864 ask >"$$work/trim"); test -L "$$work/digests/link" && test -f "$$work/digests/.private" && ! grep -q "fault" "$$work/trim" || { cat "$$work/trim"; exit 1; }; \
-	  [ -e "$$work/digests/1" ] && [ ! -e "$$work/digests/2" ] && [ -e "$$work/digests/3" ] || { echo "digest: of three kept files and a use the bound did not keep the two used last"; exit 1; }; \
+	  for k in 1 2 3; do head -c 409600 /dev/zero >"$$work/digests/$$k"; touch -t 20260101000$$k "$$work/digests/$$k"; done; touch "$$work/digests/1"; head -c 4096 /dev/zero >>"$$work/digests/3"; touch -r "$$work/digests/2" "$$work/digests/3"; mkdir -p "$$work/digests/.ck-trim-due"; (CK_MEMORY_BYTES=67108864 ask >"$$work/trim"); test -L "$$work/digests/link" && test -f "$$work/digests/.private" && ! grep -q "fault" "$$work/trim" || { cat "$$work/trim"; exit 1; }; \
+	  [ -e "$$work/digests/1" ] && [ -e "$$work/digests/2" ] && [ ! -e "$$work/digests/3" ] || { echo "digest: recovery did not reclaim the larger of two equally old files"; exit 1; }; \
 	  mkfifo "$$work/channel"; printf '(file "%s" "delivered" store)' "$$work/channel" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/stream.ck"; \
 	  (exec 8<>"$$work/channel"; ./ck run "$$work/stream.ck" | grep -qx 'node #33' && test -p "$$work/channel" && test "$$(head -c 9 <&8)" = delivered) || { echo "a write replaced the FIFO or lost its bytes"; exit 1; }; \
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
@@ -1120,6 +1127,8 @@ UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-f
 define lanes_run
 @t=$$(if [ "$$(uname -s)" = Darwin ]; then mktemp -d /tmp/ck.XXXXXX; else mktemp -d; fi) || exit 1; live() { awk '/^done /{d[$$2]=1;next} /^[0-9]/{p[NR]=$$1} END{for(i in p) if(!(p[i] in d)) print p[i]}' "$$1"; }; $(call guard,$$t) trap 'for g in $$(live "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
+  export CK_FIXTURE_IMAGES="$$t/fixture-images"; ( d="$$CK_FIXTURE_IMAGES"; mkdir -m 700 "$$d" && { $(private_images) :; }; ) || exit 1; \
+  flow_images="$$t/flow-images"; mkdir "$$flow_images" && cp -Rp "$(START_IMAGES)/." "$$flow_images/" || exit 1; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
   cold=$$(cd "$$t/cold" && pwd -P); \
@@ -1171,9 +1180,11 @@ define lanes_run
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
-      mkdir "$$t/$$target.images"; src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; cp -Rp "$$src/." "$$t/$$target.images/"; \
+      src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; \
+      images="$$t/$$target.images"; case "$$target" in flow-*) if [ "$$src" = "$(START_IMAGES)" ]; then images="$$flow_images"; fi;; esac; \
+      if [ "$$images" != "$$flow_images" ]; then mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; fi; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$t/$$target.images" /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & timer=$$!; \
+      CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images" /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & timer=$$!; \
       perl -MTime::HiRes=time,sleep -e '($$lim, $$pid, $$late, $$f) = @ARGV; sub paced { open F, "<", $$f or return; seek F, -80, 2; local $$/; $$_ = <F>; close F; /(\S+) \S+\n\z/ ? $$1 : undef } $$prev = paced; $$at = time; $$e = 0; while ($$e < $$lim) { sleep 1; $$n = paced; $$now = time; $$prev //= $$n; if (defined $$n && $$n != $$prev) { $$e += $$n - $$prev; $$prev = $$n; $$at = $$now } elsif ($$now - $$at > 60) { $$e += $$now - $$at; $$at = $$now; $$prev = $$n } } open F, "<", $$pid or exit 1; my $$g = <F>; close F; $$g =~ /^[1-9][0-9]*$$/ or exit 1; chomp $$g; open F, ">", $$late; for (qx{ps -axo pgid,time}) { print F $$_ if /^\s*$$g\s/ } close F; my @members = grep { /^[1-9][0-9]*$$/ && $$_ != $$g } split /\s+/, qx{pgrep -g $$g}; if (@members) { kill "TERM", @members } else { kill "TERM", $$g } sleep 2; kill "KILL", -$$g if kill 0, -$$g' $(LIMIT) "$$t/$$target.group" "$$t/$$target.late" "$$t/pace" & watch=$$!; \
       wait $$timer || r=FAILED; [ -e "$$t/$$target.late" ] || kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; group=$$(cat "$$t/$$target.group" 2>/dev/null); kill -0 $$$$ 2> /dev/null || exit 1; \
       if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
@@ -1394,6 +1405,19 @@ PLAIN = form/plain.ck
 NODES = ./ck text form/from-print.ck
 # Signed feature protocols retain the canonical print; stored Form programs use records.
 CANONICAL_WORDS = ./ck text lens/to-canonical.ck lens/all.ck
+# Each sequential flow owns its lens, JIT bindings and buffers. Only a newline crosses each pipe.
+define fixture_worker
+fixture_root=$(1)/fixtures; mkdir "$$fixture_root"; \
+  printf %s "$$fixture_root/input" >"$$fixture_root/in"; printf %s "$$fixture_root/output" >"$$fixture_root/out"; \
+  mkfifo "$$fixture_root/ask" "$$fixture_root/done"; \
+  CK_IMAGES="$${CK_FIXTURE_IMAGES:-$${CK_IMAGES:-}}" ./ck text ground/fixture-worker.ck ground/fixture-start.ck 3<"$$fixture_root/in" 4<"$$fixture_root/out" <"$$fixture_root/ask" >"$$fixture_root/done" & fixture_pid=$$!; \
+  exec 9>"$$fixture_root/ask" 6<"$$fixture_root/done"; \
+  fixture() { printf '%s%s' "$$1" "$$2" >"$$fixture_root/input" || return 1; \
+    printf '\n' >&9 && IFS= read -r fixture_ack <&6 && test -z "$$fixture_ack" || return 1; \
+    { while IFS= read -r fixture_line; do printf '%s\n' "$$fixture_line"; done; printf %s "$$fixture_line"; } <"$$fixture_root/output"; }; \
+  word() { fixture w "$$1"; }; \
+  trap 'exec 9>&-; wait "$$fixture_pid" || { rm -rf "$(1)"; exit 1; }; rm -rf "$(1)"' EXIT
+endef
 shown = printf %s $(1) | ./ck text share/show.ck share/load.ck
 # Wait until the substrate named $(1) has a member, for at most ten seconds.
 joined = n=0; until $(call shown,$(1)) > /dev/null 2>&1; do n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done
@@ -1576,6 +1600,8 @@ ground-isolated: ck
 TOGETHER := 3
 # Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
+# A pair that differs is run once more in its own folders, which says whether their state brings it back, and its two answers and
+# both settings' folders (the start images, the ledger .walked and the digests) are kept where the last line names, to be read by hand.
 # The groups and both collection settings share six workers. Start the known slow programs first.
 # Each setting has its own working directory for files the witness creates.
 # The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
@@ -1594,7 +1620,14 @@ ground-together: ck
 	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1) || { rc=$$?; printf "ground-together part %s exited %s\n%s\n" "$$path" "$$rc" "$$got" >&2; exit "$$rc"; }; \
 	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
 	    else cd "$$d/cwd$$mode"; out="$$d/$${path##*/}.$$mode"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; CK_LIVE=$$mode CK_IMAGES="$$d/live$$mode" CK_DIGESTS="$$d/k$$mode" ./ck run "$$path" $$slice </dev/null > "$$out" 2>&1 || echo "exit $$?" >> "$$out"; fi' sh < "$$d/jobs"; \
-	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" || { echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16"; diff -u "$$d/$$n.0" "$$d/$$n.16"; exit 1; }; done < "$$d/live"; \
+	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" && continue; \
+	    at=$$(cmp "$$d/$$n.0" "$$d/$$n.16" | sed -n 's/.*differ: [a-z]* \([0-9]*\),.*/\1/p'); from=$$(( $${at:-1} > 100 ? $${at:-1} - 100 : 1 )); again=; \
+	    for v in 0 16; do slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
+	      (cd "$$d/cwd$$v"; CK_LIVE=$$v CK_IMAGES="$$d/live$$v" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$d/$$n.$$v.again" 2>&1 || echo "exit $$?" >> "$$d/$$n.$$v.again"); \
+	      cmp -s "$$d/$$n.$$v" "$$d/$$n.$$v.again" && again="$$again $$v:same" || again="$$again $$v:other"; \
+	      printf 'at %s from byte %s: ' $$v $$from; tail -c +$$from "$$d/$$n.$$v" | head -c 240; echo; done; \
+	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/live0" "$$d/live16" "$$d/k0" "$$d/k16" "$$kept/"; \
+	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
@@ -2510,18 +2543,45 @@ resident-replay: ck seed-run
 	      printf '{"prompt":[%s],"temperature":0,"n_predict":1,"return_tokens":true}' "$$history" >"$$work/$$batch/0$$i.json"; done; done; \
 	  mkdir "$$work/bad"; printf X >"$$work/bad/groups"; printf '{"prompt":[-1],"n_predict":1}' >"$$work/bad/01.json"; \
 	  if printf '%s\n' "$$work/a" "$$work/b" "$$work/bad" | env -u LOCAL_MODEL_SOCKET CK_INFER_ORDER=fifo CK_INFER_SLOTS=2 $(MAKE) -s resident-infer >"$$work/log" 2>&1; then echo 'invalid token accepted' >&2; exit 1; fi; \
-	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; \
+	  test ! -e "$$work/bad/replies"; printf '["tokens"]' >"$$work/path"; printf '["content"]' >"$$work/text"; \
 	  for batch in a b; do i=0; for token in 128006 14 56012; do i=$$((i+1)); \
-	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$work/$$batch/replies/0$$i.json"); \
-	    test "$$result" = "[$$token]" || { cat "$$work/log" >&2; exit 1; }; done; done; \
+	    reply="$$work/$$batch/replies/0$$i.json"; test -s "$$reply" || { cat "$$work/log" >&2; exit 1; }; \
+	    case $$token in 128006) piece='<|start_header_id|>';; 14) piece='/';; 56012) piece='-Day';; esac; \
+	    result=$$(./ck text translation/receipt-at.ck 3<"$$work/path" <"$$reply"); \
+	    content=$$(./ck text translation/receipt-at.ck 3<"$$work/text" <"$$reply"); \
+	    test "$$result" = "[$$token]" && test "$$content" = "$$piece" || { cat "$$work/log" "$$reply" >&2; exit 1; }; done; done; \
 	  echo 'resident inference: two batches retained request ownership through lane reuse; a bad token left its batch unpublished'
+
+# Give inference and state extraction a device-mask manifest. Keep the source intact.
+RESIDENT_DEVICE_MASK = mask=$$(./ck text model/device-mask.ck <"$$RESIDENT_MANIFEST"); \
+	  case "$$mask" in ready) ;; convert) $(MAKE) -s resident-manifest >"$$work/device-mask" || exit 1; RESIDENT_MANIFEST="$$work/device-mask";; \
+	    *) echo "resident mask: $$mask" >&2; exit 1;; esac
+
+# The resident manifest whose batch makes its attention mask on the device, written to standard output, from RESIDENT_MANIFEST,
+# one whose frames give the mask: its library's modules (model/library-modules.ck) linked with the kernels of
+# nums/matvec-source.ck, causal_mask_f16 among them, and each frame's mask, held to the causal mask of its positions, taken
+# out for a first stage of its batch (model/mask-manifest.ck, stream.masked-batch).
+.PHONY: resident-manifest
+resident-manifest: ck
+	@set -eu; $(SAID) : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to a manifest whose frames give the mask}"; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  printf '%s' '(seq (step (read (file "nums/access.ck"))) (nums.member-access metal.model 0 (nums.member-access list 3 (nums.member-access nums.image 1 (read (file "/dev/stdin"))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/library-of"; \
+	  ./ck text "$$work/library-of" < "$$RESIDENT_MANIFEST" > "$$work/given.metallib"; printf %s "$$work/given.metallib" > "$$work/path"; \
+	  ./ck text model/library-modules.ck 3<"$$work/path" > "$$work/modules.a"; \
+	  ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; \
+	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; \
+	  xcrun -sdk macosx metallib "$$work/modules.a" "$$work/matvec.air" -o "$$work/library.metallib"; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
+	  ./ck text "$$work/store" 7<model/mask-manifest.ck 3<"$$work/library.metallib" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
+	  case "$$(head -c 5 "$$work/manifest")" in CKNOD) cat "$$work/manifest";; *) echo "resident manifest: $$(cat "$$work/manifest")" >&2; exit 1;; esac
 
 # Texts given to the resident model and each one's final state read back. In a recipe with $$work, from the node file
 # $$work/texts (a list of texts) to the node file $$work/states (for each text its next token and the 3,072 Float32 values
 # of its normed final state): model/text-image.ck builds the worker's image with a frame for every position of the texts,
 # up to eight streams a batch. Exact token prefixes can share a stream and select separate readback turns. The manifest and GGUF are inputs.
+# $$work/turned holds those states and, for each requested turn, the positions and the device mask read back.
 RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its single-bos manifest}" "$${RESIDENT_GGUF:?Set RESIDENT_GGUF to the mounted 3B GGUF}"; \
 	  printf %s "$$RESIDENT_GGUF" | ./ck run model/resident-gguf.ck > /dev/null; \
+	  $(RESIDENT_DEVICE_MASK); \
 	  printf %s "$$RESIDENT_GGUF" > "$$work/path"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<model/text-image.ck 4<"$$work/path" 5<"$$work/texts" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
@@ -2531,10 +2591,14 @@ RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its sin
 	  ./ck text "$$work/exports" < "$$work/manifest" > "$$work/ids"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (child (child (read (file "/dev/stdin")) 1) 5)))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/shape-of"; \
 	  ./ck text "$$work/shape-of" < "$$work/manifest" > "$$work/shape"; \
-	  mkfifo "$$work/turns" "$$work/returns"; \
-	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
-	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/states" || true; wait "$$worker"; \
-	  case "$$(head -c 5 "$$work/states")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/states")"; exit 1;; esac
+	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.resident.$$$$; \
+	  CK_FB=$$asked CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; exec 8>"$$work/turns"; \
+	  printf '%s\nduring' $$asked | ./ck text "$$work/store" 7<ground/asked-worker.ck > "$$work/during" 8>&- & asker=$$!; \
+	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/turned" 8>&- || true; wait "$$asker" || true; \
+	  printf '%s\nresident' $$asked | ./ck run ground/asked-worker.ck > "$$work/between" 8>&- || true; exec 8>&-; wait "$$worker"; $(call fb,drop $$asked) > /dev/null 2>&1 || true; \
+	  case "$$(head -c 5 "$$work/turned")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/turned")"; exit 1;; esac; \
+	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (nums.member-access list 0 (read (file "/dev/stdin")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/states-of"; \
+	  ./ck text "$$work/states-of" < "$$work/turned" > "$$work/states"
 
 # The final states of eight texts held against llama.cpp's (ground/resident-states.ck, ground/resident-states-rows.ck),
 # given in order, in reverse and the first again: three batches, the last of one text, so each batch's start again at
@@ -2545,9 +2609,12 @@ resident-states: ck seed-run
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (let rows (read (file "/dev/stdin")) n (count rows) text-at {r | (nums.member-access list 0 (child rows r))} (all (choice (call text-at (range 0 n)) (call text-at ((n - 1) - (range 0 n))) (call text-at 0))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/texts-of"; \
 	  ./ck text "$$work/texts-of" < ground/resident-states-rows.ck > "$$work/texts"; \
 	  $(RESIDENT_TEXT_STATES); \
-	  out=$$(./ck text ground/resident-states.ck < "$$work/states" 3<ground/resident-states-rows.ck 4<"$$work/texts" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
-	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values)";; \
-	    *) echo "resident states: texts whose state or next token differ from llama.cpp's: $$out"; exit 1;; esac
+	  out=$$(./ck text ground/resident-states.ck < "$$work/turned" 3<ground/resident-states-rows.ck 4<"$$work/texts" 5<"$$work/shape" 6<"$$work/during" | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
+	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values, turns whose mask was read back, of them with lanes at different positions, mask cells)";; \
+	    *) echo "resident states: a text's state or next token differs from llama.cpp's, the device mask from the CPU's, or the worker was given its mask: $$out"; exit 1;; esac; \
+	  between=$$(cat "$$work/between"); \
+	  case "$$between" in 'node (#16 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place: $$between"; exit 1;; esac; \
+	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \

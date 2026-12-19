@@ -339,14 +339,15 @@ places the first on CPU and the next two on the GPU.
 Prepare several placements on one mount and switch between them. The first
 part of each plan lists the processor and half-open recipe range for each
 submission or CPU call. The second part runs it. Pass yes for a byte leaf or
-no for the final buffer index. The next call starts with the mounted inputs
-and may overwrite the scratch space. Call the third part of the owner with
+no for the final buffer index. Call the third part of the owner with
 two new byte leaves of the same lengths to replace both inputs. Each prepared
 call checks its owner before using the buffers. Retire the token when done.
 
-The two inputs, two alternating result buffers and stage status words use
-shared Metal storage. Native loops and Form word access use the CPU address
-of each binding. A GPU submission completes before CPU access. The three
+The two inputs are never copied: each GPU submission gives them as the frame's
+inputs, so they are bound where their leaves lie, and a CPU stage reads them at
+the leaves' addresses; replacing them binds the new leaves at the next call.
+The two alternating result buffers and stage status words use shared Metal
+storage. Native loops and Form word access use the CPU address of each binding. A GPU submission completes before CPU access. The three
 schedules keep the same placement and differ in how GPU work is grouped.
 
 - `separate` submits each GPU stage on its own.
@@ -530,7 +531,10 @@ and SwiGLU with a separate destination.
 `nums/projection.ck` supplies `metal.gguf-simd32` for libraries with the 32-lane Q8_0,
 Q4_K and Q6_K matrix-vector entries. These read 34 bytes per 32 values, 144 per 256 and
 210 per 256 respectively. Each evaluates the dot product on the mapped blocks. Q8_0 assigns two output rows to a
-128-thread group and uses 64-bit byte offsets. Q4_K and Q6_K assign one SIMD group
+128-thread group and uses 64-bit byte offsets. The Q8_0 entry in `nums/matvec-source.ck`
+reads signed coefficients and a binary16 scale directly from each block. Two 32-lane
+groups reduce alternating blocks of a row and share their partial sums within
+the threadgroup. Q4_K and Q6_K assign one SIMD group
 to each output row and use 32-bit offsets within the matrix. The
 matrix extent must match its file region and each vector must fit its view. An unlisted
 format answers `e.kind`. A different library can supply its own matching rows. The
@@ -606,7 +610,9 @@ the mapped region that holds it or every half of that length after, so a room or
 longer than half a span lies whole in one and is bound by its offset there. The region grows by
 mapping more pages, so a room can lie across two mapped regions: a span reaches over the mapped
 regions that follow one another from its start (`metal.reach`). It is made the first time
-something in it is bound and kept by where it starts; when bytes reach past a kept span a longer
+something in it is bound and kept in one list (`metal.span`): a later binding takes any kept span
+made over the memory object under its address that holds its bytes within half a span of its
+start (`metal.view-in`), whatever mapped region the host now says starts where; when bytes reach past every kept span a longer
 one is made and the shorter kept beside it, since a mounted station may be bound through it. Each leaf starts at a 4-byte
 boundary, the offset the device keeps when it binds a buffer (it rounds a smaller step down), so
 both operands of a word map and the bytes allocations of a station are bound in place, and
@@ -616,12 +622,18 @@ writes (`metal.written-by`), and a stage that binds a bytes allocation at one of
 before anything is encoded (`metal.leaf-check`). A span sees the pages it was made over: when
 the region is mapped again, as publishing a run by its process id does, it would read and write
 pages the region no longer holds. Each use therefore asks the host for the mapped region at the
-address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`) and, when
-the object changed, makes the span again and releases every one kept there; a mounted station bound
-through an old span declines its turn (`metal.station-current`). A station takes one room for
-its scratch allocations, each at an aligned place in it. A frame's input leaf is still copied
-into its scratch view each turn: the plan gives an input no allocation of its own, only a view
-into scratch that kernels also write. A readback is read where the device wrote it; only a mapped file, which lies outside the
+address and the memory object under it (`metal.region-of`, `mach_vm_region_recurse`); before it
+makes a span it releases every kept span whose start no longer lies on the object it was made over
+(`metal.views-held`), so the spans of an earlier mapping are not kept beside those of the new one,
+and a mounted station bound through an old span declines its turn (`metal.station-current`).
+`ground/matvec-pair.ck` publishes its own region between turns and holds the device's allocated
+bytes level across the turns before it and no higher after it. A weight file that fits one buffer is mapped whole the first time a
+turn binds it and kept for the turns after (`metal.weight-mapped`), its pages counted with the
+spans: a turn that mapped its window and gave it back left the release to Metal, which under load
+came after the turn had answered and was read as growth. A station takes one room for
+its scratch allocations, each at an aligned place in it. A frame's input is bound where its leaf
+lies, for the stages before any that writes its place (`metal.led-place`), and copied into its
+scratch view only when that cannot be (`(held metal.input-copied)` names each). A readback is read where the device wrote it; only a mapped file, which lies outside the
 region, is copied into a room first. The driver measures the page-rounded allocations against
 the GPU's working set and each buffer against its single-allocation limit. Metal counts every
 span as allocated; the driver takes the spans out of that count (`metal.spans`), since their
@@ -674,8 +686,30 @@ resolve ranges through that binding. Turns reuse the device, library, pipeline
 cache, buffers and queue. On first use, Form resolves the batch into a list of Metal calls under its content ID.
 Subsequent frames replay that list on a fresh encoder. The station owns the cache,
 so eviction or a fresh mount can prepare the list again. A `metal.input-frame`
-pairs the batch with byte updates to declared scratch views. This lets one plan
-serve changing rotary positions, KV slots, masks and initial token IDs. `metal.retire`
+pairs the batch with inputs to declared scratch views. This lets one plan
+serve changing rotary positions, KV slots, masks and initial token IDs. An input
+that fills a scratch allocation from its start, where no kernel of the batch binds
+that allocation for writing (`metal.written-places`, from the pipelines' bindings), is
+bound where its leaf lies: the turn's station binds the allocation to the leaf, the
+recorded calls that bind it are pointed there before the replay (`metal.bind-calls`),
+and a readback of it reads the leaf. It stays bound on later turns until another input
+takes its place; `metal.inputs-bound` holds each with its binding. A batch whose kernel
+would write a place bound so, or an input copied into one, faults `metal.leaf-written`
+before anything is encoded. What a kernel writes is what its pipeline's bindings report,
+except where the report cannot know: Metal reports a `device const void *` argument,
+like every untyped pointer, as read and written, and a row of `metal.declared-accesses`
+names such an argument that the kernel's source only reads (`metal.declared`, asked only
+where the binding's data type is none). An input whose allocation a later stage writes
+is bound for the stages before its first writer when every view that writer has of the
+allocation is declared written without being read (`metal.led-place`); the writer and
+what follows use the allocation itself, so a turn without that input reads what the
+writer left there. Each turn points the calls of those earlier stages at the leaf, or
+back at scratch when no input is given, and `metal.inputs-led` holds each such place with
+its binding. The recorded bundle shares one call among stages whose call is the same; a
+reader call shared with its writer is first given its own (`metal.reader-call`), or the
+writer would write the leaf. An input that fills part of an allocation, or one a kernel
+writes without such a writer, is copied into scratch, and `metal.input-copied` names each
+view a turn copied into since mount, with its bytes summed, until retire. `metal.retire`
 releases the worker's ownership and makes the ID available for a fresh mount.
 
 During recording, `metal.invocation-book` indexes each encoder action by the
@@ -684,7 +718,10 @@ records the sequence of native invocations emitted by that action. The next
 occurrence appends the same sequence to the batch in order. Inline bytes, word
 values and grid dimensions enter the key before they pass through native scratch
 storage. The index belongs to one recording. The finished batch owns the
-invocations and copied argument data it needs for replay.
+invocations and copied argument data it needs for replay. Recording a new invocation
+replaces any buffer metadata at its address, including when the new selector has
+no buffer arguments. Each new plan replaces its original and most recent binding
+lists together. A cache hit can reuse the latest list for the same input slots.
 
 A worker can call `metal.schedule-batch(batch, boundary)` by ID. A positive boundary
 counts the stages in the first submission and must leave at least one stage in the
@@ -816,7 +853,18 @@ A `metal.flash128-layout` describes the query and KV heads, stream count, padded
 cache capacity and scale for the upstream 128-wide vector kernel. The decode frame
 maps each stream's current position to an indexed cache row and writes its Float16
 causal mask. Positions and tokens can change while the batch ID stays the same.
-The next embedding gather reads the preceding GPU argmax results.
+The next embedding gather reads the preceding GPU argmax results. A stream decoder
+(`stream.decode-model`, `host/streams.ck`) gives no mask at all: its batch begins with
+`stream.mask-stage`, which runs `causal_mask_f16` from `nums/matvec-source.ck` over
+every lane and cell, Float16 zero up to the lane's position and minus infinity past it,
+reading the positions where their leaf is bound. A concurrent batch gets a barrier
+before its first own stage. The mounted library holds that kernel beside the model's.
+`ground/metal-orders.ck` reads the positions and the mask after turns whose lanes
+stand at different positions and holds the mask to `metal.kv-causal-mask`, byte for
+byte, with the ledger empty. The resident text turn's batch begins with the same stage
+(`model/mask-manifest.ck` puts it there when `make resident-manifest` links the kernel
+into the manifest's library), so its frames give positions, cache rows and tokens only
+([resident inference](resident-inference.md)).
 
 For Llama 3.2 3B Q4_K_M on the 40-core M4 Max, the encoder trace matched all 112
 attention-family dispatches per turn in order, kernel entry, grid, threadgroup,

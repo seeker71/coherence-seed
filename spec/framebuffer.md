@@ -769,6 +769,10 @@ A request that is not a writer and a node is
 refused with `kind`. The answer is what `outcome` gives: `(list "node" v)`, `(list "nothing" reason)` or
 `(list "fault" reason)`. A request that cannot be read, or one whose writing fails or does not fit
 in `answered`, is answered with no bytes, and the asker answers `(list "nothing" "unanswered")`.
+A numeric port (`seed-run IMAGE`) is asked the same way: the request and the answer are records there too, and
+its outcome's word, which that run keeps as a number, is read back as the asker's (`ask.said`). Between two
+requests the port waits for its input with `select` a hundredth of a second at a time (`form/port.ck`, `waits`),
+each wait a step, so a resident worker waiting for its next turn is asked like any run.
 
 `region/ask.ck`, written in form, is the asker, run with `region/all.ck` as its start. Its first
 line of input is the region's name and
@@ -789,6 +793,13 @@ run's `asks` area, writes its row (ticket, pid, state: 1 waiting, 2 asking, 3 do
 before it is done or passed; row 0's ticket is the last one done. A waiting asker passes a row whose asker has ended, or
 one left unwritten for 2,000 looks, whose asker takes a new ticket. So each ask is taken once, in the order of its
 ticket, and a waiting one is a row: `make ask Q='region("/ck.demo") area("asks") {.ticket, .pid, .state}'`.
+A run that takes no step (in a host call, or in code) does not take an ask. When `asked` is still unread after
+`ask.take-patience` (ten seconds, or the held `"ask patience"` in nanoseconds), the asker takes its request back
+by a swap on the count, and answers `(list "nothing" "untaken")`; a request the run has begun (`answered` set) is
+waited for. A request an ended asker left behind is taken back by the next asker in the same way. `make check-image`
+asks its resident worker between turns, and a run asleep in a host call, through `ground/asked-worker.ck`;
+`make resident-states` asks the 3B worker's `(held metal.inputs-bound)` while its turns run, and between turns its
+copied and bound inputs, held against its own cells read in place (`fb.cell-whole`).
 
 `region/lend.ck` asks the same way, but lends: it sends the node wrapped by `ask.lent`, which keeps a copy of
 each of the run's own binding records and binds `note` to `hold` while the node runs under an outcome, so the node's

@@ -68,9 +68,8 @@ endef
 define owned_model_workspace
 set -eu; $(SAID) \
   rounds=$(scratch_dir); \
-  trap 'rm -rf "$$rounds"' EXIT; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
-  digest() { ./ck text translation/hex-digest-stdin.ck <"$$1"; }; \
+  $(call fixture_worker,$$rounds); \
+  digest() { fixture d "$$1"; }; \
   run() { printf %s "$$1" >"$$work/mode"; ./ck text ground/owned-study.ck 3<"$$work/mode" 4<"$$work/$${3:-none}" 5<"$$work/$${4:-none}" <"$$work/$$2"; }; \
   g() { printf %s "$$1" >"$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
   change() { g change "$$2" update "$$3"; ./ck text "$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
@@ -128,7 +127,7 @@ begin grammar "owned grammar round"; \
   mv "$$work/letters/$$fit.artifact" "$$work/letters/$$fit.safetensors"; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" | cmp - "$$work/fit-model"; \
   change learning/allow none approved stopped; rc=0; ./ck text learning/use.ck 3<"$$work/channel" <"$$work/active" >"$$work/refusal" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; \
   echo "The authorized model completed ‘small fox’ with ‘runs’. Withdrawal stopped a fresh model read."; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/decision"; \
+  fixture s "$$work/decision"; \
   $(mesh_record_evidence)
 endef
 
@@ -205,8 +204,8 @@ define verify_owned_model
   if use zero; then exit 1; fi; test "$$(cat "$$work/reply")" = "fault $$(word e.id)"; \
   change learning/allow none approved stopped; if use base; then exit 1; fi; test "$$(cat "$$work/reply")" = "fault $$(word share.ungranted)"; \
   cmp "$$work/base" "$$work/untouched"; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/raw-decision"; \
-  ./ck text lens/show-canonical.ck lens/all.ck <"$$work/decision"
+  fixture s "$$work/raw-decision"; \
+  fixture s "$$work/decision"
 endef
 
 define verify_fit_replay

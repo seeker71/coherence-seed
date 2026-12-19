@@ -622,8 +622,9 @@ endef
 # The same words in a second turn are anchored independently.
 define verify_turn_bindings
 @$(MEANING_WORK); \
+  $(call fixture_worker,$$work); canonical() { fixture_text=$$(cat) || return 1; word "$$fixture_text"; }; \
   printf project >"$$work/project"; printf compare >"$$work/compare"; \
-  compile() { printf %s "$$1"|$(CANONICAL_WORDS) >"$$work/input"; \
+  compile() { word "$$1" >"$$work/input"; \
     ./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/project" <"$$work/input"; }; \
   scope=$$(printf original| ./ck text translation/hex-digest-stdin.ck); frames='(list (turn.frame 1 2 "I passed it.") (turn.frame 2 1 "I passed it. Then she told him."))'; \
   ledger() { printf '(turn.ledger [bytes %s] %s (list %s %s %s))' "$$scope" "$$frames" \
@@ -638,7 +639,7 @@ define verify_turn_bindings
   verify draft-evidence-open 1 2 2 1 'she told him' 0 -1 -2; \
   verify draft-evidence-open 1 2 2 1 'words from another turn' 2 3 2; \
   printf partial >"$$work/partial"; printf preserves >"$$work/preserves"; \
-  partial() { ledger 1 2 2 1 "$$@" | $(CANONICAL_WORDS) >"$$work/input"; \
+  partial() { ledger 1 2 2 1 "$$@" | canonical >"$$work/input"; \
     ./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/partial" <"$$work/input"; }; \
   partial 'she told him' 0 3 -2 >"$$work/before"; \
   preserves() { expected=$$1; shift; partial "$$@" >"$$work/after"; \
@@ -646,15 +647,15 @@ define verify_turn_bindings
   preserves covered 'she told him' 0 3 2; preserves repair-conflict 'she told him' 0 1 2; \
   preserves repair-conflict 'I passed it.' 0 3 2; \
   printf name-coverage >"$$work/name-mode"; \
-  name_book() { printf '(turn.ledger [bytes %s] (list (turn.frame 1 0 "%s")) (list))' "$$scope" "$$1" | $(CANONICAL_WORDS); }; \
-  name_list() { printf '(list (turn.witness 1 "%s") (turn.witness 1 "%s"))' "$$1" "$$2" | $(CANONICAL_WORDS); }; \
+  name_book() { printf '(turn.ledger [bytes %s] (list (turn.frame 1 0 "%s")) (list))' "$$scope" "$$1" | canonical; }; \
+  name_list() { printf '(list (turn.witness 1 "%s") (turn.witness 1 "%s"))' "$$1" "$$2" | canonical; }; \
   name_book 'Ann saw Ann.' >"$$work/repeated-name"; name_book 'Ann saw Lee.' >"$$work/two-names"; \
   name_list Ann Ann >"$$work/ann-twice"; name_list Ann Lee >"$$work/ann-lee"; name_list Lee Ann >"$$work/lee-ann"; \
   names() { test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/name-mode" <"$$work/$$1" 4<"$$work/$$2" 5<"$$work/$$3" 6<"$$work/$$4")" = "$$5"; }; \
   names repeated-name repeated-name ann-twice ann-twice covered; names two-names two-names ann-lee lee-ann covered; \
   names repeated-name two-names ann-twice ann-lee name-binding-differs; names repeated-name two-names ann-twice ann-twice name-evidence-open; \
   printf reference-comparison >"$$work/ref-mode"; \
-  ref_book() { printf '(turn.ledger [bytes %s] (list (turn.frame 0 0 "%s")) (list %s %s))' "$$scope" "$$1" "$$2" "$$3" | $(CANONICAL_WORDS); }; \
+  ref_book() { printf '(turn.ledger [bytes %s] (list (turn.frame 0 0 "%s")) (list %s %s))' "$$scope" "$$1" "$$2" "$$3" | canonical; }; \
   person() { printf '(turn.reference 1 %s "%s" "%s" %s referent.ordinary %s)' "$$1" "$$2" "$$3" "$$4" "$$5"; }; \
   subjects='The young woman arrived. A man stayed.'; first=$$(person 1 'young woman' 'young woman arrived' referent.feminine 0); \
   compare_people() { ref_book "$$subjects" "$$first" "$$1" >"$$work/ref-proposal"; \
@@ -667,7 +668,7 @@ define verify_turn_bindings
   compare_people "$$(person 2 'A man' '' referent.masculine 0)" agrees open; \
   compare_people "$$(person 2 'A man' 'A man stayed' referent.premises 0)" agrees open; \
   printf contrast-testimony >"$$work/testimony-mode"; \
-  uttered() { printf '(turn.ledger [bytes %s] (list (turn.frame 1 2 "Is it required?") (turn.frame 2 1 "It is allowed.")) (list (turn.testimony %s %s "%s" "%s" %s)))' "$$1" "$$2" "$$3" "$$4" "$$5" "$$6" | $(CANONICAL_WORDS); }; \
+  uttered() { printf '(turn.ledger [bytes %s] (list (turn.frame 1 2 "Is it required?") (turn.frame 2 1 "It is allowed.")) (list (turn.testimony %s %s "%s" "%s" %s)))' "$$1" "$$2" "$$3" "$$4" "$$5" "$$6" | canonical; }; \
   uttered "$$scope" 1 1 'required' 'Is it required?' turn.alternative-one >"$$work/ask-source"; \
   testimony() { expected=$$1; shift; uttered "$$@" >"$$work/ask-draft"; test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/testimony-mode" <"$$work/ask-source" 4<"$$work/ask-draft")" = "$$expected"; }; \
   testimony agrees "$$scope" 1 1 'required' 'required' turn.alternative-one; testimony differs "$$scope" 1 1 'required' 'Is it required?' turn.alternative-two; \
@@ -677,31 +678,31 @@ define verify_turn_bindings
   testimony open "$$scope" 2 1 'allowed' 'It is allowed.' turn.alternative-one; testimony turn-scope-differs 02 1 1 'required' 'required' turn.alternative-one; \
   printf 'retained 0\nkept 1 authority first candidate\nretained 0\nasked 2 2 action 3 actor' >"$$work/dissent-expected"; ./ck text ground/route-contrasts.ck >"$$work/dissent-answer"; cmp "$$work/dissent-expected" "$$work/dissent-answer"; \
   printf reread-event >"$$work/event-mode"; \
-  variant() { ledger "$$@" | $(CANONICAL_WORDS); }; \
+  variant() { ledger "$$@" | canonical; }; \
   variant 1 2 2 1 'she told him' 2 3 2 >"$$work/baseline"; \
   variant 2 2 2 1 'she told him' 2 3 2 >"$$work/disagrees"; \
   reread() { expected=$$1; book=$$2; other=$$3; event=$$4; who=$$5; listener=$$6; first_actor=$$7; next_actor=$$8; src_quote=$${9:-I passed it.}; dst_quote=$${10:-I passed it.}; \
     printf '(turn.ledger [bytes %s] (list) (list (turn.fact %s "%s" %s %s %s %s "assertion" %s) (turn.fact %s "%s" %s %s %s %s "assertion" %s)))' \
-      "$$scope" "$$event" "$$src_quote" "$$who" "$$listener" "$$first_actor" "$$listener" "$$event" "$$event" "$$dst_quote" "$$who" "$$listener" "$$next_actor" "$$listener" "$$event" | $(CANONICAL_WORDS) >"$$work/fresh"; \
+      "$$scope" "$$event" "$$src_quote" "$$who" "$$listener" "$$first_actor" "$$listener" "$$event" "$$event" "$$dst_quote" "$$who" "$$listener" "$$next_actor" "$$listener" "$$event" | canonical >"$$work/fresh"; \
     test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/event-mode" <"$$work/$$book" 4<"$$work/$$other" 5<"$$work/fresh")" = "$$expected"; }; \
   reread source-reading baseline disagrees 1 1 2 1 1; reread draft-reading baseline disagrees 1 1 2 2 2; \
   reread drift baseline disagrees 1 1 2 1 2; reread uncertain baseline disagrees 1 1 2 3 3; \
   variant 1 2 2 1 'I passed it.' 2 3 2 >"$$work/collision"; \
   variant 1 2 1 1 'she told him' 2 3 2 >"$$work/other-turn"; \
   reread uncertain collision other-turn 2 2 1 2 2; \
-  ledger 1 2 2 1 'it. Then she' 2 3 2 | sed 's/(turn.fact 2 "I passed it\."/(turn.fact 2 "I passed it. Then"/' | $(CANONICAL_WORDS) >"$$work/crossing"; \
+  ledger 1 2 2 1 'it. Then she' 2 3 2 | sed 's/(turn.fact 2 "I passed it\."/(turn.fact 2 "I passed it. Then"/' | canonical >"$$work/crossing"; \
   reread uncertain crossing other-turn 2 2 1 2 2 'I passed it. Then' 'I passed it.'; \
   reread uncertain baseline other-turn 2 2 1 2 2 'I passed it. Then she told him.' 'I passed it.'; \
-  printf event-resolution >"$$work/event-mode"; ledger -1 -2 -1 -2 'she told him' 2 -1 -2 | $(CANONICAL_WORDS) >"$$work/original"; \
-  printf '(list 3)' | $(CANONICAL_WORDS) >"$$work/event-index"; \
-  check_citation() { printf '(list (turn.review (turn.witness 2 "%s") (turn.witness 2 "%s") "source-reading"))' "$$1" "$$2" | $(CANONICAL_WORDS) >"$$work/review"; \
+  printf event-resolution >"$$work/event-mode"; ledger -1 -2 -1 -2 'she told him' 2 -1 -2 | canonical >"$$work/original"; \
+  printf '(list 3)' | canonical >"$$work/event-index"; \
+  check_citation() { printf '(list (turn.review (turn.witness 2 "%s") (turn.witness 2 "%s") "source-reading"))' "$$1" "$$2" | canonical >"$$work/review"; \
     test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/event-mode" <"$$work/original" 4<"$$work/original" 5<"$$work/review" 6<"$$work/event-index")" = "$$3"; }; \
   check_citation 'she told him' 'Then she told him.' covered; \
   check_citation 'I passed it.' 'she told him' resolution-evidence-open; \
   check_citation 'she told him' 'I passed it.' resolution-evidence-open; \
   printf turn-coverage >"$$work/coverage"; \
   verdict() { printf '(turn.review (turn.witness %s "I passed it.") (turn.witness %s "I passed it.") "%s")' "$$1" "$$2" "$$3"; }; \
-  coverage() { expected=$$1; shift; printf '(list %s)' "$$*" | $(CANONICAL_WORDS) >"$$work/reviews"; \
+  coverage() { expected=$$1; shift; printf '(list %s)' "$$*" | canonical >"$$work/reviews"; \
     test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/coverage" <"$$work/original" 4<"$$work/original" 5<"$$work/reviews")" = "$$expected"; }; \
   first=$$(verdict 1 1 supported); second=$$(verdict 2 2 supported); \
   coverage covered "$$first" "$$second"; coverage coverage-incomplete "$$first"; \
@@ -713,13 +714,13 @@ define verify_turn_bindings
   coverage grounded-drift "(list $$first)" "(list $$second $$(verdict 2 2 unsupported))"; \
   coverage resolution-evidence-open "(list $$first $$second)" "(list $$second)"; \
   printf reference-links >"$$work/link-mode"; \
-  relation() { printf '(turn.ledger [bytes %s] (list (turn.frame 0 0 "Mara has it.") (turn.frame 0 0 "I asked her.")) (list (turn.review (turn.witness %s "%s") (turn.witness %s "%s") "%s")))' "$$scope" "$$1" "$$2" "$$3" "$$4" "$$5" | $(CANONICAL_WORDS); }; \
+  relation() { printf '(turn.ledger [bytes %s] (list (turn.frame 0 0 "Mara has it.") (turn.frame 0 0 "I asked her.")) (list (turn.review (turn.witness %s "%s") (turn.witness %s "%s") "%s")))' "$$scope" "$$1" "$$2" "$$3" "$$4" "$$5" | canonical; }; \
   relation 1 Mara 2 her shared >"$$work/links-a"; \
   link_check() { expected=$$1; shift; relation "$$@" >"$$work/links-b"; test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/link-mode" <"$$work/links-a" 4<"$$work/links-b")" = "$$expected"; }; \
   link_check agrees 1 Mara 2 her shared; link_check differs 1 Mara 2 her conflict; link_check differs 1 Mara 2 her distinct; \
   link_check open 1 Mara 2 her undetermined; link_check open 1 her 2 Mara shared; link_check open 2 her 1 Mara shared; \
   printf commitments >"$$work/commit-mode"; \
-  commitment() { printf '(turn.ledger [bytes %s] %s (list (turn.fact %s "%s" 0 0 0 0 "%s" %s)))' "$$scope" "$$frames" "$$1" "$$2" "$$3" "$$4" | $(CANONICAL_WORDS); }; \
+  commitment() { printf '(turn.ledger [bytes %s] %s (list (turn.fact %s "%s" 0 0 0 0 "%s" %s)))' "$$scope" "$$frames" "$$1" "$$2" "$$3" "$$4" | canonical; }; \
   commitment 2 'she told him' expected 1 >"$$work/observed"; \
   distinction() { expected=$$1; shift; commitment "$$@" >"$$work/candidate"; \
     test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/commit-mode" <"$$work/observed" 4<"$$work/candidate")" = "$$expected"; }; \
@@ -733,7 +734,7 @@ define verify_turn_bindings
   coverage grounded-drift "(list $$first)" "(list $$second $$(verdict 2 2 unsupported))"; \
   coverage resolution-evidence-open "(list $$first $$second)" "(list $$second)"; \
   printf commitments >"$$work/commit-mode"; \
-  ledger 1 2 2 1 'I passed it.' 2 3 2 | $(CANONICAL_WORDS) >"$$work/duplicate-witness"; \
+  ledger 1 2 2 1 'I passed it.' 2 3 2 | canonical >"$$work/duplicate-witness"; \
   test "$$(./ck text $(call CODEC,translation/turn-codec.ck) 3<"$$work/commit-mode" <"$$work/duplicate-witness" 4<"$$work/duplicate-witness")" = "$$(printf 'agrees\nopen\nopen')"; \
   scope=$$(printf unrelated| ./ck text translation/hex-digest-stdin.ck); verify turn-scope-differs 1 2 2 1 'she told him' 2 3 2; \
   echo 'translation: repeated wording was grounded in its own turn, swapped roles and ungrounded quotation contexts were referred'
