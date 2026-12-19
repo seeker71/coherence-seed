@@ -120,13 +120,13 @@ which has no budget, reuses nothing and is run when one of those is touched and 
 release. It prints its total, what it ran with each target's seconds by the clock and of the
 processor, what it reused and what it left; `FLOOR.md` says where it stands. A change that
 makes a target slower is seen there the day it lands: make it fast at its cause, or record the
-cut as a part in `floor/records.ck`. A target still running after `LIMIT` seconds is stopped with everything it
-started and counts as failed.
-A run is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
+cut as a part in `floor/records.ck`. A target still running after `LIMIT` seconds, counted at the pace of a quiet run, is stopped with everything it
+started and counts as failed. `make check` watches its flows the same way.
+A run, full, deep or `make check`, is watched, not waited for. Its state is a named region, which `ground/run.ck` holds as
 rows: one for each thing that happens to a target (running, ok, kept, left, FAILED, stopped at
 its limit), with its seconds by the clock and of the processor and the key it was judged
 under; before a row that is not ok, one of what the target said last (`said: ...`); and at the end one named `machine` with the run's seconds by the clock and as counted at
-a quiet run's pace. The name is in `.ck-run`. While the run is in flight, and from any shell:
+a quiet run's pace. The name is in `.ck-run`, and `make check` ends by saying both seconds of its flows. While the run is in flight, and from any shell:
 
 ```bash
 printf '%s\n(held "run")' "$(cat .ck-run)" | ./ck text region/ask.ck region/all.ck

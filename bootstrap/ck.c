@@ -1446,14 +1446,14 @@ static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in 
 /* ASK_SUSPEND keeps the frame and return address under CHOICE_RESUME. Kind 9 gives one answer.
  * Backtracking supplies RESUMED so ASK_RESUME can restore that frame. A cut leaves it for the next suspension.
  * A root recover can revoke gathered answers on re-entry, just as F_RECOVER restores f.vals. */
-enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
+enum { ASK_MKI = 247, ASK_MARKS = 248, ASK_MADE = 249, ASK_SUSPEND = 250, ASK_RESUME = 251, ASK_GIVE = 252, ASK_PEND = 253, LEAF_ARGS = 31, ASIDE_UP = 8, ASIDE_COMPARE = 7, ASIDE_PASS = 4, ASIDE_DURING = 5, ASIDE_HAND = 6, CHOICE_RESUME = 4, CHOICE_PASS = 5, CHOICE_COUNT = 6 };
 /* Where marks stand: the bindings, those made from outside, the room trail, the cells' trail and the rooms. */
 typedef struct { uint32_t bind, out, rtrail, trail, rooms; } Stood;
 typedef struct { H bp; H by; H impl; H leaf; H v; uint32_t cp, given, argn, b, sees, up, cut, since, own, words, pend, kept; H a[LEAF_ARGS]; int64_t told; int64_t pc; Stood began; uint32_t gathered; } Suspended;
-static Suspended *who;                    /* what the code being called suspends as: its recipe and values, its leaf, the answers given.
-                                           * Each call of code has its own: one made within another leaves the other's as it was */
+static Suspended *who;   /* Each nested call has its own suspended recipe, values and continuation. */
 static int trying, tried_more; static uint32_t hand_at, hand_floor; static H tried;   /* a call handed to a recipe: its code is tried first, and what it answered kept as an outcome; */
-static int quiet(void) { return hand_at && nfr > hand_at && fr[hand_at].t == F_ASIDE && fr[hand_at].aux == ASIDE_HAND; }   /* hand_e: the cell of hands, read once the start is over; hand_at: the frame beneath the recipe, which counts no cost and hands nothing, while a fail or a fault has not taken it */
+static int hand_frame(uint32_t j) { return fr[j].t == F_ASIDE && (fr[j].aux == ASIDE_HAND || fr[j].aux == ASIDE_COMPARE); }
+static int quiet(void) { return hand_at && nfr > hand_at && hand_frame(hand_at); }
 static uint64_t suspended, resuming;      /* the record code just made, its place plus one; the place of the one being entered again */
 static void suspend(H v, const uint8_t *frame, int64_t size, int64_t pc) {
   while (N(A_SUSPENDED)) {                /* the records of choices that are gone */
@@ -1651,7 +1651,7 @@ static int apply(uint32_t b, uint32_t lim, const H *a, uint32_t c, uint32_t from
     if (result == S_OK || result == S_NO_PATH || result == S_FAULT) { B(b)->ran += !quiet(); if (result != S_FAULT) W->mode = result == S_OK ? M_RET : M_FAILED; return 1; }
     Status why; H *p = in_hand((uint64_t)c + 4); p[0] = impl; if (c) memcpy(p + 1, a, sizeof(H) * c);   /* the call is handed to the recipe hands holds, given the entry, */
     H t = tried ? mk(1, E(CLOSED), p, c + 1, &why) : 0;   /* what code answered and the recipe closed over the values: the recipe is entered below as the binding's own */
-    if (t) { B(b)->ran++; hand_at = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_HAND);
+    if (t) { B(b)->ran++; hand_at = W->k = push(F_ASIDE, t, b, from, W->cut, W->reason, W->k, ASIDE_COMPARE);
       if (!hand_floor || hand_at < hand_floor) hand_floor = hand_at;
       p[0] = B(b)->entry; p[1] = tried; p[2] = t; p[3] = tried_more ? B(b)->fast : E(NO); a = p; c = 4; impl = KID(h, 0); }
     else { B(b)->fell += !quiet(); if (result == S_DECLINED || (result == S_NO_NATIVE && local_code(B(b)->fast))) cool = COOL; }   /* declined: the walker runs it */
@@ -2301,7 +2301,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       else if (W->v) { room(A_GATHERED, (uint64_t)ncoll + 1); coll[ncoll] = (Gathered){ E(GATHERED), W->at, f.aux, W->v }; ncoll++; }
       W->mode = M_FAILED; break;
     case F_ASIDE: { if (f.aux == ASIDE_UP && foreign_node(f.node)) stray(f.env);  /* resume the expression in the caller's scope */
-      if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND) { hand_at = 0; W->env = f.env; if (W->v) W->reason = f.vals; break; }   /* the recipe a call was handed to answered for it */
+      if (f.aux == ASIDE_DURING) { during = 0; } else if (f.aux == ASIDE_HAND || f.aux == ASIDE_COMPARE) { if (f.aux == ASIDE_COMPARE && W->v) W->reason = f.vals; hand_at = 0; W->env = f.env; break; }   /* A successful comparison preserves the caller's pending reason. */
       if (f.aux == ASIDE_PASS) { if (cp[f.i].i) { cp[f.i].i--; W->mode = M_FAILED; } break; }
       if (f.aux == 2) { W->v = f.node; break; }            /* or ends with the answer it had */
       if (f.aux == 3) { H c[2] = { f.node, mk(1, E(QUOTE), &W->v, 1, &why) }; W->x = mk(1, E(CALL), c, 2, &why);   /* the outcome, */
@@ -2400,7 +2400,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       die("the cell of choice-point holds no restore for this processor, or it did not restore the choice");   /* the nodes, or the process ends */
     if (hand_floor) {  /* Backtracking into a comparison resumes the reference walk, even after an earlier answer returned. */
       if (nfr <= hand_floor) hand_floor = hand_at = 0; else { uint32_t j = W->k;
-        while (j >= hand_floor && !(fr[j].t == F_ASIDE && fr[j].aux == ASIDE_HAND)) j = (fr[j].t == F_ALL || fr[j].t == F_OUTCOME) ? fr[j].vals : fr[j].k; hand_at = j >= hand_floor ? j : 0; } }
+        while (j >= hand_floor && !hand_frame(j)) j = (fr[j].t == F_ALL || fr[j].t == F_OUTCOME) ? fr[j].vals : fr[j].k; hand_at = j >= hand_floor ? j : 0; } }
     reclaim(q);   /* the leaf left one entry a noted key, the last; with nothing made it gives back the rooms only, else each kept note stands in its cell, moved with it */
     if (q->all == CHOICE_RESUME) { uint64_t at = (uint64_t)q->i * 8; ncp--; again_in(at); break; }
     if (q->all == CHOICE_PASS) { ncp--; break; }  /* what a walked run had left of the answers to pass goes with it */

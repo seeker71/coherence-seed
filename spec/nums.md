@@ -742,8 +742,9 @@ callback that signals it. The callback uses no Form rooms or walker state.
 An expired wait records `metal.late` and skips readback. The automatic matrix
 selector can then retry on the CPU. The device can finish submitted work
 after the caller returns. Command buffers retain their resources to completion.
-The deadline covers the completion wait. Device and pipeline creation can
-still block.
+The earlier of the caller deadline and the local limit bounds the device and pipeline waits.
+Form checks again before dispatching setup and before committing each command, including
+the first part of a split submission. Work already handed to the host can finish later.
 
 The station keeps the layout of its most recent readback list. When the list changes,
 Form validates each selection against the allocation, then groups consecutive selections
