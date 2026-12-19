@@ -2544,7 +2544,11 @@ resident-replay: ck seed-run
 	  mkfifo "$$work/turns" "$$work/returns"; \
 	  CK_IMAGES= CK_MEMORY_BYTES=6442450944 "$$native/seed-run" "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; \
 	  "$$root/ck" text ground/resident-neural.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" >"$$work/observed"; wait "$$worker"; \
-	  ./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed"
+	  lanes() { printf '(list'; for k in 1 2 3 4 5 6 7 8; do printf ' %s' "$$1"; done; printf ')'; }; \
+	  want="(list (list $$(lanes 128006) 20 $$(lanes 14)) (list $$(lanes 128006) 22 $$(lanes 56012)))"; \
+	  out=$$(./ck text lens/show-canonical.ck lens/all.ck < "$$work/observed" | tr -s ' \n' ' ' | sed 's/ *$$//'); \
+	  [ "$$out" = "$$want" ] || { echo "resident replay: the worker answered $$out where $$want was wanted"; exit 1; }; \
+	  echo 'resident replay: the eight lanes of each frame answered the next token llama.cpp gives, after the action chose its frame'
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  for batch in a b; do mkdir "$$work/$$batch"; printf BAB >"$$work/$$batch/groups"; \
 	    i=0; for history in 128000 128000,20 128000,22; do i=$$((i+1)); \
