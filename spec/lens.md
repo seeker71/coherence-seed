@@ -53,7 +53,7 @@ quoted form for a text whose only control byte is the line end, the bracket form
 other leaf, and the sign between its two children for an operation that has one. What fits in a hundred columns is shown on one line. So showing is total: every node
 has a showing, and reading it gives back that node.
 
-`lens/words.ck` binds `lens.words` to a list of rows, each a word and the entry it names. A word
+`lens/words.ck` binds `lens.words` to a list of `lens.lexeme` rows. Each names a word and its entry. A part can be a name alone or `(lens.part-type "name" kind)`. Both expose the name to the reader. Reflection also reads the declared kind. A word
 is a row beside the node and no part of it: changing a word changes no id.
 A definition's entry takes its number from its content (`spec/node-encoding.md`, section 4; `make settle` writes it into the
 lexicon and every file), and a word new to the lexicon is minted from its spelling alone (`make mint`) until its definition is
@@ -136,6 +136,8 @@ row for `let` is the word, the entry, and `place`, `value`, `body`, so `{x:let |
 reads the value of a let node. An entry that only names parts, with no meaning of its own, is
 an interface: `emit.two` names `left` and `right` for any operation of two. Both `{vf:form.values | vf.vector}` and
 `{vf::form.values | vf.vector}` read `(child vf 10 form.values)`. A different blueprint faults.
+For a list on the wire, `{x:!rest.read-parts | x.path}` resolves the name through the declared parts and checks the list blueprint.
+
 For a structural interface shared by different blueprints, `{x:?emit.two | x.left}` explicitly
 asks for a positional read. Previously stored reads keep their original semantics. The allocator of
 `form/compile.aarch64.ck` reads the places of its rooms' records that way. The shape is written into the name as it is stored
