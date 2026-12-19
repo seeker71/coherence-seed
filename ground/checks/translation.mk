@@ -1,9 +1,10 @@
 define verify_translation_delivery
 @set -eu; $(SAID) \
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
-  word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  $(call fixture_worker,$$work); \
   word no >"$$work/none"; cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
   $(call exchange_worker,g) \
+  trap 'exec 7>&-; wait "$$worker" || :; exec 9>&-; wait "$$fixture_pid" || { rm -rf "$$work"; exit 1; }; rm -rf "$$work"' EXIT; \
   change() { g change "$$2" update "$$3"; ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
   word '"public translation reviewer"' >"$$work/actor"; word '"translation turn"' >"$$work/nonce"; \
   word "(inbox.channel \"public translation reviewer\" \"local review\" \"invited reader\" \"$$work/private\" \"$$work/letters\")" >"$$work/channel"; \
@@ -60,7 +61,7 @@ endef
 define verify_meaning_receipt
 @set -eu; $(SAID) umask 077; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
   evidence="$$work/receipt"; mkdir "$$evidence"; \
-  word() { printf '%s' "$$1" | $(CANONICAL_WORDS); }; \
+  $(call fixture_worker,$$work); \
   source='Rani brought tea.'; \
   word "(lingua.utterance \"Mira\" \"tea at noon\" \"en\" \"und\" \"$$source\" \"fixture\")" >"$$work/voice"; \
   ./ck text lens/to-print.ck form/interchange.ck <"$$work/voice" | ./ck text translation/digest-stdin.ck >"$$evidence/source-id"; \
