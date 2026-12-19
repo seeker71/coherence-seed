@@ -2067,7 +2067,7 @@ check-native: ck
 	      note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
 	      note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
 	      expect 'node (#16 (#16) #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
-	      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck;; esac; \
+	      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck;; esac; \
 	      pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
 	      failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
 	      expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
