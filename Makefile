@@ -857,9 +857,11 @@ check-image: seed-run
 # load region/all.ck, with the lens, and show the steps and words of its own bindings of #9003, twice: what that ask binds from
 # outside is taken away when it ends, its notes are held and put back, and each of the run's own binding records whose counts
 # it moved is written back as it was (ask.lent), so the run's own bindings count as before, but for the one it waits in, and
-# the run still prints its answer. Then ground/lent-cost.ck lends it the same load three times and a small ask between: each
-# ask's row says the steps it walked and the cells level it raised, the asker writes the level it left, and the level is back
-# within a page of cells (4,096 rows) of where it started, since a give-back ends the tables keyed by handle where the nodes end.
+# the run still prints its answer. Then ground/lent-cost.ck lends it the same load three times and a small ask between, asks
+# (1 + 2) plainly and asks one that holds 20,000 cells under a choice and fails: each ask's row says the steps it walked and the
+# most the cells came to while it ran, the asker writes the level it left, the level and the pages charged are back within a
+# page of where they started, and the give record says a give-back returned pages to the host. It asks the same of a run that
+# is a member of a named substrate, started beside it.
 # Beside it ground/ab-live.ck calls three entries in a loop; a second process loads form/ab.ck into it, offers each a new recipe and
 # reads saved("ab") from its region while it runs. The run is first given work of some 1,200 steps to do between its steps every
 # 4,096 (walked.during), which lands inside one side's call or another by where the run stands: a side is judged by the steps of
@@ -868,9 +870,12 @@ check-image: seed-run
 # The retry counter and the faulting argument in ground/events.ck share a home slot
 # in the content index through 2^20 slots. Read both and an absent key with the event rows.
 check-live: ck
-	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
+	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; $(call fb,drop $$name.lane) > /dev/null 2>&1; $(call fb,drop $$name.share) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
 	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
+	  (CK_MEMORY_BYTES=$$budget CK_SHARE=$$name.share CK_SHARE_BYTES=268435456 CK_FB=$$name.lane exec ./ck run $(HELD) $(MEMBER) > /dev/null) & lane=$$!; \
+	  (k=0; until [ "$$(printf '%s\n(held #1007)' "$$name.lane" | ./ck text region/ask.ck region/all.ck 2> /dev/null | tr -d '()\n')" = 'list "node" yes' ] || [ $$k -ge 1200 ]; do k=$$((k+1)); sleep 0.05; done; \
+	    printf %s "$$name.lane" | ./ck run ground/lent-cost.ck > "$$work/laned" 2>&1; kill $$lane) & \
 	  abname=$$name.ab; (CK_FB=$$abname exec ./ck run ground/ab-live.ck > "$$work/ab" 2>&1) & abrun=$$!; \
 	  for i in $$(seq 1 16); do printf '%s\n(seq (note "asks" (all (choice (let rows (held "asks") (child rows (range 0 (count rows)))) %s))) %s)' "$$name" $$i $$i > "$$work/q.$$i"; \
 	    ./ck text region/ask.ck region/all.ck < "$$work/q.$$i" > "$$work/a.$$i" 2>&1 & echo "$$! $$i" >> "$$work/askers"; done; \
@@ -899,7 +904,8 @@ check-live: ck
 	  own() { printf '%s\n' "region(\"$$name\") area(\"bindings\") {.entry, .steps, .uses, .made, .under, .ran, .fell, .coded}" | ./ck text nums/ask.ck | grep -v '^ground\.waits	'; }; mine=$$(own); \
 	  lendhot() { printf '%s\n%s' "$$name" '(seq (note #1010 yes) (step (read (file "region/all.ck"))) (let a (fb.area (fb.named (fb.areas) "bindings")) off (fb.get "area" "off" a) sz (fb.size "binding") (all (let rec (off + ((range 0 (fb.get "area" "n" a)) * sz)) (when ((fb.node (fb.get "binding" "entry" rec)) = (quote #9003)) (tuple (fb.get "binding" "steps" rec) (lens.show (lens.raise (fb.node (fb.get "binding" "impl" rec))))))))))' | ./ck text region/lend.ck region/all.ck | tr -d '\n' | tr -s ' '; }; \
 	  hot=$$(lendhot); again=$$(lendhot); [ "$$(own)" = "$$mine" ] && [ "$$again" = "$$hot" ] && [ -n "$$mine" ] || hot="own counts or answers moved: $$again"; \
-	  costed=$$(printf %s "$$name" | ./ck run ground/lent-cost.ck 2>&1); [ "$$costed" = 'node (#16 #33 #33 #33 [#4] ^1 ^1 #33 [#4 03])' ] || hot="ground/lent-cost.ck answered $$costed (loaded, small, small walked, answers that differ, asks not counted, levels not back, back at the end, asks): $$($(call fb,show $$name) 2> /dev/null | grep '^  cells ')"; \
+	  costed=$$(printf %s "$$name" | ./ck run ground/lent-cost.ck 2>&1); while kill -0 $$lane 2> /dev/null; do sleep 0.2; done; laned=$$(cat "$$work/laned"); \
+	  for c in "$$costed" "$$laned"; do [ "$$c" = 'node (#16 #33 #33 #33 [#4] ^1 ^1 #33 [#4 03] #33 #33 #33 #33 #33)' ] || hot="ground/lent-cost.ck answered $$costed alone and $$laned as a member (loaded, small, small walked, answers that differ, loads not counted, levels not back, back at the end, asks, a plain ask walked, a crest seen, back after it, pages back, pages given back): $$($(call fb,show $$name) 2> /dev/null | grep '^  cells ')"; done; \
 	  lent=$$(outside)/$$(ask '(bound fb.area)')/$$(ask '(held #1010)'); off=$$(ask '(unbind add)'); told '(note #1003 3)'; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
