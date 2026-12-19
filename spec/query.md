@@ -149,14 +149,20 @@ operand order available. No query text is evaluated while compiling.
 
 ### Find calls that still need native work
 
+The saved queries `form-fallbacks`, `declines` and `jit-fallbacks` keep the full signal.
+Prefix each name with `negative-` to see events a ground test explicitly checked,
+or `production-` to see the rest. For example, `saved("production-form-fallbacks")`
+includes unmarked events even in tests. A repeated row stays visible in the production
+view when the test marked only one occurrence.
+
 For a running Form program, `saved("declines")` reads the current compiler
 refusals. Use `saved("walked")` to inspect bindings and their handoff counts.
 The framebuffer records native declines even when the walker later answers.
 The histogram groups repeated events by binding, code offset, argument mask,
 return kind and reason. The first column of each individual event is its step.
 Binding zero covers calls without a named binding, so a single row can combine
-different recipes. The low byte of the mask counts arguments. Bits 8 through 30
-mark node handles and bit 31 marks a resumed call. A fault delivered directly
+different recipes. The low byte of the mask counts arguments. Bits 8 through 38
+mark node handles and bit 39 marks a resumed call. A fault delivered directly
 to the caller is an answer. A fault that requires replay through a recovery
 handler still appears in the histogram.
 
