@@ -568,7 +568,7 @@ define verify_route_receipt
     case "$$sample" in focus-invalid) policy=10; fixture=focus-invalid;; referral) fixture=force-student;; omission) input=omission;; esac; \
     for reader in ground-route-receipt translate-route-replay; do \
       if $(ROUTE_CHECK) "$$reader" ROUTE_GROUND_VERSION="$$policy" ROUTE_GROUND="$$fixture" <"$$work/$$input" >"$$work/out" 2>"$$work/error"; then \
-        case "$$sample" in faithful) cmp "$$work/expected" "$$work/out";; referral) printf "Elle a dit non." | cmp - "$$work/out";; *) exit 1;; esac; \
+        case "$$sample" in faithful) printf "Elle a refusé." | cmp - "$$work/out";; referral) printf "Elle a dit non." | cmp - "$$work/out";; *) exit 1;; esac; \
       else test "$$sample" != faithful && test "$$sample" != referral && test ! -s "$$work/out" && said 'Translation unresolved:' || exit 1; fi; done; \
     case "$$sample" in \
       focus-invalid) test "$$(grep -c '"stage": "student-focus"' "$$ROUTE_RECEIPT")" = 1 && ! grep -q '"stage": "final-focus"' "$$ROUTE_RECEIPT" && grep -q '"status": "commitment-incomplete"' "$$ROUTE_RECEIPT" || exit 1;; \
