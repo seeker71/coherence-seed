@@ -205,7 +205,7 @@ define verify_packages
   rebound() { printf '%s\n' "$$@" | ./ck text lens/derive.ck | awk -F'\t' '$$1 == "json.peek" { print $$2, $$4 }'; }; \
   test "$$(rebound "$$work/json-edited.ck" translation/json.ck)" = "$$(rebound translation/json.ck "$$work/json-edited.ck")" && rebound translation/json.ck "$$work/json-edited.ck" | grep -q ' rebound$$' || { echo "json.peek bound two ways in two files was not named rebound with the number it has, in either order"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
-  printf '(bind lens.words {| (quote (list (list "a" root) (list "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
+  printf '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
   if printf '%s\nc' "$$work/held.ck" | ./ck text lens/mint.ck > "$$work/held.said" 2>&1; then echo "a name whose number another word holds was minted"; exit 1; fi; \
   sed -n 's/^fault //p' "$$work/held.said" | ./ck text lens/show-canonical.ck lens/all.ck | grep -qF '"one number with" "x"' || { echo "a name whose number another word holds was not refused with that word: $$(cat "$$work/held.said")"; exit 1; }; \
   cp nums/bml-tree.ck "$$work/unlisted.ck"; \

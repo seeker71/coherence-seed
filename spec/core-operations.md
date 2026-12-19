@@ -65,7 +65,7 @@ every `all` and `choice` on the way to the nearest `recover` or `outcome`.
 | 46, 47, 48 | add, sub, mul | a, b | integer arithmetic on `int` leaves |
 | 49 | eq | a, b | yes if a and b are the same node, otherwise no |
 | 50 | lt | a, b | yes if integer a is less than integer b, otherwise no |
-| 51 | native | code, arguments | runs a local code leaf on up to 23 values. For a foreign target the binding of its blueprint receives the leaf and values |
+| 51 | native | code, arguments | runs a local code leaf on up to 31 values. For a foreign target the binding of its blueprint receives the leaf and values |
 | 52 | code-aarch64 | | data: the blueprint of a leaf of AArch64 machine code |
 
 ## Fail, choice and cut
@@ -314,8 +314,8 @@ and eighth arguments are at entry RSP+8 and RSP+16. RAX and RDX return value and
 Additional values follow those two metadata words in argument order. On entry the seventh
 value is at SP on AArch64 and RSP+24 on System V AMD64. The walker uses the same layout
 for a direct invocation and for an attached recipe. A suspended search retains the original
-arguments in case it needs to resume in the walker. Bits 8 through 30 mark node handles in the 23
-value positions. Calls beyond that width stay with the walker. Native effects recorded for
+arguments in case it needs to resume in the walker. Bits 8 through 38 mark node handles in the 31
+value positions. Bit 39 marks a resumed call. Calls beyond that width stay with the walker. Native effects recorded for
 replay by compiled callers retain the six-value layout.
 
 `x64.floor` accepts that count and handle mask as its second argument. A plain count
@@ -525,7 +525,9 @@ have.
   implementation stands, with its arguments and in its cut scope, from however deep inside the
   implementation they are used. The user is whoever stands at the node a `lazy` or a step was
   given; a recipe called with answers has no user of its own and passes on its caller's
-  (`ground/user-kept.ck`). Under `base` the node's own entry means what it meant
+  (`ground/user-kept.ck`). For a tail `up`, including direct forwarding of its argument,
+  the AArch64 leaf returns the expression with kind 11. The engine evaluates it with the
+  user’s bindings and cut scope, retaining alternatives. Under `base` the node's own entry means what it meant
   beneath this binding, and everything inside it is as the user sees it: a `lazy` that records
   something and ends in `(base (arg 0))` adds a diagnostic to every use of an operation. A
   `lazy` that needs a child's answer runs the child once with `up`, binds it in a `let` that
@@ -1608,7 +1610,7 @@ it was compiled from, the leaf declines and the walker runs the definition.
 - The root cannot be built: its blueprint is nothing, and `pack` needs a blueprint.
 - An operation that evaluates its children first holds their values in hand, in the area
   `values`, so a call passes as many arguments as memory holds, and a recipe closes over as many.
-  Native entry uses six register arguments and stack slots through position 23.
+  Native entry uses six register arguments and stack slots through position 31.
   The walker handles calls beyond the native mask.
 - A replaced step decides what each node means. The bootstrap still owns the continuation,
   choice points and undo. The native search path can yield to the walker, resume a held
