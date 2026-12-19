@@ -336,26 +336,30 @@ ask: ck
 # field/hold.ck: every resource that does work tells it an event and every cell tells it what it wants to hear (spec/field.md).
 # make field opens it, or names the one that stands, and keeps it speaking in the host roster /fg-roster; field-say, field-want
 # and field-hear ask it; field-roster lists every name that roster holds, with when it last spoke; field-who names every cell
-# it has heard from; field-close ends it. Texts lose their quotes, backslashes and controls.
+# it has heard from; field-close ends it. WRITER, KIND, TOPIC, CELL and REACH lose their quotes, backslashes and controls;
+# GIVES and COSTS are Form words. All are read from the environment, never written into the recipe's shell text, so a quote
+# in them is a byte of the value. Sessions that open the field at once take turns by a lock, so one holder stands.
 FIELD = /ck.field
 FIELD_ASK = field_ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   field_text() { printf %s "$$1" | LC_ALL=C tr -d '"\\\000-\037'; }; \
   name=$(FIELD); $(call fb,list) 2> /dev/null | grep -q "^$$name  pid "
 .PHONY: field field-say field-want field-hear field-who field-roster field-close
 field: ck
-	@$(FIELD_ASK) && { echo "$$name"; exit 0; }; $(call fb,drop $$name) > /dev/null 2>&1 || :; \
-	  (CK_FB=$$name CK_MEMORY_BYTES=268435456 nohup ./ck run field/hold.ck > /dev/null 2>&1 &); \
+	@$(FIELD_ASK) && { echo "$$name"; exit 0; }; lock=/tmp/ck.field.lock.$$(id -u); n=0; \
+	  until mkdir "$$lock" 2> /dev/null; do n=$$((n+1)); [ $$n -lt 400 ] || { echo "field: $$lock stands for 20 s; a make field that was stopped left it"; exit 1; }; sleep 0.05; done; \
+	  trap 'rmdir "$$lock"' EXIT; $(call fb,list) 2> /dev/null | grep -q "^$$name  pid " && { echo "$$name"; exit 0; }; \
+	  $(call fb,drop $$name) > /dev/null 2>&1 || :; (CK_FB=$$name CK_MEMORY_BYTES=268435456 nohup ./ck run field/hold.ck > /dev/null 2>&1 &); \
 	  n=0; until field_ask '(held "field.interest")' | grep -q '^(list "node"' || [ $$n -gt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
 	  [ $$n -le 200 ] || { echo "field: $$name did not open"; exit 1; }; echo $$name
 field-say: ck
-	@$(FIELD_ASK) || { echo "field-say: no field stands; make field opens one"; exit 1; }; \
-	  field_ask "$$(printf '(field.say "%s" "%s" "%s" %s %s)' "$$(field_text '$(WRITER)')" "$$(field_text '$(or $(KIND),gave)')" "$$(field_text '$(TOPIC)')" '$(or $(GIVES),no)' '$(or $(COSTS),(list))')"
+	@$(FIELD_ASK) || { echo "field-say: no field stands at $$name; make field opens one"; exit 1; }; \
+	  field_ask "$$(printf '(field.say "%s" "%s" "%s" %s %s)' "$$(field_text "$${WRITER:-}")" "$$(field_text "$${KIND:-gave}")" "$$(field_text "$${TOPIC:-}")" "$${GIVES:-no}" "$${COSTS:-(list)}")"
 field-want: ck
-	@$(FIELD_ASK) || { echo "field-want: no field stands; make field opens one"; exit 1; }; \
-	  field_ask "(field.want \"$$(field_text "$(CELL)")\" \"$$(field_text "$(TOPIC)")\" \"$$(field_text "$(or $(REACH),local)")\")"
+	@$(FIELD_ASK) || { echo "field-want: no field stands at $$name; make field opens one"; exit 1; }; \
+	  field_ask "$$(printf '(field.want "%s" "%s" "%s")' "$$(field_text "$${CELL:-}")" "$$(field_text "$${TOPIC:-}")" "$$(field_text "$${REACH:-local}")")"
 field-hear: ck
-	@$(FIELD_ASK) || { echo "field-hear: no field stands; make field opens one"; exit 1; }; \
-	  field_ask "(field.heard \"$$(field_text "$(CELL)")\")"
+	@$(FIELD_ASK) || { echo "field-hear: no field stands at $$name; make field opens one"; exit 1; }; \
+	  field_ask "$$(printf '(field.heard "%s")' "$$(field_text "$${CELL:-}")")"
 field-who: ck
 	@$(FIELD_ASK) || { echo "field-who: no field stands at $$name; make field opens one"; exit 1; }; \
 	  $(MAKE) -s ask Q="(region(\"$$name\") cell(\"field.interest\") * {.cell, \"wants\", .topic, .reach}, region(\"$$name\") cell(\"field\") * {.writer, \"said\", .topic, .kind})"
