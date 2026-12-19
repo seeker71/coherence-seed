@@ -334,13 +334,14 @@ ask: ck
 
 # The field of this host is one published region at the address every session agrees on, FIELD (/ck.field), held by
 # field/hold.ck: every resource that does work tells it an event and every cell tells it what it wants to hear (spec/field.md).
-# make field opens it, or names the one that stands; field-say, field-want and field-hear ask it; field-who names every cell
+# make field opens it, or names the one that stands, and keeps it speaking in the host roster /fg-roster; field-say, field-want
+# and field-hear ask it; field-roster lists every name that roster holds, with when it last spoke; field-who names every cell
 # it has heard from; field-close ends it. Texts lose their quotes, backslashes and controls.
 FIELD = /ck.field
 FIELD_ASK = field_ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   field_text() { printf %s "$$1" | LC_ALL=C tr -d '"\\\000-\037'; }; \
   name=$(FIELD); $(call fb,list) 2> /dev/null | grep -q "^$$name  pid "
-.PHONY: field field-say field-want field-hear field-who field-close
+.PHONY: field field-say field-want field-hear field-who field-roster field-close
 field: ck
 	@$(FIELD_ASK) && { echo "$$name"; exit 0; }; $(call fb,drop $$name) > /dev/null 2>&1 || :; \
 	  (CK_FB=$$name CK_MEMORY_BYTES=268435456 nohup ./ck run field/hold.ck > /dev/null 2>&1 &); \
@@ -358,6 +359,9 @@ field-hear: ck
 field-who: ck
 	@$(FIELD_ASK) || { echo "field-who: no field stands at $$name; make field opens one"; exit 1; }; \
 	  $(MAKE) -s ask Q="(region(\"$$name\") cell(\"field.interest\") * {.cell, \"wants\", .topic, .reach}, region(\"$$name\") cell(\"field\") * {.writer, \"said\", .topic, .kind})"
+field-roster: ck
+	@printf '(seq (step (read (file "field/roster.ck"))) (field.roster))' | ./ck text lens/to-nodes.ck lens/all.ck | ./ck run /dev/stdin | \
+	  sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck; echo
 field-close: ck
 	@$(FIELD_ASK) || exit 0; field_ask '(note "field.end" yes)' > /dev/null; sleep 0.1; $(call fb,drop $$name) > /dev/null 2>&1 || :
 

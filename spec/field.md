@@ -16,7 +16,22 @@ field has heard from, what it wants and what it said. The processes of the boots
 The kernel under `coherence-kernel` keeps its own shared names on the same host: `/fg-roster` lists the
 names that publish frames with the time each last spoke, `/fg-field<version>-<letter>` is its shared
 field store, and `/fg-bus1` is the ring every kernel appends its stage moments to. Both bodies use the host's
-shared memory under the user who made it (mode 0600); neither reads the other's names yet.
+shared memory under the user who made it (mode 0600).
+
+`/fg-roster` is the one roster both bodies register in. It is 511 slots of 128 bytes after a head of 64:
+a name of at most 119 bytes ending in a zero, and at byte 120 the wall clock in milliseconds when that name
+last spoke. `field/roster.ck` reads and writes it in Form through the share package's words:
+`(field.roster-say name)` takes the slot holding that name, or the first empty one, writes the name and the
+time, and answers the slot; `(field.roster)` answers every name with its time. Where no roster stands, both
+answer nothing found (`no`, an empty list), and the field opens all the same. The field registers
+`/ck.field` when it opens and speaks again every two seconds or so while it stands, so a reader that judges
+a name silent after a few of its cadences sees it living. `make -s field-roster` lists the roster from a
+shell.
+
+This was checked against the kernel itself, on a Linux host with `fkwu` built from `runtime/fkwu-uni.c`: the
+name `/fg-test-cell`, registered by `gift_roster_register`, was read by `(field.roster)` with its time, and
+`/ck.field`, written by `field.roster-say`, was read by `gift_roster_names()` with the time it last spoke,
+a second old and rising.
 
 ## The two records
 
@@ -62,5 +77,4 @@ no interest hears none.
 
 What is not there yet is the gap `field-carry` of `floor/records.ck`: a member of a named substrate
 handing an event's handle to each lane that wants it, a mesh topic for cells on other hosts, interests on
-the shape of what is given, withdrawing an interest, giving back what everyone has heard, and one roster
-that the kernel's cells and the seed's both register in, so each finds the other's field.
+the shape of what is given, withdrawing an interest, giving back what everyone has heard.
