@@ -1164,11 +1164,11 @@ static void rekey(int a, uint32_t *t, H h, H n, int values) {   /* what a table 
   uint32_t v = later(a, h) ? t[h] : 0; if (v) { t[h] = 0; charge(a, n); t[n] = values ? fwd(v) : v; } }
 static uint64_t look;   /* fails wait to here */
 static void reclaim(ChoicePoint *q) {
-  fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node;
-  if (sw > fb->me.low) die("a fail would give back settled nodes");
-  uint64_t rtop = q->mtake;                 /* the rooms a note's cell keeps stand even where no node was made since: a room's leaf may be one a lane holds already */
+  fb->me.low = q->mnode; fb->me.top = nn; fnode = q->node; if (sw > fb->me.low) die("a fail would give back settled nodes");
+  uint64_t rtop = q->mtake, pending = ncoll - q->mcoll, page = FB_PAGE / sizeof(Node);                 /* the rooms a note's cell keeps stand even where no node was made since: a room's leaf may be one a lane holds already */
   for (uint32_t i = q->mtrail; i < ntrail; i++) if (trail[i].bp == E(NOTE)) { kept_room(trail[i].key, q, &rtop, 0); kept_room(trail[i].old, q, &rtop, 0); }
-  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && fb->me.top < look + ncoll - q->mcoll)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
+  if (q->all == 3 && ncoll > q->mcoll && pending > page && coll[ncoll-1].v < q->mnode) pending = page;  /* a range selecting old nodes can release its indices by the page */
+  if (fb->me.top <= fb->me.low || (q->bp && q->all != 2 && ncp > 1 && fb->me.top < look + pending)) { N(A_ROOMS) = rtop; fb->me.top = 0; return; }
   uint64_t need = ntext + (uint64_t)(fb->me.top - fb->me.low) * 4 + 64;
   if (need > fb->a[A_TEXT].peak && (need > fb->a[A_TEXT].cap || !fits_growth(area_extent(&fb->a[A_TEXT], fb->a[A_TEXT].peak), area_extent(&fb->a[A_TEXT], need)))) return;
   uint64_t mark = ntext, k = q->mkids, b = q->mbytes; fw = talloc((size_t)(fb->me.top - fb->me.low) * 4);
