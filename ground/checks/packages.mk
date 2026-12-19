@@ -645,7 +645,7 @@ define verify_packages
     pooled rustmutate shift 's/Val::Int(((a as u64) >> n) as i64)/Val::Int(a >> n)/'; \
     pooled rustmutate join 's/Val::Entry("list") => Val::List(Rc::new(parts)),/Val::Entry("list") => node_of(entry("list"), parts),/'; \
     pooled rustmutate fits 's/form::lt(value\.clone(), half\.clone())/form::le(value.clone(), half.clone())/' arm.rs; \
-    pooled rustmutate slots 's/form::lt(index\.clone(), form::count(arguments\.clone()))/form::le(index.clone(), form::count(arguments.clone()))/' substitution.rs; \
+    pooled rustmutate slots 's/form::lt(index\.clone(), form::count_ref(\&arguments))/form::le(index.clone(), form::count_ref(\&arguments))/' substitution.rs; \
     pooled rustmutate offer 's/Val::Nothing => Val::List(Rc::new(Vec::new())),/Val::Nothing => Val::List(Rc::new(vec![Val::Nothing])),/'; \
     pooled rustmutate first 's/unwrap_or_else(|| fallback\.into())/unwrap_or(Val::Nothing)/'; \
     pooled rustmutate need 's/if holds(answer\.clone()) { Val::List(Rc::new(vec!\[answer\])) }/if true { Val::List(Rc::new(vec![answer])) }/'; \
@@ -654,14 +654,14 @@ define verify_packages
     pooled rustmutate absent '/^pub fn octet(/,/^}/ s/return Val::Int(-1);/return Val::Int(0);/' methods.rs; \
     pooled rustmutate escape 's/escaped.clone(), Val::Int(110)/escaped.clone(), Val::Int(111)/' methods.rs; \
     pooled rustmutate radix 's/Val::Int(120))) { Val::from(Val::Int(16))/Val::Int(120))) { Val::from(Val::Int(8))/' methods.rs; \
-    pooled rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count(chars.clone()), Val::Int(1)))/form::lt(place.clone(), form::count(chars.clone()))/' methods.rs; \
+    pooled rustmutate lowest 's/form::lt(place.clone(), form::sub(form::count_ref(\&chars), Val::Int(1)))/form::lt(place.clone(), form::count_ref(\&chars))/' methods.rs; \
     pooled rustmutate cut 's/if form::holds(form::b(form::holds(form::lt(n\.clone(), form::read_field::<Point, _>(p\.clone(), |object| &object.depth))) \&\& /if form::holds(form::b(false \&\& /' evaluator.rs; \
     pooled rustmutate inflight 's/form::holds(lazies.clone()) || /true || /' evaluator.rs; \
     pooled rustmutate cells 's/if form::holds(form::equal(form::read_field::<Cell, _>(form::index(cells.clone(), place.clone()), |object| &object.key), key.clone())) {/if true {/' evaluator.rs; \
     pooled rustmutate unbound 's/form::flatten!\[Val::from("unbound"), shape\.clone()\]/form::flatten![Val::from("unbind"), shape.clone()]/' evaluator.rs; \
     pooled rustmutate handler 's/if form::holds(form::lt(form::read_field::<Cont, _>(k\.clone(), |object| &object.born), form::read_field::<Point, _>(p\.clone(), |object| &object.born))) {/if false {/' evaluator.rs; \
     pooled rustmutate pruned 's/return cut_back(popped(m\.clone(), k\.clone()), k\.cut\.clone());/return popped(m.clone(), k.clone());/' evaluator.rs; \
-    pooled rustmutate kind 's/form::count(entry.clone()), Val::Int(8)/form::count(entry.clone()), Val::Int(7)/' evaluator.rs; \
+    pooled rustmutate kind 's/form::count_ref(\&entry), Val::Int(8)/form::count_ref(\&entry), Val::Int(7)/' evaluator.rs; \
     pooled rustmutate number '/^fn bytes_in(/,/^}/ s/Val::Entry(name) => NUMBERS.with(.*),/Val::Entry(_) => Some(Default::default()),/'; \
     pooled rustmutate noted 's/form::lt(held_.order.clone(), noted_.order.clone())/form::lt(noted_.order.clone(), held_.order.clone())/' evaluator.rs; \
     pooled rustmutate hookfirst 's/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(-1), Val::Bool(true));/let mut found = binding_at(state.bindings.clone(), entry.clone(), form::count(state.bindings.clone()), Val::Int(1), Val::Bool(true));/' evaluator.rs; \
@@ -699,10 +699,10 @@ define verify_packages
     pooled rustmutate appendermarks 's/self.marks.get_or_insert_with(|| vec!\[entry; before\]).push(mark());/let _ = (entry, before);/' form.rs; \
     pooled rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
     pooled rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
-    pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count(node.clone()))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count(node.clone()))) {/' evaluator.rs; \
+    pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count_ref(\&node))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count_ref(\&node))) {/' evaluator.rs; \
     pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
     pooled rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
-    pooled rustmutate surfacearity 's/^\treturn form::equal(form::count(pattern.clone()), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
+    pooled rustmutate surfacearity 's/^\treturn form::equal(form::count_ref(\&pattern), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
     pooled rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
     pooled rustmutate udivsigned 's/form::offer(form::udiv(left.clone(), right.clone()))/form::offer(form::div(left.clone(), right.clone()))/' evaluator.rs; \
     drained rustmutate; \
