@@ -295,7 +295,7 @@ the stack runs low.
 
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. Run `make -s ask Q="region(\"$(cat .ck-run)\") saved(\"run-processes\")"` to see each finished process as the check proceeds. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
 
-The flows that use `fixture_worker` keep a Form process for successive lens and digest requests. They share the startup image of `ground/fixture-start.ck` within a suite run. It loads the reader and printer and asks the JIT for the digit operations once. Each worker has private files for its input and reply. It reads the named file again for every display or digest request. `make flow-signed-controls` compares alternating requests with standalone commands. The worker ends when its flow closes the request pipe.
+The flows that use `fixture_worker` keep a Form process for successive lens and digest requests. They share the startup image of `ground/fixture-start.ck` within a suite run. It loads the reader and printer and asks the JIT for the digit operations once. Each worker has private files for its input and reply. For a stored node request it writes the binary node and its names directly to the destination before acknowledging the request. It reads the named file again for every display or digest request. `make flow-signed-controls` compares alternating requests with standalone commands. The worker ends when its flow closes the request pipe.
 
 ## Not there
 

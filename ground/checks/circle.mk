@@ -78,6 +78,7 @@ define verify_signed_controls
 @set -eu; $(SAID) \
   work=$(scratch_dir); $(call fixture_worker,$$work); mkdir "$$work/private" "$$work/letters"; printf '#32' > "$$work/none"; \
   for source in '(let apple 3 apple)' '(let pear 3 pear)' '(let apple 3 apple)' '(list 0 -1 9223372036854775807 [bytes 00ff] "à")'; do \
+    stored "$$source" "$$work/stored"; printf %s "$$source" | ./ck text lens/to-nodes.ck lens/all.ck | cmp - "$$work/stored"; \
     word "$$source" >"$$work/rendered"; printf %s "$$source" | $(CANONICAL_WORDS) | cmp - "$$work/rendered"; \
     fixture s "$$work/rendered" >"$$work/shown"; ./ck text lens/show-canonical.ck lens/all.ck <"$$work/rendered" | cmp - "$$work/shown"; \
     fixture d "$$work/rendered" >"$$work/digest"; ./ck text translation/hex-digest-stdin.ck <"$$work/rendered" | cmp - "$$work/digest"; \
