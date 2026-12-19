@@ -1095,7 +1095,9 @@ METAL_ROUNDS ?= 2
 # holds is marked used. A target that runs again at a content whose verdict holds, as the deep run does, ends that one first.
 # The folder is held to $(VERDICTS_BYTES) bytes by taking away the entries used longest ago. A target that runs gets an image
 # folder of its own, begun with the start's two images only, so every other start is made
-# once in it and its files are noted. What a verdict does not see: a file a program opens through the host's own rows by name
+# once in it and its files are noted. Its walked ledger (.walked) is then its own too: a ledger many targets walk sums their heat,
+# and every start made in it compiles again what that heat pays for, seconds each, which the run does not win back; a target
+# whose processes read a start made in another target's folder of the run fails (SHARED-IMAGES). What a verdict does not see: a file a program opens through the host's own rows by name
 # (the flows that do so read and write folders their check makes), a file another hand reads by a name the recipe computes as
 # it runs and the bootstrap never opens, and the time; each run plants a changed file, a file that appears, a file a recipe
 # hands a process through a pipe from a target it makes by a variable, a changed key and a second content kept beside the
@@ -1200,10 +1202,9 @@ define lanes_run
 @$(run_dir) start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   export CK_FIXTURE_IMAGES="$$t/fixture-images"; ( d="$$CK_FIXTURE_IMAGES"; mkdir -m 700 "$$d" && { $(private_images) :; }; ) || exit 1; \
-  flow_images="$$t/flow-images"; mkdir "$$flow_images" && cp -Rp "$(START_IMAGES)/." "$$flow_images/" || exit 1; \
   case "$$(uname -m)" in arm64|aarch64) mkdir -p "$(STAGE_IMAGES)"; $(call stage_folder,"$(STAGE_IMAGES)"); CK_IMAGES="$(STAGE_IMAGES)" ./ck text lens/to-words.ck lens/all.ck < lens/rows.ck > /dev/null; export CK_STAGE_IMAGES="$(STAGE_IMAGES)";; esac; \
   CK_IMAGES="$$t/cold" CK_READS="$$t/start.reads" ./ck run ground/add.ck > /dev/null; \
-  cold=$$(cd "$$t/cold" && pwd -P); \
+  cold=$$(cd "$$t/cold" && pwd -P); tp=$$(cd "$$t" && pwd -P); \
   key() { { awk -v generated="$$cold/" '!/^\?/ && index($$0, generated) != 1' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run tools/fb.ck ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
@@ -1245,10 +1246,10 @@ define lanes_run
       if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
       src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; \
-      images="$$t/$$target.images"; case "$$target" in flow-*) if [ "$$src" = "$(START_IMAGES)" ]; then images="$$flow_images"; fi;; esac; \
-      if [ "$$images" != "$$flow_images" ]; then mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; fi; \
+      images="$$t/$$target.images"; mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
       $(call watched,CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images",$(MAKE) --no-print-directory METAL_ROUNDS=25 $$target); \
+      [ $$r != ok ] || { other=$$(grep -E "^$$tp/[^/]*images/" "$$t/$$target.reads" 2> /dev/null | grep -v -F -e "$$tp/$$target.images/" -e "$$tp/fixture-images/" | head -1); [ -z "$$other" ] || { r=SHARED-IMAGES; echo "$$target read a start made in a folder another target walks, whose ledger pays its compiles with their heat: $$other" >> "$$t/$$target.log"; }; }; \
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
       $(told) done; }; \
   (if [ -n "$$deep" ]; then for g in $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); do lane $$g & done; fi; \
