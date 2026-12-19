@@ -751,6 +751,9 @@ backtracking language gives back its heap, except what no fail undoes and what t
   its bytes name by id, and bindings made from outside;
 - the blueprint, the parts and the room of anything kept.
 
+A range that gathers older nodes can give back temporary indices by the page. The latest
+answer guides when to collect. Every gathered value still participates in marking and forwarding.
+
 What stays moves down in the order it was made, so its handle can change: a handle kept as a
 number across a fail back past where its node was made may name another node afterwards, while
 its id stays the same. A node made while no choice was open, and every node that stood when the
