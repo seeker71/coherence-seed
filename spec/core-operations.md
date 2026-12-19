@@ -780,7 +780,9 @@ down in the order it was made, with its parts, its cell, its bindings and its id
 run holds is forwarded onto where it lies, and the settled indexes are made again from the nodes
 that stand: a process alone takes the given-back nodes out of them and puts the moved ones in. So a loop that counts, with no choice open, runs in the room of what it holds and
 twice that, however far it counts. The interval normally follows the lane’s population. When the fence checks native answers,
-the walker collects after a quarter of that growth because the comparison keeps both paths live.
+the walker collects after an eighth of that growth because the comparison keeps both paths live.
+With a choice open, it waits until the newest choice covers at least that fraction of the
+collectible range. At the ordinary pace it waits for half.
 An explicit `CK_LIVE` sets the interval for either case. Under memory pressure it shortens using
 the remaining process allowance and the average bytes already charged per node. The area `gives` counts it with the fails, and names the node
 that was running, the floor and the top. `CK_LIVE` sets how much the nodes grow between two
