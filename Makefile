@@ -657,7 +657,7 @@ define darwin_test_runner
 runner=./ck; if [ "$$cpu" != "$$(uname -m)" ]; then \
   runner="$$work/$$cpu/ck"; mkdir -p "$$work/$$cpu"; \
   for part in form ice region; do ln -s "$$PWD/$$part" "$$work/$$cpu/$$part"; done; \
-  $(CC) -arch $$cpu $(CFLAGS) -o "$$runner" bootstrap/ck.c || exit 1; fi
+  $(CC) -arch $$cpu $(CFLAGS) -Wl,-adhoc_codesign -o "$$runner" bootstrap/ck.c || exit 1; fi
 endef
 
 check-image: seed-run
