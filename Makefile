@@ -479,11 +479,11 @@ TEST_LIMIT := 86
 ifneq ($(word 4,$(CHECK_FLOWS)),)
 $(error make check has room for three flows)
 endif
-# The flows run one after another and the settled numbers are derived beside them (settled-held, ground/checks/packages.mk).
+# The flows run one after another under the full run's watch (flows_run), so a flow that hangs is stopped at its $(LIMIT) s counted
+# at the pace of a quiet run, and one only slowed by other work is not; the settled numbers are derived beside them (settled-held,
+# ground/checks/packages.mk).
 check: ck seed-run test-inventory
-	@set -e; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
-	  $(MAKE) --no-print-directory settled-held > "$$work/settled" 2>&1 & settled=$$!; \
-	  r=0; perl -e '$$l = shift; $$p = fork; if (!$$p) { setpgrp; exec @ARGV } $$SIG{ALRM} = sub { kill "KILL", -$$p; waitpid $$p, 0; print "check: its flows still ran after $$l s; they were stopped, with every process they started\n"; exit 1 }; alarm $$l; waitpid $$p, 0; exit($$? ? 1 : 0)' $(LIMIT) $(MAKE) --no-print-directory $(CHECK_FLOWS) || r=1; wait $$settled || r=1; cat "$$work/settled"; exit $$r
+	@$(SAID) $(call flows_run,check,$(CHECK_FLOWS),.ck-run,$(MAKE) --no-print-directory settled-held > "$$t/settled" 2>&1 & settled=$$!,wait $$settled || failed="$$failed settled-held"; cat "$$t/settled")
 
 # One slot per ground expectation or named Makefile check, including host-specific checks. With them, what the repository
 # holds: two queries of nums/queries.ck ask the tracked files against the rows of ground/repository.ck, which file has no
@@ -866,7 +866,7 @@ check-image: seed-run
 # The retry counter and the faulting argument in ground/events.ck share a home slot
 # in the content index through 2^20 slots. Read both and an absent key with the event rows.
 check-live: ck
-	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
+	@$(ends_started); name=/ck.ask.$$$$; work=$(scratch_dir); trap 'kill $$(cat "$$work/watch/busy" 2> /dev/null) 2> /dev/null; ends $$$$; $(call fb,drop $$name) > /dev/null 2>&1; $(call fb,drop $$name.ab) > /dev/null 2>&1; rm -rf "$$work"' EXIT; budget=134217728; \
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
 	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
 	  abname=$$name.ab; (CK_FB=$$abname exec ./ck run ground/ab-live.ck > "$$work/ab" 2>&1) & abrun=$$!; \
@@ -1052,6 +1052,13 @@ check-live: ck
 	    if [ $$way = group ]; then kill -9 -- -$$outer; else kill -9 $$shell; fi; wait $$outer 2> /dev/null || :; \
 	    n=0; while { kill -0 $$child 2> /dev/null || [ -e "$$dir" ]; } && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
 	    ! kill -0 $$child 2> /dev/null && [ ! -e "$$scratch" ] && [ ! -e "$$dir" ] || { kill -9 $$child 2> /dev/null; echo "live: a run killed outright, its $$way, left a target's process or its folder 10 s after"; exit 1; }; done; \
+	  if [ -n "$${CK_DEEP:-}" ]; then w="$$work/watch"; mkdir "$$w"; busy=$$((4 * $$(sysctl -n hw.ncpu 2> /dev/null || nproc))); \
+	    ! $(MAKE) --no-print-directory watched-flows FLOWS="planted-slowed planted-hangs" LIMIT=8 SLOWED=16 BUSY=$$busy DIR="$$w" RUN_FILE="$$w/run" > "$$w/out" 2>&1 || { echo "watch: a run whose flow hung passed"; cat "$$w/out"; exit 1; }; \
+	    rows=$$($(call fb,show $$(cat "$$w/run")) 2>&1 | grep '^outcome' | tr -d '()'); $(call fb,drop $$(cat "$$w/run")) > /dev/null 2>&1; \
+	    for p in $$(cat "$$w/busy" "$$w/hangs.child" 2> /dev/null); do ! kill -0 $$p 2> /dev/null || { kill -9 $$p; echo "watch: a planted process, $$p, was left"; exit 1; }; done; \
+	    case "$$rows" in *'list "planted-slowed" "ok" '*'list "planted-hangs" "STOPPED-AT-8-S" '*'list "machine" "paced" '*) ;; *) echo "watch: its rows: $$rows"; cat "$$w/out"; exit 1;; esac; \
+	    [ -e "$$w/slowed.done" ] && [ ! -e "$$w/hangs.done" ] && grep -Eq '^watched: its flows took [0-9]+ s by the clock, [0-9]+ s at the pace of a quiet run; failed: planted-hangs$$' "$$w/out" || { echo "watch: what the plants left: $$(ls "$$w" | tr '\n' ' ')"; cat "$$w/out"; exit 1; }; \
+	    echo "watch: a flow slowed to 16 s by the clock by $$busy busy loops of its own ended within its 8 s at the pace of a quiet run, and one that waited past them was stopped with its child"; fi; \
 	  echo "asked: a run with no name, asked by its pid, took the name /ck.pid.PID, was listed under it and read, all but its step, pid and allowance, as the same run named from its start"; \
 	  echo "ends: a shell of a check that failed, one that was stopped by a signal and one that was killed outright, each with a run waiting for a signal that never came, left no process of it; a run with a target in a group of its own ended with its target and took its folder, and one whose whole group was killed outright and one whose shell alone was left no process of the target and no folder"
 
@@ -1105,9 +1112,9 @@ METAL_ROUNDS ?= 2
 # A target's $(LIMIT) s are counted the same way, so one that only waited for the machine is not stopped as if it
 # hung; when the sampler says nothing for a minute its watch counts the clock again. The sampler is started anew each time because
 # a process that slept is handed the processor first and does not feel the others (measured: asleep between samples it read 48
-# busy processes as none). It is a line of this recipe and not Form on purpose: a measure made of the tree would move with it.
-# The run's state is rows in a named region that ground/run.ck holds for its length (AGENTS.md says how to watch it): the lanes
-# tell it what happens to each target and the summary is printed from what it answers.
+# busy processes as none). It is a line of the Makefile and not Form on purpose: a measure made of the tree would move with it.
+# The run's state is rows in a named region that ground/run.ck holds for its length (AGENTS.md says how to watch it): the lanes, and make check's
+# flows, tell it what happens to each target and the summary is printed from what it answers.
 BUDGET := 213
 PACE_WORK := 30000000
 LIMIT ?= 600
@@ -1127,9 +1134,62 @@ endef
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
 UNITS := $(sort ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+# The run's watch, shared by the full and deep runs and by make check. $(run_dir) makes the run's folder $$t, which the guard
+# ends with every group it names; $(pace_sampler) starts the sampler, which measures the machine beside the run into $$t/pace;
+# $(call run_open,NAME,FILE) starts the region ground/run.ck holds, names it in FILE, and gives the shell ask and tell, a row
+# with the key $$short; $(call watched,ENV,COMMAND) runs COMMAND for $$target as a group of its own under its $(LIMIT) s, counted
+# at the pace of a quiet run, and leaves r, group and cpu; $(told) tells its row; $(run_close) ends the run with its row machine.
+run_dir = t=$$(if [ "$$(uname -s)" = Darwin ]; then mktemp -d /tmp/ck.XXXXXX; else mktemp -d; fi) || exit 1; live() { awk '/^done /{d[$$2]=1;next} /^[0-9]/{p[NR]=$$1} END{for(i in p) if(!(p[i] in d)) print p[i]}' "$$1"; }; $(call guard,$$t) trap 'for g in $$(live "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM;
+pace_sampler = ref=$$(cat "$(VERDICTS)/pace" 2> /dev/null); (perl -MTime::HiRes=time,sleep -e '($$f, $$p, $$ref) = @ARGV; $$s = $$last = time; $$paced = 0; while (kill 0, $$p) { $$a = time; system $$^X, "-e", q{$$x = 0; $$x += $$_ for 1 .. $(PACE_WORK)}; last if $$?; $$now = time; $$d = $$now - $$a; (undef,undef,$$u,$$k) = times; $$cpu = $$u + $$k - $$prior; $$prior = $$u + $$k; $$cpu = $$d if $$cpu <= 0 || $$cpu > $$d; $$base = $$ref > 0 && $$ref < $$cpu ? $$ref : $$cpu; $$paced += ($$now - $$last) * $$base / $$d; $$last = $$now; open F, ">>", $$f or exit; printf F "%.3f %.3f %.4f\n", $$now - $$s, $$paced, $$cpu; close F; sleep 2.4 }' "$$t/pace" $$$$ "$${ref:-0}" > /dev/null 2>&1 &);
+define run_open
+run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,list) 2> /dev/null | grep -q "^$$prev  pid " || $(call fb,drop "$$prev") 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > $(2); \
+  ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
+  n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
+    if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
+    n=$$((n+1)); sleep 0.05; done; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
+    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
+  tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
+    grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
+endef
+define watched
+$(1) /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(2) > "$$t/$$target.log" 2>&1 & timer=$$!; \
+  perl -MTime::HiRes=time,sleep -e '($$lim, $$pid, $$late, $$f) = @ARGV; sub paced { open F, "<", $$f or return; seek F, -80, 2; local $$/; $$_ = <F>; close F; /(\S+) \S+\n\z/ ? $$1 : undef } $$prev = paced; $$at = time; $$e = 0; while ($$e < $$lim) { sleep 1; $$n = paced; $$now = time; $$prev //= $$n; if (defined $$n && $$n != $$prev) { $$e += $$n - $$prev; $$prev = $$n; $$at = $$now } elsif ($$now - $$at > 60) { $$e += $$now - $$at; $$at = $$now; $$prev = $$n } } open F, "<", $$pid or exit 1; my $$g = <F>; close F; $$g =~ /^[1-9][0-9]*$$/ or exit 1; chomp $$g; open F, ">", $$late; for (qx{ps -axo pgid,time}) { print F $$_ if /^\s*$$g\s/ } close F; my @members = grep { /^[1-9][0-9]*$$/ && $$_ != $$g } split /\s+/, qx{pgrep -g $$g}; if (@members) { kill "TERM", @members } else { kill "TERM", $$g } sleep 2; kill "KILL", -$$g if kill 0, -$$g' $(LIMIT) "$$t/$$target.group" "$$t/$$target.late" "$$t/pace" & watch=$$!; \
+  wait $$timer || r=FAILED; [ -e "$$t/$$target.late" ] || kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; group=$$(cat "$$t/$$target.group" 2>/dev/null); kill -0 $$$$ 2> /dev/null || exit 1; \
+  if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
+  n=0; while [ -n "$$group" ] && pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
+  if [ -n "$$group" ] && pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; [ -z "$$group" ] || echo "done $$group" >> "$$t/groups"; \
+  cpu=$$(tail -5 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); if [ -s "$$t/$$target.late" ]; then cpu=$$(awk -v cpu=$$cpu '{ n=split($$2,a,":"); c+=a[n]+60*a[n-1]+(n>2?3600*a[n-2]:0) } END { n=int(c+0.5); print (n>cpu ? n : cpu) }' "$$t/$$target.late"); fi; \
+  awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"
+endef
+told = [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; tell $$target $$r $$(( $$(date +%s) - s )) $$cpu;
+run_close = total=$$(( $$(date +%s) - start )); paced=$$(tail -1 "$$t/pace" 2> /dev/null | awk -v total=$$total '{ p = $$1 > 0 ? total * $$2 / $$1 : total; if (p > total) p = total; printf "%d", p + 0.5 }'); paced=$${paced:-$$total}; tell machine paced $$total $$paced; ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done;
+# $(call flows_run,NAME,TARGETS,FILE,FIRST,LAST): targets one after another under the run's watch, each a group of its own, the
+# state the rows of a region named in FILE. FIRST is said once the run's folder $$t stands, LAST before the line of the seconds.
+define flows_run
+$(run_dir) start=$$(date +%s); failed=; $(pace_sampler) short=none; $(4); $(call run_open,$(1),$(3)) \
+  echo "$(1): its state is the region $$run, a row for each thing that happens to a flow; while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck"; \
+  for target in $(2); do s=$$(date +%s); r=ok; tell $$target running 0 0; \
+    $(call watched,,$(MAKE) --no-print-directory $$target); \
+    case $$r in ok) ;; STOPPED*) failed="$$failed $$target"; echo "$(1): $$target still ran after $(LIMIT) s, counted at the pace of a quiet run; it was stopped, with every process it started";; *) failed="$$failed $$target";; esac; \
+    $(told) done; \
+  $(run_close) $(5); \
+  [ ! -s "$$t/untold" ] || { failed="$$failed rows"; echo "$(1): the run $$run took no row it was told: $$(tr '\n' ';' < "$$t/untold")"; }; \
+  echo "$(1): its flows took $$total s by the clock, $$paced s at the pace of a quiet run$$([ -n "$$failed" ] && echo "; failed:$$failed" || echo ", each within its $(LIMIT) s")"; [ -z "$$failed" ]
+endef
+# The plants of the watch, which check-live runs in the deep run: a flow that waits on a child of its own past its limit, and one
+# that works for SLOWED s by the clock while BUSY loops of its own have the machine. Each leaves in DIR the pids it started.
+planted-hangs:
+	@sleep 600 & echo $$! > "$(DIR)/hangs.child"; wait; : > "$(DIR)/hangs.done"
+planted-slowed:
+	@for i in $$(seq $(BUSY)); do perl -e 'alarm 300; 1 while 1' & echo $$! >> "$(DIR)/busy"; done; \
+	  perl -e '$$e = time + shift; 1 while time < $$e' $(SLOWED); kill $$(cat "$(DIR)/busy"); : > "$(DIR)/slowed.done"
+watched-flows:
+	@$(call flows_run,watched,$(FLOWS),"$(RUN_FILE)",:,:)
+
 # $(call lanes_run,DEEP): DEEP is 1 for the deep run and empty for the full run.
 define lanes_run
-@t=$$(if [ "$$(uname -s)" = Darwin ]; then mktemp -d /tmp/ck.XXXXXX; else mktemp -d; fi) || exit 1; live() { awk '/^done /{d[$$2]=1;next} /^[0-9]/{p[NR]=$$1} END{for(i in p) if(!(p[i] in d)) print p[i]}' "$$1"; }; $(call guard,$$t) trap 'for g in $$(live "$$t/groups" 2>/dev/null); do kill -KILL -- -$$g 2>/dev/null; done; kill $$(cat "$$t/run.pid" 2>/dev/null) 2>/dev/null; rm -rf "$$t"' EXIT; trap 'exit 1' INT TERM; start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
+@$(run_dir) start=$$(date +%s); ulimit -s 65520 2>/dev/null; export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-2147483648}; \
   deep=$(1); export CK_DEEP="$$deep"; root=$$(pwd -P); mkdir -p "$(START_IMAGES)" "$(VERDICTS)" "$$t/cold"; CK_IMAGES="$(START_IMAGES)" ./ck run ground/add.ck > /dev/null; export CK_START_IMAGES="$(START_IMAGES)"; \
   export CK_FIXTURE_IMAGES="$$t/fixture-images"; ( d="$$CK_FIXTURE_IMAGES"; mkdir -m 700 "$$d" && { $(private_images) :; }; ) || exit 1; \
   flow_images="$$t/flow-images"; mkdir "$$flow_images" && cp -Rp "$(START_IMAGES)/." "$$flow_images/" || exit 1; \
@@ -1143,7 +1203,7 @@ define lanes_run
   V="$(VERDICTS)"; latest() { ls -t "$$V"/s.$$1.* 2> /dev/null | head -1; }; \
   names() { awk -v t="$$t" -v root="$$root" -v V="$$V" -v goals="$$1" '$(RECIPE_NAMES)' "$$2"; }; \
   ($(MAKE) -pq --no-print-directory .ck-no-such-target > "$$t/db" 2> /dev/null; grep -q '^lanes-full:' "$$t/db" && names "$$(cut -d' ' -f3 "$$t/units" | tr '\n' ' ')" "$$t/db" && : > "$$t/names.done") & \
-  ref=$$(cat "$$V/pace" 2> /dev/null); (perl -MTime::HiRes=time,sleep -e '($$f, $$p, $$ref) = @ARGV; $$s = $$last = time; $$paced = 0; while (kill 0, $$p) { $$a = time; system $$^X, "-e", q{$$x = 0; $$x += $$_ for 1 .. $(PACE_WORK)}; last if $$?; $$now = time; $$d = $$now - $$a; (undef,undef,$$u,$$k) = times; $$cpu = $$u + $$k - $$prior; $$prior = $$u + $$k; $$cpu = $$d if $$cpu <= 0 || $$cpu > $$d; $$base = $$ref > 0 && $$ref < $$cpu ? $$ref : $$cpu; $$paced += ($$now - $$last) * $$base / $$d; $$last = $$now; open F, ">>", $$f or exit; printf F "%.3f %.3f %.4f\n", $$now - $$s, $$paced, $$cpu; close F; sleep 2.4 }' "$$t/pace" $$$$ "$${ref:-0}" > /dev/null 2>&1 &); \
+  $(pace_sampler) \
   took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do s=$$(latest $$u); [ -z "$$s" ] || c=$$((c + $$(cat "$$s"))); done; echo $$c; }; \
   unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -n "$$(latest $$u)" ] || printf '%s ' $$u; done); \
   echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
@@ -1169,15 +1229,7 @@ define lanes_run
   echo q > "$$plant.piped"; ! kept plant.$$$$ || said="$$said; a file a recipe pipes into a process, from a target it makes, by a variable, changed and kept its verdict"; \
   echo p > "$$plant.piped"; kept plant.$$$$ || said="$$said; the verdict did not hold again once the piped file was as it was"; \
   rm -f "$$V"/v.plant.$$$$.* "$$plant.input" "$$plant.piped";[ -z "$$said" ] || { echo "full run: the verdicts: $$said"; exit 1; }; \
-  run=/ck.run.$$$$; [ ! -s .ck-run ] || $(call fb,drop "$$(cat .ck-run)") 2> /dev/null; (CK_FB=$$run CK_MEMORY_BYTES=268435456 ./ck run ground/run.ck > "$$t/run.out" 2>&1 & echo $$! > "$$t/run.pid"); echo $$run > .ck-run; short=$$(printf %s $$global | cut -c1-12); \
-  ask() { printf '%s\n%s' $$run "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
-  n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
-    if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
-    n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
-    echo "full run: the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
-  tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
-    grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; }; \
+  short=$$(printf %s $$global | cut -c1-12); $(call run_open,full run,.ck-run) \
   echo "full run: its state is the region $$run, a row for each thing that happens to a target: its name, what became of it, its seconds by the clock and of the processor, and the key it was judged under"; \
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  make -s fb DO=\"show $$run\" | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
@@ -1188,17 +1240,9 @@ define lanes_run
       images="$$t/$$target.images"; case "$$target" in flow-*) if [ "$$src" = "$(START_IMAGES)" ]; then images="$$flow_images"; fi;; esac; \
       if [ "$$images" != "$$flow_images" ]; then mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; fi; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
-      CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images" /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' "$$t/$$target.group" $(MAKE) --no-print-directory METAL_ROUNDS=25 $$target > "$$t/$$target.log" 2>&1 & timer=$$!; \
-      perl -MTime::HiRes=time,sleep -e '($$lim, $$pid, $$late, $$f) = @ARGV; sub paced { open F, "<", $$f or return; seek F, -80, 2; local $$/; $$_ = <F>; close F; /(\S+) \S+\n\z/ ? $$1 : undef } $$prev = paced; $$at = time; $$e = 0; while ($$e < $$lim) { sleep 1; $$n = paced; $$now = time; $$prev //= $$n; if (defined $$n && $$n != $$prev) { $$e += $$n - $$prev; $$prev = $$n; $$at = $$now } elsif ($$now - $$at > 60) { $$e += $$now - $$at; $$at = $$now; $$prev = $$n } } open F, "<", $$pid or exit 1; my $$g = <F>; close F; $$g =~ /^[1-9][0-9]*$$/ or exit 1; chomp $$g; open F, ">", $$late; for (qx{ps -axo pgid,time}) { print F $$_ if /^\s*$$g\s/ } close F; my @members = grep { /^[1-9][0-9]*$$/ && $$_ != $$g } split /\s+/, qx{pgrep -g $$g}; if (@members) { kill "TERM", @members } else { kill "TERM", $$g } sleep 2; kill "KILL", -$$g if kill 0, -$$g' $(LIMIT) "$$t/$$target.group" "$$t/$$target.late" "$$t/pace" & watch=$$!; \
-      wait $$timer || r=FAILED; [ -e "$$t/$$target.late" ] || kill $$watch 2>/dev/null; wait $$watch 2>/dev/null; group=$$(cat "$$t/$$target.group" 2>/dev/null); kill -0 $$$$ 2> /dev/null || exit 1; \
-      if [ -e "$$t/$$target.late" ]; then r=STOPPED-AT-$(LIMIT)-S; fi; \
-      n=0; while [ -n "$$group" ] && pgrep -g $$group > /dev/null && [ $$n -lt 20 ]; do sleep 0.1; n=$$((n + 1)); done; \
-      if [ -n "$$group" ] && pgrep -g $$group > /dev/null; then r=LEFT-PROCESSES; echo "$$target left behind: $$(pgrep -g $$group -l | tr '\n' ' ')" >> "$$t/$$target.log"; kill -KILL -- -$$group 2>/dev/null; fi; [ -z "$$group" ] || echo "done $$group" >> "$$t/groups"; \
-      cpu=$$(tail -5 "$$t/$$target.log" | awk '$$1 == "user" || $$1 == "sys" { c += $$2 } END { printf "%d", c + 0.5 }'); if [ -s "$$t/$$target.late" ]; then cpu=$$(awk -v cpu=$$cpu '{ n=split($$2,a,":"); c+=a[n]+60*a[n-1]+(n>2?3600*a[n-2]:0) } END { n=int(c+0.5); print (n>cpu ? n : cpu) }' "$$t/$$target.late"); fi; \
-      awk '{ line[NR] = $$0 } END { n = NR; if (n >= 3 && line[n-2] ~ /^real / && line[n-1] ~ /^user / && line[n] ~ /^sys /) n -= 3; for (i = 1; i <= n; i++) print line[i] }' "$$t/$$target.log"; \
+      $(call watched,CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images",$(MAKE) --no-print-directory METAL_ROUNDS=25 $$target); \
       [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
-      [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; \
-      tell $$target $$r $$(( $$(date +%s) - s )) $$cpu; done; }; \
+      $(told) done; }; \
   (if [ -n "$$deep" ]; then for g in $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); do lane $$g & done; fi; \
   jobs=0; for l in $$(awk '$$2 == "full" { n[$$1]++ } { seen[$$1]=1 } END { for (l in seen) print n[l]+0,l }' "$$t/units" | sort -k1,1nr -k2,2n | cut -d' ' -f2); do \
     if [ "$$jobs" = "$(LANE_JOBS)" ]; then $(if $(lane_wait),$(lane_wait) || :; jobs=$$((jobs - 1)),wait; jobs=0); fi; \
@@ -1210,8 +1254,7 @@ define lanes_run
     while read group target entry r keep plain; do [ "$$r" = ok ] || continue; f="$$t/$$target.walked"; steps=$$(awk '{ s += $$1 } END { printf "%d", s }' "$$f" 2> /dev/null); [ "$$plain" != - ] || plain=$$steps; echo "$$steps $$keep $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$f" 2> /dev/null) $$plain" > "$$V/w.$$entry"; done < "$$t/ended"; fi; \
   evict "$$V" $(VERDICTS_BYTES); \
   ask '(held "run")' | tr -d '\n' | tr -s ' ' | awk '{ gsub(/\(list "/, "\n"); print }' | sed -n 's/^\([a-z-]*\)" "\([^"]*\)" \([0-9]*\) \([0-9]*\) "[^"]*").*/\3 \4 \1 \2/p' | awk '{ last[$$3] = $$0 } END { for (k in last) print last[k] }' > "$$t/times"; \
-  total=$$(( $$(date +%s) - start )); paced=$$(tail -1 "$$t/pace" 2> /dev/null | awk -v total=$$total '{ p = $$1 > 0 ? total * $$2 / $$1 : total; if (p > total) p = total; printf "%d", p + 0.5 }'); paced=$${paced:-$$total}; tell machine paced $$total $$paced; \
-  ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; \
+  $(run_close) \
   name=$$([ -n "$$deep" ] && echo "deep run" || echo "full run"); \
   ran=$$(awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | wc -l | tr -d ' '); \
   if [ -n "$$deep" ]; then echo "$$name: $$total s by the clock, $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor; it has no budget and reuses no verdict"; \
