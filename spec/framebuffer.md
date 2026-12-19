@@ -325,7 +325,8 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   lane's records are made, stored with release as the member makes a node or a fail gives nodes
   back; `sw`; what the lane has charged; how many of its nodes a commit forwarded; `inbox`, a
   letter another member put for this one; `bell`, what rang this lane since its member last
-  looked; `post`, a letter of this lane's waiting for another (The channel, below); `nodes`,
+  looked. The sender's `post` and `pending` hold waiting letters and `postFirst` names
+  the older slot when both are occupied (The channel, below). The fields `nodes`,
   `leaves`, `children` and `ids`, how much of each of its four tables is settled, for a lane at
   rest (A lane is used again, below). These four counts are 64-bit. The allowance sets the
   leaf and child extents. `turn` counts claims and `refused` counts denied growth requests.
@@ -486,11 +487,13 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   looks whether the lane's member stands, asking the host when the row says live, and puts the
   letter in the receiver's `inbox` by a compare-and-swap from the empty word, which holds the
   lane's turn, so a swap meant for an earlier member fails. A member that takes a lane empties
-  its `inbox`, `post` and `bell` before its row says live. When the inbox is full, the letter
-  waits in the sender's own `post`, with the receiver's address above the handle; a sender has
-  one letter waiting
-  there, and a post for a member that stands no more is taken back before another is put. Either
-  way the sender rings the receiver's `bell`. Bit 0 announces the inbox and bit 1 a post.
+  its inbox, both posts and its bell before its row says live. When the inbox is full or
+  the sender already has a post for that address, the letter waits in one of two slots
+  on the sender's lane, with the receiver's address above the handle. The receiver takes
+  the older matching post first. When checking a slot for reuse or finding its own inbox
+  and incoming posts empty, the sender can take back a post for a departed member.
+  Each such check reports at most one lane and handle in `share.channel-returned`.
+  On delivery the sender rings the receiver's `bell`. Bit 0 announces the inbox and bit 1 a post.
   Each of the next 32 bits identifies eight consecutive sender lanes. The receiver combines
   those sets until it has drained the announced groups. A post without a group bit asks it
   to check all lanes. The waiting count still reads the sender rows directly. Only
