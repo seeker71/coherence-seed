@@ -183,7 +183,7 @@ define verify_packages
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
   ( if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then exit 0; fi; test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
-  printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
+  printf '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "b" root) (lens.lexeme "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
   test "$$(printf '%s\n' 'saved("words-twice")' "$$work/twice.ck" | ./ck text nums/ask.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
   unnamed=$$(printf '%s\n' 'saved("words-lacking")' $$packages nums/write.ck nums/lang-*.ck | ./ck text nums/ask.ck); \
   test -z "$$unnamed" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(printf '%s\n' "$$unnamed" | head -3)"; exit 1; }; \
@@ -191,7 +191,7 @@ define verify_packages
   test "$$(printf '%s\n' 'saved("words-lacking")' "$$work/unnamed.ck" | ./ck text nums/ask.ck | tr '\t' ' ')" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
   printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
-  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" #500088685277468) (list "d" #508741892561258) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "c" #500088685277468) (lens.lexeme "d" #508741892561258) (lens.lexeme "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
   test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #500088685277468 "d" #508741892561258 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
@@ -1003,21 +1003,21 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \
   view() { ./ck text lens/to-words.ck lens/all.ck < "$$1" | tr '\n' ' ' | tr -s ' '; }; \
   made() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/$$1.ck"; }; \
-  words() { made "$$1" "(bind lens.words {| (quote (list (list \"root\" root) $$2))})"; }; \
+  words() { made "$$1" "(bind lens.words {| (quote (list (lens.lexeme \"root\" root) $$2))})"; }; \
   merge() { cp "$$mw/$$2.ck" "$$mw/out.ck"; $(MERGE_AGAIN) --no-print-directory -s merge-nodes BASE="$$mw/$$1.ck" OURS="$$mw/out.ck" THEIRS="$$mw/$$3.ck" > "$$mw/said" 2>&1; }; \
   refused() { if merge $$1 $$2 $$3; then echo "settled: a merge that cannot stand was stored: $$4"; exit 1; fi; \
     cmp -s "$$mw/out.ck" "$$mw/$$2.ck" && tr '\n' ' '  < "$$mw/said" | tr -s ' ' | grep -qF -- "$$4" || { echo "settled: a refused merge changed OURS or did not name $$4:"; cat "$$mw/said"; exit 1; }; }; \
-  a='(list "a" $(call WORD_N,01))'; b='(list "b" $(call WORD_N,02))'; c='(list "c" $(call WORD_N,03))'; d='(list "d" $(call WORD_N,04) "p")'; g='(list "g" $(call WORD_N,07))'; \
-  a1='(list "a" $(call WORD_N,11))'; b2='(list "b" $(call WORD_N,12))'; dp='(list "d" $(call WORD_N,04) "p" "q")'; dn='(list "d" $(call WORD_N,14) "p")'; \
-  m='(list "m" $(call WORD_N,22))'; n='(list "n" $(call WORD_N,21) "r")'; dq='(list "d" $(call WORD_N,14) "p" "q")'; \
+  a='(lens.lexeme "a" $(call WORD_N,01))'; b='(lens.lexeme "b" $(call WORD_N,02))'; c='(lens.lexeme "c" $(call WORD_N,03))'; d='(lens.lexeme "d" $(call WORD_N,04) "p")'; g='(lens.lexeme "g" $(call WORD_N,07))'; \
+  a1='(lens.lexeme "a" $(call WORD_N,11))'; b2='(lens.lexeme "b" $(call WORD_N,12))'; dp='(lens.lexeme "d" $(call WORD_N,04) "p" "q")'; dn='(lens.lexeme "d" $(call WORD_N,14) "p")'; \
+  m='(lens.lexeme "m" $(call WORD_N,22))'; n='(lens.lexeme "n" $(call WORD_N,21) "r")'; dq='(lens.lexeme "d" $(call WORD_N,14) "p" "q")'; \
   words base "$$a $$b $$c $$d $$g"; words ours "$$n $$a1 $$b $$c $$dp"; words theirs "$$m $$a $$b2 $$c $$dn $$g"; \
   merge base ours theirs || { echo "settled: two sides' word changes did not merge:"; cat "$$mw/said"; exit 1; }; \
   words want "$$n $$m $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
   merge base theirs ours || { echo "settled: two sides' word changes did not merge the other way round:"; cat "$$mw/said"; exit 1; }; \
   words want "$$m $$n $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
-  words other "$$m (list \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
-  words taken "(list \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
-  words onto "(list \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
+  words other "$$m (lens.lexeme \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
+  words taken "(lens.lexeme \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
+  words onto "(lens.lexeme \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
   made chain '(seq (bind \#281474976710700 {| 7771234}) (bind \#281474976710701 {| (quote \#281474976710700)}) (bind \#281474976710702 {| (\#281474976710701)}) (bind \#281474976710703 {| (tuple (quote \#281474976710701) (\#281474976710702))}) (bind \#281474976710704 (lazy (tuple (quote \#281474976710700) $$0))) (bind \#281474976710705 {x | (\#281474976710704 x)}) (bind \#281474976710706 {| (quote (list \#281474976710700 \#281474976710702))}))'; \
   printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck > "$$mw/chain.rows"; test "$$(awk -F'\t' '$$4 == "ok"' "$$mw/chain.rows" | wc -l | tr -d ' ')" = 7 || { echo "settled: seven planted definitions were not all to move: $$(cat "$$mw/chain.rows")"; exit 1; }; \
   printf '%s\n%s\n' "$$mw/chain.ck" "$$(awk -F'\t' '$$4 == "ok" { printf "%s %s ", $$2, $$3 }' "$$mw/chain.rows")" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/chained.ck"; \
