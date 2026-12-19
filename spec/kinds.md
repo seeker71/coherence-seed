@@ -198,17 +198,12 @@ of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the ow
 | `b.leaf` | a leaf, of whatever blueprint |
 | `b.anything`, an interface, `b.any`, a function type | not tested |
 
-`node` is a composite, and it is tested. The packages had declared it also for any Form value, a leaf included
-(`nums.expand-templates`, `bml.integer` and every tree walker take one and begin with `(r.call leaf ..)`); those say
-`b.anything` now, the kind an author declares when the code takes any value, and a field declared so is counted
-*declared*, not unproved. A language writes `b.anything` and `b.leaf` as it writes `node`: a leaf kind with no
-declaration and no row is the lens's node type (`write.type`), so no output moved. How each declaration was settled:
-a `node` parameter the body itself asks `leaf` of (33) is `b.anything`; for the rest the runs said it. Every package
-was rendered in TypeScript, and seven in the six other languages, with refusals noted and not stopped ("A refusal is
-a signal" below), which named thirteen slots of the writer at once (one of them, the expression `write.typed` is given, kept its union, widened by the leaves the runs gave it); the catalogue named the others one fault at a
-time: the BML tree readers and the x64 expression walkers take leaves and composites (`b.anything`), `part.load` and
-the three under it take a package or a list of types (`(b.union node list)`, the order the lenses have a row for), the validators of `voice` take what
-they validate. 27 `node` parameters and 2 results stayed `node` and hold under the test.
+A `node` is a composite. A reader that takes any value declares `b.anything`.
+The BML integer reader takes the packed token from `bmf.span` as a leaf, as do
+its byte readers. The TypeScript writer represents `b.leaf` as
+`Node | string | number | boolean | Entry` so a computed packing blueprint can return
+a native value. A kind without a declaration or a language row defaults to the
+lens's node type (`write.type`).
 
 ## A refusal is a signal
 

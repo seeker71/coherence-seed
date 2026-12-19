@@ -718,10 +718,10 @@ define verify_packages
     if grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$work/copy.ts" && ! grep -q '^export function at(' "$$work/copy.ts"; then echo "a copy of a linked package was taken for an import of it"; exit 1; fi; \
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
-    errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
-    test -n "$${errors:-}" || { echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
+    errors=$$(cd "$$ts" && if deno check ./*.ts > check.out 2>&1; then echo 0; else sed 's/\x1b\[[0-9;]*m//g' check.out | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
+    test -n "$${errors:-}" || { cat "$$ts/check.out"; echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
     no_more deno-errors "$$errors" "deno check errors in the TypeScript of the packages"; \
-    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { echo "generated TypeScript modules failed to type-check"; exit 1; }; \
+    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { cat "$$ts/check.out"; echo "generated TypeScript modules failed to type-check"; exit 1; }; \
     anys=$$(for m in $$modules; do cat "$$ts/$$m"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
     no_more typescript-any "$$anys" "kinds written any in the TypeScript of the packages"; \
     clash() { (cd "$$1" && deno check ./nums-part.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -c 'TS2440\|TS2554' || true); }; \
