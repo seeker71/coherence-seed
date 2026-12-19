@@ -2339,8 +2339,8 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       uint32_t b = 0, lim = f.aux;        /* code that declines leaves the values to what lies beneath it. So does a */
       W->cut = f.cut; W->env = f.env;     /* lazy bound after this node began: it takes nodes, and here are answers */
       while ((nbind || nout) && (b = bound(op == STEP ? 0 : nd[f.node].bp, 0, lim)) && (is_lazy(B(b)->impl) || !apply(b, lim, a, c, f.env, 0))) { lim = under(b, lim); b = 0; }
-      if (b) break; else if (!ncp && (shared ? nn > sw && (op == HANDLE || op == AT || op == NATIVE_OP) : op == HANDLE && c == 1 && a[0] >= live_floor && a[0] > W->handed && since_floor())) { W->x = f.node; if (!shared && nn > sw) commit();   /* a number leaves or enters, or a leaf may publish: what is live settles first, */
-        if (op != AT && live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(); } if (shared) commit(); f.node = W->x; }   /* an incoming numeric handle must survive until AT consumes it */
+      if (b) break; else if (!ncp && (shared ? nn > sw && (op == HANDLE || op == NATIVE_OP) : op == HANDLE && c == 1 && a[0] >= live_floor && a[0] > W->handed && since_floor())) { W->x = f.node; if (!shared && nn > sw) commit();   /* a number leaves, or a leaf may publish: what is live settles first, */
+        if (live_floor && passing >= passend && (!shared || nn - sw >= LIVE_AT_EXIT || (nn - lb >= PINNED_AT && pressed()))) { live(); } if (shared) commit(); f.node = W->x; }
       if (op == UP || op == BASE || op == STEP) {       /* a node in hand is evaluated: by step where this node */
         if (c != 1) { fault(S_ARITY); break; }           /* stands; by the others where the implementation's user */
         if (!a[0]) { nothing_as(S_NOTHING_IN); break; }
@@ -2387,7 +2387,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
         break;
       }
       if (op > LAST) { fault(S_KIND); break; }       /* an entry only code ran, and the code declined these values */
-      base(op, a, c, f.env, f.node); break; }
+      base(op, a, c, f.env, f.node); if (op == AT && shared && !ncp && nn > sw) commit(); break; }  /* Resolve the number first so forwarding updates W->v. */
     default: die("the cell of frame left a frame it takes itself");
     }
     } break; }
