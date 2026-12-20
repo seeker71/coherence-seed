@@ -102,7 +102,11 @@ profile:
 # caller's region, substrate and image folder, so a recipe that names its own never makes it one of theirs, and each call
 # enters one saved start.
 FB = env -u CK_FB -u CK_SHARE -u CK_IMAGES -u CK_DIGESTS ./ck text tools/fb.ck region/all.ck
-fb = echo $(1) | $(FB)
+fb = $(if $(filter drop,$(firstword $(1))),{ $(call declined,$(wordlist 2,$(words $(1)),$(1))) echo $(1) | $(FB); },echo $(1) | $(FB))
+# Before a region is dropped, what its code declined is kept for the run that watches the flows, when one does: flows_run
+# names a folder in CK_DECLINES, and each region leaves there the rows of saved("declined"), its recipe, kind and reason
+# with how many calls (nums/queries.ck), in a file named by the region's name without its digits.
+declined = { [ -z "$${CK_DECLINES:-}" ] || { ck_declined=$$(printf "region(\"%s\") saved(\"declined\")\n" $(1) | ./ck text nums/ask.ck 2> /dev/null) && [ -n "$$ck_declined" ] && printf "%s\n" "$$ck_declined" >> "$$CK_DECLINES/$$(printf %s $(1) | tr -d 0-9 | tr / :)"; } || :; };
 # The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
 tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
@@ -909,7 +913,8 @@ check-image: seed-run
 # most the cells came to while it ran, the asker writes the level it left, the level and the pages charged are back within a
 # page of where they started, and the give record says a give-back returned pages to the host. It asks the same of a run that
 # is a member of a named substrate, started beside it.
-# Beside it ground/ab-live.ck calls three entries in a loop; a second process loads form/ab.ck into it, offers each a new recipe and
+# Beside it ground/ab-live.ck calls three entries in a loop, and ground.paired, which it compiles itself and which calls its sibling
+# ground.parity, so its region says whether code compiled in the run calls a sibling (make check names what it declined); a second process loads form/ab.ck into it, offers each a new recipe and
 # reads saved("ab") from its region while it runs. The run is first given work of some 1,200 steps to do between its steps every
 # 4,096 (walked.during), which lands inside one side's call or another by where the run stands: a side is judged by the steps of
 # its binding and named callees, which exclude that work, so the verdicts do not move with it. The check asks the run until it has decided all three, then reads the region
@@ -1221,16 +1226,34 @@ $(1) /usr/bin/time -p $(call grouped,$$t) sh -c 'echo $$$$ > "$$0"; exec "$$@"' 
 endef
 told = [ $$r = ok ] || tell $$target "said: $$(grep -v -e '^real ' -e '^user ' -e '^sys ' -e '^make[^ ]*: \*\*\*' "$$t/$$target.log" | tail -4 | LC_ALL=C tr -d '"\\\000-\011\013-\037' | tr '\n' ' ' | tr -s ' ' | cut -c1-900)" 0 0; tell $$target $$r $$(( $$(date +%s) - s )) $$cpu;
 run_close = total=$$(( $$(date +%s) - start )); paced=$$(tail -1 "$$t/pace" 2> /dev/null | awk -v total=$$total '{ p = $$1 > 0 ? total * $$2 / $$1 : total; if (p > total) p = total; printf "%d", p + 0.5 }'); paced=$${paced:-$$total}; tell machine paced $$total $$paced; ask '(note "run.end" yes)' > /dev/null; n=0; while kill -0 $$(cat "$$t/run.pid") 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done;
+# What the flows' code declined, held against what the tree keeps: each record of ground/kept-declines.ck is a recipe, a
+# kind and a reason (as saved("declined") answers them) and why that decline stays. $(call declines_new,DIR,KEPT) sums the rows
+# a run's regions left in DIR by recipe, kind and reason, and says each that KEPT does not keep, with its calls and regions.
+declines_new = kept=$$(printf '%s\n' 'file("$(2)") * {.0, .1, .2}' | ./ck text nums/ask.ck 2> /dev/null) || kept=; \
+  for f in $(1)/*; do [ -f "$$f" ] && awk -F'\t' -v at="$$(basename "$$f" | tr : / | sed 's/\.\.*/./g; s/\.$$//')" '{ print $$0 "\t" at }' "$$f"; done | \
+  awk -F'\t' -v kept="$$kept" 'BEGIN { n = split(kept, k, "\n"); for (i = 1; i <= n; i++) K[k[i]] = 1 } { key = $$1 "\t" $$2 "\t" $$3; if (key in K) next; if (!(key in c)) o[++m] = key; c[key] += $$4; if (index(w[key] " ", " " $$5 " ") == 0) w[key] = w[key] " " $$5 } \
+    END { for (i = 1; i <= m; i++) { split(o[i], p, "\t"); printf "%s kind %s reason %s, %d calls in%s\n", p[1], p[2], p[3], c[o[i]], w[o[i]] } }'
+# After the flows: each decline no record keeps is named, as guidance, not failed; so are the records this tree keeps and the
+# tree it came from (BASE, as check-bare asks it) did not. A planted row the tree keeps and one it does not are read the same way first.
+declines_said = mkdir "$$t/planted"; printf 'stream.word\t3\t0\t10\nground.paired\t3\t0\t2\n' > "$$t/planted/:ck.enter."; printf 'ground.paired\t3\t0\t1\n' > "$$t/planted/:ck.ask..ab"; \
+  planted=$$($(call declines_new,$$t/planted,ground/kept-declines.ck)); [ "$$planted" = 'ground.paired kind 3 reason 0, 3 calls in /ck.ask.ab /ck.enter' ] || { failed="$$failed declines"; echo "declines: of a planted kept decline and a planted new one in two regions, the new one alone was not named with its calls and regions: '$$planted'"; }; \
+  new=$$($(call declines_new,$$CK_DECLINES,ground/kept-declines.ck)); calls=$$(cat "$$CK_DECLINES"/* 2> /dev/null | awk -F'\t' '{ s += $$4 } END { print s + 0 }'); \
+  $(comparison_base) since=; before=; if [ -n "$$base" ] && git show "$$base:ground/kept-declines.ck" > "$$t/kept-before" 2> /dev/null; then before=$$(printf '%s\n' "file(\"$$t/kept-before\") * {.0, .1, .2}" | ./ck text nums/ask.ck 2> /dev/null); fi; \
+    [ -z "$$base" ] || since=$$(printf '%s\n' 'file("ground/kept-declines.ck") * {.0, .1, .2, .3}' | ./ck text nums/ask.ck | awk -F'\t' -v before="$$before" 'BEGIN { n = split(before, b, "\n"); for (i = 1; i <= n; i++) B[b[i]] = 1 } !(($$1 "\t" $$2 "\t" $$3) in B) { printf "%s kind %s reason %s, %s; ", $$1, $$2, $$3, $$4 }'); \
+  if [ -n "$$new" ]; then echo "declines: as guidance, the flows' code declined where no record of ground/kept-declines.ck keeps it: $$(printf %s "$$new" | tr '\n' ';'); make ask Q='region(\"/ck.name\") saved(\"declined\")' says it of a kept region"; \
+  else echo "declines: the flows' code declined $$calls times, each a decline ground/kept-declines.ck keeps with its reason"; fi; \
+  [ -z "$$since" ] || echo "declines: kept here and not in the tree this came from ($(BASE)): $$since";
 # $(call flows_run,NAME,TARGETS,FILE,FIRST,LAST): targets one after another under the run's watch, each a group of its own, the
 # state the rows of a region named in FILE. FIRST is said once the run's folder $$t stands, LAST before the line of the seconds.
 define flows_run
 $(run_dir) start=$$(date +%s); failed=; $(pace_sampler) short=none; $(4); $(call run_open,$(1),$(3)) \
   echo "$(1): its state is the region $$run, a row for each thing that happens to a flow; while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck"; \
+  export CK_DECLINES="$$t/declines"; mkdir "$$CK_DECLINES"; \
   for target in $(2); do s=$$(date +%s); r=ok; tell $$target running 0 0; \
     $(call watched,,$(MAKE) --no-print-directory $$target); \
     case $$r in ok) ;; STOPPED*) failed="$$failed $$target"; echo "$(1): $$target still ran after $(LIMIT) s, counted at the pace of a quiet run; it was stopped, with every process it started";; *) failed="$$failed $$target";; esac; \
     $(told) done; \
-  $(run_close) $(5); \
+  $(run_close) $(5); $(declines_said) \
   [ ! -s "$$t/untold" ] || { failed="$$failed rows"; echo "$(1): the run $$run took no row it was told: $$(tr '\n' ';' < "$$t/untold")"; }; \
   echo "$(1): its flows took $$total s by the clock, $$paced s at the pace of a quiet run$$([ -n "$$failed" ] && echo "; failed:$$failed" || echo ", each within its $(LIMIT) s")"; [ -z "$$failed" ]
 endef

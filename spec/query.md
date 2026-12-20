@@ -52,6 +52,7 @@ Tokens stand apart: a space between steps and around `=`, `<` and the other sign
 | `(a, b)` | what a answers, then what b answers |
 | `"text"` `12` `'word` `word` | the text, the number, the entry. A bare word that is a step of the language is the step, so the entry `count` is written `'count`. |
 | `word` `names` `declared` | the lexicon's word for an entry; the names beside a recipe (after `learn`); the shape a package declares for an entry |
+| `listed` | the entry a catalogue number names, as a region's row holds a recipe by its number; any other subject as it is |
 | `parts` `methods` `up` | reflect ([`spec/reflect.md`](reflect.md)): the parts and the methods of a blueprint, an entry or a declared shape, each part a row with `.place` `.name` `.kind` `.many`; the blueprint of the subject, that one's, up to the root. A row of a region is read the same way: its blueprint is the `bp` its record carries, and its parts are its record's fields in `region/layout.ck`, of kind `node` for a handle, `int` for a number and `bytes` otherwise, so `^`, `up`, `*` and `.2` read a row as they read a node |
 | `parameters` `result` `arity` | reflect, of any recipe: a declared function, a method, an operation of the bootstrap, a plain or closed recipe |
 | `made('kind)` `written('emit.words)` | emit: the subject, a list of parts, made an instance of that blueprint, refused if its parts do not fit; the subject written in a form (`emit.records`, `emit.print`, `emit.words`), or a package path rendered with `written("nums/lang-java.ck")` |
@@ -170,6 +171,13 @@ handler still appears in the histogram.
 make ask Q='region("/ck.name") saved("form-fallback-histogram") | take(10)'
 make ask Q='region("/ck.name") saved("form-fallbacks") | take(3)'
 ```
+
+`saved("declined")` says the same events by recipe, kind and reason, with how many calls: the
+recipe by its word (`listed`), so a run says which of its recipes the walker answered in place of
+code. Before a region of `make check`'s flows is dropped its rows are kept, and after the flows
+each recipe, kind and reason that no record of `ground/kept-declines.ck` keeps is named, as
+guidance and not failed, as are the records this tree keeps and the tree it came from did not. A
+decline a change means to keep is a record there, with why it stays.
 
 For a NUMS program run with `CK_FB=/ck.name`, ask the kept region for the phase,
 the reason and the declaration with its actual arguments.
