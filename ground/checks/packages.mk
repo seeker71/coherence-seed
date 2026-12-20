@@ -136,8 +136,8 @@ RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
 ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$k 2> /dev/null && (ends $$k); kill -9 $$k 2> /dev/null || :; done; }; trap 'exit 1' HUP INT TERM
 
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
-# does for the targets Form's estimator says emit for.
-stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck" > /dev/null; CK_IMAGES=$(1) ./ck run ground/add.ck > /dev/null
+# does for the targets Form's estimator says emit for. A start of it that fails says which and what it said, as its last words.
+stage_folder = for staged in 1 2; do said=$$(if [ $$staged = 1 ]; then CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck"; else CK_IMAGES=$(1) ./ck run ground/add.ck; fi 2>&1) || { echo "stage: start $$staged of 2 of the folder $(1) (1: the stage's leaves and passes, walked; 2: entered through them) ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; }; done
 # Each writer layout needs its own stage image. Compile once with room for the compiler,
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
 # with the walker and check the framebuffer for calls answered by compiled code.
@@ -158,7 +158,7 @@ define verify_packages
   if $(packages_arm); then \
     mkdir "$$work/stage"; export CK_IMAGES="$$work/stage"; \
     ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
-      printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck > /dev/null ); \
+      said=$$(printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck 2>&1) || { echo "stage: the Java render that compiles the writer into the stage folder ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; } ) || exit 1; \
     if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then export CK_MEMORY_BYTES=1073741824; else $(call stage_folder,"$$CK_IMAGES"); fi; \
   fi; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
@@ -176,7 +176,10 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
-        PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
+        counts() { PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages; }; \
+        counts || { git -C "$(CURDIR)" show "$$base:nums/libraries.ck" | cmp -s - nums/libraries.ck && exit 1; \
+          echo "packages: $(BASE)'s nodes do not render under this tree's nums/libraries.ck, so they are counted under their own"; \
+          git -C "$(CURDIR)" show "$$base:nums/libraries.ck" > nums/libraries.ck; counts; } ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   mkfifo "$$work/turns"; exec 9<> "$$work/turns"; printf '%$(MUTANTS_AT_ONCE)s' '' >&9; \
   pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!"; }; \
@@ -956,6 +959,7 @@ define verify_packages
   fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
+    grep '^packages: .* counted under their own$$' "$$work/base.out" || :; \
     mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
     b=0; ls -t "$(BASE_COUNTS)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(BASE_COUNTS)/$$f"))); [ $$b -le $(BASE_COUNTS_BYTES) ] || rm -f "$(BASE_COUNTS)/$$f"; done; fi; \
   while read -r name n what; do \

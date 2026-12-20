@@ -1708,7 +1708,9 @@ TOGETHER := 3
 # Each setting has its own working directory for files the witness creates.
 # The substrate witness waits for a peer. Its bounded-store variant checks that collection is active.
 # Then ground/patterns.ck runs again and again in one folder, past the run whose start is due and chooses code (27 here):
-# its pattern keys count answers that can be absent, which code once counted and the walker does not (62cf4cf1).
+# its pattern keys count answers that can be absent, which code once counted and the walker does not (62cf4cf1). The run that
+# takes the due start on is held from the processor a third of the time, as a busy machine holds it: what the start keeps for saving
+# it and choosing is the process's processor time, within what the whole run had, not the clock, which a held run's grows past it.
 CHOSEN_RUNS := 40
 LIVE_APART := $(STORE) ground/store-bounded.ck
 # Give each collection pair the same seed. A previous program can install different compiler passes in its image.
@@ -1745,9 +1747,12 @@ ground-together: ck
 	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.chosen.$$$$ ./ck text ground/patterns.ck; }; \
 	  seen() { printf 'region("/ck.chosen.%s") {saved("walked-share") .0, saved("walked-share") .1}\n' $$$$ | env -u CK_IMAGES ./ck text nums/ask.ck | tr '\t' ' '; }; \
 	  bad() { echo "chosen: ground/patterns.ck, run again in a folder of its own until its start was due and code was chosen for it, answered what the walker does not or walked as much ($$1; want $$want)"; exit 1; }; \
-	  while [ $$i -le $(CHOSEN_RUNS) ]; do [ "$$(run)" = "$$want" ] || bad "run $$i: $$(run | head -c 300)"; [ $$i != 2 ] || first=$$(seen | cut -d' ' -f1); i=$$((i + 1)); done; \
+	  start() { od -A n -v -t u4 -j 24 "$$d/images/coherence-seed-images/.walked" 2> /dev/null | awk -v want=$$1 '{ for (f = 1; f <= NF; f++) { w[n++ % 32] = $$f; if (n % 32 == 0 && w[13] == 2 && (want == "due" ? w[12] == 1 : w[10] + w[11] > 0)) { printf "%.0f\n", w[10] + 4294967296 * w[11]; exit } } }'; }; \
+	  held() { perl -e '$$p = fork; if (!$$p) { exec @ARGV[1 .. $$#ARGV]; exit 127 } while (waitpid($$p, 1) == 0) { kill "STOP", $$p; select undef, undef, undef, 0.1; kill "CONT", $$p; select undef, undef, undef, 0.2 } $$r = $$?; @t = times; open F, ">", $$ARGV[0]; printf F "%.0f\n", ($$t[2] + $$t[3]) * 1e9; exit($$r ? 1 : 0)' "$$d/processor" env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.chosen.$$$$ ./ck text ground/patterns.ck; }; \
+	  at=; while [ $$i -le $(CHOSEN_RUNS) ]; do if [ -z "$$at" ] && [ -n "$$(start due)" ]; then at=$$i; got=$$(held); else got=$$(run); fi; [ "$$got" = "$$want" ] || bad "run $$i: $$(printf %s "$$got" | head -c 300)"; [ $$i != 2 ] || first=$$(seen | cut -d' ' -f1); i=$$((i + 1)); done; \
 	  set -- $$(seen); [ "$$1" -lt "$$first" ] && [ "$$2" -gt 0 ] || bad "the first warm run walked $$first steps, the last $$1 with $$2 uses by code"; \
-	  echo "chosen: ground/patterns.ck answered the walker in each of $(CHOSEN_RUNS) runs in a folder of its own, past the run where its start was due and code was chosen for it: the first warm run walked $$first steps, the last $$1 with $$2 uses by code"
+	  cost=$$(start kept); used=$$(cat "$$d/processor" 2> /dev/null || true); [ -n "$$at" ] && [ -n "$$cost" ] && [ -n "$$used" ] && [ "$$cost" -le "$$used" ] || bad "run $${at:-none} took its due start on while it was held from the processor a third of the time: the start keeps $${cost:-no} ns for saving it and choosing code, where the whole run had $${used:-no} ns of the processor, so what it kept is the clock's"; \
+	  echo "chosen: ground/patterns.ck answered the walker in each of $(CHOSEN_RUNS) runs in a folder of its own, past the run where its start was due and code was chosen for it: the first warm run walked $$first steps, the last $$1 with $$2 uses by code; run $$at took the start on while it was held from the processor a third of the time and kept $$cost ns for saving it and choosing, within the $$used ns of the processor the whole run had"
 
 # ground/lens-round-trip.ck shows, reads and stores again the files a start noted, or the lens's own two when none did.
 # Beside the others, above, it reads the few $(FEW) notes. Here every stored node file under the tree is read, as the tree

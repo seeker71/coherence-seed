@@ -714,7 +714,8 @@ replacement recipe starts with its own count. A run that enters an image claims 
 under the ledger lock. A run that loads startup files can also choose code. Both paths check
 whether the start can be saved before compiling. They restore the prior state if saving fails
 during the choice. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
-A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
+A chooser with a measured handoff uses the observed image cost: the processor time the claiming process spent saving the start
+and choosing, and per recipe compiled, never the clock, so a claim made on a busy machine keeps what a quiet one keeps. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:

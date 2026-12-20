@@ -47,12 +47,12 @@
 static void *h_completion(dispatch_block_t event) { return event ? (void *)Block_copy(^(void *value){ (void)value; event(); }) : (void *)dispatch_block_create(0, ^{}); }
 static void *h_dlsym(void *handle, const char *name) { return handle == RTLD_DEFAULT && !strcmp(name, "ck_completion") ? (void *)h_completion : dlsym(handle, name); }
 #define h_profile_clock() ((int64_t)clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) /* elapsed awake time for timed and coded */
-static int64_t h_clock(void) { return (int64_t)clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW); }
+static int64_t h_clock(int work) { return (int64_t)clock_gettime_nsec_np(work ? CLOCK_PROCESS_CPUTIME_ID : CLOCK_MONOTONIC_RAW); }
 #define STAMP(st, w) (st).st_##w##timespec   /* a file's time of change (m) or of status (c) as the host names it */
 #else
 static void *h_dlsym(void *handle, const char *name) { return dlsym(handle == (void *)(intptr_t)-2 ? RTLD_DEFAULT : handle, name); }   /* Darwin's default handle is -2, Linux's NULL. */
-#define h_profile_clock h_clock
-static int64_t h_clock(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
+#define h_profile_clock() h_clock(0)
+static int64_t h_clock(int work) { struct timespec t; clock_gettime(work ? CLOCK_PROCESS_CPUTIME_ID : CLOCK_MONOTONIC, &t); return (int64_t)t.tv_sec * 1000000000 + t.tv_nsec; }
 #define STAMP(st, w) (st).st_##w##tim
 #endif
 /* Code leaves name the Seed calling convention and the processor that implements it. */
@@ -106,7 +106,7 @@ typedef struct {
   int64_t (*exchange)(const char *, const uint8_t *send, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write);   /* a local socket: send n, read to its end; -3 past seconds (0: no limit) */
   int64_t (*file_write)(const char *, const uint8_t *, uint64_t n);   /* a file written whole under a name of its folder, then renamed */
   Ret (*call)(void *fn, const int64_t *a);
-  int64_t (*clock)(void);                          /* nanoseconds that only move forward */
+  int64_t (*clock)(int work);                      /* nanoseconds that only move forward: the clock's, or with work this process's on the processor */
   void *(*symbol)(const char *name);               /* where the host keeps what it calls by that name */
   void (*guard)(void (*on)(int), void *stack, size_t n);   /* a fault of the processor is handed to on, on its own stack */
   uint64_t (*memory)(void);                        /* available bytes on this host now */
@@ -307,7 +307,7 @@ static int64_t read_to_end(int fd, uint8_t *to, uint64_t cap, uint64_t *written,
     }
     uint64_t chunk = admitted - n;
     if (until) {                          /* wait for the peer only until then; past it the peer has not answered */
-      int64_t left = until - h_clock(); struct pollfd p = { fd, POLLIN, 0 };
+      int64_t left = until - h_clock(0); struct pollfd p = { fd, POLLIN, 0 };
       int ready = left > 0 ? poll(&p, 1, (int)((left + 999999) / 1000000)) : 0;
       if (ready < 0 && errno == EINTR) continue;
       if (ready <= 0) { result = -3; break; }
@@ -350,7 +350,7 @@ static int64_t h_file_read(const char *path, uint8_t *to, uint64_t cap, uint64_t
  * has not taken the request and ended its answer by then has not answered: -3. */
 static int64_t h_exchange(const char *path, const uint8_t *out, uint64_t n, uint8_t *to, uint64_t cap, uint64_t *written, int64_t seconds, int keep_write) {
   struct sockaddr_un at = { .sun_family = AF_UNIX }; *written = 0;
-  int64_t until = seconds > 0 ? h_clock() + seconds * 1000000000LL : 0;
+  int64_t until = seconds > 0 ? h_clock(0) + seconds * 1000000000LL : 0;
   if (strlen(path) >= sizeof at.sun_path) return -1;
   memcpy(at.sun_path, path, strlen(path) + 1);
   int fd = socket(AF_UNIX, SOCK_STREAM, 0); if (fd < 0) return -1;
@@ -2255,7 +2255,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
     default:                              /* call, arithmetic, eq, lt, native, parts: children first, in order */
       if (!c) {
         while (b && !apply(b, lim, hand, 0, W->env, 0)) b = bound(nd[x].bp, 0, lim = under(b, lim));
-        if (!b) { if (op == CLOCK) { fb->me.taken += reading; answer(mki(host.clock())); } else if (op == HOST_TARGET) answer(catalogue(HOST_ABI ? HOST_ABI : NO)); else fault(S_ARITY); }
+        if (!b) { if (op == CLOCK) { fb->me.taken += reading; answer(mki(host.clock(0))); } else if (op == HOST_TARGET) answer(catalogue(HOST_ABI ? HOST_ABI : NO)); else fault(S_ARITY); }
         break; }
       a = in_hand(c); i = 0;              /* the children that stand are valued here: when all are, the node has its values in this step; */
       while (i < c && stands(KID(x, i), DEEP) && valued(KID(x, i), &a[i])) i++;      /* else the first that does not is walked, after links of */
@@ -2904,10 +2904,10 @@ static int walked_choose(uint64_t *per, int starts) {
   if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)] & PM) || (n = ledger_call(&c)) <= 0) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
   if (!snapshot(&before, 0)) { let_go(&before); return 0; }
   q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
-  c.ns = host.clock(); choosing = 1; run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock() - c.ns; a = W->v;
+  c.ns = host.clock(1); choosing = 1; run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock(1) - c.ns; a = W->v;
   c.op = 7; c.n = can_rest() && W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = c.n ? (int64_t)(intptr_t)(bytes + nd[a].off) : 0; c.sum = (int64_t)(fb->me.trodden - from);
   if (!c.n) { put_back(&before); nreads = reads_n; } n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
-  fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; if (n & 1) fb->me.choosing += (uint64_t)c.sum;   /* the chooser's runs and steps are the region's */
+  fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; fb->me.choosing += (uint64_t)c.sum * (n & 1);   /* the chooser's runs and steps are the region's */
   if ((n = n >> 1 & 1)) { settle(); image_rest(starts); } if (c.n && (!n || rested.later)) { put_back(&before); nreads = reads_n; n = 0; }
   let_go(&before); *per = (uint64_t)c.ns; return (int)n;
 }
@@ -2948,10 +2948,10 @@ static int command(int argc, char **argv) {
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
-    int ready = keyed && can_rest(), again = ready && warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(); uint64_t per = 0; if (!(ready && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
+    int ready = keyed && can_rest(), again = ready && warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(1); uint64_t per = 0; if (!(ready && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
-    LedgerCall cost = { .op = 4, .ns = again ? (int64_t)(host.clock() - t0) : 0, .sum = (int64_t)per }; if (cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took, measured, kept by that start */
+    LedgerCall cost = { .op = 4, .ns = (host.clock(1) - t0) * again, .sum = (int64_t)per }; if (cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took of this process on the processor, kept by that start */
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
