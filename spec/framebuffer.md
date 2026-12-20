@@ -712,7 +712,9 @@ bindings added after startup, steps handed to the ledger and total walked steps.
 overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
 On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
-under the ledger lock. A run that loads startup files can also choose code. Both paths check
+under the ledger lock. A start with no handoff of its own walks first. The chooser receives
+the steps saved at the claim and the rule’s compiler cost in steps. At the walker’s normal
+sampling points it gives back a choice that has spent that work. Both paths check
 whether the start can be saved before compiling. They restore the prior state if saving fails
 during the choice. If the first claim wrote shared compiler code but could not keep the
 start, the ledger makes it due once more. The next claimant checks the saved code before
