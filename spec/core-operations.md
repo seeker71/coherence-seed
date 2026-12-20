@@ -800,7 +800,9 @@ givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes 
 and is how a holder the forwarding misses is found, and `CK_LIVE=0` never gives back this way,
 which is the engine to compare against. A program's answer is the same at every setting.
 
-Three things stay where they are. What the start made lies below a floor and is never moved.
+Three things stay where they are. A private walker protects the completed part of the start
+and collects temporary nodes while loading each new file, normally when the node
+population grows by an eighth. The program keeps the completed start below its collection floor.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
 back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
@@ -1348,7 +1350,7 @@ bits and the incoming carry. `antt.check` checks the claim and every row
 against both expressions, the bitwise full adder and the small integer sum.
 Each row determines both the low bit and the next carry. Equal incoming
 carries therefore give equal next carries and output bits. Starting at zero
-and discarding the last carry gives equality modulo 2⁶⁴. `math.wadd` runs that
+and discarding the last carry gives equality modulo 2⁶⁴. `math.wrapping-add` runs that
 recurrence as a reference.
 
 The lifting of the bit rule to a word, the instruction meanings, the primitive

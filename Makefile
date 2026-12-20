@@ -151,7 +151,7 @@ TALLY = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read
 # without it. STAGE_FIXED answers whether that leaf writes itself. A start through the stage keeps its image in the shared folder
 # whatever CK_IMAGES names, as make header does, so a target of the full run, whose folder is its own, enters the leaf the
 # machine wrote for that writer and does not write it again (5 s of a core).
-# A stage folder, the stage's leaves and the passes made in an empty image folder, is made under STAGE_BYTES: check-header
+# A stage folder, the stage's leaves and the passes made in empty image and compiler folders, is made under STAGE_BYTES: check-header
 # makes one under that bound, with the machine stack of the full run, which is charged with it, and builds the seed through it.
 ifeq ($(shell uname -m),x86_64)
 # The x64 baseline compiles return and restore directly. Run the optimizing
@@ -1069,7 +1069,7 @@ check-live: ck
 	    ./ck run "$$work/neighbour.ck" 3<>"$$work/give" >"$$work/neighbour" 2>&1 & neighbour=$$!; \
 	    for t in $$(seq 1 200); do [ -s "$$work/claimed" ] && break; sleep 0.05; done; \
 	    CK_ACCOUNT=$$acct CK_FB=$$waits ./ck run "$$work/grows.ck" >"$$work/grown" 2>&1 & run=$$!; \
-	    waited() { $(call fb,show $$waits) 2>/dev/null | sed -n "s/.*waited on the machine's account \([0-9]*\) ns.*/\1/p"; }; \
+	    waited() { echo show $$waits waited | CK_NO_BOOT=1 $(FB) 2>/dev/null | grep -E "^[0-9]+$$" || :; }; \
 	    for t in $$(seq 1 100); do seen=$$(waited); [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && break; sleep 0.1; done; \
 	    kill -0 $$run 2>/dev/null && live=yes || live=no; printf g >"$$work/give"; wait $$neighbour; wait $$run; ended=$$?; all=$$(waited); $(call fb,drop $$waits) >/dev/null; \
 	    [ -n "$$seen" ] && [ "$$seen" -gt 0 ] && [ $$live = yes ] && [ $$ended = 0 ] && [ "$$(cat "$$work/grown")" = 'node [#4 00004004]' ] && [ "$$(cat "$$work/neighbour")" = 'node [#4 01]' ] && [ "$$all" -ge "$$seen" ] || { echo "account: a run beside a neighbour holding all of the machine's account but 32 MiB was seen waiting '$$seen' ns, running $$live, ended $$ended with '$$(cat "$$work/grown")', the neighbour '$$(cat "$$work/neighbour")', waited in all '$$all' ns"; exit 1; }; \
@@ -1429,7 +1429,7 @@ check-header: ck
 	  cp baseline.kept form/baseline.aarch64.ck; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
 	@staged=$(scratch_dir); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
-	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(STAGE_WARM) 2>&1 | tail -n 1); \
+	  made=$$(CK_NO_BOOT=1 CK_CODE="$$staged/compiler" CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(STAGE_WARM) 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
 	  rm -rf .ck-header-stage; cp -R "$$staged" .ck-header-stage; \
 	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && $(REMAKE) | cmp -s - ice/remake.ck && $(REMAKE_X86) | cmp -s - ice/remake-x86.ck && $(TALLY) | cmp -s - ice/tally.ck && \
@@ -1699,7 +1699,7 @@ ground-isolated: ck $(KINDS)
 # each part runs its rows one after another in one process, which is entered from the image of its start, saved at rest by
 # the process before it; the image must be the one that process saved, not one made again: so each expectation is held cold,
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
-TOGETHER := 3
+TOGETHER := 5
 # Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
 # A pair that differs is run once more in its own folders, which says whether their state brings it back, and its two answers and
@@ -1722,18 +1722,19 @@ ground-together: ck $(KINDS)
 	  test -s "$$d/live"; mkdir "$$d/seed"; CK_IMAGES="$$d/seed" ./ck run ground/add.ck >/dev/null; \
 	  for v in 0 16; do mkdir "$$d/k$$v" "$$d/cwd$$v"; for entry in "$$PWD"/*; do ln -s "$$entry" "$$d/cwd$$v/"; done; done; \
 	  $(call DEAL,0,$(DEALT_SLICE)) > "$$d/slice"; \
-	  { k=0; while [ $$k -lt $(TOGETHER) ]; do printf 'part\0%s\0' "$$k"; k=$$((k+1)); done; \
-	    while IFS= read -r path; do printf 'pair\0%s\0' "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
+	  { while IFS= read -r path; do case " $(DEALT) " in *" $$path "*) printf '%s\0%s\0' 0 "$$path" 16 "$$path";; esac; done < "$$d/live"; \
+	    k=$(TOGETHER); while [ $$k -gt 0 ]; do k=$$((k-1)); printf 'part\0%s\0' "$$k"; done; \
+	    while IFS= read -r path; do case " $(DEALT) " in *" $$path "*) continue;; esac; printf 'pair\0%s\0' "$$path"; done < "$$d/live"; } > "$$d/jobs"; \
 	  xargs -0 -n 2 -P 6 sh -ec 'd=$$LIVE_D; mode=$$1; path=$$2; \
 	    if [ "$$mode" = part ]; then start="$$d/$$path.ck"; export CK_IMAGES="$$d/$$path"; mkdir "$$CK_IMAGES"; $(call begun,"$$CK_IMAGES"); \
 	      printf "(seq (note \"files\" (quote (list \"lens/lens.ck\" \"lens/rows.ck\" \"ground/units.ck\"))) (note \"part\" (quote (list %s $(TOGETHER)))) (note \"compiles.part\" (quote (list 0 $(DEALT_SLICE)))))" "$$path" | ./ck text lens/to-nodes.ck lens/all.ck > "$$start"; \
 	      ./ck run ground/add.ck region/all.ck "$$start" >/dev/null; saved=$$(ls -i "$$CK_IMAGES"); got=$$(./ck run ground/check.ck region/all.ck "$$start" 2>&1) || { rc=$$?; printf "ground-together part %s exited %s\n%s\n" "$$path" "$$rc" "$$got" >&2; exit "$$rc"; }; \
 	      if [ "$$got" != "node (#16)" ] || [ -z "$$saved" ] || [ "$$saved" != "$$(ls -i "$$CK_IMAGES")" ]; then echo "one run: part $$path of $(TOGETHER): $$got; image before $$saved, after $$(ls -i "$$CK_IMAGES")"; exit 1; fi; \
-	    else out="$$d/$${path##*/}"; slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
-	      for v in 0 16; do cd "$$d/cwd$$v"; images="$$out.$$v.images"; \
+	    else out="$$d/$${path##*/}"; slice=; settings="0 16"; if [ "$$mode" != pair ]; then settings=$$mode; slice="$$d/slice"; fi; \
+	      for v in $$settings; do cd "$$d/cwd$$v"; images="$$out.$$v.images"; \
 	        case "$$(uname -s)" in Darwin) cp -cRp "$$d/seed" "$$images";; *) cp -Rp "$$d/seed" "$$images";; esac; \
 	        CK_LIVE=$$v CK_IMAGES="$$images" CK_DIGESTS="$$d/k$$v" ./ck run "$$path" $$slice </dev/null > "$$out.$$v" 2>&1 || echo "exit $$?" >> "$$out.$$v"; \
-	      done; if cmp -s "$$out.0" "$$out.16"; then rm -r "$$out.0.images" "$$out.16.images"; fi; fi' sh < "$$d/jobs"; \
+	      done; if [ "$$mode" = pair ] && cmp -s "$$out.0" "$$out.16"; then rm -r "$$out.0.images" "$$out.16.images"; fi; fi' sh < "$$d/jobs"; \
 	  while IFS= read -r path; do n=$${path##*/}; cmp -s "$$d/$$n.0" "$$d/$$n.16" && continue; \
 	    at=$$(cmp "$$d/$$n.0" "$$d/$$n.16" | sed -n 's/.*differ: [a-z]* \([0-9]*\),.*/\1/p'); from=$$(( $${at:-1} > 100 ? $${at:-1} - 100 : 1 )); again=; \
 	    for v in 0 16; do slice=; case " $(DEALT) " in *" $$path "*) slice="$$d/slice";; esac; \
@@ -1743,9 +1744,9 @@ ground-together: ck $(KINDS)
 	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/k0" "$$d/k16" "$$kept/"; \
 	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
-	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.chosen.$$$$) > /dev/null 2>&1 || true' EXIT; mkdir -m 700 "$$d/images" "$$d/digests"; \
+	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; $(call fb,drop /ck.chosen.$$$$) > /dev/null 2>&1 || true' EXIT; mkdir -m 700 "$$d/images" "$$d/digests" "$$d/compiler"; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text ground/patterns.ck); first=; i=1; \
-	  run() { env CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.chosen.$$$$ ./ck text ground/patterns.ck; }; \
+	  run() { env CK_CODE="$$d/compiler" CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests" CK_FB=/ck.chosen.$$$$ ./ck text ground/patterns.ck; }; \
 	  seen() { printf 'region("/ck.chosen.%s") {saved("walked-share") .0, saved("walked-share") .1}\n' $$$$ | env -u CK_IMAGES ./ck text nums/ask.ck | tr '\t' ' '; }; \
 	  bad() { echo "chosen: ground/patterns.ck, run again in a folder of its own until its start was due and code was chosen for it, answered what the walker does not or walked as much ($$1; want $$want)"; exit 1; }; \
 	  start() { od -A n -v -t u4 -j 24 "$$d/images/coherence-seed-images/.walked" 2> /dev/null | awk -v want=$$1 '{ for (f = 1; f <= NF; f++) { w[n++ % 32] = $$f; if (n % 32 == 0 && w[13] == 2 && (want == "due" ? w[12] == 1 : w[10] + w[11] > 0)) { printf "%.0f\n", w[10] + 4294967296 * w[11]; exit } } }'; }; \

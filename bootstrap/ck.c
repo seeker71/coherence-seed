@@ -465,7 +465,7 @@ static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBST
 static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
-static int choosing;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
+static int choosing, shared_code_written;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
 static sigjmp_buf *volatile back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
   fb->me.taken += reading; if (ln) ln->refused++;   /* a growth refused, in a lane alone or shared */
@@ -494,11 +494,11 @@ static int machine_gives(uint64_t growth) {
 static void machine_takes(uint64_t old, uint64_t next) { uint64_t back = old / GROW_CHUNK == next / GROW_CHUNK ? 0 : old - next < GROW_CHUNK ? GROW_CHUNK : old - next; mine -= back < mine ? back : mine; if (claim) ST(claim[2], mine); }
 static int host_has_growth(uint64_t old, uint64_t next) {   /* how long its growths waited on the account, and those it gave up on, are state of its lane */
   if (old / GROW_CHUNK == next / GROW_CHUNK) return 1;
-  for (int waits = 0; !machine_gives(next - old < GROW_CHUNK ? GROW_CHUNK : next - old); waits++, ln->waited += 10000000) {
-    if (waits == 1000) { ln->starved++; return 0; }
-    usleep(10000);
-  }
-  return 1;
+  for (int64_t left = 10000000000LL; !machine_gives(next - old < GROW_CHUNK ? GROW_CHUNK : next - old);) {
+    if (left <= 0) { ln->starved++; return 0; }
+    int64_t slice = left < 10000000 ? left : 10000000, start = host.clock(0); usleep((unsigned)((slice + 999) / 1000));
+    int64_t elapsed = host.clock(0) - start; ln->waited += elapsed; left -= elapsed < slice ? elapsed : slice;
+  } return 1;
 }
 static uint64_t pages_for(uint64_t bytes_needed) { return (bytes_needed + FB_PAGE - 1) & ~(uint64_t)(FB_PAGE - 1); }
 static uint64_t area_extent(const Area *a, uint64_t count) {
@@ -1277,6 +1277,7 @@ static uint64_t next_collection(void) {
   if (affordable < interval) interval = affordable;
   return nn + (interval ? interval : 1);
 }
+static void collect_from_here(int frequent) { const char *s = getenv("CK_LIVE"); live_every = s ? (uint32_t)atoi(s) : frequent ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection(); }
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
 static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if ((!shared && live_every > 2 ? (uint64_t)live_every : 2) * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 1); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } fb->me.forwarding = 1; give_since(f, (uint32_t)ntk);
   fb->me.forwarding = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
@@ -1693,7 +1694,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
-    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0 && !strncmp(s, "ck:kept/", 8)) written_cache(kept_code[0], 2); ntext = m;
+    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0 && !strncmp(s, "ck:kept/", 8)) written_cache(kept_code[0], 2); else if (choosing && kept > 0 && put > 0 && !strncmp(s, "ck:once/", 8)) shared_code_written = 1; ntext = m;
     if (put < 0) { nothing_as(S_NO_FILE); } else W->v = E(YES);
     return;
   }
@@ -2825,23 +2826,23 @@ static void sow(int seen) {
   int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
-    H c = KID(r, 0); int64_t k = -1; char name[64]; void *fn;
-    if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
-      H d = KID(r, 1); int w = c == E(PACK), *had = w ? &nwriters : &nentries;   /* writer's recipe that stays its own whoever calls it */
+    H c = KID(r, 0), d = KID(r, 1);
+    if (c == E(RECIPE)) {   /* An exact derived recipe, interned alongside its source rows. */
+      if (!is_recipe(d)) die("a derived recipe of the seed is not a recipe");
+      nd[d].trusted = 1;
+    } else if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
+      int w = c == E(PACK), *had = w ? &nwriters : &nentries;   /* writer's recipe that stays its own whoever calls it */
       if (nd[d].comp || nd[d].n != 32 || *had == 8) die(w ? "a writer row of the seed, ice/seed.ck, is not the id of a node" : "an entry row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy((w ? writers : entries)[(*had)++], bytes + nd[d].off, 32);
-      continue; }
-    if (c == E(FILE_OP)) {        /* a row of a file a writer's rows are read from: the id of its bytes and their count */
-      H d = KID(r, 1), e = nd[d].comp && nd[d].n == 3 ? KID(d, 0) : 0, p = e ? KID(d, 2) : 0; int64_t size = -1;
+    } else if (c == E(FILE_OP)) {        /* a row of a file a writer's rows are read from: the id of its bytes and their count */
+      H e = nd[d].comp && nd[d].n == 3 ? KID(d, 0) : 0, p = e ? KID(d, 2) : 0; int64_t size = -1;
       if (!e || nd[e].comp || nd[e].n != 32 || !geti(KID(d, 1), &size) || size < 0 || nd[p].comp || !nd[p].n || nd[p].n >= sizeof vname[0] || nvouched == 16)
         die("a file row of the seed, ice/seed.ck, is not the id, size and path of a file");
       if (!seen) { memcpy(vouched[nvouched], bytes + nd[e].off, 32); memcpy(vname[nvouched], bytes + nd[p].off, nd[p].n); vsize[nvouched++] = (uint64_t)size; }
-      continue; }
-    if (nd[c].bp == E(BYTES)) {   /* a row of a door: the name a leaf calls, and the place of its cell among the leaves */
-      if (nd[c].n >= sizeof name || !geti(KID(r, 1), &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
-      cstr(name, c); fn = host.symbol(name);
-      memcpy(fb->d.leaves + 8 * k, &fn, 8); continue; }
-    if (local_code(KID(r, 1))) { touch(A_CELLS, c); held[c] = KID(r, 1); } }
+    } else if (nd[c].bp == E(BYTES)) { int64_t k = -1; char name[64];  /* a door and its place */
+      if (nd[c].n >= sizeof name || !geti(d, &k) || k < 0 || (size_t)k >= sizeof fb->d.leaves / 8) die("a door row of the seed, ice/seed.ck, is not a name and a place");
+      void *fn = host.symbol(cstr(name, c)); memcpy(fb->d.leaves + 8 * k, &fn, sizeof fn);
+    } else if (local_code(d)) { touch(A_CELLS, c); held[c] = d; } }
 }
 /* Form owns the handoff rule and the locked ledger (form/walked.ck, form/walked-ledger.ck).
  * Heat selects candidates only. Compiled code is keyed by its own inputs (form/keep.ck). */
@@ -2942,21 +2943,20 @@ static int command(int argc, char **argv) {
   fulls(); if (!warm) sow(1);
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
-    char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
-    after_seen = in_cell(E(AFTER));
-    for (int i = 3 + warm; i < argc; i++) { run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(1, W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
+    char saved[PATH_MAX] = ""; reading = 1; after_seen = in_cell(E(AFTER));               /* a start saves the longest part of it at rest, the part it entered with */
+    for (int i = 3 + warm; i < argc; i++) { if (!shared) collect_from_here(1); run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); live_floor = 0; if (W->outcome != 'n') { say("not bound: ", argv[i]); show(1, W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
     int ready = keyed && can_rest(), again = ready && warm && warm == starts && walked_claim(); fb->me.claimed += (uint32_t)again; int64_t t0 = host.clock(1); uint64_t per = 0; if (!(ready && (warm < starts || again) && walked_choose(&per, starts))) again = 0;   /* files, and over one entered that is due */
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
-    LedgerCall cost = { .op = 4, .ns = (host.clock(1) - t0) * again, .sum = (int64_t)per }; if (cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took of this process on the processor, kept by that start */
+    LedgerCall cost = { .op = 4, .fresh = fb->me.claimed && shared_code_written && !again, .ns = (host.clock(1) - t0) * again, .sum = (int64_t)per }; if (cost.fresh | cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took of this process on the processor, kept by that start */
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
-    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; const char *pace = getenv("CK_LIVE"); /* code and its reference share the growth interval */
-    live_every = pace ? (uint32_t)atoi(pace) : hands && nd[hands].comp && nd[hands].n == 2 ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection();
+    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; /* code and its reference share the growth interval */
+    collect_from_here(hands && nd[hands].comp && nd[hands].n == 2);
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (W->outcome != 'n' && nd[in_cell(end)].comp) { stacked = 1; finalize(in_cell(end)); }
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */
