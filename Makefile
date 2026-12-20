@@ -1618,6 +1618,8 @@ FENCE_PLANT = (seq (note "fence heals" no) (hold hands no) (step (read (file "re
 # Only the relay writes to the observer. A child that inherits a descriptor
 # during the lane tests can no longer delay the observer's end of input.
 # Each shell starts a fresh member per number and compares every answer.
+# Let the first member publish the shared start with the fence before the
+# parallel members open it. Its answer and image counters go into the same rows.
 ground-isolated: ck
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).missed $(G).stats $(G).o.*; exit $$rc' EXIT; \
@@ -1629,7 +1631,8 @@ ground-isolated: ck
 	    awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } ($$1 in who) { print $$3, $$4, who[$$1] }' $(G).who $(G).stats | sort -rn | head -5; }; : > $(G).who; \
 	  { $(SAID) $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
-	    printf '%s\n' "$$paths" | tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c 'printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few $(G).fence > $(G).o.$$$$ 2>&1 & p=$$!; wait $$p || :; echo "$$p $$0" >> $(G).who; got=$$(cat $(G).o.$$$$); rm -f $(G).o.$$$$; [ "$$got" = "node #33" ] || echo "  $$0 (pid $$p): $$got"' > $(G).differences; \
+	    check_one='printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) $(G).few $(G).fence > $(G).o.$$$$ 2>&1 & p=$$!; wait $$p || :; echo "$$p $$0" >> $(G).who; got=$$(cat $(G).o.$$$$); rm -f $(G).o.$$$$; [ "$$got" = "node #33" ] || echo "  $$0 (pid $$p): $$got"'; \
+	    printf '%s\n' "$$paths" | { IFS= read -r first && sh -c "$$check_one" "$$first" && tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c "$$check_one"; } > $(G).differences; \
 	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
 	  awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " members left no row in the tallies" }' $(G).who $(G).stats > $(G).missed; \

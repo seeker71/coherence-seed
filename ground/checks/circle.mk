@@ -4,7 +4,7 @@ define exchange_worker
 exchange_root=$(or $(2),$$work); \
   printf serve >"$$exchange_root/worker"; printf %s "$$exchange_root" >"$$exchange_root/folder"; \
   mkfifo "$$exchange_root/exchange-in" "$$exchange_root/exchange-out"; \
-  ./ck text ground/circle-exchange.ck 3<"$$exchange_root/worker" 4<"$$exchange_root/folder" <"$$exchange_root/exchange-in" >"$$exchange_root/exchange-out" & exchange_pid=$$!; \
+  CK_IMAGES="$${CK_FIXTURE_IMAGES:-$${CK_IMAGES:-}}" ./ck text ground/circle-exchange.ck form/compile.ck 3<"$$exchange_root/worker" 4<"$$exchange_root/folder" <"$$exchange_root/exchange-in" >"$$exchange_root/exchange-out" & exchange_pid=$$!; \
   exec 7>"$$exchange_root/exchange-in" 8<"$$exchange_root/exchange-out"; \
   trap 'rc=$$?; exec 7>&-; wait "$$exchange_pid" || rc=1; $(if $(2),exec 9>&-; wait "$$fixture_pid" || rc=1;) rm -rf "$$exchange_root"; exit $$rc' EXIT; \
   exchange_field() { case "$$1" in @*) printf '%s' "$$1";; *) printf '%s/%s' "$$work" "$$1";; esac; }; \
@@ -16,6 +16,7 @@ endef
 define verify_exchange
 @set -eu; $(SAID) \
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
+  CK_IMAGES="$${CK_FIXTURE_IMAGES:-$${CK_IMAGES:-}}" ./ck run ground/circle-reader.ck form/compile.ck circle/local.ck ground/circle-start.ck >"$$work/reader-check"; test "$$(cat "$$work/reader-check")" = 'node (#16 #33 #33 (#16))'; \
   $(call fixture_worker,$$work); $(call exchange_worker,gen,$$work) \
   send() { ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/$$2" >"$$work/$$3"; }; \
   expect() { gen status "$$1" status; actual=$$(cat "$$work/status"); wanted=$$(word "$$2"); [ "$$actual" = "$$wanted" ] || { echo "circle $$1: $$actual, expected $$2" >&2; exit 1; }; }; \
