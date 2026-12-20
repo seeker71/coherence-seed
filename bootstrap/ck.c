@@ -1277,6 +1277,7 @@ static uint64_t next_collection(void) {
   if (affordable < interval) interval = affordable;
   return nn + (interval ? interval : 1);
 }
+static void collect_from_here(int frequent) { const char *s = getenv("CK_LIVE"); live_every = s ? (uint32_t)atoi(s) : frequent ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection(); }
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
 static void live(void) { if (W->handed >= nn) W->handed = (H)nn - 1; if (W->handed >= live_floor) live_floor = W->handed + 1; H low = shared && sw > live_floor ? sw : live_floor, f = ncp && cp[ncp-1].mnode > low ? cp[ncp-1].mnode : low; int alone = !ncp && !shared, ids_above = 0; if ((!shared && live_every > 2 ? (uint64_t)live_every : 2) * (nn - f) < nn - low) return; void *put = alone ? table_leaf() : NULL; live_next = next_collection(); if (alone && sicap && sub->ids * 2 + 4 >= sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); room(A_GIVES, 1); if (alone) { for (H h = sw = live_floor; h < nn; h++) ids_above |= nd[h].ida != 0; tables(put, 1, SA(S_BY_CONTENT), sw, (H)nn); } fb->me.forwarding = 1; give_since(f, (uint32_t)ntk);
   fb->me.forwarding = 0; if (alone) { tables(put, 0, SA(S_BY_CONTENT), sw, (H)nn); sw = (uint32_t)nn; if (ids_above && sicap) idmake(SA(S_BY_ID), sidt, 1, (H)nn, 0); } collected = (H)nn; live_next = next_collection(); }   /* under a choice: what was made since its mark, all of it working */
@@ -2942,9 +2943,8 @@ static int command(int argc, char **argv) {
   fulls(); if (!warm) sow(1);
   if (numeric_io) return execute_image(argv[2], warm, keyed, argv + start);
   if (argc >= 3 && (!strcmp(cmd, "run") || !strcmp(cmd, "text"))) {
-    char saved[PATH_MAX] = ""; reading = 1;               /* a start saves the longest part of it at rest, the part it entered with */
-    after_seen = in_cell(E(AFTER));
-    for (int i = 3 + warm; i < argc; i++) { run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); if (W->outcome != 'n') { say("not bound: ", argv[i]); show(1, W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
+    char saved[PATH_MAX] = ""; reading = 1; after_seen = in_cell(E(AFTER));               /* a start saves the longest part of it at rest, the part it entered with */
+    for (int i = 3 + warm; i < argc; i++) { if (!shared) collect_from_here(1); run(i == argc - 1 && program_lead ? program_node(argv[2], program_skip, program_lead) : file_node(argv[i])); live_floor = 0; if (W->outcome != 'n') { say("not bound: ", argv[i]); show(1, W->outcome == '0' ? "nothing " : "fault ", W->reason); return 1; } after_join();
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
@@ -2955,8 +2955,8 @@ static int command(int argc, char **argv) {
     fb->me.saving = fb->me.trodden - edge; edge = fb->me.trodden;
     if (!reborn()) { say("not bound: ", "after"); return 1; }
     fb->me.resuming = fb->me.trodden - edge; fb->me.unbound = nobody.steps; walked_begin();
-    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; const char *pace = getenv("CK_LIVE"); /* code and its reference share the growth interval */
-    live_every = pace ? (uint32_t)atoi(pace) : hands && nd[hands].comp && nd[hands].n == 2 ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection();
+    fb->me.started = 1; hand_e = catalogue(HANDS); H end = txt("walked.end"), hands = hand_e ? in_cell(hand_e) : 0; /* code and its reference share the growth interval */
+    collect_from_here(hands && nd[hands].comp && nd[hands].n == 2);
     run(program_node(argv[2], program_lead ? program_lead : program_skip, 0)); live_floor = 0; if (USED(A_CELLS, E(LANE))) held[E(LANE)] = 0;   /* the answer line is the bootstrap's: it holds handles of its own, and no bell of the program's is answered in it */
     if (W->outcome != 'n' && nd[in_cell(end)].comp) { stacked = 1; finalize(in_cell(end)); }
     if (cmd[0] == 't' && W->outcome == 'n' && !nd[W->v].comp) {      /* a leaf answer leaves as its own bytes */

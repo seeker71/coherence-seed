@@ -151,7 +151,7 @@ TALLY = printf '(seq (step (read (file "form/nodes.ck"))) (bin.write (step (read
 # without it. STAGE_FIXED answers whether that leaf writes itself. A start through the stage keeps its image in the shared folder
 # whatever CK_IMAGES names, as make header does, so a target of the full run, whose folder is its own, enters the leaf the
 # machine wrote for that writer and does not write it again (5 s of a core).
-# A stage folder, the stage's leaves and the passes made in an empty image folder, is made under STAGE_BYTES: check-header
+# A stage folder, the stage's leaves and the passes made in empty image and compiler folders, is made under STAGE_BYTES: check-header
 # makes one under that bound, with the machine stack of the full run, which is charged with it, and builds the seed through it.
 ifeq ($(shell uname -m),x86_64)
 # The x64 baseline compiles return and restore directly. Run the optimizing
@@ -1429,7 +1429,7 @@ check-header: ck
 	  cp baseline.kept form/baseline.aarch64.ck; \
 	  [ "$$(./ck text leaf.ck | shasum -a 256)" = "$$was" ] || { echo "header: the compiler put back does not make the leaf it made"; exit 1; }
 	@staged=$(scratch_dir); trap 'rm -rf "$$staged"' EXIT; ulimit -s 65520 2>/dev/null; \
-	  made=$$(CK_NO_BOOT=1 CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(STAGE_WARM) 2>&1 | tail -n 1); \
+	  made=$$(CK_NO_BOOT=1 CK_CODE="$$staged/compiler" CK_IMAGES="$$staged" CK_MEMORY_BYTES=$(STAGE_BYTES) ./ck run ground/add.ck $(STAGE_WARM) 2>&1 | tail -n 1); \
 	  [ "$$made" = 'node [#4 2a]' ] || { echo "header: a stage folder was not made under $(STAGE_BYTES) bytes: $$(printf %s "$$made" | head -c 200)"; exit 1; }; \
 	  rm -rf .ck-header-stage; cp -R "$$staged" .ck-header-stage; \
 	  ./ck text region/header.ck | cmp -s - bootstrap/fb.h && $(PLACES) | cmp -s - region/places.ck && $(PRINTER) | cmp -s - form/print.ck && $(STAGED) form/seed.ck $(STAGE) | cmp -s - ice/seed.ck && $(PORT) | cmp -s - ice/port.ck && $(LEDGER) | cmp -s - ice/ledger.ck && $(REMAKE) | cmp -s - ice/remake.ck && $(REMAKE_X86) | cmp -s - ice/remake-x86.ck && $(TALLY) | cmp -s - ice/tally.ck && \
