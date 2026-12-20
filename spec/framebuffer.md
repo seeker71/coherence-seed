@@ -590,7 +590,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 The walker's registers are fields of the machine record: its mode, the node being evaluated, the
 value in hand, the reason, the running activation, the continuation, and `at`, the program node now
 running. `at` is the writer stamped on whatever is made next. `step` counts the walker's steps and
-serves as the region's clock.
+serves as the region's clock. The machine keeps two 32-bit flags in one word. `loose` tells the
+walker that compiled code may need to run again to recover a missing reason. `in_native` marks
+an inlined native call so a processor fault there reaches the fault handler directly.
 
 ## The region describes itself
 

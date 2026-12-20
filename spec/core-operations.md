@@ -418,6 +418,10 @@ inside a code leaf or a host function a program called. A bad address, an instru
 none, a recursion in machine code that runs off its stack: each is a fault like the others,
 caught by `recover` and seen by `outcome`, and the run goes on (`ground/crash-is-a-fault.ck`). A
 fault of the processor anywhere else, in the bootstrap's own code, ends the process.
+When a bound recipe has a faster implementation, a processor fault in that speculative
+call follows the same rollback as a decline. The walker gets the original arguments.
+An explicit native call still reports `crash`, even when inlined, so recovery cannot
+replay that call.
 
 `full` is the fault of an area of the region that has no room for what is asked of it; its reason
 is `(list "full" name)`, the area's name beside it. All areas draw on the run's host memory allowance (see `spec/framebuffer.md`). Where a `recover` catches a fault, the frames,
@@ -915,15 +919,29 @@ hand under `seed-run` (`FLOOR.md`).
 What the eight registers cannot carry is carried by the package `host/` (graph node 5.14.60): a
 host function is a row with a slot for each value, and one machine-code leaf, the berth, lays
 integers, floats, addresses and varying values where the host's calling convention wants them
-and brings back a float, an integer or no result. `host/all.ck` loads it, and `host.open`, given
-the `symbol` word and where the rooms lie, takes the one room the berth lives in. An address
+and brings back the result the row names. `host/all.ck` loads it, and `host.open`, given
+the `symbol` word and where the rooms lie, takes the first room for the berth. An address
 slot takes an `int` as the address it is, or a text or bytes leaf of at most 127 bytes, copied
 for the length of the call; each register class and the stack take eight values, a call sixteen
 in all. An Objective-C message is a row too: its selector, a slot for each value after the
 receiver and the selector, and the kind of its result; `host.send` lays them after the two
-slots of the `objc_msgSend` row and reads a one-byte truth as yes or no. A structure of more
-than two words goes by reference, as the convention says: the caller lays it in a room and
+slots of the `objc_msgSend` row and reads a one-byte truth as yes or no.
+For a structure passed by reference, the caller lays it in a room and
 passes `host.room-address` of it. `host.room-bytes` answers bytes of a room as a leaf.
+
+A result kind of `host.word-pair` or `host.float-pair` reads both result registers in
+order as a list of two words or two doubles. For a structure the ABI returns in memory,
+`(host.call-into row values room)` takes a `host.none` row and a room the caller has
+sized and aligned for the result. AAPCS64 passes the address in x8. System V AMD64
+places it before the declared arguments. The ordinary slot checks include that extra
+argument. These rules apply to the result. Declare input slots according to their ABI.
+
+The target word marks a berth busy through the call and its result reader. A nested
+call uses the next idle berth. A new depth takes one room that later calls can reuse.
+A fault clears the target before it reaches the caller. `ground/host-parameters.ck`
+checks nested reads, cleanup on a reader fault, both register pairs and a six-double
+structure with a guard word after the output.
+
 Opening the host records the region-relative origin of room payloads. Both operations
 use `host.room-offset` to locate the same bytes. `host.leaf-layout` locates immutable
 payloads from the live node and byte tables. The native boundary adds the region's
