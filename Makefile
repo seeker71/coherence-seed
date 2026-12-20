@@ -343,7 +343,7 @@ FIELD = /ck.field
 FIELD_ASK = field_ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck 2> /dev/null; }; \
   field_text() { printf %s "$$1" | LC_ALL=C tr -d '"\\\000-\037'; }; \
   name=$(FIELD); $(call fb,list) 2> /dev/null | grep -q "^$$name  pid "
-.PHONY: field field-say field-want field-hear field-who field-roster field-close
+.PHONY: field field-say field-want field-withdraw field-ack field-hear field-who field-roster field-close
 field: ck
 	@$(FIELD_ASK) && { echo "$$name"; exit 0; }; lock=/tmp/ck.field.lock.$$(id -u); n=0; \
 	  until mkdir "$$lock" 2> /dev/null; do n=$$((n+1)); [ $$n -lt 400 ] || { echo "field: $$lock stands for 20 s; a make field that was stopped left it"; exit 1; }; sleep 0.05; done; \
@@ -354,9 +354,19 @@ field: ck
 field-say: ck
 	@$(FIELD_ASK) || { echo "field-say: no field stands at $$name; make field opens one"; exit 1; }; \
 	  field_ask "$$(printf '(field.say "%s" "%s" "%s" %s %s)' "$$(field_text "$${WRITER:-}")" "$$(field_text "$${KIND:-gave}")" "$$(field_text "$${TOPIC:-}")" "$${GIVES:-no}" "$${COSTS:-(list)}")"
-field-want: ck
-	@$(FIELD_ASK) || { echo "field-want: no field stands at $$name; make field opens one"; exit 1; }; \
-	  field_ask "$$(printf '(field.want "%s" "%s" "%s")' "$$(field_text "$${CELL:-}")" "$$(field_text "$${TOPIC:-}")" "$$(field_text "$${REACH:-local}")")"
+field-want field-withdraw: ck
+	@$(FIELD_ASK) || { echo "$@: no field stands at $$name; make field opens one"; exit 1; }; \
+	  reach=$$(printf '"%s"' "$$(field_text "$${REACH:-local}")"); \
+	  if test -n "$${GIVES_KIND:-}$${RESOURCE:-}"; then \
+	    resource=no; if test -n "$${RESOURCE:-}"; then resource=$$(printf '"%s"' "$$(field_text "$$RESOURCE")"); fi; \
+	    reach=$$(printf '(join field.filter (tuple %s %s %s))' "$$reach" "$${GIVES_KIND:-no}" "$$resource"); \
+	  fi; \
+	  field_ask "$$(printf '($(subst -,.,$@) "%s" "%s" %s)' "$$(field_text "$${CELL:-}")" "$$(field_text "$${TOPIC:-}")" "$$reach")"
+field-ack: ck
+	@$(FIELD_ASK) || { echo "$@: no field stands at $$name; make field opens one"; exit 1; }; \
+	  event=$$(printf '%s' "$${EVENT:?supply the event returned by field-say}" | tr '\n' ' '); \
+	  case "$$event" in '(list "node"'*) event=$${event#'(list "node"'}; event=$${event%')'*};; esac; \
+	  field_ask "$$(printf '(field.ack "%s" (quote %s))' "$$(field_text "$${CELL:-}")" "$$event")"
 field-hear: ck
 	@$(FIELD_ASK) || { echo "field-hear: no field stands at $$name; make field opens one"; exit 1; }; \
 	  field_ask "$$(printf '(field.heard "%s")' "$$(field_text "$${CELL:-}")")"

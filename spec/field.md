@@ -43,19 +43,39 @@ a second old and rising.
 What a resource spends is its own to name: `gpu-ms`, `cpu-ms`, `ram-bytes`, `net-bytes` for a local
 recipe or model, `tokens` or `usd-micro` for a paid one. The field keeps the rows as given.
 
-`field/field.ck` binds the four recipes: `(field.say writer kind topic gives costs)` adds an event to the
+`field/field.ck` binds the field recipes: `(field.say writer kind topic gives costs)` adds an event to the
 cell `"field"` of the run it is called in, `(field.want cell topic reach)` adds an interest to
 `"field.interest"`, `(field.welcome? interest event)` says whether the interest welcomes the event, and
-`(field.heard cell)` answers every event some interest of that cell welcomes, in the order told. A
+`(field.heard cell)` answers the unacknowledged events that cell welcomes, in the order told. A
 program that loads `field/field.ck` keeps its own field in its own region the same way.
+
+An interest can narrow its reach with `(join field.filter (tuple "local" text "gpu-ms"))`.
+The second part matches the blueprint of what the event gives. The third requires a cost row
+with that resource. Use `no` in either position to leave it unrestricted.
+
+Reading leaves the event available. After handling it, call `(field.ack cell event)` once,
+even when several interests matched. Repeating a subscription or acknowledgment has no effect.
+`(field.withdraw cell topic reach)` removes an exact subscription. The field drops an affected
+event and its receipts when no matching cell still needs it. An event with no listeners stays
+available for a later interest.
+
+For a peer, advertise the topic `(id "field.event")` and pass `(field.request event recipient)`
+to `mesh/announce.ck`. Use `no` for all subscribers. Export the event as material for each
+authorized recipient. After the normal pull and `mesh/take.ck`, pass the announced reference
+and the opened node to `(field.receive ref event)` in the receiving field. It checks the
+reference and event structure and ignores a duplicate while the event is present.
+The reference identifies the content. The writer name is self-reported.
+
 
 ## From a shell, a session or a script
 
 ```sh
 make -s field                                        # opens the field, or names the one standing
-make -s field-want CELL=lark TOPIC='model.*'         # REACH=local by default
-make -s field-say WRITER=qwen TOPIC=model.reply GIVES='"a reply"' COSTS='(list (list "gpu-ms" 820))'
+make -s field-want CELL=lark TOPIC='model.*' GIVES_KIND=text RESOURCE=gpu-ms
+event=$(make -s field-say WRITER=qwen TOPIC=model.reply GIVES='"a reply"' COSTS='(list (list "gpu-ms" 820))')
 make -s field-hear CELL=lark                         # the events lark's interests welcome
+make -s field-ack CELL=lark EVENT="$event"
+make -s field-withdraw CELL=lark TOPIC='model.*' GIVES_KIND=text RESOURCE=gpu-ms
 make -s field-who                                    # who wants what, who said what
 make ask Q='region("/ck.field") cell("field") * {.writer, .topic, .costs}'
 make -s field-close
@@ -63,7 +83,7 @@ make -s field-close
 
 A sibling session on this host, local or in a terminal, takes part the same way: it tells its interests
 once with `field-want` and tells each piece of work with `field-say`. GIVES and COSTS are Form words;
-the three texts lose their quotes, backslashes and control bytes.
+WRITER, KIND, TOPIC, CELL, REACH and RESOURCE lose their quotes, backslashes and control bytes.
 
 ## How it is known
 
@@ -75,6 +95,8 @@ model events, since a fail does not take back what was told, and the first is th
 told; the cell that wants `weather` hears none, the cell that wants `*` hears all three, and a cell with
 no interest hears none.
 
-What is not there yet is the gap `field-carry` of `floor/records.ck`: a member of a named substrate
-handing an event's handle to each lane that wants it, a mesh topic for cells on other hosts, interests on
-the shape of what is given, withdrawing an interest, giving back what everyone has heard.
+The same comparison checks filtering, independent acknowledgments, withdrawal, late delivery
+and receipt cleanup. `make mesh-showcase` carries an event through a relay between local peers,
+compares the delivered node with the original and rejects a changed reference.
+
+Query the remaining work with `make ask Q='saved("open-parts") [.0 = "field-carry"]'`.
