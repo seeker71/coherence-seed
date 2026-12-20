@@ -424,7 +424,8 @@ An explicit native call still reports `crash`, even when inlined, so recovery ca
 replay that call.
 
 `full` is the fault of an area of the region that has no room for what is asked of it; its reason
-is `(list "full" name)`, the area's name beside it. All areas draw on the run's host memory allowance (see `spec/framebuffer.md`). Where a `recover` catches a fault, the frames,
+is `(list "full" name)`, the area's name beside it. The answer line of a run that ended so says how many the area held
+as well, `(list "full" name n)`, printed in the allowance's spare. All areas draw on the run's host memory allowance (see `spec/framebuffer.md`). Where a `recover` catches a fault, the frames,
 the gathered values, the activations and the choices of the body that faulted are given back, and
 the handler takes the frame of the `recover` itself, so the program goes on in the room it had
 (`ground/full-is-a-fault.ck` asks a thousand calls deep for a room larger than memory, twice, and
@@ -1079,11 +1080,13 @@ the program's own bindings:
   outside and manage its own bindings there, as the watcher and the emitter do when a running
   program is asked to load them (`spec/framebuffer.md`).
 
-The limit an activation runs under holds both counts, the program's own bindings and the ones
-from outside, and whether what is bound under it is the program's own: 18 bits for the program's own and 12 for
-those from outside. As many can be bound from outside at once as the area `outside` holds, 3,185 records under the
-4,095 the bits allow; one more is a fault, `full`. A binding is found without a scan: the word of its entry in
-`bound-by-node` names the newest of each kind (`ground/bindings-found.ck` reads it beside `bound`). `ground/from-outside.ck` holds a diagnostic
+The limit an activation runs under is a word of 64 bits that holds both counts, the program's own bindings and
+the ones from outside, and whether what is bound under it is the program's own; `region/layout.ck` names how many
+bits each count takes (`fb.program-bits`, `fb.outside-bits`). The layout reserves the areas `bindings` and `outside`
+below what those bits allow, so a run binds as many as its memory allowance holds, and one more is the fault
+`full` with the area and how many it held. A binding is found without a scan: the word of its entry in
+`bound-by-node`, also 64 bits, names the newest of each kind (`ground/bindings-found.ck` reads it beside `bound`,
+past a quarter of a million of the program's own and thousands from outside, and checks that both areas fit their bits). `ground/from-outside.ck` holds a diagnostic
 that sees one use of `add` when the program binds it and both when it is bound from outside, a
 binding kept through a fail, a release, and two outside bindings of one entry with the newer
 running on the older, a layer of two that call each other, and an implementation whose own

@@ -165,7 +165,7 @@ holds the proof against change:
   `breaks` or `any`, the status `nums/kinds.ck` stores for the slot, the declared kind and the kinds given (a list by
   the join of its parts). A `breaks` falsifies a declaration; a `breaks proved` would falsify the solver; an `owed`
   that `holds` is what the callers of that run paid. It watches as many functions at once as bindings
-  can stand from outside, the room of the area `outside` (3,185) under the 4,095 the limit word allows. A method call is seen when it goes through that receiver’s dispatch entry. Observed over the render of `nums/part.ck` in Java
+  can stand from outside, the room left in the area `outside` (`kinds.outside-room`). A method call is seen when it goes through that receiver’s dispatch entry. Observed over the render of `nums/part.ck` in Java
   and of `nums/arm.ck` in TypeScript, watching the writer's functions 127 to 253, it named five declarations real
   callers broke; they are mended ("Checked where a function is entered"). It observes a run and proves nothing about
   another.
