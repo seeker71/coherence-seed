@@ -1350,7 +1350,7 @@ bits and the incoming carry. `antt.check` checks the claim and every row
 against both expressions, the bitwise full adder and the small integer sum.
 Each row determines both the low bit and the next carry. Equal incoming
 carries therefore give equal next carries and output bits. Starting at zero
-and discarding the last carry gives equality modulo 2⁶⁴. `math.wadd` runs that
+and discarding the last carry gives equality modulo 2⁶⁴. `math.wrapping-add` runs that
 recurrence as a reference.
 
 The lifting of the bit rule to a word, the instruction meanings, the primitive

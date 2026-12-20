@@ -98,10 +98,11 @@ starts and checks actual image entry.
   leaving room for other work: a share of the machine, not the free pages of one moment, which a
   neighbour's passing spike can empty. Past 64 MiB a process claims what it has touched as a row of
   bytes in the machine's account (`share/account.ck`, `/ck.account` or `CK_ACCOUNT`), and each
-  megabyte of growth past that waits, up to ten seconds, while the living claims with it would pass
-  the machine's memory or, on macOS, the host says its memory is critical. The lane's `waited` holds
-  for how long, growing as it waits; a growth still refused then faults `full`. A row of a process
-  gone is given back by the next process that reads the rows. Linux also checks free backing space for a named region. A finite address-space
+  megabyte of growth waits if the claims together would exceed physical memory or macOS reports
+  critical pressure. The retry allowance covers ten seconds of sleep. `fb show NAME waited` reports
+  elapsed wait in nanoseconds, including scheduler delays beyond each sleep. Those delays do not
+  consume the retry allowance. If growth is still refused, it faults `full`. The next reader releases
+  claims left by dead processes. Linux also checks free backing space for a named region. A finite address-space
   limit lowers the allowance. Named framebuffers use the same reservation rule as private
   ones. Shared members retain the full handle range in their keyed tables so they can
   address other lanes. Only touched pages are charged. `CK_MEMORY_BYTES` names the allowance in
@@ -274,7 +275,7 @@ table, by the layout's rows, and the member part after them.
 
 | Area | Records | Holds |
 | --- | --- | --- |
-| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, or code they wrote running only those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
+| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, the exact derived recipe in the seed, or code they wrote using those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
 | leaf-bytes, children | bytes, words | the payloads of leaves and composites, in the lane; each leaf starts at a 4-byte boundary, so a device binds it where it lies |
 | by-content, by-id | words | the working index: the two indexes over the nodes not yet settled; they can be rebuilt from the nodes |
 | frames | frame | the walker's continuations |
@@ -716,7 +717,8 @@ whether the start can be saved before compiling. They restore the prior state if
 during the choice. If the first claim wrote shared compiler code but could not keep the
 start, the ledger makes it due once more. The next claimant checks the saved code before
 using it. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
-A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
+A chooser measures the processor time spent saving the start and compiling each recipe. A
+claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:

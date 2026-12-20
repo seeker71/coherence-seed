@@ -1703,7 +1703,8 @@ The following paths run on that catalogue. The ground programs with the prefix
   instance node, and an integer of any Bits or TwosComplement width wraps at that width. An
   unsigned layout divides, shifts and compares as unsigned. For plain integers, package
   addition, subtraction and multiplication wrap at 64 bits. Generated Python and TypeScript
-  call the wrapping operations too. The TypeScript runtime uses bigint for wide results.
+  call the wrapping operations too. The TypeScript writer and runtime use bigint for literals and results
+  outside the contiguous range of exactly representable integers (−2⁵³ through 2⁵³).
   A logical right shift clears the bits above a signed operand's width before shifting.
   A floor quotient rounds toward negative infinity. A compound write stores the result
   of the corresponding operation on the target. Bitwise complement takes the target alone.
