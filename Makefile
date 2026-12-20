@@ -254,7 +254,7 @@ mint: ck
 # and a word the files bind two ways (rebound: compile in form/compile.ck over the one of form/compile.aarch64.ck), which would
 # otherwise take the number of whichever binding was loaded last.
 # The node files whose definitions hold the numbers their content derives: held-back-packages (make check-deep) holds each.
-SETTLED = translation/json.ck \
+SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck form/verified-wadd.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
   form/store.ck form/walked-layout.ck form/walked-ledger.ck form/word-binary.ck ice/ice.ck region/asking.ck region/header.ck region/index.ck \
@@ -2042,10 +2042,328 @@ store-past-reservation: ck
 # profile-clock leaves a fault armed in walked.during. Its answer and the final trim must run outside the program.
 PROFILE_WANT := node (\#85 [\#4])
 STORE_BOUNDED_WANT := node (\#16 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33 \#33)
+# Optional differential run. The ordinary native gate also checks the NUMS judgments offline.
+ANTT ?= antt
+LEAN ?= lean
+LEAN_EXPORT ?= lean-export-events
+LEAN_OBSERVER ?= lean-observe
+LEAN_SUITE_REV := 819816b2e0a3bf405af45ae5c7af2491d8f5bee6
+.PHONY: compare-kernels
+compare-kernels: ck
+	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  export CK_NO_BOOT=1 CK_IMAGES=; tab=$$(printf '\t'); \
+	  ./ck text ground/kernel-cases.ck >"$$work/rows" || { cat "$$work/rows"; exit 1; }; \
+	  "$(LEAN)" --version; ant=0; lean=0; atotal=0; ltotal=0; pending=; group=; trials=0; \
+	  while IFS="$$tab" read -r lang name expected type term; do \
+	    case "$$lang" in BaseA) echo "$$name" >>"$$work/base"; continue;; BaseL) printf '%s\n' "$$name" >>"$$work/Cases.lean"; continue;; AnTT|Lean) ;; *) exit 1;; esac; \
+	    case "$$expected" in \
+	      yes|unsupported) test -z "$$pending"; pending="$$lang/$$name"; group=$$pending; \
+	        if [ "$$lang" = AnTT ]; then atotal=$$((atotal+1)); else ltotal=$$((ltotal+1)); fi; \
+	        if [ "$$expected" = unsupported ]; then echo "$$pending unsupported"; pending=; continue; fi;; \
+	      more-yes) test -z "$$pending"; test "$$group" = "$$lang/$$name"; pending=$$group;; \
+	      no|more-no) test "$$pending" = "$$lang/$$name"; pending=;; *) exit 1;; esac; \
+	    trials=$$((trials+1)); case "$$expected" in more-*) expected=$${expected#more-};; \
+	      no) if [ "$$lang" = AnTT ]; then ant=$$((ant+1)); else lean=$$((lean+1)); fi;; esac; \
+	    if [ "$$lang" = Lean ]; then \
+	      printf '#eval verdict %s %s\n' "$$type" "$$term" >>"$$work/Cases.lean"; \
+	      printf '%s\t%s\n' "$$name" "$$expected" >>"$$work/expected"; continue; fi; \
+	    { cat "$$work/base"; printf '\ntrial : %s\ntrial = %s\n' "$$type" "$$term"; } >"$$work/trial.core.antt"; \
+	    rc=0; "$(ANTT)" check --no-cache "$$work/trial.core.antt" >"$$work/answer" 2>&1 || rc=$$?; \
+	    case "$$expected/$$rc/$$(tail -1 "$$work/answer")" in \
+	      yes/0/*': ok, 1 definition(s),'*) ;; \
+	      no/1/'rejected [TypeMismatch]'|no/1/'rejected [BoundaryMismatch]'|no/1/'rejected [IndexMismatch]'|no/1/'rejected [ExpectedType]'|no/1/'rejected [ExpectedFunction]'|no/1/'rejected [ExpectedPath]'|no/1/'rejected [ExpectedDataType]') ;; \
+	      *) echo "AnTT/$$name expected $$expected"; cat "$$work/trial.core.antt" "$$work/answer"; exit 1;; esac; \
+	  done <"$$work/rows"; test -z "$$pending"; \
+	  "$(LEAN)" "$$work/Cases.lean" >"$$work/actual" || { cat "$$work/actual"; exit 1; }; \
+	  exec 3<"$$work/actual"; while IFS="$$tab" read -r name expected; do \
+	    IFS= read -r got <&3 || { echo "Lean/$$name missing answer"; exit 1; }; \
+	    case "$$expected/$$got" in yes/'"yes"') ;; \
+	      no/'"mismatch"'|no/'"let"'|no/'"app"'|no/'"incorrect number of universe levels parameters for '*|no/'"invalid reference to undefined universe level parameter '*) ;; \
+	      *) echo "Lean/$$name expected $$expected, got $$got"; exit 1;; esac; \
+	  done <"$$work/expected"; if read -r extra <&3; then echo "extra Lean output $$extra"; exit 1; fi; \
+	  echo "$$trials judgments agree across AnTT $$ant/$$atotal and Lean $$lean/$$ltotal paired features"; \
+	  test "$$atotal" -gt 0 && test "$$ltotal" -gt 0 && test $$((ant*5)) -ge $$((atotal*4)) && test $$((lean*5)) -ge $$((ltotal*4))
+
+# The official run supplies the transcript and imported environment. The
+# observer records attempts including temporary and rejected declarations.
+define replay_lean_events
+  trace="$$work/attempts/$$mod"; mkdir -p "$$trace" || return 1; \
+  observed_rc=0; \
+  (cd "$$l/$${f%/*}" || exit 1; unset LEAN_NAT_MAX_SIZE; \
+   if test "$$mod" = nat_size_limit; then export LEAN_NAT_MAX_SIZE=16; fi; \
+   set --; if test "$${f%/*}" = tests/elab; then set -- -o "$$work/observe/$$mod.olean"; fi; \
+   LEAN_DECLARATIONS="$$trace" LEAN_PATH="$$sysroot/lib/lean" "$$observer" --root=.. \
+     -DprintMessageEndPos=true -Dlinter.all=false -DElab.inServer=true -Dcompiler.postponeCompile=false \
+     "$$@" "$$src") >"$$work/observed" 2>&1 || observed_rc=$$?; \
+  case "$${f%/*}/$$observed_rc" in \
+    tests/elab/0) test -s "$$out" || return 1;; \
+    tests/elab_fail/1) perl -pi -e 's/(\?(\w|_\w+))\.[0-9]+/$$1/g' "$$work/observed" || return 1;; \
+    *) return 1;; \
+  esac; \
+  cmp -s "$$work/oracle" "$$work/observed" || return 1; \
+  n=0; set --; : >"$$work/expected"; for event in "$$trace"/*; do \
+    case "$$event" in \
+      *.check.ok|*.check.reject|*.unchecked.ok) n=$$((n+1));; \
+      *.check.reason) test -s "$${event%.reason}.reject" || return 1;; \
+      *.check.parent|*.unchecked.parent) \
+        test -s "$${event%.parent}.ok" || test -s "$${event%.parent}.reject" || return 1;; \
+      *) return 1;; \
+    esac; \
+  done; \
+  i=1; while test "$$i" -le "$$n"; do \
+    prefix="$$trace/$$i.check"; \
+    if test -s "$$prefix.ok"; then \
+      echo root >>"$$work/expected"; set -- "$$@" "$$prefix.ok"; \
+    elif test -s "$$trace/$$i.unchecked.ok"; then \
+      echo root >>"$$work/expected"; set -- "$$@" "$$trace/$$i.unchecked.ok"; \
+    elif test -s "$$prefix.reject" && test -s "$$prefix.reason"; then \
+      printf 'reject\t' >>"$$work/expected"; cat "$$prefix.reason" >>"$$work/expected"; \
+      set -- "$$@" "$$prefix.reject"; \
+    else return 1; fi; i=$$((i+1)); \
+  done; \
+  if test "$$observed_rc" = 1; then set -- --source "$$l/$$f" -- "$$@"; else set -- "$$mod" -- "$$@"; fi; \
+  LEAN_PATH="$$work/modules:$$sysroot/lib/lean" "$(LEAN_EXPORT)" --export-unsafe "$$@" \
+    >"$$work/module.ndjson" 2>"$$work/export.log" || return 1; \
+  perl -e 'alarm 90; exec @ARGV or die $$!' ./ck text ground/lean-replay.ck \
+    <"$$work/module.ndjson" >"$$work/replay" || return 1; \
+  awk -F'\t' -v n="$$n" '$$1=="root" && NF==2 && length($$2){print $$1;next} \
+    $$1=="reject" && NF==3{print;next} {bad=1} END{exit bad || NR!=n || !n}' "$$work/replay" | cmp -s - "$$work/expected"
+endef
+
+# One vote per upstream file, including absent translations.
+.PHONY: kernel-suites
+kernel-suites: ck
+	@set -eu -o pipefail; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  export LC_ALL=C CK_NO_BOOT=1 CK_IMAGES=; \
+	  test -n "$(ANTT_ROOT)" && test -n "$(LEAN_ROOT)" || { echo 'Set ANTT_ROOT and LEAN_ROOT as in spec/nums.md'; exit 1; }; \
+	  a=$$(cd "$(ANTT_ROOT)" && pwd); l=$$(cd "$(LEAN_ROOT)" && pwd); \
+	  test "$$(git -C "$$a" rev-parse HEAD)" = 3237c1496bb7566637d2bacf51c67d8c984d4e56; \
+	  rev=$(LEAN_SUITE_REV); test "$$(git -C "$$l" rev-parse HEAD)" = "$$rev"; \
+	  "$(LEAN)" --version | grep -F "$$rev"; \
+	  export PATH="$$(dirname "$$(command -v "$(LEAN)")"):$$PATH"; \
+	  command -v "$(LEAN_EXPORT)" >/dev/null || { echo 'Set LEAN_EXPORT to the module exporter described in spec/nums.md'; exit 1; }; \
+	  observer=$$(command -v "$(LEAN_OBSERVER)"); sysroot=$$("$(LEAN)" --print-prefix); \
+	  "$$observer" --version | grep -F "$$rev"; \
+	  git -C "$$a" diff --quiet HEAD -- .; git -C "$$l" diff --quiet HEAD -- tests; \
+	  (cd "$$a" && cargo test --locked -p antt --test fixture_gate -- fixture_gate --exact --nocapture); \
+	  (cd "$$a" && cargo test --locked -p antt-judge -p 'antt-proved*' -p antt-core -- --list) >"$$work/rust"; \
+	  grep ': test$$' "$$work/rust" >"$$work/kernel-tests"; \
+	  git -C "$$a" ls-files 'fixtures/accept/*.core.antt' 'fixtures/reject/*.core.antt' >"$$work/fixtures"; \
+	  (cd "$$l"; git ls-files 'tests/*.lean' | grep -i kernel; \
+	    git grep -il kernel HEAD -- 'tests/*.lean'; \
+	    git grep -El '(^|[^[:alnum:]_])(addDecl|addDeclCore|addDeclWithoutChecking|ofExceptKernelException|toKernelEnv)([^[:alnum:]_]|$$)' HEAD -- 'tests/*.lean') | sed 's/^HEAD://' | sort -u >"$$work/lean"; \
+	  { awk '{print "AnTT\t" $$0}' "$$work/fixtures"; awk '{print "AnTT\trust/" $$0}' "$$work/kernel-tests"; \
+	    awk '{print "Lean\t" $$0}' "$$work/lean"; } | sort >"$$work/inventory"; \
+	  key=$$(shasum -a 256 "$$work/inventory" | cut -c1-64); \
+	  test "$$key" = f1fba1ca874ee4c2a65494c3aa56da07bdc82d4c7523aee09d4ac2013685e9ac || \
+	    { echo "Upstream kernel cases changed ($$key). Refusing to change the denominators."; exit 1; }; \
+	  while read -r f; do printf '%s\n' "$$a/$$f"; done <"$$work/fixtures" >"$$work/files"; \
+	  split -l 24 "$$work/files" "$$work/batch"; ant=0; atotal=0; \
+	  for batch in "$$work"/batch*; do \
+	    if ! perl -e 'alarm 15; exec @ARGV or die $$!' ./ck text ground/antt-suite.ck <"$$batch" >"$$work/out" || \
+	        ! cut -f1 "$$work/out" | cmp -s - "$$batch"; then \
+	      while IFS= read -r file; do \
+	        printf '%s\n' "$$file" >"$$work/one"; \
+	        if perl -e 'alarm 5; exec @ARGV or die $$!' ./ck text ground/antt-suite.ck <"$$work/one" >"$$work/answer" && \
+	            cut -f1 "$$work/answer" | cmp -s - "$$work/one"; then \
+	          cat "$$work/answer"; \
+	        else printf '%s\tfault\n' "$$file"; fi; \
+	      done <"$$batch" >"$$work/out"; \
+	    fi; \
+	    exec 3<"$$work/out"; \
+	    while IFS= read -r file; do \
+	      atotal=$$((atotal+1)); IFS= read -r header <"$$file"; want=$${header#-- expect: }; \
+	      IFS=$$'\t' read -r path got normal <&3 || got=fault; \
+	      if test -f "$${file%.antt}.nf"; then \
+	        if test "$$got" != accept || test -z "$$normal"; then got=unsupported-nf; \
+	        elif test "$$normal" != "$$(cat "$${file%.antt}.nf")"; then got=nf-mismatch; fi; \
+	      elif test -n "$$normal"; then got=unexpected-nf; fi; \
+	      if test "$$got" = "$$want"; then ant=$$((ant+1)); verdict=pass; else verdict=fail; fi; \
+	      printf 'AnTT\t%s\t%s\t%s\t%s\n' "$${file#"$$a"/}" "$$verdict" "$$want" "$$got"; \
+	    done <"$$batch"; exec 3<&-; \
+	  done; \
+	  echo "AnTT core fixtures $$ant/$$atotal"; \
+	  while IFS= read -r name; do \
+	    atotal=$$((atotal+1)); printf 'AnTT\trust/%s\tuntranslated\n' "$$name"; \
+	  done <"$$work/kernel-tests"; \
+	  mkdir "$$work/modules" "$$work/observe"; \
+	  replay_events() { $(replay_lean_events); }; \
+	  ./ck text ground/lean-suite.ck >"$$work/translated" || exit 1; \
+	  lean=0; ltotal=0; while IFS= read -r f; do \
+	    ltotal=$$((ltotal+1)); verdict=untranslated; \
+	    src=$${f##*/}; mod=$${src%.lean}; out="$$work/modules/$$mod.olean"; \
+	    if test "$${f%/*}" = tests/elab || test "$${f%/*}" = tests/elab_fail || grep -Fxq "$$f" "$$work/translated"; then \
+	      verdict=fail; \
+	      if (cd "$$l/$${f%/*}" || exit 1; unset LEAN_NAT_MAX_SIZE; \
+	        if test "$$f" = tests/elab/nat_size_limit.lean; then \
+	          grep -Fxq 'export LEAN_NAT_MAX_SIZE=16' nat_size_limit.lean.init.sh || exit 1; \
+	          export LEAN_NAT_MAX_SIZE=16; \
+	        fi; \
+	        case "$$f" in tests/elab_bench/cbv_*.lean) export TEST_BENCH=1 ;; esac; \
+	        set --; case "$$f" in \
+	          tests/bench/dag_hassorry_issue.lean) \
+	            export PATH="$$(dirname "$$(command -v "$(LEAN)")"):$$PATH"; \
+	            bench_arg=$$(cat "$${f##*/}.args"); test "$$bench_arg" = 8000 || exit 1; \
+	            "$(LEAN)" --root=.. --run "$${f##*/}" "$$bench_arg" >"$$work/oracle" 2>&1 && \
+	              cmp -s "$$work/oracle" "$$l/$$f.out.expected" || exit 1; exit 0 ;; \
+	          tests/bench/vcgen/vcgen_get_throw_set_grind.lean) \
+	            export LEAN_PATH="$$work/vcgen"; mkdir -p "$$LEAN_PATH/Cases" || exit 1; \
+	            "$(LEAN)" --root=lib -o "$$LEAN_PATH/Driver.olean" lib/Driver.lean && \
+	              "$(LEAN)" --root=cases -o "$$LEAN_PATH/Cases/GetThrowSet.olean" cases/Cases/GetThrowSet.lean || exit 1 ;; \
+	          tests/pkg/leanchecker/LeanCheckerTests/*) \
+	            bin=$$(dirname "$$(command -v "$(LEAN)")"); export PATH="$$bin:$$PATH"; \
+	            test -x "$$bin/lake" && test -x "$$bin/leanchecker" || exit 1; \
+	            test -d "$$work/leanchecker" || cp -R "$$l/tests/pkg/leanchecker" "$$work/" || exit 1; \
+	            cd "$$work/leanchecker" || exit 1; src=$${f##*/}; module="LeanCheckerTests.$${src%.lean}"; \
+	            lake build "$$module" >"$$work/oracle" 2>&1 || exit 1; \
+	            if test -f "$$l/$$f.fresh"; then set -- --fresh; fi; \
+	            rc=0; lake env leanchecker "$$@" "$$module" >"$$work/oracle" 2>&1 || rc=$$?; \
+	            if test -f "$$l/$$f.out.expected"; then \
+	              test "$$rc" = 1 && cmp -s "$$work/oracle" "$$l/$$f.out.expected" || exit 1; \
+	            else test "$$rc" = 0 || exit 1; fi; exit 0 ;; \
+	          tests/elab/*) set -- -o "$$out" ;; \
+	          tests/pkg/module/Module/*) \
+	            export LEAN_PATH="$$work/module"; mkdir -p "$$LEAN_PATH/Module" || exit 1; \
+	            src=$${f##*/}; set -- -o "$$LEAN_PATH/Module/$${src%.lean}.olean" ;; \
+	        esac; \
+	        rc=0; "$(LEAN)" --root=.. -DprintMessageEndPos=true -Dlinter.all=false -DElab.inServer=true -Dcompiler.postponeCompile=false "$$@" "$${f##*/}" >"$$work/oracle" 2>&1 || rc=$$?; \
+	        case "$$f" in \
+	          tests/bench/vcgen/vcgen_get_throw_set_grind.lean) \
+	            test "$$rc" = 0 && awk '{gsub(/[0-9]+ ms/,"TIME"); \
+	              if($$0!="GetThrowSetGrind(" NR*100 "):  TIME, 0 VCs, kernel: TIME")bad=1} \
+	              END{exit bad || NR!=3}' "$$work/oracle" ;; \
+	          tests/elab_fail/*) test "$$rc" = 1 && \
+	            perl -pi -e 's/(\?(\w|_\w+))\.[0-9]+/$$1/g' "$$work/oracle" && \
+	            cmp -s "$$work/oracle" "$$l/$$f.out.expected" ;; \
+	          tests/bench/sym/meta_simp_2.lean|tests/bench/sym/simp_2.lean|tests/bench/sym/meta_simp_4.lean|tests/bench/sym/simp_[134].lean) \
+	            test "$$rc" = 0 && \
+	              awk -v file="$$f" 'BEGIN{universal=file~/simp_4/; kind=universal?"forall":"lambda"; \
+	                sym=file~/\/simp_2[.]/; chain=file~/simp_1/; have=file~/simp_3/; \
+	                blocks=sym?2:(file~/\/simp_4[.]/?3:1); n=blocks>1?22:(universal?12:20); \
+	                if(chain){blocks=split("trans_chain congr_arg_explosion many_rewrites term_tree",names);n=split("10 20 50 100 200 300 400 500 600 700 800 900 1000 2000 3000 4000 5000",sizes)} \
+	                if(have){blocks=split("have_chain have_chain_unused have_parallel_simp_vals have_parallel_unsimp_vals have_chain1",names);n=19}} \
+	              /(error|warning):|<no change>/{bad=1} \
+	              /^--- Benchmark /{if(row!=0 || $$3!=block+1 ":")bad=1; block++; stage=1; next} \
+	              /^Example:$$/ && stage==1{stage=2;next} \
+	              /^====>$$/ && stage==2{stage=3;next} \
+	              /^Proof:$$/ && stage==3{stage=4;next} \
+	              /^(lambda|forall|trans_chain|congr_arg_explosion|many_rewrites|term_tree|have_.*)_/{row++; \
+	                size=chain?sizes[row]:(have && row>15?100*(row-14):(row<=20?10*row:100*(row-18))); \
+	                prefix=(chain || have?names[block]:kind) "_" size (chain && block==2?"x3":"") ":"; \
+	                if(stage!=(have?3:4) || $$1!=prefix || $$0!~/^[a-z1_]+_[0-9]+(x3)?: [0-9]+[.][0-9]+ms, kernel: [0-9]+[.][0-9]+ms, proof_size=[1-9][0-9]*$$/)bad=1; \
+	                if(row==n){row=0;stage=0;done++}next} \
+	              block && !stage && NF{bad=1} \
+	              END{exit bad || stage || block!=blocks || done!=blocks}' "$$work/oracle" ;; \
+	          tests/bench/sym/add_sub_cancel.lean|tests/bench/sym/shallow_add_sub_cancel.lean|tests/bench/sym/shallow_add_sub_cancel_grind.lean) \
+	            test "$$rc" = 0 && \
+	              awk -v file="$$f" 'BEGIN{grind=file~/grind/; shallow=file~/shallow/; blocks=grind?1:(shallow?2:4); \
+	                for(b=1;b<=blocks;b++){ \
+	                  want[++n]="=== Symbolic Simulation Tests ==="; want[++n]=""; \
+	                  for(i=10;i<=(grind?150:100);i+=10)want[++n]="goal_" i; \
+	                  if(b==2 && shallow)want[++n]="goal_1000"; \
+	                  if(b==3){want[++n]="goal_150";want[++n]="goal_200"} \
+	                  if(b>=3)for(i=200;i<=700;i+=100)want[++n]="goal_" i}} \
+	              {good=sub(/: [0-9]+[.][0-9]+ ms, kernel: [0-9]+[.][0-9]+ ms$$/,""); \
+	               if($$0!=want[NR] || ($$0~/^goal_/ && !good))bad=1} \
+	              END{exit bad || NR!=n}' "$$work/oracle" ;; \
+	          tests/elab_bench/string_simp_ne.lean) \
+	            test "$$rc" = 0 && test -f "$$l/$$f.out.ignored" && \
+	              awk '!/^time: [0-9]+ms$$/{bad=1} END{exit bad || NR!=11}' "$$work/oracle" ;; \
+	          tests/elab_bench/cbv_decide.lean|tests/elab_bench/cbv_divisors.lean|tests/elab_bench/cbv_merge_sort.lean|tests/elab_bench/cbv_leroy.lean) \
+	            test "$$rc" = 0 && test -f "$$l/$$f.out.ignored" && \
+	              awk -v file="$$f" 'BEGIN{merge=file~/merge_sort/; divs=file~/divisors/; \
+	                if(file~/leroy/)n=split("10 20 30 40 50 60 70 80 90 100 150 200 250 300 350 400 450 500 600 700 800 900 1000",sizes); \
+	                else n=split(merge?"10 25 50 75 100 125 175":"6 10 12 14 15 18 20",sizes); if(divs)n=200} \
+	                NR==1{bad=($$0!=(merge?"=== Merge Sort CBV Benchmarks ===":"=== Call-By-Value Tactic Tests ===")); next} \
+	                NR==2{if(length)bad=1;next} \
+	                {i=divs?NR-3:sizes[NR-2]; gsub(/[0-9]+[.][0-9]+ ms/,"TIME"); \
+	                 if($$0!=(merge?"mergeSort_" i ": cbv TIME, kernel TIME":"cbv: goal_" i ": TIME, kernel: TIME"))bad=1} \
+	                END{exit bad || NR!=n+2}' "$$work/oracle" ;; \
+	          tests/elab/*) test "$$rc" = 0 && \
+	            if test -f "$$l/$$f.out.expected"; then cmp -s "$$work/oracle" "$$l/$$f.out.expected"; \
+	            else test ! -s "$$work/oracle"; fi ;; \
+	          *) test "$$rc" = 0 && test ! -s "$$work/oracle" ;; \
+	        esac); then \
+	        verdict=partial; \
+	        if { test "$${f%/*}" = tests/elab || test "$${f%/*}" = tests/elab_fail; } && replay_events; then \
+	          verdict=pass; lean=$$((lean+1)); \
+	        fi; else cat "$$work/oracle" >&2; fi; \
+	    fi; printf 'Lean\t%s\t%s\n' "$$f" "$$verdict"; \
+	  done <"$$work/lean"; \
+	  printf 'AnTT %d/%d, %d failed\nLean %d/%d, %d failed\n' "$$ant" "$$atotal" "$$((atotal-ant))" "$$lean" "$$ltotal" "$$((ltotal-lean))"; \
+	  test "$$atotal" -gt 0 && test "$$ltotal" -gt 0 && test $$((ant*10)) -ge $$((atotal*9)) && test $$((lean*10)) -ge $$((ltotal*9))
+
 check-native: ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*) cpus="arm64 x86_64";; Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
+	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
+	  ./ck text ground/lean-suite.ck > "$$work/lean-suite" || { cat "$$work/lean-suite"; exit 1; }; \
+	  printf '%s\n' '{"meta":{"lean":{"githash":"$(LEAN_SUITE_REV)"}}}' \
+	    '{"in":1,"str":{"pre":0,"str":"T"}}' '{"il":1,"succ":0}' \
+	    '{"ie":0,"sort":0}' '{"ie":1,"sort":1}' '{"roots":[1]}' \
+	    '{"def":{"name":1,"levelParams":[],"safety":"safe","transient":false,"parent":0,"type":1,"value":0}}' >"$$work/replay"; \
+	  ./ck text ground/lean-replay.ck <"$$work/replay" >"$$work/accepted"; \
+	  printf 'root\tT\n' | cmp - "$$work/accepted"; \
+	  sed 's/"value":0/"value":1/' "$$work/replay" | ./ck text ground/lean-replay.ck >"$$work/refused"; \
+	  printf 'reject\ttype mismatch\tT\n' | cmp - "$$work/refused"; \
+	  { head -6 "$$work/replay"; \
+	    echo '{"axiom":{"name":1,"isUnsafe":false,"levelParams":[],"type":1,"parent":0,"cancelled":true}}'; } >"$$work/cancel"; \
+	  ./ck text ground/lean-replay.ck <"$$work/cancel" >"$$work/refused"; \
+	  printf 'reject\tinterrupted\tT\n' | cmp - "$$work/refused"; \
+	  sed 's/"cancelled":true/"cancelled":false/' "$$work/cancel" | ./ck text ground/lean-replay.ck >"$$work/resumed"; \
+	  cmp "$$work/accepted" "$$work/resumed"; \
+	  sed 's/"roots":\[1\]/"roots":[1,1]/; /"def":/p' "$$work/replay" >"$$work/fork"; \
+	  ./ck text ground/lean-replay.ck <"$$work/fork" >"$$work/accepted"; \
+	  printf 'root\tT\nroot\tT\n' | cmp - "$$work/accepted"; \
+	  sed '$$s/"parent":0/"parent":1/' "$$work/fork" >"$$work/chain"; \
+	  ./ck text ground/lean-replay.ck <"$$work/chain" >"$$work/refused"; \
+	  printf 'root\tT\nreject\talready declared\tT\n' | cmp - "$$work/refused"; \
+	  sed '/"parent":0/s/"value":0/"value":1/' "$$work/chain" >"$$work/orphan"; \
+	  if ./ck text ground/lean-replay.ck <"$$work/orphan" >"$$work/refused"; then \
+	    echo 'Lean replay used a rejected parent'; exit 1; \
+	  fi; \
+	  for mutation in 's/"roots":\[1\]/"roots":[]/' '/"def":/d' 's/"parent":0/"parent":1/' 's/"parent":0,//'; do \
+	    sed "$$mutation" "$$work/replay" >"$$work/mutated"; \
+	    if ./ck text ground/lean-replay.ck <"$$work/mutated" >"$$work/refused"; then \
+	      echo "Lean replay accepted a changed declaration or incomplete module: $$mutation"; exit 1; \
+	    fi; \
+	  done; \
+	  { head -2 "$$work/replay"; printf '%s\n' \
+	    '{"in":2,"str":{"pre":1,"str":"mk"}}' '{"in":3,"str":{"pre":0,"str":"witness"}}' \
+	    '{"il":1,"succ":0}' '{"il":2,"imax":[1,0]}' '{"ie":0,"sort":2}' \
+	    '{"ie":1,"const":{"name":1,"us":[]}}' '{"ie":2,"const":{"name":2,"us":[]}}' '{"roots":[1,3]}' \
+	    '{"family":{"name":1,"levelParams":[],"params":0,"isUnsafe":false,"parent":0,"type":0,"ctors":[{"name":2,"type":1}]}}' \
+	    '{"thm":{"name":3,"levelParams":[],"parent":1,"type":1,"value":2}}'; } >"$$work/family"; \
+	  ./ck text ground/lean-replay.ck <"$$work/family" >"$$work/accepted"; \
+	  printf 'root\tT\nroot\twitness\n' | cmp - "$$work/accepted"; \
+	  sed 's/"parent":1/"parent":0/' "$$work/family" >"$$work/orphan"; \
+	  if ./ck text ground/lean-replay.ck <"$$work/orphan" >"$$work/refused"; then \
+	    echo 'Lean replay used a constructor outside its branch'; exit 1; \
+	  fi; \
+	  { head -4 "$$work/family"; printf '%s\n' '{"in":4,"str":{"pre":1,"str":"rec"}}' \
+	    '{"il":1,"succ":0}' '{"il":2,"succ":1}' '{"ie":0,"sort":1}' \
+	    '{"ie":1,"const":{"name":1,"us":[]}}' '{"ie":2,"const":{"name":2,"us":[]}}' \
+	    '{"ie":3,"const":{"name":4,"us":[2]}}' '{"ie":4,"sort":1}' \
+	    '{"ie":5,"lam":{"name":0,"type":1,"body":4,"binderInfo":"default"}}' \
+	    '{"ie":6,"app":{"fn":3,"arg":5}}' '{"ie":7,"app":{"fn":6,"arg":1}}' \
+	    '{"ie":8,"app":{"fn":7,"arg":2}}' '{"roots":[1,3]}'; \
+	    grep '^{"family":' "$$work/family"; \
+	    echo '{"def":{"name":3,"levelParams":[],"safety":"safe","parent":1,"type":8,"value":2}}'; } >"$$work/eliminate"; \
+	  ./ck text ground/lean-replay.ck <"$$work/eliminate" >"$$work/reduced"; \
+	  cmp "$$work/accepted" "$$work/reduced"; \
+	  sed 's/"fn":7,"arg":2/"fn":7,"arg":1/' "$$work/eliminate" >"$$work/orphan"; \
+	  if ./ck text ground/lean-replay.ck <"$$work/orphan" >"$$work/refused"; then \
+	    echo 'Lean replay accepted the family itself as its inhabitant'; exit 1; \
+	  fi; \
+	  printf 'A : Type 1\nA = Type 0\n' >"$$work/good"; \
+	  printf 'A : Type 0\nA = Type 0\n' >"$$work/bad"; \
+	  printf 'A : Type 01\nA = Type 0\n' >"$$work/decimal"; \
+	  printf '%s\n' "$$work/good" "$$work/bad" "$$work/decimal" | ./ck text ground/antt-suite.ck >"$$work/read"; \
+	  printf '%s\t%s\n' "$$work/good" accept "$$work/bad" 'reject [TypeMismatch] A' "$$work/decimal" 'reject [Parse]' | diff -u - "$$work/read"; \
+	  terms=$$(./ck run ground/core-terms.ck); \
+	  case "$$terms" in 'node ('*) printf '%s\n' "$${terms#node }" | ./ck text lens/show-canonical.ck lens/all.ck;; \
+	    *) echo "core terms: $$terms"; exit 1;; esac; \
 	  if [ "$$host" = Linux ]; then \
 	    mkdir -m 700 "$$work/images"; for area in ice region form; do ln -s "$$PWD/$$area" "$$work/$$area"; done; \
 	    $(CC) $(CFLAGS) -c bootstrap/ck.c -o "$$work/ck.o"; \
@@ -2094,6 +2412,14 @@ check-native: ck
 	    expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
 	    expect 'node #33' ground/matvec-pair.ck "$$work/matrix-dir"; expect 'node #33' ground/compiled-eval.ck; \
 	    expect 'node #33' ground/model-node-gap.ck; expect 'node #33' ground/model-host-decode.ck; \
+	    case "$$cpu" in arm64|aarch64) ( \
+	      d="$$work/wadd"; mkdir -m 700 "$$d" "$$d/images" "$$d/digests"; \
+	      unset CK_NO_BOOT CK_SHARE; export CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests"; \
+	      for phase in saved restored refused; do \
+	        printf '(note "wadd phase" "%s")' "$$phase" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
+	        expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; \
+	      done; echo "wadd: checked and entered on cold start and restart, refused intact code for x+x before entry" \
+	    );; esac; \
 	    if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
 	      tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
 	      got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck 2>&1) || got=failed; \
