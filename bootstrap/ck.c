@@ -1275,7 +1275,7 @@ static uint64_t next_collection(void) {
   uint64_t nodes = nn - lb, pace = live_every ? live_every : 1, used = shared ? LD(sub->charged) : used_in(fb, sub), most = shared ? sub->allowance : fb->me.allowance;
   uint64_t available = used < most ? most - used : 0, interval = nodes / pace, affordable = nodes && available < used ? available / (used / nodes + 1) : interval;
   if (affordable < interval) interval = affordable;
-  return nn + (interval ? interval : 1);
+  return nn + (interval < LIVE_AT_EXIT ? LIVE_AT_EXIT : interval);
 }
 static void collect_from_here(int frequent) { const char *s = getenv("CK_LIVE"); live_every = s ? (uint32_t)atoi(s) : frequent ? (shared ? 4 : 8) : 1; live_floor = live_every ? (H)nn : 0; live_next = next_collection(); }
 #define LIVE_DUE (live_floor && !coding && nn >= live_next)
