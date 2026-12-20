@@ -713,7 +713,7 @@ overlap the startup phases. Handed steps come from eligible startup bindings use
 On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
 under the ledger lock. A start with no handoff of its own walks first. The chooser receives
-the steps saved at the claim and the rule’s compiler cost in steps. At the walker’s normal
+the steps saved at the claim plus the cost of each compiler tier and its final build. At normal
 sampling points it gives back a choice that has spent that work. Both paths check
 whether the start can be saved before compiling. They restore the prior state if saving fails
 during the choice. If the first claim wrote shared compiler code but could not keep the
