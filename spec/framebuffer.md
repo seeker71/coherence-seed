@@ -284,7 +284,7 @@ table, by the layout's rows, and the member part after them.
 | gathered | gathered | answers collected by `all` |
 | born-code | code | which code leaves have a runnable copy, and where. The region ground follows each code handle and checks that the extents are ordered, disjoint and inside the emitted bytes |
 | bindings | binding | which entries a program has given a new implementation, oldest first, each naming the one before it for the same entry, and the code that is its faster form when it has one |
-| bound-by-node | words | for each node, its newest binding; it can be rebuilt from the bindings |
+| bound-by-node | words | for each node, its newest binding of the program in the low 18 bits and its newest from outside above them, each one's `prev` the one before; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
 | cells | words | for each node used as a cell, the node it holds |
 | trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, faster forms and born code, so a fail leaves them and keeps what they hold |
@@ -827,8 +827,8 @@ the node walked and `raised`, the most the cells came to while it ran: the level
 `crest` if a give-back inside the ask lowered them from higher (the ask sets the crest to where it began). The asker,
 once answered, writes the level the run is left at. So a running region shows what being asked cost:
 `make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'` (a plain `(1 + 2)` walks 31 steps, a
-lent one some 39,000, for the copy of the run's binding records it keeps and writes back, and a lent load of
-`region/all.ck` 2.6 million). A give-back ends each of the four tables keyed by handle where the nodes now end, so that level falls once the ask's
+lent one some 4,100: it keeps the run's binding records as pieces of sixteen, and after the walk writes back only a piece
+that moved; a lent load of `region/all.ck` 2.6 million). A give-back ends each of the four tables keyed by handle where the nodes now end, so that level falls once the ask's
 nodes are gone; a member of a named substrate ends them past the last key it still holds, not below, and so keeps what it
 holds at a sibling lane's handles. Alone, a cell keyed past the end can still hold a value, which the next nodes born there
 would read. A page wholly past a table's end is no longer charged and goes back to the host
@@ -1056,7 +1056,7 @@ in it was complete when its count was read.
   indexes of frames, links, activations, arguments, choice points, gathered values, born code,
   trails, room trails, held-back calls, notes, values in hand, and the nodes the reader opened and
   the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^18 − 1 of the program's
-  own bindings and 4,095 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
+  own bindings and 4,095 from outside (the area `outside` reserves room for 3,185); the offset of born code, 4 GiB of it; and the floor, pages of
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
   row, capped by the larger of the stack share and the stack minimum. The minimum itself
   is capped at half the allowance. The reservation is charged in full.

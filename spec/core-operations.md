@@ -1079,8 +1079,9 @@ the program's own bindings:
 
 The limit an activation runs under holds both counts, the program's own bindings and the ones
 from outside, and whether what is bound under it is the program's own: 18 bits for the program's own and 12 for
-those from outside. As many can be bound from outside at once as the area `outside` holds, 4,095; one more is a
-fault, `full`. `ground/from-outside.ck` holds a diagnostic
+those from outside. As many can be bound from outside at once as the area `outside` holds, 3,185 records under the
+4,095 the bits allow; one more is a fault, `full`. A binding is found without a scan: the word of its entry in
+`bound-by-node` names the newest of each kind (`ground/bindings-found.ck` reads it beside `bound`). `ground/from-outside.ck` holds a diagnostic
 that sees one use of `add` when the program binds it and both when it is bound from outside, a
 binding kept through a fail, a release, and two outside bindings of one entry with the newer
 running on the older, a layer of two that call each other, and an implementation whose own

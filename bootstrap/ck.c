@@ -991,19 +991,16 @@ static uint32_t enter(H recipe, const H *a, uint32_t n, uint32_t lim, uint32_t u
   act[nact] = (Activation){ E(ACTIVATION), W->at, recipe, nargp, n, lim, up, cut, charged, foreign }; nargp += 2 * n;
   return nact++;
 }
-/* Each implementation sees earlier bindings and outside ones above OUT. Limit 0 selects the bootstrap.
- * OWN selects program bindings. COOL avoids retrying a faster form that already declined higher in the call. */
+/* Each implementation sees earlier bindings and outside ones above OUT. Limit 0 selects the bootstrap. OWN selects program
+ * bindings. COOL avoids retrying a faster form that already declined higher in the call. An entry's word in bound-by-node
+ * names its newest own binding in the bits of PM and its newest from outside above them; each prev, the one before it. */
 #define B(b) ((b) > OUT ? &out[(b) - OUT - 1] : &bd[(b) - 1])
-static uint32_t newest(H e, uint32_t lim) {             /* down the chain of e's own bindings, newest first */
-  uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] : 0;
-  while (i > lim) i = bd[i-1].prev;
-  return i > hidden ? i : 0;
-}
+static uint32_t newest(H e, uint32_t lim) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] & PM : 0; while (i > lim) i = bd[i-1].prev; return i > hidden ? i : 0; }
+static uint32_t outer(H e, uint32_t j) { uint32_t i = USED(A_BOUND_BY_NODE, e) ? bykey[e] / (PM + 1) : 0; while (i > j) i = out[i-1].prev; return i; }   /* e's newest from outside at or below j */
 static uint32_t bound(H e, H any, uint32_t lim) {       /* any: a second entry that also counts, or nothing */
-  uint32_t j = lim >> FB_OUTSIDE_SHIFT & OMOST, i, k;
-  for (j = j > nout ? nout : j; j > 0; j--) if (out[j-1].entry && (out[j-1].entry == e || out[j-1].entry == any)) return OUT + j;
-  i = newest(e, lim & PM); k = any ? newest(any, lim & PM) : 0;
-  return i > k ? i : k;
+  uint32_t j = lim >> FB_OUTSIDE_SHIFT & OMOST, i = outer(e, j), k = outer(any, j), o = i || k ? OUT : 0;   /* nothing is never bound: its word stays 0 */
+  if (!o) { i = newest(e, lim & PM); k = newest(any, lim & PM); }   /* one from outside comes first; then the program's own */
+  return o + (i > k ? i : k);
 }
 static uint32_t under(uint32_t b, uint32_t lim) {       /* the limit that leaves out b and all above it */
   return b > OUT ? (lim & ~(OMOST << FB_OUTSIDE_SHIFT)) | (b - OUT - 1) << FB_OUTSIDE_SHIFT : (lim & ~PM) | (b - 1);
@@ -1241,8 +1238,9 @@ static void reclaim(ChoicePoint *q) {
     else if (e->bp == E(FAST)) B(e->key)->fast = e->old;
     else { born[e->key].leaf = e->old; born[e->key].by = byfwd(born[e->key].by); }
   }
-  for (uint32_t i = 0; i < nout; i++) {
-    out[i].entry = fwd(out[i].entry); out[i].impl = fwd(out[i].impl); out[i].fast = fwd(out[i].fast); out[i].by = byfwd(out[i].by); }
+  for (uint32_t i = 0; i < nout; i++) if (USED(A_BOUND_BY_NODE, out[i].entry)) bykey[out[i].entry] &= PM;   /* the newest from outside is found again where its entry now lies */
+  for (uint32_t i = 0; i < nout; i++) { H e = out[i].entry = fwd(out[i].entry); out[i].impl = fwd(out[i].impl); out[i].fast = fwd(out[i].fast);
+    out[i].by = byfwd(out[i].by); if (e) { touch(A_BOUND_BY_NODE, e); out[i].prev = bykey[e] / (PM + 1); bykey[e] = (bykey[e] & PM) | (i + 1) * (PM + 1); } }
   for (uint32_t i = 0; i < nreads; i++) { reads[i].name = fwd(reads[i].name); reads[i].content = fwd(reads[i].content); }
   for (uint64_t at = q->mtake; at < rtop; at += roomlen(at)) {          /* rooms made since: the kept and those under them */
     Room *r = (Room *)(rooms + at); r->bp = fwd(r->bp); r->by = byfwd(r->by); }
@@ -1477,8 +1475,8 @@ static int64_t resume_frame(uint8_t *frame) {
  * have, a hold on the cells' trail where a choice is open or its function is suspended. Each entry keeps fb->keep. */
 static Stood stood(void) { return (Stood){ nbind, nout, (uint32_t)nrtrail, (uint32_t)ntrail, (uint32_t)N(A_ROOMS) }; }
 static void restood(const Stood *s) {     /* bindings, rooms and their bytes put back */
-  while (nbind > s->bind) { nbind--; bykey[bd[nbind].entry] = bd[nbind].prev; }
-  if (nout > s->out) nout = s->out;
+  while (nbind > s->bind) { nbind--; bykey[bd[nbind].entry] = (bykey[bd[nbind].entry] & ~PM) | bd[nbind].prev; }
+  for (; nout > s->out; nout--) if (out[nout-1].entry) bykey[out[nout-1].entry] = (bykey[out[nout-1].entry] & PM) | out[nout-1].prev * (PM + 1);
   while (nrtrail > s->rtrail) { nrtrail--; memcpy(rooms + rtrail[nrtrail].at, &rtrail[nrtrail].old, 4); }
   N(A_ROOMS) = s->rooms;
 }
@@ -1518,7 +1516,8 @@ static void uncells(uint32_t from) {      /* the holds on the cells' trail since
   for (uint32_t i = from; i < ntrail; i++) if (trail[i].bp != E(TRAIL)) trail[w++] = trail[i];
   ntrail = w;
 }
-static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? (r.v ? E(YES) : E(NO)) : r.k == 4 ? known(r.v) : 0; }
+static H truth(int x) { return x ? E(YES) : E(NO); }   /* yes or no, as a node */
+static H answered(Ret r) { return r.k == 0 ? mki(r.v) : r.k == 1 ? truth(r.v != 0) : r.k == 4 ? known(r.v) : 0; }
 static int declined(Ret r) { return r.k == 3 || (r.k == 4 && !r.v) || (r.k == 5 && NOTHING_WHY(r.v) == S_DECLINED); }
 static H entered(H x, uint64_t *at) { int64_t k; *at = 0;
   if (!x || !nd[x].comp) return x;
@@ -1629,7 +1628,7 @@ static H cell_of(uint64_t w, H e) { Status why; H k = mk(1, catalogue(w), &e, 1,
 static int watched(H fast) {
   if (choosing) { uint64_t offset; H leaf = entered(fast, &offset); if (!leaf || !nd[leaf].trusted) return 1; }
   for (uint32_t j = 0; j < nout; j++) { H e = out[j].entry; long long n = catn(e);
-    if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e]))) return 1; }
+    if (e && ((n >= 0 && n < SEEDED) || (USED(A_BOUND_BY_NODE, e) && bykey[e] & PM))) return 1; }
   return 0;
 }
 /* Give a step the node and activation, other code the values. Zero leaves the call to the next binding. */
@@ -1762,15 +1761,15 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == BIND) {                       /* x: an entry that is not data, or a composite such as a recipe or an */
     long long e = catn(x);                /* instance of one; l: a recipe, a lazy or a leaf */
     if ((e >= 0 && is_data(e)) || (e < 0 && !nd[x].comp) || (nd[l].comp && !is_recipe(l) && !is_lazy(l))) { fault(S_KIND); return; }
-    if (!own) {                           /* bound from outside the run: seen at every limit, and no fail undoes it */
-      room(A_OUTSIDE, (uint64_t)nout + 1);
-      out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .sees = nout }; nout++; W->v = E(YES); return; }
-    room(A_BINDINGS, (uint64_t)nbind + 1); touch(A_BOUND_BY_NODE, x);
-    bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x], .sees = nbind }; bykey[x] = ++nbind; W->v = E(YES); return;
+    touch(A_BOUND_BY_NODE, x);
+    if (!own) { room(A_OUTSIDE, (uint64_t)nout + 1);   /* bound from outside the run: seen at every limit, and no fail undoes it */
+      out[nout] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] / (PM + 1), .sees = nout }; nout++; bykey[x] = (bykey[x] & PM) | nout * (PM + 1); W->v = E(YES); return; }
+    room(A_BINDINGS, (uint64_t)nbind + 1);
+    bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = x, .impl = l, .prev = bykey[x] & PM, .sees = nbind }; bykey[x] = (bykey[x] & ~PM) | ++nbind; W->v = E(YES); return;
   }
   if (op == BLUEPRINT) { if (!(W->v = nd[x].bp)) W->reason = notice(S_ROOT); return; }
   if (op == COUNT) { W->v = mki(nd[x].n); return; }
-  if (op == LEAF) { W->v = nd[x].comp ? E(NO) : E(YES); return; }
+  if (op == LEAF) { W->v = truth(!nd[x].comp); return; }
   if (op == CHILD || op == BYTE) {
     if (nd[x].comp != (op == CHILD) || !geti(l, &k)) { fault(S_KIND); return; }
     if (k < 0 || (uint64_t)k >= nd[x].n) { nothing_as(S_RANGE); return; }
@@ -1830,7 +1829,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == HOST_TARGET) { if (c) fault(S_ARITY); else W->v = catalogue(HOST_ABI ? HOST_ABI : NO); return; }
   if (op == HAS_TARGET) {
     if (c != 1) fault(S_ARITY);
-    else { long long target = catn(a[0]); W->v = target > 0 && (uint64_t)target == HOST_ABI ? E(YES) : E(NO); }
+    else { long long target = catn(a[0]); W->v = truth(target > 0 && (uint64_t)target == HOST_ABI); }
     return;
   }
   if (op == CLOSE) {                  /* a recipe and values: the recipe closed over them, a node that can be called */
@@ -1940,26 +1939,26 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   if (op == FAST) {                   /* code as a faster form of the newest binding of an entry or a recipe: tried first */
     uint64_t at;   /* wherever that binding runs. A form of what is there, it is not undone. */
     uint32_t r = bound(a[0], 0, ~0u);      /* With the entry alone it answers whether that binding has one. Node 0 is never bound. */
-    if (r && c == 1) { W->v = B(r)->fast ? E(YES) : E(NO); return; }
+    if (r && c == 1) { W->v = truth(B(r)->fast != 0); return; }
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
     W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took, or no */
   }
-  if (op == BOUND) { uint32_t of = c == 2 && a[1] ? bound(a[1], 0, ~0u) : 0;
-    uint32_t r = a[0] && (c != 2 || of) ? bound(a[0], 0, of ? sees_of(of, ~0u, env) : ~0u) : 0;
+  if (op == BOUND) { uint32_t of = c == 2 ? bound(a[1], 0, ~0u) : 0;
+    uint32_t r = c != 2 || of ? bound(a[0], 0, of ? sees_of(of, ~0u, env) : ~0u) : 0;
     if (!r) { nothing_as(S_UNBOUND); return; }
-    H p[3] = { a[0], B(r)->impl, (r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r ? E(YES) : E(NO) };
+    H p[3] = { a[0], B(r)->impl, truth((r > OUT ? B(r)->sees + OUT : B(r)->sees) >= r) };
     W->v = mk(1, E(BINDING), p, 3, &why); return;
   }
   if (op == UNBIND) {                 /* the newest binding of an entry is taken out of its chain; the record that says so points back at it, so a fail restores it */
     if (!(act[env].lim & OWN)) {    /* from outside: the newest one made there, which no fail brings back */
-      uint32_t j = nout; while (j && out[j-1].entry != a[0]) j--;
-      if (j && a[0]) { out[j-1].entry = 0; while (nout && !out[nout-1].entry) nout--; }
-      W->v = j && a[0] ? E(YES) : E(NO); return;
+      uint32_t j = outer(a[0], OMOST);
+      if (j) { out[j-1].entry = 0; bykey[a[0]] = (bykey[a[0]] & PM) | out[j-1].prev * (PM + 1); while (nout && !out[nout-1].entry) nout--; }
+      W->v = truth(j != 0); return;
     }
-    if (!a[0] || !USED(A_BOUND_BY_NODE, a[0]) || !bykey[a[0]]) { W->v = E(NO); return; }
-    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = bykey[a[0]], .sees = nbind }; nbind++;
-    bykey[a[0]] = bd[bykey[a[0]] - 1].prev; W->v = E(YES); return;
+    uint32_t i = USED(A_BOUND_BY_NODE, a[0]) ? bykey[a[0]] & PM : 0; if (!i) { W->v = E(NO); return; }
+    room(A_BINDINGS, (uint64_t)nbind + 1); bd[nbind] = (Binding){ .bp = E(BINDING), .by = W->at, .entry = a[0], .prev = i, .sees = nbind }; nbind++;
+    bykey[a[0]] = (bykey[a[0]] & ~PM) | bd[i - 1].prev; W->v = E(YES); return;
   }
   if (op == HOLD || op == HELD || op == NOTE) {   /* a cell is any node; what it holds is a node. While a choice is */
     H key = a[0];                     /* open, what it held before goes on the trail, and a fail puts it back */
@@ -1972,9 +1971,9 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   }
   if (c != 2) { fault(S_ARITY); return; }
   if (!a[0] || !a[1]) { nothing_as(S_NOTHING_IN); return; }
-  if (op == EQ) { W->v = a[0] == a[1] ? E(YES) : E(NO); return; }
+  if (op == EQ) { W->v = truth(a[0] == a[1]); return; }
   if (!geti(a[0], &m) || !geti(a[1], &n)) { fault(S_KIND); return; }
-  if (op == LT) { W->v = m < n ? E(YES) : E(NO); return; }
+  if (op == LT) { W->v = truth(m < n); return; }
   if (op == RANGE) {                  /* each integer from a up to b: a choice that counts instead of holding options */
     if (m >= n) { W->mode = M_FAILED; return; }
     if (m + 1 < n) choice(node, 3, mki(m + 1), a[1], env);
@@ -1982,7 +1981,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
   }
   if ((op >= BAND && op <= SHR) || (op >= WADD && op <= UMOD)) {   /* the 64 bits of an integer: and, or, exclusive or, shifts that fill with zero, */
     uint64_t u = (uint64_t)m, w = (uint64_t)n;        /* sum, difference and product modulo 2^64, and less-than, quotient and remainder read unsigned */
-    if (op == ULT) { W->v = u < w ? E(YES) : E(NO); return; }
+    if (op == ULT) { W->v = truth(u < w); return; }
     if (op >= SHL && op <= SHR && w > 63) { nothing_as(S_RANGE); return; }
     if (op >= UDIV && !w) { nothing_as(S_ZERO); return; }
     W->v = mki((int64_t)(op == BAND ? u & w : op == BOR ? u | w : op == BXOR ? u ^ w : op == SHL ? u << w : op == SHR ? u >> w
@@ -2609,7 +2608,7 @@ static void show(int fd, const char *word, H v) {
 static H rest_read;
 static H rest_load(void) {
   size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
-  for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] = 0; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
+  for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] &= ~PM; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
 }
@@ -2902,7 +2901,7 @@ static int walked_claim(void) {                             /* this run entered 
 /* Compile recipes whose walked steps pay for the work. Restore a failed choice before the ledger itself needs nodes. */
 static int walked_choose(uint64_t *per, int starts) {
   LedgerCall c = { .op = 6 }; Status why; H a, q[5] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
-  if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)]) || (n = ledger_call(&c)) <= 0) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
+  if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)] & PM) || (n = ledger_call(&c)) <= 0) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
   if (!snapshot(&before, 0)) { let_go(&before); return 0; }
   q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
   c.ns = host.clock(); choosing = 1; run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock() - c.ns; a = W->v;
