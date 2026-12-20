@@ -149,14 +149,20 @@ operand order available. No query text is evaluated while compiling.
 
 ### Find calls that still need native work
 
+The saved queries `form-fallbacks`, `declines` and `jit-fallbacks` keep the full signal.
+Prefix each name with `negative-` to see events a ground test explicitly checked,
+or `production-` to see the rest. For example, `saved("production-form-fallbacks")`
+includes unmarked events even in tests. A repeated row stays visible in the production
+view when the test marked only one occurrence.
+
 For a running Form program, `saved("declines")` reads the current compiler
 refusals. Use `saved("walked")` to inspect bindings and their handoff counts.
 The framebuffer records native declines even when the walker later answers.
 The histogram groups repeated events by binding, code offset, argument mask,
 return kind and reason. The first column of each individual event is its step.
 Binding zero covers calls without a named binding, so a single row can combine
-different recipes. The low byte of the mask counts arguments. Bits 8 through 30
-mark node handles and bit 31 marks a resumed call. A fault delivered directly
+different recipes. The low byte of the mask counts arguments. Bits 8 through 38
+mark node handles and bit 39 marks a resumed call. A fault delivered directly
 to the caller is an answer. A fault that requires replay through a recovery
 handler still appears in the histogram.
 
@@ -310,6 +316,10 @@ Run these on the current tree to see which files contribute each result.
     (`make check-live` holds the four to each other).
 13. **The targets of a full run and their state**, while it goes:
     `region("/ck.run.N") cell("run") * | group(.0) {.0, .1 last .1}` (`saved("run")`); `fb list` names the region.
+14. **What a run took on trust**: `region("/ck.name") saved("trusted") | tally(.0)`, rows of a kind, what and a
+    detail: verdicts reused, starts entered, landings no writer vouched for, kept code taken (held to its probe or
+    to its own bytes) or refused, operations still bootstrap calls and kinds the solver did not prove.
+    `make recheck` walks again, with the seed alone, what does not need that trust, and refuses an answer that differs.
 
 Both the command and `q.ask` use `q.prepare` to expand saved queries and load the packages
 named by their `load` steps before starting the search. A caller using `q.go` directly should

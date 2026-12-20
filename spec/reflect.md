@@ -60,7 +60,7 @@ the rest. Each method is a search: `reflect.parts` answers the parts one at a ti
 | `reflect.shape` entry | the shape its package declares |
 | `reflect.of` node | the shape of its blueprint |
 | `reflect.up` node | its blueprint, that one's, and so on to the root |
-| `reflect.parts-of` blueprint | its declared parts, or the names the lexicon gives it, as parts of kind any |
+| `reflect.parts-of` blueprint | its declared parts, or its lexicon fields with their declared kinds. A name alone has kind `any` |
 | `reflect.methods-of` blueprint | its methods |
 | `reflect.place` blueprint, name | where the part of that name stands; found once and kept in a cell |
 | `reflect.part-of` node, name | the part of that name, each of the rest for one that takes the rest |

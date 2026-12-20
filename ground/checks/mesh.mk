@@ -83,7 +83,7 @@ endef
 # The endpoint supervisor supplies the peer identity on a separate descriptor.
 # Only the scoped publication and original object enter the serving process.
 define mesh_material_ports
-view() { fixture s "$$1"; }; \
+view() { fixture s "$$1" | tr "\n" " "; }; \
 first_item() { ./ck text ground/mesh-unpack.ck 3<"$$m/zero"; }; \
 publish() { ./ck text mesh/export.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
 meet() { ./ck text mesh/meet.ck 3<"$$1" 4<"$$2" <"$$3"; }; \
@@ -94,7 +94,7 @@ addressed() ( \
   source=$$1; recipient=$$2; origin=$$3; remote=$$4; topic_file=$$5; object=$$6; \
   publish "$$topic_file" "$$remote" "$$object" >"$$transfer/export"; \
   ./ck text mesh/reference.ck <"$$object" >"$$transfer/ref"; \
-  word "(mesh.ask $$(view "$$topic_file") $$(view "$$remote") $$(view "$$transfer/ref"))" >"$$transfer/request"; \
+  if test -n "$${7:-}"; then cp "$$7" "$$transfer/request"; else word "(mesh.ask $$(view "$$topic_file") $$(view "$$remote") $$(view "$$transfer/ref"))" >"$$transfer/request"; fi; \
   ./ck text mesh/announce.ck 3<"$$source" <"$$transfer/request" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/frame"; \
   ./ck text mesh/forward.ck 3<"$$source" <"$$transfer/frame" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/to-relay"; \
   ./ck text mesh/peer.ck 3<"$$m/return-relay" 4<"$$origin" <"$$transfer/to-relay" >"$$transfer/actions"; first_item <"$$transfer/actions" >"$$transfer/to-peer"; \
@@ -127,7 +127,7 @@ define verify_teaching_mesh
   endpoint() { word "[bytes $$(od -An -tx1 -v "$$1" | tr -d ' \n')]" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
   description() { word "\"$$1\"" | ./ck text mesh/reference.ck | ./ck text lens/show-canonical.ck lens/all.ck; }; \
   key() { printf '[bytes %064x]' "$$1"; }; \
-  show() { fixture s "$$1"; }; \
+  show() { fixture s "$$1" | tr "\n" " "; }; \
   interface() { word "(mesh.interface $$2 (list $$3) (list $$4))" >"$$m/$$1"; }; \
   ad() { ./ck text mesh/advertise.ck <"$$m/$$1" >"$$m/$$1.ad"; }; \
   link() { printf '(mesh.neighbor %s %s)' "$$1" "$$(show "$$m/$$2.ad")"; }; \
@@ -193,9 +193,16 @@ define verify_teaching_mesh
   interface conflict "$$a" '' "$$(link "$$b" relay) $$from_b"; \
   if ad conflict; then exit 1; fi; test "$$(cat "$$m/conflict.ad")" = "fault $$(word e.ambiguous)"; \
   result=$$(description "Learning assessment"); turn=$$(description "Signed Satsang turn"); word "$$result" >"$$m/result-topic"; word "$$turn" >"$$m/turn-topic"; \
-  interface reviewer "$$a" "$$result $$turn" "$$from_b"; ad reviewer; interface author "$$c" "$$turn" "$$from_b"; ad author; \
+  field_topic=$$(description "field.event"); word "$$field_topic" >"$$m/field-topic"; interface reviewer "$$a" "$$result $$turn $$field_topic" "$$from_b"; ad reviewer; interface author "$$c" "$$turn" "$$from_b"; ad author; \
   interface return-relay "$$b" '' "$$(link "$$c" author) $$(link "$$a" reviewer)"; ad return-relay; \
   update author from-b return-relay.ad; update reviewer from-b return-relay.ad; \
+  field_case() { printf %s "$$1" >"$$m/field-mode"; ./ck text ground/mesh-case.ck 3<"$$m/field-mode" 4<"$$3" <"$$2"; }; \
+  field_case field-say "$$m/zero" "$$m/zero" >"$$m/event"; \
+  field_case field-ask "$$m/event" "$$m/from-a" >"$$m/field-request"; \
+  ./ck text mesh/reference.ck <"$$m/event" >"$$m/field-ref"; \
+  addressed "$$m/author" "$$m/reviewer" "$$m/from-c" "$$m/from-a" "$$m/field-topic" "$$m/event" "$$m/field-request" >"$$m/delivered"; \
+  field_case field-hear "$$m/delivered" "$$m/field-ref" >"$$m/heard"; cmp "$$m/event" "$$m/heard"; \
+  if field_case field-hear "$$m/delivered" "$$m/digest" >"$$m/refused"; then exit 1; fi; test "$$(cat "$$m/refused")" = "fault $$(word e.id)"; \
   echo "Teaching invitation reached Lark through Relay and Observer directly. Observer stayed silent. Lark asked for the ticket and received it."; \
   echo "Withdrawing interest stopped the pending frame and a later read. Juniper chose the relay while the shorter link was still available." )
 endef

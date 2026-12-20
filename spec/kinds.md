@@ -41,8 +41,9 @@ where it answers; a value of a `b.anything` slot keeps that kind in the solver, 
 A kind is stored only where the nodes prove it, from these and nothing else:
 
 - **Literals.** A number, a text, `yes`, `no`, an entry, a list of literals, a composite.
-- **Operations.** `count`, `byte`, `handle` answer a number; `leaf`, `eq`, `lt`, `ult` yes or no; `join` of a named
-  blueprint a node; `pack text` a text. The `r.*` operations answer as the packages run them: arithmetic on two
+- **Operations.** `count`, `byte`, `handle` answer a number; `leaf`, `eq`, `lt`, `ult` yes or no; the kind of `join` follows its literal
+  blueprint. `pack` proves a known scalar shape and otherwise a leaf. File reads yield bytes and
+  stores a boolean. A computed mode keeps both possibilities. The `r.*` operations answer as the packages run them: arithmetic on two
   numbers is a number, a comparison is yes or no, `r.make` of a declared object is that object, `r.make` of another
   blueprint a node, `r.all` of kind `K` is `(list K)`, a part of a list of kind `(list K)` is `K`.
 - **What a function answers.** The kind of a call to a function of the scope is the join of the kind of every
@@ -197,17 +198,12 @@ of another kind faults with `(list e.parameter-kind OWNER i KIND value)`, the ow
 | `b.leaf` | a leaf, of whatever blueprint |
 | `b.anything`, an interface, `b.any`, a function type | not tested |
 
-`node` is a composite, and it is tested. The packages had declared it also for any Form value, a leaf included
-(`nums.expand-templates`, `bml.integer` and every tree walker take one and begin with `(r.call leaf ..)`); those say
-`b.anything` now, the kind an author declares when the code takes any value, and a field declared so is counted
-*declared*, not unproved. A language writes `b.anything` and `b.leaf` as it writes `node`: a leaf kind with no
-declaration and no row is the lens's node type (`write.type`), so no output moved. How each declaration was settled:
-a `node` parameter the body itself asks `leaf` of (33) is `b.anything`; for the rest the runs said it. Every package
-was rendered in TypeScript, and seven in the six other languages, with refusals noted and not stopped ("A refusal is
-a signal" below), which named thirteen slots of the writer at once (one of them, the expression `write.typed` is given, kept its union, widened by the leaves the runs gave it); the catalogue named the others one fault at a
-time: the BML tree readers and the x64 expression walkers take leaves and composites (`b.anything`), `part.load` and
-the three under it take a package or a list of types (`(b.union node list)`, the order the lenses have a row for), the validators of `voice` take what
-they validate. 27 `node` parameters and 2 results stayed `node` and hold under the test.
+A `node` is a composite. A reader that takes any value declares `b.anything`.
+The BML integer reader takes the packed token from `bmf.span` as a leaf, as do
+its byte readers. The TypeScript writer represents `b.leaf` as
+`Node | string | number | boolean | Entry` so a computed packing blueprint can return
+a native value. A kind without a declaration or a language row defaults to the
+lens's node type (`write.type`).
 
 ## A refusal is a signal
 
@@ -404,25 +400,14 @@ field that has its proof, and a row whose word is neither, are findings of the c
 compares every field and every count with what is stored. `printf 'reasons\n' | ./ck text nums/kind-check.ck` prints
 the table, `fields` every field without a proof.
 
-Known by running it on the tree (the counts move with every change of a package, and the check prints the present
-ones): 8,563 fields in the 81 files; 5,067 proved, 1,252 checked, 10 open by design, 83 declared any value, 1,983
-unproved, 167 owed, 1 unread. Before results were held and `node` was settled they were 4,353, 1,224, 9, none, 2,512
-and 304 of 8,403 (origin/main gained 160 fields since); before a declared kind was checked at the entry, 2,241 proved, 1,115 checked, 2,740 unproved and 2,252 owed.
-The owed are 150 by a maker, 10 by a file outside the scope, 6 by a caller that does not prove what it passes and 1
-as a value: an interface or the parts of a list, which have no test, and the members whose makes are of another
-count. The unproved are 350 by a result that is not proved, 305 by a caller, 289 by a member declared `b.any`, 271 by
-an operation that answers any node, 152 by the parts of a list, 102 outside, 99 as a method, 73 computed, 68 as a
-value, 71 by a maker, 64 by a local, 56 by a parameter, 53 a union of forms, 12 a shape nothing declares, 3
-uncalled, 1 made of a
-computed shape. The largest are `nums/write.ck` (1,244 fields: 857 proved, 17 checked, 43 declared, 311 unproved, 16
-owed; it stood at 743, 17, 0, 405 and 79) and `nums/compile.ck` (1,081: 680, 50, 2 open, 334, 15; from 589, 49, 2,
-425, 16).
+Ask `make ask Q='saved("reasons-by-package")'` for the current distribution.
+The package check compares the stored proof with a fresh inference over all callers.
 
 ## What a generic call returns for these arguments
 
 For a function with a generic result, the solver can sometimes prove a more precise result at a particular call. It examines the current function body after registering the packages. A subscript of a formal at a literal index, or over that formal’s full range, yields its known list element kind on a successful call. A guard can establish that a value is a composite with the blueprint supplied in another formal. When every supported success path returns that value and the caller supplied a literal declared object, the result has that nominal kind. The proof leaves nested member validity to the member checks.
 
-The solver verifies the formal and local slots, argument count and argument kinds. An unrecognized body, an unsupported control path or a dynamic blueprint leaves the ordinary result inference in place. Replacing a function under the same name recalculates its projection. A call can still fault or yield no value. In the translation ballot study the two rules reduced unproved fields from 2,365 to 2,329 on the same 9,377 fields. [Runtime comparison and changed-body controls](../ground/kind-projections.ck)
+The solver verifies the formal and local slots, argument count and argument kinds. An unrecognized body, an unsupported control path or a dynamic blueprint leaves the ordinary result inference in place. Replacing a function under the same name recalculates its projection. A call can still fault or yield no value. [Runtime comparison and changed-body controls](../ground/kind-projections.ck)
 
 ## What the makes show
 

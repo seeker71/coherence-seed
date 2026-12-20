@@ -141,6 +141,7 @@ stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/fo
 # Each writer layout needs its own stage image. Compile once with room for the compiler,
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
 # with the walker and check the framebuffer for calls answered by compiled code.
+# Count the reference in the compiler image just made. The candidate also builds and runs at STAGE_BYTES.
 # The reference build copies this recipe into an older checkout. Keep its scratch path here.
 scratch_dir = $$(mktemp -d "$${TMPDIR:-/tmp}/ck.XXXXXX")
 packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
@@ -158,7 +159,7 @@ define verify_packages
     mkdir "$$work/stage"; export CK_IMAGES="$$work/stage"; \
     ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
       printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck > /dev/null ); \
-    $(call stage_folder,"$$CK_IMAGES"); \
+    if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then export CK_MEMORY_BYTES=1073741824; else $(call stage_folder,"$$CK_IMAGES"); fi; \
   fi; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
   base=; short=; held=; based=; counted=; \
@@ -183,7 +184,7 @@ define verify_packages
   limited() { perl -e '$$p = fork; if (!$$p) { exec @ARGV; exit 127 } $$SIG{ALRM} = sub { kill 9, $$p }; alarm 40; waitpid($$p, 0); exit($$? ? 1 : 0)' "$$@"; }; \
   packages=$$(compiled all | cut -f1 | tr '\n' ' '); test -n "$$packages" || { echo "the packages written for the compilers were not answered (saved(\"compiled\"))"; exit 1; }; \
   ( if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then exit 0; fi; test -z "$$(printf '%s\n' 'saved("words-twice")' lens/words.ck | ./ck text nums/ask.ck)" || { echo "a word of lens/words.ck is written twice"; exit 1; }; \
-  printf '(bind lens.words {| (quote (list (list "a" root) (list "b" root) (list "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
+  printf '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "b" root) (lens.lexeme "a" root)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/twice.ck"; \
   test "$$(printf '%s\n' 'saved("words-twice")' "$$work/twice.ck" | ./ck text nums/ask.ck)" = a || { echo "a word written twice was not listed"; exit 1; }; \
   unnamed=$$(printf '%s\n' 'saved("words-lacking")' $$packages nums/write.ck nums/lang-*.ck | ./ck text nums/ask.ck); \
   test -z "$$unnamed" || { echo "a package or a writer file uses a word that lens/words.ck lacks: $$(printf '%s\n' "$$unnamed" | head -3)"; exit 1; }; \
@@ -191,7 +192,7 @@ define verify_packages
   test "$$(printf '%s\n' 'saved("words-lacking")' "$$work/unnamed.ck" | ./ck text nums/ask.ck | tr '\t' ' ')" = "$$work/unnamed.ck #1152921521786799999" || { echo "a word the lexicon lacks was not listed"; exit 1; }; \
   if printf '%s\n%s\n%s' nums/bml-alphabet.ck r.type r.type | ./ck text lens/replace.ck lens/all.ck > /dev/null 2>&1; then echo "a text that stands in six places of a view was replaced"; exit 1; fi; \
   printf '%s\nc a\nd' "$$work/twice.ck" | ./ck text lens/mint.ck > "$$work/minted.ck"; \
-  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (list "a" root) (list "c" #500088685277468) (list "d" #508741892561258) (list "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
+  test "$$(./ck text lens/to-words.ck lens/all.ck < "$$work/minted.ck" | tr -d '\n' | tr -s ' ')" = '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "c" #500088685277468) (lens.lexeme "d" #508741892561258) (lens.lexeme "b" root)))})' || { echo "minting into a lexicon of three rows, one word written twice, did not drop the second and give the two names it lacked the numbers their words derive"; exit 1; }; \
   test "$$(printf '%s\nd c' "$$work/twice.ck" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -o '"[cd]" #[0-9]*' | sort | tr '\n' ' ')" = '"c" #500088685277468 "d" #508741892561258 ' || { echo "two words minted in the other order took other numbers"; exit 1; }; \
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
@@ -205,7 +206,7 @@ define verify_packages
   rebound() { printf '%s\n' "$$@" | ./ck text lens/derive.ck | awk -F'\t' '$$1 == "json.peek" { print $$2, $$4 }'; }; \
   test "$$(rebound "$$work/json-edited.ck" translation/json.ck)" = "$$(rebound translation/json.ck "$$work/json-edited.ck")" && rebound translation/json.ck "$$work/json-edited.ck" | grep -q ' rebound$$' || { echo "json.peek bound two ways in two files was not named rebound with the number it has, in either order"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
-  printf '(bind lens.words {| (quote (list (list "a" root) (list "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
+  printf '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
   if printf '%s\nc' "$$work/held.ck" | ./ck text lens/mint.ck > "$$work/held.said" 2>&1; then echo "a name whose number another word holds was minted"; exit 1; fi; \
   sed -n 's/^fault //p' "$$work/held.said" | ./ck text lens/show-canonical.ck lens/all.ck | grep -qF '"one number with" "x"' || { echo "a name whose number another word holds was not refused with that word: $$(cat "$$work/held.said")"; exit 1; }; \
   cp nums/bml-tree.ck "$$work/unlisted.ck"; \
@@ -700,7 +701,7 @@ define verify_packages
     pooled rustmutate mapmarks '/^pub fn map</,/^}/ s/^    gathered(out, &entry, marks.unwrap_or_default())$$/    gathered(out, \&entry, Vec::new())/' form.rs; \
     pooled rustmutate nothingkeeps '/^impl<.a, T: Kind> Drop for Gathering/,/^}/ s/^            rewind(&self.entry);$$/            let _ = \&self.entry;/; /^impl<I> Iterator for Answers<I>/,/^}/ s/^                rewind(&self.entry);$$/                let _ = \&self.entry;/' form.rs; \
     pooled rustmutate expandrest 's/for answer in form::answers(form::span(from.clone(), form::count_ref(\&node))) {/for answer in form::answers(form::span(form::wadd(from.clone(), Val::Int(1)), form::count_ref(\&node))) {/' evaluator.rs; \
-    pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<Val>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
+    pooled rustmutate expandhole 's/return part_of(node.clone(), form::as_::<form::Int>(form::child(template.clone(), Val::Int(0))));/return part_of(node.clone(), Val::Int(0));/' evaluator.rs; \
     pooled rustmutate surfacerow 's/if form::holds(surfaces(form::index(rows.clone(), place.clone()), shape.clone())) {/if true {/' evaluator.rs; \
     pooled rustmutate surfacearity 's/^\treturn form::equal(form::count_ref(\&pattern), size.clone());$$/\treturn Val::Bool(true);/' evaluator.rs; \
     pooled rustmutate ultsigned 's/return form::as_::<Value>(form::ult(left.clone(), right.clone()));/return form::as_::<Value>(form::lt(left.clone(), right.clone()));/' evaluator.rs; \
@@ -718,10 +719,10 @@ define verify_packages
     if grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$work/copy.ts" && ! grep -q '^export function at(' "$$work/copy.ts"; then echo "a copy of a linked package was taken for an import of it"; exit 1; fi; \
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
-    errors=$$(cd "$$ts" && if out=$$(deno check ./*.ts 2>&1); then echo 0; else printf '%s\n' "$$out" | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
-    test -n "$${errors:-}" || { echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
+    errors=$$(cd "$$ts" && if deno check ./*.ts > check.out 2>&1; then echo 0; else sed 's/\x1b\[[0-9;]*m//g' check.out | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
+    test -n "$${errors:-}" || { cat "$$ts/check.out"; echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
     no_more deno-errors "$$errors" "deno check errors in the TypeScript of the packages"; \
-    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { echo "generated TypeScript modules failed to type-check"; exit 1; }; \
+    [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { cat "$$ts/check.out"; echo "generated TypeScript modules failed to type-check"; exit 1; }; \
     anys=$$(for m in $$modules; do cat "$$ts/$$m"; done | grep -v '^ *\(//\|/\*\|\*\)' | grep -ow any | wc -l | tr -d ' '); \
     no_more typescript-any "$$anys" "kinds written any in the TypeScript of the packages"; \
     clash() { (cd "$$1" && deno check ./nums-part.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -c 'TS2440\|TS2554' || true); }; \
@@ -1003,21 +1004,21 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \
   view() { ./ck text lens/to-words.ck lens/all.ck < "$$1" | tr '\n' ' ' | tr -s ' '; }; \
   made() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/$$1.ck"; }; \
-  words() { made "$$1" "(bind lens.words {| (quote (list (list \"root\" root) $$2))})"; }; \
+  words() { made "$$1" "(bind lens.words {| (quote (list (lens.lexeme \"root\" root) $$2))})"; }; \
   merge() { cp "$$mw/$$2.ck" "$$mw/out.ck"; $(MERGE_AGAIN) --no-print-directory -s merge-nodes BASE="$$mw/$$1.ck" OURS="$$mw/out.ck" THEIRS="$$mw/$$3.ck" > "$$mw/said" 2>&1; }; \
   refused() { if merge $$1 $$2 $$3; then echo "settled: a merge that cannot stand was stored: $$4"; exit 1; fi; \
     cmp -s "$$mw/out.ck" "$$mw/$$2.ck" && tr '\n' ' '  < "$$mw/said" | tr -s ' ' | grep -qF -- "$$4" || { echo "settled: a refused merge changed OURS or did not name $$4:"; cat "$$mw/said"; exit 1; }; }; \
-  a='(list "a" $(call WORD_N,01))'; b='(list "b" $(call WORD_N,02))'; c='(list "c" $(call WORD_N,03))'; d='(list "d" $(call WORD_N,04) "p")'; g='(list "g" $(call WORD_N,07))'; \
-  a1='(list "a" $(call WORD_N,11))'; b2='(list "b" $(call WORD_N,12))'; dp='(list "d" $(call WORD_N,04) "p" "q")'; dn='(list "d" $(call WORD_N,14) "p")'; \
-  m='(list "m" $(call WORD_N,22))'; n='(list "n" $(call WORD_N,21) "r")'; dq='(list "d" $(call WORD_N,14) "p" "q")'; \
+  a='(lens.lexeme "a" $(call WORD_N,01))'; b='(lens.lexeme "b" $(call WORD_N,02))'; c='(lens.lexeme "c" $(call WORD_N,03))'; d='(lens.lexeme "d" $(call WORD_N,04) "p")'; g='(lens.lexeme "g" $(call WORD_N,07))'; \
+  a1='(lens.lexeme "a" $(call WORD_N,11))'; b2='(lens.lexeme "b" $(call WORD_N,12))'; dp='(lens.lexeme "d" $(call WORD_N,04) "p" "q")'; dn='(lens.lexeme "d" $(call WORD_N,14) "p")'; \
+  m='(lens.lexeme "m" $(call WORD_N,22))'; n='(lens.lexeme "n" $(call WORD_N,21) "r")'; dq='(lens.lexeme "d" $(call WORD_N,14) "p" "q")'; \
   words base "$$a $$b $$c $$d $$g"; words ours "$$n $$a1 $$b $$c $$dp"; words theirs "$$m $$a $$b2 $$c $$dn $$g"; \
   merge base ours theirs || { echo "settled: two sides' word changes did not merge:"; cat "$$mw/said"; exit 1; }; \
   words want "$$n $$m $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
   merge base theirs ours || { echo "settled: two sides' word changes did not merge the other way round:"; cat "$$mw/said"; exit 1; }; \
   words want "$$m $$n $$a1 $$b2 $$c $$dq"; test "$$(view "$$mw/out.ck")" = "$$(view "$$mw/want.ck")" || { echo "settled: a merge of the words the other way round lost a side's change: $$(view "$$mw/out.ck")"; exit 1; }; \
-  words other "$$m (list \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
-  words taken "(list \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
-  words onto "(list \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
+  words other "$$m (lens.lexeme \"a\" $(call WORD_N,31)) $$b $$c $$d $$g"; refused base ours other '(list "a" "changed two ways'; \
+  words taken "(lens.lexeme \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
+  words onto "(lens.lexeme \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
   made chain '(seq (bind \#281474976710700 {| 7771234}) (bind \#281474976710701 {| (quote \#281474976710700)}) (bind \#281474976710702 {| (\#281474976710701)}) (bind \#281474976710703 {| (tuple (quote \#281474976710701) (\#281474976710702))}) (bind \#281474976710704 (lazy (tuple (quote \#281474976710700) $$0))) (bind \#281474976710705 {x | (\#281474976710704 x)}) (bind \#281474976710706 {| (quote (list \#281474976710700 \#281474976710702))}))'; \
   printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck > "$$mw/chain.rows"; test "$$(awk -F'\t' '$$4 == "ok"' "$$mw/chain.rows" | wc -l | tr -d ' ')" = 7 || { echo "settled: seven planted definitions were not all to move: $$(cat "$$mw/chain.rows")"; exit 1; }; \
   printf '%s\n%s\n' "$$mw/chain.ck" "$$(awk -F'\t' '$$4 == "ok" { printf "%s %s ", $$2, $$3 }' "$$mw/chain.rows")" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/chained.ck"; \
@@ -1049,3 +1050,18 @@ settled-held: ck
 	  test -z "$$stale" || { echo "a stored file holds a number no word names, which a word held before it moved:"; printf '%s\n' "$$stale" | head -8; exit 1; }; \
 	  $(WORDS_PLANTED); \
 	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: each definition of SETTLED has the number its content derives"
+
+# A number derived from content is the same on every host: each runnable processor of this machine derives every definition
+# of SETTLED (lens/derive.ck), and the rows, each with its kind and its number, are the same bytes. A package one processor's
+# host loads and another's does not would give a definition that calls into it another number on each. Deep, for the
+# processor emulated beside the native one. On a host with one processor there is nothing to set beside it: not run.
+settled-hosts: ck
+	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; work="$$d"; ran=; \
+	  [ "$$(uname -s)" = Darwin ] || { echo "settled hosts: one processor on this host, nothing to derive beside it: not run"; exit 0; }; \
+	  for cpu in arm64 x86_64; do arch -$$cpu /usr/bin/true 2>/dev/null || continue; $(darwin_test_runner); \
+	    printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 "$$runner" text lens/derive.ck > "$$d/rows.$$cpu" || { head -3 "$$d/rows.$$cpu"; echo "settled hosts: $$cpu did not derive SETTLED"; exit 1; }; \
+	    LC_ALL=C sort "$$d/rows.$$cpu" > "$$d/sorted.$$cpu"; ran="$$ran $$cpu"; done; \
+	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
+	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '$$3 != $$6 || $$4 != $$7 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
+	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 derive another number or kind for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
+	  echo "settled hosts: $$1 and $$2 derive the same number and kind for each of the $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"

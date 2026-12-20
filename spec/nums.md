@@ -742,8 +742,9 @@ callback that signals it. The callback uses no Form rooms or walker state.
 An expired wait records `metal.late` and skips readback. The automatic matrix
 selector can then retry on the CPU. The device can finish submitted work
 after the caller returns. Command buffers retain their resources to completion.
-The deadline covers the completion wait. Device and pipeline creation can
-still block.
+The earlier of the caller deadline and the local limit bounds the device and pipeline waits.
+Form checks again before dispatching setup and before committing each command, including
+the first part of a split submission. Work already handed to the host can finish later.
 
 The station keeps the layout of its most recent readback list. When the list changes,
 Form validates each selection against the allocation, then groups consecutive selections
@@ -2264,6 +2265,39 @@ and remainder admit an empty answer at a zero divisor. The projected PCM progres
 preserves this behavior through its frame and remainder calculations. Where an expression is
 expected the writer takes no throw, Java no `let` and BML no sequence; the BML reader takes a
 class of one interface only.
+
+### Rattle and AnTT
+
+`nums/lang-rattle.ck` is the Rust lens with a few rows of its own: its first row, `write.extends`, names
+`nums/lang-rust.ck`, and `write.language` (`nums/render.ck`) takes the rows a lens has and then each row of
+the lens it extends whose key it does not have. Before each function's body it writes what the nodes say the
+function takes and gives, as AnTT clauses: `requires left { specs.int left }` for a parameter whose kind has
+a claim row, `ensures { specs.int result }` for a result that answers once. The kinds are the signature's
+after `kinds.apply`, so they are the solver's where it proved one. `nums/lang-antt.ck` writes a blueprint as
+a record, a function as its signature and definition, and after it the statement of what it takes and
+gives, `plus-meets : (left : Form.Val) → (right : Form.Val) → Form.Int left → Form.Int right → Form.Int
+(plus left right)`, whose proof is a hole. The writer (`write.contract`, `write.claims`, `write.binders-of`)
+writes these where a lens has a `write.contract-close` row for the function's head.
+
+`nums/rows-read.ck` reads the text of any lens back to nodes by the same rows. A template's text is matched,
+its holes are read as names, kinds or expressions, and Form's ordered choice tries every row, so the reader
+also finds a text that more than one node is written as. An expression is read by the precedence its rows
+give; a body may be lets, conditionals, throws and returns, as statements or as one expression. A name is
+read as the entry whose spelling in the lens's casing and escapes it is; a kind the text does not name, a
+local's or one written as the lens's catch-all, is left to the solver (`kinds.apply-decl`), as the writer
+took it from there.
+
+Where two nodes would be written alike, the lens names the node: Python writes `strict_eq(a, b)` and
+`ne(a, b)` where it writes `same(a, b)` for `eq`, and the other statement lenses say the same in their
+casing; each runtime has the operation under that name. Rust names an int, a text, a bool and a recipe
+(`form::Int` and the others, each a `Val`). `ground/proof-lenses.ck`, which
+`ground/nums-lenses.ck` runs, writes `ground/package-operations.ck` and `nums/substitution.ck` through every
+lens, reads them back, and holds for each lens and package the count of functions read back to one node,
+the one they were written from, and each other function with what came back: `unread`, `folded` (more than
+one node) or `differs`. A row planted in Python's rows that writes `shift-left-logical` as `shl(` is refused:
+`shift-left` then reads to two nodes; and a contract planted to say a text where the nodes say an int is
+refused in AnTT and in Rattle. What is still not read back, a loop among it, is in `proof-lenses`
+(`floor/records.ck`), with checking the files with `antt check` and Rattle's bootstrap.
 
 ### Kept compiler identity
 
