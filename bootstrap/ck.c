@@ -1371,7 +1371,7 @@ static Ret adopt(int64_t base, int64_t lane, int64_t name, int64_t leave) {
 static void cutto(uint32_t c) { uint32_t i = ncp; while (i > c && cp[i-1].all != 2) i--; ncp = i; }
 /* A processor fault inside code a program gave returns to the walker (landed says what code answers); any other ends the process. */
 static void crashed(int sig) {
-  (void)sig; if (fb && coding && pthread_equal(pthread_self(), walker)) siglongjmp(back && !W->in_native ? *back : in_code, 1);   /* decline a replacement, fault a direct call */
+  (void)sig; if (fb && coding && pthread_equal(pthread_self(), walker)) siglongjmp(*(back && !W->in_native ? back : &in_code), 1);   /* decline a replacement, fault a direct call */
   reads_flush(); put(2, "ck: the processor faulted outside any code a program gave it\n"); _exit(3);
 }
 static uint32_t left;
