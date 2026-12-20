@@ -154,6 +154,26 @@ returned identical bytes. The port resolves read, write and its allocator from t
 library. The replay included applying a template, executing its compiled procedure by ID,
 linking a class from BML and invoking its specialized method.
 
+### Folding integer constants on AArch64
+
+The compiler and Lean declaration replay call the same `ks.nat-primitive`
+in [the shared kernel](../nums/slots.ck). The compiler's `jit.natural-rules`
+table maps addition, subtraction, multiplication, division and remainder to
+their natural number operations. Only plain, nonnegative integer literals
+qualify. A negative difference, overflow, zero divisor or typed operand
+keeps the ordinary lowering. This matters for division by zero, which
+returns zero on naturals and signals a fault in NUMS word arithmetic.
+
+`make bench-nums` compiles one loop twice. It removes the division mapping
+for the baseline and restores it for the optimized version. The loop sums
+`i * (4096 / 8)` for indices starting at zero. The folded stride lets
+the ordinary immediate selector replace the multiplication with a shift.
+The benchmark checks both programs against the evaluator on small inputs
+and checks every timed sum against the arithmetic series. It warms both
+programs, alternates which runs first, and reports code bytes, median
+nanoseconds and every pair of timings. Compilation is outside the timed
+interval. This measures a loop with an invariant division in its body.
+
 ### Metal word maps
 
 The macOS GPU maps two packed word vectors through a NUMS function or a stored Form
@@ -2119,7 +2139,7 @@ printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck
 [`nums/core-terms.ck`](../nums/core-terms.ck) checks terms represented as
 numeric nodes. The entry names identify the constructors. Load the checker
 after `nums/search.ck` to use its judgments in a package. The standard
-evaluator loads [the shared index checks](../nums/slots.ck) so startup
+evaluator loads [the shared index and arithmetic operations](../nums/slots.ck) so startup
 images can use them without importing text from the checker. The AArch64
 compiler uses `ks.slot-index` to select an argument or local before looking up
 its register. The two ranges stay distinct even when both use index zero.

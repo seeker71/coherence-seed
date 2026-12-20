@@ -655,6 +655,10 @@ define metal_word_library
   xcrun -sdk macosx metallib "$(2).air" -o "$(2).metallib"
 endef
 
+.PHONY: bench-nums
+bench-nums: ck
+	@CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-natural-measure.ck
+
 .PHONY: bench-metal bench-metal-chain
 bench-metal-chain: export METAL_CHAIN = yes
 bench-metal-chain: bench-metal
