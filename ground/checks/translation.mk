@@ -310,21 +310,24 @@ define verify_route_receipt
   cp -R "$$work" "$$root/live"; ( work=$$root/live; \
   live="$$work/l"; mkdir -p "$$live/answers"; printf %s "$$live" >"$$live/folder"; printf 3 >"$$live/version"; printf '%s\n900' "$$live/model.sock" >"$$live/model"; printf '%s\n180' "$$live/student.sock" >"$$live/student"; \
   printf %s "$$live/answers" >"$$live/answers-path"; printf 'ordinary whole conversation' >"$$live/modes"; printf fr >"$$live/target"; \
-  ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" 10</dev/null <"$$work/u" >"$$live/answer"; \
+  listener=; stop_peer() { if test -n "$$listener"; then kill "$$listener" 2>/dev/null || :; wait "$$listener" 2>/dev/null || :; listener=; fi; }; trap stop_peer EXIT; \
+  ready_peer() { listener=$$1; n=0; until test -S "$$2"; do kill -0 "$$listener" || exit 1; n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; }; \
+  student() { $(route_listener) "$$live/student.sock" <"$$live/student.http" >"$$live/posted" & ready_peer $$! "$$live/student.sock"; }; \
+  ask_live() { ./ck text translation/route-live.ck 3<"$$live/version" 4<"$$live/model" 5<"$$live/target" 6<"$$live/modes" 7<"$$live/student" 8<"$$live/answers-path" 9<"$$live/digests" 10</dev/null <"$$work/u" >"$$live/answer" || { rc=$$?; echo "route-live policy $$(cat "$$live/version") exited $$rc" >&2; head -c 240 "$$live/answer" >&2; exit "$$rc"; }; stop_peer; \
     IFS=" " read -r size provider <"$$live/answer"; IFS= read -r header <"$$live/answer"; tail -c +$$(( $${#header} + 2 )) "$$live/answer" >"$$live/written"; head -c "$$size" "$$live/written" >"$$live/receipt"; tail -c +$$(( size + 1 )) "$$live/written"; }; \
   ./ck text ground/route-live-seed.ck 3<"$$work/two-findings" 4<"$$live/folder" >/dev/null; \
-  (perl -e 'alarm 30; exec @ARGV' $(route_listener) "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+  student; \
   ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/two-findings"; printf 'Elle a refusé.' | cmp - "$$live/out"; test ! -e "$$live/model.sock.used"; grep -q '^POST /v1/chat/completions HTTP/1.1' "$$live/posted"; \
   rm -f "$$live/answers"/* "$$live/student.sock"; ./ck text ground/route-live-seed.ck 3<"$$work/changed" 4<"$$live/folder" >/dev/null; ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; \
   grep -Fq '"reply": "{\"transport_exit\":7,\"partial_base64\":\"\"}\n"' "$$live/receipt"; grep -Fq '"reason": "incomplete-student"' "$$live/receipt"; \
-  perl -MIO::Socket::UNIX -e 'alarm 20; my $$s = IO::Socket::UNIX->new(Type => SOCK_STREAM(), Local => $$ARGV[0], Listen => 1) or die; my $$c = $$s->accept; sleep 19' "$$live/hung.sock" & hung=$$!; \
-  n=0; until test -S "$$live/hung.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; printf '%s\n1' "$$live/hung.sock" >"$$live/student"; \
-  ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; grep -Fq '"reply": "{\"transport_exit\":28,\"partial_base64\":\"\"}\n"' "$$live/receipt"; kill $$hung; wait $$hung 2>/dev/null || :; \
+  perl -MIO::Socket::UNIX -e 'my $$s = IO::Socket::UNIX->new(Type => SOCK_STREAM(), Local => $$ARGV[0], Listen => 1) or die; my $$c = $$s->accept; sleep 19' "$$live/hung.sock" & ready_peer $$! "$$live/hung.sock"; \
+  printf '%s\n1' "$$live/hung.sock" >"$$live/student"; \
+  ask_live >"$$live/out"; printf 'Elle a dit non.' | cmp - "$$live/out"; grep -Fq '"reply": "{\"transport_exit\":28,\"partial_base64\":\"\"}\n"' "$$live/receipt"; \
   rm -f "$$live/answers"/* "$$live/student.sock"; printf 4 >"$$live/version"; printf '%s\n180' "$$live/student.sock" >"$$live/student"; ./ck text ground/route-live-seed.ck 3<"$$work/repair-role" 4<"$$live/folder" >/dev/null; \
-  (perl -e 'alarm 30; exec @ARGV' $(route_listener) "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+  student; \
   ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/repair-role"; printf 'Elle a refusé.' | cmp - "$$live/out"; \
   rm -f "$$live/answers"/* "$$live/student.sock"; printf 6 >"$$live/version"; ./ck text ground/route-live-seed.ck 3<"$$work/clean" 4<"$$live/folder" >/dev/null; \
-  (perl -e 'alarm 30; exec @ARGV' $(route_listener) "$$live/student.sock" <"$$live/student.http" >"$$live/posted" &); n=0; until test -S "$$live/student.sock"; do n=$$((n+1)); [ $$n -gt 200 ] && exit 1; sleep 0.05; done; \
+  student; \
   ask_live >"$$live/out"; cmp "$$live/receipt" "$$work/clean"; printf 'Elle a refusé.' | cmp - "$$live/out"; \
   rm -f "$$live/answers"/* "$$live/student.sock"; printf 7 >"$$live/version"; printf '\n180' >"$$live/student"; printf final-correction >"$$live/name"; \
   ./ck text ground/route-reference.ck 3<"$$live/name" >"$$live/final-correction"; ./ck text ground/route-live-seed.ck 3<"$$live/final-correction" 4<"$$live/folder" >/dev/null; \
@@ -363,7 +366,8 @@ define verify_route_receipt
   if $(ROUTE_CHECK) translate-route-replay <"$$work/u" >"$$work/out" 2>"$$work/error"; then echo 'A policy-5 receipt replayed as policy 4.' >&2; exit 1; fi; said 'route.refused "turn-item"'; \
   export ROUTE_RECEIPT="$$work/failure"; if $(ROUTE_CHECK) ground-route-receipt ROUTE_GROUND=failed-fallback <"$$work/u" >"$$work/out" 2>"$$work/error"; then exit 1; fi; \
   test ! -s "$$work/out"; test ! -e "$$ROUTE_RECEIPT"; said 'fallback did not return a complete translation'; \
-  ) & refusals=$$!; failed=0; wait "$$live_worker" || failed=1; wait "$$refusals" || failed=1; test "$$failed" = 0; \
+  ) & refusals=$$!; failed=0; wait "$$live_worker" || { failed=$$?; echo "translation live worker exited $$failed" >&2; }; \
+  wait "$$refusals" || { failed=$$?; echo "translation refusals worker exited $$failed" >&2; }; test "$$failed" = 0; \
   ) & early=$$!; \
   ( work=$$work/review; \
   export ROUTE_GROUND_VERSION=7; printf 'Elle a dit non.' >"$$work/expected"; \
