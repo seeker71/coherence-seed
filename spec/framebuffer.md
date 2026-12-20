@@ -285,7 +285,7 @@ table, by the layout's rows, and the member part after them.
 | gathered | gathered | answers collected by `all` |
 | born-code | code | which code leaves have a runnable copy, and where. The region ground follows each code handle and checks that the extents are ordered, disjoint and inside the emitted bytes |
 | bindings | binding | which entries a program has given a new implementation, oldest first, each naming the one before it for the same entry, and the code that is its faster form when it has one |
-| bound-by-node | heads | for each node, a word of 64 bits: its newest binding of the program in the low `fb.program-bits` and its newest from outside above them, each one's `prev` the one before; it can be rebuilt from the bindings |
+| bound-by-node | words | for each node, its newest binding of the program in the low 18 bits and its newest from outside above them, each one's `prev` the one before; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
 | cells | words | for each node used as a cell, the node it holds |
 | trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, faster forms and born code, so a fail leaves them and keeps what they hold |
@@ -714,15 +714,23 @@ On arm64 the stage installs `walked.rule`. The ledger records the implementation
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
 under the ledger lock only when the entire start matches. A longer start walks first and
 earns its own handoffs. The chooser gets the steps recorded at the claim plus the cost of
-the compiler tiers and final build. The walker checks that work at sampling points. While
-compiled code runs between samples, it checks processor time as it returns temporary nodes.
+the compiler tiers, its final build and the check of the build it reads back. The walker
+checks that work at sampling points. While compiled code runs between samples, it checks
+processor time as it returns temporary nodes.
 The chooser checks that the start can be saved and restores its checkpoint if it runs out
-of work or saving fails. If the first claim wrote shared compiler code but could not keep the
-start, the ledger makes it due once more. The next claimant checks the saved code before
-using it. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
+of work or saving fails. A claim that finds no compiler kept for its tree compiles one inside
+the start, writes it out, and reads it back held to its probe before it checks that the compiler
+compiles itself to the same code. The check then runs code a writer vouches for, and the start
+is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
+makes it due once more. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
 A chooser measures the processor time spent saving the start and compiling each recipe. A
 claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
+Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
+key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's
+budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). At the end of a run that wrote there,
+`region/trim.ck` takes the oldest out past it and notes each folder in the cell `"kept.trimmed"` with its budget, what
+it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
 `"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).

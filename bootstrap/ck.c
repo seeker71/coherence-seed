@@ -678,7 +678,7 @@ static int digest(const uint8_t *msg, size_t len, uint8_t out[32], int fd, uint6
     if (host.call(fn, arg).k) die("the leaf of id did not run");
   } while ((done += k) < len);
   memcpy(out, w, 32); ntext = mark; return 1; }
-static char kept_at[PATH_MAX]; static uint64_t kept_most; static unsigned kept_due;   /* 1 digests written, 2 code */
+static char kept_at[PATH_MAX]; static int64_t kept_most[3]; static unsigned kept_due;   /* the budgets region/rest.ck states; 1 digests written, 2 code, 4 shared code */
 static int trim_path(char *path, const char *dir) {
   return *dir && snprintf(path, PATH_MAX, "%s/.ck-trim-due", dir) < PATH_MAX; }
 static void written_cache(const char *dir, unsigned flag) {
@@ -1672,7 +1672,7 @@ static int apply(uint32_t b, uint64_t lim, const H *a, uint32_t c, uint32_t from
   if (got != S_FAULT) W->mode = got == S_OK ? M_RET : M_FAILED; return 1;
 }
 /* region/rest.ck checks ownership. Local code is content keyed and trimmed. Shared compiler slots rotate in form/once.ck. */
-static char kept_code[3][PATH_MAX];   /* local code, shared code, images */ static const uint64_t kept_code_most = 32u << 20;
+static char kept_code[3][PATH_MAX];   /* local code, shared code, images */
 static int kept_file(const char *in, char *out) {      /* 0 not a kept name; 1 the file it names; -1 a kept name that names none here */
   const char *at = !strncmp(in, "ck:kept/", 8) ? kept_code[0] : !strncmp(in, "ck:once/", 8) ? kept_code[1] : NULL;
   return !at ? 0 : *at && in[8] && in[8] != '.' && !strchr(in + 8, '/') && snprintf(out, PATH_MAX, "%s/%s", at, in + 8) < PATH_MAX ? 1 : -1;
@@ -1693,7 +1693,7 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
     char kp[PATH_MAX]; int kept = kept_file(s, kp); int64_t put = -1;   /* the kept code: no read of the start. Empty content removes the file (probe cleanup). */
     if (kept > 0 && nd[l].n == 0) put = unlink(kp) == 0 || errno == ENOENT ? 0 : -1;
     else if (kept >= 0) put = host.file_write(kept ? kp : s, bytes + nd[l].off, nd[l].n);
-    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0 && !strncmp(s, "ck:kept/", 8)) written_cache(kept_code[0], 2); else if (choosing && kept > 0 && put > 0 && !strncmp(s, "ck:once/", 8)) shared_code_written = 1; ntext = m;
+    if (!kept && strcmp(s, "/dev/stderr")) read_seen(0, 0, 0, 0, 0); else if (kept > 0 && put > 0) { int o = s[3] == 'o'; written_cache(kept_code[o], 2u << o); shared_code_written |= choosing && o; } ntext = m;
     if (put < 0) { nothing_as(S_NO_FILE); } else W->v = E(YES);
     return;
   }
@@ -2628,16 +2628,16 @@ static H rest_call(H v, int w, H *a, uint32_t n) {        /* recipe w of them, c
 static int spent(void) { return W->outcome != 'n' && W->reason == full_at[full]; }   /* a region that is full takes no more */
 /* A writer can die before trim. The next visitor takes up its work. A changing directory needs another look. */
 static void kept_trimmed(void) {
-  char path[PATH_MAX]; size_t len; Status why; struct stat mark; const char *dirs[] = { kept_at, kept_code[0] };
-  for (int i = 0; i < 2; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
+  char path[PATH_MAX]; size_t len; Status why; struct stat mark; const char *dirs[] = { kept_at, kept_code[0], kept_code[1] };
+  for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
   if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
   uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
-  for (int i = 0; t && i < 2; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
+  for (int i = 0; t && i < 3; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
     struct stat before, after; int seen = !stat(dirs[i], &before); int64_t removed;
-    H a[3] = { h, txt(dirs[i]), mki((int64_t)(i ? kept_code_most : kept_most)) }, result = rest_call(t, 0, a, 3);
+    H a[3] = { h, txt(dirs[i]), mki(kept_most[i]) }, result = rest_call(t, 0, a, 3);
     if (seen && result && geti(result, &removed) && !removed && !stat(dirs[i], &after) && trim_path(path, dirs[i]) &&
         STAMP(before,m).tv_sec == STAMP(after,m).tv_sec && STAMP(before,m).tv_nsec == STAMP(after,m).tv_nsec) rmdir(path); }
   hidden = 0; top = ~COOL; kept_due = 0; m.ncode = W->ncode; m.ids = W->ids; *W = m;
@@ -2651,10 +2651,10 @@ static int image_enter(int *n, char ***files, int start, char *entered, int *ski
     char **w = malloc(((size_t)start + nd[ps].n) * sizeof *w); if (!w) die("no memory for the start's files"); memcpy(w, *files, (size_t)start * sizeof *w);
     for (uint64_t i = 0; i < nd[ps].n; i++) w[start + i] = strndup((const char *)bytes + nd[KID(ps, i)].off, nd[KID(ps, i)].n);
     *files = w; *n = (int)nd[ps].n; program_skip = (int)v[0]; program_lead = (int)v[1]; }
-  H kept = parts ? KID(r, --parts) : 0; int64_t most = 0;
-  if (kept && nd[kept].comp && nd[kept].n == 5 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && geti(KID(kept, 1), &most) && most > 0) {
-    kept_most = (uint64_t)most; cstr(kept_at, KID(kept, 0));
-    for (int i = 0; i < 3; i++) { H code = KID(kept, 2 + i); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) { cstr(kept_code[i], code); } } }
+  H kept = parts ? KID(r, --parts) : 0;
+  if (kept && nd[kept].comp && nd[kept].n == 5 && !nd[KID(kept, 0)].comp && nd[KID(kept, 0)].n < PATH_MAX && nd[KID(kept, 1)].comp && nd[KID(kept, 1)].n == 3) {
+    cstr(kept_at, KID(kept, 0));   /* a budget that is no number keeps nothing past it */
+    for (int i = 0; i < 3; i++) { H code = KID(kept, 2 + i); geti(KID(KID(kept, 1), i), &kept_most[i]); if (nd[code].bp == E(TEXT) && nd[code].n < PATH_MAX) cstr(kept_code[i], code); } }
   if (!parts || !geti(KID(r, parts - 1), &s) || s < 0 || s > optional) s = optional;
   *skip = (int)s;
   if (!g) return -1;
