@@ -713,7 +713,9 @@ On arm64 the stage installs `walked.rule`. The ledger records the implementation
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
 under the ledger lock. A run that loads startup files can also choose code. Both paths check
 whether the start can be saved before compiling. They restore the prior state if saving fails
-during the choice. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
+during the choice. If the first claim wrote shared compiler code but could not keep the
+start, the ledger makes it due once more. The next claimant checks the saved code before
+using it. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
 A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps.
 
