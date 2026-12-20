@@ -82,6 +82,34 @@ invocation's selector takes before the host is called, with a fault naming the
 send, the invocation's selector and the counts given and taken
 (`ground/metal-holds.ck`).
 
+## A late command and a turn's CPU form
+
+A run sets its own deadline in `metal.until`. A command whose deadline has passed is not committed: the
+run notes a `late` row with entry `commit` and status 0 in `metal.events`, and the device never sees it.
+Metal cannot stop a command once it is committed, so a committed command that outlives its deadline runs
+to its end. The run takes no answer from it. It notes a `late` row with entry `device` and the command's
+status, keeps the command in `metal.outstanding`, and keeps the GPU claim of its turn. A mounted model is
+kept too, because the turn failed only by time. `metal.reap` asks each kept command its status, releases
+the finished ones with a `returned` row, and gives back the claims once none is left (`metal.settle`).
+
+A turn of a mounted model has a CPU form when every stage's kernel has a row in `metal.cpu-forms`.
+Only `copy_words` has one, `metal.copy-words`. A run can try another form by noting its own rows in
+`metal.cpu-forms`. The CPU form reads each input where its leaf lies and writes the station's own
+buffers in place, so nothing is staged. It answers through the same readback as the device. When the
+turn's command was not committed in time, or the device declined it, the CPU form answers and a
+`fallback` row says so. While `metal.trial` is held, each turn runs both ways. The readback places are
+filled with 0xa5 before the CPU form runs, and the two answers are compared. Each trial adds to
+`metal.trials`: turns, turns that answered the same, bytes compared, and nanoseconds on the device and on
+the CPU. A difference is a `trial` row. The cheaper form that answered the same is kept in the turn's
+`metal.turn-choice` row, and later turns of that plan run in it.
+
+`ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
+by the CPU form, a `late commit` row and a `fallback` row are written, and the device answers the next
+turn. Another turn's committed command waits behind an enqueued command that is not yet committed: it cannot run before
+that one, and its deadline passes. The run says `metal.late`, keeps the claim while the command runs, and gives the claim
+back after the `returned` row. The trial covers four grid sizes and seven input values, the values at each
+byte's edges. A planted short CPU form gives one difference.
+
 ## Fractional Q8_0 projection
 
 `ground/matvec-pair.ck` checks physical row order with a second input to the

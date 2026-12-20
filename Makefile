@@ -853,7 +853,7 @@ check-image: seed-run
 	      echo "Metal: $$cpu NUMS procedures and Form recipes agree across live switches and a restart, including lens and compiler inputs"; \
 	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
 	      case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: $$cpu CPU, Metal, admission or planted error differed: $$got"; exit 1;; esac; \
-	      echo "matvec: $$cpu CPU and Metal match the reference, detect planted errors and respect admission"; \
+	      echo "matvec: $$cpu CPU and Metal match the reference, detect planted errors and respect admission; a resident turn past its deadline is not committed and its CPU form answers, a turn held behind an uncommitted command is said late and keeps its GPU claim until it returns, and the turn and its CPU form answer the same over the edges of its inputs while a planted form differs: $$got"; \
 	    done; \
 	    account=/ck.matvec.$$$$; holder=0; trap 'if [ "$$holder" != 0 ]; then kill -9 $$holder 2>/dev/null || true; fi; ends $$$$; rm -rf "$$work" "$$images"' EXIT; \
 	    row() { printf '(seq (note "shared fixture" yes) (note "dir" "%s/") (note "fused" "%s") (note "account" "%s") (note "marker" "%s/held") %s)' "$$work" "$$work/fused.metallib" "$$account" "$$work" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/where-$$1"; }; \
@@ -873,7 +873,7 @@ check-image: seed-run
 	    got=$$(./ck run ground/account-show.ck "$$work/where-before"); \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: before any process learned, the account already held a measure of the GPU (yes or no, scale, calls): $$got"; exit 1;; esac; \
 	    got=$$(./ck run ground/matvec-pair.ck "$$work/where-last" < "$$work/matvec.metallib"); \
-	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound): $$got"; exit 1;; esac; late=$$got; \
+	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: with a patience of 1 ns (the row matvec.patience) a call the device had not finished was not answered by the CPU with the reference's bytes, or the account was not left empty, or its region did not say each late call and give back what a late command held (yes or no, calls that needed no device, calls the CPU answered, dropped, calls that waited out the bound, late on the device, refused before the device ran, returned, given back): $$got"; exit 1;; esac; late=$$got; \
 	    got=$$(./ck run ground/account-show.ck "$$work/where-after"); \
 	    case "$$got" in 'node (#16 #33 '*) ;; *) echo "matvec: after another process's calls waited out their bound, a third process did not read the GPU's scale risen above as predicted in the account, or it was not dropped (yes or no, scale, calls): $$got"; exit 1;; esac; slower=$$got; \
 	    printf '\000\064\000\000\000\070\000\000\000\074\000\000\000\100\000\000' > "$$work/metal-decode-matrix.bin"; \
