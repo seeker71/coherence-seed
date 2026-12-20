@@ -285,6 +285,7 @@ any one arm of the choice, and every other arm is plain.
 The loop yields the arms before the call while counting down, the then-arm at zero,
 and the arms after the call while counting back up, moving by that same integer.
 Each answer suspends once from that frame. A negative argument declines to the walker.
+A when of (0 < n) whose body is that choice counts in the same loop and yields nothing when n is not positive.
 A chain that notes and does not mark uses that loop when the then-arm is a leaf.
 The suspend copies the journal out with that frame and copies it back when the
 answer left the journal empty. The cell holds the last note. The copy is the whole
