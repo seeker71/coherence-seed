@@ -1555,7 +1555,7 @@ DEALT_WHOLE := 0 1 2 3
 DEALT_SLICE := 8
 # $(call DEAL,K,N): the note ground/compiles-its-own.ck reads, the definitions whose place is K of N.
 DEAL = printf '(note "compiles.part" (quote (list %s %s)))' $(1) $(2) | ./ck text lens/to-nodes.ck lens/all.ck
-ground-isolated-slow: ck
+ground-isolated-slow: ck $(KINDS)
 	@set -e; $(SAID) paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.slow.$$$$; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).slow.few; $(call FENCE,64) > "$$images/fence"; \
 	  trap 'rc=$$?; set +e; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$name'.pair) 2>/dev/null; $(call fb,drop '$$name'.kept) 2>/dev/null; rm -f $(G).slow.differences $(G).slow.held $(G).slow.few $(G).slow.cold; exit $$rc' EXIT; export CK_SHARE=$$name; \
 	  mkdir -m 700 "$$images/m" "$$images/j" "$$images/b" "$$images/n" "$$images/k"; printf '(#33)' | $(NODES) > "$$images/yes.ck"; \
@@ -1614,7 +1614,7 @@ FENCE_PLANT = (seq (note "fence heals" no) (hold hands no) (step (read (file "re
 # Each shell starts a fresh member per number and compares every answer.
 # Let the first member publish the shared start with the fence before the
 # parallel members open it. Its answer and image counters go into the same rows.
-ground-isolated: ck
+ground-isolated: ck $(KINDS)
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).missed $(G).stats $(G).o.*; exit $$rc' EXIT; \
 	  fence=1; [ -z "$$CK_DEEP" ] || fence=64; $(call FENCE,$$fence) > $(G).fence; printf '%s' '$(FENCE_PLANT)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).plant; \
@@ -1714,7 +1714,8 @@ TOGETHER := 3
 CHOSEN_RUNS := 40
 LIVE_APART := $(STORE) ground/store-bounded.ck
 # Give each collection pair the same seed. A previous program can install different compiler passes in its image.
-ground-together: ck
+# ground/proof-lenses.ck, through nums/write-load.ck, reads nums/kinds.ck, so each target that runs the grounds asks for it.
+ground-together: ck $(KINDS)
 	@set -eu; $(SAID) $(ends_started); d=$(IMAGES); export LIVE_D="$$d"; trap 'ends $$$$; rm -rf "$$d"' EXIT; \
 	  ./ck text ground/paths.ck ground/for-host.ck > "$$d/paths"; \
 	  awk -v apart="$(LIVE_APART)" -v slow="$(SLOW)" 'BEGIN {split(apart,a); for(i in a) skip[a[i]]=1; split(slow,s); for(i in s) early[s[i]]=1} !skip[$$0] {if(early[$$0]) print; else rest[++n]=$$0} END {for(i=1;i<=n;i++) print rest[i]}' "$$d/paths" > "$$d/live"; \
