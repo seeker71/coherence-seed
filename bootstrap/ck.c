@@ -5,7 +5,7 @@
 #ifdef __CYGWIN__
 #include <io.h>
 #define CK_LEAF_ABI __attribute__((sysv_abi))   /* a leaf is called as the Seed calls, not as Windows does */
-#define GIVE_PAGE(p, reused) 0
+#define GIVE_PAGE(p, reused) ((void)0)
 #else
 #define CK_LEAF_ABI
 #endif

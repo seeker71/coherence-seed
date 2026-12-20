@@ -3,8 +3,7 @@ define verify_translation_delivery
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
   $(call fixture_worker,$$work); \
   word no >"$$work/none"; cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
-  $(call exchange_worker,g) \
-  trap 'exec 7>&-; wait "$$worker" || :; exec 9>&-; wait "$$fixture_pid" || { rm -rf "$$work"; exit 1; }; rm -rf "$$work"' EXIT; \
+  $(call exchange_worker,g,$$work) \
   change() { g change "$$2" update "$$3"; ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
   word '"public translation reviewer"' >"$$work/actor"; word '"translation turn"' >"$$work/nonce"; \
   word "(inbox.channel \"public translation reviewer\" \"local review\" \"invited reader\" \"$$work/private\" \"$$work/letters\")" >"$$work/channel"; \
@@ -14,12 +13,12 @@ define verify_translation_delivery
   draft() { ./ck text translation/scope.ck 3<"$$work/channel" 4<"$$work/$$1" <"$$work/$$2"; }; \
   refused() { expected=$$1; shift; rc=0; "$$@" >"$$work/refusal" || rc=$$?; test "$$rc" = 1; test "$$(cat "$$work/refusal")" = "fault $$(word "$$expected")"; }; \
   receive() { ./ck text circle/receive.ck 3<"$$work/channel" <"$$work/$$1" >"$$work/receipt"; g status receipt status; test "$$(cat "$$work/status")" = "$$(word "$$2")"; }; \
-  g identity none genesis; amend attest study none model-option accepted; draft accepted accepted >"$$work/model-scope"; \
-  g permit model-scope old-permit nonce; g ticket model-scope old-ticket nonce; change authorize old-permit genesis issued; \
+  g identity none @genesis; amend attest study none model-option accepted; draft accepted accepted >"$$work/model-scope"; \
+  g permit model-scope @old-permit nonce; g ticket model-scope old-ticket nonce; change authorize @old-permit @genesis issued; \
   printf '%s' 'Kami boleh mendengarkan.' >"$$work/wording"; amend correct accepted accepted wording correction; refused lingua.stale draft correction accepted; \
-  change authorize none issued withdrawn; change listen old-ticket genesis invited; receive old-ticket share.ungranted; \
-  draft correction correction >"$$work/new-scope"; g permit new-scope new-permit nonce; g ticket new-scope new-ticket nonce; \
-  test "$$(cat "$$work/old-ticket")" != "$$(cat "$$work/new-ticket")"; change authorize new-permit withdrawn granted; receive new-ticket inbox.paused; \
+  change authorize none issued withdrawn; change listen old-ticket @genesis invited; receive old-ticket share.ungranted; \
+  draft correction correction >"$$work/new-scope"; g permit new-scope @new-permit nonce; g ticket new-scope new-ticket nonce; \
+  test "$$(cat "$$work/old-ticket")" != "$$(cat "$$work/new-ticket")"; change authorize @new-permit withdrawn granted; receive new-ticket inbox.paused; \
   set -- "$$work/letters/"*; test ! -e "$$1"; change listen new-ticket invited agreed; receive new-ticket inbox.accepted; receive new-ticket inbox.replayed; \
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/published"; g bytes published received; cmp "$$work/wording" "$$work/received"; \
   amend decline correction correction none declined; refused share.ungranted draft declined declined; change authorize none granted stopped; receive new-ticket share.ungranted; \

@@ -1,34 +1,35 @@
-# One circle start per flow. The single newline acknowledges a completed file,
-# so arbitrary bytes (including empty replies) never need shell quoting.
+# One circle worker per flow. @names stay in its region. A file destination is
+# complete before the acknowledgement, including empty and binary answers.
 define exchange_worker
-printf serve >"$$work/worker"; printf %s "$$work" >"$$work/folder"; \
-  mkfifo "$$work/exchange-in" "$$work/exchange-out"; \
-  ./ck text ground/circle-exchange.ck 3<"$$work/worker" 4<"$$work/folder" <"$$work/exchange-in" >"$$work/exchange-out" & worker=$$!; \
-  exec 7>"$$work/exchange-in" 8<"$$work/exchange-out"; \
-  trap 'exec 7>&-; wait "$$worker" || :; rm -rf "$$work"' EXIT; \
-  $(1)() { printf %s "$$1" >"$$work/request-mode"; \
-    printf %s "$$2" >"$$work/request-data"; printf %s "$${4:-none}" >"$$work/request-extra"; \
-    printf '\n' >&7; IFS= read -r reply <&8 || return 1; \
-    [ -z "$$reply" ] || { echo "$$1: $$reply" >&2; return 1; }; \
-    mv -f "$$work/request-answer" "$$work/$$3"; };
+exchange_root=$(or $(2),$$work); \
+  printf serve >"$$exchange_root/worker"; printf %s "$$exchange_root" >"$$exchange_root/folder"; \
+  mkfifo "$$exchange_root/exchange-in" "$$exchange_root/exchange-out"; \
+  ./ck text ground/circle-exchange.ck 3<"$$exchange_root/worker" 4<"$$exchange_root/folder" <"$$exchange_root/exchange-in" >"$$exchange_root/exchange-out" & exchange_pid=$$!; \
+  exec 7>"$$exchange_root/exchange-in" 8<"$$exchange_root/exchange-out"; \
+  trap 'rc=$$?; exec 7>&-; wait "$$exchange_pid" || rc=1; $(if $(2),exec 9>&-; wait "$$fixture_pid" || rc=1;) rm -rf "$$exchange_root"; exit $$rc' EXIT; \
+  exchange_field() { case "$$1" in @*) printf '%s' "$$1";; *) printf '%s/%s' "$$work" "$$1";; esac; }; \
+  $(1)() { { printf '%s\0' "$$1" && exchange_field "$$2" && printf '\0' && exchange_field "$${4:-none}" && \
+    printf '\0' && exchange_field "$$3"; } >"$$exchange_root/exchange-request" && \
+    printf '\n' >&7 && IFS= read -r reply <&8 && test -z "$$reply"; };
 endef
 
 define verify_exchange
 @set -eu; $(SAID) \
   work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; mkdir "$$work/private" "$$work/letters"; \
-  $(call exchange_worker,gen) \
+  $(call fixture_worker,$$work); $(call exchange_worker,gen,$$work) \
   send() { ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/$$2" >"$$work/$$3"; }; \
-  expect() { gen status "$$1" status; actual=$$(cat "$$work/status"); wanted=$$(printf %s "$$2" | $(CANONICAL_WORDS)); [ "$$actual" = "$$wanted" ] || { echo "circle $$1: $$actual, expected $$2" >&2; exit 1; }; }; \
+  expect() { gen status "$$1" status; actual=$$(cat "$$work/status"); wanted=$$(word "$$2"); [ "$$actual" = "$$wanted" ] || { echo "circle $$1: $$actual, expected $$2" >&2; exit 1; }; }; \
   empty() { [ -z "$$(ls -A "$$work/letters")" ] || { echo "circle: premature publication" >&2; exit 1; }; }; \
   change() { gen change "$$2" update "$$3"; send "$$1" update "$$4"; }; \
   printf '#32' > "$$work/none"; cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
   printf %s "$$work" > "$$work/path"; printf '[#2 31]' > "$$work/first"; printf '[#2 32]' > "$$work/second"; \
-  gen channel path channel; gen identity none genesis; \
-  gen open none opening; gen propose opening proposal; gen correct proposal correction; \
-  gen decline correction refusal; gen silence refusal quiet; gen scope quiet scope; gen other-scope proposal alternative; \
-  gen permit scope offered first; gen ticket scope ticket first; gen ticket alternative wrong first; \
+  gen channel path channel; gen identity none @genesis; \
+  gen open none @opening; gen propose @opening @proposal; gen correct @proposal @correction; \
+  gen materialize @proposal printed; gen identity printed file-id; gen identity @proposal resident-id; cmp "$$work/file-id" "$$work/resident-id"; \
+  gen decline @correction @refusal; gen silence @refusal @quiet; gen scope @quiet scope; gen other-scope @proposal alternative; \
+  gen permit scope @offered first; gen ticket scope ticket first; gen ticket alternative wrong first; \
   witness_case() { printf %s "$$1" > "$$work/witness-mode"; ./ck text ground/witness-case.ck 3<"$$work/witness-mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
-  witness_word() { printf %s "$$1" | $(CANONICAL_WORDS); }; \
+  witness_word() { word "$$1"; }; \
   observe_listener() { ./ck text witness/observe.ck 3<"$$work/invitation" 4<"$$work/$$1" 5<"$$work/private/listening" <"$$work/reply" >"$$work/$$2"; witness_case status "$$2" observed-status; test "$$(cat "$$work/observed-status")" = "$$(witness_word "$$3")"; }; \
   witness_case claim none false-claim; witness_word '"source reader"' >"$$work/reader"; \
   ./ck text witness/check.ck 3<ground/witness-sources.ck 4<"$$work/reader" <"$$work/false-claim" >"$$work/review"; \
@@ -37,13 +38,13 @@ define verify_exchange
   witness_case list review reviews; witness_case list review-receipt review-receipts; \
   ./ck text witness/recall.ck 3<ground/witness-sources.ck 4<"$$work/reviews" 5<"$$work/review-receipts" <"$$work/false-claim" | cmp - "$$work/reviews"; \
   witness_case invitation scope invitation ticket; \
-  change authorize offered genesis sender; send receive ticket reply; expect reply inbox.paused; empty; \
+  change authorize @offered @genesis sender; send receive ticket reply; expect reply inbox.paused; empty; \
   observe_listener none unanswered witness.unanswered; \
-  change listen ticket genesis listener; mkdir -p "$$work/expiry/private" "$$work/expiry/letters"; cp "$$work/private/authority" "$$work/private/listening" "$$work/expiry/private"; \
+  change listen ticket @genesis listener; mkdir -p "$$work/expiry/private" "$$work/expiry/letters"; cp "$$work/private/authority" "$$work/private/listening" "$$work/expiry/private"; \
   printf %s "$$work/expiry" > "$$work/expiry-path"; gen channel expiry-path expiry-channel; gen expire-during-stage ticket reply expiry-channel; expect reply share.expired; test -z "$$(ls -A "$$work/expiry/letters")"; \
   send receive wrong reply; expect reply share.different; empty; \
   cp "$$work/private/listening" "$$work/before-stop"; \
-  change listen none listener paused; change listen ticket genesis stale; \
+  change listen none listener paused; change listen ticket @genesis stale; \
   [ "$$(cat "$$work/stale")" = "$$(printf inbox.stale | $(CANONICAL_WORDS))" ]; \
   send receive ticket reply; expect reply inbox.paused; empty; \
   observe_listener before-stop stopped witness.stopped; \
@@ -59,14 +60,14 @@ define verify_exchange
   set -- "$$work/letters/"*; [ "$$#" = 1 ]; ln "$$1" "$$work/original"; gen bytes original seen; printf 'Kami boleh berbagi' | cmp - "$$work/seen"; \
   send receive ticket reply; expect reply inbox.replayed; gen reference reply confirmed; cmp "$$work/confirmed" "$$work/ticket"; test "$$1" -ef "$$work/original"; \
   mv "$$work/letters" "$$work/asleep"; rc=0; send receive ticket failed || rc=$$?; [ "$$rc" = 1 ]; \
-  reason=$$(printf '(list inbox.io "publish" "%s")' "$$1" | $(CANONICAL_WORDS)); \
+  reason=$$(word "(list inbox.io \"publish\" \"$$1\")"); \
   [ "$$(cat "$$work/failed")" = "fault $$reason" ]; [ ! -e "$$work/private/pending" ]; mv "$$work/asleep" "$$work/letters"; \
-  gen permit alternative other-permit first; change authorize other-permit sender sender; change listen wrong listener listener; \
+  gen permit alternative @other-permit first; change authorize @other-permit sender sender; change listen wrong listener listener; \
   send receive wrong reply; expect reply inbox.conflict; gen bytes original intact; cmp "$$work/intact" "$$work/seen"; test "$$1" -ef "$$work/original"; \
   change authorize none sender stopped; send receive wrong reply; expect reply share.ungranted; \
-  gen permit scope another second; gen ticket scope ticket-two second; change authorize another stopped sender; change listen ticket-two listener listener; \
+  gen permit scope @another second; gen ticket scope ticket-two second; change authorize @another stopped sender; change listen ticket-two listener listener; \
   send receive ticket-two race-a & first_pid=$$!; send receive ticket-two race-b & second_pid=$$!; wait "$$first_pid"; wait "$$second_pid"; \
-  gen status race-a a; gen status race-b b; accepted=$$(printf inbox.accepted | $(CANONICAL_WORDS)); \
+  gen status race-a a; gen status race-b b; accepted=$$(word inbox.accepted); \
   if [ "$$(cat "$$work/a")" = "$$accepted" ]; then expect race-b inbox.replayed; else expect race-a inbox.replayed; expect race-b inbox.accepted; fi; \
   set -- "$$work/letters/"*; [ "$$#" = 2 ]; for entry in "$$@"; do gen bytes "letters/$${entry##*/}" held; cmp "$$work/held" "$$work/seen"; done; \
   ./ck text ground/turn-projection.ck > "$$work/turn_projection.py"; \
