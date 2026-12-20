@@ -2354,6 +2354,12 @@ nonindexed data type with nonrecursive fields, NUMS builds the
 dependent recursor from the checked constructor telescopes. It binds
 the motive, a method per constructor and the major premise, then
 reduces a constructor application by applying its method to its fields.
+For an empty monomorphic family, NUMS can abstract a telescope of
+dependent parameters. The parameters move under the motive when the
+checker constructs the major premise. A nonindexed family with one
+uniform parameter and fieldless constructors can also eliminate on
+a constructor. Its argument must agree with the recursor parameter
+before NUMS selects a method.
 A single nonrecursive constructor also supplies the layout for field
 projections. For a parameterized import NUMS instantiates the owner
 and constructor universes, then checks the field count and substitutes
@@ -2493,6 +2499,15 @@ operations and shifts within the exact range of the evaluator. For
 size-limited multiplication, powers and left shifts, the checker uses
 base-65536 digits and counts storage in 64-bit words. The suite verifies
 the byte limit against the upstream numeral test's setup script.
+
+During declaration replay, word-sized natural division by zero yields
+zero and the remainder is the dividend. NUMS reduces a closed
+`BitVec.ofFin` when the supplied finite bound agrees with the width
+and the value fits. A natural decision procedure reduces only for its
+corresponding comparison and operands. The arithmetic checker also
+evaluates constant modular subtraction and nonzero certificates used
+by Lean's commutative ring solver. It compares the proposed residue
+with the computed one. Symbolic polynomials remain outside these rules.
 
 `ks.lean-generalize` checks a goal before and after abstracting a
 discriminant. A match with a dependent result can require explicit
