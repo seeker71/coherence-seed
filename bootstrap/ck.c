@@ -465,7 +465,7 @@ static const char *const AREA_NAME[A_COUNT + S_COUNT] = { FB_AREA_NAMES FB_SUBST
 static sigjmp_buf in_code; static volatile sig_atomic_t walking, ended; static pid_t parent; static int full, parting, answering, finishing, stacked; static uint32_t hidden, act_floor = 1;   /* a fault once printed, what runs after it goes above the stacks it left (stacked), so the region still says where; answering and final accounting share the same bounded spare */ static H full_at[A_COUNT + S_COUNT]; static pthread_t walker;
 #define SPARE ((uint64_t)16 << 20)   /* and while the answer line is printed, as much again: the printer's tables double with the program's */
 static int reading;                       /* a start is running: what it takes from the host or the process is counted in member.taken */
-static uint64_t choosing; static int shared_code_written;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
+static uint64_t choosing, choice_ns, native_since, code_turns, gap = 4096; static int shared_code_written;                      /* a speculative compile has its own checkpoint, and cannot be saved after a refusal */
 static sigjmp_buf *volatile back;                     /* while code with a recipe to fall back on runs: a fault, or an area full, declines it */
 static void area_full(int a) {            /* how far memory goes follows the process, not the program: a start that met it is not saved */
   fb->me.taken += reading; if (ln) ln->refused++;   /* a growth refused, in a lane alone or shared */
@@ -1263,8 +1263,8 @@ static void code_dropped(void) {                          /* a run of code that 
   while (fb->me.outer) { uint32_t c = fb->me.outer; fb->me.outer = pend[c + PC_NEWER]; pend[c + PC_NEWER] = 0; pend_list_dropped(c); }
 }
 static uint64_t code_gives(uint64_t mark) {
-  uint32_t m = (uint32_t)mark;
-  if (!code_frozen && coding == 1) give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32));
+  if (choosing && !(++code_turns & (gap - 1))) { uint64_t now = host.clock(1); if (!native_since) native_since = now; if (W->step >= choosing || (now - native_since) / choice_ns >= choosing - W->step) siglongjmp(in_code, 4); }
+  if (!code_frozen && coding == 1) { uint32_t m = (uint32_t)mark; give_since(m < fb->keep ? fb->keep : m, (uint32_t)(mark >> 32)); }
   return (uint64_t)nn | (uint64_t)ntk << 32;
 }
 /* A store bounded by what is live: spec/core-operations.md, What is live, says when nodes are given back, and when a number or a leaf collects first. */
@@ -2081,9 +2081,9 @@ static Ret CK_LEAF_ABI serve(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int
  * every gap-th step each binding with an activation on the continuation is given the steps since the last look, once however often it
  * stands there. The gap is 4,096 steps, or the power of two at least four times as long as the continuation was, so a deep one is looked
  * at in time linear in the run. */
-static uint64_t gap = 4096, looked, between; static uint32_t looks;
+static uint64_t looked, between; static uint32_t looks;
 COLD void under_all(void) {
-  if (choosing && W->step >= choosing) siglongjmp(in_code, 4);   /* speculative work has used the steps paid for by this start */
+  if (choosing) { native_since = 0; if (W->step >= choosing) siglongjmp(in_code, 4); }   /* speculative work has used the steps paid for by this start */
   uint32_t look = ++looks; uint64_t depth = 0, since = W->step > looked && W->step - looked <= gap ? W->step - looked : gap; looked = W->step;
   for (uint32_t e = W->env, k = W->k;; e = fr[k].env, k = fr[k].t == F_ALL || fr[k].t == F_OUTCOME ? fr[k].vals : fr[k].k, depth++) {
     uint32_t b = act[e].charged;
@@ -2898,14 +2898,14 @@ static void walked_over(void) {                             /* the run is over: 
   c.walks = (int64_t)(intptr_t)rows; if (c.n && !ledger_call(&c)) fb->me.handed = c.sum; ntext = mark;
 }
 /* Compile recipes whose walked steps pay for the work. Restore a failed choice before the ledger itself needs nodes. */
-static int walked_choose(uint64_t *per, int starts, int claim) {
+static int walked_choose(uint64_t *per, int starts) {
   LedgerCall c = { .op = 3 }; Status why; H a, q[5] = { walked_rule(c.v) }; int64_t n; uint64_t from = fb->me.trodden; uint32_t reads_n = nreads; Rest before;
-  if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)] & PM) || (claim && !ledger_call(&c))) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
-  fb->me.claimed = claim; c.op = 6; if ((n = ledger_call(&c)) <= 0 || (!claim && !c.sum)) return 0;   /* no history for this start: let it walk first */
+  if (!q[0] || (USED(A_BOUND_BY_NODE, E(ID)) && bykey[E(ID)] & PM) || !ledger_call(&c)) return 0;   /* the compiler names what it makes by id: where a program bound its own, walked, it walks */
+  fb->me.claimed = 1; c.op = 6; if ((n = ledger_call(&c)) <= 0) return 0;
   H rule = in_cell(txt("walked.rule")); int64_t repay = 0; if (nd[rule].n == 7) geti(KID(rule, 5), &repay);
   if (!snapshot(&before, 0)) { let_go(&before); return 0; }
   q[1] = mk(0, E(BYTES), ledger + 24, (uint64_t)n * 128, &why); q[2] = mki(c.ns); q[3] = mki(c.sum); q[4] = mki(c.fresh);
-  choosing = W->step + (uint64_t)c.spare + (uint64_t)(repay > 0 ? repay : c.v[3]) / c.v[1]; c.ns = host.clock(1); run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock(1) - c.ns; a = W->v;
+  native_since = code_turns = 0; choice_ns = c.v[1]; choosing = W->step + (uint64_t)c.spare + (uint64_t)(repay > 0 ? repay : c.v[3]) / choice_ns; c.ns = host.clock(1); run(mk(1, E(CALL), q, 5, &why)); choosing = 0; c.ns = host.clock(1) - c.ns; a = W->v;
   c.op = 7; c.n = can_rest() && W->outcome == 'n' && !nd[a].comp ? nd[a].n : 0; c.walks = c.n ? (int64_t)(intptr_t)(bytes + nd[a].off) : 0; c.sum = (int64_t)(fb->me.trodden - from);
   if (!c.n) { put_back(&before); nreads = reads_n; } n = ledger_call(&c);   /* each row it compiled keeps its share of the steps */
   fb->me.chosen += n & 1; fb->me.unchosen += n >> 2; fb->me.choosing += (uint64_t)c.sum * (n & 1);   /* the chooser's runs and steps are the region's */
@@ -2948,7 +2948,7 @@ static int command(int argc, char **argv) {
       if (W->handeds) { if (W->handed >= fb->me.rested) fb->me.rested = (uint32_t)W->handed + 1; W->handed = 0; W->handeds = 0; }   /* a file of the start is at rest: the handles it gave lie under rested */
       settle(); if (keyed) image_rest(i - 2); }
     snprintf(start_image, sizeof start_image, "%s", warm ? entered : ""); uint64_t edge = fb->me.trodden; fb->me.loading = edge - fb->me.entering;
-    int ready = keyed && can_rest(), again = ready && warm && warm == starts; int64_t t0 = host.clock(1); uint64_t per = 0; if (!(ready && (warm < starts || again) && walked_choose(&per, starts, again))) again = 0;   /* files, and over one entered that is due */
+    int64_t t0 = host.clock(1); uint64_t per = 0; int again = keyed && warm && warm == starts && can_rest() && walked_choose(&per, starts);  /* a prefix cannot spend its handoffs on another start */
     fb->me.deciding = fb->me.trodden - edge; edge = fb->me.trodden;
     reading = 0; if (keyed && image_save(starts, argv + 3, warm ? entered : 0, saved)) { fb->me.imaged++; snprintf(start_image, sizeof start_image, "%s", saved); }
     LedgerCall cost = { .op = 4, .fresh = fb->me.claimed && shared_code_written && !again, .ns = (host.clock(1) - t0) * again, .sum = (int64_t)per }; if (cost.fresh | cost.ns | cost.sum) ledger_call(&cost);   /* what saving the start again and compiling a recipe took of this process on the processor, kept by that start */
