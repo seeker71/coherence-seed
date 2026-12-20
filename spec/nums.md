@@ -1959,6 +1959,45 @@ Form's `outcome` does (a writer writes it with the try of its language, `attempt
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
 
+### Specializing branch templates with AnTT
+
+The search compiler asks the same `ks.face-op` reducer as AnTT replay for
+the two restrictions of a conjunction or disjunction. The left operand is
+fixed to top or bottom and the right operand stays symbolic. For a conjunction
+this gives the right operand or false. For a disjunction it gives true or the
+right operand. The compiler uses these results to build a lowering recipe
+once when loading the operation table. It checks the derived template against
+the installed blueprint before replacing it. A different template retains its
+own lowering. The same emitter handles the two branches of `r.if-else`.
+
+Only lowering changes. The generated Form plan keeps the original operand
+order and cut scope. This saves repeated template substitution during
+compilation and when `nums.search-direct` visits a branch at runtime.
+The default eager evaluator already paid that cost during compilation.
+
+Run `make -s bench-packages` for CSV timings in nanoseconds. It reads every
+tracked node file and selects the `(b.instance b.package r.search)` blueprint.
+Each package runs with the original templates, with just the AnTT conjunction
+and disjunction rules, and with the conditional rule added. Each of the six
+orders runs once. The four columns in each group measure the following work.
+
+* **compile** lowers the package's functions and concrete methods to Form
+  plans. This excludes file reads, setup, declaration installation and native
+  code generation.
+* **resolve** runs the direct NUMS declaration resolver on the loaded package.
+* **direct** and **eager** each run one selected function or method sixteen
+  times with the same inputs. Dependencies use the loaded environment.
+  The fixtures in [the benchmark](../ground/nums-package-measure.ck) include
+  small accessors as well as computations. They exercise each executable
+  package without running every public API. A type-only package reports
+  zero bodies and zero placeholders for the two invocation columns.
+
+The benchmark compares plans, resolved packages and ordered answers.
+For the timing wrapper it compares the returned value, excluding its clock
+readings. Branch probes include faults in unselected arms. An executable
+package without a fixture fails the benchmark. Timing differences are
+measurements and never determine correctness.
+
 `nums/classes.ck` derives constructors and method dispatch from the declared shape.
 A method must have the result and argument types of its interface with the concrete
 receiver in the first parameter position. The declaration stays available for a lens after
