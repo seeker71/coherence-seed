@@ -677,6 +677,10 @@ bench-nums: ck
 .PHONY: bench-packages
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
+.PHONY: bench-incremental
+bench-incremental: ck
+	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
+
 
 .PHONY: bench-package-compare
 BENCH_RUNS ?= 6

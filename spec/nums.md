@@ -1995,6 +1995,29 @@ Both evaluators prepare a zero-argument body of fixed constructors, literals and
 as data once, while the standard constructor and literal handlers are installed. Other
 direct expressions stay delayed. Preparation costs are measured separately.
 
+### Reusing plans during a build
+
+`nums.plan-revisions` takes a list of ordered function lists and a timing flag.
+Call it within one compilation environment. It returns one `nums.plan-version`
+per revision with plans in input order, the positions it compiled and the
+elapsed nanoseconds (zero with timing off). The initial version compiles each
+body. Identical versions share the plans. For an edit, the compiler indexes
+the preceding revision and checks the complete function node at each candidate
+position before reusing its plan. This includes the signature, locals and body.
+A direct call by entry keeps the entry in the plan.
+
+Only plans made within the call are eligible. A remembered position cannot
+supply code. The next call starts fresh so that a changed lowering can take
+effect. Builders that replace lowerings or change the compiler environment
+start a new call. The result is a compilation report and carries no permission
+to execute a retained native image.
+
+`make bench-incremental` compares the plans for every tracked search package
+with fresh compilation. It measures a repeated input and a revision with the
+first body replaced in each executable package. It checks which positions
+were compiled and fails on any difference. Timings exclude loading the
+packages and running the resulting plans.
+
 Startup builds common argument positions once, reads the blueprints once
 and specializes conditionals before lowering the class library. Argument
 and result guards are assembled directly. The compiler still checks caller
