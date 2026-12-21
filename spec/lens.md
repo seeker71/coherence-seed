@@ -63,11 +63,10 @@ stopped matching, and the opening line of the form it was in.
 
 `lens/words.ck` binds `lens.words` to a list of `lens.lexeme` rows. Each names a word and its entry. A part can be a name alone or `(lens.part-type "name" kind)`. Both expose the name to the reader. Reflection also reads the declared kind. A word
 is a row beside the node and no part of it: changing a word changes no id.
-A definition's entry takes its number from its content (`spec/node-encoding.md`, section 4; `make settle` writes it into the
-lexicon and every file), and a word new to the lexicon is minted from its spelling alone (`make mint`) until its definition is
-settled. Two changes of the lexicon meet by their words, also in a rebase (`make views` names the driver, `make merge-nodes`).
-`lens/hands.ck` shows each row with how its number came: declared, by hand, minted from its word, a coordinate or derived from
-its content.
+A new word gets a stable reference when minted. Keep it on rename. `make settle`
+derives a separate snapshot of binding versions (see `spec/node-encoding.md`, section 4).
+`make merge-nodes` joins changes of the lexicon by their words. `make views` installs
+the driver for merges and rebases. `lens/hands.ck` reports how entries were allocated.
 
 The home lens reads through the BMF cursor. The half-open byte ranges in `lens.patterns`
 separate words. A row of `lens.ops` gives a spelling, a two-hole template and its precedence.

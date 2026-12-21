@@ -239,25 +239,13 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 
 # The lexicon and the stored files are kept by programs in Form; what Form cannot do yet is a line here, never a script.
 # make mint NAMES="a.b c.d" gives each name lens/words.ck lacks the number its spelling derives, the first six bytes of its id
-# added to 2^48, which it holds until make settle gives its definition the number its content derives (an entry that names no
-# definition keeps it). The number is the name's alone, never the next free one, so two branches that mint the same word agree
-# and two that mint other words do not meet; where another word holds it the name is refused with that word (lens/mint.ck).
+# added to 2^48. The source keeps that number across edits and renames.
+# If another word holds the number, mint refuses the collision.
 # It takes away the second row of a word written twice; with no names it only takes those away.
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
-# make settle gives each definition the node files of SETTLED bind, and those of PACKAGES beside them, the number its content
-# identity derives (lens/derive.ck: between 2^62 and 2^63, the first bytes of the id form/content-name.ck gives it, so a word
-# changes no number and an edit that changes what a definition is gives it another). A definition's number moves those of its
-# callers in other files, so SETTLED is always derived whole, once: a call names its callee by identity, and a definition that
-# quotes one that moves is derived again in the same run with the number it will quote (lens/derive.ck, in rounds, what is
-# quoted before what quotes it), so one renumbering leaves nothing to move. Every stored file, the lexicon and the lens's own among them, is
-# renumbered node by node into a stage (lens/renumber.ck), and shown there through the staged lens: a file's words are the same
-# before and after, checked here for each file, and nothing is moved until all of them are shown. A definition whose content is
-# another's (a twin: the same recipe under two words) keeps its number, as does one whose content holds its own word as data,
-# and a word the files bind two ways (rebound: compile in form/compile.ck over the one of form/compile.aarch64.ck), which would
-# otherwise take the number of whichever binding was loaded last.
-# The node files whose definitions hold the numbers their content derives: held-back-packages (make check-deep) holds each.
+# The definition closure used to reconstruct the binding environment.
 SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck form/verified-wadd.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
@@ -285,24 +273,47 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck form
   provider/resume.ck region/warm.ck share/inbox.ck tone/relational-axes.ck tone/relational-say.ck \
   tone/relational-scores.ck
 PACKAGES ?= $(SETTLED)
+# Write a complete numeric binding snapshot atomically. The words are only a view.
 settle: ck
 	@set -eu; $(SAID) work=$$(mktemp -d "$$PWD/.ck-settle.XXXXXX"); trap 'rm -rf "$$work"' EXIT; \
-	  [ -n '$(PACKAGES)' ] || { echo "settle: no PACKAGES, the node files whose definitions are numbered by their content"; exit 1; }; \
-	  printf '%s\n' $(SETTLED) | awk '!seen[$$0]++' > "$$work/settled"; printf '%s\n' $(SETTLED) $(PACKAGES) | awk '!seen[$$0]++' > "$$work/asked"; : > "$$work/map"; \
-	  ./ck text lens/derive.ck < "$$work/asked" > "$$work/rows" || { cat "$$work/rows"; exit 1; }; \
-	  awk -F'\t' '$$4 == "ok" { print $$2, $$3 }' "$$work/rows" > "$$work/map"; \
-	  if [ -s "$$work/map" ]; then \
-	    $(NODE_FILES) | grep -v '^nums/kinds.ck$$' > "$$work/files"; \
-	    tr '\n' ' ' < "$$work/map" > "$$work/pairs"; mkdir -p "$$work/new" "$$work/was"; cp ck "$$work/new/ck"; export SETTLING="$$work"; \
-	    xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; mkdir -p "$$SETTLING/new/$$(dirname "$$f")"; \
-	      printf "%s\n%s\n" "$$f" "$$(cat "$$SETTLING/pairs")" | ./ck text lens/renumber.ck lens/all.ck > "$$SETTLING/new/$$f" || { echo "settle: $$f is not renumbered; nothing is moved"; exit 255; }' < "$$work/files"; \
-	    xargs -n 1 -P "$$(getconf _NPROCESSORS_ONLN)" sh -c 'f=$$0; was="$$SETTLING/was/$$(printf %s "$$f" | tr / _)"; ./ck text lens/to-words.ck lens/all.ck < "$$f" > "$$was"; \
-	      ( cd "$$SETTLING/new" && ./ck text lens/to-words.ck lens/all.ck < "$$f" 2> /dev/null ) | cmp -s - "$$was" || { echo "settle: $$f shows other words after; nothing is moved"; exit 255; }' < "$$work/files"; \
-	    moved=0; while IFS= read -r f; do cmp -s "$$work/new/$$f" "$$f" || { cp "$$work/new/$$f" "$$f"; moved=$$((moved + 1)); }; done < "$$work/files"; \
-	    echo "settle: $$(wc -l < "$$work/map" | tr -d ' ') definitions numbered by their content, $$moved files, the lexicon among them, show the same words"; \
-	  fi; \
-	  if cmp -s "$$work/asked" "$$work/settled"; then numbered=$$(awk 'BEGIN { FS = OFS = "\t" } $$4 == "ok" { $$2 = $$3; $$4 = "settled" } { print }' "$$work/rows"); $(WORDS_DERIVE); fi; \
-	  echo "settle: each definition of SETTLED and of PACKAGES has the number its content derives ($$(awk -F'\t' '$$4 == "twin"' "$$work/rows" | wc -l | tr -d ' ') twins keep theirs)"
+	  printf '%s\n' $(SETTLED) $(PACKAGES) | awk '!seen[$$0]++' > "$$work/asked"; \
+	  CK_MEMORY_BYTES=2147483648 ./ck text lens/derive.ck < "$$work/asked" > "$$work/bindings" || { head -c 300 "$$work/bindings"; exit 1; }; \
+	  numbered=$$(./ck text lens/binding-rows.ck < "$$work/bindings"); $(BINDINGS_VALID); $(WORDS_DERIVE); \
+	  mv "$$work/bindings" .ck-bindings; \
+	  echo "settle: $$(printf '%s\n' "$$numbered" | wc -l | tr -d ' ') stable definitions in .ck-bindings"
+
+binding-rows: settle
+	@./ck text lens/binding-rows.ck < .ck-bindings
+
+.PHONY: binding-rows binding-delta identity-replay settle
+# Pass file names as data to the lens. The delta contains the two environment ids.
+binding-delta: ck
+	@set -eu; d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
+	  printf '(list "%s" "%s")' "$${BEFORE:?previous binding snapshot}" "$${AFTER:-.ck-bindings}" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/paths"; \
+	  ./ck text nums/binding-delta.ck < "$$d/paths" > "$$d/delta" || { head -c 300 "$$d/delta"; exit 1; }; \
+	  ./ck text lens/to-words.ck lens/all.ck < "$$d/delta"
+
+# Exercise the original argument-slot optimization in a private source tree.
+identity-replay: ck
+	@set -eu; d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
+	  git ls-files > "$$d/tracked"; tar -cf "$$d/tree.tar" -T "$$d/tracked"; \
+	  mkdir "$$d/tree"; tar -xf "$$d/tree.tar" -C "$$d/tree"; cp ck "$$d/tree/"; cd "$$d/tree"; \
+	  grep -v '^nums/search.ck$$' "$$d/tracked" > "$$d/callers"; \
+	  manifest() { xargs shasum -a 256 < "$$d/callers"; }; manifest > "$$d/before"; \
+	  $(MAKE) -s settle; cp .ck-bindings "$$d/previous"; ./ck text lens/binding-rows.ck < .ck-bindings > "$$d/original"; \
+	  ./ck text lens/to-words.ck lens/all.ck < nums/search.ck > "$$d/search"; \
+	  awk '/\(bind nums.search-child$$/ {inside=1} /\(bind nums.search-step$$/ {inside=0} inside && /\(if \(tree = \(quote \(r.parameter 0/ {skip=1} !skip {print} skip && /nums.search-place \(child tree 0 kind/ {print "                        (if (tree = (quote (r.parameter 0))) (0 < (child layout 0 list)) no) (quote tree) (if (tree = (quote (r.parameter 1))) (1 < (child layout 0 list)) no) (quote layout)"; skip=0}' "$$d/search" > "$$d/optimized"; \
+	  ./ck text lens/to-nodes.ck lens/all.ck < "$$d/optimized" > "$$d/new.ck" || { head -c 250 "$$d/new.ck"; exit 1; }; mv "$$d/new.ck" nums/search.ck; \
+	  $(MAKE) -s settle; manifest > "$$d/after"; cmp "$$d/before" "$$d/after"; \
+	  ./ck text lens/binding-rows.ck < .ck-bindings > "$$d/edited"; \
+	  $(MAKE) -s binding-delta BEFORE="$$d/previous" > "$$d/changes"; \
+	  awk -F'\t' 'NR==FNR { key[$$1]="e" $$2; body[$$1]=$$3; closure[$$1]=$$4; next } \
+	    { if (key[$$1]!="e" $$2 || (body[$$1]!=$$3)!=($$1=="nums.search-child")) exit 1; delete key[$$1]; \
+	      if (body[$$1]!=$$3) print $$1, "nums.binding-body"; else if (closure[$$1]!=$$4) print $$1, "nums.binding-closure" } \
+	    END {for(k in key) exit 1}' "$$d/original" "$$d/edited" > "$$d/expected"; \
+	  sed -n 's/.*(nums.binding-change \([^ ]*\) \([^)]*\)).*/\1 \2/p' "$$d/changes" > "$$d/observed"; \
+	  grep -qx 'nums.search-child nums.binding-body' "$$d/observed"; grep -q ' nums.binding-closure$$' "$$d/observed"; cmp "$$d/expected" "$$d/observed"; \
+	  echo "identity replay: $$(wc -l < "$$d/original") stable references, $$(wc -l < "$$d/observed") changed bindings, $$(wc -l < "$$d/before") untouched files"
 
 # printf '%s\n%s\n%s' FILE OLD NEW | make replace changes one text of a stored file through its words view (lens/replace.ck):
 # OLD must stand in exactly one place. With a fourth line, the first OLD after that text is changed instead, so
@@ -401,7 +412,7 @@ save: ck
 # OURS. Any other file is shown through the lens, the lens shows and reads and the joining of three texts by lines is git's; where
 # the two changes meet, OURS.view is left with both for a person to settle. A side written before a word's number moved still
 # holds the number it had, which no word names now: merge the lexicon first, and a result holding such a number is not stored
-# (renumber it with lens/renumber.ck). STALE_NUMBERS reads saved("words-lacking") for numbers only a word held: minted from a
+#  STALE_NUMBERS reads saved("words-lacking") for numbers only a word held: minted from a
 # word, between 2^48 and 2^49 (or between 2^19 and 2^20, where an older word holds one), or derived from content, from 2^62
 # up to the largest int.
 STALE_NUMBERS = awk -F'\t' '{ n = substr($$2, 2) } (length(n) == 6 || length(n) == 7) && n + 0 >= 524288 && n + 0 < 1048576 || length(n) == 15 && n >= "281474976710656" && n < "562949953421312" || length(n) == 19 && n >= "4611686018427387904" && n < "9223372036854775807" { print $$1 " " $$2 }'
@@ -531,7 +542,7 @@ ifneq ($(word 4,$(CHECK_FLOWS)),)
 $(error make check has room for three flows)
 endif
 # The flows run one after another under the full run's watch (flows_run), so a flow that hangs is stopped at its $(LIMIT) s counted
-# at the pace of a quiet run, and one only slowed by other work is not; the settled numbers are derived beside them (settled-held,
+# at the pace of a quiet run, and one only slowed by other work is not; the binding environment is reconstructed beside them (settled-held,
 # ground/checks/packages.mk).
 check: ck seed-run test-inventory
 	@$(SAID) $(call flows_run,check,$(CHECK_FLOWS),.ck-run,$(MAKE) --no-print-directory settled-held > "$$t/settled" 2>&1 & settled=$$!,wait $$settled || failed="$$failed settled-held"; cat "$$t/settled")
