@@ -689,7 +689,8 @@ The programs it runs meet in one process, so a name one binds stays for the next
 answer it reads every program it will run and faults `(list "one name bound by two programs" e
 a b)` when two of them bind an entry e that is neither bound nor an operation when they meet.
 A ground's own names are words the lexicon numbers (`make mint NAMES=ground.square`), not
-numbers chosen by hand; `saved("bare-names-by-file")` names the programs still binding those.
+numbers chosen by hand; `saved("bare-names-by-file")` over `ground/*.ck` names a program that binds one,
+and `make ground-together` holds that it names none.
 A start noting `"grounds"`, a list of paths or rows, runs only those.
 `ground/observe.ck` answers the same list filled with what the programs do now: the
 node to store when an expected outcome is meant to change.

@@ -35,7 +35,7 @@ SAID = case "$${BASH_VERSION:-}" in ?*) set -E; trap 'ck_end=$$?; case "$${BASH_
 # host_region the line is what its own region says: the lane's count of growths the host stopped (`make fb`).
 HOST_SAID = if [ "$$(uname -s)" = Darwin ]; then printf 'the host says: memory pressure level %s (1 normal, 2 warning, 4 critical), %s free pages, %s%% of memory available\n' "$$(sysctl -n kern.memorystatus_vm_pressure_level)" "$$(sysctl -n vm.page_free_count)" "$$(sysctl -n kern.memorystatus_level)" >&2; fi; [ -z "$${host_region:-}" ] || { echo show $$host_region | $(FB) 2>/dev/null | grep -o 'the host stopped growth.*' | sed 's/^/the run: /' >&2; :; }
 LONG = ground/long-recursion.ck
-# The run check-live asks: the same recursion, then an addition each 20 ms until the check notes #1004, so it outlives every ask.
+# The run check-live asks: the same recursion, then an addition each 20 ms until the check notes ground.live-done, so it outlives every ask.
 HELD = ground/long-held.ck
 STORE = ground/region-describes-itself.ck
 # Each check removes its own private image folder. MSYS uses the ACL-enabled temporary mount.
@@ -1057,7 +1057,7 @@ check-image: seed-run
 # time; a delayed observer must never allocate a new counter value for every addition.
 # A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
 # image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
-# ask enters it. The run ends only when the last ask notes #1004, so it is going whatever the load, and it sleeps between its additions
+# ask enters it. The run ends only when the last ask notes ground.live-done, so it is going whatever the load, and it sleeps between its additions
 # while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
 # (region/asking.ck waits for member.started), so the start stays at rest and is saved. Sixteen asks are sent at once the moment the
 # region is born; each takes a ticket in the run's asks area and waits its turn, and each notes its number, so the run's cell "asks"
@@ -1065,9 +1065,9 @@ check-image: seed-run
 # run's start, its turn and its answer while the run lives. Before it installs the counter the check asks for 3; where images are kept
 # (macOS, CK_IMAGES not empty) the region must then say the run entered an image of its start or saved one, which a start an ask
 # reached does not. An ask that is not taken is said at once, and so is a run to ask that ended, with where the check stood.
-# The recipes the run is running are read once it has said, inside its loop, that it is there (#1007): before, it walks an
+# The recipes the run is running are read once it has said, inside its loop, that it is there (ground.live-in-loop): before, it walks an
 # unnamed recursion, and a read lands in a named one or not by when the host lets the asker in. Then region/lend.ck asks it to
-# load region/all.ck, with the lens, and show the steps and words of its own bindings of #9003, twice: what that ask binds from
+# load region/all.ck, with the lens, and show the steps and words of its own bindings of ground.live-countdown, twice: what that ask binds from
 # outside is taken away when it ends, its notes are held and put back, and each of the run's own binding records whose counts
 # it moved is written back as it was (ask.lent), so the run's own bindings count as before, but for the one it waits in, and
 # the run still prints its answer. Then ground/lent-cost.ck lends it the same load three times and a small ask between, asks
@@ -1090,7 +1090,7 @@ check-live: ck
 	  ./ck run ground/add.ck > /dev/null 2>&1 || true; printf '%s\n0' "$$name" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 || true; \
 	  late=$${CK_DEEP:+11}; (sleep $${late:-0}; CK_MEMORY_BYTES=$$budget CK_FB=$$name exec ./ck run $(HELD) > /dev/null) & held=$$!; $(up); \
 	  (CK_MEMORY_BYTES=$$budget CK_SHARE=$$name.share CK_SHARE_BYTES=268435456 CK_FB=$$name.lane exec ./ck run $(HELD) $(MEMBER) > /dev/null) & lane=$$!; \
-	  (k=0; until [ "$$(printf '%s\n(held #1007)' "$$name.lane" | ./ck text region/ask.ck region/all.ck 2> /dev/null | tr -d '()\n')" = 'list "node" yes' ] || [ $$k -ge 1200 ]; do k=$$((k+1)); sleep 0.05; done; \
+	  (k=0; until [ "$$(printf '%s\n(held ground.live-in-loop)' "$$name.lane" | ./ck text region/ask.ck region/all.ck 2> /dev/null | tr -d '()\n')" = 'list "node" yes' ] || [ $$k -ge 1200 ]; do k=$$((k+1)); sleep 0.05; done; \
 	    printf %s "$$name.lane" | ./ck run ground/lent-cost.ck > "$$work/laned" 2>&1; kill $$lane) & \
 	  abname=$$name.ab; (CK_FB=$$abname CK_SHARE=$$abname.share CK_SHARE_BYTES=268435456 exec ./ck run ground/ab-live.ck $(MEMBER) > "$$work/ab" 2>&1) & abrun=$$!; \
 	  for i in $$(seq 1 16); do printf '%s\n(seq (note "asks" (all (choice (let rows (held "asks") (child rows (range 0 (count rows)))) %s))) %s)' "$$name" $$i $$i > "$$work/q.$$i"; \
@@ -1099,7 +1099,7 @@ check-live: ck
 	  ask() { printf '%s\n%s' "$$name" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '()\n'; }; \
 	  goes() { kill -0 $$held 2> /dev/null || { echo "live: the run to ask ended $$1, and nothing more is waited for"; exit 1; }; }; \
 	  told() { case "$$(ask "$$1")" in 'list "node"'*) ;; *) goes "before it took $$1"; echo "live: $$1 was not taken"; exit 1;; esac; }; \
-	  counted() { k=0; while v=$$(ask '(held #1002)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ] && kill -0 $$held 2> /dev/null; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
+	  counted() { k=0; while v=$$(ask '(held ground.live-added)'); [ "$${v##* }" != "$$1" ] && [ $$k -lt 1200 ] && kill -0 $$held 2> /dev/null; do k=$$((k+1)); sleep 0.05; done; printf %s "$$v"; }; \
 	  first=$$(ask '(add 1 2)'); goes "before it answered its first ask"; [ "$$first" = 'list "node" 3' ] || { echo "live: the first ask answered '$$first'"; exit 1; }; \
 	  single=$$(printf '%s\n' "region(\"$$name\") saved(\"start-counts\")" | ./ck text nums/ask.ck); \
 	  same=$$(printf '%s\n' "minus(from(\"$$name\",0 record(\"children\") .value),from(\"$$name\",area(\"children\") .value | take(1)))" | ./ck text nums/ask.ck); \
@@ -1109,27 +1109,27 @@ check-live: ck
 	  set -- $$allstarts; [ "$$*" = "$$expected" ] || { echo "flow counts $$* differ from the single run $$expected"; exit 1; }; \
 	  set -- $$single; \
 	  [ "$$(uname -s)" != Darwin ] || [ -z "$${CK_IMAGES-x}" ] || [ "$${1:-0}" -gt 0 ] || [ "$${6:-0}" = 1 ] || { echo "live: the run to ask neither entered an image of its start nor saved one (entered, taken, chosen, choosing, claimed, imaged, unchosen: $$*), so an ask reached it inside its start"; exit 1; }; \
-	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note #1002 0) (note #1003 1) (bind add (lazy (seq (let n (held #1002) (if (n < (held #1003)) (note #1002 (add 1 n)) yes)) (base $$0)))) (held #1002))'); \
+	  on=$$(ask '(seq (need ((recover (seq (take u8 '"$$((budget - 4096))"') no) {reason | reason}) = (list "full" "rooms"))) (note ground.live-added 0) (note ground.live-limit 1) (bind add (lazy (seq (let n (held ground.live-added) (if (n < (held ground.live-limit)) (note ground.live-added (add 1 n)) yes)) (base $$0)))) (held ground.live-added))'); \
 	  [ "$$on" = 'list "node" 0' ] || { echo "live: the ask that installs the counter answered '$$on', so nothing counts and nothing is waited for"; exit 1; }; \
-	  one=$$(counted 1); goes "after the counter was installed, at '$$one'"; told '(note #1003 2)'; two=$$(counted 2); goes "while it counted, at '$$two'"; seen=$$($(call fb,list) 2> /dev/null | grep -c "^$$name  pid "); cost=$$($(call fb,cost $$name) 2> /dev/null | grep -c '^cost .* steps in bound recipes'); \
+	  one=$$(counted 1); goes "after the counter was installed, at '$$one'"; told '(note ground.live-limit 2)'; two=$$(counted 2); goes "while it counted, at '$$two'"; seen=$$($(call fb,list) 2> /dev/null | grep -c "^$$name  pid "); cost=$$($(call fb,cost $$name) 2> /dev/null | grep -c '^cost .* steps in bound recipes'); \
 	  shapes() { printf '%s\n' "$$1 (0 record(\"activations\"), 0 record(\"bindings\")) parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '; }; \
 	  agrees() { for q in "area(\"bindings\") | take(1) {.entry, .2, ^}" "machine {.bp, .0, ^}"; do printf "%s\n" "$$1 $$q" | ./ck text nums/ask.ck; done | tr "\n" " "; }; \
 	  stored=$$(printf '%s\n' "('activation, \"binding\") parts {.place, .name, .kind}" | ./ck text nums/ask.ck | tr '\n' ' '); own=$$(shapes ''); bypid=$$(shapes "region(\"$$held\")"); \
-	  agreed=$$(agrees "region(\"$$held\")"); k=0; until [ "$$(ask '(held #1007)')" = 'list "node" yes' ]; do goes "before it entered its loop"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it entered its loop"; exit 1; }; sleep 0.05; done; running=$$(printf '%s\n' "region(\"$$held\") saved(\"running\") [word] | count" | ./ck text nums/ask.ck); \
+	  agreed=$$(agrees "region(\"$$held\")"); k=0; until [ "$$(ask '(held ground.live-in-loop)')" = 'list "node" yes' ]; do goes "before it entered its loop"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it entered its loop"; exit 1; }; sleep 0.05; done; running=$$(printf '%s\n' "region(\"$$held\") saved(\"running\") [word] | count" | ./ck text nums/ask.ck); \
 	  outside() { $(call fb,show $$name) 2> /dev/null | awk '$$1 == "outside" && $$2 == "binding" { print $$3 }'; }; was=$$(outside); \
 	  own() { printf '%s\n' "region(\"$$name\") area(\"bindings\") {.entry, .steps, .uses, .made, .under, .ran, .fell, .coded}" | ./ck text nums/ask.ck | grep -v '^ground\.waits	'; }; mine=$$(own); \
-	  lendhot() { printf '%s\n%s' "$$name" '(seq (note #1010 yes) (step (read (file "region/all.ck"))) (let a (fb.area (fb.named (fb.areas) "bindings")) off (fb.get "area" "off" a) sz (fb.size "binding") (all (let rec (off + ((range 0 (fb.get "area" "n" a)) * sz)) (when ((fb.node (fb.get "binding" "entry" rec)) = (quote #9003)) (tuple (fb.get "binding" "steps" rec) (lens.show (lens.raise (fb.node (fb.get "binding" "impl" rec))))))))))' | ./ck text region/lend.ck region/all.ck | tr -d '\n' | tr -s ' '; }; \
+	  lendhot() { printf '%s\n%s' "$$name" '(seq (note ground.live-lent yes) (step (read (file "region/all.ck"))) (let a (fb.area (fb.named (fb.areas) "bindings")) off (fb.get "area" "off" a) sz (fb.size "binding") (all (let rec (off + ((range 0 (fb.get "area" "n" a)) * sz)) (when ((fb.node (fb.get "binding" "entry" rec)) = (quote ground.live-countdown)) (tuple (fb.get "binding" "steps" rec) (lens.show (lens.raise (fb.node (fb.get "binding" "impl" rec))))))))))' | ./ck text region/lend.ck region/all.ck | tr -d '\n' | tr -s ' '; }; \
 	  hot=$$(lendhot); again=$$(lendhot); [ "$$(own)" = "$$mine" ] && [ "$$again" = "$$hot" ] && [ -n "$$mine" ] || hot="own counts or answers moved: $$again"; \
 	  costed=$$(printf %s "$$name" | ./ck run ground/lent-cost.ck 2>&1); while kill -0 $$lane 2> /dev/null; do sleep 0.2; done; laned=$$(cat "$$work/laned"); \
 	  for c in "$$costed" "$$laned"; do [ "$$c" = 'node (#16 #33 #33 #33 [#4] ^1 ^1 #33 [#4 03] #33 #33 #33 #33 #33)' ] || hot="ground/lent-cost.ck answered $$costed alone and $$laned as a member (loaded, small, small walked, answers that differ, loads not counted, levels not back, back at the end, asks, a plain ask walked, a crest seen, back after it, pages back, pages given back): $$($(call fb,show $$name) 2> /dev/null | grep '^  cells ')"; done; \
-	  lent=$$(outside)/$$(ask '(bound fb.area)')/$$(ask '(held #1010)'); off=$$(ask '(unbind add)'); told '(note #1003 3)'; three=$$(ask '(held #1002)'); four=$$(ask '(held #1002)'); \
+	  lent=$$(outside)/$$(ask '(bound fb.area)')/$$(ask '(held ground.live-lent)'); off=$$(ask '(unbind add)'); told '(note ground.live-limit 3)'; three=$$(ask '(held ground.live-added)'); four=$$(ask '(held ground.live-added)'); \
 	  printf '(seq (step (read (file "region/all.ck"))) (let named (file "/dev/stdin") watched (fb.watch (pack text (all (let c (lens.bytes-of named) (when (32 < c) c))))) m (held fb.mapped) size (far.size m) (tuple ((far.bytes m 0 8) = [bytes 434b4642310a0000]) ((count (far.bytes m (size - 8) 8)) = 8) ((fb.num (fb.offset (fb.kind "head") "bytes") 8) = size) (count (far.bytes m 0 0)) (outcome (far.bytes m (size - 7) 8)) (outcome (far.bytes m -1 1)) (outcome (far.bytes m 0 -1)))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/edges"; \
 	  edges=$$(printf %s $$name | ./ck run "$$work/edges"); none=$$(printf %s $$name.none | ./ck run "$$work/edges"); \
 	  wrong=; for p in $$(cut -d' ' -f1 "$$work/askers"); do wait $$p || wrong="$$wrong; asker $$p left $$?"; done; right=0; for i in $$(seq 1 16); do a="$$(tr -d '\n' < "$$work/a.$$i")"; if [ "$$a" = "(list \"node\" $$i)" ]; then right=$$((right+1)); else wrong="$$wrong; ask $$i was answered '$$(printf %s "$$a" | head -c 300)'"; fi; done; taken=$$(ask '(held "asks")'); \
 	  tickets=$$(printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null | awk 'NR == FNR { i[$$1] = $$2; next } ($$2 in i) { print $$1, i[$$2] }' "$$work/askers" - | sort -n | awk '{ printf " %s", $$2 }'); \
 	  [ $$right = 16 ] && [ "$$taken" = "list \"node\" list$$tickets" ] || { echo "live: of 16 asks sent at once as the run started, $$right were answered as asked; the run took '$$taken', their tickets say '$$tickets'$$wrong"; printf '%s\n' "region(\"$$name\") area(\"asks\") {.ticket, .pid, .state}" | ./ck text nums/ask.ck 2> /dev/null; cut -d' ' -f1,2 "$$work/askers" | tr '\n' ';'; echo; exit 1; }; \
-	  k=0; until [ "$$(ask '(held #1005)')" = 'list "node" yes' ]; do goes "before it made the calls to be counted"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it made the calls to be counted"; exit 1; }; sleep 0.05; done; \
-	  sample() { printf '%s\n%s\n#9003' "$$name" "$$1" | ./ck text region/swap.ck region/all.ck; }; \
+	  k=0; until [ "$$(ask '(held ground.live-counted)')" = 'list "node" yes' ]; do goes "before it made the calls to be counted"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "live: the run did not say it made the calls to be counted"; exit 1; }; sleep 0.05; done; \
+	  sample() { printf '%s\n%s\nground.live-countdown' "$$name" "$$1" | ./ck text region/swap.ck region/all.ck; }; \
 	  counts=$$(sample cost); case "$$counts" in '(list "node" (list 20 '*) ;; *) echo "live: both bindings and their recursive calls must be counted, and the sample answered '$$counts'"; exit 1;; esac; \
 	  [ "$$(sample count)" = '(list "node" yes)' ] && [ "$$(sample read)" = '(list "node" 0)' ] && [ "$$(sample release)" = '(list "node" yes)' ] || { echo "live: counter baseline or release failed"; exit 1; }; \
 	  abask() { printf '%s\n%s' "$$abname" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
@@ -1147,12 +1147,12 @@ check-live: ck
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
 	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
-	  told '(note #1004 yes)'; wait $$held || :; \
+	  told '(note ground.live-done yes)'; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
 	  if [ $$ok = 1 ] && [ "$$on" = 'list "node" 0' ] && [ "$$off" = 'list "node" yes' ] && [ "$${n1:-0}" -gt 0 ] && [ "$${n2:-0}" -gt "$$n1" ] && [ "$$three" = "$$two" ] && [ "$$three" = "$$four" ] && [ "$$seen" = 1 ] && [ "$$cost" = 1 ] && case "$$stored" in '0	bp	node 1	by	node '*) true;; *) false;; esac && [ "$$own" = "$$stored" ] && [ "$$bypid" = "$$stored" ] && [ "$$kept" = "$$stored" ] && [ "$$keptagreed" = "$$agreed" ] && [ "$${running:-0}" -gt 0 ] && [ "$$hot" = '(list "node" (list (list 31 "{| (if ($$0 < 1) 0 (call (self) ($$0 - 1)))}") (list 7 "{| (if ($$0 < 1) 10 (call (self) ($$0 - 2)))}")))' ] && [ "$$was" = 1 ] && [ "$$lent" = '1/list "nothing" "unbound"/list "nothing" "empty"' ] && set -- $$agreed && [ "$$1 $$3 $$4 $$5 $$6" = "$$2 binding machine machine machine" ] && [ "$$edges" = 'node (#16 #33 #33 #33 [#4] (#16 [#2 6e6f7468696e67] [#2 72616e6765]) ^2 ^2)' ] && case "$$none" in 'fault (#16 [#2 6e6f2d726567696f6e] '*) true;; *) false;; esac; \
-	  then echo "live: sixteen asks sent at once while the run started waited for its start and their turns, and the run took each once, in the order of their tickets in its asks area; a room beyond the shared allowance recovered; a second process installed an addition counter, read none in the ask that installed it and then waited for $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; asked by its pid while it ran, and by name once kept, its rows were read through reflect: an activation's parts by place, name and kind were the stored layout's and the asking run's own, a part by name was the part at its place, and the recipes it was running were named; two asks lent it region/all.ck and the lens, some thousand bindings from outside, each noted a cell and showed the steps and words of its own recipe #9003, and gave every binding and note back, its own bindings' counts as they were; three more lent loads and a small ask each wrote in their own rows of its asks area the steps they walked and the cells level they raised, and the asker the level left, back within a page of cells of where it started; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
+	  then echo "live: sixteen asks sent at once while the run started waited for its start and their turns, and the run took each once, in the order of their tickets in its asks area; a room beyond the shared allowance recovered; a second process installed an addition counter, read none in the ask that installed it and then waited for $$n1 and $$n2, removed it, and observed the final answer 2178309; fb list showed it among the processes seen and fb cost its cost rows while it ran; asked by its pid while it ran, and by name once kept, its rows were read through reflect: an activation's parts by place, name and kind were the stored layout's and the asking run's own, a part by name was the part at its place, and the recipes it was running were named; two asks lent it region/all.ck and the lens, some thousand bindings from outside, each noted a cell and showed the steps and words of its own recipe ground.live-countdown, and gave every binding and note back, its own bindings' counts as they were; three more lent loads and a small ask each wrote in their own rows of its asks area the steps they walked and the cells level they raised, and the asker the level left, back within a page of cells of where it started; read from outside through host rows, its bytes end where its head says, and a name that is no region is refused"; \
 	  else echo "live: on '$$on', counts '$$one' '$$two', off '$$off', after '$$three' '$$four', listed '$$seen', cost '$$cost', shapes '$$stored' own '$$own' by pid '$$bypid' kept '$$kept', agreed '$$agreed' kept '$$keptagreed', running '$$running', lent '$$hot' outside '$$was' then '$$lent', final '$$last', edges '$$edges', none '$$none'"; exit 1; fi; \
 	  events=/ck.events.$$$$; mkdir -m 700 "$$work/ev" "$$work/ev-images" "$$work/ev-plant"; \
 	  printf '(seq (note account.name "/ck.evacct.%s") (step (read (file "share/account.ck"))) (step (read (file "ground/events.ck"))))' "$$$$" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/ev/run.ck"; \
@@ -1901,7 +1901,7 @@ ground-isolated: ck $(KINDS)
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
 # Before any answer it refuses two of the programs it loads that bind one name nothing else gives a meaning, with both named.
 # A ground's names are words the lexicon numbers (make mint): a program and a scratch one that both bind ground.square are refused,
-# and MET, which met on numbers chosen by hand, run together as each does alone. The programs still binding such numbers are asked.
+# and MET, which met on numbers chosen by hand, run together as each does alone. No ground program binds such a number, asked of them all.
 TOGETHER := 5
 MET := invented invented-control loop-in-place closes-over from-outside new-kind cut-through user-kept code-without-search
 # Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
@@ -1958,7 +1958,9 @@ ground-together: ck $(KINDS)
 	  [ "$$refused" = "(list \"one name bound by two programs\" ground.square \"ground/invented.ck\" \"$$d/twice.ck\")" ] || { echo "one name: two programs that bind ground.square were loaded together and not refused with both named: $$refused"; exit 1; }; \
 	  met=$$(./ck run ground/check.ck region/all.ck "$$d/met.start" 2>&1 </dev/null) || true; [ "$$met" = "node (#16)" ] || { echo "one name: $(MET), did not answer together as each does alone: $$met"; exit 1; }; \
 	  given=$$({ echo 'saved("bare-names-by-file") | count'; echo 'file("ground/expect.ck") * .0' | ./ck text nums/ask.ck; } | ./ck text nums/ask.ck); \
-	  echo "one name: two programs binding one name are refused at load with both named; the $(words $(MET)) of MET answer together as each does alone; $$given of the $$(echo 'file("ground/expect.ck") * .0 | count' | ./ck text nums/ask.ck) programs run together still bind numbers chosen by hand (saved(\"bare-names-by-file\"))"; \
+	  outside=$$({ echo 'saved("bare-names-by-file")'; ls ground/*.ck; } | ./ck text nums/ask.ck | tr '\n' ' '); \
+	  [ "$$given" = 0 ] && [ -z "$$outside" ] || { echo "one name: programs bind numbers chosen by hand where the lexicon gives words (saved(\"bare-names-by-file\")): $$given run together; $$outside"; exit 1; }; \
+	  echo "one name: two programs binding one name are refused at load with both named; the $(words $(MET)) of MET answer together as each does alone; none of the $$(echo 'file("ground/expect.ck") * .0 | count' | ./ck text nums/ask.ck) programs run together, nor any of the $$(ls ground/*.ck | wc -l | tr -d ' ') ground programs, binds a number chosen by hand (saved(\"bare-names-by-file\"))"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; for r in chosen chosen.own chosen.other; do $(call fb,drop /ck.$$r.$$$$) > /dev/null 2>&1 || true; done' EXIT; mkdir -m 700 "$$d/images" "$$d/digests" "$$d/compiler"; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text ground/patterns.ck); first=; i=1; \
@@ -2947,47 +2949,47 @@ check-native: ck
 	    got() { until a=$$(ask "$$1"); case "$$a" in '(list "nothing"'*) false;; *) true;; esac; do kill -0 $$run 2> /dev/null || gone "before $$1 held anything"; sleep 0.02; done; printf %s "$$a"; }; \
 	    told() { a=$$(ask "$$1"); case "$$a" in '(list "node"'*) ;; *) kill -0 $$run 2> /dev/null || gone "before it took $$1"; echo "lean-swap: $$1 answered '$$a'"; exit 1;; esac; }; \
 	    round() { r=$$(got "$$1"); r=$${r#'(list "node" '}; r=$${r%')'}; }; \
-	    at() { ask '(held (join lean.at (tuple #1132)))'; }; \
+	    at() { ask '(held (join lean.at (tuple ground.lean-fold)))'; }; \
 	    till() { local what=$$1 from= k=0; shift; until "$$@"; do kill -0 $$run 2> /dev/null || gone "while waiting: $$what"; k=$$((k+1)); \
 	      if [ $$((k % 20)) = 0 ]; then round '(held "lean-i")'; [ -n "$$from" ] || from=$$r; [ "$$r" -le $$((from + 200)) ] || { echo "lean-swap: $$what, 200 rounds on"; exit 1; }; fi; sleep 0.02; done; }; \
 	    phase() { [ "$$(ask '(held lean.phase)')" = "(list \"node\" \"$$1\")" ]; }; \
 	    lean() { [ "$$(at)" = '(list "node" "lean")' ]; }; \
 	    chosen() { chose=$$(ask '(held "lean-chose")'); case "$$chose" in '(list "node" (list))'|'(list "nothing"'*) false;; *) true;; esac; }; \
 	    moved() { [ "$$(got '(held lean.looked)')" != "$$looked" ]; }; \
-	    served() { local from=; until round '(if (if ((held "lean-busy") = 1) (if ((held "lean-at-start") = "lean") ((held "lean-turned") = "") no) no) (seq (note "lean-served" (held "lean-i")) (lean.off (quote (list #1132))) yes) (held "lean-i"))'; [ "$$r" = yes ]; do \
+	    served() { local from=; until round '(if (if ((held "lean-busy") = 1) (if ((held "lean-at-start") = "lean") ((held "lean-turned") = "") no) no) (seq (note "lean-served" (held "lean-i")) (lean.off (quote (list ground.lean-fold))) yes) (held "lean-i"))'; [ "$$r" = yes ]; do \
 	      [ -n "$$from" ] || from=$$r; [ "$$r" -le $$((from + 200)) ] || { echo "lean-swap: no call that began in the lean form was running when it was asked to swap back, 200 rounds on"; exit 1; }; sleep 0.02; done; \
 	      round '(held "lean-served")'; j=$$r; until round '(held "lean-i")'; [ "$$r" != "$$j" ]; do sleep 0.02; done; \
-	      [ "$$(got '(held (join lean.mode (all (held "lean-served"))))')" = '(list "node" (list "lean" "full"))' ] || { told '(lean.use (quote (list #1132)) "lean")'; false; }; }; \
+	      [ "$$(got '(held (join lean.mode (all (held "lean-served"))))')" = '(list "node" (list "lean" "full"))' ] || { told '(lean.use (quote (list ground.lean-fold)) "lean")'; false; }; }; \
 	    till "with no part named, the chooser gave the loop no lean form" lean; \
-	    till "the chooser's choice was not noted" chosen; told '(lean.off (quote (list #1132)))'; looked=$$(got '(held lean.looked)'); \
+	    till "the chooser's choice was not noted" chosen; told '(lean.off (quote (list ground.lean-fold)))'; looked=$$(got '(held lean.looked)'); \
 	    till "with the full form asked for, the chooser did not look again" moved; asked=$$(at); \
 	    told '(note "lean-cmd" "on")'; \
 	    till "the making did not end" phase made; \
-	    told '(lean.off (quote (list #1132)))'; told '(note "lean-cmd" "settle")'; \
+	    told '(lean.off (quote (list ground.lean-fold)))'; told '(note "lean-cmd" "settle")'; \
 	    till "a swap back asked between the making and the landing was not held" phase withdrawn; \
 	    during_make=$$(at); \
 	    told '(note "lean-cmd" "on")'; till "the second making did not end" phase made; told '(note "lean-cmd" "settle")'; \
 	    till "landed again, the loop was not given its lean form" lean; \
 	    till "no request met a call that began in the lean form between two of its loop heads" served; \
 	    i=0; while [ $$i -lt 24 ]; do i=$$((i+1)); w=lean; [ $$((i % 2)) = 0 ] && w=full; \
-	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list #1132)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
+	      printf '%s\n%s\n' "$$name" "(lean.use (quote (list ground.lean-fold)) \"$$w\")" | ./ck text region/ask.ck region/all.ck > /dev/null 2>&1 & pid=$$!; \
 	      perl -e 'select(undef, undef, undef, 0.005 + rand(0.15))'; kill -9 $$pid 2> /dev/null || :; wait $$pid 2> /dev/null || :; done; \
-	    told '(lean.off (quote (list #1132)))'; held_full=$$(at); \
-	    external=$$(ask '(seq (note "lean-external" yes) (lean.free (quote (list #1132))) (note lean.looked 0) (lean.tend))'); \
-	    [ "$$external" = '(list "node" (list #1132))' ] || { echo "lean-swap: external chooser answered $$external"; exit 1; }; \
+	    told '(lean.off (quote (list ground.lean-fold)))'; held_full=$$(at); \
+	    external=$$(ask '(seq (note "lean-external" yes) (lean.free (quote (list ground.lean-fold))) (note lean.looked 0) (lean.tend))'); \
+	    [ "$$external" = '(list "node" (list ground.lean-fold))' ] || { echo "lean-swap: external chooser answered $$external"; exit 1; }; \
 	    till "released to the chooser, the loop was not given its lean form again" lean; \
-	    told '(lean.off (quote (list #1132)))'; told '(note "lean-stop" yes)'; \
+	    told '(lean.off (quote (list ground.lean-fold)))'; told '(note "lean-stop" yes)'; \
 	    wait $$run || gone "with $$? once asked to stop"; \
 	    out=$$($(call fb,show $$name) 2>/dev/null | grep '^outcome' | sed 's/   (node.*//'); lstep=$$($(call fb,show $$name) 2>/dev/null | awk '/^frame/{print $$6; exit}'); \
 	    $(call fb,drop $$name) >/dev/null 2>&1 || true; \
-	    [ "$$chose" = '(list "node" (list #1132))' ] && [ "$$asked" = '(list "node" "full")' ] && [ "$$held_full" = '(list "node" "full")' ] \
+	    [ "$$chose" = '(list "node" (list ground.lean-fold))' ] && [ "$$asked" = '(list "node" "full")' ] && [ "$$held_full" = '(list "node" "full")' ] \
 	      || { echo "lean-swap: what the chooser chose before any request, or the full form asked of it, moved ($$chose, $$asked, $$held_full)"; exit 1; }; \
 	    [ "$$during_make" = '(list "node" "full")' ] \
 	      || { echo "lean-swap: a swap back asked between the making and the landing did not leave the full form bound ()"; exit 1; }; \
-	    case "$$out" in 'outcome  node (list '*' 0 0 '*' yes yes '*' "full" (list "lean" "full") (list #1132) (list yes no 0) (list '*' '*'))') ;; \
+	    case "$$out" in 'outcome  node (list '*' 0 0 '*' yes yes '*' "full" (list "lean" "full") (list ground.lean-fold) (list yes no 0) (list '*' '*'))') ;; \
 	      *) echo "lean-swap: answers, effects or the forms bound moved ($$out)"; exit 1;; esac; \
 	    [ "$${lstep:-0}" -gt 0 ] || { echo "lean-swap: framebuffer left no step row"; exit 1; }; \
-	    echo "lean-swap: with no part named, the chooser read each binding's time in code and gave the loop's root its lean form (#1132 alone), looked again and left the full form in place once it was asked for, and gave the lean one again when the root was released to it; a round took $$(echo "$$out" | sed 's/.*(list \([0-9]*\) \([0-9]*\)))$$/\1 \2/' | awk '{ printf "%.1f ms in the full form and %.1f in the lean one", $$1 / 1e6, $$2 / 1e6 }'), a measure of this run that no expectation holds"; \
+	    echo "lean-swap: with no part named, the chooser read each binding's time in code and gave the loop's root its lean form (ground.lean-fold alone), looked again and left the full form in place once it was asked for, and gave the lean one again when the root was released to it; a round took $$(echo "$$out" | sed 's/.*(list \([0-9]*\) \([0-9]*\)))$$/\1 \2/' | awk '{ printf "%.1f ms in the full form and %.1f in the lean one", $$1 / 1e6, $$2 / 1e6 }'), a measure of this run that no expectation holds"; \
 	    echo "lean-swap: lean, swapped back, lean and swapped back again with the same answers and effects; a swap back asked between the making and the landing was held, met at that state; the call running at a request began in the lean form and went on in the full one from its next loop head, inside that call, answering the same; 24 requests from a process killed at random left the form bound as the one noted; FB $$lstep steps"; ); \
 	  ( $(SAID) name=/ck.stageestim.$$$$; \
 	    stage=$$(CK_FB=$$name ./ck run ground/stage-estim.ck 2>&1); \

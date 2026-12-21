@@ -309,7 +309,7 @@ define verify_packages
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_FB=/ck.read.$$$$ CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
   sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/write.bml" > "$$work/planted.bml"; \
   if cmp -s "$$work/write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then mkdir -p "$$work/cold/Library/Caches"; mkdir -m 700 "$$work/cold/digests" "$$work/cold/images"; (env -u CK_CODE HOME="$$work/cold" CK_DIGESTS="$$work/cold/digests" CK_IMAGES="$$work/cold/images" CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then mkdir -p "$$work/cold/Library/Caches"; mkdir -m 700 "$$work/cold/digests" "$$work/cold/images"; (env -u CK_CODE HOME="$$work/cold" CK_DIGESTS="$$work/cold/digests" CK_IMAGES="$$work/cold/images" CK_MEMORY_BYTES=335544320 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
   printf 'fault (#16)\n' > "$$work/planted"; echo 0 > "$$work/planted.rc"; \
   if answered "$$work/planted" > /dev/null; then echo "a fault was taken for an answer"; exit 1; fi; \
   : > "$$work/empty"; echo 0 > "$$work/empty.rc"; \
