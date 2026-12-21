@@ -726,7 +726,11 @@ makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` 
 for AArch64 alone (`form/walked.ck`).
 A chooser measures the processor time spent saving the start and compiling each recipe. A
 claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
-work since compilation with compiling the recipe and saving the image, in walked steps.
+work since compilation with compiling the recipe and saving the image, in walked steps. Lean code
+holds the pid of the process that made it, so a start that leaned is not saved; a start's chooser
+leans only where `walked.lean-heat` asks, and the chooser inside a run (`walked.during`), which
+saves nothing, leans as the rows say. So a start whose recipes another tree compiled is saved with
+their code, and the next process over the same cache enters it and answers by code.
 Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
 key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's
 budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). At the end of a run that wrote there,

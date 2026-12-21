@@ -2545,8 +2545,20 @@ define native_cpus
       d="$$work/ledger-$$cpu"; mkdir -p "$$d/one" "$$d/four"; \
       note() { printf '(seq (note "walked.folder" "%s/%s") %s)' "$$d" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/$$3"; }; \
       note one 0 cases; note four '(note "walked.rounds" 2000)' rounds; note four '(note "walked.total" 128000)' total; \
-      expect 'node (#16 (#16) #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
-      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck;; esac; \
+      expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
+      case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
+        s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
+        want=$$(CK_NO_BOOT=1 CK_IMAGES= "$$runner" text lens/to-words.ck lens/all.ck < floor/records.ck | shasum -a 256); \
+        fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
+        lens() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-words.ck lens/all.ck "$$@" < floor/records.ck | shasum -a 256); \
+          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
+          [ "$$got" = "$$want" ] || fail "a lens call over one shared cache answered otherwise than the walker"; }; \
+        chosen() { n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); lens "$$@"; set -- $$asked "$$@"; [ "$$2" = 1 ] && [ "$$3" = 0 ] && { steps="$$steps $$1"; return 0; }; shift 3; done; \
+          fail "a start over one shared cache was not chosen and kept in 8 calls"; }; \
+        steps=; asked=; chosen; chosen "$$d/lib.ck"; lens "$$d/lib.ck"; \
+        set -- $$asked $$(printf 'region("%s") saved("walked-share") .2\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); asked="$$*"; \
+        [ "$$1" = 0 ] && [ "$$4" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
+        echo "shared cache on $$cpu: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled and kept it, and its next call answered $$4 uses by code, choosing nothing, as the walker answers";; esac; \
       pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
       failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
       expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
