@@ -899,12 +899,13 @@ The looking and the asking go together in `region/warm.ck`:
 printf /ck.demo | ./ck text region/warm.ck
 ```
 
-It asks the run to load the emitter, looks at it three hundred times, and asks it to compile the
-three recipes it was in most, saying what became of each. Where a recipe is what an entry is
-bound to, it asks for the entry by name, so the code becomes that binding's faster form and
-every definition that calls the entry runs it. Nothing is put on the run's calls: what
-is hot is seen from outside, and the run is only asked to do what the looking found. The same
-recursion, looked at from half a second in, ended at 1.3 s.
+It reads `saved("heaviest")` of the run's region, the bound recipes by the walker's own steps
+(`binding.steps`, so nothing is sampled), and asks the run to compile the three it spent the most
+steps in, by entry, so the code becomes that binding's faster form and every later call of the
+entry runs it, saying what became of each. A run that ends while it is asked is said so, not
+faulted. Nothing is put on the run's calls: the run is only asked to do what its own counts found.
+check-live grounds it: a run of `ground/warm-live.ck`, with its own chooser held off, has no code
+until it is asked, and its later rounds answer by code what it walked.
 
 ## Frames, recording and replay
 
