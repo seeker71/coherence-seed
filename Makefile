@@ -12,9 +12,6 @@ export MSYS := $(filter-out winsymlinks:%,$(MSYS)) winsymlinks:sys
 IMAGE_ROOT = $${TMPDIR:-/tmp}
 private_images = setfacl -k "$$d" && chmod 700 "$$d" || exit 1; umask 077;
 # Windows charges commit for the page tables of each sparse framebuffer.
-# Keep the workers inside each test. MSYS bash can refill a slot as a lane ends.
-LANE_JOBS ?= 3
-lane_wait = wait -n
 endif
 ifeq ($(shell uname -s),Linux)
 LDLIBS ?= -pthread -ldl -lrt
@@ -948,7 +945,7 @@ check-image: seed-run
 	    export CK_METAL_CACHE="$$work/placements"; \
 	    programs='lens lens.hexval emit.jump-kind emit.disp emit.fits loops arguments tail checked recursive control guard constant predicate mixed identity recurrence chain'; \
 	    for program in $$programs; do \
-	      printf %s "$$program" | CK_NO_BOOT=1 ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { cat "$$work/$$program.ck"; exit 1; }; \
+	      printf %s "$$program" | ./ck text ground/metal-programs.ck 3</dev/null > "$$work/$$program.ck" || { cat "$$work/$$program.ck"; exit 1; }; \
 	      $(call metal_word_library,$$work/$$program.ck,$$work/$$program); \
 	    done; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/operators.metal" -o "$$work/operators.air"; xcrun -sdk macosx metallib "$$work/operators.air" -o "$$work/operators.metallib"; \
@@ -969,10 +966,10 @@ check-image: seed-run
 	      case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu language or compiler differences: $$got"; exit 1;; esac; \
 	      echo "Metal: $$cpu expression trees, machine code and results agree (coverage, differences: $$got)"; \
 	      for program in $$programs; do \
-	        got=$$(printf %s "$$program" | CK_NO_BOOT=1 "$$runner" run ground/metal-programs.ck 3<"$$work/$$program.metallib") || { echo "Metal: $$cpu $$program failed: $$got"; exit 1; }; \
+	        got=$$(printf %s "$$program" | "$$runner" run ground/metal-programs.ck 3<"$$work/$$program.metallib") || { echo "Metal: $$cpu $$program failed: $$got"; exit 1; }; \
 	        case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu $$program differences or unexpected events: $$got"; exit 1;; esac; \
 	      done; \
-	      got=$$(printf chain-restore | CK_NO_BOOT=1 "$$runner" run ground/metal-programs.ck 3<"$$work/chain.metallib") || { echo "Metal: $$cpu restore failed: $$got"; exit 1; }; \
+	      got=$$(printf chain-restore | "$$runner" run ground/metal-programs.ck 3<"$$work/chain.metallib") || { echo "Metal: $$cpu restore failed: $$got"; exit 1; }; \
 	      case "$$got" in 'node (#16 [#4 '*'] (#16))') ;; *) echo "Metal: $$cpu restored scheduling differences: $$got"; exit 1;; esac; \
 	      echo "Metal: $$cpu NUMS procedures and Form recipes agree across live switches and a restart, including lens and compiler inputs"; \
 	      got=$$(CK_NO_BOOT=1 "$$runner" run ground/matvec-pair.ck "$$work/matvec-where" < "$$work/matvec.metallib"); \
@@ -1245,9 +1242,12 @@ check-live: ck
 
 # How many maps ground/metal-holds.ck compares with twice as many: few under make check, more here.
 METAL_ROUNDS ?= 2
-# The full run and the deep run. Both run the catalogue's targets in lanes: one lane runs its targets one after another, and the
-# lanes run beside each other, a handful of processes at a time. In the deep run each row marked deep has a lane of its own,
-# started beside the others, since these rows take the longest. Each target's output is printed whole when it ends. Each target
+# The full run and the deep run. Both run the catalogue's targets beside each other, each in a lane of its own, and how many
+# run at once is the run's own choice, made in its region by ground/run.ck: the targets are planned longest first by the
+# seconds they last took (beside each verdict, of the processor and by the clock), at least as many run as that plan needs to
+# end with its longest target, and more while what each took of the processors fits in what stood idle: the run reads the
+# processors' idle ticks each second (host_statistics) and counts what it admitted since as taken. Each choice is a row of
+# the region with what it was made from, and at the end the run's rows are held against them. Each target's output is printed whole when it ends. Each target
 # runs in a process group of its own. One still running after $(LIMIT) seconds is stopped, its whole group, and counts as failed:
 # a plant that makes code loop ends with its check. When a target ends, whatever is left of its group is listed, stopped and
 # counts as failed too, so the run leaves no process behind; a run killed from outside leaves none either (the guard, above
@@ -1276,10 +1276,10 @@ METAL_ROUNDS ?= 2
 # first, and each must end, or keep, the verdict it should; and it plants three entries and a use, of which the bound must keep
 # the two used last.
 # What does not fit is left to the deep run. The targets are rows of the node ground/units.ck, which answers a line for each:
-# its lane, whether the full run runs it (full) or leaves it (deep), its name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
+# whether the full run runs it (full) or leaves it (deep), its name and what it covers. A row marked deep is not run by the full run: its verdict is used while it holds, and when it does
 # not the run says the target is left to `make check-deep`. The deep run has no budget and reuses nothing: it runs every
 # target, and each leaves its verdict. It is run on demand and before a release. No row holds a time: a target that ends
-# as expected leaves the seconds of the processor it took beside its verdict entry (s.TARGET.KEY.LINES), and each run
+# as expected leaves the seconds of the processor and of the clock it took beside its verdict entry (s.TARGET.KEY.LINES), and each run
 # says what the rows marked full and deep took when they last ran on this machine, at whatever content. Which rows are marked deep is chosen
 # by a person from that line, so that what is marked full fits the budget when nothing is kept.
 # At its end a run prints its seconds against the budget, what it ran with each target's seconds by the clock and of the
@@ -1398,13 +1398,14 @@ define lanes_run
   key() { { awk -v generated="$$cold/" '!/^\?/ && index($$0, generated) != 1' "$$t/start.reads" | sed "s|^$$root/||" | sort -u | tr '\n' '\0' | xargs -0 shasum -a 256; shasum -a 256 ck seed-run tools/fb.ck ice/port.ck ice/ledger.ck ice/tally.ck form/print.ck $(MAKEFILE_LIST); \
       for tool in "javac -version" "deno --version" "go version" "rustc --version" "dotnet --version" "python3 --version" "cc --version"; do $$tool 2>&1 || echo "no $$tool"; done; uname -sm; echo "$$1"; } | shasum -a 256 | cut -c1-64; }; \
   global=$$(key); [ $${#global} = 64 ] || { echo "full run: the key of the verdicts could not be made"; exit 1; }; \
-  ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f3 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
+  ./ck text ground/units.ck > "$$t/units"; [ "$$(cut -d' ' -f2 "$$t/units" | sort | tr '\n' ' ')" = "$(UNITS) " ] || { echo "full run: the rows of ground/units.ck are not the targets of the catalogue"; exit 1; }; \
   V="$(VERDICTS)"; latest() { ls -t "$$V"/s.$$1.* 2> /dev/null | head -1; }; \
   names() { awk -v t="$$t" -v root="$$root" -v V="$$V" -v goals="$$1" '$(RECIPE_NAMES)' "$$2"; }; \
-  ($(MAKE) -pq --no-print-directory .ck-no-such-target > "$$t/db" 2> /dev/null; grep -q '^lanes-full:' "$$t/db" && names "$$(cut -d' ' -f3 "$$t/units" | tr '\n' ' ')" "$$t/db" && : > "$$t/names.done") & \
+  ($(MAKE) -pq --no-print-directory .ck-no-such-target > "$$t/db" 2> /dev/null; grep -q '^lanes-full:' "$$t/db" && names "$$(cut -d' ' -f2 "$$t/units" | tr '\n' ' ')" "$$t/db" && : > "$$t/names.done") & \
   $(pace_sampler) \
-  took() { c=0; for u in $$(awk -v m=$$1 '$$2 == m { print $$3 }' "$$t/units"); do s=$$(latest $$u); [ -z "$$s" ] || c=$$((c + $$(cat "$$s"))); done; echo $$c; }; \
-  unmeasured=$$(for u in $$(cut -d' ' -f3 "$$t/units"); do [ -n "$$(latest $$u)" ] || printf '%s ' $$u; done); \
+  took() { c=0; for u in $$(awk -v m=$$1 '$$1 == m { print $$2 }' "$$t/units"); do s=$$(latest $$u); [ -z "$$s" ] || c=$$((c + $$(awk '{ print $$1 + 0; exit }' "$$s"))); done; echo $$c; }; \
+  spent() { for u in "$$@"; do s=$$(latest $$u); [ -z "$$s" ] || awk '{ print (NF > 1 ? $$2 : $$1) + 0, $$1 + 0; exit }' "$$s"; done | awk '{ k += $$1; c += $$2 } END { print k + 0, c + 0 }'; }; \
+  unmeasured=$$(for u in $$(cut -d' ' -f2 "$$t/units"); do [ -n "$$(latest $$u)" ] || printf '%s ' $$u; done); \
   echo "full run: by the seconds of the processor each target took when it last ended as expected on this machine, what is marked full takes $$(took full) s when no verdict is kept, and what is marked deep $$(took deep) s more; not yet run here: $${unmeasured:-none}"; \
   holds() { [ -z "$$(sed -n 's/^absent //p' "$$1" | while IFS= read -r p; do [ ! -e "$$p" ] || echo "$$p"; done)" ] && sed '/^absent /d' "$$1" | shasum -a 256 -c --status - 2> /dev/null; }; \
   kept() { for v in $$(ls -t "$$V"/v.$$1.$$global.* 2> /dev/null); do if holds "$$v"; then touch "$$v"; return 0; fi; done; return 1; }; \
@@ -1433,21 +1434,25 @@ define lanes_run
   echo "full run: while it runs,  printf '%s\\\\n(held \"run\")' $$run | ./ck text region/ask.ck region/all.ck   and when it is over,  make -s fb DO=\"show $$run\" | grep '^outcome'"; \
   lane() { for target in "$$@"; do s=$$(date +%s); r=ok; \
       if [ -z "$$deep" ] && kept $$target; then tell $$target kept 0 0; continue; fi; \
-      if [ -z "$$deep" ] && grep -q "^[0-9]* deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
+      if [ -z "$$deep" ] && grep -q "^deep $$target " "$$t/units"; then tell $$target left 0 0; continue; fi; \
       tell $$target running 0 0; \
       src="$(START_IMAGES)"; plain=; w=$$(ls -t "$$V"/w.$$target.* 2> /dev/null | head -1); if [ -n "$$w" ] && [ -d "$(STAGE_IMAGES)" ]; then steps=$$(awk '{ print $$1+0; exit }' "$$w"); keep=$$(awk '{ print $$2+0; exit }' "$$w"); coded=$$(awk '{ print (NF >= 3 ? $$3+0 : 0); exit }' "$$w"); before=$$(awk '{ print (NF >= 4 ? $$4+0 : $$1+0); exit }' "$$w"); case "$$($(call STAGE_DECIDE,$$steps,$$keep,$$coded,$$before) 2>/dev/null)" in *656d6974*) src="$(STAGE_IMAGES)"; plain=$$before;; esac; fi; \
       images="$$t/$$target.images"; mkdir "$$images" && cp -Rp "$$src/." "$$images/" || exit 1; \
       for v in $$(ls "$$V"/v.$$target.$$global.* 2> /dev/null); do ! holds "$$v" || rm -f "$$v" "$$V/s.$${v##*/v.}"; done; \
       $(call watched,CK_READS="$$t/$$target.reads" CK_WALKED="$$run" CK_IMAGES="$$images",$(MAKE) --no-print-directory METAL_ROUNDS=25 $$target); \
       [ $$r != ok ] || { other=$$(grep -E "^$$tp/[^/]*images/" "$$t/$$target.reads" 2> /dev/null | grep -v -F -e "$$tp/$$target.images/" -e "$$tp/fixture-images/" | head -1); [ -z "$$other" ] || { r=SHARED-IMAGES; echo "$$target read a start made in a folder another target walks, whose ledger pays its compiles with their heat: $$other" >> "$$t/$$target.log"; }; }; \
-      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo $$cpu > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
+      [ $$r != ok ] || keep $$target || r=NO-VERDICT; [ $$r != ok ] || echo "$$cpu $$(( $$(date +%s) - s ))" > "$$V/s.$$entry"; echo "$$group $$target $$entry $$r $$(grep -q 'form/keep[.]ck$$' "$$t/$$target.reads" 2> /dev/null && echo 1 || echo 0) $${plain:--}" >> "$$t/ended"; rm -rf "$$t/$$target.images"; \
       $(told) done; }; \
-  (if [ -n "$$deep" ]; then for g in $$(awk '$$2 == "deep" { print $$3 }' "$$t/units"); do lane $$g & done; fi; \
-  jobs=0; for l in $$(awk '$$2 == "full" { n[$$1]++ } { seen[$$1]=1 } END { for (l in seen) print n[l]+0,l }' "$$t/units" | sort -k1,1nr -k2,2n | cut -d' ' -f2); do \
-    if [ "$$jobs" = "$(LANE_JOBS)" ]; then $(if $(lane_wait),$(lane_wait) || :; jobs=$$((jobs - 1)),wait; jobs=0); fi; \
-    lane $$(awk -v l=$$l -v deep="$$deep" '$$1 == l && (!deep || $$2 == "full") { print $$3 }' "$$t/units") & \
-    jobs=$$((jobs + 1)); \
-  done; wait); wait; \
+  n=0; for g in $$(cut -d' ' -f2 "$$t/units"); do n=$$((n + 1)); if [ -n "$$deep" ] || grep -q "^full $$g " "$$t/units"; then echo "$$n $$(spent $$g) $$g"; else echo "$$n 0 0 $$g"; fi; done > "$$t/lanes"; \
+  sort -k2,2nr -k1,1n "$$t/lanes" > "$$t/order"; mkfifo "$$t/slots"; exec 8<> "$$t/slots"; \
+  least=$$(ask "(run.plan (quote (list $$(awk '{ printf "(list %d %d %d)", $$1, $$2, $$3 }' "$$t/order"))))" | tr -d '\n'); \
+  case "$$least" in '(list "node" '[0-9]*) ;; *) echo "lanes: the run made no plan of its lanes (ground/run.ck, run.plan): $$least"; exit 1;; esac; \
+  (while read -r id k c target <&9; do \
+    until a=$$(ask "(run.admit $$id)" | tr -d '\n'); [ "$$a" = '(list "node" yes)' ]; do \
+      [ "$$a" = '(list "node" no)' ] || { echo "lanes: the run answered $$a when lane $$id asked for room (ground/run.ck, run.admit)"; exit 1; }; read -t 5 -u 8 _ || :; done; \
+    (exec 9<&-; lane $$target; ask "(run.ended $$id)" > /dev/null; echo $$id >&8) & \
+  done 9< "$$t/order"; wait); wait; exec 8>&-; \
+  held=$$(ask '(run.lanes-held)' | tr -d '\n'); widest=$$(ask '(held "run")' | tr -d '\n' | grep -o '"lanes" "admitted" [0-9]* (list [0-9]*' | awk '{ if ($$5 > m) m = $$5 } END { print m + 0 }'); \
   if [ -s "$$t/ended" ]; then printf '%s\n' "region(\"$$run\") saved(\"run-processes\")" | ./ck text nums/ask.ck 2> /dev/null > "$$t/rows"; \
     awk -F'\t' -v t="$$t" 'function text(h, s, i, c) { sub(/^\[bytes /, "", h); sub(/\]$$/, "", h); for (i = 1; i < length(h); i += 2) { c = index("0123456789abcdef", substr(h, i, 1)) * 16 + index("0123456789abcdef", substr(h, i + 1, 1)) - 17; if (c < 1) break; s = s sprintf("%c", c) } return s } NR == FNR { split($$0, e, " "); to[e[1]] = e[2]; next } ($$1 in to) { print $$3, $$4, $$5, $$6, $$7, $$8, $$9, $$10, text($$11), $$14, $$15, $$16, $$17 >> (t "/" to[$$1] ".walked") }' "$$t/ended" "$$t/rows"; \
     while read group target entry r keep plain; do [ "$$r" = ok ] || continue; f="$$t/$$target.walked"; steps=$$(awk '{ s += $$1 } END { printf "%d", s }' "$$f" 2> /dev/null); [ "$$plain" != - ] || plain=$$steps; echo "$$steps $$keep $$(awk '{ c += $$3 } END { printf "%d", c+0 }' "$$f" 2> /dev/null) $$plain" > "$$V/w.$$entry"; done < "$$t/ended"; fi; \
@@ -1458,6 +1463,7 @@ define lanes_run
   ran=$$(awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | wc -l | tr -d ' '); \
   if [ -n "$$deep" ]; then echo "$$name: $$total s by the clock, $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor; it has no budget and reuses no verdict"; \
   else echo "$$name: $$paced s of the $(BUDGET) s it has, $$total s by the clock $$([ -n "$$ref" ] && echo "on a machine that gave it $$((100 * paced / (total > 0 ? total : 1))) % of the pace a quiet run gets" || echo "with no quiet run measured on this machine yet, so the clock stands as it is"), $$(awk '{ c += $$2 } END { print c + 0 }' "$$t/times") s of the processor"; fi; \
+  least=$${least#*node\" }; echo "  lanes: at least $${least%)} targets at once of $$(wc -l < "$$t/order" | tr -d ' '), as many as the seconds they last took need to end with the longest, more while the machine had room; at most $$widest ran at once (the rows \"lanes\" of $$run say each choice: how many then ran, the limit, the target's processors, those admitted in the last second, the hundredths of a processor that stood idle, the processors)"; \
   echo "  ran $$ran, each with its seconds by the clock and of the processor, slowest first:"; \
   awk '$$4 != "kept" && $$4 != "left"' "$$t/times" | sort -rn | awk '{ printf "  %4d s  %5d s  %s%s\n", $$1, $$2, $$3, ($$4 == "ok" ? "" : "  " $$4) }'; \
   if [ -s "$$t/ended" ]; then \
@@ -1477,6 +1483,7 @@ define lanes_run
   [ ! -s "$$t/untold" ] || { echo "$$name: the run $$run ($$(cat "$$t/run.pid")) took no row it was told, so an ask of it answered nothing (region/asking.ck, ask.start-patience): $$(tr '\n' ';' < "$$t/untold")"; exit 1; }; \
   [ "$$(awk '$$4 == "ok" || $$4 == "kept" || $$4 == "left"' "$$t/times" | wc -l | tr -d ' ')" = $(words $(UNITS)) ] || { echo "$$name: failed, stopped, left processes or not run: $$(for target in $(UNITS); do grep -Eq "^[0-9]+ [0-9]+ $$target (ok|kept|left)$$" "$$t/times" || printf '%s ' $$target; done)"; exit 1; }; \
   if [ -z "$$deep" ] && [ -z "$$reused" ]; then mean=$$(awk '{ s += $$3 } END { if (NR) printf "%.4f", s / NR }' "$$t/pace" 2> /dev/null); if [ -n "$$mean" ] && awk -v m=$$mean -v r="$${ref:-0}" 'BEGIN { exit !(r == 0 || m < r) }'; then echo $$mean > "$$V/pace"; fi; fi; \
+  [ "$$held" = '(list "node" yes)' ] || { echo "$$name: the lanes it ran at once differ from the limit it chose, or the choice differs from its reference over a quiet and a loaded machine (ground/run.ck, run.lanes-held): $$held"; exit 1; }; \
   echo "$$name: every target that ran ended within its $(LIMIT) s, counted at the pace of a quiet run, and left no process of its group behind"; \
   [ -n "$$deep" ] || [ $$paced -le $(BUDGET) ] || { echo "$$name: failed: $$paced s at the pace of a quiet run is over its $(BUDGET) s"; exit 1; }
 endef
