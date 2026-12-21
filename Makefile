@@ -326,6 +326,8 @@ identity-audit: ck
 	  hosts() { $(MAKE) -s settled-hosts > "$$d/processors" && cat "$$d/processors" && grep -q 'reconstruct matching' "$$d/processors"; }; \
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
+	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
+	  observe fixtures awk -F, 'NR>1 {if (seen[$$1]++ || NF!=11 || ($$2>0)!=($$10>0)) exit 1; total+=$$10} END {print NR-1, total; if (NR!=135 || total!=266) exit 1}' "$$d/runtime.csv"; \
 	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=135) exit 1}' "$$d/incremental.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
@@ -728,6 +730,9 @@ bench-nums: ck
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 .PHONY: bench-incremental
+.PHONY: bench-revision-runtime
+bench-revision-runtime: ck
+	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
 bench-incremental: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 

@@ -2060,6 +2060,14 @@ first body replaced in each executable package. It checks which positions
 were compiled and fails on any difference. Timings exclude loading the
 packages and running the resulting plans.
 
+`make bench-revision-runtime` runs the package fixtures through an edit and
+rollback. A leading `+` on the file stream selects this mode. For each fixture
+the benchmark appends an unused integer local to the selected function. It
+checks the exact compilation positions, compares both resulting plans with
+fresh compilation and runs each against the ordinary eager answers. The
+revision column times execution of the edited plan. Direct execution and
+clean package compilation retain their usual columns.
+
 Startup builds common argument positions once, reads the blueprints once
 and specializes conditionals before lowering the class library. Argument
 and result guards are assembled directly. The compiler still checks caller
