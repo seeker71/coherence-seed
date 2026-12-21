@@ -584,6 +584,8 @@ reader goes through the text once, numbers each node it opens, checks each leaf'
 and names the first rule broken; the printer numbers what it opens and writes `^k` for what it
 has closed. `form/id.ck` is entries 78 and 87: SHA-256 written over the bits of integers, the
 canonical bytes of a node, and the id as the one of the other, kept once computed.
+On AArch64 the seed and the running compiler both take `digest.vector` of `form/digest.aarch64.ck`, which
+hashes whole blocks with the SHA-256 instructions; `make check-native` holds that the seed's leaf is that one.
 On x86-64 the seed and the running compiler both use `form/digest.x86-64.ck`.
 It puts a guarded loop before the scalar `digest.blocks` routine. The loop
 checks the text bounds and CPU support for SSSE3, SSE4.1 and SHA. It reads

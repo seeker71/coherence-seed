@@ -2551,6 +2551,8 @@ define native_cpus
       head -c 100 "$$d/four/walked" > "$$d/cut"; \
       if printf '%s\n%s\n' 'lines raw ledger' "$$d/cut" | ./ck text nums/ask.ck >/dev/null 2>&1; then echo "query accepted a truncated ledger"; exit 1; fi; \
       echo "walked ledger on $$cpu agrees with the reference and retains all steps from four concurrent writers"); fi; \
+    case "$$cpu" in arm64|aarch64) printf '(seq (step (read (file "form/compile.aarch64.ck"))) (step (read (file "form/digest.aarch64.ck"))) ((held id) = (digest.vector)))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/seed-digest.ck"; \
+      expect 'node #33' "$$work/seed-digest.ck";; esac; \
     expect 'node #33' ground/async.ck; expect 'node #33' ground/wait-protocol.ck; if [ "$$host" = Darwin ]; then expect 'node #33' ground/wait-events.ck; expect 'node #33' ground/host-metrics.ck; fi; \
     if [ "$$host" = Darwin ]; then got=$$("$$runner" run ground/threads.ck "$$work/thread-store"); printf '%s\n' "$$got" | grep -Eqx 'node \(#16( #33)+\)' || { echo "threads: $$cpu shared store: $$got"; exit 1; }; fi; \
     expect 'node [#4 01]' "$$work/program.ck" "$$work/start.ck"; \
