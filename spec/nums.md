@@ -2022,7 +2022,8 @@ plans. The caller chooses the authorized history, including its head. A digest
 alone cannot establish that a program meets a specification or that the head
 is newer than another one.
 The loader holds the accepted history id at each declared entry. Within
-that environment a later installation must repeat the same history or
+that environment the ordinary search loader refuses a package that would
+overwrite a protected entry. A later revision must repeat the same history or
 extend it by one package. Rollback appends a previously checked package.
 A fresh process needs the authorized id from the owner to exclude replay.
 
