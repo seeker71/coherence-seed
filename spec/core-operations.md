@@ -1361,7 +1361,12 @@ operations and the evaluator are trusted here. This is a specialized checker.
 It does not check arbitrary AnTT terms, other emitters, or unrestricted calls
 to `fast` and `native`. [The native comparison](../ground/verified-wadd.ck)
 reads the binding's execution and decline counters across separate starts.
-It also supplies a retained leaf with a valid storage record for the wrong sum.
+The retained candidate key includes the stable entry, interface, bound recipe
+and host target. Proof changes leave those bytes available for checking.
+Changing a carry-table value causes refusal before entry even with intact
+correct code. Restoring the proof permits reuse. The comparison also replaces
+the native implementation, rolls back through the checker and supplies a
+retained leaf with a valid storage record for the wrong sum.
 
 ## Entries 113 to 117: rooms, bytes changed in place
 

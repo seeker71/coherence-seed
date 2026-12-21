@@ -2444,10 +2444,16 @@ define native_cpus
     case "$$cpu" in arm64|aarch64) ( \
       d="$$work/wadd"; mkdir -m 700 "$$d" "$$d/images" "$$d/digests"; \
       unset CK_NO_BOOT CK_SHARE; export CK_IMAGES="$$d/images" CK_DIGESTS="$$d/digests"; \
-      for phase in saved restored refused; do \
+      for phase in saved proof-refused restored refused; do \
         printf '(note "wadd phase" "%s")' "$$phase" | ./ck text lens/to-nodes.ck lens/all.ck >"$$d/$$phase"; \
-        expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; \
-      done; echo "wadd: checked and entered on cold start and restart, refused intact code for x+x before entry" \
+        if [ "$$phase" = proof-refused ]; then ( \
+          case "$$runner" in /*) ;; *) runner="$$PWD/$$runner";; esac; \
+          mkdir "$$d/tree"; cp -R nums "$$d/tree/"; \
+          for dir in */; do case "$$dir" in nums/) continue;; esac; ln -s "$$PWD/$$dir" "$$d/tree/$${dir%/}"; done; \
+          printf '%s\n%s\n%s' nums/antt.ck '(list 0 1 1 2 1 2 2 3)' '(list 0 1 1 2 1 2 2 4)' | ./ck text lens/replace.ck lens/all.ck > "$$d/tree/nums/antt.ck"; \
+          cd "$$d/tree"; expect 'node #33' ground/verified-wadd.ck "$$d/$$phase" \
+        ); else expect 'node #33' ground/verified-wadd.ck "$$d/$$phase"; fi; \
+      done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
       tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
