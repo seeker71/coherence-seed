@@ -799,7 +799,12 @@ With the resident Metal bindings loaded, step `host/stream-image.ck` while build
 image and compose the returned service with the application using `image.then`. The
 builder compiles the stream word operations once. On startup, the service attaches each
 compiled entry when the host ABI, framebuffer version and bound recipe match the build.
-The image carries the portable recipes and can serve without loading the compiler.
+What a compiled entry's checks hold of where it runs (its callees' entries and recipes, the
+bindings it sees) is written again in the process that starts the image (`emit.relink`; the
+service's start steps the emitter's rows for it), so the code the image carries answers by code
+there. The check written again leaves out the process id that other code compares, since a start
+saved from that process keeps the same nodes and bindings, and its code answers in every process
+that enters it. The image carries the portable recipes and can serve without loading the compiler.
 For an interpreted session, step `host/streams-all.ck` after the Metal bindings.
 
 Construct `stream.decode-model` with the model ID,
