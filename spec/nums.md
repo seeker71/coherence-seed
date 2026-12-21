@@ -1868,9 +1868,32 @@ equivalent rewrite can change it. The execution digest covers the target and
 program bytes. Input rows identify the subject and digest of each interface,
 implementation, computation, runtime and specialized result the compiler used.
 
-For the general native path, the selected host backend provides the reference
-bytes. When a replacement compiler is selected, the runtime requires exactly
-one matching answer before publishing a program. A mismatch uses frames. The
+For a binary integer function returning an operation on its two parameter
+slots, `nums.word-goal` recognizes a direct return or a one-return block
+with no locals. Both operands may name the same slot. `nums.word-rules`
+describes addition, subtraction, multiplication, AND, OR, XOR and AND-NOT
+on machine words. The last operation clears the bits selected by the right
+operand. Only subtraction and AND-NOT require the original operand order.
+
+For these declarations `run.machine` checks the selected compiler's answer
+with `nums.word-proof`, including when the built-in compiler is selected.
+The verifier checks the code kind, target, length, entry and exit sequences,
+argument transfers, operation and result path. On AArch64 it accounts for
+the branch displacement past the operation. On x86-64 it recognizes both
+register and stack transfers. The verifier trusts the specified instruction
+fragments and calling convention. A replacement needs no reference emission.
+The artifact's proof input records the decoded operands and checked rule.
+The proof cache requires the same target, source goal, complete candidate
+and decoder binding. The x86-64 block compiler indexes the existing word
+target rules at load time. The verifier has its own operation table.
+
+`ground/profile-clock.ck` tests both source forms, disables reference emission
+for operand swaps and checks that the semantic id survives an accepted swap.
+It also presents a wrong operation, repeated operand and single-byte changes
+at every position with both emitters set to the same wrong implementation.
+
+For other declarations the host backend supplies reference bytes. The
+runtime requires exactly one matching replacement. A mismatch uses frames. The
 cache key includes the compiler and declaration. The runtime records approval
 of the exact publication, including its era, program and dependency history.
 A changed cache row faults before native entry. These checks assume trusted
