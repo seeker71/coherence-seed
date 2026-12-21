@@ -257,7 +257,7 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck form
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -286,6 +286,31 @@ binding-rows: settle
 	@./ck text lens/binding-rows.ck < .ck-bindings
 
 .PHONY: binding-rows binding-delta identity-replay settle
+.PHONY: identity-restart
+identity-restart: ck
+	@set -eu; work=$(scratch_dir); writer=; reader=; \
+	  trap 'for pid in $$writer $$reader; do kill "$$pid" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
+	  export CK_NO_BOOT=1 CK_IMAGES=; checkpoint="$$work/head"; \
+	  program() { printf '(seq (step (read (file "nums/checkpoint.ck"))) (let pkg (read (file "nums/compile.ck")) batch (tuple %s) expected (id batch) %s))' "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  save="(nums.save-search \"$$checkpoint\" batch expected)"; \
+	  program pkg "$$save" > "$$work/save"; program 'pkg pkg' "$$save" > "$$work/edit"; \
+	  program pkg "(seq (nums.restore-search \"$$checkpoint\" expected) (jit.word-bits))" > "$$work/read"; \
+	  ./ck run "$$work/save" > "$$work/key"; cp "$$checkpoint" "$$work/good"; \
+	  sh -c 'mkfifo "$$1.$$$$.part"; exec ./ck run "$$2"' write "$$checkpoint" "$$work/edit" > "$$work/output" 2>&1 & writer=$$!; \
+	  part="$$checkpoint.$$writer.part"; spins=0; \
+	  until [ -p "$$part" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 1000; sleep .02; done; \
+	  exec 3<>"$$part"; dd bs=64 count=1 <&3 > "$$work/prefix" 2>/dev/null & reader=$$!; \
+	  until [ -s "$$work/prefix" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 3000; sleep .02; done; \
+	  wait "$$reader"; reader=; kill -KILL "$$writer"; wait "$$writer" 2>/dev/null && exit 1; writer=; exec 3>&-; rm "$$part"; \
+	  cmp "$$checkpoint" "$$work/good"; \
+	  restored() { got=$$("$$runner" run "$$work/read"); test "$$got" = 'node [#4 40]' || { echo "$$got"; exit 1; }; }; \
+	  runner=./ck; restored; \
+	  refused() { if ./ck run "$$work/read" > "$$work/refusal"; then echo "unexpected checkpoint acceptance"; exit 1; fi; grep -q '^fault ' "$$work/refusal"; }; \
+	  ./ck run "$$work/edit" > "$$work/new-key"; refused; \
+	  head -c 48 "$$work/good" > "$$checkpoint"; refused; cp "$$work/good" "$$checkpoint"; \
+	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; fi; \
+	  echo "checkpoint: interrupted publication retained the old compiler, unexpected and truncated histories refused, restored word size 64"
+
 # Record independent checks for a single revision. A failed command keeps its log.
 .PHONY: identity-audit
 identity-audit: ck
@@ -297,6 +322,7 @@ identity-audit: ck
 	    if "$$@" > "$$d/$$item" 2>&1 && unchanged; then echo "ok $$item" >> "$$d/status"; \
 	    else echo "failed $$item" >> "$$d/status"; tail -c 500 "$$d/$$item"; exit 1; fi; }; \
 	  observe replay $(MAKE) -s identity-replay; \
+	  observe restart $(MAKE) -s identity-restart; \
 	  hosts() { $(MAKE) -s settled-hosts > "$$d/processors" && cat "$$d/processors" && grep -q 'reconstruct matching' "$$d/processors"; }; \
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \

@@ -2021,6 +2021,19 @@ and callees in one layer. The temporary table supplies only locally compiled
 plans. The caller chooses the authorized history, including its head. A digest
 alone cannot establish that a program meets a specification or that the head
 is newer than another one.
+The loader holds the accepted history id at each declared entry. Within
+that environment a later installation must repeat the same history or
+extend it by one package. Rollback appends a previously checked package.
+A fresh process needs the authorized id from the owner to exclude replay.
+
+Load `nums/checkpoint.ck` for `nums.save-search path packages expected` and
+`nums.restore-search path expected`. The writer checks the history in an
+isolated scope before publishing numeric source by atomic rename. The reader
+checks the content id and canonical encoding and compiles under the local
+backend. Keep the expected id separately from the checkpoint.
+`make identity-restart` stops a publishing process during its staging write,
+then starts a new process from the previous revision. It also tests an
+unexpected history and a truncated checkpoint.
 
 Each call starts fresh so a changed lowering can take effect. A compilation
 report carries no permission to execute a retained native image.
