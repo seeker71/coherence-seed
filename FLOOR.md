@@ -71,7 +71,9 @@ The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
 `ice/start-x86.ck` on x86_64. Keys include the target and sources. The loader checks
 content IDs and compiles on a miss. Where both targets run on Darwin, `make header`
 regenerates both archives. `check-native` compares the cold answers with a fresh
-compile and tests recovery from a damaged leaf.
+compile and tests recovery from a damaged leaf on the host's processor, and
+`check-native-translated` does the same on the other one, which a Mac runs through
+Rosetta at a few times the cost: `ground/units.ck` leaves it to `make check-deep`.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
 what the cell `walked.during` holds (`form/walked.ck`). Printing the answer and trimming the cache
