@@ -90,7 +90,8 @@ The snapshot is regenerable. Each `nums.binding-version` records the stable entr
 full id of its active recipe, the full dependency digest from `form/content-name.ck`,
 direct and quoted references and whether distinct bodies bind the entry. The dependency
 digest accounts for recursive groups. A quoted entry denotes the reference itself.
-An id of this snapshot identifies an ordered environment. It does not prove that a
+Rows follow the last occurrence of each entry in the source manifest. Host loading
+order does not enter the environment id. This id does not prove that a
 replacement satisfies a contract or authorize its execution.
 
 Save the snapshot before an edit, run `make settle` again and use
@@ -100,6 +101,15 @@ decide whether a particular compiled caller needs to be rebuilt. The answer depe
 on what its compiler consumed. `make identity-replay` exercises a NUMS argument-slot
 edit in a private tree and compares the delta with the two views and the bytes of
 all other tracked files.
+
+`make identity-audit` exercises a clean tracked revision on a Mac with both
+processor runners. The printed directory keeps the revision, a status log,
+replay and installation results, an incremental compilation CSV, and native
+and translated checks. The environment check compares the entire binary
+snapshot on the two processors, including dependency lists in order. A
+missing runner leaves that comparison incomplete. A successful run seals
+the files with a SHA-256 manifest. The timings cover the plan compiler only.
+Run the full and deep repository gates separately.
 
 ## 5. Leaf rules
 

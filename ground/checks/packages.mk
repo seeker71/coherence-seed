@@ -1071,4 +1071,5 @@ settled-hosts: ck
 	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
 	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '("e" $$2 != "e" $$6) || $$3 != $$7 || $$4 != $$8 || $$5 != $$9 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
 	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 differ in references or digests for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
+	  cmp "$$d/rows.$$1" "$$d/rows.$$2" || { echo "settled hosts: complete environments differ, including edge lists and order"; exit 1; }; \
 	  echo "settled hosts: $$1 and $$2 reconstruct matching references and digests for all $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"

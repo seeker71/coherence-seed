@@ -286,6 +286,29 @@ binding-rows: settle
 	@./ck text lens/binding-rows.ck < .ck-bindings
 
 .PHONY: binding-rows binding-delta identity-replay settle
+# Record independent checks for a single revision. A failed command keeps its log.
+.PHONY: identity-audit
+identity-audit: ck
+	@set -eu; d=$$(mktemp -d "$$PWD/.ck-identity.XXXXXX"); echo "identity evidence in $$d"; \
+	  head=$$(git rev-parse HEAD); printf '%s\n' "$$head" > "$$d/revision"; \
+	  unchanged() { test "$$head" = "$$(git rev-parse HEAD)" && git diff --quiet HEAD --; }; \
+	  unchanged || { echo "identity audit needs an unchanged tracked revision"; exit 1; }; \
+	  observe() { item=$$1; shift; echo "running $$item" >> "$$d/status"; echo "$$item"; \
+	    if "$$@" > "$$d/$$item" 2>&1 && unchanged; then echo "ok $$item" >> "$$d/status"; \
+	    else echo "failed $$item" >> "$$d/status"; tail -c 500 "$$d/$$item"; exit 1; fi; }; \
+	  observe replay $(MAKE) -s identity-replay; \
+	  hosts() { $(MAKE) -s settled-hosts > "$$d/processors" && cat "$$d/processors" && grep -q 'reconstruct matching' "$$d/processors"; }; \
+	  observe environments hosts; \
+	  observe incremental.csv $(MAKE) -s bench-incremental; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=135) exit 1}' "$$d/incremental.csv"; \
+	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
+	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
+	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
+	  observe image-check grep -Fx 'node (#16 #33 #33)' "$$d/numeric-image"; \
+	  observe native $(MAKE) -s check-native; \
+	  observe translated $(MAKE) -s check-native-translated; \
+	  (cd "$$d" && shasum -a 256 * > .digests && mv .digests SHA256); cat "$$d/status"
+
 # Pass file names as data to the lens. The delta contains the two environment ids.
 binding-delta: ck
 	@set -eu; d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
