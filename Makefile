@@ -849,7 +849,7 @@ check-image: seed-run
 	    $(MAKE) --no-print-directory metal-image METAL_RECIPE=ground/metal-polynomial.ck METAL_INPUTS=ground/metal-vectors.ck METAL_APPLICATION=ground/metal-application.ck METAL_IMAGE="$$work/run/image"; \
 	    ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; ./ck text nums/decoder-source.ck > "$$work/decoder.metal"; \
 	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; \
-	    xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -c "$$work/decoder.metal" -o "$$work/decoder.air"; \
+	    xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/decoder.metal" -o "$$work/decoder.air"; \
 	    xcrun -sdk macosx metallib "$$work/matvec.air" "$$work/decoder.air" -o "$$work/matvec.metallib"; \
 	    outside=; if [ -f "$(DECODER_OUTSIDE)" ]; then $(DECODER_KERNELS); \
 	      printf '%s' '(seq (step (read (file "nums/access.ck"))) (nums.member-access metal.model 0 (nums.member-access list 3 (nums.member-access nums.image 1 (read (file "/dev/stdin"))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/library-of"; \
@@ -3140,25 +3140,21 @@ RESIDENT_DEVICE_MASK = mask=$$(./ck text model/device-mask.ck <"$$RESIDENT_MANIF
 	    *) echo "resident mask: $$mask" >&2; exit 1;; esac
 
 # The resident manifest whose batch makes its attention mask on the device, written to standard output, from RESIDENT_MANIFEST,
-# one whose frames give the mask: its library's modules (model/library-modules.ck) linked with the kernels of
-# nums/matvec-source.ck, causal_mask_f16 among them, and each frame's mask, held to the causal mask of its positions, taken
-# out for a first stage of its batch (model/mask-manifest.ck, stream.masked-batch).
-# The kernels nums/decoder-source.ck builds, in $$names as a list of texts, read from its compiled $$work/decoder.air: in a
-# resident library they stand for the modules of those names made outside this tree. DECODER_OUTSIDE is a manifest whose library
-# is the one made outside it; when that file is there, the matvec ground holds each of these kernels against its module there.
-DECODER_KERNELS = names="(list$$(xcrun -sdk macosx metal-nm "$$work/decoder.air" | awk '$$2 == "T" && $$3 ~ /^kernel_/ { printf " \"%s\"", $$3 }'))"
+# one whose frames give the mask: its library is the kernels of nums/matvec-source.ck, causal_mask_f16 among them, and of
+# nums/decoder-source.ck, every kernel of a 3B decoder turn; the library RESIDENT_MANIFEST holds is not read. Each frame's mask,
+# held to the causal mask of its positions, is taken out for a first stage of its batch (model/mask-manifest.ck, stream.masked-batch).
+# The kernels nums/decoder-source.ck builds, in $$names as a list of texts, read from its compiled $$work/decoder.air. DECODER_OUTSIDE
+# is a manifest whose library is one made outside this tree; when that file is there, the matvec ground holds each of these
+# kernels against its module there (model/library-modules.ck).
+DECODER_KERNELS = names="(list$$(xcrun -sdk macosx metal-nm "$$work/decoder.air" | awk '$$2 == "T" && $$3 ~ /^(kernel|form)_/ { printf " \"%s\"", $$3 }'))"
 DECODER_OUTSIDE ?= $(HOME)/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest.ck
 .PHONY: resident-manifest
 resident-manifest: ck
 	@set -eu; $(SAID) : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to a manifest whose frames give the mask}"; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
-	  printf '%s' '(seq (step (read (file "nums/access.ck"))) (nums.member-access metal.model 0 (nums.member-access list 3 (nums.member-access nums.image 1 (read (file "/dev/stdin"))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/library-of"; \
-	  ./ck text "$$work/library-of" < "$$RESIDENT_MANIFEST" > "$$work/given.metallib"; printf %s "$$work/given.metallib" > "$$work/path"; \
 	  ./ck text nums/matvec-source.ck > "$$work/matvec.metal"; ./ck text nums/decoder-source.ck > "$$work/decoder.metal"; \
 	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/matvec.metal" -o "$$work/matvec.air"; \
-	  xcrun -sdk macosx metal -std=macos-metal2.4 -ffast-math -c "$$work/decoder.metal" -o "$$work/decoder.air"; $(DECODER_KERNELS); \
-	  printf '(list no %s)' "$$names" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/except"; \
-	  ./ck text model/library-modules.ck 3<"$$work/path" 4<"$$work/except" > "$$work/modules.a"; \
-	  xcrun -sdk macosx metallib "$$work/modules.a" "$$work/matvec.air" "$$work/decoder.air" -o "$$work/library.metallib"; \
+	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -ffp-contract=off -c "$$work/decoder.metal" -o "$$work/decoder.air"; \
+	  xcrun -sdk macosx metallib "$$work/matvec.air" "$$work/decoder.air" -o "$$work/library.metallib"; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (step (read (file "/dev/fd/7")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/store"; \
 	  ./ck text "$$work/store" 7<model/mask-manifest.ck 3<"$$work/library.metallib" < "$$RESIDENT_MANIFEST" > "$$work/manifest" || true; \
 	  case "$$(head -c 5 "$$work/manifest")" in CKNOD) cat "$$work/manifest";; *) echo "resident manifest: $$(cat "$$work/manifest")" >&2; exit 1;; esac
