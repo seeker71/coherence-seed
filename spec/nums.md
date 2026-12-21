@@ -1952,7 +1952,7 @@ as NUMS. Form visits the selected expression at the point of use with the caller
 and cut scope. With `nums.search-function`, the loader specializes the same operations for
 the whole body once. This is the default for a package loaded by `step`. Both modes share
 the operation table in `nums/search.ck`. Special handlers for slots, calls, members, literals
-and constructors are held under `(nums.search-expression blueprint)`. The signature and locals determine
+and constructors are held under `(nums.search-op blueprint)`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
 value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
@@ -1972,7 +1972,7 @@ A known Boolean condition leaves only the selected arm in the plan. A
 single-arm choice retains the cut boundary. Dynamic conditions preserve
 operand order and short-circuit behavior.
 
-When both operands are plain integer constants, the compiler tries the
+When both operands are integer constants, including literal leaves, the compiler tries the
 bounded natural evaluator used by Lean replay. The operation and its
 installed lowering must both match. Negative operands, a negative
 difference, overflow and zero divisors keep the original operation.
@@ -1980,6 +1980,16 @@ A folded comparison can select an arm of a conditional. A constructor
 with a fixed shape and only literal or quoted fields becomes a single
 quoted value. Dynamic shapes retain their checks and dynamic fields
 retain their ordered combinations.
+
+Literal leaves take part in equality and negation so that the AnTT-derived
+branches can select an arm after folding. The Lean replay evaluator also
+reduces natural bitwise AND, OR and XOR. For the installed comparison
+templates the compiler emits primitive comparisons when evaluation order
+is preserved. Reversing two dynamic operands keeps the original helper.
+
+Both evaluators prepare a zero-argument body of fixed constructors, literals and leaves
+as data once, while the standard constructor and literal handlers are installed. Other
+direct expressions stay delayed. Preparation costs are measured separately.
 
 Startup builds common argument positions once, reads the blueprints once
 and specializes conditionals before lowering the class library. Argument
@@ -1995,29 +2005,32 @@ It reads the tracked node files and selects the
 * **compile** lowers every function and concrete method into a Form plan.
   File reads, installation and native code generation are outside the timer.
 * **resolve** runs the direct declaration resolver on each loaded package.
-* **direct** and **eager** each run one selected function or method sixteen
+* **direct** and **eager** each run every registered fixture sixteen
   times. [The fixtures](../ground/nums-package-measure.ck) include small
-  accessors and larger computations. A type-only package reports zero
+  accessors, boundary inputs and larger computations. A type-only package reports zero
   bodies and zero placeholders for the invocation columns.
 
 The benchmark checks resolved declarations and compares ordered answers
 between the two evaluators. For the timing wrapper it compares the value
-without its timestamps. A missing fixture fails the run. The last three
+without its timestamps. A missing fixture fails the run. Three digest
 columns identify the raw answers, generated plans and named answers by content.
-The last column hashes the lens rendering of the ordered answers, recording
+The named digest hashes the lens rendering of the ordered answers, recording
 a repeated value once with its multiplicity. This keeps references comparable
 when a definition acquires a new numeric identity.
+The fixtures column counts distinct registered cases for that package.
+The direct_setup_ns column sums the time to prepare the direct recipes.
+Add it to direct_ns for the preparation and execution cost of the batch.
 
 To compare the working tree with two local revisions, run
 
 ```sh
-make -s bench-package-compare BENCH_BASE=18436dba BENCH_PRIOR=ca587ac4 BENCH_RUNS=18 > timings.csv
+make -s bench-package-compare BENCH_BASE=ca587ac4 BENCH_PRIOR=e12fcf36 BENCH_RUNS=18 > timings.csv
 ```
 
 Each group of six passes covers every ordering. Each version runs in a
 fresh process with its own packages and dependencies, using the same
-bootstrap executable. The benchmark programs are resolved by name in each revision and checked through the lens. The comparison requires
-matching package paths and named answer identities. Plan identities may change.
+bootstrap executable copied beside each revision’s own seed. The benchmark programs are resolved by name in each revision and checked through the lens. The comparison requires
+matching package paths, fixture counts and named answer identities. Plan identities may change.
 For each pass, sum the package times in each column. Use the startup time
 once per version and pass, as the same value appears on each package row.
 Startup measures loading the search compiler inside a fresh process.

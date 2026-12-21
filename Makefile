@@ -669,29 +669,29 @@ bench-package-compare: ck
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; root=$$PWD; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  unpack() { git rev-parse --verify "$$2^{commit}" >/dev/null; mkdir "$$work/$$1"; \
-	    git archive "$$2" >"$$work/tree.tar"; tar xf "$$work/tree.tar" -C "$$work/$$1"; \
+	    git archive "$$2" >"$$work/tree.tar"; tar xf "$$work/tree.tar" -C "$$work/$$1"; cp ck "$$work/$$1/ck"; \
 	    git ls-tree -r --name-only "$$2" | grep '\.ck$$' >"$$work/$$1.files"; }; \
 	  unpack base "$(BENCH_BASE)"; unpack prior "$(BENCH_PRIOR)"; git ls-files '*.ck' >"$$work/current.files"; \
 	  for test in nums-package-measure nums-startup-measure; do \
 	    ./ck text lens/to-words.ck lens/all.ck < "ground/$$test.ck" > "$$work/source"; \
 	    cp "ground/$$test.ck" "$$work/current.$$test"; \
 	    for v in base prior; do \
-	      (cd "$$work/$$v" && "$$root/ck" text lens/to-nodes.ck lens/all.ck < "$$work/source") > "$$work/$$v.$$test"; \
-	      (cd "$$work/$$v" && "$$root/ck" text lens/to-words.ck lens/all.ck < "$$work/$$v.$$test") | cmp - "$$work/source"; \
+	      (cd "$$work/$$v" && ./ck text lens/to-nodes.ck lens/all.ck < "$$work/source") > "$$work/$$v.$$test"; \
+	      (cd "$$work/$$v" && ./ck text lens/to-words.ck lens/all.ck < "$$work/$$v.$$test") | cmp - "$$work/source"; \
 	    done; \
 	  done; \
-	  echo 'run,version,startup_ns,package,bodies,compile_ns,resolve_ns,direct_ns,eager_ns,answers,plans,named'; \
+	  echo 'run,version,startup_ns,package,bodies,compile_ns,resolve_ns,direct_ns,eager_ns,answers,plans,named,fixtures,direct_setup_ns'; \
 	  i=0; while [ "$$i" -lt "$(BENCH_RUNS)" ]; do \
 	    case $$((i % 6)) in 0) order='base prior current';; 1) order='current prior base';; \
 	      2) order='prior current base';; 3) order='base current prior';; \
 	      4) order='current base prior';; 5) order='prior base current';; esac; i=$$((i+1)); \
 	    for v in $$order; do \
 	      if [ "$$v" = current ]; then dir=$$root; else dir="$$work/$$v"; fi; \
-	      start=$$(cd "$$dir" && "$$root/ck" text "$$work/$$v.nums-startup-measure"); \
+	      start=$$(cd "$$dir" && ./ck text "$$work/$$v.nums-startup-measure"); \
 	      case "$$start" in ''|*[!0-9]*) echo "$$start" >&2; exit 1;; esac; \
-	      (cd "$$dir" && "$$root/ck" text "$$work/$$v.nums-package-measure" <"$$work/$$v.files") >"$$work/data" || { cat "$$work/data" >&2; exit 1; }; \
+	      (cd "$$dir" && ./ck text "$$work/$$v.nums-package-measure" <"$$work/$$v.files") >"$$work/data" || { cat "$$work/data" >&2; exit 1; }; \
 	      grep -q '^package,bodies,' "$$work/data" && test "$$(wc -l <"$$work/data")" -gt 1 || { cat "$$work/data" >&2; exit 1; }; \
-	      tail -n +2 "$$work/data" >"$$work/rows"; cut -d, -f1,9 "$$work/rows" >"$$work/results"; \
+	      tail -n +2 "$$work/data" >"$$work/rows"; cut -d, -f1,9,10 "$$work/rows" >"$$work/results"; \
 	      if [ -f "$$work/expected" ]; then cmp "$$work/expected" "$$work/results"; else cp "$$work/results" "$$work/expected"; fi; \
 	      sed "s/^/$$i,$$v,$$start,/" "$$work/rows"; \
 	    done; done
