@@ -254,7 +254,7 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums
   learning/rank-network.ck mesh/broker.ck mesh/evidence-port.ck mesh/port.ck mesh/witness.ck model/computed.ck \
   model/step.ck nums/block.ck nums/bml-reader.ck nums/catalogue.ck nums/coordinate.ck nums/f32.ck nums/float.ck \
   nums/genetics.ck nums/kind-infer.ck nums/kind-observe.ck nums/lenses.ck nums/link.ck nums/magnitude.ck \
-  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/run.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
+  nums/numbers.ck nums/objects.ck nums/port.ck nums/quantized.ck nums/revisions.ck nums/run.ck nums/checkpoint.ck nums/render.ck nums/rows-read.ck nums/scalar-x86.ck objects/objects.ck \
   participant/enrollment.ck participant/local.ck participant/signing-key.ck provider/broker.ck \
   recovery/local.ck resident/port.ck share/account.ck share/choice.ck share/remake.ck share/wait-events.ck \
   tone/lines.ck tone/prose.ck tone/relational.ck translation/assist-form.ck translation/base64.ck \
@@ -263,7 +263,7 @@ SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums
   translation/sanskrit-scan-local.ck translation/sanskrit-turn-local.ck translation/semantic-reader-local.ck \
   translation/turn-judge.ck translation/unicode-classes.ck translation/wire.ck value/local.ck voice/local.ck \
   world/local.ck \
-  form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
+  form/base.aarch64.ck form/baseline.aarch64.ck form/content-name.ck form/directory.ck form/digest-recipes.ck form/doors.ck form/keep.ck \
   form/nodes.ck form/once.ck form/operations.ck form/walk-eval.ck form/walk-recipes.ck lens/lens.ck lens/rows.ck \
   nums/access.ck nums/search.ck nums/templates.ck region/layout.ck region/places.ck \
   host/matvec.ck host/matvec-choose.ck host/metal-all.ck host/metal-batch.ck host/metal-bind.ck host/metal.ck \
@@ -287,14 +287,27 @@ binding-rows: settle
 identity-restart: ck
 	@set -eu; work=$(scratch_dir); writer=; reader=; \
 	  trap 'for pid in $$writer $$reader; do kill "$$pid" 2>/dev/null || :; done; rm -rf "$$work"' EXIT; \
-	  export CK_NO_BOOT=1 CK_IMAGES=; checkpoint="$$work/head"; \
-	  program() { printf '(seq (step (read (file "nums/checkpoint.ck"))) (let pkg (read (file "nums/compile.ck")) batch (tuple %s) expected (id batch) %s))' "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
-	  save="(nums.save-search \"$$checkpoint\" batch expected)"; \
-	  program pkg "$$save" > "$$work/save"; program 'pkg pkg' "$$save" > "$$work/edit"; \
-	  program pkg "(seq (nums.restore-search \"$$checkpoint\" expected) (jit.word-bits))" > "$$work/read"; \
-	  ./ck run "$$work/save" > "$$work/key"; cp "$$checkpoint" "$$work/good"; \
-	  sh -c 'mkfifo "$$1.$$$$.part"; exec ./ck run "$$2"' write "$$checkpoint" "$$work/edit" > "$$work/output" 2>&1 & writer=$$!; \
-	  part="$$checkpoint.$$writer.part"; spins=0; \
+	  export CK_NO_BOOT=1 CK_IMAGES=; owner="$$work/owner"; mkdir -m 700 "$$owner"; checkpoint="$$owner/HEAD"; \
+	  program() { printf '(seq (step (read (file "nums/checkpoint.ck"))) (let directory "%s" %s))' "$$owner" "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  program '(fault e.image)' > "$$work/fault"; if ./ck run "$$work/fault" > "$$work/expected"; then exit 1; fi; \
+	  program '(nums.initialize-search directory)' > "$$work/init"; \
+	  program '(seq (nums.resume-search directory) (jit.word-bits))' > "$$work/read"; \
+	  program '(nums.history-path directory (nums.history-head directory))' > "$$work/path"; \
+	  request() { printf '(list "%s" (list no %s) %s)' "$$owner" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  reject() { if ./ck run "$$1" > "$$work/refusal"; then echo "unexpected acceptance of $$1"; exit 1; fi; grep -q '^fault ' "$$work/refusal"; }; \
+	  publish() { ./ck run ground/nums-publish.ck < "$$work/$$1"; }; \
+	  stale() { reject ground/nums-publish.ck < "$$work/$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
+	  request '' yes > "$$work/base"; \
+	  for side in 31 32; do expr="(r.function (b.function int) (list) (r.block (r.return (r.plus (r.literal $$side) $$((64-side))))))"; \
+	    request "$$expr" "" > "$$work/slot.$$side"; \
+	    request "$$expr" yes > "$$work/$$side"; request "$$expr no" yes > "$$work/undo.$$side"; done; \
+	  request '(r.function (b.function int) (list) (r.block (r.return 32)))' no > "$$work/wrong"; \
+	  ./ck run "$$work/init" > "$$work/genesis"; reject "$$work/read"; \
+	  publish base > "$$work/key"; cp "$$checkpoint" "$$work/good"; original=$$(./ck text "$$work/path"); \
+	  reject "$$work/init"; stale wrong; \
+	  staging=$$(./ck text ground/nums-publish.ck < "$$work/slot.31"); \
+	  sh -c 'mkfifo "$$1.$$$$.part"; exec ./ck run ground/nums-publish.ck < "$$2"' write "$$staging" "$$work/31" > "$$work/output" 2>&1 & writer=$$!; \
+	  part="$$staging.$$writer.part"; spins=0; \
 	  until [ -p "$$part" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 1000; sleep .02; done; \
 	  exec 3<>"$$part"; dd bs=64 count=1 <&3 > "$$work/prefix" 2>/dev/null & reader=$$!; \
 	  until [ -s "$$work/prefix" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 3000; sleep .02; done; \
@@ -302,11 +315,25 @@ identity-restart: ck
 	  cmp "$$checkpoint" "$$work/good"; \
 	  restored() { got=$$("$$runner" run "$$work/read"); test "$$got" = 'node [#4 40]' || { echo "$$got"; exit 1; }; }; \
 	  runner=./ck; restored; \
-	  refused() { if ./ck run "$$work/read" > "$$work/refusal"; then echo "unexpected checkpoint acceptance"; exit 1; fi; grep -q '^fault ' "$$work/refusal"; }; \
-	  ./ck run "$$work/edit" > "$$work/new-key"; refused; \
-	  head -c 48 "$$work/good" > "$$checkpoint"; refused; cp "$$work/good" "$$checkpoint"; \
-	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; fi; \
-	  echo "checkpoint: interrupted publication retained the old compiler, unexpected and truncated histories refused, restored word size 64"
+	  mkdir "$$work/cold"; git ls-files '*.ck' | grep -v -x 'nums/compile.ck' > "$$work/nodes"; \
+	  tar -cf "$$work/tree.tar" -T "$$work/nodes"; tar -xf "$$work/tree.tar" -C "$$work/cold"; \
+	  cold() { cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && printf '%s' "$$owner" | ./ck run ground/nums-cold.ck) || { echo "$$got"; exit 1; }; \
+	    test "$$got" = 'node (#16 [#4 40] [#4 2a])' || { echo "$$got"; exit 1; }; }; \
+	  observed() { got=$$(printf '%s' "$$owner" | "$$runner" run ground/nums-restart.ck); test "$$got" = "node (#16 $$1 [#4 40])" || { echo "$$got"; exit 1; }; }; \
+	  publish 31 > "$$work/out.31" & one=$$!; publish 32 > "$$work/out.32" & two=$$!; \
+	  if wait $$one; then winner=31; loser=32; ! wait $$two || exit 1; else winner=32; loser=31; wait $$two; fi; \
+	  cmp "$$work/expected" "$$work/out.$$loser"; stale "$$loser"; stale base; restored; \
+	  current=$$(./ck text "$$work/path"); test "$$current" != "$$original"; \
+	  test "$$current" = "$$(./ck text ground/nums-publish.ck < "$$work/slot.$$winner")"; \
+	  observed '#33'; cold; \
+	  cp "$$current" "$$work/object"; cp "$$original" "$$current"; reject "$$work/read"; \
+	  head -c 48 "$$work/object" > "$$current"; reject "$$work/read"; cp "$$work/object" "$$current"; \
+	  cp "$$checkpoint" "$$work/won"; head -c 48 "$$work/won" > "$$checkpoint"; reject "$$work/read"; cp "$$work/won" "$$checkpoint"; \
+	  publish "undo.$$winner" > "$$work/rollback"; stale "$$winner"; restored; \
+	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
+	  observed '#32'; cold; \
+	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
+	  echo "checkpoint: interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
 # Record independent checks for a single revision. A failed command keeps its log.
 .PHONY: identity-audit

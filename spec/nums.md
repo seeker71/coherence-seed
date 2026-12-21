@@ -2050,16 +2050,40 @@ The loader holds the accepted history id at each declared entry. Within
 that environment the ordinary search loader refuses a package that would
 overwrite a protected entry. A later revision must repeat the same history or
 extend it by one package. Rollback appends a previously checked package.
-A fresh process needs the authorized id from the owner to exclude replay.
 
-Load `nums/checkpoint.ck` for `nums.save-search path packages expected` and
-`nums.restore-search path expected`. The writer checks the history in an
-isolated scope before publishing numeric source by atomic rename. The reader
-checks the content id and canonical encoding and compiles under the local
-backend. Keep the expected id separately from the checkpoint.
-`make identity-restart` stops a publishing process during its staging write,
-then starts a new process from the previous revision. It also tests an
-unexpected history and a truncated checkpoint.
+Load `nums/checkpoint.ck` to keep a compiler installation across processes.
+The owner gives it a private directory and calls
+`nums.initialize-search directory` once. Initialization refuses to reset an
+existing installation. The empty head authorizes no compiler.
+
+`nums.publish-search directory packages expected` takes a history and its
+independently approved digest. Under the directory lock it checks that the
+history repeats the approved head or extends it by one revision. It checks
+the packages in an isolated scope and writes their canonical numeric source
+under the full digest. After verifying the stored bytes, it replaces HEAD by
+atomic rename. An interrupted write can leave an unused object. A reader
+continues to see the previous head until the rename.
+
+`nums.resume-search directory` checks HEAD and the selected history, then
+compiles just its active revision and returns that revision's report.
+The component installer restores interface dispatch alongside the plans.
+The reader needs neither the source checkout of the
+installed package nor a digest passed on each invocation. The directory
+owner controls which history is current. The checksum catches damage.
+Anyone able to replace the entire trusted directory can restore an older
+valid copy. The lower-level `nums.save-search` and `nums.restore-search`
+operate on a single object with a supplied digest.
+
+For a compiler installation, hold the private directory at
+`nums.boot-directory` before loading `nums/run.ck`. This selects the
+installed compiler. A missing or invalid selection fails startup. With no
+directory configured the source bootstrap loads `nums/compile.ck`.
+
+`make identity-restart` interrupts a staging write, races two edits from
+one parent, checks the winning digest, refuses stale and damaged records,
+and appends a rollback. A probe sees the edited literal lowered while it is
+active and skipped after rollback. The restored compiler builds and runs
+native addition in a tree without `nums/compile.ck`.
 
 Each call starts fresh so a changed lowering can take effect. A compilation
 report carries no permission to execute a retained native image.
