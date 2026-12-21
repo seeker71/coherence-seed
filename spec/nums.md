@@ -34,6 +34,8 @@ child is a list that keeps the public recipes, blueprints and constants reachabl
 expands module imports once per image and freezes the resulting graph in dependency order;
 a file that a statement of the initialization reads as data, such as a package handed to
 `part.load`, is read when the image is packed, since the image runs where there are no files.
+The packer follows initialization through `let` bindings, including module imports
+in their bodies. Quoted data remains untouched.
 The export list can carry arbitrary user data. Argument names and the lexicon live in the
 authoring lens. The `nums.image` method `image.then(dependency, application)` in
 `nums/images.ck` composes two manifests. Initialization runs in that order, and public
@@ -153,6 +155,29 @@ The macOS x86-64 process and a dynamically linked musl build in an x86-64 Linux 
 returned identical bytes. The port resolves read, write and its allocator from the process
 library. The replay included applying a template, executing its compiled procedure by ID,
 linking a class from BML and invoking its specialized method.
+
+### Folding integer constants on AArch64
+
+The compiler and Lean declaration replay call the same `ks.nat-primitive`
+in [the shared kernel](../nums/slots.ck). It takes a numeric operation
+identity. Lean names are decoded by `ks.lean-natural` in the replay
+package. The packed compiler needs no text for arithmetic or branch
+labels. The compiler’s `jit.natural-rules`
+table maps addition, subtraction, multiplication, division and remainder to
+their natural number operations. Only plain, nonnegative integer literals
+qualify. A negative difference, overflow, zero divisor or typed operand
+keeps the ordinary lowering. This matters for division by zero, which
+returns zero on naturals and signals a fault in NUMS word arithmetic.
+
+`make bench-nums` compiles one loop twice. It removes the division mapping
+for the baseline and restores it for the optimized version. The loop sums
+`i * (4096 / 8)` for indices starting at zero. The folded stride lets
+the ordinary immediate selector replace the multiplication with a shift.
+The benchmark checks both programs against the evaluator on small inputs
+and checks every timed sum against the arithmetic series. It warms both
+programs, alternates which runs first, and reports code bytes, median
+nanoseconds and every pair of timings. Compilation is outside the timed
+interval. This measures a loop with an invariant division in its body.
 
 ### Metal word maps
 
@@ -1931,7 +1956,7 @@ as NUMS. Form visits the selected expression at the point of use with the caller
 and cut scope. With `nums.search-function`, the loader specializes the same operations for
 the whole body once. This is the default for a package loaded by `step`. Both modes share
 the operation table in `nums/search.ck`. Special handlers for slots, calls, members, literals
-and constructors are held under `(nums.search-expression blueprint)`. The signature and locals determine
+and constructors are held under `(nums.search-op blueprint)`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
 value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
@@ -1939,6 +1964,85 @@ Form's `outcome` does (a writer writes it with the try of its language, `attempt
 `r.make` evaluates its fields as call arguments and constructs a value for each combination.
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
+
+### Optimizing generated Form plans
+
+The NUMS search compiler uses the same AnTT face reducer as kernel replay.
+It fixes the left operand of a meet or union to each endpoint and leaves
+the right operand symbolic. These results determine which arm returns a
+constant and which evaluates the right operand. The compiler specializes
+a lowering only when its derived template matches the installed blueprint.
+A known Boolean condition leaves only the selected arm in the plan. A
+single-arm choice retains the cut boundary. Dynamic conditions preserve
+operand order and short-circuit behavior.
+
+When both operands are integer constants, including literal leaves, the compiler tries the
+bounded natural evaluator used by Lean replay. The operation and its
+installed lowering must both match. Negative operands, a negative
+difference, overflow and zero divisors keep the original operation.
+A folded comparison can select an arm of a conditional. A constructor
+with a fixed shape and only literal or quoted fields becomes a single
+quoted value. Dynamic shapes retain their checks and dynamic fields
+retain their ordered combinations.
+
+Literal leaves take part in equality and negation so that the AnTT-derived
+branches can select an arm after folding. The Lean replay evaluator also
+reduces natural bitwise AND, OR and XOR. For the installed comparison
+templates the compiler emits primitive comparisons when evaluation order
+is preserved. Reversing two dynamic operands keeps the original helper.
+
+Both evaluators prepare a zero-argument body of fixed constructors, literals and leaves
+as data once, while the standard constructor and literal handlers are installed. Other
+direct expressions stay delayed. Preparation costs are measured separately.
+
+Startup builds common argument positions once, reads the blueprints once
+and specializes conditionals before lowering the class library. Argument
+and result guards are assembled directly. The compiler still checks caller
+slots against the signature, including positions outside the cached range.
+
+### Measuring a complete package pass
+
+Run `make -s bench-packages` for a CSV file with times in nanoseconds.
+It reads the tracked node files and selects the
+`(b.instance b.package r.search)` blueprint.
+
+* **compile** lowers every function and concrete method into a Form plan.
+  File reads, installation and native code generation are outside the timer.
+* **resolve** runs the direct declaration resolver on each loaded package.
+* **direct** and **eager** each run every registered fixture sixteen
+  times. [The fixtures](../ground/nums-package-measure.ck) include small
+  accessors, boundary inputs and larger computations. A type-only package reports zero
+  bodies and zero placeholders for the invocation columns.
+
+The benchmark checks resolved declarations and compares ordered answers
+between the two evaluators. For the timing wrapper it compares the value
+without its timestamps. A missing fixture fails the run. Three digest
+columns identify the raw answers, generated plans and named answers by content.
+The named digest hashes the lens rendering of the ordered answers, recording
+a repeated value once with its multiplicity. This keeps references comparable
+when a definition acquires a new numeric identity.
+The fixtures column counts distinct registered cases for that package.
+The direct_setup_ns column sums the time to prepare the direct recipes.
+Add it to direct_ns for the preparation and execution cost of the batch.
+
+To compare the working tree with two local revisions, run
+
+```sh
+make -s bench-package-compare BENCH_BASE=ca587ac4 BENCH_PRIOR=e12fcf36 BENCH_RUNS=18 > timings.csv
+```
+
+Each group of six passes covers every ordering. Each version runs in a
+fresh process with its own packages, bootstrap and seed. The current
+compiler flags build historical bootstraps outside the timers. Changes
+to the bootstrap or package mix contribute to revision comparisons.
+The benchmark programs are resolved by name in each revision and
+checked through the lens. The comparison requires
+matching package paths, fixture counts and named answer identities. Plan identities may change.
+For each pass, sum the package times in each column. Use the startup time
+once per version and pass, as the same value appears on each package row.
+Startup measures loading the search compiler inside a fresh process.
+Compare medians of the pass totals. The individual fixtures sample runtime
+behavior and do not cover every API.
 
 `nums/classes.ck` derives constructors and method dispatch from the declared shape.
 A method must have the result and argument types of its interface with the concrete
@@ -2120,7 +2224,7 @@ printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck
 [`nums/core-terms.ck`](../nums/core-terms.ck) checks terms represented as
 numeric nodes. The entry names identify the constructors. Load the checker
 after `nums/search.ck` to use its judgments in a package. The standard
-evaluator loads [the shared index checks](../nums/slots.ck) so startup
+evaluator loads [the shared index and arithmetic operations](../nums/slots.ck) so startup
 images can use them without importing text from the checker. The AArch64
 compiler uses `ks.slot-index` to select an argument or local before looking up
 its register. The two ranges stay distinct even when both use index zero.
@@ -2355,6 +2459,12 @@ nonindexed data type with nonrecursive fields, NUMS builds the
 dependent recursor from the checked constructor telescopes. It binds
 the motive, a method per constructor and the major premise, then
 reduces a constructor application by applying its method to its fields.
+For an empty monomorphic family, NUMS can abstract a telescope of
+dependent parameters. The parameters move under the motive when the
+checker constructs the major premise. A nonindexed family with one
+uniform parameter and fieldless constructors can also eliminate on
+a constructor. Its argument must agree with the recursor parameter
+before NUMS selects a method.
 A single nonrecursive constructor also supplies the layout for field
 projections. For a parameterized import NUMS instantiates the owner
 and constructor universes, then checks the field count and substitutes
@@ -2494,6 +2604,15 @@ operations and shifts within the exact range of the evaluator. For
 size-limited multiplication, powers and left shifts, the checker uses
 base-65536 digits and counts storage in 64-bit words. The suite verifies
 the byte limit against the upstream numeral test's setup script.
+
+During declaration replay, word-sized natural division by zero yields
+zero and the remainder is the dividend. NUMS reduces a closed
+`BitVec.ofFin` when the supplied finite bound agrees with the width
+and the value fits. A natural decision procedure reduces only for its
+corresponding comparison and operands. The arithmetic checker also
+evaluates constant modular subtraction and nonzero certificates used
+by Lean's commutative ring solver. It compares the proposed residue
+with the computed one. Symbolic polynomials remain outside these rules.
 
 `ks.lean-generalize` checks a goal before and after abstracting a
 discriminant. A match with a dependent result can require explicit
