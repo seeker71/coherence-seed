@@ -2049,6 +2049,11 @@ Startup builds common argument positions once, reads the blueprints once
 and specializes conditionals before lowering the class library. Argument
 and result guards are assembled directly. The compiler still checks caller
 slots against the signature, including positions outside the cached range.
+For parameters zero and one, `nums.search-child` checks the signature and
+quotes its own first or second argument node. Quoting `tree` or `layout`
+preserves the position without evaluating its value. The compiled agreement
+check compares these positions with independently encoded arguments and
+checks the exact fault at the signature boundary in both modes.
 
 ### Measuring a complete package pass
 

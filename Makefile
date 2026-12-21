@@ -349,10 +349,11 @@ identity-replay: ck
 	  mkdir "$$d/tree"; tar -xf "$$d/tree.tar" -C "$$d/tree"; cp ck "$$d/tree/"; cd "$$d/tree"; \
 	  grep -v '^nums/search.ck$$' "$$d/tracked" > "$$d/callers"; \
 	  manifest() { xargs shasum -a 256 < "$$d/callers"; }; manifest > "$$d/before"; \
+	  cp nums/search.ck "$$d/optimized"; ./ck text lens/to-words.ck lens/all.ck < nums/search.ck > "$$d/search"; \
+	  awk '/\(bind nums.search-child$$/ {inside=1} /\(bind nums.search-step$$/ {inside=0} inside && /\(if \(tree = \(quote \(r.parameter 0/ {skip=1} !skip {print} skip && /\(quote layout\)/ {skip=0; edits++; print "                        (if (tree = (quote (r.parameter 0))) (0 < (child layout 0 list)) (tree = (quote (r.parameter 1))) (1 < (child layout 0 list)) no) (nums.search-place (child tree 0 kind))"} END {if (edits!=1) exit 1}' "$$d/search" > "$$d/original-source"; \
+	  ./ck text lens/to-nodes.ck lens/all.ck < "$$d/original-source" > "$$d/previous.ck" || { head -c 250 "$$d/previous.ck"; exit 1; }; mv "$$d/previous.ck" nums/search.ck; \
 	  $(MAKE) -s settle; cp .ck-bindings "$$d/previous"; ./ck text lens/binding-rows.ck < .ck-bindings > "$$d/original"; \
-	  ./ck text lens/to-words.ck lens/all.ck < nums/search.ck > "$$d/search"; \
-	  awk '/\(bind nums.search-child$$/ {inside=1} /\(bind nums.search-step$$/ {inside=0} inside && /\(if \(tree = \(quote \(r.parameter 0/ {skip=1} !skip {print} skip && /nums.search-place \(child tree 0 kind/ {print "                        (if (tree = (quote (r.parameter 0))) (0 < (child layout 0 list)) no) (quote tree) (if (tree = (quote (r.parameter 1))) (1 < (child layout 0 list)) no) (quote layout)"; skip=0}' "$$d/search" > "$$d/optimized"; \
-	  ./ck text lens/to-nodes.ck lens/all.ck < "$$d/optimized" > "$$d/new.ck" || { head -c 250 "$$d/new.ck"; exit 1; }; mv "$$d/new.ck" nums/search.ck; \
+	  cp "$$d/optimized" nums/search.ck; \
 	  $(MAKE) -s settle; manifest > "$$d/after"; cmp "$$d/before" "$$d/after"; \
 	  ./ck text lens/binding-rows.ck < .ck-bindings > "$$d/edited"; \
 	  $(MAKE) -s binding-delta BEFORE="$$d/previous" > "$$d/changes"; \
