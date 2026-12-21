@@ -1942,7 +1942,10 @@ ground-files ground-files-form: ck
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; ./ck run ground/lens-round-trip.ck "$$@" > "$$FILES_WORK/out.$$$$" & p=$$!; wait $$p || status=$$?; echo "$$p $$*" >> "$$FILES_WORK/pids"; got=$$(cat "$$FILES_WORK/out.$$$$"); [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
-	  $(call tallies,$$CK_WALKED pid missed) | awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " parts left no row in the tallies" }' "$$work/pids" - > "$$work/missed"; \
+	  group=$$(ps -o pgid= -p $$$$); \
+	  $(call tallies,$$CK_WALKED pid missed group) | awk -F'\t' -v group="$$group" 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } \
+	    $$3 == group+0 && ($$1 in who) { rows[$$1]++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } \
+	    END { for (p in who) if (rows[p] != 1) print "  pid " p " in group " group+0 ": expected one tally, found " rows[p]+0 }' "$$work/pids" - > "$$work/missed"; \
 	  [ ! -s "$$work/missed" ] || { printf 'files: parts of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat "$$work/missed")"; exit 1; }; \
 	  printf %s '(seq (note "judge inputs" yes) (note "files" (quote (list "ground/no-such-file.ck" "AGENTS.md"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
 	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
