@@ -2074,7 +2074,7 @@ Anyone able to replace the entire trusted directory can restore an older
 valid copy. The lower-level `nums.save-search` and `nums.restore-search`
 operate on a single object with a supplied digest.
 
-For a compiler installation, hold the private directory at
+For a compiler installation, load `nums/checkpoint.ck` first, then hold the private directory at
 `nums.boot-directory` before loading `nums/run.ck`. This selects the
 installed compiler. A missing or invalid selection fails startup. With no
 directory configured the source bootstrap loads `nums/compile.ck`.
