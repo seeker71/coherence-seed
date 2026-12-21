@@ -2000,20 +2000,28 @@ direct expressions stay delayed. Preparation costs are measured separately.
 `nums.plan-revisions` takes a list of ordered function lists and a timing flag.
 Call it within one compilation environment. It returns one `nums.plan-version`
 per revision with plans in input order, the positions it compiled and the
-elapsed nanoseconds (zero with timing off). The initial version compiles each
-body. Identical versions share the plans. For an edit, the compiler indexes
-the preceding revision and checks the complete function node at each candidate
-position before reusing its plan. This includes the signature, locals and body.
-A direct call by entry keeps the entry in the plan.
+elapsed nanoseconds (zero with timing off). The key is the complete function
+node, including signature, locals and body. The compiler clears every input
+key before use, compiles each distinct function once and restores the previous
+table on return. This covers duplicate declarations and rollback across a
+deletion. A direct call by entry keeps the entry in the plan.
 
-Only plans made within the call are eligible. A remembered position cannot
-supply code. The next call starts fresh so that a changed lowering can take
-effect. Builders that replace lowerings or change the compiler environment
-start a new call. The result is a compilation report and carries no permission
-to execute a retained native image.
+`nums.revise-search` takes an ordered list of search packages and the trusted
+content digest of that list. It checks the digest and requires the same ordered
+interface throughout the history, including method signatures. It compiles
+the history in one environment and installs the last package through
+`nums.load-search`. The loader rebuilds the entry guards and binds callers
+and callees in one layer. The temporary table supplies only locally compiled
+plans. The caller chooses the authorized history, including its head. A digest
+alone cannot establish that a program meets a specification or that the head
+is newer than another one.
+
+Each call starts fresh so a changed lowering can take effect. A compilation
+report carries no permission to execute a retained native image.
 
 `make bench-incremental` compares the plans for every tracked search package
-with fresh compilation. It measures a repeated input and a revision with the
+with fresh compilation and checks a repeated package installation. It measures
+a repeated input and a revision with the
 first body replaced in each executable package. It checks which positions
 were compiled and fails on any difference. Timings exclude loading the
 packages and running the resulting plans.
