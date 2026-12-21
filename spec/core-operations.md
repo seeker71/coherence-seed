@@ -685,6 +685,12 @@ outcome, runs each one, and answers the list of those that ended otherwise, whic
 all is well. A row can name the ABIs that execute its witness and give an alternative
 witness and expected outcome for another ABI. `ground/for-host.ck` picks the first applicable
 row. This lets the native-code and substrate checks use the emitter for the running CPU.
+The programs it runs meet in one process, so a name one binds stays for the next. Before any
+answer it reads every program it will run and faults `(list "one name bound by two programs" e
+a b)` when two of them bind an entry e that is neither bound nor an operation when they meet.
+A ground's own names are words the lexicon numbers (`make mint NAMES=ground.square`), not
+numbers chosen by hand; `saved("bare-names-by-file")` names the programs still binding those.
+A start noting `"grounds"`, a list of paths or rows, runs only those.
 `ground/observe.ck` answers the same list filled with what the programs do now: the
 node to store when an expected outcome is meant to change.
 

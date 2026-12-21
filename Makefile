@@ -1135,18 +1135,18 @@ check-live: ck
 	  abask() { printf '%s\n%s' "$$abname" "$$1" | ./ck text region/ask.ck region/all.ck | tr -d '\n'; }; \
 	  abq() { printf '%s\n' "region(\"$$abname\") $$1" | ./ck text nums/ask.ck; }; \
 	  abgoes() { kill -0 $$abrun 2> /dev/null || { echo "ab: the run to try ended $$1, saying: $$(tr '\n' ' ' < "$$work/ab" | cut -c1-300)"; exit 1; }; }; \
-	  k=0; until case "$$(abask '(held #1006)')" in '(list "node" '[1-9]*) true;; *) false;; esac; do abgoes "before it called its entries"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "ab: the run did not call its entries"; exit 1; }; sleep 0.05; done; \
+	  k=0; until case "$$(abask '(held ground.live-calls)')" in '(list "node" '[1-9]*) true;; *) false;; esac; do abgoes "before it called its entries"; k=$$((k+1)); [ $$k -lt 1200 ] || { echo "ab: the run did not call its entries"; exit 1; }; sleep 0.05; done; \
 	  aside=$$(abask '(note "walked.during" (quote (count (all (range 0 600)))))'); [ "$$aside" = '(list "node" (count (all (range 0 600))))' ] || { echo "ab: the run did not take the work it does between steps: '$$aside'"; exit 1; }; \
 	  printf '(note "role" "watcher")' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/watcher"; mkfifo "$$work/lane"; (CK_SHARE=$$abname.share CK_SHARE_BYTES=268435456 exec ./ck run ground/ab-live.ck "$$work/watcher" $(MEMBER) 7>"$$work/lane" > "$$work/watched" 2>&1) & watcher=$$!; read -r ablane < "$$work/lane" || :; \
-	  offered=$$(abask '(seq (step (read (file "form/ab.ck"))) (field.want (join field.lane (tuple '"$${ablane:-0}"')) "ab.verdict" "local") (tuple (ab.offer (quote #1200) {n | ((n * (n + 1)) / 2)} 8) (ab.offer (quote #1201) {n | (if (n < 1) 0 (((n * 2) + (call (self) (n - 1))) - n))} 8) (ab.offer (quote #1202) {n | (if ((n - ((n / 3) * 3)) = 0) 0 ((n * (n + 1)) / 2))} 8)))'); \
+	  offered=$$(abask '(seq (step (read (file "form/ab.ck"))) (field.want (join field.lane (tuple '"$${ablane:-0}"')) "ab.verdict" "local") (tuple (ab.offer (quote ground.live-sum) {n | ((n * (n + 1)) / 2)} 8) (ab.offer (quote ground.live-sum-b) {n | (if (n < 1) 0 (((n * 2) + (call (self) (n - 1))) - n))} 8) (ab.offer (quote ground.live-sum-c) {n | (if ((n - ((n / 3) * 3)) = 0) 0 ((n * (n + 1)) / 2))} 8)))'); \
 	  [ "$$offered" = '(list "node" (list yes yes yes))' ] || { echo "ab: the three offers from outside answered '$$offered'"; exit 1; }; \
 	  wait $$watcher || :; watched=$$(sed 's/^node //' "$$work/watched" | ./ck text lens/show-canonical.ck lens/all.ck 2> /dev/null | tr -d '\n' | tr -s ' '); \
 	  case "$$watched" in '(list 3 (list "kept" 8) (list "dropped" 8) (list "dropped" '[123]'))') ;; *) abgoes "while its entries were tried"; echo "ab: a watcher in lane '"$$ablane"' of its substrate, to be rung through the field by each of the three verdicts, heard '"$$watched"': $$(head -c 300 "$$work/watched")"; exit 1;; esac; \
 	  abrows=$$(abq 'saved("ab") {.0, .11, .4, .5, .6, .7, .8, .9, .10}'); \
-	  abafter=$$(abask '(tuple (#1200 40) (#1201 40) (#1202 24))'); \
-	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "#1200" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "#1201" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "#1202" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
+	  abafter=$$(abask '(tuple (ground.live-sum 40) (ground.live-sum-b 40) (ground.live-sum-c 24))'); \
+	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
-	  abask '(note #1004 yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
+	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
 	  told '(note #1004 yes)'; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
@@ -1899,7 +1899,11 @@ ground-isolated: ck $(KINDS)
 # each part runs its rows one after another in one process, which is entered from the image of its start, saved at rest by
 # the process before it; the image must be the one that process saved, not one made again: so each expectation is held cold,
 # as a member, above, and warm, here. ground/check.ck runs every row when no start notes a part.
+# Before any answer it refuses two of the programs it loads that bind one name nothing else gives a meaning, with both named.
+# A ground's names are words the lexicon numbers (make mint): a program and a scratch one that both bind ground.square are refused,
+# and MET, which met on numbers chosen by hand, run together as each does alone. The programs still binding such numbers are asked.
 TOGETHER := 5
+MET := invented invented-control loop-in-place closes-over from-outside new-kind cut-through user-kept code-without-search
 # Each also runs alone, twice: giving back what is not live at every sixteenth of growth, and never (CK_LIVE; spec/core-operations.md, What is
 # live). The nodes move many times in the first and not at all in the second, so a holder the forwarding misses answers otherwise.
 # A pair that differs is run once more in its own folders, which says whether their state brings it back, and its two answers and
@@ -1946,6 +1950,15 @@ ground-together: ck $(KINDS)
 	      printf 'at %s from byte %s: ' $$v $$from; tail -c +$$from "$$d/$$n.$$v" | head -c 240; echo; done; \
 	    kept=$$(mktemp -d "$${TMPDIR:-/tmp/}ck.together.XXXXXX"); mv "$$d/$$n".* "$$d/k0" "$$d/k16" "$$kept/"; \
 	    echo "live: $$path differs between CK_LIVE=0 and CK_LIVE=16 from byte $$at; run again in its folders as they stood:$$again; both answers and folders are kept in $$kept"; exit 1; done < "$$d/live"; \
+	  printf '(seq (bind ground.square {x | (x + x)}) (ground.square 7))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/twice.ck"; \
+	  printf '(note "grounds" (quote (list "ground/invented.ck" (list "%s" (list "node" 14)))))' "$$d/twice.ck" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/twice.start"; \
+	  printf '(note "grounds" (quote (list $(foreach g,$(MET),"ground/$(g).ck"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/met.start"; \
+	  refused=$$(./ck run ground/check.ck region/all.ck "$$d/twice.start" 2>&1 </dev/null) && refused="answered $$refused"; \
+	  refused=$$(printf '%s' "$${refused#fault }" | ./ck text lens/show-canonical.ck lens/all.ck | tr -s ' \n' ' ' | sed 's/ $$//'); \
+	  [ "$$refused" = "(list \"one name bound by two programs\" ground.square \"ground/invented.ck\" \"$$d/twice.ck\")" ] || { echo "one name: two programs that bind ground.square were loaded together and not refused with both named: $$refused"; exit 1; }; \
+	  met=$$(./ck run ground/check.ck region/all.ck "$$d/met.start" 2>&1 </dev/null) || true; [ "$$met" = "node (#16)" ] || { echo "one name: $(MET), did not answer together as each does alone: $$met"; exit 1; }; \
+	  given=$$({ echo 'saved("bare-names-by-file") | count'; echo 'file("ground/expect.ck") * .0' | ./ck text nums/ask.ck; } | ./ck text nums/ask.ck); \
+	  echo "one name: two programs binding one name are refused at load with both named; the $(words $(MET)) of MET answer together as each does alone; $$given of the $$(echo 'file("ground/expect.ck") * .0 | count' | ./ck text nums/ask.ck) programs run together still bind numbers chosen by hand (saved(\"bare-names-by-file\"))"; \
 	  echo "one run: each of $(TOGETHER) parts entered its image and answered as expected; all $$(wc -l < "$$d/live" | tr -d ' ') individual programs agreed byte for byte at both collection settings"
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d" 2>/dev/null; for r in chosen chosen.own chosen.other; do $(call fb,drop /ck.$$r.$$$$) > /dev/null 2>&1 || true; done' EXIT; mkdir -m 700 "$$d/images" "$$d/digests" "$$d/compiler"; \
 	  want=$$(CK_NO_BOOT=1 env -u CK_IMAGES ./ck text ground/patterns.ck); first=; i=1; \

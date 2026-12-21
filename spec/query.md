@@ -278,6 +278,9 @@ Run these on the current tree to see which files contribute each result.
 1. **Every read of a part by a bare number**, which `make check-bare` asks of this tree and of the tree it came from.
    `lines open until(:quote) :child [# = 2] [.1 :int] | count`, kept as `saved("bare-reads")`.
    `saved("bare-reads-by-file") | rsort(.1) | take(3)` shows the three files with the most remaining reads.
+   A name bound by a number the lexicon has no word for, one chosen by hand:
+   `lines {., count(open ** :bind .0 :root [! word] | distinct)} [.1 > 0]`, kept as `saved("bare-names-by-file")`;
+   `lines {., open ** :bind .0 :root [! word]} | distinct | group(.1) [.1 # > 1]` gives each one more than one program binds.
 2. **A word written twice in the lexicon**: `lines open .1 .0 .0 * .0 | repeated` over `lens/words.ck`
    answers nothing (`saved("words-twice")`).
 3. **Entries a file uses that the lexicon has no word for**: `lines {., open *** :root [! word]} | distinct`
