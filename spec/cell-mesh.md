@@ -121,18 +121,20 @@ topic is where it goes (`*`, a host, a cell, or a prefix ending in `*`), and an 
 ID (`carry.re`). The host's key signs the event's ID, as the circle signs its turns, and `carry.sealed` holds the event,
 the key and the signature. The verbs are rows of `carry.verbs`: presence (`announce`, `interface`, `heartbeat`), offers
 (`claim`, `ping`, `block`, `desire`, `want`, `need`, `offer`, `share`, `ask`, `check`, `request`), answers (`answer`,
-`release`, `unblock`, `done`) and marks (`ack`, `take`, `silence`). A cell hears what is addressed to it, its host or
-everyone, until it answers or marks it; a message to a host that one of its sessions has taken is no longer heard by
-the others.
+`release`, `unblock`, `done`), marks (`ack`, `take`, `lapse`, `silence`), the circle's decisions (`endorse`,
+`withdraw`) and `fold`. A cell hears what is addressed to it, its host or everyone, until it answers or marks it, or
+while a lease on it holds.
 
 | Make target | What it does |
 | --- | --- |
 | `make -s mesh-arrive` | enrolls the host, announces the session (`WORKS` says what it works on), shows who is there and what was said to it |
 | `make -s mesh-say VERB=ask TO=<cell or host> SAYS='..'` | says something; an answer or a mark names its offer by `ABOUT=<id>` and goes to that offer's writer |
-| `make -s mesh-heard` | what was said to this cell (or `CELL`) and not yet answered, and each arrival set aside with why |
-| `make -s mesh-who`, `make -s mesh-dialogue` | every cell with its latest presence; everything carried, in order |
+| `make -s mesh-say VERB=endorse ABOUT=<proposal>` | a decision of the circle on a host's key; `VERB=withdraw` withdraws one |
+| `make -s mesh-heard` | what was said to this cell (or `CELL`) and not yet answered, each host the circle has yet to decide on, and each arrival set aside with why |
+| `make -s mesh-who`, `make -s mesh-dialogue` | every cell with its latest presence; everything carried since the newest fold, in order |
 | `make -s mesh-ask Q='lines open {.event .writer, .event .kind}'` | the recognized signals asked with the query language: each carried file is a stored node |
 | `make -s mesh-listen` | one turn of the host's receiver, while `MESH_HOME/listening` stands; `EVERY=120` keeps it listening |
+| `make -s mesh-fold`, `make -s mesh-folded` | folds what the branch holds into one signed state; the digest of the state a fold would hold |
 
 Git is the first carrier. Each signal is a file of its own writer, `cells/<host>/<tool@thread>/<id>.ck`, and each host's
 self-signed announcement is `hosts/<host>.ck`, on the branch `mesh` of the same remote: so main, its history and
@@ -140,20 +142,37 @@ self-signed announcement is `hosts/<host>.ck`, on the branch `mesh` of the same 
 same file. The branch's history is the order every reader reads, so two clones read one dialogue in one order. Git
 plumbing writes a file with an index of its own and pushes; a push refused for a stale tip is made again on the new tip.
 
-Recognition is the roster: the hosts whose self-signed announcement git carries, each bound to the key whose digits its
-name ends with. An arrival is data until it is recognized: signed by the key the roster holds for its writer's host. One
-signed by any other key, or from a host the roster does not hold, is set aside with its reason, whoever carried it. A
-request (`VERB=request MODE=plan`) addressed to a cell or a host wakes that host's receiver: it says `take`, and only the
-first take in the carrier's order runs the prompt through `MESH_WAKE` (Claude with the permission mode the request
-asked for, or Codex), keeps the capture in `MESH_HOME/captures` before it is sent, and sends it home as the answer.
+Recognition is the circle, read in that order (`carry.read` folds each arrival into a `carry.state`). The first host's
+announcement founds it; each later one is a proposal, and its host's signals are set aside until a host the circle has
+established endorses it, as the participant circle's roles endorse a roster before it is established. A withdrawal by
+the host itself, or by as many established hosts as `carry.choices` asks, sets that key's later signals aside; what it
+said before stays. A key is replaced by proposing the new one and withdrawing the old. An arrival signed by a key the
+circle does not hold for its writer's host, or from a host it does not hold, is set aside with its reason, whoever
+carried it.
+
+A request (`VERB=request MODE=plan`) addressed to a cell or a host wakes that host's receiver. It says `take` with a
+lease (`carry.lease`: the Unix second until which it holds, the clock's second plus the `lease` row), and the first
+take since the last lapse holds the request. While a lease holds no other cell acts. When it has passed with no
+answer, a receiver says `lapse`, naming the take, and the request is due again for any cell it is addressed to. Only
+the holder's answer is recognized; a later answer is set aside, and a holder whose lease passed while it worked keeps
+its capture and sends nothing. The prompt runs through `MESH_WAKE` (Claude with the permission mode the request asked
+for, or Codex), the capture is kept in `MESH_HOME/captures` before it is sent, and it goes home as the answer.
+
+A fold is a signed `carry.state`: the circle and what is still read (each cell's latest presence, open offers and
+their marks, the requests already answered). `mesh-fold` writes it as `folds/<id>.ck` and takes the cells' files and
+older folds out of the branch's tree; `mesh-arrive` and `mesh-listen` fold when the files after the newest fold reach
+the `fold-after` row. A reader takes the newest fold, signed by a host its own state holds as established, and the files
+after it; `MESH_FROM=start` reads every file from the first instead, from the trees before each fold.
 
 The federation node bus of the Coherence Network is the second carrier (`MESH_BUS`). A host is the node named by its 16
 hex digits; `mesh-arrive` registers it, and each signal but presence is also posted as a message whose payload holds the
 sealed signal and whose text says it in words, so a node there reads it as it reads its board. Reading takes the
-host's inbox, direct and broadcast: a carried signal is checked against the same roster, so the bus enrolls nobody, and
+host's inbox, direct and broadcast: a carried signal is checked against the same circle, so the bus enrolls nobody, and
 a message there in a name alone is shown as `board` data. On a host that keeps the Network's board
 (`~/.coherence-network/agent-coord.board`) each signal is also a line of it, and `mesh-arrive` shows its last lines.
 
-`flow-reconnection` holds this against two clones of one remote with two private homes: both arrive, ask and answer
-with their pushes interleaved, read back the same dialogue in the same order, set aside a request in one's name signed
-by a key the roster does not hold, and a signed request wakes the other, whose capture comes home.
+`flow-reconnection` holds this against two clones of one remote with two private homes and three cells: the second
+host is set aside until it is endorsed; they ask and answer with their pushes interleaved; a request in one's name
+signed by a key the circle does not hold is set aside; a taker that stops before answering holds its request until its
+lease passes, then a second cell takes it and one answer comes home; readers of the fold answer what readers from the
+first file do; and the withdrawn key's next signal is set aside.
