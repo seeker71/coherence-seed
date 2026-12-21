@@ -3331,8 +3331,8 @@ resident-states: ck seed-run
 	  case "$$out" in "(list yes "*) echo "resident states: $$out (agree, texts, values, turns whose mask was read back, of them with lanes at different positions, mask cells)";; \
 	    *) echo "resident states: a text's state or next token differs from llama.cpp's, the device mask from the CPU's, or the worker was given its mask: $$out"; exit 1;; esac; \
 	  between=$$(cat "$$work/between"); \
-	  case "$$between" in 'node (#16 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place: $$between"; exit 1;; esac; \
-	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them"
+	  case "$$between" in 'node (#16 #33 #33 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place, or a turn took more than one command buffer or copied a byte (metal.turn-costs): $$between"; exit 1;; esac; \
+	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them, and its turns, each one command buffer with nothing copied inside it: $$between"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \

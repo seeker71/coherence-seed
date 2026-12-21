@@ -531,7 +531,7 @@ Stages in the submission share the allocations and one pipeline per distinct ent
 | `metal.specialization` | UTF-8 function name and an ordered list of `metal.constant-value` nodes |
 | `metal.constant-value` | Metal function constant index, Metal scalar data type and its native payload bytes |
 | `launch.view` | Zero-based input buffer index, byte offset |
-| `launch.inline` | An immutable byte leaf of 1–4,096 bytes, copied by Metal into this argument slot |
+| `launch.inline` | An immutable byte leaf of 1–4,096 bytes. A recorded turn copies it once, when its plan is recorded, into a buffer the plan's call list owns, and binds that buffer; a turn encoded directly has Metal copy it into the slot |
 | `launch.grid` | `launch.threads` or `launch.groups`, extent, threads per group, dynamic threadgroup bytes at index zero, buffer barrier before dispatch |
 | `launch.dimensions` | Positive X, Y and Z sizes for the extent or the threadgroup |
 

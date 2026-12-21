@@ -123,8 +123,17 @@ filled with 0xa5 before the CPU form runs, and the two answers are compared. Eac
 `metal.trials`: turns, turns that answered the same, bytes compared, and nanoseconds on the device and on
 the CPU. The answers are the same when their bytes are, or, for a turn whose largest stated bound is
 above 0, when each Float32 word is within that many units in the last place. A difference is a
-`trial` row. The cheaper form that answered the same is kept in the turn's
-`metal.turn-choice` row, and later turns of that plan run in it.
+`trial` row. The cheaper form that answered the same is kept as a
+`metal.turn-chosen` row of `metal.turn-choices`, naming the plan and the model mounted (its identity, so its
+library), and later turns of that plan on that model run in it; another model with the same stages learns its own.
+
+What a turn costs is held in the worker's region as `metal.turn-costs`, a `metal.turn-cost` row: turns,
+command buffers, copies made inside turns, copies made once when a plan was recorded, inputs copied into
+place and readbacks copied out. Any shell asks it while the worker runs:
+`printf '/ck.resident.N\n(held metal.turn-costs)' | ./ck text region/ask.ck region/all.ck`. Each turn is one
+command buffer, and nothing is copied inside it: a recorded plan's argument bytes and constants are bound
+from a buffer its call list owns, its inputs are led to where their leaves lie and its readbacks are read
+where they were written. `make resident-states` and `ground/matvec-pair.ck` hold that.
 
 `ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
 by the CPU form, a `late commit` row and a `fallback` row are written, and the device answers the next
