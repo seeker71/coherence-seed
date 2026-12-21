@@ -346,6 +346,7 @@ identity-audit: ck
 	    if "$$@" > "$$d/$$item" 2>&1 && unchanged; then echo "ok $$item" >> "$$d/status"; \
 	    else echo "failed $$item" >> "$$d/status"; tail -c 500 "$$d/$$item"; exit 1; fi; }; \
 	  observe replay $(MAKE) -s identity-replay; \
+	  observe continuity $(MAKE) -s binding-continuity; \
 	  observe restart $(MAKE) -s identity-restart; \
 	  hosts() { $(MAKE) -s settled-hosts > "$$d/processors" && cat "$$d/processors" && grep -q 'reconstruct matching' "$$d/processors"; }; \
 	  observe environments hosts; \

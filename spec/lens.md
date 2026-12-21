@@ -68,6 +68,15 @@ derives a separate snapshot of binding versions (see `spec/node-encoding.md`, se
 `make merge-nodes` joins changes of the lexicon by their words. `make views` installs
 the driver for merges and rebases. `lens/hands.ck` reports how entries were allocated.
 
+`make binding-continuity` compares the prior lexicon with the current one.
+A name present in both must keep its entry, even if every caller was
+rewritten to match a new number. The check reports the name and both
+numbers. It runs before reuse of a settled verdict. The comparison uses
+`BASE` by default. For recovery from a coordinated rewrite, set
+`IDENTITY_BASE` to the last revision with verified entries. Other checks
+still compare against `BASE`. A source archive without Git history can
+verify the current graph but cannot establish continuity with its parent.
+
 The home lens reads through the BMF cursor. The half-open byte ranges in `lens.patterns`
 separate words. A row of `lens.ops` gives a spelling, a two-hole template and its precedence.
 For example, `>` fills the holes of `lt` in reverse order. Printing always uses the direct

@@ -1002,6 +1002,8 @@ MERGE_AGAIN = $(MAKE)
 WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   peek=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$1 == "json.peek" { print $$2 }'); \
   printf '%s\n%s\n%s\n%s' lens/words.ck json.peek '\#5000000000000000001' '"json.peek"' | ./ck text lens/replace.ck lens/all.ck > "$$mw/planted.ck"; \
+  moved=$$(./ck text lens/continuity.ck < "$$mw/planted.ck"); \
+  test "$$moved" = "$$(printf 'json.peek\t5000000000000000001\t%s' "$$peek")" || { echo "settled: reassigned reference not identified: $$moved"; exit 1; }; \
   test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \
   view() { ./ck text lens/to-words.ck lens/all.ck < "$$1" | tr '\n' ' ' | tr -s ' '; }; \
   made() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/$$1.ck"; }; \
@@ -1052,7 +1054,21 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
 # Reconstruct binding versions, check uniqueness and verify references beside the ground flows.
 # Deriving takes most of a minute of one core, so a tree that held is noted under the digest of ck, every node file, the list
 # SETTLED and these recipes, beside the kept kinds, and is not derived again while they are as they were.
-settled-held: ck
+# Check the prior allocation even on a cache hit. A matching current lexicon and
+# current graph alone cannot detect a coordinated rewrite of both.
+IDENTITY_BASE ?= $(BASE)
+binding-continuity: ck
+	@set -e; $(SAID) base=$$(git rev-parse -q --verify "$(IDENTITY_BASE)^{commit}" 2>/dev/null || true); \
+	  if [ -n "$$base" ]; then \
+	    work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	    git show "$$base:lens/words.ck" > "$$work/prior"; \
+	    ./ck text lens/continuity.ck < "$$work/prior" > "$$work/moved" || { head -c 240 "$$work/moved"; exit 1; }; \
+	    if [ -s "$$work/moved" ]; then echo "settled: existing names changed identity since $$base (word, previous entry, current entry)"; cat "$$work/moved"; exit 1; fi; \
+	  elif [ "$(IDENTITY_BASE)" != origin/main ]; then echo "settled: could not resolve $(IDENTITY_BASE)"; exit 1; \
+	  else echo "settled: no prior revision $(IDENTITY_BASE) available to compare"; fi
+
+.PHONY: binding-continuity
+settled-held: ck binding-continuity
 	@set -e; $(SAID) key=$$({ $(KINDS_KEY); echo '$(SETTLED)'; shasum -a 256 Makefile ground/checks/packages.mk; } | shasum -a 256 | cut -c1-64); kept="$(KINDS_KEPT)/settled.$$key"; \
 	  if [ -f "$$kept" ]; then touch "$$kept"; echo "settled: stable references have unique bindings and complete digests (as derived before at this content)"; exit 0; fi; \
 	  $(SETTLED_NUMBERED); $(WORDS_DERIVE); \
