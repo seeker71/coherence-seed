@@ -246,7 +246,7 @@ mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
 # The definition closure used to reconstruct the binding environment.
-SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck form/verified-wadd.ck \
+SETTLED = translation/json.ck nums/slots.ck nums/antt.ck nums/core-terms.ck nums/evidence.ck form/verified-wadd.ck \
   form/async.ck form/batches.ck form/built.ck form/compile.aarch64.ck form/compile.ck form/decode.ck form/digest.aarch64.ck \
   form/heat.ck form/hot.ck form/interchange.ck form/lean.ck form/matvec.aarch64.ck form/opt.ck form/read.ck form/sha256.ck \
   form/store.ck form/walked-layout.ck form/walked-ledger.ck form/word-binary.ck ice/ice.ck region/asking.ck region/header.ck region/index.ck \

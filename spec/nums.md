@@ -1854,6 +1854,20 @@ The following paths run on that catalogue. The ground programs with the prefix
   the compiler and declaration in the running process. `ground/profile-clock.ck`
   counts compiler calls across unrelated edits, callee replacement and rollback.
   It also checks an indirect caller and a call whose missing target appears.
+
+`run.explain-code` takes an entry registered by `run.declare`. For a native
+program it returns a `nums.artifact` node. The entry stays fixed. Content
+identifies the source declaration. The semantic digest covers the declaration
+with the actual callees read by the compiler. It is conservative, so an
+equivalent rewrite can change it. The execution digest covers the target and
+program bytes. Input rows identify the subject and digest of each interface,
+implementation, computation, runtime and specialized result the compiler used.
+
+For verified addition the semantic digest names the checked sum. The installer
+holds its artifact at `a64.wadd-evidence` after successful publication. A
+commuted addition keeps that semantic identity while its proof input and
+execution change. Rejection preserves the incumbent evidence. The evidence
+describes a check and does not authorize another installation.
 - `(r.cast value B rule)` compiles between integer layouts and hardware float layouts.
   The rounding and range rules are separate columns. Exact conversion checks the
   round trip. Truncation corrects a rounded magnitude that went too far. Saturation
