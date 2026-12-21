@@ -1846,8 +1846,14 @@ The following paths run on that catalogue. The ground programs with the prefix
   x7 and its answer in x0 and x1, so two declarations that call each other stay in machine
   code. Between declarations an argument is converted to the callee's parameter as a slot
   converts it, a whole number extended by its own sign. A callee that
-  does not compile fails the whole leaf. `run.declare` counts the declarations of entries, and
-  code compiled before the newest one is compiled again at its next call.
+  does not compile fails the whole leaf. Both emitters record the declarations
+  they read, including absent targets. A program stays current within the
+  declaration era. After `run.declare`, `run.code-of` compares those reads to
+  live declarations. It reuses a matching program with its result layout
+  and refusal information, or compiles a new version. The history belongs to
+  the compiler and declaration in the running process. `ground/profile-clock.ck`
+  counts compiler calls across unrelated edits, callee replacement and rollback.
+  It also checks an indirect caller and a call whose missing target appears.
 - `(r.cast value B rule)` compiles between integer layouts and hardware float layouts.
   The rounding and range rules are separate columns. Exact conversion checks the
   round trip. Truncation corrects a rounded magnitude that went too far. Saturation
