@@ -2066,23 +2066,25 @@ independently approved digest. Under the directory lock it checks that the
 history repeats the approved head or extends it by one revision. It checks
 the packages in an isolated scope and writes their canonical numeric source
 under the full digest. After verifying the stored bytes, it replaces HEAD by
-atomic rename. An interrupted write can leave an unused object. A reader
-continues to see the previous head until the rename.
+atomic rename. Publication returns the owner's receipt, the pair
+`(tuple directory expected)`. Keep the latest receipt separately from
+the installation. A crash before the rename leaves the previous head
+in force. If the head changed before the receipt was saved, repeat the
+approved publication to recover the receipt.
 
-`nums.resume-search directory` checks HEAD and the selected history, then
-compiles just its active revision and returns that revision's report.
-The component installer restores interface dispatch alongside the plans.
-The reader needs neither the source checkout of the
-installed package nor a digest passed on each invocation. The directory
-owner controls which history is current. The checksum catches damage.
-Anyone able to replace the entire trusted directory can restore an older
-valid copy. The lower-level `nums.save-search` and `nums.restore-search`
-operate on a single object with a supplied digest.
+`nums.resume-search receipt` compares the receipt with HEAD under the
+directory lock before loading a package. It checks the selected history,
+compiles only its active revision and restores component dispatch. A
+stale receipt or a restored older directory fails before compilation.
+The owner supplies the current receipt. Restoring both the receipt and
+the directory to the same past state defeats this check. The lower-level
+`nums.save-search` and `nums.restore-search` operate on a single object
+with a supplied digest.
 
-For a compiler installation, load `nums/checkpoint.ck` first, then hold the private directory at
-`nums.boot-directory` before loading `nums/run.ck`. This selects the
-installed compiler. A missing or invalid selection fails startup. With no
-directory configured the source bootstrap loads `nums/compile.ck`.
+For a compiler installation, load `nums/checkpoint.ck` first. Hold the
+receipt at `nums.boot-directory` before loading `nums/run.ck`. The
+installed compiler starts without its source checkout. With no installation
+configured the source bootstrap loads `nums/compile.ck`.
 
 `make identity-restart` interrupts a staging write, races two edits from
 one parent, checks the winning digest, refuses stale and damaged records,

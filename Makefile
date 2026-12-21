@@ -291,9 +291,11 @@ identity-restart: ck
 	  program() { printf '(seq (step (read (file "nums/checkpoint.ck"))) (let directory "%s" %s))' "$$owner" "$$1" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  program '(fault e.image)' > "$$work/fault"; if ./ck run "$$work/fault" > "$$work/expected"; then exit 1; fi; \
 	  program '(nums.initialize-search directory)' > "$$work/init"; \
-	  program '(seq (nums.resume-search directory) (jit.word-bits))' > "$$work/read"; \
+	  program '(seq (nums.resume-search (read (file "/dev/stdin"))) (jit.word-bits))' > "$$work/read"; \
+	  program '(seq (hold (quote (nums.search-op r.literal)) {tree layout | (fault "lowered before approval")}) (nums.resume-search (read (file "/dev/stdin"))))' > "$$work/watch"; \
 	  program '(nums.history-path directory (nums.history-head directory))' > "$$work/path"; \
-	  request() { printf '(list "%s" (list no %s) %s)' "$$owner" "$$1" "$$2" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
+	  receipt="$$work/accepted"; \
+	  request() { printf '(list "%s" (list no %s) %s %s)' "$$owner" "$$1" "$$2" "$${2:+\"$$receipt\"}" | ./ck text lens/to-nodes.ck lens/all.ck; }; \
 	  reject() { if ./ck run "$$1" > "$$work/refusal"; then echo "unexpected acceptance of $$1"; exit 1; fi; grep -q '^fault ' "$$work/refusal"; }; \
 	  publish() { ./ck run ground/nums-publish.ck < "$$work/$$1"; }; \
 	  stale() { reject ground/nums-publish.ck < "$$work/$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
@@ -302,7 +304,8 @@ identity-restart: ck
 	    request "$$expr" "" > "$$work/slot.$$side"; \
 	    request "$$expr" yes > "$$work/$$side"; request "$$expr no" yes > "$$work/undo.$$side"; done; \
 	  request '(r.function (b.function int) (list) (r.block (r.return 32)))' no > "$$work/wrong"; \
-	  ./ck run "$$work/init" > "$$work/genesis"; reject "$$work/read"; \
+	  ./ck run "$$work/init" > "$$work/genesis"; \
+	  printf '(list "%s" no)' "$$owner" | ./ck text lens/to-nodes.ck lens/all.ck > "$$receipt"; reject "$$work/read" < "$$receipt"; \
 	  publish base > "$$work/key"; cp "$$checkpoint" "$$work/good"; original=$$(./ck text "$$work/path"); \
 	  reject "$$work/init"; stale wrong; \
 	  staging=$$(./ck text ground/nums-publish.ck < "$$work/slot.31"); \
@@ -313,27 +316,36 @@ identity-restart: ck
 	  until [ -s "$$work/prefix" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 3000; sleep .02; done; \
 	  wait "$$reader"; reader=; kill -KILL "$$writer"; wait "$$writer" 2>/dev/null && exit 1; writer=; exec 3>&-; rm "$$part"; \
 	  cmp "$$checkpoint" "$$work/good"; \
-	  restored() { got=$$("$$runner" run "$$work/read"); test "$$got" = 'node [#4 40]' || { echo "$$got"; exit 1; }; }; \
+	  restored() { got=$$("$$runner" run "$$work/read" < "$$receipt"); test "$$got" = 'node [#4 40]' || { echo "$$got"; exit 1; }; }; \
 	  runner=./ck; restored; \
 	  mkdir "$$work/cold"; git ls-files '*.ck' | grep -v -x 'nums/compile.ck' > "$$work/nodes"; \
 	  tar -cf "$$work/tree.tar" -T "$$work/nodes"; tar -xf "$$work/tree.tar" -C "$$work/cold"; \
-	  cold() { cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && printf '%s' "$$owner" | ./ck run ground/nums-cold.ck) || { echo "$$got"; exit 1; }; \
+	  cold() { cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && ./ck run ground/nums-cold.ck < "$$receipt") || { echo "$$got"; exit 1; }; \
 	    test "$$got" = 'node (#16 [#4 40] [#4 2a])' || { echo "$$got"; exit 1; }; }; \
-	  observed() { got=$$(printf '%s' "$$owner" | "$$runner" run ground/nums-restart.ck); test "$$got" = "node (#16 $$1 [#4 40])" || { echo "$$got"; exit 1; }; }; \
+	  observed() { got=$$("$$runner" run ground/nums-restart.ck < "$$receipt"); test "$$got" = "node (#16 $$1 [#4 40])" || { echo "$$got"; exit 1; }; }; \
+	  cp -R "$$owner" "$$work/prior"; cp "$$receipt" "$$work/prior-receipt"; \
 	  publish 31 > "$$work/out.31" & one=$$!; publish 32 > "$$work/out.32" & two=$$!; \
 	  if wait $$one; then winner=31; loser=32; ! wait $$two || exit 1; else winner=32; loser=31; wait $$two; fi; \
 	  cmp "$$work/expected" "$$work/out.$$loser"; stale "$$loser"; stale base; restored; \
 	  current=$$(./ck text "$$work/path"); test "$$current" != "$$original"; \
 	  test "$$current" = "$$(./ck text ground/nums-publish.ck < "$$work/slot.$$winner")"; \
 	  observed '#33'; cold; \
-	  cp "$$current" "$$work/object"; cp "$$original" "$$current"; reject "$$work/read"; \
-	  head -c 48 "$$work/object" > "$$current"; reject "$$work/read"; cp "$$work/object" "$$current"; \
-	  cp "$$checkpoint" "$$work/won"; head -c 48 "$$work/won" > "$$checkpoint"; reject "$$work/read"; cp "$$work/won" "$$checkpoint"; \
+	  program '(fault "lowered before approval")' > "$$work/lower"; reject "$$work/lower"; cp "$$work/refusal" "$$work/lowered"; \
+	  reject "$$work/watch" < "$$receipt"; cmp "$$work/refusal" "$$work/lowered"; \
+	  refuse_prior() { reject "$$work/watch" < "$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
+	  mv "$$receipt" "$$work/approved"; cp "$$work/prior-receipt" "$$receipt"; refuse_prior "$$receipt"; \
+	  publish "$$winner" > "$$work/repeated"; cmp "$$receipt" "$$work/approved"; cmp "$$work/repeated" "$$work/out.$$winner"; \
+	  mv "$$owner" "$$work/latest"; mv "$$work/prior" "$$owner"; refuse_prior "$$receipt"; \
+	  reject ground/nums-cold.ck < "$$receipt"; cmp "$$work/expected" "$$work/refusal"; \
+	  mv "$$owner" "$$work/prior"; mv "$$work/latest" "$$owner"; restored; \
+	  cp "$$current" "$$work/object"; cp "$$original" "$$current"; reject "$$work/read" < "$$receipt"; \
+	  head -c 48 "$$work/object" > "$$current"; reject "$$work/read" < "$$receipt"; cp "$$work/object" "$$current"; \
+	  cp "$$checkpoint" "$$work/won"; head -c 48 "$$work/won" > "$$checkpoint"; reject "$$work/read" < "$$receipt"; cp "$$work/won" "$$checkpoint"; \
 	  publish "undo.$$winner" > "$$work/rollback"; stale "$$winner"; restored; \
 	  rolled=$$(./ck text "$$work/path"); test "$$rolled" != "$$original"; test "$$rolled" != "$$current"; \
 	  observed '#32'; cold; \
 	  if [ "$$(uname -s)" = Darwin ]; then case "$$(uname -m)" in arm64) cpu=x86_64;; *) cpu=arm64;; esac; $(darwin_test_runner); restored; cold; fi; \
-	  echo "checkpoint: interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
+	  echo "checkpoint: a restored older directory failed before lowering, interrupted publication kept the old compiler, one competing edit won, stale and damaged histories refused, rollback skipped the superseded body and native addition returned 42 without nums/compile.ck"
 
 # Record independent checks for a single revision. A failed command keeps its log.
 .PHONY: identity-audit
