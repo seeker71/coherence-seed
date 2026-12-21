@@ -3369,10 +3369,12 @@ RESIDENT_TEXT_STATES = : "$${RESIDENT_MANIFEST:?Set RESIDENT_MANIFEST to its sin
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (lens.to-store (child (child (read (file "/dev/stdin")) 1) 5)))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/shape-of"; \
 	  ./ck text "$$work/shape-of" < "$$work/manifest" > "$$work/shape"; \
 	  mkfifo "$$work/turns" "$$work/returns"; asked=/ck.resident.$$$$; \
-	  CK_FB=$$asked CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; exec 8>"$$work/turns"; \
-	  printf '%s\nduring' $$asked | ./ck text "$$work/store" 7<ground/asked-worker.ck > "$$work/during" 8>&- & asker=$$!; \
-	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <"$$work/returns" 3<"$$work/ids" 6<"$$work/shape" > "$$work/turned" 8>&- || true; wait "$$asker" || true; \
-	  printf '%s\nresident' $$asked | ./ck run ground/asked-worker.ck > "$$work/between" 8>&- || true; exec 8>&-; wait "$$worker"; $(call fb,drop $$asked) > /dev/null 2>&1 || true; \
+	  CK_FB=$$asked CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./seed-run "$$work/image" <"$$work/turns" >"$$work/returns" & worker=$$!; exec 8>"$$work/turns" 9<"$$work/returns"; \
+	  printf '%s\narm' $$asked | ./ck run ground/asked-worker.ck > "$$work/armed" 8>&- 9<&- || true; \
+	  printf '%s\nduring' $$asked | ./ck text "$$work/store" 7<ground/asked-worker.ck > "$$work/during" 8>&- 9<&- & asker=$$!; \
+	  ./ck text "$$work/store" 7<model/text-states.ck 5>"$$work/turns" <&9 3<"$$work/ids" 6<"$$work/shape" > "$$work/turned" 8>&- 9<&- || true; exec 9<&-; wait "$$asker" || true; \
+	  printf '%s\nresident' $$asked | ./ck run ground/asked-worker.ck > "$$work/between" 8>&- || true; \
+	  printf '%s\ntrial' $$asked | ./ck run ground/asked-worker.ck > "$$work/trial" 8>&- || true; exec 8>&-; wait "$$worker"; $(call fb,drop $$asked) > /dev/null 2>&1 || true; \
 	  case "$$(head -c 5 "$$work/turned")" in CKNOD) ;; *) echo "resident states: the turns gave no states: $$(cat "$$work/turned")"; exit 1;; esac; \
 	  printf '%s' '(seq (step (read (file "lens/all.ck"))) (step (read (file "nums/access.ck"))) (lens.to-store (nums.member-access list 0 (read (file "/dev/stdin")))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/states-of"; \
 	  ./ck text "$$work/states-of" < "$$work/turned" > "$$work/states"
@@ -3391,7 +3393,10 @@ resident-states: ck seed-run
 	    *) echo "resident states: a text's state or next token differs from llama.cpp's, the device mask from the CPU's, or the worker was given its mask: $$out"; exit 1;; esac; \
 	  between=$$(cat "$$work/between"); \
 	  case "$$between" in 'node (#16 #33 #33 #33 #33 #33 #33 '*) ;; *) echo "resident states: asked through its region between turns, the worker's held copied and bound inputs differ from its cells read in place, or a turn took more than one command buffer or copied a byte (metal.turn-costs): $$between"; exit 1;; esac; \
-	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them, and its turns, each one command buffer with nothing copied inside it: $$between"
+	  echo "resident states: the worker, asked through its region, answered its bound inputs while its turns ran, the mask not among them, and between turns its held copied and bound inputs as its own cells hold them, and its turns, each one command buffer with nothing copied inside it: $$between"; \
+	  trial=$$(for f in armed trial; do if [ "$$(head -c 4 "$$work/$$f")" = node ]; then sed 's/^node //' "$$work/$$f" | ./ck text lens/show-canonical.ck lens/all.ck; else cat "$$work/$$f"; fi; echo; done | tr -s ' \n' ' ' | sed 's/ $$//'); \
+	  case "$$trial" in '(list "node" yes) (list (list "node" (list 1 1 '*) ;; *) echo "resident states: one 3B turn on the CPU through compiled code did not answer the GPU turn's bytes (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed): $$trial"; exit 1;; esac; \
+	  echo "resident states: one 3B turn answered on the CPU through compiled code as the GPU answered it, byte for byte (armed, trials: turns same bytes device-ns cpu-ns, costs: ns by the clock, processor us, load, agreed): $$trial"
 
 	@set -eu; work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  unset LOCAL_MODEL_SOCKET; export RELAY_GGUF="$$RESIDENT_GGUF"; \

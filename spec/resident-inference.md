@@ -105,7 +105,12 @@ and `kernel_mul_mv_mma_q6_K_f32_nt4_rt1`, under the names of the library made ou
 `make resident-manifest` links them in place of its modules. Their block structs are emitted from the
 rows of `gguf.blocks` (`nums/gguf-blocks.ck`): each part's size, where each code's bits lie, and where
 each group's scale and minimum lie. The same rows give `metal.gguf-weights`, which `metal.mma-rows`
-reads for the CPU forms `metal.q4k-mma` and `metal.q6k-mma`, with bound 0. They follow the kernel's
+reads for the CPU forms `metal.q4k-mma` and `metal.q6k-mma`, with bound 0. They also write
+`metal.block-weight`: `gguf.code-node` and `gguf.scale-node` make, from each kind's row, the node that
+reads one weight from its block with nothing looked up while it runs, and the weights' halves and
+fused steps are the hardware's (`f32.fma` is an op.vector word, flushed as the GPU flushes). When
+`metal.cpu-ready` compiles `metal.fast-sum`, it notes `metal.fast-rows`, and `metal.mma-rows` reads each
+row's blocks through that compiled code, in the kernel's order, about 20 ns a weight a token. They follow the kernel's
 order, measured on this GPU: each simdgroup takes every eighth chunk of 64, a chunk is eight 8×8
 multiplies, a multiply is one fused chain over its eight products, and the simdgroups' sums are added
 from zero in order. `metal.fused` is that fused step in exact integers, with flushed inputs. Weights
@@ -113,15 +118,18 @@ are the format's: for Q4_K, the half `d` and `dmin` read as floats, `d × scale 
 for Q6_K, `d × scale × (code − 32)`. The library made outside rounds Q4_K's `d / 16` to a half for
 the high codes, which moves the weight whenever `d` is below 2⁻¹⁰; that is 8,766,842 of the 3B file's
 9,461,760 Q4_K blocks. llama.cpp takes the format's weights on its other paths (`kernel_mul_mv_q4_K_f32`,
-which it runs for a few tokens). The other eleven kernels of a 3B turn have no source here, so its
-turn has no CPU form yet. A run can try another form by noting its own rows in `metal.cpu-forms`. The CPU form reads each
+which it runs for a few tokens). The other eleven kernels of a 3B turn have no source here, but each
+has a CPU form written from what it does, so a whole 3B turn has one. A run can try another form by noting its own rows in `metal.cpu-forms`. The CPU form reads each
 input where it lies in the region and writes the station's own buffers in place, so nothing is
 staged. It answers through the same readback as the device. When the
 turn's command was not committed in time, or the device declined it, the CPU form answers and a
 `fallback` row says so. While `metal.trial` is held, each turn runs both ways. The readback places are
 filled with 0xa5 before the CPU form runs, and the two answers are compared. Each trial adds to
 `metal.trials`: turns, turns that answered the same, bytes compared, and nanoseconds on the device and on
-the CPU. The answers are the same when their bytes are, or, for a turn whose largest stated bound is
+the CPU. Each also adds a `metal.trial-cost` row to `metal.trial-costs`: the CPU turn's nanoseconds by the
+clock, its microseconds of the processor, the load average of the last minute when it ended, and whether it
+agreed. A held count in `metal.trial` is spent one a turn. While the CPU form runs, `metal.cpu-stage` holds
+the stage it is at. A fault of the CPU form is kept as `metal.trial-fault`, and the device's answer stands. The answers are the same when their bytes are, or, for a turn whose largest stated bound is
 above 0, when each Float32 word is within that many units in the last place. A difference is a
 `trial` row. The cheaper form that answered the same is kept as a
 `metal.turn-chosen` row of `metal.turn-choices`, naming the plan and the model mounted (its identity, so its
@@ -134,6 +142,13 @@ place and readbacks copied out. Any shell asks it while the worker runs:
 command buffer, and nothing is copied inside it: a recorded plan's argument bytes and constants are bound
 from a buffer its call list owns, its inputs are led to where their leaves lie and its readbacks are read
 where they were written. `make resident-states` and `ground/matvec-pair.ck` hold that.
+
+`make resident-states` also runs one whole 3B turn on the CPU. Before the turns, it asks the worker to
+compile its CPU forms and hold `metal.trial` for one turn. The worker's image steps `form/compile.ck`
+before `metal.startup`, because a definition sees only the bindings made before its layer. Stepping the
+compiler through an ask would bind `compile` from outside, and every faster form would step aside while
+something watches. After the turns, it asks for `metal.trials` and `metal.trial-costs`, and refuses a CPU turn that
+did not answer the GPU's bytes. Its last line gives both rows, so the time the CPU turn took is read there.
 
 `ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
 by the CPU form, a `late commit` row and a `fallback` row are written, and the device answers the next

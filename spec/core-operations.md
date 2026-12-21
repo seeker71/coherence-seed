@@ -1513,6 +1513,11 @@ under entry 52. What it knows:
   position is a jump when nothing has overflowed before it, so a recursion written as a loop
   runs as a loop, to any depth.
 
+- the Float32 words `nums/f32.ck` marks `op.vector` (`f32.add`, `f32.sub`, `f32.mul`, `f32.div`, `f32.lt`,
+  `f32.widen` and `f32.fma`, three operands rounded once, a NaN made canonical as the walker makes it) as
+  the processor's own instructions on AArch64. A unit any of whose definitions uses one is compiled
+  whole on the form tier.
+
 For any other node the emitter emits a byte that `pack` refuses, so a recipe is compiled whole or
 not at all, and what is not compiled stays on the walker.
 
