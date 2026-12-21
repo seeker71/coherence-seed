@@ -1359,7 +1359,7 @@ define RECIPE_NAMES
 endef
 FLOWS := flow-walker flow-held flow-rows flow-exchange flow-signed-controls flow-derivative flow-stewardship flow-resume flow-dispatch flow-projection \
          flow-reconnection flow-render flow-translation-delivery flow-participant-account flow-translation-reference flow-key-recovery
-UNITS := $(sort recheck check-native-translated ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages settled-hosts store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
+UNITS := $(sort recheck ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-packages settled-hosts store-past-reservation $(FLOWS) $(CHECK_FLOWS) $(filter-out check-held-back,$(FULL_ONLY)))
 # The run's watch, shared by the full and deep runs and by make check. $(run_dir) makes the run's folder $$t, which the guard
 # ends with every group it names; $(pace_sampler) starts the sampler, which measures the machine beside the run into $$t/pace;
 # $(call run_open,NAME,FILE) starts the region ground/run.ck holds, names it in FILE, and gives the shell ask and tell, a row
@@ -2506,7 +2506,7 @@ kernel-suites: ck
 	  printf 'AnTT %d/%d, %d failed\nLean %d/%d, %d failed\n' "$$ant" "$$atotal" "$$((atotal-ant))" "$$lean" "$$ltotal" "$$((ltotal-lean))"; \
 	  test "$$atotal" -gt 0 && test "$$ltotal" -gt 0 && test $$((ant*10)) -ge $$((atotal*9)) && test $$((lean*10)) -ge $$((ltotal*9))
 
-# start-keep on each processor of $$cpus: the host's in check-native, the other one a Mac runs in check-native-translated.
+# start-keep on each processor of $$cpus: check-native runs it on the host's, and on a Mac beside it on the other one.
 define start_keep
   ( $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; for cpu in $$cpus; do $(start_runner); d="$$work/check-$$cpu"; mkdir -m 700 "$$d"; mkdir -m 700 "$$d/digests" "$$d/images" "$$d/digests-made" "$$d/digests-made-code" "$$d/images-made"; mkdir -m 500 "$$d/images-made/coherence-seed-images"; printf x > "$$d/digests-made-code/ice-off"; \
     taken() { env CK_DIGESTS="$$d/digests" CK_IMAGES="$$d/images" "$$runner" run "$$1" 2>&1; }; \
@@ -2525,8 +2525,8 @@ define start_keep
     done )
 endef
 
-# What check-native runs on each processor it is given, $$cpus: the host's own in check-native, and in
-# check-native-translated the other one a Mac runs, translated by Rosetta, which ground/units.ck leaves to the deep run.
+# What check-native runs on each processor it is given, $$cpus: the host's own, and on a Mac at the same time, in a folder
+# of its own, the other one, translated by Rosetta; each digests ground/digest-lengths.ck and a file read in pieces.
 define native_cpus
   ( mkdir "$$work/writer"; $(call fixture_worker,$$work/writer); \
     stored "$$(printf '(seq (note "cpu only" yes) (note "dir" "%s/"))' "$$work")" "$$work/matrix-dir"; \
@@ -2570,7 +2570,7 @@ define native_cpus
       done; echo "wadd: checked and entered on cold start and restart, refused a changed proof and intact code for x+x before entry" \
     );; esac; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
-      tally=/ck.tally.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
+      tally=/ck.tally.$$cpu.$$$$; CK_FB=$$tally ./ck run ground/add.ck >/dev/null; \
       got=$$(CK_WALKED=$$tally "$$runner" run ground/profile-clock.ck 2>&1) || got=failed; \
       reported() { printf 'region("%s") saved("run-processes")\n' "$$tally" | ./ck text nums/ask.ck; }; \
       first=$$(reported); CK_WALKED=$$tally "$$runner" run ground/add.ck >/dev/null; row=$$(reported); \
@@ -2599,7 +2599,7 @@ define native_cpus
         CK_SHARE=$$region.j env $$boot "$$peer" run "$$work/publish" $(MEMBER) > "$$work/published"; cat "$$work/resume" >&7; exec 7>&-; wait $$holder || { cat "$$work/resumed"; exit 1; }; cmp "$$work/published" "$$work/resumed" || { cat "$$work/published" "$$work/resumed"; exit 1; }; rm "$$work/held.$$cpu"; \
         for got in "$$alone" "$$beside" "$$reused"; do case "$$got" in 'node (#16 (#16) '*) ;; *) echo "native: $$cpu remake: a start made again differs: $$got"; exit 1;; esac; done; done; fi; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then ( \
-      export CK_NO_BOOT=1 CK_SHARE=/ck.view.$$$$ CK_SHARE_BYTES=67108864; mkfifo "$$work/go" "$$work/one"; \
+      export CK_NO_BOOT=1 CK_SHARE=/ck.view.$$cpu.$$$$ CK_SHARE_BYTES=67108864; mkfifo "$$work/go" "$$work/one"; \
       printf '(note "snapshot-gate" "%s/go")' "$$work" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/gate"; \
       "$$runner" run ground/substrate-far.ck $(MEMBER) region/places.ck "$$work/gate" > "$$work/snapshot" 2>&1 & reader=$$!; \
       ( exec 9>"$$work/go"; "$$runner" run /dev/stdin $(MEMBER) < "$$work/one" > "$$work/p1" 2>&1 9>&- & pub=$$!; exec 8>"$$work/one"; \
@@ -2609,7 +2609,7 @@ define native_cpus
       grep -Fxq 'node #33' "$$work/snapshot" && cmp "$$work/p1" "$$work/p2" || { cat "$$work/snapshot"; exit 1; }; rm "$$work/go" "$$work/one"; \
     ); fi; \
     if [ "$$host" = Darwin ] || [ "$$host" = Linux ]; then \
-      r0=/ck.turn.$$$$; mkfifo "$$work/turn"; \
+      r0=/ck.turn.$$cpu.$$$$; mkfifo "$$work/turn"; \
       printf '(tuple (held share.lane-word) (handle "lane turn") (id "lane turn"))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/turn-read"; \
       turn() { CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 "$$runner" run "$$1" $(MEMBER); }; \
       printf stay | CK_NO_BOOT=1 CK_SHARE_BYTES=67108864 CK_SHARE=$$r0 "$$runner" run ground/substrate-lane.ck $(MEMBER) > "$$work/maker.log" 2>&1 & mp=$$!; \
@@ -2632,20 +2632,19 @@ define native_cpus
         n=$$((n+1)); [ $$n -gt 400 ] && break; sleep 0.025; done; \
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
+    mkdir -m 700 "$$work/pieces-$$cpu"; CK_WALKED=$$steps "$$runner" run ground/digest-lengths.ck </dev/null > "$$top/lengths.$$cpu"; \
+    CK_DIGESTS="$$work/pieces-$$cpu" "$$runner" run "$$top/pieces.ck" </dev/null > "$$top/pieces.$$cpu"; \
     echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, a start is made again in a lane by this processor's remake leaf, alone, with a cold maker and joiner and across seed members after refusing a different catalogue, and on x86_64 code x64.floor writes reads the nodes a later member settled and takes numbers, truths, node values, parameters and answers of calls by name and by (self), ult, mod, need and when as the walker does, declining what it cannot tell apart, failing and not faulting over what it has no code for, with an ask in it seen and none in its hash leaf"; done
 endef
 
-check-native-translated: ck
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
-	  case "$$host/$$(uname -m)" in Darwin/arm64) cpus=x86_64;; Darwin/x86_64) cpus=arm64;; *) echo "native, translated: this host runs one processor"; exit 0;; esac; \
-	  export CK_NO_BOOT=1 CK_IMAGES=; \
-	  $(native_cpus)
-	@set -eu; $(SAID) case "$$(uname -s)/$$(uname -m)" in Darwin/arm64) cpus=x86_64;; Darwin/x86_64) cpus=arm64;; *) exit 0;; esac; \
-	  $(start_keep)
-
 check-native: ck
-	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; host=$$(uname -s); \
+	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; trap 'for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; rm -rf "$$top"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*|Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
+	  case "$$host/$$cpus" in Darwin/arm64) other=x86_64;; Darwin/x86_64) other=arm64;; *) other=;; esac; \
+	  CK_FB=$$steps ./ck run ground/add.ck >/dev/null; \
+	  for k in 1 2 3 4 5 6 7 8 9; do cat ice/seed.ck; done | head -c 2097451 > "$$top/pieces"; \
+	  printf '(id "%s" file)' "$$top/pieces" | ./ck text lens/to-nodes.ck lens/all.ck > "$$top/pieces.ck"; \
+	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ) || exit 1; $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck > "$$work/lean-suite" || { cat "$$work/lean-suite"; exit 1; }; \
@@ -2735,7 +2734,14 @@ check-native: ck
 	    got=$$(./ck run ground/cuda-dispatch.ck); test "$$got" = 'node #33' || { echo "CUDA dispatch returned $$got"; exit 1; }; \
 	    echo "CUDA: squares and dependency queues match Form"; \
 	  fi; \
-	  $(native_cpus)
+	  $(native_cpus); \
+	  if [ -n "$$other" ]; then wait $$half || { cat "$$top/other.log"; exit 1; }; cat "$$top/other.log"; fi; \
+	  want=$$(shasum -a 256 "$$top/pieces" | cut -c1-64); ran=0; \
+	  for c in $$cpus $$other; do ran=$$((ran+1)); \
+	    [ "$$(cat "$$top/pieces.$$c")" = "node [#1 $$want]" ] || { echo "native: $$c hashed a file read in pieces otherwise than shasum: $$(cat "$$top/pieces.$$c")"; exit 1; }; \
+	    cmp -s "$$top/lengths.$$cpus" "$$top/lengths.$$c" || { echo "native: $$c digests messages of 0 to 320 bytes otherwise than $$cpus"; exit 1; }; done; \
+	  printf 'region("%s") saved("run-processes")\n' "$$steps" | ./ck text nums/ask.ck | awk -F'\t' -v ran=$$ran '$$11 ~ /^\[bytes 67726f756e642f6469676573742d6c656e677468732e636b/ { n++; s[n] = $$3 } END { for (i = 2; i <= n; i++) if (s[i] != s[1]) exit 1; exit !(n == ran && s[1] > 0) }' || { echo "native: $$cpus $$other took other steps for ground/digest-lengths.ck"; exit 1; }; \
+	  echo "native: $$cpus $$other digest messages of 0 to 320 bytes alike in the same steps, and a file read in pieces as shasum does"
 	@case "$$(uname -m)" in arm64|aarch64) ;; *) echo "born in the print: the leaf born after the print is ice/ledger.ck's, code for AArch64, and this host is another: not run"; exit 0;; esac; set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; \
 	  printf '(bind #4097 {n | (if (0 < n) (call (self) (n - 1)) 0)})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/start.ck"; \
 	  printf '(seq (#4097 2000) (count (id "%s" file)))' "$$d/fresh" | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/program.ck"; \
@@ -3419,7 +3425,7 @@ clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
 	rm -rf .ck-images .ck-images.* .ck-ground.*
 
-.PHONY: recheck gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) check-native-translated ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
+.PHONY: recheck gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
 .PHONY: translate-local
 translate-local: ck
