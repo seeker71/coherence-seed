@@ -49,6 +49,14 @@ cell `"field"` of the run it is called in, `(field.want cell topic reach)` adds 
 `(field.heard cell)` answers the unacknowledged events that cell welcomes, in the order told. A
 program that loads `field/field.ck` keeps its own field in its own region the same way.
 
+In a member of a named substrate that holds the channel package (`share/channel.ck`), `field.say` also rings:
+for each interest whose cell is `(join field.lane (tuple k))` and that welcomes the event, it puts the event's
+handle into the inbox of lane k (`share.channel-put`), so a cell in that lane sleeps on its bell until it is rung
+rather than reading the field's cell. A lane is handed only a node no fail can reach: an event told while a
+choice is open waits in the cell `"field.ringing"` and is rung once every open choice has closed (`after`), or
+at the next ring if the branch that told it failed. `make check-live` holds it: a watcher in another lane of a
+running program's substrate is rung by each of the three verdicts of its trials (`form/ab.ck`).
+
 An interest can narrow its reach with `(join field.filter (tuple "local" text "gpu-ms"))`.
 The second part matches the blueprint of what the event gives. The third requires a cost row
 with that resource. Use `no` in either position to leave it unrestricted.

@@ -33,26 +33,32 @@ On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocat
 
 A running program can be offered a new implementation of one of its entries, by an ask from outside or from
 inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value called
-through `(call (self))`, tried through a binding of the value itself. Each later call of e runs the candidate
-with its own name bound to itself, its notes held and taken back, and then the implementation in place, on the
-same arguments; the implementation's own calls of e run as itself. Every answer the implementation in place gives
-is compared with the candidate’s answer at that place, up to 256. Both sides must give the same number
-of answers and note the same cells with the same final values. Private trial keys have their own blueprint.
+through `(call (self))` or through a name, tried through a binding of the value itself. Each later call of e runs
+the candidate with its own name bound to itself, its notes held and taken back, and then the implementation in place,
+on the same arguments, both where the caller stands; the implementation's own calls of e run as itself, not as
+further trials. Every answer the implementation in place gives is compared with the candidate’s answer at that place,
+up to 256, and the caller sees only the implementation's answers until a verdict: a call that opened no choice
+commits its own trial, and one that may answer again holds the trial open until its caller asks no more. Both sides
+must give the same number of answers, and at each answer the cells the candidate had noted by then must hold
+what the implementation has noted, counted from the end of the trial's own work for the answer before. Private trial keys have their own blueprint.
 The sampler follows the entry’s binding chain and checks live outside bindings. The cell `"ab"` holds
-a row for each entry with both implementations, calls compared and the first call that answered otherwise
-with its arguments, and each side's steps and clock nanoseconds to its first answer. Each side counts steps in
+a row for each entry with both implementations, calls compared, the first call that answered otherwise
+with its arguments and why (the answer at its place, how many each gave, the cell, or the steps or clock that
+decided), and each side's steps and clock nanoseconds to its first answer. Each side counts steps in
 its binding and transitively named callees once per binding, summed over calls where both sides walked.
 Darwin uses the raw monotonic clock. A candidate that differs is dropped at that call. After n calls
 that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
 equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
-beside the other, and dropped otherwise.
+beside the other, and dropped otherwise. Each verdict is a `field.event` of topic `ab.verdict` that gives the row; in a
+member of a named substrate it rings the lane of every interest of a `field.lane` cell that welcomes it.
 `make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes. `fb.cell-whole` looks up
 the key in the content index and checks the key and value against their lanes' settled counts. It retries
 once if a collection has moved the nodes. A value still settling or a collection in progress gives no answer.
-`ground/ab-trial.ck` holds six outcomes in one run, among them a candidate
-that differs only through its own recursion, a generator whose second answer differs and a candidate whose
-notes do not stand; `make check-live` offers three from a second process to a running program and reads them
-from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
+`ground/ab-trial.ck` holds its outcomes in one run: among them a candidate that differs only through its
+own recursion, generators kept for fewer steps, refused at the answer that differed after a choice, for their
+cost or for one answer more, a recursive recipe value kept with its recursion run as the incumbent, and a cell
+that heard each verdict once; `make check-live` offers three from a second process to a running program that is
+a member of a substrate, and a watcher in another lane sleeps until each verdict rings it. What is open is the group `ab` of `floor/records.ck`.
 An ask sent through `region/lend.ck` is lent what it loads: the run takes back every binding and note the ask
 made when it ends, and writes back the counts of each of its own bindings the ask walked through, in Form. So an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has neither and
 read its own recipes in words without changing them; `make check-live` does so twice and finds the run's own
