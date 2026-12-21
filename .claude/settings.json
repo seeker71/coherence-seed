@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && make -s mesh-arrive TOOL=claude 2>&1 | tail -n 40",
+            "timeout": 90
+          }
+        ]
+      }
+    ]
+  }
+}

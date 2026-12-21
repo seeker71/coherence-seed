@@ -64,7 +64,8 @@ to `mesh/announce.ck`. Use `no` for all subscribers. Export the event as materia
 authorized recipient. After the normal pull and `mesh/take.ck`, pass the announced reference
 and the opened node to `(field.receive ref event)` in the receiving field. It checks the
 reference and event structure and ignores a duplicate while the event is present.
-The reference identifies the content. The writer name is self-reported.
+The reference identifies the content. Within one host the writer name is self-reported; an event carried between
+machines is sealed with its host's key and heard only when the roster holds that key ([Cells on many machines](cell-mesh.md#cells-on-many-machines)).
 
 
 ## From a shell, a session or a script
