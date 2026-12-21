@@ -34,6 +34,8 @@ child is a list that keeps the public recipes, blueprints and constants reachabl
 expands module imports once per image and freezes the resulting graph in dependency order;
 a file that a statement of the initialization reads as data, such as a package handed to
 `part.load`, is read when the image is packed, since the image runs where there are no files.
+The packer follows initialization through `let` bindings, including module imports
+in their bodies. Quoted data remains untouched.
 The export list can carry arbitrary user data. Argument names and the lexicon live in the
 authoring lens. The `nums.image` method `image.then(dependency, application)` in
 `nums/images.ck` composes two manifests. Initialization runs in that order, and public
@@ -1959,44 +1961,68 @@ Form's `outcome` does (a writer writes it with the try of its language, `attempt
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
 
-### Specializing branch templates with AnTT
+### Optimizing generated Form plans
 
-The search compiler asks the same `ks.face-op` reducer as AnTT replay for
-the two restrictions of a conjunction or disjunction. The left operand is
-fixed to top or bottom and the right operand stays symbolic. For a conjunction
-this gives the right operand or false. For a disjunction it gives true or the
-right operand. The compiler uses these results to build a lowering recipe
-once when loading the operation table. It checks the derived template against
-the installed blueprint before replacing it. A different template retains its
-own lowering. The same emitter handles the two branches of `r.if-else`.
+The NUMS search compiler uses the same AnTT face reducer as kernel replay.
+It fixes the left operand of a meet or union to each endpoint and leaves
+the right operand symbolic. These results determine which arm returns a
+constant and which evaluates the right operand. The compiler specializes
+a lowering only when its derived template matches the installed blueprint.
+A known Boolean condition leaves only the selected arm in the plan. A
+single-arm choice retains the cut boundary. Dynamic conditions preserve
+operand order and short-circuit behavior.
 
-Only lowering changes. The generated Form plan keeps the original operand
-order and cut scope. This saves repeated template substitution during
-compilation and when `nums.search-direct` visits a branch at runtime.
-The default eager evaluator already paid that cost during compilation.
+When both operands are plain integer constants, the compiler tries the
+bounded natural evaluator used by Lean replay. The operation and its
+installed lowering must both match. Negative operands, a negative
+difference, overflow and zero divisors keep the original operation.
+A folded comparison can select an arm of a conditional. A constructor
+with a fixed shape and only literal or quoted fields becomes a single
+quoted value. Dynamic shapes retain their checks and dynamic fields
+retain their ordered combinations.
 
-Run `make -s bench-packages` for CSV timings in nanoseconds. It reads every
-tracked node file and selects the `(b.instance b.package r.search)` blueprint.
-Each package runs with the original templates, with just the AnTT conjunction
-and disjunction rules, and with the conditional rule added. Each of the six
-orders runs once. The four columns in each group measure the following work.
+Startup builds common argument positions once, reads the blueprints once
+and specializes conditionals before lowering the class library. Argument
+and result guards are assembled directly. The compiler still checks caller
+slots against the signature, including positions outside the cached range.
 
-* **compile** lowers the package's functions and concrete methods to Form
-  plans. This excludes file reads, setup, declaration installation and native
-  code generation.
-* **resolve** runs the direct NUMS declaration resolver on the loaded package.
+### Measuring a complete package pass
+
+Run `make -s bench-packages` for a CSV file with times in nanoseconds.
+It reads the tracked node files and selects the
+`(b.instance b.package r.search)` blueprint.
+
+* **compile** lowers every function and concrete method into a Form plan.
+  File reads, installation and native code generation are outside the timer.
+* **resolve** runs the direct declaration resolver on each loaded package.
 * **direct** and **eager** each run one selected function or method sixteen
-  times with the same inputs. Dependencies use the loaded environment.
-  The fixtures in [the benchmark](../ground/nums-package-measure.ck) include
-  small accessors as well as computations. They exercise each executable
-  package without running every public API. A type-only package reports
-  zero bodies and zero placeholders for the two invocation columns.
+  times. [The fixtures](../ground/nums-package-measure.ck) include small
+  accessors and larger computations. A type-only package reports zero
+  bodies and zero placeholders for the invocation columns.
 
-The benchmark compares plans, resolved packages and ordered answers.
-For the timing wrapper it compares the returned value, excluding its clock
-readings. Branch probes include faults in unselected arms. An executable
-package without a fixture fails the benchmark. Timing differences are
-measurements and never determine correctness.
+The benchmark checks resolved declarations and compares ordered answers
+between the two evaluators. For the timing wrapper it compares the value
+without its timestamps. A missing fixture fails the run. The last three
+columns identify the raw answers, generated plans and named answers by content.
+The last column hashes the lens rendering of the ordered answers, recording
+a repeated value once with its multiplicity. This keeps references comparable
+when a definition acquires a new numeric identity.
+
+To compare the working tree with two local revisions, run
+
+```sh
+make -s bench-package-compare BENCH_BASE=18436dba BENCH_PRIOR=ca587ac4 BENCH_RUNS=18 > timings.csv
+```
+
+Each group of six passes covers every ordering. Each version runs in a
+fresh process with its own packages and dependencies, using the same
+bootstrap executable. The benchmark programs are resolved by name in each revision and checked through the lens. The comparison requires
+matching package paths and named answer identities. Plan identities may change.
+For each pass, sum the package times in each column. Use the startup time
+once per version and pass, as the same value appears on each package row.
+Startup measures loading the search compiler inside a fresh process.
+Compare medians of the pass totals. The individual fixtures sample runtime
+behavior and do not cover every API.
 
 `nums/classes.ck` derives constructors and method dispatch from the declared shape.
 A method must have the result and argument types of its interface with the concrete
