@@ -93,14 +93,24 @@ kept too, because the turn failed only by time. `metal.reap` asks each kept comm
 the finished ones with a `returned` row, and gives back the claims once none is left (`metal.settle`).
 
 A turn of a mounted model has a CPU form when every stage's kernel has a row in `metal.cpu-forms`.
-Only `copy_words` has one, `metal.copy-words`. A run can try another form by noting its own rows in
-`metal.cpu-forms`. The CPU form reads each input where its leaf lies and writes the station's own
-buffers in place, so nothing is staged. It answers through the same readback as the device. When the
+A row names the kernel, its form and the bound, in units in the last place, within which the form's
+answer counts as the kernel's. Every kernel of `nums/matvec-source.ck` has one, with bound 0:
+`metal.copy-words`, `metal.causal-mask`, `metal.f16-rows` for `matvec_rows` and `metal.q8-rows` for
+`form_q8_0_matvec_wide_f32`. They are written in Form, with the exact floats of `nums/f32.ck`
+(`f32.fma` rounds once), and follow the device's arithmetic: this machine's GPU flushes every
+Float32 subnormal, operand and result, to a zero of its sign, and `simd_sum` adds neighbouring lanes,
+then neighbouring pairs, up to 32. Both were measured against the kernel and are held by the ground.
+The 3B decoder's turn has no CPU form: of its thirteen kernels only `causal_mask_f16` has its source
+here. A run can try another form by noting its own rows in `metal.cpu-forms`. The CPU form reads each
+input where it lies in the region and writes the station's own buffers in place, so nothing is
+staged. It answers through the same readback as the device. When the
 turn's command was not committed in time, or the device declined it, the CPU form answers and a
 `fallback` row says so. While `metal.trial` is held, each turn runs both ways. The readback places are
 filled with 0xa5 before the CPU form runs, and the two answers are compared. Each trial adds to
 `metal.trials`: turns, turns that answered the same, bytes compared, and nanoseconds on the device and on
-the CPU. A difference is a `trial` row. The cheaper form that answered the same is kept in the turn's
+the CPU. The answers are the same when their bytes are, or, for a turn whose largest stated bound is
+above 0, when each Float32 word is within that many units in the last place. A difference is a
+`trial` row. The cheaper form that answered the same is kept in the turn's
 `metal.turn-choice` row, and later turns of that plan run in it.
 
 `ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
@@ -108,7 +118,16 @@ by the CPU form, a `late commit` row and a `fallback` row are written, and the d
 turn. Another turn's committed command waits behind an enqueued command that is not yet committed: it cannot run before
 that one, and its deadline passes. The run says `metal.late`, keeps the claim while the command runs, and gives the claim
 back after the `returned` row. The trial covers four grid sizes and seven input values, the values at each
-byte's edges. A planted short CPU form gives one difference.
+byte's edges. A planted short CPU form gives one difference. Each other form runs under the trial
+against its kernel: `matvec_rows` over halves and floats at their edges (zeros of both signs,
+subnormals, the smallest normals, the largest finite values, infinities, NaN), one product to a row
+and then mixed sums; the Q8_0 projection over those scales, the codes −128, −1, 0, 1 and 127 and those
+inputs, in eleven rows, so the last threadgroup is half full; the mask over positions −1, 0, the last
+and first cells past the end, and the extremes of an int. A planted form of `matvec_rows` that does
+not flush gives one difference, and one a unit in the last place off gives one at bound 0 and none at
+bound 1. A decoder turn of three stages (mask, Q8_0 projection, Float16 projection to eight logits)
+made late answers through the CPU forms with the device's bytes and so its token, and its trial says
+the time each way.
 
 ## Fractional Q8_0 projection
 
