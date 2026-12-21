@@ -94,6 +94,14 @@ Rows follow the last occurrence of each entry in the source manifest. Host loadi
 order does not enter the environment id. This id does not prove that a
 replacement satisfies a contract or authorize its execution.
 
+Within a running process, Form remembers each binding and the references
+that entered its digest. When bindings change, it compares those inputs and
+walks the reverse references from changed entries. It clears a visited entry
+before following its callers, so cycles terminate. The next lookup rebuilds
+the affected recursive groups. A quoted reference keeps its number. A
+trailed marker distinguishes the current view from one undone by backtracking.
+Each enumeration computes positions relative to its requested starting point.
+
 Save the snapshot before an edit, run `make settle` again and use
 `make -s binding-delta BEFORE=path` to inspect additions, removals, body edits,
 dependency changes and changes of edges. A changed dependency digest alone cannot
