@@ -961,7 +961,11 @@ check-image: seed-run
 	    ( reg=/ck.enter.$$$$; trap '$(call fb,drop $$reg) >/dev/null 2>&1 || :' EXIT; \
 	      metal_run warm "$$work/metal-cache" "$$reg"; \
 	      entered=$$(printf 'region("%s") saved("start-counts")\n' "$$reg" | ./ck text nums/ask.ck | cut -f1); \
-	      [ "$$entered" = 1 ] || { echo "Metal: expected one image entry, got $$entered"; exit 1; } ); \
+	      [ "$$entered" = 1 ] || { echo "Metal: expected one image entry, got $$entered"; exit 1; }; \
+	      declined=$$(printf 'region("%s") saved("declined")\n' "$$reg" | ./ck text nums/ask.ck); \
+	      coded=$$(printf 'region("%s") area("bindings") [.entry word = "stream.word"] {.uses, .ran}\n' "$$reg" | ./ck text nums/ask.ck); \
+	      [ -z "$$declined" ] && printf '%s\n' "$$coded" | awk -F'\t' '$$1 > 0 && $$1 == $$2 { n++ } END { exit n != 1 }' || { \
+	        echo "Metal: the code the image carries, its checks written again where it was entered, did not answer stream.word at each call there (calls, by code: $$coded; declined: $$declined)"; exit 1; } ); \
 	    for response in replies warm; do cmp "$$work/cold" "$$work/$$response" || { \
 	      echo "Metal: $$response differed from cold"; for sample in cold "$$response"; do ./ck run ground/metal-replies.ck < "$$work/$$sample" | head -c 320; echo; done; exit 1; }; done; \
 	    got=$$(./ck run ground/metal-replies.ck < "$$work/replies"); test "$$got" = 'node #33' || { echo "Metal replies differed: $$got"; exit 1; }; \
@@ -1376,14 +1380,15 @@ run_close = total=$$(( $$(date +%s) - start )); paced=$$(tail -1 "$$t/pace" 2> /
 # What the flows' code declined, held against what the tree keeps: each record of ground/kept-declines.ck is a recipe, a
 # kind and a reason (as saved("declined") answers them) and why that decline stays. $(call declines_new,DIR,KEPT) sums the rows
 # a run's regions left in DIR by recipe, kind and reason, and says each that KEPT does not keep, with its calls and regions.
-declines_new = kept=$$(printf '%s\n' 'file("$(2)") * {.0, .1, .2}' | ./ck text nums/ask.ck 2> /dev/null) || kept=; \
+declines_new = kept=$$(printf '%s\n' "file(\"$(2)\") * {.0, .1, .2}" | ./ck text nums/ask.ck 2> /dev/null) || kept=; \
   for f in $(1)/*; do [ -f "$$f" ] && awk -F'\t' -v at="$$(basename "$$f" | tr : / | sed 's/\.\.*/./g; s/\.$$//')" '{ print $$0 "\t" at }' "$$f"; done | \
   awk -F'\t' -v kept="$$kept" 'BEGIN { n = split(kept, k, "\n"); for (i = 1; i <= n; i++) K[k[i]] = 1 } { key = $$1 "\t" $$2 "\t" $$3; if (key in K) next; if (!(key in c)) o[++m] = key; c[key] += $$4; if (index(w[key] " ", " " $$5 " ") == 0) w[key] = w[key] " " $$5 } \
     END { for (i = 1; i <= m; i++) { split(o[i], p, "\t"); printf "%s kind %s reason %s, %d calls in%s\n", p[1], p[2], p[3], c[o[i]], w[o[i]] } }'
 # After the flows: each decline no record keeps is named, as guidance, not failed; so are the records this tree keeps and the
-# tree it came from (BASE, as check-bare asks it) did not. A planted row the tree keeps and one it does not are read the same way first.
+# tree it came from (BASE, as check-bare asks it) did not. A planted row a planted record keeps and one it does not are read the same way first.
 declines_said = mkdir "$$t/planted"; printf 'stream.word\t3\t0\t10\nground.paired\t3\t0\t2\n' > "$$t/planted/:ck.enter."; printf 'ground.paired\t3\t0\t1\n' > "$$t/planted/:ck.ask..ab"; \
-  planted=$$($(call declines_new,$$t/planted,ground/kept-declines.ck)); [ "$$planted" = 'ground.paired kind 3 reason 0, 3 calls in /ck.ask.ab /ck.enter' ] || { failed="$$failed declines"; echo "declines: of a planted kept decline and a planted new one in two regions, the new one alone was not named with its calls and regions: '$$planted'"; }; \
+  printf '(list (list stream.word 3 0 "planted"))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$t/planted-kept"; \
+  planted=$$($(call declines_new,$$t/planted,$$t/planted-kept)); [ "$$planted" = 'ground.paired kind 3 reason 0, 3 calls in /ck.ask.ab /ck.enter' ] || { failed="$$failed declines"; echo "declines: of a planted kept decline and a planted new one in two regions, the new one alone was not named with its calls and regions: '$$planted'"; }; \
   new=$$($(call declines_new,$$CK_DECLINES,ground/kept-declines.ck)); calls=$$(cat "$$CK_DECLINES"/* 2> /dev/null | awk -F'\t' '{ s += $$4 } END { print s + 0 }'); \
   $(comparison_base) since=; before=; if [ -n "$$base" ] && git show "$$base:ground/kept-declines.ck" > "$$t/kept-before" 2> /dev/null; then before=$$(printf '%s\n' "file(\"$$t/kept-before\") * {.0, .1, .2}" | ./ck text nums/ask.ck 2> /dev/null); fi; \
     [ -z "$$base" ] || since=$$(printf '%s\n' 'file("ground/kept-declines.ck") * {.0, .1, .2, .3}' | ./ck text nums/ask.ck | awk -F'\t' -v before="$$before" 'BEGIN { n = split(before, b, "\n"); for (i = 1; i <= n; i++) B[b[i]] = 1 } !(($$1 "\t" $$2 "\t" $$3) in B) { printf "%s kind %s reason %s, %s; ", $$1, $$2, $$3, $$4 }'); \
