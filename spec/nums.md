@@ -2031,8 +2031,9 @@ direct expressions stay delayed. Preparation costs are measured separately.
 Call it within one compilation environment. It returns one `nums.plan-version`
 per revision with plans in input order, the positions it compiled and the
 elapsed nanoseconds (zero with timing off). The key is the complete function
-node, including signature, locals and body. The compiler clears every input
-key before use, compiles each distinct function once and restores the previous
+node, including signature, locals and body. The compiler skips repeated
+adjacent versions when looking for occupied input keys. It clears those keys
+before use, compiles each distinct function once and restores the previous
 table on return. This covers duplicate declarations and rollback across a
 deletion. A direct call by entry keeps the entry in the plan.
 
