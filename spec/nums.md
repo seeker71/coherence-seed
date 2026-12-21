@@ -1863,6 +1863,16 @@ equivalent rewrite can change it. The execution digest covers the target and
 program bytes. Input rows identify the subject and digest of each interface,
 implementation, computation, runtime and specialized result the compiler used.
 
+For the general native path, the selected host backend provides the reference
+bytes. When a replacement compiler is selected, the runtime requires exactly
+one matching answer before publishing a program. A mismatch uses frames. The
+cache key includes the compiler and declaration. The runtime records approval
+of the exact publication, including its era, program and dependency history.
+A changed cache row faults before native entry. These checks assume trusted
+Form bindings and runtime state. They do not isolate an arbitrary Form program
+with authority to write that state. Verified addition separately accepts
+alternative encodings by checking the proof against the decoded instructions.
+
 For verified addition the semantic digest names the checked sum. The installer
 holds its artifact at `a64.wadd-evidence` after successful publication. A
 commuted addition keeps that semantic identity while its proof input and
