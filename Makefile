@@ -2573,7 +2573,18 @@ define native_cpus
         steps=; asked=; chosen; chosen "$$d/lib.ck"; lens "$$d/lib.ck"; \
         set -- $$asked $$(printf 'region("%s") saved("walked-share") .2\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); asked="$$*"; \
         [ "$$1" = 0 ] && [ "$$4" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
-        echo "shared cache on $$cpu: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled and kept it, and its next call answered $$4 uses by code, choosing nothing, as the walker answers";; esac; \
+        echo "shared cache on $$cpu: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled and kept it, and its next call answered $$4 uses by code, choosing nothing, as the walker answers";; \
+      x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
+        want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
+        fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
+        words() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); \
+          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
+          [ "$$got" = "$$want" ] || fail "a words read over one shared cache answered otherwise than the arm64 walker"; }; \
+        n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); words; set -- $$asked; [ "$$2" = 1 ] && break; done; [ "$$2" = 1 ] || fail "a start over one shared cache was given no x64.floor code in 8 calls"; words; \
+        coded=$$(printf 'region("%s") saved("walked")\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 ~ /^lens\./ && $$4 > 0' | wc -l | tr -d ' '); \
+        set -- $$(printf 'region("%s") saved("walked-share") {.1,.2}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); echo "drop $$r" | $(FB) > /dev/null; \
+        [ "$$2" -gt 0 ] && [ "$$coded" -gt 0 ] || fail "the call after the choice answered $$2 of $$1 uses by code, from $$coded lens recipes"; \
+        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, as the arm64 walker answers";; esac; \
       pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
       failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
       expect 'node #33' ground/walked-ledger.ck "$$d/total"; \

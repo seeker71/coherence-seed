@@ -722,8 +722,8 @@ of work or saving fails. A claim that finds no compiler kept for its tree compil
 the start, writes it out, and reads it back held to its probe before it checks that the compiler
 compiles itself to the same code. The check then runs code a writer vouches for, and the start
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
-makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and no chooser runs: `walked.rule` is noted
-for AArch64 alone (`form/walked.ck`).
+makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
+`form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
 A chooser measures the processor time spent saving the start and compiling each recipe. A
 claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps. Lean code
