@@ -84,7 +84,8 @@ memory, above 38 GiB wired, above 16 GiB compressed, above 160 MiB
 of swap in use, or outside normal pressure. These are system-wide
 limits. Cached file pages can make unused memory alone look low.
 
-The worker launchers run `model/watch.ck` alongside the worker.
+Before starting a worker, the launcher asks `model/watch.ck` to check
+current pressure. It then runs the same monitor alongside the worker.
 It checks twice a second, including while Metal blocks. If the
 watcher faults, the launcher reports the failure and terminates
 the worker. Sampling can overshoot a limit between readings.

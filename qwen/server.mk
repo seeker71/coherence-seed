@@ -11,7 +11,7 @@ export LORA_SAMPLE LORA_TRIAL
 export QWEN_LORA DEEPSEEK_LORA RESIDENT_LORA LORA_SCALE_MILLI DEEPSEEK_GGUF
 export QWEN_MODELS QWEN_CACHE QWEN_DIR QWEN_CONFIG
 # The native sampler stays runnable while a Metal submission blocks.
-MODEL_GUARD = /bin/sh -c 'worker=$$$$; (unset CK_FB CK_MEMORY_BYTES; printf "%s" "$$worker" | CK_NO_BOOT=1 CK_IMAGES= ./ck text model/watch.ck >&2 || { echo "memory guard stopped worker $$worker" >&2; kill -TERM "$$worker" 2>/dev/null || :; }) & exec "$$@"' model-guard
+MODEL_GUARD = /bin/sh -c 'worker=$$$$; monitor() (unset CK_FB CK_MEMORY_BYTES; printf "%s" "$$1" | CK_NO_BOOT=1 CK_IMAGES= ./ck text model/watch.ck >&2); monitor 0 || exit 1; (monitor "$$worker" || { echo "memory guard stopped worker $$worker" >&2; kill -TERM "$$worker" 2>/dev/null || :; }) & exec "$$@"' model-guard
 QWEN_CK = CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=4294967296 ./ck text
 
 .PHONY: qwen-build qwen-serve qwen-ask qwen-stop qwen-status qwen-workers
