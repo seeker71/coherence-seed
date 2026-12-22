@@ -1420,6 +1420,9 @@ stores undone by a fail and is refused outside a room and for a width of three, 
 and swaps words of areas. Both CPU emitters read and write the same owned room at each word width
 and the walker supplies the reference. The AArch64 lowering and register-allocation sweep also checks
 its emitted code against the walker in `ground/rooms-aarch64.ck`.
+The register path sets a constant that takes two instructions just before the outermost loop that
+holds it, so every way to its use passes the place that set it; one outside a loop stays where it is.
+The same sweep has loops in both arms of a choice, one after another and one inside another.
 
 `load`, `store` and `cas` also take, in place of a room, an integer naming an area of the region:
 its number in the layout's rows (`region/layout.ck`: the process's own areas, then the
