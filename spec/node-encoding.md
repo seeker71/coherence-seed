@@ -116,7 +116,11 @@ replay and installation results, an incremental compilation CSV, and native
 and translated checks. The environment check compares the entire binary
 snapshot on the two processors, including dependency lists in order. A
 missing runner leaves that comparison incomplete. A successful run seals
-the files with a SHA-256 manifest. The timings cover the plan compiler only.
+the files with a SHA-256 manifest. `make bench-installations` installs each
+package twice and compares both sets of plans with fresh compilation. The
+audit requires the same packages and body counts as the incremental run
+and no new compilations on the second installation. Installation timings
+include checking and binding the declarations.
 Run the full and deep repository gates separately.
 
 ## 5. Leaf rules

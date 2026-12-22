@@ -464,7 +464,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   emitter keeps what it found in notes), but the handles the compiling gives name nodes below
   where the two starts part. The walker's leaves name nodes by handle, all of them made before
   the key of the first leaf (`walk.go`), so a start that holds them, compiled or entered kept,
-  gives that key's handle (`form/walk.ck`): a member joins on its first start beside a maker in
+  gives that key's handle before choosing between a kept leaf and compilation
+  (`form/walk.ck`). This fixes the shared prefix before either path can collect its
+  temporary nodes. A member joins on its first start beside a maker in
   either order, and one whose start read the host below that key is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
