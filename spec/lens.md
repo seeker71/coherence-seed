@@ -28,7 +28,7 @@ node = "(" node { space node } ")"        a composite: its blueprint, then its c
      | "(" "if" { node node } node ")"    conditions and what each gives, then what is left
      | "(" node { sign node } ")"         a chain of binary operations, such as (a + b * c)
      | "[" node [ space hex ] "]"         a leaf of any blueprint, its bytes in hex
-     | '"' bytes '"'                      a text leaf; \" is a quote, \\ a backslash, \n a line end
+     | '"' bytes '"'                      text with \" for a quote, \\ a backslash, \n a line feed and \r a carriage return
      | [ "-" ] digits                     an int leaf
      | "0x" hex                           an int leaf, written in hexadecimal
      | digits "n"                         a nat leaf
