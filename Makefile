@@ -115,10 +115,10 @@ fb: ck
 kg: ck
 	@{ printf '%s\n%s\n' "$${DO:-check}" "$${GRAPH:-graph}"; ls -f "$${GRAPH:-graph}" 2> /dev/null; } | ./ck text tools/kg.ck
 
-# The Form playground over HTTP on this machine, at NETWORK_PORT (spec/network.md).
+# Coherence Network's graph routes and the Form playground, at NETWORK_PORT (spec/network.md names the settings).
 .PHONY: network
 network: ck
-	@printf '%s\n' "$${NETWORK_PORT:-8010}" | ./ck run network/serve.ck
+	@./ck run network/serve.ck
 
 # Node files are stored as records (spec/node-encoding.md, section 8); git shows them through the lens, and meets two changes
 # of the lexicon by its words (merge-nodes), so a rebase keeps the rows each side added and moved. Run once per clone.

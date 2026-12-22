@@ -6,7 +6,7 @@ fixed: [`axioms/core-axioms.form`](axioms/core-axioms.form).
 
 - [`NORTH_STAR.md`](NORTH_STAR.md): where this is going.
 - [`FLOOR.md`](FLOOR.md): what stands today, with the date it was observed.
-- `make network` serves the [Form playground](spec/network.md) on this machine: read an expression, run it, or see it as a NUMS package in five languages.
+- `make network` serves [Coherence Network's graph routes and the Form playground](spec/network.md): from PostgreSQL, over HTTP or HTTPS, by several workers.
 - The [feature progress worksheet](spec/feature-progress.xlsx) tracks what has run; what is open is asked of the tracker, `make ask Q='saved("open-gaps")'`.
 - [`AGENTS.md`](AGENTS.md): where a new session starts.
 

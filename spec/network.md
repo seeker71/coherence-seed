@@ -1,22 +1,70 @@
-# The playground over HTTP
+# Coherence Network's API
 
-`ck` serves the Form playground of Coherence Network: its page, its endpoint and its examples. The
-service is component packages in [`network/`](../network), from the bytes of a request to the bytes
-of the answer.
+`ck` answers the graph routes of Coherence Network from its PostgreSQL database, and serves the Form
+playground: its page, its endpoint and its examples. The service is component packages in
+[`network/`](../network), from the bytes of a request to the bytes of the answer.
 
 ```bash
 make network NETWORK_PORT=8010
 ```
 
-Then open `http://127.0.0.1:8010/substrate/form`. The service listens on this machine only.
+Then open `http://127.0.0.1:8010/substrate/form`.
 
 | Route | Answer |
 | --- | --- |
+| `GET /api/ideas`, `/api/ideas/{idea_id}`, `/api/ideas/resonance` | ideas ranked and paged, one idea, the ideas active in a window of hours |
+| `GET /api/graph/nodes`, `/api/graph/nodes/{node_id}`, `/api/graph/nodes/count` | nodes by type, phase, words and workspace; one node by id or slug; counts by type |
+| `GET /api/workspaces/{workspace_id}/vitality` | the vitality of a workspace |
+| `GET /api/health`, `/api/ready` | whether the database answers and holds the graph tables |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
 | `GET /api/substrate/form/atlas` | the examples as JSON |
-| `GET /api/health` | whether it answers, and how many recipe rows it holds |
+
+The statements are those of Coherence Network's `graph_projection.bml`. Its other routes are not answered here;
+`make ask Q='saved("open-gaps")'` has them.
+
+## The settings
+
+They are read from the environment. A wrong one ends the start with its name, and never its value.
+
+| Setting | What it is | Without it |
+| --- | --- | --- |
+| `DATABASE_URL` | `postgresql://user:password@host:port/database` | only the playground is served |
+| `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
+| `NETWORK_PORT` | the port | `8010` |
+| `NETWORK_WORKERS` | how many processes answer from the database | `4` |
+| `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its key as PEM files, for HTTPS | plain HTTP |
+| `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
+
+`NETWORK_PRIVATE_TYPES` is `private_graph_types` of Coherence Network's `native_api.json`: a type added there is
+added here too.
+
+## The database
+
+`network/wire.ck` speaks PostgreSQL's own protocol. It signs in by SCRAM-SHA-256 and goes on only when the
+server has proved that it knows the password as well. Each statement is prepared once for a connection, and
+the values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
+refused by the database. A lost connection is opened once more within the same request; when that does not
+help, the answer is 503.
+
+The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
+refused.
+
+## HTTPS and what is not NUMS
+
+TLS sessions, SHA-256, HMAC, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
+rows in `network.platforms`. The least version is TLS 1.2. Everything else above the operating system's
+sockets is component packages.
+
+## The workers
+
+The first process opens the port and starts the others, which take clients from it side by side. They are
+processes, not threads: each has its own nodes and its own database connection. One that ends is started
+again after a second, and all of them end when the first one does.
+
+One more worker holds the playground, since a method held in one request is there for the next. The
+others hand it what they have no route for, over a port only this machine reaches.
 
 ## The modes
 
@@ -38,10 +86,13 @@ Then open `http://127.0.0.1:8010/substrate/form`. The service listens on this ma
 | `network/service.ck` | answers as JSON |
 | `network/page.ck` | writes the page as elements |
 | `network/routing.ck` | hands a request to its route |
+| `network/wire.ck` | speaks to PostgreSQL, opens TLS sessions, moves octets over sockets |
+| `network/queries.ck` | holds the statements, their routes and the values they want |
+| `network/workers.ck` | starts the workers and answers requests in each |
 
-`network/port.ck` loads them and joins them to the host's sockets. A package sees the bindings made
-before it, so routing, which calls the handlers, is loaded last. `network/seed.ck` holds the cells and
-recipes the lattice begins with, and `network/atlas.ck` the examples.
+`network/server.ck` loads what a data worker needs and `network/port.ck` what the playground needs. A
+package sees the bindings made before it, so routing, which calls the handlers, is loaded last.
+`network/seed.ck` holds the cells and recipes the lattice begins with, and `network/atlas.ck` the examples.
 
 State goes in with a request and comes out with its answer, so a method held in one request is there
 for the next. An expression has a bounded number of steps, a range a bounded length and a request a
@@ -63,5 +114,6 @@ program answers how many agree and names each expression that does not. Those ar
 - Some expressions the recorded evaluator refused have answers here: `.nchildren` read as a recipe, two
   tests joined by `and`, and a function without a name given to `map`.
 
-It also runs expressions on both engines and compares them, and sends requests that are whole, cut
+It also reads database answers that are whole, empty, refused and cut short, and the values of data requests.
+It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
