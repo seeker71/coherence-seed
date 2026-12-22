@@ -2093,6 +2093,23 @@ that environment the ordinary search loader refuses a package that would
 overwrite a protected entry. A later revision must repeat the same history or
 extend it by one package. Rollback appends a previously checked package.
 
+Installation also reuses plans across requests in the same running image.
+The compiler records each lowering rule it consults, including absent
+constant reducers and the slot table when used. It checks these reads
+against the rules loaded with the compiler before calling a handler.
+A later installation can reuse a plan when its complete function and
+recorded inputs still agree. A local approval covers the function,
+inputs, plan and previous versions. An unapproved cache row faults.
+A fresh process reconstructs these plans from the authorized source.
+The standalone timing operation keeps its own temporary index so a
+previous installation cannot warm a first build.
+
+The compiler shares the recipe for assembling a value across expressions
+of the same arity, constructor operation and slot table. It still lowers
+each field from its own source. A direct call to a named entry lowers its
+arguments in order. The first local follows the parameters and uses the
+same slot table as later locals.
+
 Load `nums/checkpoint.ck` to keep a compiler installation across processes.
 The owner gives it a private directory and calls
 `nums.initialize-search directory` once. Initialization refuses to reset an
