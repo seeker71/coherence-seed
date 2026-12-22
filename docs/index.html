@@ -16,7 +16,7 @@
         <div>
           <h1>coherence-seed · Live WebAssembly NUMS Studio</h1>
           <p class="hero-sub">
-            One content-addressed numeric space of immutable nodes, five core axioms, a backtracking Form walker, and a live runtime NUMS → WebAssembly 1.0 JIT compiler running inside a 114 KB WebAssembly Web Worker.
+            One content-addressed numeric space of immutable nodes, five core axioms, a lossless 6-language ↔ NUMS component compiler (native Form in <code>nums/pl-view.ck</code> + browser WebAssembly), and a dynamic runtime WebAssembly 1.0 JIT running live in a Web Worker.
           </p>
         </div>
         <div class="pill-row">
@@ -29,7 +29,7 @@
       <nav aria-label="Interactive showcases" class="tabs-shell">
         <div id="showcase-tablist" class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Seven coherence-seed showcases and dynamic WASM JIT">
           <button type="button" role="tab" id="tab-1" aria-selected="true" focusgroupstart data-panel="panel-1" data-showcase="1">1 · Tokens &amp; A/B</button>
-          <button type="button" role="tab" id="tab-2" aria-selected="false" data-panel="panel-2" data-showcase="2">2 · Lenses &amp; Objects</button>
+          <button type="button" role="tab" id="tab-2" aria-selected="false" data-panel="panel-2" data-showcase="2">2 · Polyglot ↔ NUMS</button>
           <button type="button" role="tab" id="tab-3" aria-selected="false" data-panel="panel-3" data-showcase="3">3 · Glass Box FB</button>
           <button type="button" role="tab" id="tab-4" aria-selected="false" data-panel="panel-4" data-showcase="4">4 · Axiom Control</button>
           <button type="button" role="tab" id="tab-5" aria-selected="false" data-panel="panel-5" data-showcase="5">5 · Consent &amp; Learning</button>
@@ -97,42 +97,64 @@
     </section>
 
     <!-- ================================================================ -->
-    <!-- SHOWCASE 2: One Node, 9 Lenses & Transactional Objects           -->
+    <!-- SHOWCASE 2: Any PL <-> Lossless NUMS <-> Any PL + Dynamic WASM   -->
     <!-- ================================================================ -->
     <section role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden="until-found">
       <div class="panel-inner">
         <div class="grid-2">
           <article class="card">
-            <h2>One Content-Addressed NUMS Node → 9 Language &amp; Proof Lenses</h2>
+            <h2>1 · Write in Any PL → Lossless NUMS Component Graph</h2>
             <p class="lead">
-              Pick an operation from <code>ground/package-operations.ck</code> or edit the Form expression. <code>ck.wasm</code> builds one immutable node, hashes its canonical bytes with SHA-256, encodes binary <code>CKNODES</code>, and displays the synced lenses.
+              Author an interface, class/struct with fields &amp; methods, typed locals, conditionals, docstrings, and recursive functions in <strong>any</strong> language below. Both native Form (<code>nums/pl-view.ck</code> + <code>nums/write.ck</code> on <code>./ck</code>) and <code>ck.wasm</code> lower it into one lossless, content-addressed NUMS <code>b.package</code> graph and prove <strong>6/6 exact SHA-256 invariance</strong> across all 6 languages.
             </p>
-            <div class="btn-row">
-              <button type="button" class="btn primary" data-s2-op="offered">offered (div + need + fallback)</button>
-              <button type="button" class="btn" data-s2-op="plus">plus (wrapping 64-bit add)</button>
-              <button type="button" class="btn" data-s2-op="objects">Transactional Object Rollback</button>
+            <div class="btn-row" role="group" aria-label="Select source programming language">
+              <button type="button" class="btn" data-s2-src="python" aria-pressed="true">Python</button>
+              <button type="button" class="btn" data-s2-src="csharp" aria-pressed="false">C#</button>
+              <button type="button" class="btn" data-s2-src="java" aria-pressed="false">Java</button>
+              <button type="button" class="btn" data-s2-src="typescript" aria-pressed="false">TypeScript</button>
+              <button type="button" class="btn" data-s2-src="rust" aria-pressed="false">Rust</button>
+              <button type="button" class="btn" data-s2-src="go" aria-pressed="false">Go</button>
             </div>
             <div class="field-group">
-              <label for="s2-code">Form Expression (runs live in ck.wasm)</label>
-              <textarea id="s2-code" class="code-input" spellcheck="false">(first (choice (need (div 7 (need (div 14 2)))) 99))</textarea>
+              <label for="s2-pl-src">Source Package (edit live in any of the 6 languages)</label>
+              <textarea id="s2-pl-src" class="code-input" style="min-height:220px" spellcheck="false"></textarea>
             </div>
             <div class="btn-row">
-              <button type="button" class="btn primary" id="s2-run">Evaluate &amp; Hash Node in WASM</button>
+              <button type="button" class="btn primary" id="s2-pl-run">Lower to Lossless NUMS &amp; Verify 6/6 SHA-256</button>
+              <button type="button" class="btn" id="s2-pl-bounce">Bounce Current View Back as Source ↺</button>
             </div>
-            <pre id="s2-node-out" class="out"></pre>
+            <div id="s2-pl-kpis" class="kv-grid"></div>
+            <pre id="s2-pl-rt" class="out"></pre>
           </article>
 
           <article class="card">
-            <h2>Synchronized Lens Views (Generated by nums/write-text.ck)</h2>
-            <div class="btn-row" role="group" aria-label="Select lens view">
-              <button type="button" class="btn" data-lens="antt" aria-pressed="true">AnTT (Proof Holes)</button>
-              <button type="button" class="btn" data-lens="rattle" aria-pressed="false">Rattle (Contracts)</button>
-              <button type="button" class="btn" data-lens="python" aria-pressed="false">Python</button>
-              <button type="button" class="btn" data-lens="rust" aria-pressed="false">Rust</button>
-              <button type="button" class="btn" data-lens="typescript" aria-pressed="false">TypeScript</button>
-              <button type="button" class="btn" data-lens="wasm" aria-pressed="false">Live Dynamic WASM</button>
+            <h2>2 · View &amp; Execute the Exact Same NUMS Graph Anywhere</h2>
+            <p class="lead">
+              Switch views below — every language, proof obligation, contract, and live WebAssembly module is projected directly from the single canonical NUMS node graph without losing interfaces, classes, fields, methods, locals, or docstrings.
+            </p>
+            <div class="btn-row" role="group" aria-label="Select target language view">
+              <button type="button" class="btn" data-s2-tgt="python" aria-pressed="false">Python</button>
+              <button type="button" class="btn" data-s2-tgt="csharp" aria-pressed="true">C#</button>
+              <button type="button" class="btn" data-s2-tgt="java" aria-pressed="false">Java</button>
+              <button type="button" class="btn" data-s2-tgt="typescript" aria-pressed="false">TypeScript</button>
+              <button type="button" class="btn" data-s2-tgt="rust" aria-pressed="false">Rust</button>
+              <button type="button" class="btn" data-s2-tgt="go" aria-pressed="false">Go</button>
+              <button type="button" class="btn" data-s2-tgt="antt" aria-pressed="false">AnTT</button>
+              <button type="button" class="btn" data-s2-tgt="rattle" aria-pressed="false">Rattle</button>
+              <button type="button" class="btn" data-s2-tgt="form" aria-pressed="false">Form NUMS</button>
+              <button type="button" class="btn" data-s2-tgt="wasm" aria-pressed="false">⚡ Dynamic WASM</button>
             </div>
-            <pre id="s2-lens-out" class="out"></pre>
+            <pre id="s2-pl-view" class="out" style="max-height:310px"></pre>
+
+            <h3 style="margin-top:0.9rem">Execute Compiled Package Function Live (Source PL → NUMS → WASM)</h3>
+            <div class="field-inline">
+              <label for="s2-wasm-export">Compiled Export<select id="s2-wasm-export"></select></label>
+              <label for="s2-wasm-args">Arguments (i64, comma-separated)<input id="s2-wasm-args" type="text" value="100, 250, 3, 20"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s2-wasm-exec" disabled>Execute in Live Dynamic WASM</button>
+            </div>
+            <pre id="s2-wasm-out" class="out"></pre>
             <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/02-antt-polyglot-cpu-gpu.md">Read Showcase 2 on GitHub →</a>
           </article>
         </div>
