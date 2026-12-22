@@ -1369,6 +1369,7 @@ METAL_ROUNDS ?= 2
 BUDGET := 213
 PACE_WORK := 30000000
 LIMIT ?= 600
+PROCESS_GROUP = $$(perl -e 'print getpgrp')
 RENDERS ?= 6
 SHARDS := 6
 # A verdict is judged by content: the key of the executables, tools and start, and the bytes of each file a target read, named
@@ -1834,6 +1835,7 @@ FENCE_PLANT = (seq (note "fence heals" no) (hold hands no) (step (read (file "re
 # Each shell starts a fresh member per number and compares every answer.
 # Let the first member publish the shared start with the fence before the
 # parallel members open it. Its answer and image counters go into the same rows.
+# The framebuffer shows two longer walks. Start each in its own batch after the shared start is warm.
 ground-isolated: ck $(KINDS)
 	@set -e; $(SAID) $(ends_started); paths=$$(./ck text ground/paths.ck ground/for-host.ck | grep -v -x -F $(foreach s,$(SLOW),-e $(s))); name=/ck.ground.$$$$; dead=/ck.ground.$$$$.k; stale=/ck.ground.$$$$.s; images=$(IMAGES); export CK_IMAGES="$$images"; $(call begun,"$$images"); $(FEW) > $(G).few; $(ENDLESS) > $(G).endless; \
 	  trap 'rc=$$?; set +e; ends '$$$$'; rm -rf "$$images"; $(call fb,drop '$$name') 2>/dev/null; $(call fb,drop '$$dead') 2>/dev/null; $(call fb,drop '$$stale') 2>/dev/null; $(call fb,drop '$$name'.d) 2>/dev/null; $(call fb,drop '$$name'.l) 2>/dev/null; $(call fb,drop '$$name'.a) 2>/dev/null; $(call fb,drop '$$name'.o) 2>/dev/null; $(call fb,drop '$$name'.w) 2>/dev/null; rm -f $(G).orphan $(G).plant $(G).planted $(G).fence $(G).many $(G).hold $(G).ready $(G).go $(G).writer $(G).rested $(G).stale $(G).staled $(G).mapped $(G).first $(G).second $(G).differences $(G).held $(G).lanes $(G).killed $(G).new $(G).victim $(G).victim1 $(G).victim2 $(G).few $(G).endless $(G).commits $(G).who $(G).missed $(G).stats $(G).o.*; exit $$rc' EXIT; \
@@ -1845,11 +1847,14 @@ ground-isolated: ck $(KINDS)
 	    awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } ($$1 in who) { print $$3, $$4, who[$$1] }' $(G).who $(G).stats | sort -rn | head -5; }; : > $(G).who; \
 	  { $(SAID) $(call joined,$$name); (CK_MEMORY_BYTES=67108864 ./ck run $(G).endless $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).victim; \
 	    n=0; until $(call shown,$$name) 2> /dev/null | grep -q " pid $$(cat $(G).victim) " || [ $$n -gt 400 ]; do n=$$((n+1)); sleep 0.025; done; kill -9 $$(cat $(G).victim) && echo killed > $(G).killed; wait) 2> /dev/null & \
-	    check_one='printf %s "$$0" | ./ck run ground/check-one.ck $(MEMBER) ground/for-host.ck $(G).few $(G).fence > $(G).o.$$$$ 2>&1 & p=$$!; wait $$p || :; echo "$$p $$0" >> $(G).who; got=$$(cat $(G).o.$$$$); rm -f $(G).o.$$$$; [ "$$got" = "node #33" ] || echo "  $$0 (pid $$p): $$got"'; \
-	    printf '%s\n' "$$paths" | { IFS= read -r first && sh -c "$$check_one" "$$first" && tr '\n' '\0' | xargs -0 -n 1 -P 6 sh -c "$$check_one"; } > $(G).differences; \
-	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
+	    check_one='set -e; in="$$CK_IMAGES/in.$$$$"; out="$$CK_IMAGES/out.$$$$"; for path do printf %s "$$path" >"$$in"; ./ck run ground/check-one.ck $(MEMBER) ground/for-host.ck $(G).few $(G).fence <"$$in" >"$$out" 2>&1 & p=$$!; status=0; wait $$p || status=$$?; echo "$$p $$path" >> $(G).who; if [ -n "$${BASH_VERSION:-}" ]; then got=$$(<"$$out"); else got=$$(cat "$$out"); fi; [ "$$status" = 0 ] && [ "$$got" = "node #33" ] || echo "  $$path (pid $$p) (exit $$status): $$got"; done'; \
+	    printf '%s\n' "$$paths" | { IFS= read -r first && $(SHELL) -c "$$check_one" checks "$$first" && \
+	      awk '/^ground\/(encoding-in-form|nums-lenses)\.ck$$/ { heavy[++h]=$$0; next } { rest[++n]=$$0 } END { j=1; for(i=1;i<=h;i++) { print heavy[i]; for(k=0;k<2 && j<=n;k++) print rest[j++] } while(j<=n) print rest[j++] }' | \
+	      tr '\n' '\0' | xargs -0 -n 3 -P 6 $(SHELL) -c "$$check_one" checks; } > $(G).differences; \
+	    wait; $(call shown,$$name) > $(G).lanes; $(call tallies,$$CK_WALKED pid missed trodden cpu group) > $(G).stats; cat region/one-handle.ck; } | CK_FB=$$name.w ./ck text /dev/stdin $(MEMBER) > $(G).held || { made=$$?; printf 'ground: the lanes of the substrate, each with the member that held it last:\n%s\n%s\nground: the maker of the substrate ended with %s and answered: %s\n' "$$(lanes)" "$$(cat $(G).differences)" $$made "$$(cat $(G).held)"; exit 1; }; \
 	  differences=$$(cat $(G).differences); held=$$(cat $(G).held); victim=$$(cat $(G).victim); \
-	  awk -F'\t' 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; n++; next } ($$1 in who) { rows++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { if (rows != n) print "  " n - rows " of " n " members left no row in the tallies" }' $(G).who $(G).stats > $(G).missed; \
+	  group=$(PROCESS_GROUP); \
+	  awk -F'\t' -v group="$$group" 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; expected[w[1]]++; next } $$5 == group+0 && ($$1 in who) { rows[$$1]++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } END { for (p in who) if (rows[p] != expected[p]) print "  pid " p " in group " group+0 ": expected " expected[p] " tallies, found " rows[p]+0 }' $(G).who $(G).stats > $(G).missed; \
 	  [ ! -s $(G).missed ] || { printf 'ground: members of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat $(G).missed)"; exit 1; }; \
 	  if [ -n "$$differences" ]; then printf 'ground: the lanes of the substrate when its members had ended, each with the member that held it last:\n%s\nground differences:\n%s\n' "$$(lanes)" "$$differences"; exit 1; fi; \
 	  wait $$planting; [ "$$(cat $(G).planted)" = 'node #33' ] || { echo "ground: the fence, given bindings whose code answers otherwise than their recipe at the first answer or a later one, or ends sooner or later, and one whose recipe faults where its code answers, did not name each with the place of its answer, or did not answer the one that calls itself, or a planted code answered right unfenced or wrong where the run heals:$$(cat $(G).planted)"; exit 1; }; \
@@ -1874,7 +1879,7 @@ ground-isolated: ck $(KINDS)
 	  CK_FB=$$name.o sh -c 'printf stay | ./ck run ground/substrate-lane.ck $(MEMBER) > /dev/null 2>&1 & echo $$! > $(G).orphan; wait' & p=$$!; asked $$name.o; \
 	  o=$$(cat $(G).orphan); kill -9 $$p; wait $$p 2> /dev/null || :; n=0; while kill -0 $$o 2> /dev/null && [ $$n -lt 200 ]; do n=$$((n+1)); sleep 0.05; done; kill -9 $$o 2> /dev/null || ! rested $$o || ended=$$((ended + 1)); \
 	  [ $$ended = 2 ] || { echo "ground: of 2 members asked to end (by a signal after an ask from outside was answered, by its parent killed outright), $$ended ended within 10 s and left their lanes at rest"; exit 1; }; \
-	  seq 1 $(MANY) | xargs -n 10 -P 6 sh -c 'for member do got=$$(printf %s "$$member" | ./ck run ground/substrate-lane.ck $(MEMBER) 2>&1); [ "$$got" = "node (#16)" ] || echo "  $$member: $$got"; done' lanes > $(G).differences; \
+	  seq 1 $(MANY) | xargs -n 10 -P 6 $(SHELL) -c 'set -e; in="$$CK_IMAGES/in.$$$$"; out="$$CK_IMAGES/out.$$$$"; for member do printf %s "$$member" >"$$in"; status=0; ./ck run ground/substrate-lane.ck $(MEMBER) <"$$in" >"$$out" 2>&1 || status=$$?; if [ -n "$${BASH_VERSION:-}" ]; then got=$$(<"$$out"); else got=$$(cat "$$out"); fi; [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$member (exit $$status): $$got"; done' lanes > $(G).differences; \
 	  far=$$(./ck run ground/substrate-far.ck $(MEMBER) $(G).many 2>&1) || :; [ "$$far" = 'node (#16 #33 [#4])' ] || echo "  joined, walked and as code, over the lists members of higher lanes settled (ground/substrate-far.ck): $$(printf %s "$$far" | cut -c1-300)" >> $(G).differences; \
 	  printf '%s' '$(KEEPS)' | ./ck text lens/to-nodes.ck lens/all.ck > $(G).o.keeps; ./ck run $(G).o.keeps $(MEMBER) > $(G).o.keeps1 2>&1 & k=$$!; got=$$(./ck run $(G).o.keeps $(MEMBER) 2>&1) || :; wait $$k || :; \
 	  [ "$$got|$$(cat $(G).o.keeps1)" = 'node (#16 [#4 806576814a] [#4])|node (#16 [#4 806576814a] [#4])' ] || echo "  two members whose loop does not fit the allowance unless collected: $$got; $$(cat $(G).o.keeps1)" >> $(G).differences; \
@@ -2025,15 +2030,15 @@ ground-files ground-files-form: ck
 	  k=0; while [ $$k -lt $(SHARDS) ]; do note "$$(awk '{ printf " \"%s\"", $$0 }' "$$work/files$$k")" > "$$work/part$$k.ck"; \
 	    cat "$$work/files$$k" >> "$$work/dealt"; echo "ground/fixture-start.ck $(if $(filter form,$(READER)),form/nodes.ck form/read.ck )$$work/part$$k.ck"; k=$$((k + 1)); done > "$$work/runs"; \
 	  sort "$$work/paths" > "$$work/sorted"; sort "$$work/dealt" | cmp -s - "$$work/sorted" || { echo "files: the parts are not the files of the tree"; exit 1; }; \
+	  printf %s '(seq (note "judge inputs" yes) (note "files" (quote (list "ground/no-such-file.ck" "AGENTS.md"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck ground/fixture-start.ck "$$work/planted.ck" 2>&1 || true); \
+	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
 	  xargs -P $(RENDERS) -L 1 sh -c 'status=0; ./ck run ground/lens-round-trip.ck "$$@" > "$$FILES_WORK/out.$$$$" & p=$$!; wait $$p || status=$$?; echo "$$p $$*" >> "$$FILES_WORK/pids"; got=$$(cat "$$FILES_WORK/out.$$$$"); [ "$$status" = 0 ] && [ "$$got" = "node (#16)" ] || echo "  $$* (exit $$status): $$(printf %s "$$got" | head -c 300)"' sh < "$$work/runs" > "$$work/differences"; \
 	  if [ -s "$$work/differences" ]; then echo "files: parts that differ:"; cat "$$work/differences"; exit 1; fi; \
-	  group=$$(ps -o pgid= -p $$$$); \
+	  group=$(PROCESS_GROUP); \
 	  $(call tallies,$$CK_WALKED pid missed group) | awk -F'\t' -v group="$$group" 'NR == FNR { split($$0, w, " "); who[w[1]] = w[2]; next } \
 	    $$3 == group+0 && ($$1 in who) { rows[$$1]++; if ($$2 != 0) print "  " who[$$1] " (pid " $$1 "): its miss " $$2 } \
 	    END { for (p in who) if (rows[p] != 1) print "  pid " p " in group " group+0 ": expected one tally, found " rows[p]+0 }' "$$work/pids" - > "$$work/missed"; \
 	  [ ! -s "$$work/missed" ] || { printf 'files: parts of one start that went without its image, by the miss their start kept (region/rest.ck rest.gate: 1 not intact, 2 no base, 3 stale):\n%s\n' "$$(cat "$$work/missed")"; exit 1; }; \
-	  printf %s '(seq (note "judge inputs" yes) (note "files" (quote (list "ground/no-such-file.ck" "AGENTS.md"))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/planted.ck"; got=$$(./ck run ground/lens-round-trip.ck "$$work/planted.ck" 2>&1 || true); \
-	  [ "$$got" = "node (#16 [#2 67726f756e642f6e6f2d737563682d66696c652e636b] [#2 4147454e54532e6d64])" ] || { echo "files: a path with no file and a file that is not stored records were not both answered: $$got"; exit 1; }; \
 	  printf '(seq (step (read (file "lens/lens.ck"))) (lens.argk (quote (list 5n))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/wrong.ck"; \
 	  got=$$(./ck run "$$work/wrong.ck" 2>&1 || true); [ "$$got" = 'fault (#16 #1153484467445170461 #35 #16)' ] \
 	    || { echo "files: a list handed to the lens where it reads the number of an arg was not refused (e.member-shape, arg, list): $$got"; exit 1; }; \
@@ -2708,7 +2713,7 @@ define native_cpus
 endef
 
 check-native: ck
-	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; trap 'for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; rm -rf "$$top"' EXIT; host=$$(uname -s); \
+	@set -eu; $(SAID) work=$(scratch_dir); top=$$work; steps=/ck.steps.$$$$; lean=; trap 'if [ -n "$$lean" ]; then wait "$$lean" || :; fi; for n in '$$steps'; do $(call fb,drop $$n) >/dev/null 2>&1 || :; done; rm -rf "$$top"' EXIT; host=$$(uname -s); \
 	  case "$$host/$$(uname -m)" in Darwin/*|Linux/aarch64|Linux/x86_64|MSYS*/x86_64|MINGW*/x86_64|CYGWIN*/x86_64) cpus=$$(uname -m);; *) exit 0;; esac; \
 	  case "$$host/$$cpus" in Darwin/arm64) other=x86_64;; Darwin/x86_64) other=arm64;; *) other=;; esac; \
 	  CK_FB=$$steps ./ck run ground/add.ck >/dev/null; \
@@ -2717,7 +2722,7 @@ check-native: ck
 	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ) || exit 1; $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
-	  ./ck text ground/lean-suite.ck > "$$work/lean-suite" || { cat "$$work/lean-suite"; exit 1; }; \
+	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \
 	  printf '%s\n' '{"meta":{"lean":{"githash":"$(LEAN_SUITE_REV)"}}}' \
 	    '{"in":1,"str":{"pre":0,"str":"T"}}' '{"il":1,"succ":0}' \
 	    '{"ie":0,"sort":0}' '{"ie":1,"sort":1}' '{"roots":[1]}' \
@@ -2783,6 +2788,7 @@ check-native: ck
 	  terms=$$(./ck run ground/core-terms.ck); \
 	  case "$$terms" in 'node ('*) printf '%s\n' "$${terms#node }" | ./ck text lens/show-canonical.ck lens/all.ck;; \
 	    *) echo "core terms: $$terms"; exit 1;; esac; \
+	  if wait "$$lean"; then lean=; else lean=; cat "$$work/lean-suite"; exit 1; fi; \
 	  if [ "$$host" = Linux ]; then \
 	    mkdir -m 700 "$$work/images"; for area in ice region form; do ln -s "$$PWD/$$area" "$$work/$$area"; done; \
 	    $(CC) $(CFLAGS) -c bootstrap/ck.c -o "$$work/ck.o"; \
