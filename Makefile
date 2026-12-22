@@ -332,7 +332,7 @@ identity-restart: ck
 	  runner=./ck; restored; \
 	  mkdir "$$work/cold"; git ls-files '*.ck' | grep -v -x 'nums/compile.ck' > "$$work/nodes"; \
 	  tar -cf "$$work/tree.tar" -T "$$work/nodes"; tar -xf "$$work/tree.tar" -C "$$work/cold"; \
-	  cold() { cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && ./ck run ground/nums-cold.ck < "$$receipt") || { echo "$$got"; exit 1; }; \
+	  cold() { rm -f "$$work/cold/ck"; cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && ./ck run ground/nums-cold.ck < "$$receipt") || { echo "$$got"; exit 1; }; \
 	    test "$$got" = 'node (#16 [#4 40] [#4 2a])' || { echo "$$got"; exit 1; }; }; \
 	  observed() { got=$$("$$runner" run ground/nums-restart.ck < "$$receipt"); test "$$got" = "node (#16 $$1 [#4 40])" || { echo "$$got"; exit 1; }; }; \
 	  cp -R "$$owner" "$$work/prior"; cp "$$receipt" "$$work/prior-receipt"; \
