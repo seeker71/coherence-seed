@@ -221,7 +221,10 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
-It runs `lens.unmarked?` and `lens.hexval` over all bytes, `emit.jump-kind` and
+Before capturing `lens.unmarked?`, the comparison checks the lens cache against
+the marked rows over all bytes. It flips the last byte of a copy and requires
+the same check to refuse it before the Metal compiler runs.
+It compares the captured recipe with `lens.wordchar?` and runs `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
 ```sh
@@ -3210,6 +3213,13 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
  A member's name is its `b.member` entry, or the
   part names the lexicon gives an entry (`r.type` has a name and a shape). A local that would take
   the name of a function of the package gets a suffix, as does a reserved word.
+  A language can give a function a spelling by its numeric entry in a `write.import` row.
+  Its declaration, imported name and calls use that spelling. This keeps the playground
+  and HTTP helpers distinct when a TypeScript module uses both. The independent driver
+  calls the linked helpers with Unicode text and present and missing query fields.
+  The generated Java and TypeScript network calls pass host and memory requests
+  through the registered evaluator by entry. A missing evaluator faults. Rendering
+  a package gives it no access to host resources.
 - **How often a recipe answers.** The writer finds for each function and method whether it answers
   exactly once, at most once, at least once or any number of times, two bits joined over the
   package until they stand. A function that answers exactly once is written as statements that
@@ -3374,5 +3384,6 @@ in a private copy, checks that the key moves, then restores the file and the ori
 The Java writer projects public methods and interfaces with `Fault`. An indexed read
 checks the full-width index and the receiver before access. An out-of-range index
 has no value. A non-indexable receiver faults with `e.kind`. The language row
-`write.line-limit` sets the wrapping column for Java. The writer leaves quoted tokens
-intact and keeps continuation lines of comments inside the comment.
+`write.line-limit` sets the wrapping column for Java. The writer splits long
+string literals into parenthesized concatenations between complete UTF-8
+characters and escape sequences. Comment continuations stay inside the comment.
