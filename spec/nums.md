@@ -221,7 +221,7 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
-It runs `lens.wordchar?` and `lens.hexval` over all bytes, `emit.jump-kind` and
+It runs `lens.unseparated?` and `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
 ```sh
