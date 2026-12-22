@@ -1,9 +1,9 @@
-# Showcase 2 — One Content-Addressed Node: AnTT / Rattle Proofs, 9 Language Lenses, Transactional Objects, Native JIT & Metal GPU Kernels
+# Showcase 2 — Any PL ↔ One Lossless NUMS Graph: Python, C#, Java, TypeScript, Rust, Go, AnTT / Rattle Proofs, Objects, Native JIT & Metal GPU
 
-> **▶ [Try Showcase 2 Live in Browser (`ck.wasm` Lab 2)](https://seeker71.github.io/coherence-seed/#showcase=2)** · **[Open Dynamic Runtime WASM JIT (`#showcase=jit`)](https://seeker71.github.io/coherence-seed/#showcase=jit)** · Hash any Form expression into one content-addressed NUMS node, switch across AnTT/Rattle/Python/Rust/TypeScript lenses, or **dynamically compile NUMS nodes into live WebAssembly 1.0 `.wasm` binaries and execute them inside the browser JIT**.
+> **▶ [Try Showcase 2 Live in Browser (Bidirectional 6-PL ↔ NUMS + Live WASM)](https://seeker71.github.io/coherence-seed/#showcase=2)** · **[Open Dynamic Runtime WASM JIT (`#showcase=jit`)](https://seeker71.github.io/coherence-seed/#showcase=jit)** · Write interfaces, classes/structs, fields, methods, locals, conditionals, docstrings, and recursive functions in **Python, C#, Java, TypeScript, Rust, or Go**, lower them into one lossless content-addressed NUMS `b.package` graph, verify **6/6 identical 256-bit SHA-256 round-trip invariance**, view in any language or proof lens, and execute live.
 
-> **Conventional engineering maintains separate source trees, IDLs, object models, proof scripts, CPU compilers, and GPU shader languages that inevitably drift apart.**
-> **In `coherence-seed`, one immutable node package in the numeric space is simultaneously rendered as AnTT dependent proof obligations, Rattle contracts, Python, Rust, TypeScript, Go, Java, C#, and BML — supports a zero-bootstrap transactional object system with post-hoc structural interfaces — and compiles directly via Form's self-hosted compilers to native AArch64 (including hardware SHA-256 and nested quotients), x86-64/Win64, and Metal GPU expression-compiler kernels.**
+> **Conventional engineering locks source code to one programming language, duplicates interfaces and business logic across microservices, and loses structural fidelity in lossy transpilers.**
+> **In `coherence-seed`, any supported programming language — Python, C#, Java, TypeScript, Rust, or Go — compiles natively in Form (`nums/pl-view.ck`) or in the browser (`docs/ck.wasm`) into the exact same lossless, content-addressed NUMS component package (`b.package`, `b.interface`, `b.object`, `b.member`, `b.method`, `r.function`, `write.names`, `write.doc`), preserving every interface, class, field, method, local variable, control branch, and docstring. That single NUMS graph projects directly via `nums/write.ck` into Python, C#, Java, TypeScript, Rust, Go, AnTT proof holes, Rattle contracts, and BML — and compiles to native AArch64, x86-64/Win64, Metal GPU kernels, and dynamic WebAssembly 1.0.**
 
 ---
 
@@ -24,36 +24,147 @@
 
 ```mermaid
 flowchart TB
-    NODE["One Content-Addressed Component Package<br/>(e.g. ground/package-operations.ck)"]
+    SRC["Author in ANY Language<br/>Python · C# · Java · TypeScript · Rust · Go<br/>(Interfaces · Classes · Fields · Methods · Locals · Docs)"]
+    READ["Generic Lossless PL → NUMS Reader<br/>Native Form: nums/pl-view.ck (0 bare reads)<br/>Browser: docs/ck.wasm (ck_pl_to_nums)"]
+    NODE["One Content-Addressed NUMS Component Package<br/>b.package · b.interface · b.object · r.function · write.names<br/>SHA-256 invariant across all 6 languages"]
     KINDS["Kind Solver<br/>make kinds → nums/kinds.ck"]
     OBJ["Zero-Bootstrap Object System<br/>objects/objects.ck (0 bare reads)<br/>Diamond dedup · obj.through · fail undo"]
+
+    SRC --> READ --> NODE
     NODE --> KINDS
 
     subgraph PROOF["Formal Verification Lenses"]
-        ANTT["AnTT (nums/lang-antt.ck)<br/>29/29 ops + dependent proof holes (?)"]
+        ANTT["AnTT (nums/lang-antt.ck)<br/>Dependent proof obligations + holes (?)"]
         RATTLE["Rattle (nums/lang-rattle.ck)<br/>Rust + requires/ensures clauses"]
     end
 
-    subgraph HOST["Polyglot Language Lenses"]
-        PY["Python · TypeScript · Go<br/>Java · C# · Rust · BML"]
+    subgraph HOST["Polyglot Language Views (nums/write.ck)"]
+        PY["Python · C# · Java · TypeScript · Rust · Go · BML<br/>6/6 re-parse to the EXACT SAME NUMS SHA-256"]
     end
 
-    subgraph MACHINE["Self-Hosted Native & GPU Execution"]
-        CPU["Native CPU JIT (ice/seed.ck)<br/>AArch64: sdiv/udiv, SHA-256 leaf, cross-process check<br/>x86-64: System V & Windows x64 ABI"]
-        GPU["Metal GPU Kernels<br/>On-device expression parsing & codegen<br/>0 stream.word declines on packed images"]
+    subgraph MACHINE["Self-Hosted Native, GPU & Browser Execution"]
+        CPU["Native CPU JIT (ice/seed.ck)<br/>AArch64 · x86-64 System V & Win64"]
+        GPU["Metal & CUDA GPU Kernels<br/>On-device expression parsing & codegen"]
+        WASM["Dynamic Runtime WebAssembly 1.0 JIT<br/>Automatic TCO loop lowering in browser"]
     end
 
     KINDS --> ANTT
     KINDS --> RATTLE
-    KINDS --> PY
+    NODE --> PY
+    PY -. "6/6 lossless round-trip" .-> READ
     NODE --> CPU
     NODE --> GPU
+    NODE --> WASM
     OBJ --> NODE
 ```
 
 ---
 
 ## How the Flow Works
+
+### 0. Native Generic 6-PL ↔ Lossless NUMS Round-Trip (`nums/pl-view.ck` on `./ck`)
+
+`nums/pl-view.ck` is written in pure Form (0 bare reads, 0 lines of C) and runs directly on `./ck` on any host (macOS, Linux, or Windows — not limited to WebAssembly). It parses structured packages written in **Python, C#, Java, TypeScript, Rust, or Go** into authentic `((b.instance b.package r.search) ...)` NUMS nodes plus `write.names` / `write.doc` symbol rows, then feeds that exact NUMS graph into the repository's own `nums/write.ck` + `nums/lang-*.ck` writers.
+
+Running `verify` mode on a real `billing` package (`PricingRule` interface, `TieredPlan` class implementing `PricingRule` with fields `unit_price`/`min_charge` and method `net_total` containing 3 local variables and an `if`/`else`, plus tail-recursive `compound_bonus` and 4 docstrings):
+
+```bash
+./ck text nums/pl-view.ck <<'EOF'
+python
+verify
+# package: billing
+from typing import Protocol
+
+# Contract for computing a discounted total.
+class PricingRule(Protocol):
+    def net_total(self, quantity: int, discount_pct: int) -> int: ...
+
+# Tiered unit pricing with floor cap.
+class TieredPlan(PricingRule):
+    unit_price: int
+    min_charge: int
+
+    # Compute discounted total bounded below by min_charge.
+    def net_total(self, quantity: int, discount_pct: int) -> int:
+        gross: int = self.unit_price * quantity
+        saved: int = (gross * discount_pct) // 100
+        net: int = gross - saved
+        if net < self.min_charge:
+            return self.min_charge
+        else:
+            return net
+
+# Tail-recursive bonus accumulator.
+def compound_bonus(steps: int, acc: int) -> int:
+    if steps == 0:
+        return acc
+    else:
+        return compound_bonus(steps - 1, acc + steps)
+EOF
+```
+
+Observed native `./ck` output (all 6 languages rendered by `nums/write.ck` + `nums/lang-{python,csharp,java,typescript,rust,go}.ck` and re-parsed by `nums/pl-view.ck` back into NUMS):
+
+```text
+source: python | NUMS SHA-256: 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6
+  python -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+  csharp -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+  java -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+  typescript -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+  rust -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+  go -> 9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6 [EXACT MATCH]
+```
+
+Starting directly from C#, Java, TypeScript, Rust, or Go source instead of Python yields the exact same 256-bit content ID `9115a8193b633fb4bafb59bfcb646c27a4607a8d5c741947cb19e43b340b8fa6`. Swap `verify` on line 2 for `python`, `csharp`, `java`, `typescript`, `rust`, `go`, `antt`, `id`, or `nums` to emit any target view natively on stdout.
+
+<details>
+<summary><strong>Observed Native <code>nums/pl-view.ck</code> Projections (C#, Java, TypeScript, Rust, Go from One NUMS Graph)</strong></summary>
+
+```csharp
+// C# (nums/lang-csharp.ck)
+public record TieredPlan(long UnitPrice, long MinCharge) : Record(TIERED_PLAN), PricingRule {
+    /// <summary>Compute discounted total bounded below by min_charge.</summary>
+    public long NetTotal(long quantity, long discountPct) {
+        long gross = this.UnitPrice * quantity;
+        long saved = Divide(gross * discountPct, 100);
+        long net = gross - saved;
+        if (net < this.MinCharge) { return this.MinCharge; }
+        return net;
+    }
+}
+```
+
+```java
+// Java (nums/lang-java.ck)
+public record TieredPlan(long unitPrice, long minCharge) implements PricingRule, Blueprinted {
+    @Override public Entry blueprint() { return TIERED_PLAN; }
+    /** Compute discounted total bounded below by min_charge. */
+    public long netTotal(long quantity, long discountPct) throws Fault {
+        var gross = this.unitPrice() * quantity;
+        var saved = divide(gross * discountPct, 100L);
+        var net = gross - saved;
+        if (net < this.minCharge()) { return this.minCharge(); }
+        return net;
+    }
+}
+```
+
+```go
+// Go (nums/lang-go.ck)
+type PricingRule interface {
+    NetTotal(quantity int64, discountPct int64) int64
+}
+type TieredPlan struct { UnitPrice int64; MinCharge int64 }
+func (self TieredPlan) NetTotal(quantity int64, discountPct int64) int64 {
+    gross := self.UnitPrice * quantity; _ = gross
+    saved := form.Divide(gross * discountPct, 100); _ = saved
+    net := gross - saved; _ = net
+    if net < self.MinCharge { return self.MinCharge }
+    return net
+}
+```
+
+</details>
 
 ### 1. One Node Package Viewed Through Four Interactive Lenses
 

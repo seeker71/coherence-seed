@@ -168,154 +168,198 @@ for (const btn of document.querySelectorAll('[data-ab]')) {
 }
 
 // ============================================================================
-// Showcase 2: One Node, 9 Lenses & Transactional Objects
+// Showcase 2: Any PL <-> Lossless NUMS Component Package <-> Any Target + WASM
 // ============================================================================
-const LENS_VIEWS = {
-  offered: {
-    code: '(first (choice (need (div 7 (need (div 14 2)))) 99))',
-    antt: `offered : (left : Form.Val) → (right : Form.Val) → Form.Val
-offered left right = (Form.first-or (Form.need (Form.div 7 (Form.need (Form.div left right)))) 99)
-offered-meets : (left : Form.Val) → (right : Form.Val) → Form.Int left → Form.Int right → Form.Int (offered left right)
-offered-meets left right = ?`,
-    rattle: `fn offered(left: form::Int, right: form::Int) -> form::Int
-  requires left { specs.int left }
-  requires right { specs.int right }
-  ensures { specs.int result }
-{
-  for answer in form::answers(form::offer(form::div(left.clone(), right.clone()))) {
-    for answer2 in form::answers(form::offer(form::div(Val::Int(7), answer))) {
-      for answer3 in form::answers(form::each(form::need(answer2))) {
-        return form::as_::<form::Int>(answer3);
-      }
-    }
-  }
-  return Val::Int(99);
-}`,
-    python: `# The quotient of 7 and the quotient of the arguments, or 99 when either division fails.
-def offered(left: int, right: int) -> int:
-    for answer in offer(div(left, right)):
-        for answer2 in offer(div(7, answer)):
-            for answer3 in need(answer2):
-                return answer3
-    return 99`,
-    rust: `pub fn offered(left: form::Int, right: form::Int) -> form::Int {
-  for answer in form::answers(form::offer(form::div(left.clone(), right.clone()))) {
-    for answer2 in form::answers(form::offer(form::div(Val::Int(7), answer))) {
-      for answer3 in form::answers(form::each(form::need(answer2))) {
-        return form::as_::<form::Int>(answer3);
-      }
-    }
-  }
-  return Val::Int(99);
-}`,
-    typescript: `/** The quotient of 7 and the quotient of the arguments, or 99 when either division fails. */
-export function offered(left: number, right: number): number {
-  for (const answer of offer(div(left, right))) {
-    for (const answer2 of offer(div(7, answer))) {
-      for (const answer3 of need(answer2)) return answer3;
-    }
-  }
-  return 99;
-}`,
-  },
-  plus: {
-    code: '(wadd 20 22)',
-    antt: `plus : (left : Form.Val) → (right : Form.Val) → Form.Val
-plus left right = (Form.Op.plus left right)
-plus-meets : (left : Form.Val) → (right : Form.Val) → Form.Int left → Form.Int right → Form.Int (plus left right)
-plus-meets left right = ?`,
-    rattle: `fn plus(left: form::Int, right: form::Int) -> form::Int
-  requires left { specs.int left }
-  requires right { specs.int right }
-  ensures { specs.int result }
-{
-  return form::add(left.clone(), right.clone());
-}`,
-    python: `# The sum of two ints; past the ends it wraps.
-def plus(left: int, right: int) -> int:
-    return wadd(left, right)`,
-    rust: `pub fn plus(left: form::Int, right: form::Int) -> form::Int {
-  return form::add(left.clone(), right.clone());
-}`,
-    typescript: `/** The sum of two ints; past the ends it wraps. */
-export function plus(left: number, right: number): number {
-  return wadd(left, right);
-}`,
-  },
-  objects: {
-    code: '(seq (hold "tile.color" "red") (first (choice (seq (hold "tile.color" "blue") (fail)) (held "tile.color"))))',
-    antt: `-- Zero-bootstrap objects/objects.ck: every slot lives in a walker cell,
--- so obj.set inside a failing branch rolls back automatically on fail.`,
-    rattle: `// objects/objects.ck (0 bare positional reads)
-// ground/two-parents.ck verified: diamond deduplication, e.no-slot view isolation,
-// obj.through post-hoc structural interface, and automatic fail rollback.`,
-    python: `# Conceptual equivalent of transactional slot rollback:
-# In Form, no try/finally or undo log is needed — fail restores every cell.`,
-    rust: `// In Form (objects/objects.ck), obj.set writes a walker cell tracked on trail.
-// A failing branch restores "tile.color" back to "red" automatically.`,
-    typescript: `// Zero-bootstrap objects in Form:
-// Shapes are immutable content-addressed nodes; two equal templates are one node.`,
-  },
-};
+const S2_DEFAULT_PY = `# package: billing
+"""Deterministic billing rules preserved across languages."""
+from typing import Protocol
 
-let currentS2Op = 'offered';
-let currentLens = 'antt';
+class PricingRule(Protocol):
+    """Contract for computing a discounted total."""
+    def net_total(self, quantity: int, discount_pct: int) -> int:
+        """Return net price after discount."""
+        ...
 
-async function renderLens() {
-  if (currentLens === 'wasm') {
-    const code = document.getElementById('s2-code').value;
-    document.getElementById('s2-lens-out').textContent = 'Compiling NUMS node to dynamic WebAssembly 1.0…';
-    const { result } = await callWasm({ op: 'compileAndRun', code, runWalker: true });
-    if (!result.ok) {
-      document.getElementById('s2-lens-out').textContent = `Parse error: ${result.error}`;
-    } else if (!result.compiled) {
-      document.getElementById('s2-lens-out').textContent =
-        `;; Compiler declined '${result.declinedOp}': ${result.declineReason}\n` +
-        `;; Walker fallback answer: ${result.walker.kind} ${result.walker.words}`;
+class TieredPlan(PricingRule):
+    """Tiered unit pricing with floor cap."""
+    unit_price: int
+    min_charge: int
+
+    def net_total(self, quantity: int, discount_pct: int) -> int:
+        """Compute discounted total bounded below by min_charge."""
+        gross: int = self.unit_price * quantity
+        saved: int = (gross * discount_pct) // 100
+        net: int = gross - saved
+        if net < self.min_charge:
+            return self.min_charge
+        else:
+            return net
+
+def compound_bonus(steps: int, acc: int) -> int:
+    """Tail-recursive bonus accumulator lowered to a WASM TCO loop."""
+    if steps == 0:
+        return acc
+    else:
+        return compound_bonus(steps - 1, acc + steps)`;
+
+let currentS2SrcLang = 'python';
+let currentS2Target = 'csharp';
+let lastS2PlResult = null;
+
+function setS2SrcButtons(lang) {
+  currentS2SrcLang = lang;
+  for (const b of document.querySelectorAll('[data-s2-src]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.s2Src === lang));
+  }
+}
+
+function setS2TargetButtons(tgt) {
+  currentS2Target = tgt;
+  for (const b of document.querySelectorAll('[data-s2-tgt]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.s2Tgt === tgt));
+  }
+}
+
+function renderS2TargetView() {
+  const out = document.getElementById('s2-pl-view');
+  if (!lastS2PlResult || !lastS2PlResult.ok) return;
+  if (currentS2Target === 'wasm') {
+    const w = lastS2PlResult.wasm;
+    if (w && w.compiled) {
+      out.textContent =
+        `;; Dynamically compiled ${w.bytes} B WebAssembly 1.0 directly from ${lastS2PlResult.sourceLang.toUpperCase()} -> NUMS\n` +
+        `;; Validates: ${w.valid} | WASM SHA-256: ${w.sha256}\n\n` +
+        w.wat;
     } else {
-      document.getElementById('s2-lens-out').textContent =
-        `;; Dynamically compiled ${result.wasm.bytes} B WebAssembly 1.0 (valid=${result.dyn?.valid}, parity=${result.dyn?.parity}, run=${result.dyn?.runValue})\n` +
-        result.wasm.wat;
+      out.textContent = `;; WASM compilation declined: ${w?.reason || 'non-scalar expressions'}`;
     }
     return;
   }
-  document.getElementById('s2-lens-out').textContent = LENS_VIEWS[currentS2Op][currentLens];
+  out.textContent = lastS2PlResult.views[currentS2Target] || '';
 }
 
-async function runS2() {
-  const code = document.getElementById('s2-code').value;
-  const { elapsedMs, result } = await callWasm({ op: 'evalWords', code });
+async function runS2Pl() {
+  const src = document.getElementById('s2-pl-src').value;
+  const { elapsedMs, result } = await callWasm({ op: 'plToNums', lang: currentS2SrcLang, code: src });
+  lastS2PlResult = result;
+  const kpisEl = document.getElementById('s2-pl-kpis');
+  const rtEl = document.getElementById('s2-pl-rt');
+  const selEl = document.getElementById('s2-wasm-export');
+  const execBtn = document.getElementById('s2-wasm-exec');
+  const execOut = document.getElementById('s2-wasm-out');
+
   if (!result.ok) {
-    document.getElementById('s2-node-out').textContent = `Parse error: ${result.error}`;
+    kpisEl.innerHTML = '';
+    rtEl.textContent = `Parse error (${currentS2SrcLang}): ${result.error}`;
+    document.getElementById('s2-pl-view').textContent = '';
+    execBtn.disabled = true;
     return;
   }
-  document.getElementById('s2-node-out').textContent =
-    `Outcome (${elapsedMs} ms):  ${result.kind} ${result.output.words}\n` +
-    `Canonical print:      ${result.output.canonical}\n` +
-    `Output SHA-256:       ${result.output.sha256}\n` +
-    `Input AST SHA-256:    ${result.input.sha256}\n` +
-    `Input CKNODES hex:    ${result.input.cknodesHex.slice(0, 112)}${result.input.cknodesHex.length > 112 ? '…' : ''}`;
-  if (currentLens === 'wasm') renderLens();
+
+  const st = result.structure;
+  const exactCount = (result.roundTrip || []).filter((x) => x.exactMatch).length;
+  const totalRt = (result.roundTrip || []).length;
+  kpisEl.innerHTML = [
+    ['NUMS Nodes', result.nums.nodes],
+    ['CKNODES', `${result.nums.cknodesBytes} B`],
+    ['Structure', `${st.interfaces}I · ${st.classes}C · ${st.fields}F · ${st.methods}M · ${st.functions}Fn`],
+    ['Docs Kept', st.docs],
+    ['Round-Trip', `${exactCount}/${totalRt} EXACT`],
+    ['Elapsed', `${elapsedMs} ms`],
+  ].map(([k, v]) => `<div class="kv"><div class="k">${k}</div><div class="v mono">${v}</div></div>`).join('');
+
+  const rtLines = (result.roundTrip || []).map((x) =>
+    `  ${x.lang.padEnd(11)} -> ${(x.sha256 || '').slice(0, 32)}… [${x.exactMatch ? 'EXACT MATCH' : `DIFF: ${x.error || 'mismatch'}`}]`
+  );
+  rtEl.textContent =
+    `Source PL:     ${result.sourceLang}  (package "${result.packageName}")\n` +
+    `NUMS SHA-256:  ${result.nums.sha256}\n` +
+    `6-Language Round-Trip Invariance (parse → NUMS → render all 6 → re-parse all 6):\n` +
+    rtLines.join('\n');
+
+  renderS2TargetView();
+
+  if (result.wasm && result.wasm.compiled && result.wasm.exports.length > 0) {
+    selEl.innerHTML = result.wasm.exports
+      .map((e) => `<option value="${e.wasmName}" data-params="${e.params.length}">${e.displayName}(${e.params.join(', ')})</option>`)
+      .join('');
+    execBtn.disabled = false;
+    const first = result.wasm.exports[0];
+    document.getElementById('s2-wasm-args').value =
+      first.params.length === 4 ? '100, 250, 3, 20' :
+      first.params.length === 2 ? '1000000, 0' :
+      first.params.map((_, idx) => String((idx + 1) * 10)).join(', ');
+    execOut.textContent =
+      `Compiled ${result.wasm.exports.length} export(s) to ${result.wasm.bytes} B live WebAssembly 1.0 directly from ${result.sourceLang} -> NUMS.\n` +
+      `Click "Execute in Live Dynamic WASM" to run natively in the browser.`;
+  } else {
+    selEl.innerHTML = '';
+    execBtn.disabled = true;
+    execOut.textContent = 'No pure i64/bool exports compiled.';
+  }
+  announce(`Lowered ${result.sourceLang} package to ${result.nums.nodes} NUMS nodes with ${exactCount}/${totalRt} round-trip invariance`);
 }
 
-for (const btn of document.querySelectorAll('[data-s2-op]')) {
+document.getElementById('s2-pl-src').value = S2_DEFAULT_PY;
+
+for (const btn of document.querySelectorAll('[data-s2-src]')) {
   btn.addEventListener('click', () => {
-    currentS2Op = btn.dataset.s2Op;
-    document.getElementById('s2-code').value = LENS_VIEWS[currentS2Op].code;
-    renderLens();
-    runS2();
-  });
-}
-for (const btn of document.querySelectorAll('[data-lens]')) {
-  btn.addEventListener('click', () => {
-    currentLens = btn.dataset.lens;
-    for (const b of document.querySelectorAll('[data-lens]')) {
-      b.setAttribute('aria-pressed', String(b === btn));
+    const newLang = btn.dataset.s2Src;
+    if (lastS2PlResult && lastS2PlResult.ok && lastS2PlResult.views[newLang]) {
+      document.getElementById('s2-pl-src').value = lastS2PlResult.views[newLang];
     }
-    renderLens();
+    setS2SrcButtons(newLang);
+    runS2Pl();
   });
 }
-document.getElementById('s2-run').addEventListener('click', runS2);
+
+for (const btn of document.querySelectorAll('[data-s2-tgt]')) {
+  btn.addEventListener('click', () => {
+    setS2TargetButtons(btn.dataset.s2Tgt);
+    renderS2TargetView();
+  });
+}
+
+document.getElementById('s2-pl-run').addEventListener('click', runS2Pl);
+document.getElementById('s2-pl-bounce').addEventListener('click', () => {
+  const plLangs = ['python', 'csharp', 'java', 'typescript', 'rust', 'go'];
+  if (!lastS2PlResult || !lastS2PlResult.ok) return;
+  const nextSrc = plLangs.includes(currentS2Target) ? currentS2Target : 'rust';
+  document.getElementById('s2-pl-src').value = lastS2PlResult.views[nextSrc];
+  setS2SrcButtons(nextSrc);
+  const nextTgt = plLangs[(plLangs.indexOf(nextSrc) + 1) % plLangs.length];
+  setS2TargetButtons(nextTgt);
+  runS2Pl();
+});
+
+document.getElementById('s2-wasm-export').addEventListener('change', () => {
+  const sel = document.getElementById('s2-wasm-export');
+  const pCount = Number(sel.selectedOptions[0]?.dataset.params || 0);
+  document.getElementById('s2-wasm-args').value =
+    pCount === 4 ? '100, 250, 3, 20' :
+    pCount === 2 ? '1000000, 0' :
+    Array.from({ length: pCount }, (_, i) => String((i + 1) * 10)).join(', ');
+});
+
+document.getElementById('s2-wasm-exec').addEventListener('click', async () => {
+  const sel = document.getElementById('s2-wasm-export');
+  const exportName = sel.value;
+  const label = sel.selectedOptions[0]?.textContent || exportName;
+  const pCount = Number(sel.selectedOptions[0]?.dataset.params || 0);
+  const args = document.getElementById('s2-wasm-args').value.split(',').map((s) => s.trim()).filter(Boolean);
+  if (args.length !== pCount) {
+    document.getElementById('s2-wasm-out').textContent = `Expected ${pCount} argument(s), got ${args.length}.`;
+    return;
+  }
+  try {
+    const { result } = await callWasm({ op: 'invokePlWasm', exportName, args });
+    document.getElementById('s2-wasm-out').textContent =
+      `Source PL (${currentS2SrcLang}) -> NUMS -> Dynamic WASM (${result.wasmBytes} B):\n` +
+      `${label} with (${result.args.join(', ')}) => ${result.value}  (${result.runMs} ms)`;
+  } catch (err) {
+    document.getElementById('s2-wasm-out').textContent = `Execution error: ${err.message}`;
+  }
+});
 
 // ============================================================================
 // Showcase 3: Living Glass Box Framebuffer Scrubber
@@ -830,15 +874,14 @@ document.getElementById('jit-download-btn').addEventListener('click', () => {
   const pill = document.getElementById('wasm-status');
   try {
     await callWasm({ op: 'init' });
-    pill.textContent = 'ck.wasm ready · 114 KB · Dynamic WASM JIT';
+    pill.textContent = 'ck.wasm ready · 301 KB · 6-PL ↔ NUMS + WASM JIT';
     pill.classList.add('ok');
-    renderLens();
     runLiveTone();
     await Promise.all([
       runTokenDispatch(),
       runSanskritRecipe(),
       runAbTrial('fast'),
-      runS2(),
+      runS2Pl(),
       callWasm({ op: 'evalSample', samplePath: './samples/recursion.ck' }).then(({ elapsedMs, result }) => loadS3Result('ground/recursion.ck', elapsedMs, result)),
       runS4(),
       updateCircle('reset'),
