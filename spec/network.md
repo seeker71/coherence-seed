@@ -15,14 +15,18 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/ideas`, `/api/ideas/{idea_id}`, `/api/ideas/resonance` | ideas ranked and paged, one idea, the ideas active in a window of hours |
 | `GET /api/graph/nodes`, `/api/graph/nodes/{node_id}`, `/api/graph/nodes/count` | nodes by type, phase, words and workspace; one node by id or slug; counts by type |
 | `GET /api/workspaces/{workspace_id}/vitality` | the vitality of a workspace |
-| `GET /api/health`, `/api/ready` | whether the database answers and holds the graph tables |
+| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables |
+| `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
+| `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
+| `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
 | `GET /substrate/form?expression=..&mode=..` | the page, with the answer and the examples |
 | `POST /api/substrate/form` | the answer as JSON, for `{"expression": "..", "mode": ".."}` |
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
 | `GET /api/substrate/form/atlas` | the examples as JSON |
 
-The statements are those of Coherence Network's `graph_projection.bml`. Its other routes are not answered here;
-`make ask Q='saved("open-gaps")'` has them.
+The statements are those of Coherence Network's own native routes. Every other request, of any method, is handed to
+the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
+What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 ## The settings
 
@@ -35,6 +39,8 @@ They are read from the environment. A wrong one ends the start with its name, an
 | `NETWORK_PORT` | the port | `8010` |
 | `NETWORK_WORKERS` | how many processes answer from the database | `4` |
 | `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its key as PEM files, for HTTPS | plain HTTP |
+| `NETWORK_UPSTREAM` | `http://host:port` of the service that answers the other routes | they are answered 404 |
+| `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
 `NETWORK_PRIVATE_TYPES` is `private_graph_types` of Coherence Network's `native_api.json`: a type added there is
@@ -43,7 +49,8 @@ added here too.
 ## The database
 
 `network/wire.ck` speaks PostgreSQL's own protocol. It signs in by SCRAM-SHA-256 and goes on only when the
-server has proved that it knows the password as well. Each statement is prepared once for a connection, and
+server has proved that it knows the password as well. A URL without a password is for a server that asks for none;
+a server that skips the proof while the URL holds a password is refused. Each statement is prepared once for a connection, and
 the values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
 refused by the database. A lost connection is opened once more within the same request; when that does not
 help, the answer is 503.
@@ -64,7 +71,11 @@ processes, not threads: each has its own nodes and its own database connection. 
 again after a second, and all of them end when the first one does.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
-others hand it what they have no route for, over a port only this machine reaches.
+others hand it the playground's requests over a port only this machine reaches.
+
+A request handed on does not hold its worker. The worker watches up to 64 of them beside its door, passes each part
+of an answer on as it comes, and takes other clients meanwhile. One whose service sends nothing for a minute,
+or closes without an answer, is answered 503.
 
 ## The modes
 
