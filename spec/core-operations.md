@@ -1344,6 +1344,14 @@ The fence compares an answer by closing the recipe over its arguments. A missing
 has no node to capture. That call keeps the native result directly. A native decline still
 records its reason and returns the call to the walker.
 
+For a single native answer the fourth argument to the fence carries the
+ordered cell writes, or `no` when there are none. Each row gives the note
+flag, key, value and remaining rows. The bootstrap builds these rows while
+undoing the trial. If the reference walk stops at its bound, Form restores
+the writes before returning the native answer. A hold still rolls back
+under a choice and a note stands. A completed walk supplies its own writes.
+For a suspended answer the fourth argument remains the code for replay.
+
 The code steps aside while something bound from outside sits on an operation of the bootstrap or
 on an entry the program defines: a counter put on `add` from outside sees every addition, the
 compiled ones too, and when it is taken off the code runs again.
