@@ -2282,7 +2282,7 @@ ice-image: ck
 	  printf '(seq (step (read (file "form/compile.aarch64.ck"))) (form.env-put 5 7 9))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/plant.ck"; \
 	  printf '(seq (step (read (file "region/layout.ck"))) (load (fb.number-of "foreign-cells") ((handle (form.scope 5 7)) * 4) 4))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/marked.ck"; \
 	  is "$$(./ck run "$$d/marked.ck" "$$d/plant.ck" 2>&1)" 'node [#4 01]' 'the cell a recipe of a writer wrote, called by a start no writer took, marked'; \
-	  o="$$d/odd"; mkdir -p "$$o/form"; cp form/nodes.ck "$$o/form/doors.ck"; \
+	  o="$$d/odd"; mkdir -p "$$o/form"; cp form/print.ck "$$o/form/doors.ck"; \
 	  printf '(seq (step (read (file "form/doors.ck"))) (step (read (file "form/doors.ck"))) 7)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$o/start.ck"; \
 	  is "$$(CK_IMAGES= ./ck run "$$o/start.ck" 2>&1)" 'node [#4 07]' 'a start that read the file the seed vouches for, said nothing'; \
 	  is "$$(cd "$$o" && CK_IMAGES= "$(CURDIR)/ck" run start.ck 2>&1 >/dev/null)" 'ck: form/doors.ck is not the file the seed vouches for: its rows run untrusted and slower until make header writes the seed for it' 'a start that read other bytes by the name of a file the seed vouches for, said once'; \
@@ -2603,32 +2603,36 @@ define native_cpus
       expect 'node (#16 (#16) #33 #33 #33 #33 #33 #33)' ground/walked-ledger.ck "$$d/cases"; \
       case "$$cpu" in arm64|aarch64) expect 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ground/walked-choice.ck; \
         s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; printf '(seq)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/lib.ck"; \
+        v="$$d/variant"; mkdir "$$v"; for part in form ice region; do ln -s "$$PWD/$$part" "$$v/$$part"; done; \
+        sed 's/usage: ck execute/usage:  ck execute/' bootstrap/ck.c > "$$v/ck.c"; $(CC) $(CFLAGS) -Ibootstrap -o "$$v/ck" "$$v/ck.c" $(LDLIBS) || exit 1; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= "$$runner" text lens/to-words.ck lens/all.ck < floor/records.ck | shasum -a 256); \
-        fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
-        lens() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-words.ck lens/all.ck "$$@" < floor/records.ck | shasum -a 256); \
-          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
-          [ "$$got" = "$$want" ] || fail "a lens call over one shared cache answered otherwise than the walker"; }; \
-        chosen() { n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); lens "$$@"; set -- $$asked "$$@"; [ "$$2" = 1 ] && [ "$$3" = 0 ] && { steps="$$steps $$1"; return 0; }; shift 3; done; \
+        fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen, refused: $$asked)"; exit 1; }; \
+        lens() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$v/ck" text lens/to-words.ck lens/all.ck "$$@" < floor/records.ck | shasum -a 256); \
+          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen,.unvouched}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
+          [ "$$got" = "$$want" ] || fail "a lens call over one shared cache answered otherwise than the walker"; \
+          [ "$$(echo $$asked | cut -d ' ' -f 4)" = 0 ] || fail "a binding was given code no writer vouched for"; }; \
+        chosen() { n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); lens "$$@"; set -- $$asked "$$@"; [ "$$2" = 1 ] && [ "$$3" = 0 ] && { steps="$$steps $$1"; return 0; }; shift 4; done; \
           fail "a start over one shared cache was not chosen and kept in 8 calls"; }; \
         steps=; asked=; chosen; chosen "$$d/lib.ck"; lens "$$d/lib.ck"; \
         set -- $$asked $$(printf 'region("%s") saved("walked-share") .2\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); asked="$$*"; \
-        [ "$$1" = 0 ] && [ "$$4" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
-        echo "shared cache on $$cpu: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled and kept it, and its next call answered $$4 uses by code, choosing nothing, as the walker answers";; \
+        [ "$$1" = 0 ] && [ "$$5" -gt 0 ] || fail "the second start over one shared cache chose again or walked what the first compiled, uses by code last"; echo "drop $$r" | $(FB) > /dev/null; \
+        echo "shared cache on $$cpu, by an executable no compiler is kept for: a start chose in$${steps% *} steps, a second start over the same cache chose in $${steps##* } steps what the first had compiled, read back, and kept it, and its next call answered $$5 uses by code, choosing nothing, as the walker answers; no binding was given code no writer vouched for";; \
       x86_64|amd64) s="$$d/shared"; r=/ck.cache.$$$$; mkdir "$$s"; CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-words.ck lens/all.ck < floor/records.ck > "$$d/records.w"; \
         want=$$(CK_NO_BOOT=1 CK_IMAGES= ./ck text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); asked=; \
         fail() { echo "drop $$r" | $(FB) > /dev/null; echo "native: $$cpu $$1 (choosing, chosen, unchosen: $$asked)"; exit 1; }; \
         words() { got=$$(CK_FB=$$r CK_IMAGES="$$s" "$$runner" text lens/to-nodes.ck lens/all.ck < "$$d/records.w" | shasum -a 256); \
-          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
-          [ "$$got" = "$$want" ] || fail "a words read over one shared cache answered otherwise than the arm64 walker"; }; \
+          asked=$$(printf 'region("%s") member {.choosing,.chosen,.unchosen,.unvouched}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); \
+          [ "$$got" = "$$want" ] || fail "a words read over one shared cache answered otherwise than the arm64 walker"; \
+          [ "$$(echo $$asked | cut -d ' ' -f 4)" = 0 ] || fail "a binding was given code no writer vouched for"; }; \
         n=0; while [ $$n -lt 8 ]; do n=$$((n + 1)); words; set -- $$asked; [ "$$2" = 1 ] && break; done; [ "$$2" = 1 ] || fail "a start over one shared cache was given no x64.floor code in 8 calls"; words; \
         coded=$$(printf 'region("%s") saved("walked")\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 ~ /^lens\./ && $$4 > 0' | wc -l | tr -d ' '); \
         set -- $$(printf 'region("%s") saved("walked-share") {.1,.2}\n' $$r | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck); echo "drop $$r" | $(FB) > /dev/null; \
         [ "$$2" -gt 0 ] && [ "$$coded" -gt 0 ] || fail "the call after the choice answered $$2 of $$1 uses by code, from $$coded lens recipes"; \
-        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, as the arm64 walker answers"; \
+        echo "x64.floor on $$cpu: a start over one shared cache was chosen in call $$n, and the next call answered $$2 of $$1 uses by code from $$coded lens recipes x64.floor compiled, code its writer vouched for, as the arm64 walker answers"; \
         g=/ck.gather.$$$$; got=$$(CK_FB=$$g CK_IMAGES= "$$runner" run ground/x64-gather.ck </dev/null); \
-        set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-gather" { print $$4, $$5 }'); echo "drop $$g" | $(FB) > /dev/null; \
+        set -- $$(printf 'region("%s") saved("walked")\n' $$g | CK_NO_BOOT=1 CK_IMAGES= ./ck text nums/ask.ck | awk -F '\t' '$$1 == "ground.x64-late" { late = $$5; next } $$1 ~ /^ground[.]x64-(gather|digits|pick|up|escaped|held|down)$$/ { if ($$4) n++; used += $$4; fell += $$5 } END { print (n == 7 ? used : 0), (late ? fell + 0 : "x64-late-never") }'); echo "drop $$g" | $(FB) > /dev/null; \
         [ "$$got" = 'node (#16 [#4] [#4 0201])' ] && [ "$${1:-0}" -gt 0 ] && [ "$${2:-1}" = 0 ] || { echo "native: $$cpu ground/x64-gather.ck answered $$got, with $${1:-0} uses by code and $${2:-no count} given back to the walker"; exit 1; }; \
-        echo "x64.floor on $$cpu: generators inside code, ground/x64-gather.ck: its 258 cases answer as the walker does, $$1 uses by code, none given back to the walker";; esac; \
+        echo "x64.floor on $$cpu: generators inside code and called by the walker, ground/x64-gather.ck: its 258 cases answer as the walker does, $$1 uses by code of a gathering recipe and six suspended after each answer, none given back to the walker, and one that declines after answers it gave goes on in the walker";; esac; \
       pids=; for n in 1 2 3 4; do expect 'node [#4 d007]' ground/walked-ledger.ck "$$d/rounds" & pids="$$pids $$!"; done; \
       failed=0; for p in $$pids; do wait "$$p" || failed=1; done; test "$$failed" = 0; \
       expect 'node #33' ground/walked-ledger.ck "$$d/total"; \
@@ -2734,7 +2738,7 @@ check-native: ck
 	  CK_FB=$$steps ./ck run ground/add.ck >/dev/null; \
 	  for k in 1 2 3 4 5 6 7 8 9; do cat ice/seed.ck; done | head -c 2097451 > "$$top/pieces"; \
 	  printf '(id "%s" file)' "$$top/pieces" | ./ck text lens/to-nodes.ck lens/all.ck > "$$top/pieces.ck"; \
-	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ) || exit 1; $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
+	  if [ -n "$$other" ]; then ( work="$$top/other"; mkdir -m 700 "$$work"; cpus=$$other; ( export CK_NO_BOOT=1 CK_IMAGES=; $(native_cpus) ); $(start_keep) ) > "$$top/other.log" 2>&1 & half=$$!; fi; \
 	  export CK_NO_BOOT=1 CK_IMAGES=; \
 	  ./ck text ground/kernel-cases.ck > "$$work/kernel-cases" || { cat "$$work/kernel-cases"; exit 1; }; \
 	  ./ck text ground/lean-suite.ck </dev/null > "$$work/lean-suite" & lean=$$!; \
