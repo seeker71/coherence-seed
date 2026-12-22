@@ -89,6 +89,9 @@ PostgreSQL is not asked by any target. By hand, in a session on macOS, these wer
   over numbers past 2^53 differed in its last digit;
 - 400 fractions written by the short way and by the long one.
 
+The 17 statements of Coherence Network's routes were prepared on PostgreSQL 14 over empty tables of the same shape: 15 were taken, and the
+two that ask whether a text is sound JSON need PostgreSQL 16.
+
 A file with a log of sqlite3 beside it was read with the row that stood only in the log.
 
 ## What is not covered
