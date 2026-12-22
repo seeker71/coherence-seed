@@ -34,6 +34,9 @@ an `answer.lists` of `answer.shelf`. Nothing else in the program changes.
 `data/all.ck` puts the packages into one layer. A method sees the names that its caller sees, so a method of a
 package loaded in a later layer than its caller does not find its own functions.
 
+The classes and tables of a query need not be written by hand: `make types` makes them from a database
+([`types.md`](types.md)).
+
 ## How a query is walked
 
 `data/answers.ck` holds the walk, once, for lists and for SQLite. A store gives a table as `answer.reading`: its

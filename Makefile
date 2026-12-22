@@ -251,6 +251,16 @@ $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 # added to 2^48. The source keeps that number across edits and renames.
 # If another word holds the number, mint refuses the collision.
 # It takes away the second row of a word written twice; with no names it only takes those away.
+# Classes and typed tables for a database (spec/types.md). FROM names the setting of the environment that holds
+# its URL or the path of a SQLite file; what the setting holds is not printed.
+.PHONY: types types-check
+types: ck
+	@[ -n "$$FROM" ] && [ -n "$$NAME" ] && [ -n "$$INTO" ] || { echo "make types FROM=<setting> NAME=<name> INTO=<file> [WITH=<table>,... or '*'] [NAMED=<table>=<word>,<table.column>=<word>,...]"; exit 1; }
+	@printf 'do make\nfrom %s\nname %s\ninto %s\nwith %s\nnamed %s\n' "$$FROM" "$$NAME" "$$INTO" "$$WITH" "$$NAMED" | ./ck text data/make-types.ck
+types-check: ck
+	@[ -n "$$FROM" ] && [ -n "$$FILE" ] || { echo "make types-check FROM=<setting> FILE=<file that make types wrote>"; exit 1; }
+	@printf 'do check\nfrom %s\ninto %s\n' "$$FROM" "$$FILE" | ./ck text data/make-types.ck
+
 mint: ck
 	@printf 'lens/words.ck\n%s\n' "$(NAMES)" | ./ck text lens/mint.ck > .ck-words || { cat .ck-words; rm -f .ck-words; exit 1; }; mv .ck-words lens/words.ck
 
@@ -376,10 +386,10 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=165 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=170 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=165 || length(b) || total!=316) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=166) exit 1}' "$$d/incremental.csv"; \
+	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=170 || length(b) || total!=326) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=171) exit 1}' "$$d/incremental.csv"; \
 	  observe edits.csv $(MAKE) -s bench-revision-edits; \
 	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
@@ -2758,7 +2768,7 @@ define native_cpus
       CK_SHARE_BYTES=$$sb CK_SHARE=$$r86.l "$$runner" run "$$work/lane-joiner.ck" $(MEMBER) > /dev/null 2>&1 || true; cat ground/lane-read.ck >&7; exec 7>&-; wait $$l86 || true; $(call fb,drop $$r86.l) 2>/dev/null || :; \
       [ "$$(cat "$$work/lane-read.$$cpu")" = 'node (#16)' ] || { echo "native: $$cpu code x64.floor writes answers otherwise than the walker: $$(cat "$$work/lane-read.$$cpu")"; exit 1; }; fi; \
     case "$$host" in Darwin|Linux) said=$$("$$runner" run ground/sqlite.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 18] [#4 0a] [#4 a000] (#16))' ] || { echo "native: $$cpu: the SQLite files read, written and taken back in ground/sqlite.ck differ from what sqlite3 holds: $$said"; exit 1; }; \
-      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 2a] [#4 16] (#16))' ] || { echo "native: $$cpu: the shared queries of ground/queries.ck are answered otherwise than PostgreSQL 14 does, by lists, a file sqlite3 made or a file written here: $$said"; exit 1; };; esac; \
+      said=$$("$$runner" run ground/queries.ck </dev/null 2>&1) || :; [ "$$said" = 'node (#16 [#4 2a] [#4 20] (#16))' ] || { echo "native: $$cpu: the shared queries of ground/queries.ck are answered otherwise than PostgreSQL 14 does, by lists, a file sqlite3 made or a file written here: $$said"; exit 1; };; esac; \
     mkdir -m 700 "$$work/pieces-$$cpu"; CK_WALKED=$$steps "$$runner" run ground/digest-lengths.ck </dev/null > "$$top/lengths.$$cpu"; \
     CK_DIGESTS="$$work/pieces-$$cpu" "$$runner" run "$$top/pieces.ck" </dev/null > "$$top/pieces.$$cpu"; \
     echo "native: $$cpu matrix, compiled evaluation, clocks, content IDs and typed host calls agree, a start is made again in a lane by this processor's remake leaf, alone, with a cold maker and joiner and across seed members after refusing a different catalogue, and on x86_64 code x64.floor writes reads the nodes a later member settled and takes numbers, truths, node values, parameters and answers of calls by name and by (self), ult, mod, need and when as the walker does, declining what it cannot tell apart, failing and not faulting over what it has no code for, with an ask in it seen and none in its hash leaf"; done
