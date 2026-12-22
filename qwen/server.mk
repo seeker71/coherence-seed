@@ -344,15 +344,15 @@ LOCAL_REPLAY_ONLY ?= 0
 export LOCAL_ROUTER_DIR LOCAL_COLD LOCAL_REPLAY_ONLY
 
 .PHONY: local-route local-ask local-rate local-rate-locked
-local-rate: ck
+local-rate local-fit local-refit: ck
 	@set -eu; umask 077; mkdir -p "$$LOCAL_ROUTER_DIR"; \
-	  lockf -k -t 10 "$$LOCAL_ROUTER_DIR/write.lock" $(MAKE) -s local-rate-locked
+	  lockf -k -t 10 "$$LOCAL_ROUTER_DIR/write.lock" $(MAKE) -s local-rate-locked ACTION=$@
 
 local-rate-locked: ck
 	@set -eu; umask 077; d="$$LOCAL_ROUTER_DIR"; t=$$(mktemp -d "$$d/write.XXXXXXXX"); trap 'rm -rf "$$t"' EXIT; \
-	  printf '{}' >"$$t/empty"; printf grade >"$$t/mode"; printf %s "$$t" >"$$t/root"; \
+	  printf '{}' >"$$t/empty"; printf $(if $(filter local-refit,$(ACTION)),refit,grade) >"$$t/mode"; printf %s "$$t" >"$$t/root"; \
 	  book="$$d/stats.json"; test -f "$$book" || book="$$t/empty"; \
-	  $(QWEN_CK) model/dispatch.ck 3<"$$t/empty" 4<"$$book" 5<"$$t/mode" 6<"$$t/root" >"$$t/new" || { cat "$$t/new" >&2; exit 1; }; \
+	  $(QWEN_CK) $(if $(filter local-fit local-refit,$(ACTION)),model/score.ck,model/dispatch.ck) 3<"$$t/empty" 4<"$$book" 5<"$$t/mode" 6<"$$t/root" >"$$t/new" || { cat "$$t/new" >&2; exit 1; }; \
 	  mv "$$t/new" "$$d/stats.json"
 
 local-route local-ask: ck
@@ -402,3 +402,23 @@ local-route local-ask: ck
 	  generate <"$$t/payload" >"$$t/answer" || { cat "$$t/plan" "$$t/answer" >&2; exit 1; }; \
 	  $(QWEN_CK) qwen/served.ck <"$$t/answer" >/dev/null || { cat "$$t/answer" >&2; exit 1; }; \
 	  route finish; echo; if test -s "$$t/grade"; then $(MAKE) -s local-rate <"$$t/grade"; fi
+
+LOCAL_MODEL ?= qwen38-q4
+LOCAL_RESUME ?=
+export LOCAL_RESUME
+.PHONY: local-exam
+local-exam: ck
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  { printf %s '{"verify_skills":1,"resume":['; sep=; if test -n "$$LOCAL_RESUME"; then while IFS= read -r line; do case "$$line" in \{*\}) printf %s "$$sep$$line"; sep=,;; esac; done <"$$LOCAL_RESUME"; test -n "$$sep"; fi; printf %s ']}'; } >"$$tmp/learning-bench"; \
+	  case "$(LOCAL_MODEL)" in \
+	    llama-q4) $(MAKE) -s llama-learn MODEL_LESSONS_DIR="$$tmp" \
+	      RESIDENT_GGUF="$(or $(RESIDENT_GGUF),$(HOME)/models/form-llama-vital-ground-q4_k_m.gguf)" \
+	      RESIDENT_MANIFEST="$(or $(RESIDENT_MANIFEST),$(HOME)/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest-device-mask.ck)" <"$$tmp/learning-bench";; \
+	    qwen38-q4|qwen38-q8) $(MAKE) -s qwen-serve $(if $(filter qwen38-q8,$(LOCAL_MODEL)),QWEN_CK='CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=1342177280 ./ck text') QWEN_DIR="$$tmp" MODEL_LESSONS_DIR="$$tmp" QWEN_CONFIG='{"go":1,"models":["$(LOCAL_MODEL)"]}';; \
+	    ds41flash) $(MAKE) -s deepseek-1214 DS41_STATE="$$tmp/state" <"$$tmp/learning-bench";; \
+	    *) echo 'Unknown local model' >&2; exit 1;; esac
+
+.PHONY: local-score local-fit local-refit
+local-score: ck
+	@set -eu; empty=$$(mktemp); trap 'rm -f "$$empty"' EXIT; printf '{}' >"$$empty"; \
+	  $(QWEN_CK) model/score.ck 4<"$$empty" 5</dev/null; echo
