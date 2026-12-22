@@ -3369,5 +3369,6 @@ in a private copy, checks that the key moves, then restores the file and the ori
 The Java writer projects public methods and interfaces with `Fault`. An indexed read
 checks the full-width index and the receiver before access. An out-of-range index
 has no value. A non-indexable receiver faults with `e.kind`. The language row
-`write.line-limit` sets the wrapping column for Java. The writer leaves quoted tokens
-intact and keeps continuation lines of comments inside the comment.
+`write.line-limit` sets the wrapping column for Java. The writer splits long
+string literals into parenthesized concatenations between complete UTF-8
+characters and escape sequences. Comment continuations stay inside the comment.
