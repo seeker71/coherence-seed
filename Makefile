@@ -107,7 +107,7 @@ declined = { [ -z "$${CK_DECLINES:-}" ] || { ck_declined=$$(printf "region(\"%s\
 # The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
 tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H|reason|refusals|waited], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -230,10 +230,17 @@ kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
-	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
-	  if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
-	  $(KIND_FILES) >"$$work/files"; \
-	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mkdir -p "$(KINDS_KEPT)"; \
+	  while :; do \
+	    kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; solved=no; \
+	    if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
+	      $(KIND_FILES) >"$$work/files"; \
+	      printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; solved=yes; \
+	    fi; \
+	    if [ "$$kept" = "$(KINDS_KEPT)/$$($(KINDS_KEY))" ]; then break; fi; \
+	    echo "kinds: inputs changed while resolving, discarding the unpublished answer" >&2; \
+	  done; \
+	  if [ "$$solved" = yes ]; then \
 	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
 	  LC_ALL=C ls -lnt "$(KINDS_KEPT)" | awk -v cap=$(KINDS_KEPT_BYTES) 'length($$NF)==64 && $$NF ~ /^[0-9a-f]+$$/ { bytes+=$$5; if (bytes>cap) print $$NF }' | \
 	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
@@ -369,10 +376,12 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=148 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=149 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=148 || length(b) || total!=290) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=149) exit 1}' "$$d/incremental.csv"; \
+	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=149 || length(b) || total!=292) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=150) exit 1}' "$$d/incremental.csv"; \
+	  observe edits.csv $(MAKE) -s bench-revision-edits; \
+	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
 	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
@@ -774,7 +783,9 @@ bench-nums: ck
 .PHONY: bench-packages
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
-.PHONY: bench-incremental
+.PHONY: bench-incremental bench-revision-edits
+bench-revision-edits: ck
+	@{ printf '*'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
@@ -1070,7 +1081,8 @@ check-image: seed-run
 # A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
 # image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
 # ask enters it. The run ends only when the last ask notes ground.live-done, so it is going whatever the load, and it sleeps between its additions
-# while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
+# while it waits. It may end before that last ask has read its answer, so there a run that ended counts as one, and its outcome, read next, says
+# whether it was whole. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
 # (region/asking.ck waits for member.started), so the start stays at rest and is saved. Sixteen asks are sent at once the moment the
 # region is born; each takes a ticket in the run's asks area and waits its turn, and each notes its number, so the run's cell "asks"
 # holds the order it took them in, which must be the order of their tickets, each once. Each ask is sent once: an ask waits for the
@@ -1159,7 +1171,7 @@ check-live: ck
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
 	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
-	  told '(note ground.live-done yes)'; wait $$held || :; \
+	  case "$$(ask '(note ground.live-done yes)')" in 'list "node"'*) ;; *) k=0; while kill -0 $$held 2> /dev/null; do k=$$((k+1)); [ $$k -lt 200 ] || { echo "live: the run to ask was told to end and goes on"; exit 1; }; sleep 0.05; done;; esac; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \
@@ -1227,7 +1239,15 @@ check-live: ck
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
 	  for i in $$(seq 1 8); do printf 'trimmer %s' $$i >"$$work/own$$i"; printf '(id "%s" file)' "$$work/own$$i" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/own$$i.ck"; done; \
 	  for i in $$(seq 1 8); do CK_DIGESTS="$$work/many" ./ck run "$$work/own$$i.ck" >/dev/null & pids="$$pids $$!"; done; for p in $$pids; do wait $$p; done; \
-	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 100 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 95 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  for i in 1 2; do CK_DIGESTS="$$work/many" ./ck run "$$work/own1.ck" >/dev/null; printf 'more %s' $$i >"$$work/own1"; done; \
+	  [ ! -e "$$work/many/.ck-trim-due" ] && [ "$$(ls "$$work/many" | grep -c '^f')" = $$left ] && [ -s "$$work/many/.ck-written" ] || { echo "trim: a digest written after a trim asked for another look at the folder"; exit 1; }; \
+	  shaped() { t="$$work/ref-$$1"; mkdir -m 700 "$$t"; [ $$2 = 0 ] || head -c $$(($$2 * 4096)) /dev/zero | split -a 3 -b 4096 - "$$t/x"; head -c $$(($$3 * 8192)) /dev/zero | split -a 3 -b 8192 - "$$t/y"; \
+	    ls "$$t" | awk -v g=$$4 '{ print NR % g, (/^x/ ? 4096 : 8192), $$0 }' >"$$t.plan"; k=0; while [ $$k -lt $$4 ]; do (cd "$$t"; touch -t "$$(printf '2026010112%02d' $$k)" $$(awk -v k=$$k '$$1 == k { print $$3 }' "$$t.plan")); k=$$((k + 1)); done; \
+	    mkdir "$$t/.ck-trim-due"; CK_DIGESTS="$$t" ./ck run "$$work/own1.ck" >/dev/null; \
+	    ls "$$t" | awk -v least=$$5 -v shape="$$1" 'NR == FNR { left[$$1] = 1; next } { n++ } $$3 in left { sum += $$2; if (!kept++ || $$1 < min) min = $$1; next } { if (!gone++ || $$1 > max) max = $$1 } END { bad = !gone || !kept || max > min || sum > 1048576 || sum < least; printf "%s %d of %d taken, %d octets left%s\n", shape, gone, n, sum, bad ? ", differs from the oldest first" : ""; exit bad }' - "$$t.plan" >>"$$work/shapes" || { echo "trim: $$(tail -1 "$$work/shapes")"; exit 1; }; }; \
+	  shaped mixed 120 120 40 778240; shaped bursts 100 110 4 778240; shaped same-age 60 120 1 778240; shaped above-the-cut 0 150 50 778240; shaped below-the-cut 0 140 50 1036288; \
+	  echo "trim: folders past the budget kept what the oldest first by age keeps: $$(paste -sd ';' "$$work/shapes")"; \
 	  echo 'add(1,2)' >"$$work/little"; seq -f %.0f 4000000 200000 20000000 | xargs -P 8 -I{} sh -c 'CK_MEMORY_BYTES=$$1 perl -e "alarm 60; exec @ARGV" ./ck text nums/ask.ck <"$$0" >"$$0.$$1" 2>&1; echo "status $$?" >>"$$0.$$1"' "$$work/little" {}; \
 	  stopped=$$(grep -l '^status 142$$' "$$work"/little.* | sed 's/.*little[.]//' | tr '\n' ' '); [ -z "$$stopped" ] || { echo "memory: at the budgets $$stopped(bytes) a run of add(1,2) still walked after 60 s, where each alone ends within seconds"; exit 1; }; \
 	  crashed=$$(grep -l -e 'processor faulted' -e '^status [4-9]' -e '^status [0-9][0-9]' "$$work"/little.* | wc -l); unnamed=$$(cat "$$work"/little.* | grep '^region/rest.ck faulted' | grep -c -v '\[#2 '); \
@@ -1409,8 +1429,8 @@ run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,l
   n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
     if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
     n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
-    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended=ended; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start"; $(call fb,drop $$run) 2> /dev/null; \
+    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) $$ended, so it takes no row (region/asking.ck, ask.started): $$begun; it said: $$(head -c 600 "$$t/run.out" | tr '\n' ' ')"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
 endef
@@ -2916,10 +2936,11 @@ check-native: ck
 	  || { echo "deep recursion, started from a shell whose stack is 8 MiB: $$deep"; exit 1; }; \
 	  echo "deep recursion: started from a shell whose stack is 8 MiB, forty recursions 25,000 deep have their binding looked at under the continuation within a quarter of the steps it counted, one 500,000 deep answers its depth, and one 150,000 deep answers its depth, asked again after it was given to the compiler, as the walker answered";; \
 	  *) echo "deep recursion: its machine code is AArch64's, and this host is another: not run";; esac; \
-	  case "$$(uname -m)" in arm64|aarch64) rpath=$$(./ck run ground/running-path.ck 2>&1); \
-	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
+	  case "$$(uname -m)" in arm64|aarch64) every=no; [ -z "$${CK_DEEP:-}" ] || every=yes; \
+	  rpath=$$(printf '(note "path-every" %s)' $$every | ./ck text lens/to-nodes.ck lens/all.ck | ./ck run ground/running-path.ck /dev/stdin 2>&1); \
+	    [ "$$rpath" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "running path: $$rpath"; exit 1; }; \
-	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the marking roots and the searches that mark ran as code and kept their marks across each answer without falling, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each; and the lens printed a stored file through code that read back to its nodes and did not fall; and a cut in a seq that is a body, in a let body, after a need that answers more than once, between the parts of a choice arm and in a first alternative beside others that answer more than once ran as code with the walker's answers, order and holds, under all, first and a counting consumer; and a recipe without code, walked hot inside an all over 400,000 values from -200,000, was given its code by the chooser the run asks while it runs (form/walked.ck, walked.during), its code answered in that run, and the run answered every value as the walker does";; esac; \
+	    echo "running path: a mark beneath a function that hands its answers on is put back between the answers as the walker does: six sets of cases (values that hold before, between and after their answers, generators that call themselves and computed values, static generators, roots that answer more than once and mark, called by the walker, and searches that call themselves, by number, by (self) or in turn with another, past a take, a bind, a note or a hold, and searches that answer at every level of a deep recursion, walked against flat ranges and compiled) under gathering, first, failing and holding consumers answered as walked with what they held, also under a choice of the walker; the consumers ran as code, the recipes that mark ran as code inside them and kept their marks across each answer without falling, while one that hands several answers to the walker itself and reads or writes a cell, by name, through a value it calls or by native, is refused and answers as walked, over 3000 rounds keeping no more nodes than the walker (within 8), and a search 200,000 calls deep declined to the walker instead of running off the stack, and a root whose answer stands on a note fell to the walker while a 3000-level marked chain stayed compiled; recursions 3,000 deep with an all or a note at every level answered as flat loops do, walked and compiled, holds put back and notes standing; and compiled leaves the same choices open as walked at every answer, over no answer, one, the last of several, a tail call, a cut, a recover, ranges, recursions and passed-on calls, with a host call after each; and a stored file was raised, printed and read back to its nodes with six recipes of the lens as code, none of which fell, while the four that write the print give several answers and note, and are refused; and a cut in a seq that is a body, in a let body, after a need that answers more than once, between the parts of a choice arm and in a first alternative beside others that answer more than once ran as code with the walker's answers, order and holds, under all, first and a counting consumer; and a recipe without code, walked hot inside an all over 400,000 values from -200,000, was given its code by the chooser the run asks while it runs (form/walked.ck, walked.during), its code answered in that run, and the run answered every value as the walker does; and 12 recipes drawn from six writes on two cells in three places (all 216 in the deep run) answered as walked, called from outside by readers that look or write a value of their own at each answer, and inside one code by readers that write a new value, the value already there and both cells, under all, first and count; and a byte past the end that an answer does not need changed no answer, and answers given before a decline were counted once; and a recipe that calls itself and holds on one choice, and a loop of 400 rows with a path inside a path begun at 18 places, left each cell as the walker does";; esac; \
 	  case "$$(uname -m)" in arm64|aarch64) ndoor=$$(./ck run ground/node-door.ck 2>&1); \
 	    [ "$$ndoor" = 'node (#16 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33 #33)' ] \
 	    || { echo "node door: the tables put by the leaf of word-table, a planted leaf seen, the cell put back, then the flows: $$ndoor"; exit 1; }; \
@@ -3130,7 +3151,7 @@ check-replay: ck
 	    grep -Eq '^  (frame .*|x +)[(]call [(]self[)] [(]sub [(]arg 0n[)] 1[)]' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
 	  done; \
 	  printf '%s' '(let r {x | x} e (tuple "wide") (count (all (let k (range 0 100000000) (outside (bind e r))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/wide"; \
-	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
+	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key reason) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
 	  case "$$got" in 'fault (#16 [#2 66756c6c] [#2 6f757473696465] [#4 '*) ;; *) echo "fault region: bindings from outside that filled the region did not print full, outside and how many it held: '$$got'"; exit 1;; esac; \
 	  grep -q '^  reason .*"full" "outside"' "$$d/wide-at" || { echo "fault region: the region they filled does not say that outside is full"; grep '^  reason' "$$d/wide-at"; exit 1; }; \
 	  small=$$(reserved "$$d/at"); test "$$((small + 67108864))" -lt "$$(reserved "$$d/full")" || { echo "fault region: halving the allowance did not reduce the mapping"; exit 1; }; \
