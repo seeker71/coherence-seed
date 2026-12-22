@@ -154,8 +154,6 @@ packages_arm = case "$$(uname -m)" in arm64|aarch64) true;; *) false;; esac
 # takes one of the turns of a pipe and gives it back, so one that never ends (stopped by limited) holds one turn and no
 # more. drained NAME fails when one of that section's was taken for the right one.
 MUTANTS_AT_ONCE := 12
-# Keep the source directory in each view. NUMS and the playground both have compile.ck and evaluate.ck.
-render_key = $$(printf %s "$${$(1)%.ck}" | tr / @)
 define verify_packages
 @set -eu; $(SAID) \
   work=$(scratch_dir); \
@@ -186,7 +184,7 @@ define verify_packages
         counts || { git -C "$(CURDIR)" show "$$base:nums/libraries.ck" | cmp -s - nums/libraries.ck && exit 1; \
           echo "packages: $(BASE)'s nodes do not render under this tree's nums/libraries.ck, so they are counted under their own"; \
           git -C "$(CURDIR)" show "$$base:nums/libraries.ck" > nums/libraries.ck; counts; } ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
-  compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
+  named() { printf '%s' "$${1%.ck}" | tr / -; }; compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   mkfifo "$$work/turns"; exec 9<> "$$work/turns"; printf '%$(MUTANTS_AT_ONCE)s' '' >&9; \
   pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!"; }; \
   drained() { for p in $$pool; do wait $$p; done; pool=; [ ! -e "$$work/$$1.failed" ]; }; \
@@ -287,34 +285,38 @@ define verify_packages
   gopackages=$$(compiled go | cut -f1 | tr '\n' ' '); \
   views=; if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then views=nums/query.ck; fi; \
   { for p in nums/write.ck nums/compile.ck $$views $$packages; do for l in java python csharp typescript bml rust; do echo "$$p $$l"; done; done; for p in $$views $$gopackages; do echo "$$p go"; done; } | awk '!seen[$$0]++' > "$$work/renders"; \
-  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$(call render_key,0).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
-  test "$$(ls "$$work"/*.rc | wc -l | tr -d ' ')" = "$$(wc -l < "$$work/renders" | tr -d ' ')" || { echo "a render did not run"; exit 1; }; \
+  export work; xargs -P $(RENDERS) -L 1 sh -c 'name="$$work/$$(printf %s "$${0%.ck}" | tr / -).$$1"; if printf "%s\nnums/lang-%s.ck\n" "$$0" "$$1" | ./ck text nums/write-text.ck > "$$name" 2> "$$name.err"; then echo 0 > "$$name.rc"; else echo 1 > "$$name.rc"; fi' < "$$work/renders"; \
+  rendered=$$(ls "$$work"/*.rc | wc -l | tr -d ' '); asked=$$(wc -l < "$$work/renders" | tr -d ' '); \
+  test "$$rendered" = "$$asked" || { echo "a render did not run, or two wrote one file: $$rendered results of $$asked renders"; exit 1; }; \
   answered() { for f in "$$@"; do case "$$f" in *.rc) continue;; esac; test "$$(cat "$$f.rc")" = 0 && test -s "$$f" && ! grep -q '^fault ' "$$f" || { echo "  $$f did not answer text"; head -c 500 "$$f"; cat "$$f.err" 2>/dev/null | head -c 500; echo; return 1; }; done; }; \
   answered "$$work"/*.python "$$work"/*.csharp "$$work"/*.typescript "$$work"/*.java "$$work"/*.bml "$$work"/*.rust "$$work"/*.go; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     reason_holds() { tr '\n' ' ' < "$$1" | sed 's/  *\*  */ /g; s/  */ /g' | grep -Fq "open bmf.each $$why"; }; \
     why=$$(./ck text lens/to-words.ck lens/all.ck < nums/reasons.ck | awk -F'"' '/write.row bmf.each/{seen=1} seen && /"open"/{print $$4;exit}'); test -n "$$why"; \
     for lang in java typescript rust go; do \
-      view="$$work/bmf@items.$$lang"; reason_holds "$$view" || { echo "missing bmf.each reason in $$lang"; exit 1; }; \
+      view="$$work/bmf-items.$$lang"; reason_holds "$$view" || { echo "missing bmf.each reason in $$lang"; exit 1; }; \
       sed 's/open bmf.each/open bmf.atom/g' "$$view" > "$$work/wrong-reason"; \
       if reason_holds "$$work/wrong-reason"; then echo "a reason moved to a different function passed in $$lang"; exit 1; fi; \
     done; \
     printf '%s\n' '"nums/arm.ck" written("nums/lang-java.ck")' | ./ck text nums/ask.ck > "$$work/asked.output"; \
-    awk 'length > 120 { print FILENAME, FNR, length; exit 1 }' "$$work"/*.java || { echo "an emitted Java line exceeds 120 columns"; exit 1; }; \
-    { cat "$$work/nums@arm.java"; echo; } | cmp - "$$work/asked.output" || { echo "the query and package writer gave different Java"; exit 1; }; \
+    wide() { awk 'length > 120 { print FILENAME, FNR, length; exit 1 }' "$$@"; }; \
+    wide "$$work"/*.java || { echo "an emitted Java line exceeds 120 columns"; exit 1; }; \
+    if printf '    "%0130d",\n' 0 | wide > /dev/null; then echo "a Java line that is one text alone was accepted"; exit 1; fi; \
+    if printf '    first("%0100d", second, third);\n' 0 | wide > /dev/null; then echo "a Java line of code over 120 columns was accepted"; exit 1; fi; \
+    { cat "$$work/nums-arm.java"; echo; } | cmp - "$$work/asked.output" || { echo "the query and package writer gave different Java"; exit 1; }; \
   fi; \
   if $(packages_arm) && [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then \
     mkdir "$$work/walking"; $(call begun,"$$work/walking"); \
-    for l in java python; do printf 'nums/write.ck\nnums/lang-%s.ck\n' $$l | CK_IMAGES="$$work/walking" CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > "$$work/walking/by-walker.$$l" || { head -c 300 "$$work/walking/by-walker.$$l"; exit 1; }; \
-      cmp "$$work/walking/by-walker.$$l" "$$work/nums@write.$$l" || { echo "packages: the $$l of nums/write.ck written by code differs from the walker's"; exit 1; }; done; \
-    printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_FB=/ck.write.$$$$ ./ck text nums/write-text.ck | cmp - "$$work/nums@write.java"; \
+    for l in java python; do printf 'nums/write.ck\nnums/lang-%s.ck\n' $$l | CK_IMAGES="$$work/walking" CK_MEMORY_BYTES=1073741824 ./ck text nums/write-text.ck > "$$work/walking/by-walker.$$l"; \
+      cmp "$$work/walking/by-walker.$$l" "$$work/nums-write.$$l" || { echo "packages: the $$l of nums/write.ck written by code differs from the walker's"; exit 1; }; done; \
+    printf 'nums/write.ck\nnums/lang-java.ck\n' | CK_FB=/ck.write.$$$$ ./ck text nums/write-text.ck | cmp - "$$work/nums-write.java"; \
     used=$$($(MAKE) -s ask Q="region(\"/ck.write.$$$$\") saved(\"walked-share\")" | awk -F'\t' '{print $$3}'); \
     [ "$${used:-0}" -gt 0 ] || { echo "packages: the writer did not run as code ($${used:-none} uses by code)"; exit 1; }; \
     echo "writer: every render above was written by the writer's code within 128 MB, and nums/write.ck in Java and Python is byte for byte the walker's"; \
   fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_FB=/ck.read.$$$$ CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/nums@write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
-  sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/nums@write.bml" > "$$work/planted.bml"; \
-  if cmp -s "$$work/nums@write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_FB=/ck.read.$$$$ CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/nums-write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
+  sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/nums-write.bml" > "$$work/planted.bml"; \
+  if cmp -s "$$work/nums-write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then mkdir -p "$$work/cold/Library/Caches"; mkdir -m 700 "$$work/cold/digests" "$$work/cold/images"; (env -u CK_CODE HOME="$$work/cold" CK_DIGESTS="$$work/cold/digests" CK_IMAGES="$$work/cold/images" CK_MEMORY_BYTES=335544320 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
   printf 'fault (#16)\n' > "$$work/planted"; echo 0 > "$$work/planted.rc"; \
   if answered "$$work/planted" > /dev/null; then echo "a fault was taken for an answer"; exit 1; fi; \
@@ -332,7 +334,7 @@ define verify_packages
   printf '        () -> Stream.of(1L).map(Object.class::cast),\n' > "$$work/cast.java"; \
   if plain_choice "$$work/cast.java" > /dev/null; then echo "a cast of an answer to Object was accepted"; exit 1; fi; \
   chosen() { grep -q ' when(' "$$1" && ! grep -q ' : Stream\.<' "$$1"; }; \
-  chosen "$$work/nums@write.java" || { echo "the Java of the writer does not write ordered choice with when"; exit 1; }; \
+  chosen "$$work/nums-write.java" || { echo "the Java of the writer does not write ordered choice with when"; exit 1; }; \
   printf 'x = when(c, () -> a);\nreturn (c ? Stream.of(1L) : Stream.<Long>empty());\n' > "$$work/ternary.java"; \
   if chosen "$$work/ternary.java"; then echo "a ternary arm was taken for ordered choice"; exit 1; fi; \
   probe() { printf '((b.instance b.package r.search) (r.type projection.select (r.function (b.function b.any %s) (list) (r.block (r.return (r.subscript (r.parameter 0) 0))))))' "$$1" | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/probe-$$1.ck"; printf '%s\nnums/lang-%s.ck\n' "$$work/probe-$$1.ck" "$$2" | ./ck text nums/write-text.ck > "$$work/probe-$$1.$$2"; }; \
@@ -351,7 +353,7 @@ define verify_packages
   ! grep -q ' as Node' "$$work/probe-node.typescript" || { echo "a base that is already a node was cast again"; exit 1; }; \
   ! grep -q ' as Node' "$$work/probe-b.any.python" || { echo "a language with no cast row cast a base"; exit 1; }; \
   refers() { grep -q '^import static form\.bmf\.Items\.\*;$$' "$$1" && ! grep -q 'record Parser' "$$1"; }; \
-  refers "$$work/nums@part.java"; refers "$$work/nums@bml-link.java"; refers "$$work/nums@bml-methods.java"; \
+  refers "$$work/nums-part.java"; refers "$$work/nums-bml-link.java"; refers "$$work/nums-bml-methods.java"; \
   printf 'public record Parser() {}\n' > "$$work/copy.java"; \
   if refers "$$work/copy.java"; then echo "a copy of a linked package was taken for a reference to it"; exit 1; fi; \
   printf 'package form.a;\npublic final class A {\n' > "$$work/one.java"; printf 'package form.a;\npublic final class A {\n' > "$$work/two.java"; \
@@ -367,10 +369,10 @@ define verify_packages
   printf '        if (category is LITERAL)\n' > "$$work/pattern.csharp"; \
   constant_pattern "$$work/pattern.csharp" > /dev/null || { echo "a pattern on an entry was not found"; exit 1; }; \
   says_write() { grep -l '^namespace Form\.Write;$$' "$$@"; }; \
-  test "$$(says_write "$$work"/*.csharp)" = "$$work/nums@write.csharp" || { echo "a C# file other than the writer's says Form.Write"; exit 1; }; \
+  test "$$(says_write "$$work"/*.csharp)" = "$$work/nums-write.csharp" || { echo "a C# file other than the writer's says Form.Write"; exit 1; }; \
   printf 'namespace Form.Write;\n' > "$$work/other.csharp"; \
-  test "$$(says_write "$$work/nums@write.csharp" "$$work/other.csharp")" != "$$work/nums@write.csharp" || { echo "a C# file that says Form.Write for another package was accepted"; exit 1; }; \
-  for p in part bml-link bml-methods; do grep -q '^using static Form\.Bmf\.Items;$$' "$$work/nums@$$p.csharp" || { echo "the C# of $$p does not link Items by using static"; exit 1; }; done; \
+  test "$$(says_write "$$work/nums-write.csharp" "$$work/other.csharp")" != "$$work/nums-write.csharp" || { echo "a C# file that says Form.Write for another package was accepted"; exit 1; }; \
+  for p in part bml-link bml-methods; do grep -q '^using static Form\.Bmf\.Items;$$' "$$work/nums-$$p.csharp" || { echo "the C# of $$p does not link Items by using static"; exit 1; }; done; \
   exports() { for f in "$$@"; do grep -q '^export ' "$$f" || { echo "  $$f exports nothing"; return 1; }; done; }; \
   exports "$$work"/*.typescript; \
   printf 'function f() {}\n' > "$$work/planted.ts"; \
@@ -380,14 +382,14 @@ define verify_packages
   jhome=$${JAVA_HOME:-}; javac=$${jhome:+$$jhome/bin/}javac; \
   if "$$javac" -version > /dev/null 2>&1; then \
     parses() { "$$javac" -XDshould-stop.ifError=PARSE -XDshould-stop.ifNoError=PARSE -proc:none -d "$$work/classes" "$$@" > "$$work/javac.out" 2>&1; }; \
-    jfiles=; for p in $$packages; do jfiles="$$jfiles $$work/$(call render_key,p).java"; done; \
-    if [ -n "$$views" ]; then parses "$$work/nums@query.java" || { head -20 "$$work/javac.out"; exit 1; }; fi; \
-    parses $$jfiles || { head -20 "$$work/javac.out"; exit 1; }; \
+    jfiles=; for p in $$packages; do jfiles="$$jfiles $$work/$$(named "$$p").java"; done; \
+    if [ -n "$$views" ]; then parses "$$work/nums-query.java" || { head -20 "$$work/javac.out"; exit 1; }; fi; \
+    parses $$jfiles || { head -20 "$$work/javac.out"; echo "packages: the Java above does not parse"; exit 1; }; \
     printf 'public final class P {\n    static void f() {\n        true;\n    }\n}\n' > "$$work/Planted.java"; \
     if parses "$$work/Planted.java"; then echo "javac took a statement that is only true; for Java"; exit 1; fi; \
     echo "packages: every generated Java package parses (JDK $$("$$javac" -version 2>&1))"; \
     tree="$$work/tree"; mkdir -p "$$tree/form"; \
-    for p in $$packages; do f="$$work/$(call render_key,p).java"; pkg=$$(sed -n 's/^package \(.*\);$$/\1/p' "$$f"); cls=$$(sed -n 's/^public final class \([A-Za-z]*\) {$$/\1/p' "$$f"); mkdir -p "$$tree/$$(echo "$$pkg" | tr . /)"; cp "$$f" "$$tree/$$(echo "$$pkg" | tr . /)/$$cls.java"; done; \
+    for p in $$packages; do f="$$work/$$(named "$$p").java"; pkg=$$(sed -n 's/^package \(.*\);$$/\1/p' "$$f"); cls=$$(sed -n 's/^public final class \([A-Za-z]*\) {$$/\1/p' "$$f"); mkdir -p "$$tree/$$(echo "$$pkg" | tr . /)"; cp "$$f" "$$tree/$$(echo "$$pkg" | tr . /)/$$cls.java"; done; \
     for c in Entry Blueprinted Fault Recipe Node Runtime; do printf '%s' "$$c" | ./ck text nums/runtime-text.ck > "$$tree/form/$$c.java"; done; \
     if printf 'Nothing' | ./ck text nums/runtime-text.ck | grep -q '^fault '; then :; else echo "the runtime writer answered for a class it has no row for"; exit 1; fi; \
     errors_of() { status=0; out=$$("$$javac" -proc:none -Xmaxerrs 100000 -d "$$work/built" "$$@" 2>&1) || status=$$?; case $$status in 0) echo 0;; 1) printf '%s\n' "$$out" > "$$work/javac.out"; n=$$(printf '%s\n' "$$out" | sed -n 's/^\([0-9][0-9]*\) errors\{0,1\}$$/\1/p' | tail -1); echo "$${n:-999999}";; *) echo 999999;; esac; }; \
@@ -409,7 +411,7 @@ define verify_packages
     if python3 -I "$$work/order.py" "$$work/planted-order.py" > /dev/null; then echo "a class declared before its base was accepted"; exit 1; fi; \
     echo "packages: the Python of the packages parses, and each class comes after the classes it takes as bases"; \
   else echo "packages: the Python was not parsed: no python3 found"; fi; \
-  [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/nums@part.python" && grep -q "layer(() -> " "$$work/nums@part.java" && grep -q "Layer(() => " "$$work/nums@part.csharp" && grep -q "Bool = layer({ " "$$work/nums@part.bml" || { echo "a layer is written with its block evaluated first in Python, Java, C# or BML"; exit 1; }; \
+  [ -n "$${PACKAGES_COUNTS_TO:-}" ] || { grep -q "layer(lambda: " "$$work/nums-part.python" && grep -q "layer(() -> " "$$work/nums-part.java" && grep -q "Layer(() => " "$$work/nums-part.csharp" && grep -q "Bool = layer({ " "$$work/nums-part.bml" || { echo "a layer is written with its block evaluated first in Python, Java, C# or BML"; exit 1; }; \
     printf "return layer((bind(a), b)[-1])\n" > "$$work/planted-layer.python"; if grep -q "layer(lambda: " "$$work/planted-layer.python"; then echo "a layer with its block evaluated first was taken for a thunk"; exit 1; fi; }; \
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ] && [ "$$(uname -s)" = Darwin ]; then \
     printf '(note "compare assembler" yes)' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/assembly.ck"; \
@@ -441,7 +443,7 @@ define verify_packages
     ! grep -q '{ return nil }' "$$gd/form.go" || { echo "the Go runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^func Count(' "$$gd/form.go" && grep -q '^func Shr(' "$$gd/form.go" && grep -q '^func Load(' "$$gd/form.go" && grep -q 'panic(Fault{"load"})' "$$gd/form.go" || { echo "the Go runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules go); do p=$${pair%%:*}; d=$${pair##*:}; mkdir "$$gd/$$d"; \
-      cp "$$work/$(call render_key,p).go" "$$gd/$$d/a.go"; \
+      cp "$$work/$$(named "$$p").go" "$$gd/$$d/a.go"; \
       if test -s "$$gd/$$d/a.go" && ! grep -q '^fault ' "$$gd/$$d/a.go"; then :; else echo "the Go of $$p did not answer text"; exit 1; fi; done; \
     go_errors() { if out=$$(cd "$$gd" && $(GO) build -gcflags=-e "./$$1" 2>&1); then echo 0; else [ "$$1" = broken ] || printf "%s\n" "$$out" >&2; n=$$(printf '%s\n' "$$out" | grep -c '\.go:[0-9][0-9]*:[0-9][0-9]*:' || true); if test "$$n" = 0; then echo 999999; else echo "$$n"; fi; fi; }; \
     printf 'package Broken\n\nfunc F() int {\n\treturn "text"\n}\n' > "$$gd/broken/a.go"; \
@@ -582,7 +584,7 @@ define verify_packages
     test -z "$$(tr '\n' ' ' < "$$rd/form.rs" | grep -Eo 'fn [a-z_0-9]+\([^)]*\) -> [A-Za-z<>]+ \{ *Val::Nothing *\}' | grep -v '^fn default(' || true)" || { echo "the Rust runtime has a function that answers nothing"; exit 1; }; \
     grep -q '^pub fn count(' "$$rd/form.rs" && grep -q '^pub fn shr(' "$$rd/form.rs" && grep -q '^pub fn load(' "$$rd/form.rs" && grep -q 'fault(entry("load"))' "$$rd/form.rs" || { echo "the Rust runtime writer did not write the operations, or an operation it does not run does not fault with its name"; exit 1; }; \
     for pair in $$(modules rust); do p=$${pair%%:*}; m=$${pair##*:}; \
-      cp "$$work/$(call render_key,p).rust" "$$rd/all/$$m.rs"; done; \
+      cp "$$work/$$(named "$$p").rust" "$$rd/all/$$m.rs"; done; \
     cp "$$rd/form.rs" "$$rd/all/form.rs"; \
     for m in alphabet identifiermodel arm resolve substitution; do cp "$$rd/all/$$m.rs" "$$rd/five/$$m.rs"; done; cp "$$rd/form.rs" "$$rd/five/form.rs"; \
     (printf 'mod form;\n'; for f in "$$rd"/all/*.rs; do m=$$(basename $$f .rs); case $$m in form|lib) ;; *) printf 'mod %s;\n' $$m;; esac; done) > "$$rd/all/lib.rs"; \
@@ -722,7 +724,7 @@ define verify_packages
   else echo "packages: the Rust was not built and not run: no rustc found"; fi; ) > "$$work/rust.out" 2>&1 & rust=$$!; \
   if command -v deno > /dev/null 2>&1; then \
     ts="$$work/ts"; mkdir "$$ts"; \
-    modules=; for p in $$packages; do m=$$(printf '%s' "$${p%.ck}" | tr / -); cp "$$work/$(call render_key,p).typescript" "$$ts/$$m.ts"; modules="$$modules ./$$m.ts"; done; \
+    modules=; for p in $$packages; do m=$$(named "$$p"); cp "$$work/$$(named "$$p").typescript" "$$ts/$$m.ts"; modules="$$modules ./$$m.ts"; done; \
     for p in part bml-link bml-methods; do grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$ts/nums-$$p.ts" && ! grep -q '^export function at(' "$$ts/nums-$$p.ts" || { echo "the TypeScript of $$p does not import Items, or copies it"; exit 1; }; done; \
     printf 'export function at(): number { return 1; }\n' > "$$work/copy.ts"; \
     if grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$work/copy.ts" && ! grep -q '^export function at(' "$$work/copy.ts"; then echo "a copy of a linked package was taken for an import of it"; exit 1; fi; \
