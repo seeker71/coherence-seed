@@ -2029,7 +2029,18 @@ the package and the evaluator for its methods. With `nums.search-direct`, the bo
 as NUMS. Form visits the selected expression at the point of use with the caller's slots
 and cut scope. With `nums.search-function`, the loader specializes the same operations for
 the whole body once. This is the default for a package loaded by `step`. Both modes share
-the operation table in `nums/search.ck`. Special handlers for slots, calls, members, literals
+the operation table in `nums/search.ck`.
+
+Direct execution can reuse the lowering of one selected expression. The key
+contains the expression and its slot layout. The stored step identifies the
+rule and its value. Each use checks approval of that exact record and compares
+the live rule. A changed rule runs through the ordinary dispatcher. Restoring
+the previous rule makes its step usable again. Nested expressions stay delayed,
+so each consults its own rule when selected. Calls with computed targets and
+binary operations that can consult a constant reducer still lower on demand.
+Dependency collection during installation bypasses this cache.
+
+Special handlers for slots, calls, members, literals
 and constructors are held under `(nums.search-op blueprint)`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
 value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
