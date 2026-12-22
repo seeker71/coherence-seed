@@ -1664,7 +1664,7 @@ static void again_in(uint64_t at) {
   if (got != S_DECLINED) { if (got != S_FAULT) W->mode = got == S_NO_PATH ? M_FAILED : M_RET; return; }
   if (!s.impl) { fault(S_DECLINED); return; }    /* code asked for as it is has no recipe: a nothing after its answers would end them as all there are */
   restood(&s.began); uncells(s.began.trail);   /* what the function did before its answers is done again by the walker */
-  B(s.b)->fell++; if (W->k && fr[W->k].t == F_ALL) ncoll = s.gathered;
+  B(s.b)->fell++; if (W->k && fr[W->k].t == F_ALL && !fr[W->k].i) ncoll = s.gathered;   /* a count keeps no answers to take back: the walker passes those counted */
   else { uint32_t i = ncp; choice(W->at, CHOICE_PASS, s.given + 1, 0, W->env);
     W->k = push(F_ASIDE, 0, i, W->env, W->cut, 0, W->k, ASIDE_PASS); }
   W->env = enter(s.impl, s.a, s.argn, s.sees | COOL, s.up, s.cut, s.b); act[W->env].since = s.since; W->cut = ncp; W->x = KID(s.impl, 0); W->mode = M_EVAL;
