@@ -1429,8 +1429,8 @@ run=/ck.run.$$$$; prev=$$(cat $(2) 2> /dev/null); [ -z "$$prev" ] || $(call fb,l
   n=0; until $(call fb,show $$run) > /dev/null 2>&1 || [ $$n -gt 200 ]; do \
     if ! kill -0 "$$(cat "$$t/run.pid")" 2>/dev/null; then cat "$$t/run.out" >&2; exit 1; fi; \
     n=$$((n+1)); sleep 0.05; done; \
-  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) kill -KILL $$(cat "$$t/run.pid") 2> /dev/null; $(call fb,drop $$run) 2> /dev/null; \
-    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) did not start or ended, so it takes no row (region/asking.ck, ask.started): $$begun"; exit 1;; esac; \
+  begun=$$(ask yes | tr -d '\n'); case "$$begun" in '(list "node"'*) ;; *) ended=ended; ! kill -KILL $$(cat "$$t/run.pid") 2> /dev/null || ended="did not start"; $(call fb,drop $$run) 2> /dev/null; \
+    echo "$(1): the run $$run ($$(cat "$$t/run.pid")) $$ended, so it takes no row (region/asking.ck, ask.started): $$begun; it said: $$(head -c 600 "$$t/run.out" | tr '\n' ' ')"; exit 1;; esac; \
   tell() { ! kill -0 $$$$ 2> /dev/null && exit 1; [ ! -s "$$t/untold" ] || return 0; ask "(note \"run\" (all (choice (let rows (held \"run\") (child rows (range 0 (count rows)))) (quote (list \"$$1\" \"$$2\" $$3 $$4 \"$$short\")))))" > "$$t/told.$$1" || :; \
     grep -q '^(list "node"' "$$t/told.$$1" || echo "$$1 $$2: $$(tr -d '\n' < "$$t/told.$$1")" >> "$$t/untold"; rm -f "$$t/told.$$1"; };
 endef
