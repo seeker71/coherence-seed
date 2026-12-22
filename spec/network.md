@@ -15,7 +15,7 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/ideas`, `/api/ideas/{idea_id}`, `/api/ideas/resonance` | ideas ranked and paged, one idea, the ideas active in a window of hours |
 | `GET /api/graph/nodes`, `/api/graph/nodes/{node_id}`, `/api/graph/nodes/count` | nodes by type, phase, words and workspace; one node by id or slug; counts by type |
 | `GET /api/workspaces/{workspace_id}/vitality` | the vitality of a workspace |
-| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables |
+| `GET /api/health`, `/api/native/health`, `/api/health/pulse`, `/api/ready` | whether the database answers and holds the graph tables; `/api/ready` answers 503 until it does |
 | `GET /api/health/persistence`, `/api/health/db-contention` | the tables the service rests on; the oldest transaction and the waiters on locks |
 | `GET /api/pulse/self`, `/api/pulse/now`, `/api/pulse/peers` | the breath of this instance and the last one held of each peer |
 | `GET /api/substrate/lattice/stats` | counts of cells, recipes and blueprints |
@@ -24,8 +24,24 @@ Then open `http://127.0.0.1:8010/substrate/form`.
 | `GET /api/substrate/form?expression=..&mode=..` | the same answer |
 | `GET /api/substrate/form/atlas` | the examples as JSON |
 
-The statements are those of Coherence Network's own native routes. Every other request, of any method, is handed to
+A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api/ideas/resonance` a `window_hours` from 1
+to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
+of one page; for one idea asked for by itself it is 1. A stored value that is no number, date or yes-or-no counts as absent.
+
+The statements are those of Coherence Network's own native routes. The paths under `/api/ideas/` that another
+service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
+
+| Status | Its reason |
+| --- | --- |
+| 400 | a request that breaks HTTP's rules, such as two lengths that differ, or a value the route cannot read |
+| 404 | no route, or no such value in the graph |
+| 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
+| 422 | an expression or a mode the playground cannot take |
+| 500 | the database refused a stored value; its code is written to standard error |
+| 501 | a body sent in chunks |
+| 503 | the database or the other service did not answer, or the answer is larger than a worker holds |
+
 What is still to come is in `make ask Q='saved("open-gaps")'`.
 
 ## The settings
@@ -36,10 +52,11 @@ They are read from the environment. A wrong one ends the start with its name, an
 | --- | --- | --- |
 | `DATABASE_URL` | `postgresql://user:password@host:port/database` | only the playground is served |
 | `NETWORK_ADDRESS` | the IPv4 address to listen on; `0.0.0.0` is every one | `127.0.0.1` |
-| `NETWORK_PORT` | the port | `8010` |
-| `NETWORK_WORKERS` | how many processes answer from the database | `4` |
+| `NETWORK_PORT` | the port, 1 to 65535 | `8010` |
+| `NETWORK_WORKERS` | how many processes answer from the database, 1 to 64 | `4` |
 | `NETWORK_CERTIFICATE`, `NETWORK_KEY` | a certificate chain and its key as PEM files, for HTTPS | plain HTTP |
 | `NETWORK_UPSTREAM` | `http://host:port` of the service that answers the other routes | they are answered 404 |
+| `NETWORK_FRONTS` | the proxies in front whose `X-Forwarded-` headers are believed, as a JSON list of IPv4 addresses or ranges like `10.0.0.0/8` | `[]`: what a client says of itself there is left out |
 | `NETWORK_INSTANCE` | the name this instance gives in its pulse | `local` |
 | `NETWORK_PRIVATE_TYPES` | the node types no route shows, as a JSON list | `["grocery_spend"]` |
 
@@ -50,18 +67,20 @@ added here too.
 
 `network/wire.ck` speaks PostgreSQL's own protocol. It signs in by SCRAM-SHA-256 and goes on only when the
 server has proved that it knows the password as well. A URL without a password is for a server that asks for none;
-a server that skips the proof while the URL holds a password is refused. Each statement is prepared once for a connection, and
-the values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
+a server that skips the proof while the URL holds a password is refused. The statements are prepared
+together when a connection opens; one whose table was missing then is prepared again when it is asked for. The values of a request travel apart from the SQL. The connection is read-only, so a statement that writes is
 refused by the database. A lost connection is opened once more within the same request; when that does not
-help, the answer is 503.
+help, the answer is 503, and the worker asks the database again after a second. Opening a connection takes three
+seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
+beside the statement's name.
 
 The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
 refused.
 
 ## HTTPS and what is not NUMS
 
-TLS sessions, SHA-256, HMAC, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
-rows in `network.platforms`. The least version is TLS 1.2. Everything else above the operating system's
+TLS sessions, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
+rows in `network.platforms`. SHA-256 is `form/sha256.ck`. The least version is TLS 1.2. Everything else above the operating system's
 sockets is component packages.
 
 ## The workers
@@ -125,6 +144,8 @@ program answers how many agree and names each expression that does not. Those ar
 - Some expressions the recorded evaluator refused have answers here: `.nchildren` read as a recipe, two
   tests joined by `and`, and a function without a name given to `map`.
 
-It also reads database answers that are whole, empty, refused and cut short, and the values of data requests.
+It also reads database answers that are whole, empty, refused and cut short, the values of data requests and
+their bounds, and which route takes a path. The sign-in is compared with the example of RFC 7677, and with
+servers that skip or falsify their proof.
 It runs expressions on both engines and compares them, and sends requests that are whole, cut
 short, malformed and without a route.
