@@ -34,13 +34,13 @@ the service `NETWORK_UPSTREAM` names, so one address answers for both. Without t
 
 | Status | Its reason |
 | --- | --- |
-| 400 | a request that breaks HTTP's rules, such as two lengths that differ, or a value the route cannot read |
+| 400 | a request that breaks HTTP's rules, such as two lengths that differ or no `Host`, or a value the route cannot read |
 | 404 | no route, or no such value in the graph |
 | 413, 414, 431 | a body past 65,536 octets with its head; a first line, or headers, past their limit |
 | 422 | an expression or a mode the playground cannot take |
 | 500 | the database refused a stored value; its code is written to standard error |
 | 501 | a body sent in chunks |
-| 503 | the database or the other service did not answer, or the answer is larger than a worker holds |
+| 503 | the database or the other service did not answer, or the answer is larger than a worker holds, or as many requests are handed on as a worker watches |
 
 What is still to come is in `make ask Q='saved("open-gaps")'`.
 
@@ -74,6 +74,11 @@ help, the answer is 503, and the worker asks the database again after a second. 
 seconds at most once the host's name is looked up. A code the database refuses with is written to standard error
 beside the statement's name.
 
+PostgreSQL 16 or later answers every statement. On an older one the peers and the lattice counts are answered 503,
+since they read a stored text only where it is sound JSON.
+
+A search takes `%` and `_` as patterns, as Coherence Network does.
+
 The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
 refused.
 
@@ -94,7 +99,11 @@ others hand it the playground's requests over a port only this machine reaches.
 
 A request handed on does not hold its worker. The worker watches up to 64 of them beside its door, passes each part
 of an answer on as it comes, and takes other clients meanwhile. One whose service sends nothing for a minute,
-or closes without an answer, is answered 503.
+or closes without an answer, is answered 503. When a client closes its side, its request is given five seconds
+more. While 64 are held, the next one to hand on is answered 503, and the routes the database answers go on.
+
+After an answer the worker closes its sending side and waits up to a second for the client to close, so what a
+client sends late does not cut its answer short.
 
 ## The modes
 
