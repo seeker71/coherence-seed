@@ -230,10 +230,17 @@ kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
-	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
-	  if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
-	  $(KIND_FILES) >"$$work/files"; \
-	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mkdir -p "$(KINDS_KEPT)"; \
+	  while :; do \
+	    kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; solved=no; \
+	    if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
+	      $(KIND_FILES) >"$$work/files"; \
+	      printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; solved=yes; \
+	    fi; \
+	    if [ "$$kept" = "$(KINDS_KEPT)/$$($(KINDS_KEY))" ]; then break; fi; \
+	    echo "kinds: inputs changed while resolving, discarding the unpublished answer" >&2; \
+	  done; \
+	  if [ "$$solved" = yes ]; then \
 	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
 	  LC_ALL=C ls -lnt "$(KINDS_KEPT)" | awk -v cap=$(KINDS_KEPT_BYTES) 'length($$NF)==64 && $$NF ~ /^[0-9a-f]+$$/ { bytes+=$$5; if (bytes>cap) print $$NF }' | \
 	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
