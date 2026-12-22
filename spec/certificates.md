@@ -22,7 +22,8 @@ Roots are a list of DER. Times are seconds since 1970.
 A length is definite and as short as it can be. Each length is checked against the room left before anything is read, nothing
 may follow the value, and values are nested 16 levels at most. Integers, bits, yes-or-no values and identifiers are
 checked for the one form DER gives them, in the certificate and in the extensions that are understood. A certificate is 65,535
-octets at most. An extension may stand once. Whatever breaks these rules answers `no`.
+octets at most. An extension may stand once, and a certificate holds 64 of them at most, since each is held against
+the others. Whatever breaks these rules answers `no`.
 
 Three things are read more widely than DER asks: a value that says what its absence would say, such as an authority of
 `FALSE`, is taken; a set is not checked for its order; and the letters of a text are not checked.
@@ -41,6 +42,8 @@ subject and its key, is trusted without another above it, when it is that very o
 - A critical extension that is not understood refuses the certificate. So do limits on names, critical or not.
 - A chain is 16 certificates at most, a path nine, and 32 links are tried.
 - An RSA key has 2048 to 4096 bits.
+- A leaf that states what its key may do has to allow signatures, as TLS 1.3 needs, and every authority has to say that it is one,
+  a root as well.
 
 Not covered: revocation, IPv6 addresses, names in letters beyond ASCII (they are looked for as `xn--`), certificate policies,
 transparency logs, and keys other than P-256, P-384 and RSA.
@@ -51,6 +54,8 @@ It has a P-256 key, version 3, a random positive serial number of 16 octets, the
 purpose. A name is a DNS name, one with a star, or an IPv4 address; anything else answers `no`. A client accepts it once it is told to
 trust it. Some limit how long such a certificate may last: Apple's systems take 825 days at most.
 
+A key that is read has to match: when it holds a public point beside the secret, the point has to be that secret's, written in full.
+
 This code has not been audited, and its time is not shown to be independent of a secret.
 
 A serial number is drawn from the operating system, so `x509.self-signed` runs outside any choice, as `crypto.random` does.
@@ -60,5 +65,5 @@ A serial number is drawn from the operating system, so `x509.self-signed` runs o
 `ground/certificate.ck` holds certificates made with OpenSSL: a root with an RSA key, one with a P-384 key, authorities and leaves
 with P-256 keys. The chain is trusted at a fixed time, in order and mixed with others, and refused for each single
 cause with its text. Every truncation of a certificate is refused. A certificate written there reads back and is trusted by itself. Its
-random octets are fixed ones, so every run judges the same certificate. The program answers the names of the parts that do
+random octets are fixed ones, so every run judges the same certificate. A 65th extension and a key with another secret's point are refused. The program answers the names of the parts that do
 not hold, with what they answered. `make check-native` runs it on each processor the host has.
