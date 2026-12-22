@@ -85,11 +85,14 @@ A search takes `%` and `_` as patterns, as Coherence Network does.
 The connection to PostgreSQL is not encrypted, so it belongs on a private network. A URL that asks for TLS is
 refused.
 
-## HTTPS and what is not NUMS
+## Authentication and HTTPS
 
-TLS sessions, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
-rows in `network.platforms`. SHA-256 is `form/sha256.ck`. The least version is TLS 1.2. Everything else above the operating system's
-sockets is component packages.
+The NUMS package in `network/wire.ck` derives the SCRAM-SHA-256 key with PBKDF2 and HMAC.
+It uses Form’s `id` operation on raw bytes for SHA-256 and asks the operating system for nonce
+bytes with `getentropy`. The ground comparison derives the key from the password and server
+challenge before comparing both proofs.
+
+Only HTTPS opens OpenSSL, using the paths in `network.platforms`. It requires TLS 1.2 or later.
 
 ## The workers
 
