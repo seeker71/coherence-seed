@@ -726,6 +726,8 @@ compiles itself to the same code. The check then runs code a writer vouches for,
 is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
 makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
 `form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+Writing a recipe there is itself walked, so `x64.repays?` weighs it first: the nodes of the recipe and of all it calls, times
+`x64.steps-per-node`, against the steps the recipe has walked so far. One that costs more than it walked stays with the walker.
 A chooser measures the processor time spent saving the start and compiling each recipe. A
 claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
 work since compilation with compiling the recipe and saving the image, in walked steps. Lean code

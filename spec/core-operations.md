@@ -322,7 +322,8 @@ replay by compiled callers retain the six-value layout.
 selects an integer entry. The generated entry checks the whole word before using any
 argument. The compiler propagates the declared handle positions through its calls.
 If an integer and a handle reach the same slot, the caller asks for the integer node
-before passing it. A recursive entry does the same for its initial integer argument.
+before passing it. A recursive entry does the same for its initial integer argument, and
+the entry of a leaf does it for a number among its first six values where the mask says a handle.
 The same conversion lets equality compare a computed number with an existing node.
 The store comparison passes two handles into `store.joined` and checks the returned
 node, its index entry and publication marks on both CPUs.
@@ -334,11 +335,16 @@ leaf lands in the nearest handler, which takes a fail as its own and passes any 
 the first of a choice's alternatives in such a frame, an `all` of up to six alternatives as the list of
 those that answered, and a larger `all` as a generator: each answer of its choices, ranges, lets and calls
 goes to the rest of the expression once (the continuation AArch64's `emit.gen` takes) and is added through
-the serve's gathered, which then makes the list. `held`, `join`, `tuple`, `pack`, `fault` and a quoted node
-are asks of the walker's serve. A recipe whose own answers are more than one stays with the walker:
-x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
-(`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
-is compiled, and `x64.told` gives the handle mask its arguments need.
+the serve's gathered, which then makes the list. `held`, `join`, `tuple`, `pack`, `note`, `hold`, `id`, `fault`
+and a quoted node are asks of the walker's serve. A fail puts back what was held since its frame was laid out.
+A recipe whose own answers are more than one is suspended after each. Answers of more than one kind travel as
+nodes, a recipe that `call` names in place is a routine of its caller's code, and the arm that fills a cell a
+test found empty declines, so the walker fills it once. A routine that asks the walker keeps 64 KB of the stack
+beyond its own frame for what the ask runs, and an answer going back up checks for the same room before the code
+it returns into goes on; where the room is not there the call declines. A call that ends with nothing after a
+read out of range declines too, for the walker keeps that read's reason. `x64.takes?` (`form/floor-x86.ck`) asks
+whether a recipe and everything it calls are of those kinds before it is compiled, and `x64.told` gives the
+handle mask its arguments need. `ground/x64-gather.ck` runs these forms against the walker.
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
 node handle. The low byte of the argument-count word gives the count, and the following bits
