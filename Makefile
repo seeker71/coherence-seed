@@ -107,7 +107,7 @@ declined = { [ -z "$${CK_DECLINES:-}" ] || { ck_declined=$$(printf "region(\"%s\
 # The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
 tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H|reason|refusals|waited], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -3133,7 +3133,7 @@ check-replay: ck
 	    grep -Eq '^  (frame .*|x +)[(]call [(]self[)] [(]sub [(]arg 0n[)] 1[)]' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
 	  done; \
 	  printf '%s' '(let r {x | x} e (tuple "wide") (count (all (let k (range 0 100000000) (outside (bind e r))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/wide"; \
-	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
+	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key reason) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
 	  case "$$got" in 'fault (#16 [#2 66756c6c] [#2 6f757473696465] [#4 '*) ;; *) echo "fault region: bindings from outside that filled the region did not print full, outside and how many it held: '$$got'"; exit 1;; esac; \
 	  grep -q '^  reason .*"full" "outside"' "$$d/wide-at" || { echo "fault region: the region they filled does not say that outside is full"; grep '^  reason' "$$d/wide-at"; exit 1; }; \
 	  small=$$(reserved "$$d/at"); test "$$((small + 67108864))" -lt "$$(reserved "$$d/full")" || { echo "fault region: halving the allowance did not reduce the mapping"; exit 1; }; \
