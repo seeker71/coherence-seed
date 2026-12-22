@@ -2054,6 +2054,10 @@ value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's sear
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
 Form's `outcome` does (a writer writes it with the try of its language, `attempt` in each runtime).
 `r.make` evaluates its fields as call arguments and constructs a value for each combination.
+`r.lambda` is a function written where it is used: its parameters are locals, and it keeps the values
+it reads from around it. `r.last` answers a value and says whether it is the function's last one, so that
+nothing after it is asked for. Both are lowered in `nums/blueprints.ck` and written by the language rows
+`write.lambda`, `write.lambda-one` and `write.yield-end`; `spec/linq.md` shows them at work.
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
 
