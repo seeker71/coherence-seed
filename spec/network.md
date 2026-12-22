@@ -84,9 +84,9 @@ refused.
 
 ## HTTPS and what is not NUMS
 
-TLS sessions, PBKDF2 and random octets come from the machine's OpenSSL, opened by path from
-rows in `network.platforms`. SHA-256 is `form/sha256.ck`. The least version is TLS 1.2. Everything else above the operating system's
-sockets is component packages.
+TLS sessions come from the machine's OpenSSL, opened by path from rows in `network.platforms`. It is opened only
+when `NETWORK_CERTIFICATE` is set. The least version is TLS 1.2. The digests, PBKDF2 and random octets of the database's sign-in are
+[`crypto/cipher.ck`](cipher.md). Everything else above the operating system's sockets is component packages.
 
 ## The workers
 
@@ -125,6 +125,7 @@ client sends late does not cut its answer short.
 | `network/service.ck` | answers as JSON |
 | `network/page.ck` | writes the page as elements |
 | `network/routing.ck` | hands a request to its route |
+| `crypto/cipher.ck` | digests, keys and random octets for the sign-in |
 | `network/wire.ck` | speaks to PostgreSQL, opens TLS sessions, moves octets over sockets |
 | `network/queries.ck` | holds the statements, their routes and the values they want |
 | `network/workers.ck` | starts the workers and answers requests in each |
