@@ -34,7 +34,7 @@ MESH_PRE = set -eu; $(SAID) umask 077; m=$(scratch_dir); trap 'rm -rf "$$m"' EXI
     tip=$$(g rev-parse -q --verify "$$ref" || :); test -n "$$tip" || return 0; g archive "$$tip" | tar -x -C "$$c/tree"; \
     folded=$$(g log -1 --format=%H --diff-filter=A "$$tip" -- folds); range=$$tip; \
     if test -n "$$folded" && test "$${MESH_FROM:-fold}" != start; then ls "$$c/tree/folds/"*.ck >"$$c/fold"; range=$$folded..$$tip; \
-    else g log --format=%H --diff-filter=A "$$tip" -- folds | while IFS= read -r f; do g archive "$$f^" -- cells 2>/dev/null | tar -x -C "$$c/tree"; done; fi; \
+    else g log --format=%H --diff-filter=A "$$tip" -- folds | while IFS= read -r f; do if g cat-file -e "$$f^:cells" 2>/dev/null; then g archive "$$f^" -- cells | tar -x -C "$$c/tree"; fi; done; fi; \
     g log --reverse --format= --name-only --diff-filter=A "$$range" -- hosts cells | sed "/^$$/d; s|^|$$c/tree/|" | while IFS= read -r f; do test ! -e "$$f" || echo "$$f"; done >"$$c/signals"; \
     test -n "$$MESH_BUS" || return 0; mkdir -p "$$c/bus"; bus "$$MESH_BUS/nodes/$$node/messages?unread_only=false&mark_read=false&include_self=true&limit=100" >"$$c/bus.json"; \
     cell bus-read <"$$c/bus.json" >"$$c/bus.lines" 2>/dev/null || : >"$$c/bus.lines"; grep '^board' "$$c/bus.lines" >"$$c/board" || :; \

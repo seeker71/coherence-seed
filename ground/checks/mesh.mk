@@ -275,7 +275,7 @@ define verify_mesh_views
 endef
 
 # Cells on two machines, as two clones of one remote with two private homes. The first host founds the circle; the
-# second is set aside until the circle endorses it. They ask and answer with their pushes interleaved; a request in A's
+# second joins on its first signed announcement. They ask and answer with their pushes interleaved; a request in A's
 # name signed by a key the circle does not hold is set aside and wakes nothing. A signed request to B is taken by a cell
 # that stops before it answers; while its lease holds no other cell acts, and once it has passed a lapse is said and a
 # second cell of B takes it, and one answer comes home; a late answer is set aside. A reader of the fold answers what a
@@ -290,10 +290,8 @@ define verify_cells
     $(MAKE) -s --no-print-directory MESH_BUS= MESH_BOARD="$$work/no-board" "$$@"; }; \
   as a mesh-arrive WORKS='the mesh' >"$$work/arrived-a"; as b mesh-arrive WORKS='a laptop' >"$$work/arrived-b"; \
   ha=$$(sed -n 's|^mesh: claude@one/||p' "$$work/arrived-a"); hb=$$(sed -n 's|^mesh: codex@two/||p' "$$work/arrived-b"); \
-  grep -q "^aside	cells/$$hb/codex@two/[0-9a-f]*.ck	its host is proposed and not yet established by the circle$$" "$$work/arrived-b"; \
-  as a mesh-heard >"$$work/heard-a"; proposal=$$(awk -F'	' -v h="$$hb" '$$1 == "proposed" && $$3 == h { print $$2 }' "$$work/heard-a"); test -n "$$proposal"; \
-  as b mesh-heard >"$$work/heard-b"; test "$$(grep -c '^proposed' "$$work/heard-b" || :)" = 0; \
-  as a mesh-say VERB=endorse ABOUT="$$proposal" >/dev/null; as b mesh-arrive WORKS='a laptop' >"$$work/arrived-b"; \
+  as a mesh-dialogue >"$$work/first"; proposal=$$(awk -F'\t' -v h="$$hb" '$$1 == "said" && $$3 == h && $$4 == "announce" { print $$2 }' "$$work/first"); test -n "$$proposal"; \
+  test -z "$$(grep '^aside' "$$work/first" || :)"; \
   grep -q "^cell	claude@one/$$ha	announce	the mesh$$" "$$work/arrived-b"; grep -q "^cell	codex@two/$$hb	announce	a laptop$$" "$$work/arrived-b"; \
   as a mesh-say VERB=ask TO="$$hb" SAYS='what do you see from there?' >/dev/null & as b mesh-say VERB=ping TO='the-*' SAYS=rebased >/dev/null & wait; \
   as b mesh-heard >"$$work/heard-b"; test "$$(grep '^heard' "$$work/heard-b" | cut -f4,5)" = "ask	$$hb"; \
@@ -320,6 +318,9 @@ define verify_cells
   grep -q "	codex@three/$$hb	answer	claude@one/$$ha	re $$request: woke in plan: say what you are$$" "$$work/heard-a"; \
   grep -q "^aside	cells/$$ha/claude@one/forged.ck	signed by a key the roster does not hold for its host$$" "$$work/heard-a"; \
   grep -q "^aside	cells/$$hb/codex@two/[0-9a-f]*.ck	the request is answered already$$" "$$work/heard-a"; \
+  as b mesh-say VERB=endorse ABOUT="$$proposal" >/dev/null; as a mesh-heard >"$$work/before-admin"; \
+  grep -q "only a circle member may manage other hosts or fold the mesh" "$$work/before-admin"; \
+  as a mesh-say VERB=endorse ABOUT="$$proposal" >/dev/null; \
   as a mesh-dialogue >"$$work/whole"; as a mesh-folded >"$$work/digest-whole"; as a mesh-fold >/dev/null; as b mesh-fold >/dev/null; \
   test "$$(git -C "$$work/a" ls-tree -r --name-only origin/mesh | sed 's|/.*||' | sort | uniq -c | tr -s ' ' ' ' | tr '\n' ,)" = ' 1 folds, 2 hosts,'; \
   as b mesh-dialogue >"$$work/after-fold"; test ! -s "$$work/after-fold"; as b mesh-dialogue MESH_FROM=start >"$$work/from-start"; cmp "$$work/whole" "$$work/from-start"; \
@@ -335,5 +336,5 @@ define verify_cells
   as a mesh-dialogue MESH_FROM=start >"$$work/dialogue-start"; tail -n 2 "$$work/dialogue-start" | cmp - "$$work/dialogue-a"; \
   test "$$(cut -f1 "$$work/dialogue-start" | sort | uniq -c | tr -s ' 	' '  ' | tr '\n' ,)" = ' 4 aside, 14 said,'; \
   test "$$(grep '^said' "$$work/dialogue-start" | cut -f4 | sort | uniq -c | tr -s ' 	' '  ' | tr '\n' ,)" = ' 4 announce, 2 answer, 1 ask, 1 endorse, 1 lapse, 1 ping, 1 request, 2 take, 1 withdraw,'; \
-  echo "mesh: two clones carried one signed dialogue in one order: $$(wc -l <"$$work/dialogue-start" | tr -d ' ') signals, $$(grep -c '^aside' "$$work/dialogue-start") set aside (a proposed host, a stranger's key, a late answer, a withdrawn key); a lease passed and a second cell answered once; three cells read from the fold what the first file gives"
+  echo "mesh: two clones carried one signed dialogue in one order: $$(wc -l <"$$work/dialogue-start" | tr -d ' ') signals, $$(grep -c '^aside' "$$work/dialogue-start") set aside (a self-endorsement, a stranger's key, a late answer, a withdrawn key); a lease passed and a second cell answered once; three cells read from the fold what the first file gives"
 endef
