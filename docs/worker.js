@@ -2,6 +2,8 @@
 let wasmExports = null;
 let lastDynExports = null;
 let lastDynBytes = null;
+let lastPlDynExports = null;
+let lastPlDynBytes = null;
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -45,7 +47,7 @@ function invokeWasm(fn, bytes, ...extraArgs) {
 }
 
 self.addEventListener('message', async (ev) => {
-  const { id, op, code, samplePath, inspectOnly, runWalker, exportName, args } = ev.data;
+  const { id, op, code, lang, samplePath, inspectOnly, runWalker, exportName, args } = ev.data;
   try {
     const ex = await ensureWasm();
     const t0 = performance.now();
@@ -109,6 +111,47 @@ self.addEventListener('message', async (ev) => {
         lastDynExports = null;
         lastDynBytes = null;
       }
+    } else if (op === 'plToNums') {
+      const lb = enc.encode(lang || 'python');
+      const sb = enc.encode(code || '');
+      const lp = ex.ck_alloc(lb.length);
+      const sp = ex.ck_alloc(sb.length);
+      new Uint8Array(ex.memory.buffer, lp, lb.length).set(lb);
+      new Uint8Array(ex.memory.buffer, sp, sb.length).set(sb);
+      const outLen = ex.ck_pl_to_nums(lp, lb.length, sp, sb.length);
+      ex.ck_free(lp, lb.length);
+      ex.ck_free(sp, sb.length);
+      const outPtr = ex.ck_out_ptr();
+      result = JSON.parse(dec.decode(new Uint8Array(ex.memory.buffer, outPtr, outLen)));
+      if (result.ok && result.wasm && result.wasm.compiled && result.wasm.hex) {
+        const dynBytes = hexToBytes(result.wasm.hex);
+        const valid = WebAssembly.validate(dynBytes);
+        result.wasm.valid = valid;
+        if (valid) {
+          const { instance } = await WebAssembly.instantiate(dynBytes, {});
+          lastPlDynExports = instance.exports;
+          lastPlDynBytes = dynBytes;
+        }
+      } else {
+        lastPlDynExports = null;
+        lastPlDynBytes = null;
+      }
+    } else if (op === 'invokePlWasm') {
+      if (!lastPlDynExports || typeof lastPlDynExports[exportName] !== 'function') {
+        throw new Error(`No compiled package export "${exportName}" is loaded.`);
+      }
+      const bigArgs = (args || []).map((a) => BigInt(String(a).trim() || '0'));
+      const tRun0 = performance.now();
+      const val = lastPlDynExports[exportName](...bigArgs);
+      const runMs = +(performance.now() - tRun0).toFixed(3);
+      result = {
+        ok: true,
+        exportName,
+        args: bigArgs.map((b) => b.toString()),
+        value: String(val),
+        runMs,
+        wasmBytes: lastPlDynBytes ? lastPlDynBytes.length : 0,
+      };
     } else if (op === 'invokeDyn') {
       if (!lastDynExports || typeof lastDynExports[exportName] !== 'function') {
         throw new Error(`No dynamically compiled export "${exportName}" is loaded.`);
