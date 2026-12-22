@@ -221,6 +221,9 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
+For a cached byte predicate, capture checks every table entry against the
+interval recipe before lowering it. The comparison also changes the last
+byte and requires capture to refuse that table before either target runs.
 It runs `lens.wordchar?` and `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
