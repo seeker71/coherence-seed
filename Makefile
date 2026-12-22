@@ -230,10 +230,17 @@ kinds: $(KINDS)
 $(KINDS): ck $(filter-out ./nums/kinds.ck,$(shell $(FIND_NODES) -print))
 	@set -eu; $(SAID) ulimit -s 65520; export CK_MEMORY_BYTES=1073741824; \
 	  work=$$(mktemp -d .ck-kinds.XXXXXXXX); trap 'rm -rf "$$work"' EXIT; \
-	  mkdir -p "$(KINDS_KEPT)"; kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; \
-	  if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
-	  $(KIND_FILES) >"$$work/files"; \
-	  printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; \
+	  mkdir -p "$(KINDS_KEPT)"; \
+	  while :; do \
+	    kept="$(KINDS_KEPT)/$$($(KINDS_KEY))"; solved=no; \
+	    if cp "$$kept" "$$work/answer" 2>/dev/null && [ -s "$$work/answer" ]; then touch -c "$$kept"; else \
+	      $(KIND_FILES) >"$$work/files"; \
+	      printf 'write\n%s/files\n' "$$work" | ./ck text nums/kind-check.ck >"$$work/answer"; solved=yes; \
+	    fi; \
+	    if [ "$$kept" = "$(KINDS_KEPT)/$$($(KINDS_KEY))" ]; then break; fi; \
+	    echo "kinds: inputs changed while resolving, discarding the unpublished answer" >&2; \
+	  done; \
+	  if [ "$$solved" = yes ]; then \
 	  cp "$$work/answer" "$$kept.$$$$" && mv "$$kept.$$$$" "$$kept"; \
 	  LC_ALL=C ls -lnt "$(KINDS_KEPT)" | awk -v cap=$(KINDS_KEPT_BYTES) 'length($$NF)==64 && $$NF ~ /^[0-9a-f]+$$/ { bytes+=$$5; if (bytes>cap) print $$NF }' | \
 	    while IFS= read -r f; do rm -f "$(KINDS_KEPT)/$$f"; done; fi; \
@@ -1074,7 +1081,8 @@ check-image: seed-run
 # A plain run fills the folders first, so the run to ask starts from its files with the kept leaves there while the asker enters its
 # image: the order in which an ask reached the run inside its start. The asker's start is saved before the run to ask begins, so each
 # ask enters it. The run ends only when the last ask notes ground.live-done, so it is going whatever the load, and it sleeps between its additions
-# while it waits. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
+# while it waits. It may end before that last ask has read its answer, so there a run that ended counts as one, and its outcome, read next, says
+# whether it was whole. fb show sees the region the moment it is born; the asker writes nothing into it until its start is over
 # (region/asking.ck waits for member.started), so the start stays at rest and is saved. Sixteen asks are sent at once the moment the
 # region is born; each takes a ticket in the run's asks area and waits its turn, and each notes its number, so the run's cell "asks"
 # holds the order it took them in, which must be the order of their tickets, each once. Each ask is sent once: an ask waits for the
@@ -1163,7 +1171,7 @@ check-live: ck
 	  printf '%s\n' "$$abrows" | awk -F'\t' '$$1 == "ground.live-sum" && $$2 == "kept" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$7 < $$6 { a++ } $$1 == "ground.live-sum-b" && $$2 == "dropped" && $$3 == 8 && $$4 == 0 && $$5 == "(list)" && $$6 < $$7 { b++ } $$1 == "ground.live-sum-c" && $$2 == "dropped" && $$3 == $$4 && $$4 >= 1 && $$4 <= 3 && $$5 ~ /^\(list [0-9]+\)$$/ { split($$5, g, /[ )]/); if (g[2] % 3 == 0) c++ } END { exit !(NR == 3 && a == 1 && b == 1 && c == 1) }' \
 	    && [ "$$abafter" = '(list "node" (list 820 820 300))' ] || { echo "ab: the rows read from the region while it ran were"; printf '%s\n' "$$abrows"; echo "ab: and the entries answered '$$abafter'"; exit 1; }; \
 	  abask '(note ground.live-stop yes)' > /dev/null; wait $$abrun || abgoes "with $$? once asked to stop"; \
-	  told '(note ground.live-done yes)'; wait $$held || :; \
+	  case "$$(ask '(note ground.live-done yes)')" in 'list "node"'*) ;; *) k=0; while kill -0 $$held 2> /dev/null; do k=$$((k+1)); [ $$k -lt 200 ] || { echo "live: the run to ask was told to end and goes on"; exit 1; }; sleep 0.05; done;; esac; wait $$held || :; \
 	  kept=$$(shapes "region(\"$$name\")"); keptagreed=$$(agrees "region(\"$$name\")"); \
 	  last=$$($(call fb,show $$name) | grep '^outcome'); $(call fb,drop $$name); n1=$${one##* }; n2=$${two##* }; \
 	  case "$$last" in "outcome  node 2178309 "*) ok=1;; *) ok=0;; esac; \

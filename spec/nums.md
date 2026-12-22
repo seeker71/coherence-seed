@@ -221,7 +221,10 @@ the map's identity. Both targets take the same captured recipe.
 ```
 
 `ground/metal-programs.ck` compares both targets with the original bindings.
-It runs `lens.unmarked?` and `lens.hexval` over all bytes, `emit.jump-kind` and
+Before capturing `lens.unmarked?`, the comparison checks the lens cache against
+the marked rows over all bytes. It flips the last byte of a copy and requires
+the same check to refuse it before the Metal compiler runs.
+It compares the captured recipe with `lens.wordchar?` and runs `lens.hexval` over all bytes, `emit.jump-kind` and
 `emit.disp` over Arm encoding rows, and `emit.fits` at displacement boundaries.
 
 ```sh
@@ -1890,11 +1893,19 @@ The following paths run on that catalogue. The ground programs with the prefix
 
 `run.explain-code` takes an entry registered by `run.declare`. For a native
 program it returns a `nums.artifact` node. The entry stays fixed. Content
-identifies the source declaration. The semantic digest covers the declaration
-with the actual callees read by the compiler. It is conservative, so an
-equivalent rewrite can change it. The execution digest covers the target and
-program bytes. Input rows identify the subject and digest of each interface,
-implementation, computation, runtime and specialized result the compiler used.
+identifies the source declaration. The semantic digest covers the declaration and
+the actual callees read by the compiler. For the two-parameter word functions
+recognized below, meaning records the signature and operation on parameter slots.
+A single return block and a direct return agree. Only a symmetric rule permits
+reordering the slots. Other declarations retain their full structure.
+
+For each compiled callee the interface input identifies its signature, the
+implementation input identifies its exact declaration and the computation input
+identifies its meaning. An equivalent rewrite can preserve the computation input
+while invalidating code that used the earlier implementation. Execution identity
+still covers the host target and program bytes. Proof evidence is checked against
+the selected program, independently of semantic identity. `ground/profile-clock.ck`
+compares both source forms, operand orders, repeated slots and caller rollback.
 
 For a function with two integer parameters, `nums.word-goal` recognizes a
 direct return or a one-return block with no locals. Both operands may name
@@ -3223,6 +3234,18 @@ printf 'nums/write.ck\nnums/lang-python.ck\n' | ./ck text nums/write-text.ck
  A member's name is its `b.member` entry, or the
   part names the lexicon gives an entry (`r.type` has a name and a shape). A local that would take
   the name of a function of the package gets a suffix, as does a reserved word.
+  A language can give a function a spelling by its numeric entry in a `write.import` row.
+  Its declaration, imported name and calls use that spelling. This keeps the playground
+  and HTTP helpers distinct when a TypeScript module uses both. The independent driver
+  calls the linked helpers with Unicode text and present and missing query fields.
+  The generated Java, TypeScript, Rust and Go network calls pass host and memory requests
+  through the registered evaluator by entry. A missing evaluator faults. Rendering
+  a package gives it no access to host resources. The Go driver checks that a scalar
+  and a stream keep their entry numbers and receive quoted arguments.
+  `nums/runtime-ports.ck` gives the Go, Rust and TypeScript writers the numeric entry
+  for each recipe and whether it returns a stream. The Rust driver verifies that
+  `host.call` reaches its own binding with both arguments quoted. The TypeScript
+  adapter refuses a host integer outside the safe range of a JavaScript number.
 - **How often a recipe answers.** The writer finds for each function and method whether it answers
   exactly once, at most once, at least once or any number of times, two bits joined over the
   package until they stand. A function that answers exactly once is written as statements that
@@ -3387,5 +3410,6 @@ in a private copy, checks that the key moves, then restores the file and the ori
 The Java writer projects public methods and interfaces with `Fault`. An indexed read
 checks the full-width index and the receiver before access. An out-of-range index
 has no value. A non-indexable receiver faults with `e.kind`. The language row
-`write.line-limit` sets the wrapping column for Java. The writer leaves quoted tokens
-intact and keeps continuation lines of comments inside the comment.
+`write.line-limit` sets the wrapping column for Java. The writer splits long
+string literals into parenthesized concatenations between complete UTF-8
+characters and escape sequences. Comment continuations stay inside the comment.
