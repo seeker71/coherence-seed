@@ -336,3 +336,69 @@ qwen-learning-bench:
 	  case "$(QWEN_LEARN_MODEL)" in qwen38-q4|qwen38-q8) ;; *) exit 1;; esac; \
 	  printf %s '{"verify_learning":1}' >"$$tmp/learning-bench"; \
 	  $(MAKE) -s qwen-serve $(if $(filter qwen38-q8,$(QWEN_LEARN_MODEL)),QWEN_CK='CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=1342177280 ./ck text') QWEN_DIR="$$tmp" MODEL_LESSONS_DIR="$$tmp" QWEN_CONFIG='{"go":1,"models":["$(QWEN_LEARN_MODEL)"]}'
+
+# The local router learns per task, size and placement.
+LOCAL_ROUTER_DIR ?= $(QWEN_CACHE)/routing
+LOCAL_COLD ?= 1
+LOCAL_REPLAY_ONLY ?= 0
+export LOCAL_ROUTER_DIR LOCAL_COLD LOCAL_REPLAY_ONLY
+
+.PHONY: local-route local-ask local-rate local-rate-locked
+local-rate: ck
+	@set -eu; umask 077; mkdir -p "$$LOCAL_ROUTER_DIR"; \
+	  lockf -k -t 10 "$$LOCAL_ROUTER_DIR/write.lock" $(MAKE) -s local-rate-locked
+
+local-rate-locked: ck
+	@set -eu; umask 077; d="$$LOCAL_ROUTER_DIR"; t=$$(mktemp -d "$$d/write.XXXXXXXX"); trap 'rm -rf "$$t"' EXIT; \
+	  printf '{}' >"$$t/empty"; printf grade >"$$t/mode"; printf %s "$$t" >"$$t/root"; \
+	  book="$$d/stats.json"; test -f "$$book" || book="$$t/empty"; \
+	  $(QWEN_CK) model/dispatch.ck 3<"$$t/empty" 4<"$$book" 5<"$$t/mode" 6<"$$t/root" >"$$t/new" || { cat "$$t/new" >&2; exit 1; }; \
+	  mv "$$t/new" "$$d/stats.json"
+
+local-route local-ask: ck
+	@set -eu; umask 077; d="$$QWEN_DIR"; t=$$(mktemp -d); trap 'rm -rf "$$t"' EXIT; \
+	  export RESIDENT_GGUF="$(or $(RESIDENT_GGUF),$(HOME)/models/form-llama-vital-ground-q4_k_m.gguf)" \
+	    RESIDENT_MANIFEST="$(or $(RESIDENT_MANIFEST),$(HOME)/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest-device-mask.ck)"; \
+	  cat >"$$t/input"; printf %s "$$t" >"$$t/root"; printf '{}' >"$$t/empty"; \
+	  book="$$LOCAL_ROUTER_DIR/stats.json"; test -f "$$book" || book="$$t/empty"; \
+	  sep=; printf '{' >"$$t/roster"; \
+	  for m in qwen38-q8 qwen38-q4 ds41flash llama-q4; do \
+	    if test "$$m" != llama-q4 && test -s "$$d/default" && test -s "$$d/$$m.ready" && test -p "$$d/$$m.in" && test -s "$$d/$$m.pid" && kill -0 "$$(cat "$$d/$$m.pid")" 2>/dev/null; then place=warm; \
+	    else test "$$LOCAL_COLD" = 1 || continue; place=cold; case "$$m" in \
+	      qwen38-q4) test -s "$$QWEN_MODELS/Qwen3.8-27B-Q4_K_M.gguf" || continue;; \
+	      qwen38-q8) test -s "$$QWEN_MODELS/Qwen3.8-27B-Q8_0.gguf" || continue;; \
+	      ds41flash) complete=1; for i in 1 2 3 4 5; do test -s "$$DS41_DIR/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-0000$$i-of-00005.gguf" || complete=0; done; test $$complete = 1 || continue;; \
+	      llama-q4) test -s "$$RESIDENT_GGUF" && test -s "$$RESIDENT_MANIFEST" || continue;; esac; fi; \
+	    printf '%s"%s":"%s"' "$$sep" "$$m" "$$place" >>"$$t/roster"; sep=,; \
+	  done; printf '}' >>"$$t/roster"; \
+	  route() { printf %s "$$1" >"$$t/mode"; $(QWEN_CK) model/dispatch.ck 3<"$$t/roster" 4<"$$book" 5<"$$t/mode" 6<"$$t/root" <"$$t/input"; }; \
+	  if test "$@" = local-route; then route plan; echo; exit; fi; \
+	  choose() { route "$$1" >"$$t/choice" || { cat "$$t/choice" >&2; exit 1; }; read -r model place others <"$$t/choice" || test -n "$$place"; }; \
+	  choose select; \
+	  if test "$$model" = unavailable; then cat "$$t/plan" >&2; echo " No eligible local model" >&2; exit 1; fi; \
+	  if test "$$LOCAL_REPLAY_ONLY" != 1 && test -s "$$t/hint"; then \
+	    $(MAKE) -s qwen-ask <"$$t/hint" >"$$t/vote" || { echo 'Router vote failed' >&2; cat "$$t/vote" >&2; printf '{"text":""}' >"$$t/vote"; }; \
+	    choose vote; \
+	  fi; \
+	  if test -s "$$t/replay"; then \
+	    for candidate in "$$model" $$others; do \
+	      state="$$MODEL_LESSONS_DIR/$$candidate-lessons.json"; test "$$candidate" != ds41flash || state="$$DS41_STATE"; \
+	      test -s "$$state" || continue; \
+	      if $(MAKE) -s model-replay LOCAL_REPLAY_MODEL="$$candidate" <"$$t/replay" >"$$t/answer"; then \
+	        printf %s "$$candidate" >"$$t/replayed"; route finish; echo; exit; fi; \
+	      echo "Verified replay unavailable for $$candidate" >&2; cat "$$t/answer" >&2; \
+	    done; \
+	  fi; \
+	  if test "$$LOCAL_REPLAY_ONLY" = 1; then echo "No verified replay for $$model" >&2; exit 1; fi; \
+	  generate() { if test "$$place" = warm; then $(MAKE) -s qwen-ask; else \
+	    for sample in 1 2 3; do printf 0 | CK_NO_BOOT=1 CK_IMAGES= ./ck text model/watch.ck >&2 || return 1; sleep .25; done; \
+	    case "$$model" in \
+	      llama-q4) $(MAKE) -s llama-learn;; \
+	      ds41flash) $(MAKE) -s deepseek-1214;; \
+	      qwen38-q4|qwen38-q8) mkdir "$$t/spool"; cp "$$t/payload" "$$t/spool/learning-bench"; \
+	        runtime='$(QWEN_CK)'; test "$$model" != qwen38-q8 || runtime='CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=1342177280 ./ck text'; \
+	        $(MAKE) -s qwen-serve QWEN_DIR="$$t/spool" QWEN_CONFIG="{\"go\":1,\"models\":[\"$$model\"]}" QWEN_CK="$$runtime";; \
+	      *) return 1;; esac; fi; }; \
+	  generate <"$$t/payload" >"$$t/answer" || { cat "$$t/plan" "$$t/answer" >&2; exit 1; }; \
+	  $(QWEN_CK) qwen/served.ck <"$$t/answer" >/dev/null || { cat "$$t/answer" >&2; exit 1; }; \
+	  route finish; echo; if test -s "$$t/grade"; then $(MAKE) -s local-rate <"$$t/grade"; fi

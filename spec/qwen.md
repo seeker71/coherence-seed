@@ -75,6 +75,66 @@ priority scheduling or continuous batching of separate callers.
 The client prints the reply and exits unsuccessfully on refusal, service failure
 or invalid input. Its success cases are `stop`, `stop-string` and `length`.
 
+## Automatic local routing
+
+Run `make -s local-route` to inspect a decision without loading model
+weights. Use `make -s local-ask` to execute it. Both take one JSON request.
+A named model pins the request. An omitted model or `"model":"auto"`
+lets Form choose. Direct `qwen-ask` clients keep their server default.
+
+```sh
+printf '%s\n' '{"prompt":"Write a Rust function to parse an integer.","max_tokens":96}' | make -s local-route
+printf '%s\n' '{"prompt":"Return only the capital of Japan.","task":"knowledge","expected":"Tokyo"}' | make -s local-ask
+```
+
+Form classifies short English prompts by keywords and recognizes the
+request shape of learning, message and lens calls. Use `task` to supply
+`code`, `knowledge`, `math`, `summary`, `reasoning` or `chat` directly.
+The router checks for a live worker or installed checkpoint files.
+Worker startup still checks layout and file identity. A long raw prompt
+or large output budget favors DeepSeek. The final context check belongs
+to the model tokenizer. The size heuristic cannot guarantee a fit.
+
+The lightweight Form model ranks eligible workers by placement, evidence
+and correct answers per second. It prefers resident workers and separates
+warm and cold observations. Within each group, three or more observations
+take precedence. A model below 80 percent after three observations leaves
+automatic selection for that group. An explicit pin allows a recheck.
+The score is correct answers per thousand seconds multiplied by
+`trials / (trials + 2)`. Ties start with Qwen Q8 for general requests and
+DeepSeek V4.1 for reasoning. These are initial preferences, not accuracy
+guarantees. With multiple warm choices and no winning evidence for an
+unclassified short chat, a resident Qwen Q8 can choose with one digit.
+The vote must identify an eligible warm worker. The receipt shows the vote,
+the actual choice, the candidates and their exclusion reasons.
+
+For a learning query without teaching inputs, Form tries verified plans
+from eligible local models before prediction. A pin restricts replay too.
+Byte BPE starts with at most one token per input byte and merges units.
+An answer within that byte bound needs no vocabulary read. Longer answers
+still use the model tokenizer. Set `LOCAL_REPLAY_ONLY=1` to prohibit
+generation or `LOCAL_COLD=0` to consider only running workers.
+Cold starts use the memory guard. Llama Q4 requires its matching
+`RESIDENT_GGUF` and `RESIDENT_MANIFEST`. The defaults use the local
+vital-ground checkpoint and single-BOS device-mask manifest.
+
+A supplied `expected` string stays outside the worker request. Form grades
+the returned text by exact match and records the result with elapsed
+milliseconds, including any router vote and worker startup. Recipe hits
+are separate from model grades. Without a reference, use an independent
+assessment to record an observation.
+
+```sh
+printf '%s\n' '{"request":{"prompt":"Return only the capital of Japan.","task":"knowledge"},"model":"qwen38-q8","placement":"warm","elapsed_ms":980,"correct":1}' | make -s local-rate
+```
+
+The example illustrates the input format. Use actual measurements.
+The local file `LOCAL_ROUTER_DIR/stats.json` stores aggregate counts and
+time by task, route, prompt and output size buckets, model and placement.
+After 64 samples the next observation halves earlier totals. Use a fresh
+directory when changing checkpoints, adapters or evaluation criteria.
+An ungraded response does not change this history.
+
 ## Memory guard
 
 Form reads host VM statistics, swap and the macOS pressure level in
