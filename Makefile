@@ -3283,6 +3283,11 @@ flow-walker: ck seed-run
 	    got=$$(CK_NO_BOOT=1 ./ck run ground/query-walk.ck < "$$path" 2>&1) || { echo "query: $$path $$got"; exit 1; }; \
 	    case "$$got" in 'node (#16 ['*) ;; *) echo "query: $$path $$got"; exit 1;; esac; \
 	  done < "$$d/files"; \
+	  CK_NO_BOOT=1 ./ck text nums/git-image.ck < ground/git-image.ck > "$$d/git-image.ck"; \
+	  for suite in ground/git.ck ground/doclens.ck "$$d/git-image.ck"; do \
+	    got=$$(CK_NO_BOOT=1 ./ck run "$$suite" 2>&1) || { echo "$$suite: $$got"; exit 1; }; \
+	    [ "$$got" = 'node #33' ] || { echo "$$suite: $$got"; exit 1; }; \
+	  done; \
 	  covered=$$(ask '(:quote,:child)'); general=$$(ask '(:quote,[:child])'); \
 	  [ "$$covered" = "$$general" ] && [ "$$covered" -gt 0 ] || { echo "query: paired kinds gave $$covered, general dispatch gave $$general"; exit 1; }; \
 	  printf '%s' '((b.instance b.package r.search) (r.type q.is (b.object (b.member q.kind b.any))) (r.type q.count (b.object (b.member q.input b.any))) (r.type q.stored (r.function (b.function b.any b.any) (list) (r.block (r.return no)))) (r.type model.sample (b.object (b.member model.token int))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/older.ck"; \
