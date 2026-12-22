@@ -142,7 +142,8 @@ reading a request does.
 ### Before relying on it
 
 - **No one outside this project has reviewed it.** What holds is what is compared below.
-- **Its timing is not proven constant**, in the greeting or in the ciphers under it.
+- **Its timing is not proven constant**, in the greeting or in the ciphers under it. Finding where a record's padding
+  begins reads every octet, whatever they are; what is done with the content after that takes time by its length.
 - **Secrets stay in the process.** They leave the connection's record when they are no longer needed, and the nodes that held
   them are not written over.
 - Revocation is not asked, and the limits of the certificate checks are in [`spec/certificates.md`](certificates.md).
@@ -154,7 +155,7 @@ another group: whole, and octet by octet, with the end of the line judged after 
 ChaCha20, so its key schedules and end-of-greeting values are compared, and its records are not. Octets of every message are altered one
 at a time and refused; the version in the head of an open record is the one thing the standard says to ignore.
 Every kind of message is offered in every state, under the right keys, and only the awaited ones pass. The
-rest are fragments, padding, limits, wrong hosts, roots, times and signatures, and data after a change of keys.
+rest are fragments, padding, an empty list of protocols, limits, wrong hosts, roots, times and signatures, and data after a change of keys.
 
 ## The workers
 

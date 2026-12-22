@@ -22,9 +22,9 @@ answer, `no`, and nothing is decrypted before the tag has held.
 
 ## How it runs
 
-SHA-256 of a whole text is the operation `id`, which every start holds as code. The other work has five
-recipes: a message taken into a digest, the rounds of PBKDF2, the key stream, the tag, and a copy of octets. The first call compiles the
-recipe it needs, and the code is kept in the user's cache for later processes. Where no compiler
+SHA-256 of a whole text is the operation `id`, which every start holds as code. The other work has six
+recipes: a message taken into a digest, the rounds of PBKDF2, the key stream, the tag, a copy of octets, and the size
+of a text without the zeros at its end. The first call compiles the recipe it needs, and the code is kept in the user's cache for later processes. Where no compiler
 is at hand, or the code gives no answer, the walker runs the same recipe and answers the same, only slowly.
 Code that stops midway leaves what it wrote in the rooms, so each of the recipes sets its own beginning.
 
