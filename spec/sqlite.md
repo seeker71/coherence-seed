@@ -23,17 +23,24 @@ The cut follows what each part needs to know: a reader of files loads no writer,
 ## Reading and changing
 
 ```
-(let base (sqlite.open "people.db" yes 1000)
+(let none (quote (table.null))
+     base (sqlite.open "people.db" yes 1000)
      open (sqlite.begin base)
      person (sqlite.table-named base "person")
-     number (sqlite.insert base person (tuple no "Ada" 1815))
+     number (sqlite.insert base person (tuple none "Ada" 1815))
      kept (sqlite.commit base)
   (sqlite.close base))
 ```
 
 A scan answers the rows of one page at a time (`rows-here`, then `beyond`). A `seek` stands at the first entry of an index that
 does not come before a key, or after all that begin with it; the key may have fewer values than the index has parts.
-Nothing is no, a text a text and a blob bytes. A column a statement leaves out is `sqlite.unsaid`, and its default takes the place.
+
+A value a database keeps is `sqlite.stored`, one union: a whole number, a fraction, a text, bytes or nothing. Nothing is
+`table.null`, and it also stands wherever a place, a row or a default may be missing; `no` is an answer to a question and never a
+missing value. What can be refused says so in its kind: `insert` answers `sqlite.insert-answer`, which is a number, yes or a
+`sqlite.refusal`. These kinds are tested where a function is entered and where it answers. A list is tested to be a list, its
+members when they are used. The seven steps a compiled scan is made of declare no result, since the compiler takes a tested result only where
+it can prove it. A column a statement leaves out is `sqlite.unsaid`, and its default takes the place.
 
 A constraint that would be broken is an answer: a `sqlite.refusal` with a code (`unique`, `key`, `null`, `kind`), words and what it is about,
 and the row is not touched. A damaged file, a lock held elsewhere, a step out of order or a request that is not covered throws a refusal.
