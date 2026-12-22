@@ -18,3 +18,25 @@ An external answer signs its complete dispatch ID and resident result, including
 `make check-held-back` uses two signed, synthetic episodes. It compares the actual destination bytes, generates a completion in a separate process from public training examples, and checks an altered token, a wrong-role signature, a later withdrawal, an earlier episode’s reply and a restored decision. A local resident independently returns 42 from two operands. The external example is the seed’s small fitted language model. The resident transformer is covered separately in [resident inference](resident-inference.md).
 
 For the isolated Linux replication, a guest with loopback alone read zero denied bytes and 2,813 bytes for the authorized letter over serial. It generated token 12 followed by EOS and signed the complete 274-byte answer inside the guest. `PROVIDER_WITNESS=/path/to/signed-answer make check-held-back` checks those received bytes with the same broker. The portable source ground uses the public signature vectors in `ground/provider-proofs.ck`. The fixture keys derive from SHA-256 of the UTF-8 text `public synthetic provider test vector v1 owner` and `public synthetic provider test vector v1 listener`. The observed off-host boundary remains open for a separately administered deployment. The broker assumes cooperating processes, an intact local store and provisioned enrollment keys. A crash between external publication and its local decision record can leave a published letter whose later replay is recorded. A repeated local inference can execute again.
+
+## Choosing the next question
+
+`learning/scan.ck` reads a fitted model on fd 3, needs on fd 4 and
+observations on standard input. It ranks open questions by vitality
+times one plus the number of dependent tasks, divided by cost.
+A small gap between the two best token scores doubles that priority.
+The scan needs a matching record and an exact completed answer before
+it marks a question known. A confident guess alone stays unverified.
+
+`learning/route.ck` takes a policy on fd 3 and offers on standard input.
+It prefers a verified substrate computation or record, then the cheapest
+available native model meeting the sample and accuracy requirements.
+If external consultation is allowed, a pair of distinct frontier identities
+can answer together. A personal question requires its owner or a verified
+record from that owner. An unmet need stays open. The planner returns a
+decision without sending data or granting access.
+
+Run `./ck text ground/gap-routes.ck` to see the decisions. The learning
+comparison in `make ice-owned` trains the small fixture in `mesh/student.ck`,
+selects a question, fits two observations with `learning/absorb.ck`,
+checks recall in a fresh process and asks the updated model what remains.

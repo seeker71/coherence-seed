@@ -75,6 +75,110 @@ priority scheduling or continuous batching of separate callers.
 The client prints the reply and exits unsuccessfully on refusal, service failure
 or invalid input. Its success cases are `stop`, `stop-string` and `length`.
 
+## Automatic local routing
+
+Run `make -s local-route` to inspect a decision without loading model
+weights. Use `make -s local-ask` to execute it. Both take one JSON request.
+A named model pins the request. An omitted model or `"model":"auto"`
+lets Form choose. Direct `qwen-ask` clients keep their server default.
+
+```sh
+printf '%s\n' '{"prompt":"Write a Rust function to parse an integer.","max_tokens":96}' | make -s local-route
+printf '%s\n' '{"prompt":"Return only the capital of Japan.","task":"knowledge","expected":"Tokyo"}' | make -s local-ask
+```
+
+Form classifies short English prompts by keywords and recognizes the
+request shape of learning, message and lens calls. Use `task` to supply
+`code`, `knowledge`, `math`, `summary`, `reasoning` or `chat` directly.
+The router checks for a live worker or installed checkpoint files.
+Worker startup still checks layout and file identity. A long raw prompt
+or large output budget favors DeepSeek. The final context check belongs
+to the model tokenizer. The size heuristic cannot guarantee a fit.
+
+The native Form router checks required features against
+`model/features.ck`. Each candidate lists its features, missing requirements,
+placement, grades and relevant exam results. A pin still requires a compatible
+worker. The long-context rule is a conservative routing heuristic.
+
+### Calibrate locally
+
+For a plain prompt beginning with `Calculate` or `Compute`, Form can
+answer a complete integer expression directly. It supports nonnegative
+decimal operands, addition, subtraction, multiplication and exact division
+with ordinary precedence. It bounds every intermediate magnitude at
+one billion. A pin, a different task, unsupported syntax or a request
+for explanation leaves the request with the model router. A computed
+answer has source `computed` and never contributes a model grade.
+
+Run one worker at a time under the memory guard. Choose a label from
+`make -s local-route`. Keep the log if the guard interrupts a run.
+
+```sh
+make -s local-exam LOCAL_MODEL=qwen38-q4 > answers.json 2> progress.log
+make -s local-score < answers.json
+make -s local-fit < answers.json
+```
+
+To resume, pass `LOCAL_RESUME=progress.log` to the exam and redirect stderr
+to a **different** file. For another interruption, concatenate the successive
+logs in order. The worker checks the saved prefix before continuing.
+Use trusted local logs only. Form verifies the checkpoint label, questions,
+references, split, status and timing. The records are self-reported.
+Fitting replaces that label's profile under the same lock as `local-rate`
+and preserves individual task grades. Recalibrate after changing weights.
+
+The questions in `model/questions.ck` measure short code answers, arithmetic,
+recall, reasoning and following instructions (chat). Each worker gets the
+prompt alone with greedy chat decoding and a twelve-token limit. The grader
+compares case-sensitive text after trimming outer whitespace and accepts
+trailing decimal zeros in math. Time covers prediction with the worker loaded.
+These probes cannot establish long-form quality or independent engineering
+ability. With `local-fit`, only the train split informs selection. Test results
+remain visible for independent comparison. After evaluating those choices,
+`make -s local-refit < answers.json` pools both splits for deployment.
+Run it for each model being compared. The receipt shows `combined` when
+this is active. Use fresh questions to assess the resulting choices.
+
+For ordinary chat prompts up to 512 bytes and outputs up to 64 tokens,
+Form compares calibrated task accuracy using `(hits + 1) / (n + 2)`,
+with one half for an unmeasured model. Ties favor residency, live scores
+and then faster calibration. Outside this scope the exam has no weight.
+Three live grades for a task, size and placement take priority over calibration.
+A model below 80 percent after three grades leaves automatic selection for
+that group. A pin allows a recheck. Among established candidates Form
+prefers resident workers, then correct answers per thousand seconds scaled
+by `trials / (trials + 2)`. The final tie favors Qwen Q8 for general requests
+and DeepSeek V4.1 for reasoning. With multiple warm choices and no evidence
+for a short unclassified chat, resident Qwen Q8 can choose an eligible warm
+worker with one digit. The receipt records the choice and exclusions.
+
+For a learning query without teaching inputs, Form tries verified plans
+from eligible local models before prediction. A pin restricts replay too.
+Byte BPE starts with at most one token per input byte and merges units.
+An answer within that byte bound needs no vocabulary read. Longer answers
+still use the model tokenizer. Set `LOCAL_REPLAY_ONLY=1` to prohibit
+generation or `LOCAL_COLD=0` to consider only running workers.
+Cold starts use the memory guard. Llama Q4 requires its matching
+`RESIDENT_GGUF` and `RESIDENT_MANIFEST`. The defaults use the local
+vital-ground checkpoint and single-BOS device-mask manifest.
+
+A supplied `expected` string stays outside the worker request. Form grades
+the returned text by exact match and records the result with elapsed
+milliseconds, including any router vote and worker startup. Recipe hits
+are separate from model grades. Without a reference, use an independent
+assessment to record an observation.
+
+```sh
+printf '%s\n' '{"request":{"prompt":"Return only the capital of Japan.","task":"knowledge"},"model":"qwen38-q8","placement":"warm","elapsed_ms":980,"correct":1}' | make -s local-rate
+```
+
+The example illustrates the input format. Use actual measurements.
+The local file `LOCAL_ROUTER_DIR/stats.json` stores aggregate counts and
+time by task, route, prompt and output size buckets, model and placement.
+After 64 samples the next observation halves earlier totals. Use a fresh
+directory when changing checkpoints, adapters or evaluation criteria.
+An ungraded response does not change this history.
+
 ## Memory guard
 
 Form reads host VM statistics, swap and the macOS pressure level in

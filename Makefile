@@ -369,10 +369,10 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=134 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=148 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  observe fixtures awk -F, 'NR>1 {if (seen[$$1]++ || NF!=11 || ($$2>0)!=($$10>0)) exit 1; total+=$$10} END {print NR-1, total; if (NR!=135 || total!=266) exit 1}' "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=135) exit 1}' "$$d/incremental.csv"; \
+	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=148 || length(b) || total!=290) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=149) exit 1}' "$$d/incremental.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
 	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
@@ -1603,6 +1603,20 @@ LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' 
 # A stage folder is made first, in a folder of its own under STAGE_BYTES, and what the line asks through the stage is asked of it.
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
+	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  { printf 'index\ngraph\n'; ls -f graph; } | ./ck text tools/kg.ck > "$$work/index"; cut -f1 "$$work/index" > "$$work/ids"; \
+	  cut -f1,3,4,6 "$$work/index" > "$$work/expected"; \
+	  awk -v OFS='\t' 'function emit(   i,dest,k) { for (i=1;i<=n;i++) { \
+	    dest=token[i]; sub(/#.*/,"",dest); k=addr SUBSEP rel[i]; \
+	    print addr,rel[i],position[k]+0,token[i],dest; position[k]++ }; n=0; addr="" } \
+	    FNR==1 || /^[[:space:]]*$$/ { emit() } /^n: / { addr=substr($$0,4); sub(/[[:space:]]+$$/,"",addr) } \
+	    /^(from|src|see|open|ans|re): / { key=$$1; sub(/:$$/,"",key); \
+	      for (j=2;j<=NF;j++) { rel[++n]=key; token[n]=$$j } } END { emit() }' \
+	    graph/*.kg >> "$$work/expected"; \
+	  ./ck text ground/claim-lookup.ck graph/load.ck < "$$work/ids" > "$$work/observed"; \
+	  LC_ALL=C sort "$$work/expected" > "$$work/reference"; LC_ALL=C sort "$$work/observed" > "$$work/actual"; \
+	  diff -u "$$work/reference" "$$work/actual"; \
+	  echo "graph: Form found every indexed claim and resolved every reference with its original locator and position"
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
