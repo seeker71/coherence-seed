@@ -313,7 +313,10 @@ x0 and x1. On System V AMD64 the values occupy RDI, RSI, RDX, RCX, R8 and R9. Th
 and eighth arguments are at entry RSP+8 and RSP+16. RAX and RDX return value and kind.
 Additional values follow those two metadata words in argument order. On entry the seventh
 value is at SP on AArch64 and RSP+24 on System V AMD64. The walker uses the same layout
-for a direct invocation and for an attached recipe. A suspended search retains the original
+for a direct invocation and for an attached recipe, and on AArch64 compiled code calls
+compiled code with it too: past six values the caller lowers SP by the room the rest take,
+writes them there in order and raises SP after the call, and a recipe that calls itself last
+writes them where its own arrived. A suspended search retains the original
 arguments in case it needs to resume in the walker. Bits 8 through 38 mark node handles in the 31
 value positions. Bit 39 marks a resumed call. Calls beyond that width stay with the walker. Native effects recorded for
 replay by compiled callers retain the six-value layout.
@@ -936,7 +939,9 @@ as text can still reach the host. `host.open` keeps the row so, and `ground/door
 that opening the doors makes no node of an address. A place that is not a whole word inside the
 head is the fault `range`. On the numeric port a first value that is an `int` or a `nat` is
 called as here, and any other is, as before, a call of the entry bound to it; an `int` is run by
-hand under `seed-run` (`FLOOR.md`).
+hand under `seed-run` (`FLOOR.md`). So `(host "memmove" …)` moves nothing in a worker's image and
+answers nothing with `unbound`: a program that runs on both ports gives `(host.address-of "memmove")`
+as the first value.
 
 What the eight registers cannot carry is carried by the package `host/` (graph node 5.14.60): a
 host function is a row with a slot for each value, and one machine-code leaf, the berth, lays
@@ -1039,8 +1044,13 @@ A worker can follow children, read bytes, look up a visible node by handle or co
 read a held cell, and intern a value in the same store. The admitted operations are in
 `thread.store-operations`. A request outside that interface faults with
 `thread-store-operation` and its opcode.
-Compiled code makes a number through a box door in the thread's header, which asks the owner
-for it. It gathers for `all` in an area of the thread's own, so threads gathering at once do not
+Code that calls another binding first checks that the bindings it was compiled against still
+stand, reading the region's binding tables through its header; `thread.start` writes their
+places into the worker's header, moved by the distance from the header to the region, and
+`thread.unseen` clears them before the header is swept, so such code runs on a worker as on
+the walker. Compiled code makes a number through a box door in the thread's header, which asks the owner
+for it, one ask for each number: a worker that answers many numbers writes them into memory
+instead, as the CPU projections' lanes do (`metal.lane-store`). It gathers for `all` in an area of the thread's own, so threads gathering at once do not
 mix. The initial buffer holds `thread.gather-room` items. When it fills, the waiting worker
 hands the append to its owner. The owner grows the buffer in the framebuffer's rooms,
 copies the occupied handles, then publishes the new offset and capacity before waking
