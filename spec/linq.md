@@ -32,7 +32,7 @@ A sequence says what its rows are, and an operator that changes them has a kind 
 `def select<R>(change: (T) => R): Sequence<R>`. The kinds are in the nodes. They are looked at when a
 value is made and when a call answers, so `Sequence<Int>` given where `Sequence<String>` is said is
 refused with `e.result-kind` or `e.parameter-kind`. A list given to `linq.from` is not walked to look
-at its rows: a row of another kind is refused when it is read. A value that may be missing is
+at its rows: a row of another kind is refused when it is read, once, and what runs behind takes it as looked at. A value that may be missing is
 `b.missing` or of its kind, written `T?`.
 
 From a program in Form, `(nums.with linq.from (tuple int))` is `from<Int>`. A call that leaves the
@@ -65,9 +65,10 @@ beyond 16 bits and one from U+E000 up.
 ## What a query tree reuses
 
 A tree of a query over rows held elsewhere calls the cores with its own key maker and comparer:
-`linq.sorting` and `linq.ordering`, `linq.grouping`, `linq.matched`, `linq.distinct-rows`,
+`linq.sorting` and `linq.ordering`, `linq.grouping`, `linq.matched` and `linq.joined`, `linq.distinct-rows`,
 `linq.sifted`, `linq.skipped` and `linq.taken`, `linq.total` and `linq.mean`. `linq.gathered` keeps
-rows up to `linq.most-rows`, and `linq.one-answer` holds a function to one answer. The defaults are
+rows up to `linq.most-rows`. A key or a step given by a caller goes through `linq.answering` or
+`linq.answering-next`, which hold it to one answer; the cores take that as done. The defaults are
 `linq.key-of` and `linq.weights`.
 
 `ground/linq.ck` runs every operator against a plain reference over generated lists, counts how many

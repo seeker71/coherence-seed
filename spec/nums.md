@@ -1639,7 +1639,9 @@ it directly. Changing the definition gives a different key.
   method or a function may be a template. `(b.hole i)` is a place of the nearest one and `(b.parameter owner i)` one of the
   class around a method. A call says its kinds, `(r.call (b.instance linq.select (list text)) …)`, and a value carries those
   it was made with. `nums/classes.ck` opens each when it is first called and keeps it until it is declared again. What is
-  given and what is answered are looked at; a function marked `(list c.private)` trusts what it is given. `nums.with` gives
+  given and what is answered are looked at, but not where the kind is known before the function runs: a call given what another
+  function says it answers goes to a form that does not look again (`nums.sure-call`), and an answer whose kind the body shows is
+  passed on. A function marked `(list c.private)` trusts what it is given. `nums.with` gives
   a program in Form the recipe for some kinds. `ground/kept-package.ck` is the small example, and `spec/linq.md` a whole package.
   The Go and Rust writers do not take them.
 - **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
