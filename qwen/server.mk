@@ -1,0 +1,338 @@
+# Resident Qwen and DeepSeek on the seed's Metal backend.
+QWEN_CACHE ?= $(HOME)/Library/Caches/coherence-seed/qwen
+MODEL_LESSONS_DIR ?= $(QWEN_CACHE)
+export MODEL_LESSONS_DIR
+QWEN_MODELS ?= $(HOME)/models/qwen38-27b
+QWEN_DIR ?= $(QWEN_CACHE)/spool
+QWEN_CONFIG ?= {"go":1,"models":["qwen38-q4"]}
+DEEPSEEK_GGUF ?= $(HOME)/models/ds4-engine/gguf/DeepSeek-V4-Flash-IQ2XXS-w2Q2K-AProjQ8-SExpQ8-OutQ8-chat-v2-imatrix.gguf
+LORA_SCALE_MILLI ?= 1000
+export LORA_SAMPLE LORA_TRIAL
+export QWEN_LORA DEEPSEEK_LORA RESIDENT_LORA LORA_SCALE_MILLI DEEPSEEK_GGUF
+export QWEN_MODELS QWEN_CACHE QWEN_DIR QWEN_CONFIG
+# The native sampler stays runnable while a Metal submission blocks.
+MODEL_GUARD = /bin/sh -c 'worker=$$$$; (unset CK_FB CK_MEMORY_BYTES; printf "%s" "$$worker" | CK_NO_BOOT=1 CK_IMAGES= ./ck text model/watch.ck >&2 || { echo "memory guard stopped worker $$worker" >&2; kill -TERM "$$worker" 2>/dev/null || :; }) & exec "$$@"' model-guard
+QWEN_CK = CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=4294967296 ./ck text
+
+.PHONY: qwen-build qwen-serve qwen-ask qwen-stop qwen-status qwen-workers
+.PHONY: deepseek-serve deepseek-ask deepseek-stop
+deepseek-serve: QWEN_CONFIG = {"go":1,"models":["ds41flash"]}
+deepseek-serve: qwen-serve
+deepseek-ask: qwen-ask
+deepseek-stop: qwen-stop
+qwen-build: .ck-qwen/native.metallib .ck-qwen/deep.metallib
+.ck-qwen/deep.metallib: deepseek/metal.ck
+.ck-qwen/native.metallib: qwen/metal.ck
+
+.ck-qwen/native.metallib .ck-qwen/deep.metallib: ck lora/metal.ck lora/backward.ck qwen/server.mk
+	@set -eu; umask 077; test "$$(uname -sm)" = "Darwin arm64"; mkdir -p .ck-qwen; \
+	  tmp=$$(mktemp -d .ck-qwen/build.XXXXXXXX); trap 'rm -rf "$$tmp"' EXIT; \
+	  $(QWEN_CK) $(filter-out lora/metal.ck lora/backward.ck,$(filter %.ck,$^)) >"$$tmp/native.metal"; echo >>"$$tmp/native.metal"; \
+	  $(QWEN_CK) lora/metal.ck >>"$$tmp/native.metal"; \
+	  $(QWEN_CK) lora/backward.ck >>"$$tmp/native.metal"; \
+	  xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$tmp/native.metal" -o "$$tmp/native.air"; \
+	  xcrun -sdk macosx metallib "$$tmp/native.air" -o "$$tmp/native.metallib"; mv "$$tmp/native.metallib" $@
+
+qwen-serve: qwen-build
+	@set -eu; umask 077; for path in "$$QWEN_CACHE" "$$QWEN_DIR" "$$QWEN_MODELS"; do \
+	    case "$$path" in /*) ;; *) echo 'Qwen paths must be absolute.' >&2; exit 1;; esac; done; \
+	  mkdir -p "$$QWEN_CACHE" "$$QWEN_DIR"; \
+	  models=$$(printf %s "$$QWEN_CONFIG" | $(QWEN_CK) qwen/config.ck) || { echo "$$models" >&2; exit 1; }; \
+	  set -- $(MAKE) -s qwen-workers; \
+	  case " $$models " in *" ds4flash "*|*" ds41flash "*) \
+	    mkdir -p "$$HOME/Library/Caches/coherence-seed"; \
+	    set -- lockf -k -t 0 "$$HOME/Library/Caches/coherence-seed/deepseek.lock" "$$@";; esac; \
+	  exec lockf -k -t 0 "$$QWEN_CACHE/resident.lock" "$$@"
+
+qwen-workers:
+	@set -eu; umask 077; d="$$QWEN_DIR"; \
+	  models=$$(printf %s "$$QWEN_CONFIG" | $(QWEN_CK) qwen/config.ck) || { echo "$$models" >&2; exit 1; }; \
+	  banks=; pids=; cleanup() { for pid in $$pids; do kill "$$pid" 2>/dev/null || :; done; \
+	    for m in $$models; do rm -f "$$d/$$m.ready" "$$d/$$m.in" "$$d/$$m.pid"; done; rm -f "$$d/default"; if test -n "$$banks"; then rm -rf "$$banks"; fi; }; \
+	  trap cleanup EXIT; trap 'exit 1' HUP INT TERM; \
+	  printf %s "$$d" >"$$d/root"; set -- $$models; printf %s "$$1" >"$$d/default"; \
+	  for m in $$models; do \
+	    rm -f "$$d/$$m.in" "$$d/$$m.ready"; mkfifo "$$d/$$m.in"; printf %s "$$m" >"$$d/$$m.name"; \
+	    if test "$$m" = ds41flash; then \
+	      test -z "$$DEEPSEEK_LORA$$LORA_SAMPLE$$LORA_TRIAL" || { echo "1214 supports base inference only" >&2; exit 1; }; \
+	      $(MAKE) -s deepseek-1214-shards $(DS41_LIB); \
+	      printf %s "$$DS41_DIR" >"$$d/$$m.dir"; printf %s "$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00001-of-00005.gguf >"$$d/$$m.path"; \
+	      printf %s '{"resident":1,"observe":$(if $(DS41_FB),1,0)}' >"$$d/$$m.mode"; \
+	      banks=$$(mktemp -d); printf %s "$$DS41_STATE" >"$$banks/state"; mkfile -n 8g "$$banks/cache"; printf %s "$$banks/cache" >"$$banks/path"; \
+	      $(if $(DS41_FB),CK_FB="$$DS41_FB") CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=6442450944 $(MODEL_GUARD) ./ck text deepseek/run41.ck \
+	        3<"$$d/$$m.dir" 4<"$$d/$$m.path" 5<$(DS41_LIB) 6<>"$$d/$$m.in" 7<"$$d/root" 8<"$$banks/path" 9<"$$banks/state" <"$$d/$$m.mode" & pid=$$!; \
+	    else \
+	    family=native; adapter="$$QWEN_LORA"; case "$$m" in \
+	    qwen38-q4) layout=qwen/layout4.ck; file=Qwen3.8-27B-Q4_K_M.gguf; hash=14dd37b54fb4ac3240dde91549a6ac20ed00cf2716d6c542553f40662ead55b3;; \
+	    qwen38-q8) layout=qwen/layout8.ck; file=Qwen3.8-27B-Q8_0.gguf; hash=a680f44a06920e5d689774823782006aa3acc8db95750323373b24139b67e348;; \
+	    ds4flash) layout=deepseek/layout.ck; family=deep; file="$$DEEPSEEK_GGUF"; hash=efc7ed607ff27076e3e501fc3fefefa33c0ed8cf1eff483a2b7fdc0c2e616668;; esac; \
+	    if test "$$family" = deep; then weights="$$file"; adapter="$$DEEPSEEK_LORA"; else weights="$$QWEN_MODELS/$$file"; fi; \
+	    printf %s "$$LORA_SAMPLE" >"$$d/$$m.sample"; \
+	    printf %s "$$adapter" >"$$d/$$m.adapter"; printf %s "$$LORA_SCALE_MILLI" >"$$d/$$m.scale"; \
+	    printf %s "$$weights" >"$$d/$$m.path"; \
+	    key=$$(stat -f '%d-%i-%z-%m-%c' "$$weights"); pin="$$QWEN_CACHE/$$hash.pin"; \
+	    if test ! -f "$$pin" || test "$$(cat "$$pin")" != "$$key"; then \
+	      echo "Checking $$file against its tensor layout" >&2; digest=$$(/usr/bin/openssl dgst -sha256 "$$weights"); \
+	      test "$${digest##* }" = "$$hash" || { echo "Wrong GGUF for $$m" >&2; exit 1; }; printf %s "$$key" >"$$pin"; fi; \
+	    if test "$$LORA_TRIAL" = backprop; then \
+	      case "$$family" in native) printf qwen;; deep) printf deep;; esac >"$$d/family"; \
+	      $(QWEN_CK) lora/reverse.ck 3<"$$d/config" 4<"$$d/$$m.path" 5<".ck-qwen/$$family.metallib" 6<"$$d/family" 7<"$$layout" 8<"$$d/dest"; continue; \
+	    fi; \
+	    if test "$$LORA_TRIAL" = yes; then \
+	      $(MODEL_GUARD) env $(QWEN_CK) qwen/server.ck 3<"$$layout" 4<"$$d/$$m.path" 5<".ck-qwen/$$family.metallib" 6<"$$d/stream" 7<"$$d/root" 8<"$$d/$$m.name"; continue; \
+	    fi; \
+	    mkdir -p "$$MODEL_LESSONS_DIR"; printf %s "$$MODEL_LESSONS_DIR/$$m-lessons.json" >"$$d/$$m.state"; \
+	    $(MODEL_GUARD) env $(QWEN_CK) qwen/server.ck 3<"$$layout" 4<"$$d/$$m.path" 5<".ck-qwen/$$family.metallib" \
+	      6<>"$$d/$$m.in" 7<"$$d/root" 8<"$$d/$$m.name" 9<"$$d/$$m.state" & pid=$$!; \
+	    fi; pids="$$pids $$pid"; echo "$$pid" >"$$d/$$m.pid"; \
+	    if test -s "$$d/learning-bench"; then wait "$$pid"; pids=; echo; continue; fi; \
+	    until test -s "$$d/$$m.ready"; do kill -0 "$$pid" || exit 1; sleep .1; done; echo "$$m ready ($$pid)" >&2; \
+	  done; for pid in $$pids; do wait "$$pid"; done; pids=
+
+qwen-ask: ck
+	@set -eu; umask 077; d="$$QWEN_DIR"; \
+	  fail() { printf '{"status":"%s","reason":"%s","text":""}\n' "$$1" "$$2"; exit 1; }; \
+	  test -s "$$d/default" || fail unserved "no server"; \
+	  dir=$$(mktemp -d "$$d/XXXXXXXXXXXX"); tag=$$(basename "$$dir"); trap 'rm -rf "$$dir"' EXIT; \
+	  cat >"$$dir/request"; args=$$($(QWEN_CK) qwen/request.ck 3<"$$d/default" <"$$dir/request") || fail refused "invalid request"; \
+	  set -- $$args; m=$$1; limit=$$2; test "$$m" != unknown || fail refused "unknown model"; \
+	  test -s "$$d/$$m.ready" && test -p "$$d/$$m.in" || fail unserved "model unavailable"; \
+	  pid=$$(cat "$$d/$$m.pid"); trap - EXIT; printf %s "$$tag" 9<>"$$d/$$m.in" >&9; \
+	  elapsed=0; while ! test -s "$$dir/reply"; do kill -0 "$$pid" 2>/dev/null || { rm -rf "$$dir"; fail unserved "worker exited"; }; \
+	    if test "$$limit" -gt 0 && test "$$elapsed" -ge "$$limit"; then fail unserved "wait expired"; fi; \
+	    sleep .025; elapsed=$$((elapsed+25)); done; \
+	  trap 'rm -rf "$$dir"' EXIT; cat "$$dir/reply"; echo; $(QWEN_CK) qwen/served.ck <"$$dir/reply" >/dev/null
+
+qwen-status:
+	@set -eu; d="$$QWEN_DIR"; test -s "$$d/default"; sep=; printf '{"models":['; \
+	  for m in qwen38-q4 qwen38-q8 ds4flash ds41flash; do if test -s "$$d/$$m.ready" && kill -0 "$$(cat "$$d/$$m.pid")" 2>/dev/null; then \
+	    printf '%s"%s"' "$$sep" "$$m"; sep=,; fi; done; echo ']}'
+
+qwen-stop:
+	@set -eu; d="$$QWEN_DIR"; test -s "$$d/default"; for m in qwen38-q4 qwen38-q8 ds4flash ds41flash; do \
+	  if test -p "$$d/$$m.in"; then rm -f "$$d/$$m.ready"; printf 000000000000 9<>"$$d/$$m.in" >&9; fi; done
+
+.PHONY: lora-verify
+lora-verify: qwen-build
+	@set -eu; umask 077; tmp=$$(mktemp -d .ck-qwen/verify.XXXXXXXX); trap 'rm -rf "$$tmp"' EXIT; \
+	  printf %s "$$tmp/example.safetensors" >"$$tmp/path"; \
+	  printf %s "$$tmp" >"$$tmp/root"; $(QWEN_CK) lora/verify.ck 3<"$$tmp/path" 4<.ck-qwen/native.metallib 5<"$$tmp/root"; \
+	  printf '{"target":"test","teacher":"%s/teacher"}' "$$tmp" >"$$tmp/fit"; \
+	  printf '{"target":"test","base":"%s/base","adapter":"%s/ad"}' "$$tmp" "$$tmp" >"$$tmp/fold"; \
+	  printf 0 >"$$tmp/tile"; printf %s "$$tmp/done" >"$$tmp/end"; \
+	  trial() { printf %s "$$tmp/$$1" >"$$tmp/config"; printf %s "$$2" >"$$tmp/mode"; \
+	    $(QWEN_CK) lora/train.ck 3<"$$tmp/config" 4<.ck-qwen/native.metallib 5<lora/example.ck 6<"$$tmp/mode" 7<"$$tmp/tile" 8<"$$tmp/end"; }; \
+	  trial fit lora-train >"$$tmp/ad"; trial fold lora-merge >"$$tmp/merged"; cmp "$$tmp/expected" "$$tmp/merged"; \
+	  printf '{"target":"test","teacher":"%s/teacher","anchor":"%s/anchor"}' "$$tmp" "$$tmp" >"$$tmp/fit"; \
+	  trial fit lora-train >"$$tmp/ad"; trial fold lora-merge >"$$tmp/merged"; $(QWEN_CK) lora/check-fold.ck <"$$tmp/merged"
+
+# The host owns sample paths, training labels and validation cases.
+LORA_FAMILY ?= qwen
+LORA_MODEL ?= qwen38-q4
+export LORA_CONFIG LORA_OUTPUT LORA_CASES LORA_CANDIDATE LORA_MODEL LORA_FAMILY
+.PHONY: lora-train lora-merge lora-review
+lora-train lora-merge: qwen-build
+	@set -eu; umask 077; : "$${LORA_CONFIG:?set LORA_CONFIG}" "$${LORA_OUTPUT:?set a new LORA_OUTPUT path}"; \
+	  case "$$LORA_FAMILY" in deep|llama|qwen) ;; *) exit 1;; esac; \
+	  tmp=$$(mktemp -d "$$LORA_OUTPUT.XXXXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	  family=native; if test "$$LORA_FAMILY" = deep; then family=deep; fi; printf %s "$$LORA_FAMILY" >"$$tmp/family"; \
+	  printf %s "$$LORA_CONFIG" >"$$tmp/config"; printf %s "$@" >"$$tmp/mode"; \
+	  printf %s "$$tmp/done" >"$$tmp/end"; i=0; while :; do \
+	    printf %s "$$i" >"$$tmp/tile"; \
+	    $(QWEN_CK) lora/train.ck 3<"$$tmp/config" 4<.ck-qwen/$$family.metallib 5<"lora/$$LORA_FAMILY.ck" 6<"$$tmp/mode" 7<"$$tmp/tile" 8<"$$tmp/end" 9<"$$tmp/family" >"$$tmp/block" || { head -c 320 "$$tmp/block" >&2; exit 1; }; \
+	    test -s "$$tmp/block"; cat "$$tmp/block" >>"$$tmp/result"; \
+	    if test "$@" = lora-train || test -s "$$tmp/done"; then break; fi; i=$$((i+1)); \
+	  done; \
+	  test -s "$$tmp/result"; test ! -e "$$LORA_OUTPUT"; ln "$$tmp/result" "$$LORA_OUTPUT"
+
+lora-review: qwen-build
+	@set -eu; umask 077; : "$${LORA_CANDIDATE:?set LORA_CANDIDATE}" "$${LORA_CASES:?set LORA_CASES}"; \
+	  case "$$LORA_MODEL" in qwen38-q4|qwen38-q8|ds4flash|llama) ;; *) exit 1;; esac; \
+	  tmp=$$(mktemp -d "$$PWD/.ck-qwen/review.XXXXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	  cp "$$LORA_CANDIDATE" "$$tmp/candidate"; cp "$$LORA_CASES" "$$tmp/cases"; printf %s "$$tmp" >"$$tmp/root"; \
+	  for pass in before after; do \
+	    dir="$$tmp/$$pass"; mkdir "$$dir"; printf %s "$$dir" >"$$dir/dir"; \
+	    i=1; while test $$i -le 32; do mkdir "$$dir/$$(printf '%012d' $$i)"; i=$$((i+1)); done; \
+	    $(QWEN_CK) lora/cases.ck 3<"$$dir/dir" <"$$tmp/cases" >"$$dir/groups" || { cat "$$dir/groups" >&2; exit 1; }; \
+	    adapter=; if test "$$pass" = after; then adapter="$$tmp/candidate"; fi; \
+	    if test "$$LORA_MODEL" = llama; then \
+	      printf '%s\n' "$$dir" | $(MAKE) -s resident-infer LORA_SAMPLE= RESIDENT_LORA="$$adapter" CK_INFER_ORDER=fifo >&2; \
+	    else \
+	      $(MAKE) -s qwen-serve LORA_SAMPLE= QWEN_CONFIG="{\"go\":1,\"models\":[\"$$LORA_MODEL\"]}" QWEN_DIR="$$dir" QWEN_LORA="$$adapter" DEEPSEEK_LORA="$$adapter" LORA_TRIAL=yes >&2; \
+	    fi; \
+	  done; printf %s "$$LORA_MODEL" >"$$tmp/model"; \
+	  printf %s "$$LORA_SCALE_MILLI" >"$$tmp/scale"; digest=$$(/usr/bin/openssl dgst -sha256 "$$tmp/candidate"); printf %s "$${digest##* }" >"$$tmp/hash"; \
+	  $(QWEN_CK) lora/review.ck 3<"$$tmp/root" 4<"$$tmp/model" 5<"$$tmp/scale" 6<"$$tmp/hash" <"$$tmp/cases" >"$$tmp/report" || { cat "$$tmp/report" >&2; exit 1; }; \
+	  cat "$$tmp/report"; echo; $(QWEN_CK) lora/verdict.ck <"$$tmp/report"
+
+.PHONY: lora-rewrite
+export LORA_MATRIX
+lora-rewrite: qwen-build
+	@set -eu; umask 077; : "$${LORA_CONFIG:?set LORA_CONFIG}" "$${LORA_OUTPUT:?set LORA_OUTPUT}" "$${LORA_MATRIX:?set LORA_MATRIX}"; \
+	  case "$$LORA_FAMILY" in deep) family=deep;; qwen|llama) family=native;; *) exit 1;; esac; \
+	  test ! -e "$$LORA_OUTPUT"; tmp=$$(mktemp -d "$$LORA_OUTPUT.XXXXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	  printf %s "$$LORA_CONFIG" >"$$tmp/config"; printf %s "$$tmp" >"$$tmp/work"; \
+	  printf %s "$$LORA_MATRIX" >"$$tmp/matrix"; printf %s "$$LORA_FAMILY" >"$$tmp/family"; \
+	  i=0; while test ! -s "$$tmp/done"; do printf %s "$$i" >"$$tmp/start"; \
+	    $(QWEN_CK) lora/rewrite.ck 3<"$$tmp/config" 4<.ck-qwen/$$family.metallib 5<"lora/$$LORA_FAMILY.ck" \
+	      6<"$$tmp/work" 7<"$$tmp/matrix" 8<"$$tmp/start" 9<"$$tmp/family"; i=$$((i+512)); done; \
+	  test -s "$$tmp/changed" || { echo "No change survived quantization" >&2; exit 1; }; \
+	  ln "$$tmp/checkpoint" "$$LORA_OUTPUT"
+
+.PHONY: lora-backprop lora-adopt
+lora-backprop: qwen-build
+	@set -eu; umask 077; : "$${LORA_CONFIG:?set LORA_CONFIG}" "$${LORA_OUTPUT:?set LORA_OUTPUT}"; \
+	  test ! -e "$$LORA_OUTPUT"; tmp=$$(mktemp -d "$$LORA_OUTPUT.XXXXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	  tmp=$$(cd "$$tmp" && pwd); printf %s "$$LORA_CONFIG" >"$$tmp/config"; printf %s "$$tmp/adapter.safetensors" >"$$tmp/dest"; \
+	  case "$$LORA_MODEL" in \
+	    llama) printf %s "$${RESIDENT_GGUF:?set RESIDENT_GGUF}" >"$$tmp/path"; printf llama >"$$tmp/family"; \
+	      $(QWEN_CK) lora/reverse.ck 3<"$$tmp/config" 4<"$$tmp/path" 5<.ck-qwen/native.metallib 6<"$$tmp/family" 7<"$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST}" 8<"$$tmp/dest";; \
+	    qwen38-q4|qwen38-q8|ds4flash) $(MAKE) -s qwen-serve QWEN_CONFIG="{\"go\":1,\"models\":[\"$$LORA_MODEL\"]}" QWEN_DIR="$$tmp" LORA_TRIAL=backprop;; \
+	    *) echo "no reverse graph for $$LORA_MODEL" >&2; exit 1;; esac; \
+	  test -s "$$tmp/adapter.safetensors"; ln "$$tmp/adapter.safetensors" "$$LORA_OUTPUT"; echo
+
+# Publish only the exact file that was reviewed, under a new, caller-chosen name.
+lora-adopt: qwen-build
+	@set -eu; umask 077; : "$${LORA_OUTPUT:?set a new LORA_OUTPUT profile directory}"; \
+	  test ! -e "$$LORA_OUTPUT"; tmp=$$(mktemp -d "$$LORA_OUTPUT.XXXXXXXX"); trap 'rm -rf "$$tmp"' EXIT; \
+	  cp "$${LORA_CANDIDATE:?set LORA_CANDIDATE}" "$$tmp/adapter.safetensors"; \
+	  cp "$${LORA_CASES:?set independent LORA_CASES}" "$$tmp/cases.json"; \
+	  $(MAKE) -s lora-review LORA_CANDIDATE="$$tmp/adapter.safetensors" LORA_CASES="$$tmp/cases.json" >"$$tmp/review.json" || { cat "$$tmp/review.json" >&2; exit 1; }; \
+	  cat "$$tmp/review.json"; mv -n "$$tmp" "$$LORA_OUTPUT"; test ! -d "$$tmp"
+
+# V4.1 is split across five GGUFs. Hold the user-wide lock during inference.
+DS41_DIR ?= $(HOME)/models/ds41-1214
+DS41_STATE ?= $(HOME)/Library/Caches/coherence-seed/ds41-1214-graph-v1.json
+export DS41_DIR DS41_STATE
+DS41_LIB = .ck-qwen/flash41.metallib
+DS41_LOCK = $(HOME)/Library/Caches/coherence-seed/deepseek.lock
+.PHONY: deepseek-1214 deepseek-1214-check deepseek-1214-bench deepseek-1214-shards
+$(DS41_LIB): ck deepseek/metal.ck deepseek/flash41.ck qwen/server.mk
+	@set -eu; umask 077; mkdir -p .ck-qwen; tmp=$$(mktemp -d .ck-qwen/build.XXXXXXXX); trap 'rm -rf "$$tmp"' EXIT; \
+	  for src in $(filter %.ck,$^); do $(QWEN_CK) "$$src"; echo; done >"$$tmp/flash.metal"; \
+	  xcrun -sdk macosx metal -std=macos-metal2.4 -fno-fast-math -c "$$tmp/flash.metal" -o "$$tmp/flash.air"; \
+	  xcrun -sdk macosx metallib "$$tmp/flash.air" -o "$$tmp/flash.lib"; mv "$$tmp/flash.lib" $@
+
+deepseek-1214-shards: ck
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  cache="$$HOME/Library/Caches/coherence-seed"; mkdir -p "$$cache"; \
+	  $(QWEN_CK) deepseek/files41.ck >"$$tmp/manifest"; n=0; \
+	  while read -r name size hash; do \
+	    file="$$DS41_DIR/$$name"; test -f "$$file" || { echo "Awaiting $$file" >&2; exit 1; }; \
+	    test "$$(stat -f %z "$$file")" = "$$size" || { echo "Wrong size for $$name" >&2; exit 1; }; \
+	    key=$$(stat -f '%d-%i-%z-%m-%c' "$$file"); pin="$$cache/$$hash.pin"; \
+	    if test ! -f "$$pin" || test "$$(cat "$$pin")" != "$$key"; then \
+	      digest=$$(/usr/bin/openssl dgst -sha256 "$$file"); \
+	      test "$${digest##* }" = "$$hash" || { echo "Wrong digest for $$name" >&2; exit 1; }; \
+	      test "$$(stat -f '%d-%i-%z-%m-%c' "$$file")" = "$$key"; printf %s "$$key" >"$$pin"; \
+	    fi; n=$$((n+1)); \
+	  done <"$$tmp/manifest"; test $$n -eq 5
+
+deepseek-1214: $(DS41_LIB) deepseek-1214-shards
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  printf %s "$$DS41_DIR" >"$$tmp/root"; printf %s "$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00001-of-00005.gguf >"$$tmp/meta"; \
+	  printf %s "$$DS41_STATE" >"$$tmp/state"; mkfile -n 8g "$$tmp/cache"; printf %s "$$tmp/cache" >"$$tmp/path"; \
+	  $(if $(DS41_FB),CK_FB="$$DS41_FB") CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=6442450944 lockf -k -t 0 "$(DS41_LOCK)" $(MODEL_GUARD) ./ck text deepseek/run41.ck \
+	    3<"$$tmp/root" 4<"$$tmp/meta" 5<$(DS41_LIB) 8<"$$tmp/path" 9<"$$tmp/state"; echo
+
+deepseek-1214-check: $(DS41_LIB) deepseek-1214-shards
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  $(QWEN_CK) deepseek/verify-index41.ck 4<$(DS41_LIB); echo; \
+	  for i in 1 2 3 4; do shard=$$((i+1)); \
+	    printf %s "$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-0000$$shard-of-00005.gguf >"$$tmp/file"; \
+	    echo "$$i" | $(QWEN_CK) deepseek/check41.ck 4<"$$tmp/file"; echo; done; \
+	  echo 1 >"$$tmp/mode"; printf %s "$$tmp" >"$$tmp/root"; \
+	  for t in 14 13 16 19 20 8 30 0; do \
+	    case $$t in 13|16) shard=3;; 20) shard=5;; *) shard=2;; esac; \
+	    printf %s "$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-0000$$shard-of-00005.gguf >"$$tmp/file"; \
+	    echo "$$t" | $(QWEN_CK) deepseek/bench41.ck 3<"$$tmp/file" 4<$(DS41_LIB) 5<"$$tmp/mode" 6<"$$tmp/root"; echo; \
+	    result=$$(/usr/bin/openssl dgst -sha256 "$$tmp/matrix"); \
+	    test "$${result##* }" = "$$(cat "$$tmp/expected")" || { echo "Decoder mismatch for $$t" >&2; exit 1; }; \
+	  done
+
+deepseek-1214-bench: deepseek-1214-check
+	@CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=6442450944 ./ck text deepseek/bandwidth41.ck 4<$(DS41_LIB) && echo
+	@printf '%s\n' '{"head_only":1}' | $(MAKE) -s deepseek-1214
+	@printf '%s\n' '{"prompt":"The capital of France is","max_tokens":6}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-prefix-bench
+deepseek-1214-prefix-bench:
+	@printf '%s\n' '{"verify_prefix":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-action-bench
+deepseek-1214-action-bench:
+	@printf '%s\n' '{"verify_actions":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-auto-bench
+deepseek-1214-auto-bench:
+	@printf '%s\n' '{"verify_auto":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-chain-bench
+deepseek-1214-chain-bench:
+	@printf '%s\n' '{"verify_chain":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-watch
+deepseek-1214-watch: ck
+	@set -eu; : "$${DS41_FB:?supply the worker framebuffer name}"; \
+	  case "$${DS41_AXIS:-}" in \
+	    attention|experts|retrieval|computed) case "$${DS41_POLICY:-}" in \
+	      a|b|auto) query="(note (tuple \"ds41.override\" \"$$DS41_AXIS\") \"$$DS41_POLICY\")";; \
+	      *) echo "expected a, b or auto" >&2; exit 1;; esac;; \
+	    '') case "$${DS41_POLICY:-}" in \
+	    '') query='(tuple (held "ds41.live") (held "ds41.last") (held "ds41.graph") (held "ds41.expert-ids") (held "ds41.context") (held "ds41.recommend"))';; \
+	    auto|single|recent|longest) query="(note \"ds41.policy\" \"$$DS41_POLICY\")";; \
+	    *) echo "expected auto, single, recent or longest" >&2; exit 1;; esac;; \
+	    *) echo "unknown DS41_AXIS" >&2; exit 1;; \
+	  esac; printf '%s\n%s\n' "$$DS41_FB" "$$query" | ./ck text region/ask.ck region/all.ck
+
+.PHONY: deepseek-1214-draft-bench
+deepseek-1214-draft-bench:
+	@printf '%s\n' '{"verify_drafts":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-graph-bench
+deepseek-1214-graph-bench:
+	@printf '%s\n' '{"verify_graph":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: deepseek-1214-replay model-replay
+LOCAL_REPLAY_MODEL ?= ds41flash
+deepseek-1214-replay: LOCAL_REPLAY_MODEL = ds41flash
+deepseek-1214-replay model-replay: ck
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  state="$$MODEL_LESSONS_DIR/$(LOCAL_REPLAY_MODEL)-lessons.json"; \
+	  case "$(LOCAL_REPLAY_MODEL)" in \
+	    ds41flash) state="$$DS41_STATE"; meta="$$DS41_DIR"/DeepSeek-V4.1-Flash-1214-UD-IQ1_S-00001-of-00005.gguf;; \
+	    llama-q4) meta="$${RESIDENT_GGUF:?set RESIDENT_GGUF to the matching checkpoint}";; \
+	    qwen38-q4) meta="$$QWEN_MODELS/Qwen3.8-27B-Q4_K_M.gguf";; \
+	    qwen38-q8) meta="$$QWEN_MODELS/Qwen3.8-27B-Q8_0.gguf";; \
+	    *) echo "Unknown replay model" >&2; exit 1;; esac; \
+	  printf %s "$$state" >"$$tmp/state"; printf %s "$$meta" >"$$tmp/meta"; \
+	  CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=268435456 ./ck text deepseek/replay41.ck 4<"$$tmp/meta" 9<"$$tmp/state" >"$$tmp/result"; \
+	  cat "$$tmp/result"; echo; if grep -q '^{"error":' "$$tmp/result"; then exit 1; fi
+
+.PHONY: deepseek-1214-learning-bench
+deepseek-1214-learning-bench:
+	@printf '%s\n' '{"verify_learning":1}' | $(MAKE) -s deepseek-1214
+
+.PHONY: llama-learn llama-learning-bench
+llama-learn: ck
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  test -f "$${RESIDENT_MANIFEST:?set RESIDENT_MANIFEST to the Llama Q4 Metal image}"; \
+	  test -f "$${RESIDENT_GGUF:?set RESIDENT_GGUF to its matching checkpoint}"; \
+	  mkdir -p "$$MODEL_LESSONS_DIR"; printf %s "$$MODEL_LESSONS_DIR/llama-q4-lessons.json" >"$$tmp/state"; \
+	  printf %s "$$RESIDENT_GGUF" >"$$tmp/model"; printf %s "$$tmp" >"$$tmp/source"; \
+	  printf 1 >"$$tmp/slots"; : >"$$tmp/adapter"; : >"$$tmp/sample"; : >"$$tmp/result"; \
+	  cat >"$$tmp/lesson"; test -s "$$tmp/lesson"; \
+	  CK_MEMORY_BYTES=2147483648 $(MODEL_GUARD) ./ck text model/resident-infer.ck 3<"$$RESIDENT_MANIFEST" 4<"$$tmp/model" \
+	    6<"$$tmp/source" 7<"$$tmp/result" 8<"$$tmp/slots" 9<"$$tmp/state"; echo
+
+llama-learning-bench:
+	@set -eu; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  printf '%s\n' '{"verify_learning":1}' | $(MAKE) -s llama-learn MODEL_LESSONS_DIR="$$tmp"
+
+QWEN_LEARN_MODEL ?= qwen38-q4
+.PHONY: qwen-learning-bench
+qwen-learning-bench:
+	@set -eu; umask 077; tmp=$$(mktemp -d); trap 'rm -rf "$$tmp"' EXIT; \
+	  case "$(QWEN_LEARN_MODEL)" in qwen38-q4|qwen38-q8) ;; *) exit 1;; esac; \
+	  printf %s '{"verify_learning":1}' >"$$tmp/learning-bench"; \
+	  $(MAKE) -s qwen-serve $(if $(filter qwen38-q8,$(QWEN_LEARN_MODEL)),QWEN_CK='CK_NO_BOOT=1 CK_IMAGES= CK_MEMORY_BYTES=1342177280 ./ck text') QWEN_DIR="$$tmp" MODEL_LESSONS_DIR="$$tmp" QWEN_CONFIG='{"go":1,"models":["$(QWEN_LEARN_MODEL)"]}'

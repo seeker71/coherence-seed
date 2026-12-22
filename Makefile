@@ -2053,6 +2053,7 @@ ground-files ground-files-form: ck
 	  faults '(seq (bind #1100 {f | (call f 1)}) (bind #1101 {x | x}) (#1100 {x | (#1101 x)}))' '(#16 [#2 756e626f756e64] #1101)'; \
 	  echo "files: the lens showed, read and stored again each of the $$n stored node files under the tree, the same bytes, in $(SHARDS) parts, with $(if $(filter form,$(READER)),the reader in form,the bootstrap's reader); a path with no file and a file that is not stored records are each answered; a recipe whose own name hides an outer one it then needs is refused at that name, a misspelt word inside a recipe at the word, a part of a record that can answer nothing at the part, also through a name bound to it or a call of a recipe the text binds later, a part that can answer more than once (a range, a count of each part of a spread, a let, an if or a when over a choice, a call of a recipe that does), and not a committed choice, a first or a count of an all or a spread written as the part, a call of an entry the text binds twice judged by both bodies and of a recipe read closed by its own, a name with a shape that gives it a part that reads as a word (q.value) at the name, a part through a shape learned after the name as an unknown word, a read whose answer a seq throws away at the read, an argument written (arg 0n) where its place has a name at the arg, an argument past a hundred columns shown by its name, a stored name that has become a word is refused when shown rather than shown as a place that an edit could move, and a word with no binding called, by hand or from a recipe handed to a definition that cannot see it, faults and names the word; the lens reads its own records by their blueprint, so a list handed to it where an arg is read faults (e.member-shape) where it once answered a part of the list"
 
+include qwen/server.mk
 include participant/commands.mk participant/enrollment.mk mesh/cells.mk
 include ground/checks/circle.mk ground/checks/components.mk ground/checks/continuation.mk \
         ground/checks/learning.mk ground/checks/mesh.mk ground/checks/packages.mk ground/checks/participant.mk \
@@ -3504,7 +3505,7 @@ recheck: ck
 
 clean:
 	rm -f ck fb kg seed-run .ck-header .ck-check.ice .ck-check.rec .ck-watch.rec .ck-hardened
-	rm -rf .ck-images .ck-images.* .ck-ground.*
+	rm -rf .ck-images .ck-images.* .ck-ground.* .ck-qwen
 
 .PHONY: recheck gap-balance all views metal-image bench check test-inventory $(CHECK_FLOWS) $(FULL_ONLY) settled-held settled-hosts check-full check-deep lanes-full lanes-deep $(FLOWS) ground-isolated ground-isolated-slow ground-files ground-files-form ground-together held-back-flows held-back-stewards held-back-delivery held-back-accounts held-back-packages watch clean header kinds mint replace unicode-rows merge-nodes ask account save check-c kg
 
