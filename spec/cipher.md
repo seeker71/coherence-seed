@@ -46,7 +46,8 @@ A text joins the key stream and its tag in one room of the region, which is take
 
 `ground/cipher.ck` compares the package with the published examples of FIPS 180-4, RFC 4231, RFC 5869, RFC 7677,
 PBKDF2-HMAC-SHA-256 and RFC 8439. It runs message lengths on both sides of each block's edge as code and on the
-walker and compares them, and SHA-256 with `form/sha256.ck` too. It alters every octet of a sealed text, a key, a nonce
+walker and compares them, and SHA-256 with `form/sha256.ck` too. It seals texts chosen so that the total
+behind the tag ends just below, at and just above Poly1305's modulus, where random texts never bring it. It alters every octet of a sealed text, a key, a nonce
 and the extra data, and cuts the text at every length: each is refused. It answers the names of the parts that do
 not hold. `make check-native` runs it on each processor the host has, so on an Apple machine also as x86-64
 through Rosetta.
