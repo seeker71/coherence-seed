@@ -1630,6 +1630,13 @@ it directly. Changing the definition gives a different key.
   Constructing that type or reaching that call materializes it on demand with the enclosing
   application’s evaluator. Reapplying the same
   definition and arguments with the installed evaluator reuses the binding.
+- **Classes, methods and functions with kinds of their own.** In a component package a class, an interface, a
+  method or a function may be a template. `(b.hole i)` is a place of the nearest one and `(b.parameter owner i)` one of the
+  class around a method. A call says its kinds, `(r.call (b.instance linq.select (list text)) …)`, and a value carries those
+  it was made with. `nums/classes.ck` opens each when it is first called and keeps it until it is declared again. What is
+  given and what is answered are looked at; a function marked `(list c.private)` trusts what it is given. `nums.with` gives
+  a program in Form the recipe for some kinds. `ground/kept-package.ck` is the small example, and `spec/linq.md` a whole package.
+  The Go and Rust writers do not take them.
 - **Interfaces with holes.** An interface is declared as a template, `(r.type step (b.template 2 (b.interface (b.method run
   (b.function (b.hole 1) step (b.hole 0))))))`, and a class instances it, `(b.interface (b.instance step (list int text)))`.
   `nums.interface-declaration` fills the holes by `nums.apply-template` (the wrong number of arguments is `e.template-arity`),
