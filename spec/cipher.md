@@ -25,6 +25,7 @@ SHA-256 of a whole text is the operation `id`, which every start holds as code. 
 recipes: a message taken into a digest, the rounds of PBKDF2, the key stream and the tag. The first call compiles the
 recipe it needs, and the code is kept in the user's cache for later processes. Where no compiler
 is at hand, or the code gives no answer, the walker runs the same recipe and answers the same, only slowly.
+Code that stops midway leaves what it wrote in the rooms, so each of the four recipes sets its own beginning.
 
 A text joins the key stream and its tag in one room of the region, which is taken once for each size and used again.
 
@@ -48,6 +49,7 @@ A text joins the key stream and its tag in one room of the region, which is take
 PBKDF2-HMAC-SHA-256 and RFC 8439. It runs message lengths on both sides of each block's edge as code and on the
 walker and compares them, and SHA-256 with `form/sha256.ck` too. It seals texts chosen so that the total
 behind the tag ends just below, at and just above Poly1305's modulus, where random texts never bring it. It alters every octet of a sealed text, a key, a nonce
-and the extra data, and cuts the text at every length: each is refused. It answers the names of the parts that do
+and the extra data, and cuts the text at every length: each is refused. It disturbs a digest's desk as code that
+stopped midway would, and the walker still gives the right answer. It answers the names of the parts that do
 not hold. `make check-native` runs it on each processor the host has, so on an Apple machine also as x86-64
 through Rosetta.
