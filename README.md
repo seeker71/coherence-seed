@@ -372,6 +372,15 @@ The walker's step is replaced the same way. This marks every node the program ev
 What is known, decided and open is held as a graph of claims under [`graph/`](graph). Each claim
 carries its source, its date and how it is known. Its checker is a program in Form, `tools/kg.ck`, run by `make kg`.
 
+Form recipes can load `graph/load.ck` and call `graph.lookup` with a dotted
+address or a reference carrying a locator. `graph.field` reads each value
+of a field. `graph.references` keeps the order and locators of the links.
+For example, this prints the claim behind a reference.
+
+```sh
+printf '%s' '5.1.2' | ./ck text graph/show.ck graph/load.ck
+```
+
 ```bash
 make -s kg DO=brief | less
 ```
