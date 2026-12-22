@@ -169,6 +169,13 @@ qualify. A negative difference, overflow, zero divisor or typed operand
 keeps the ordinary lowering. This matters for division by zero, which
 returns zero on naturals and signals a fault in NUMS word arithmetic.
 
+The AArch64 compiler records the mapping it reads, including a missing
+mapping, as a specialization input. Use `run.declare` with the
+`jit.natural-of` key to turn a mapping off with `no` or restore the
+operation in `jit.natural-rules`. An unknown key in this family or a
+different operation faults before the declaration era changes. A change
+can affect the native program without changing the semantic digest.
+
 `make bench-nums` compiles one loop twice. It removes the division mapping
 for the baseline and restores it for the optimized version. The loop sums
 `i * (4096 / 8)` for indices starting at zero. The folded stride lets
@@ -177,7 +184,8 @@ The benchmark checks both programs against the evaluator on small inputs
 and checks every timed sum against the arithmetic series. It warms both
 programs, alternates which runs first, and reports code bytes, median
 nanoseconds and every pair of timings. Compilation is outside the timed
-interval. This measures a loop with an invariant division in its body.
+interval. Each timed invocation checks the active program. The benchmark
+also checks that the old program is refused after the rule changes.
 
 ### Metal word maps
 
@@ -1842,6 +1850,12 @@ The following paths run on that catalogue. The ground programs with the prefix
   result register. At the outer boundary `run.attempt` restores the corresponding
   nothing or fault, including the distinction between `e.kind` and the text `"kind"`.
   A function's first call asks `run.compiler` and caches the code for that declaration.
+  Both `run.attempt` and `run.on-machine` take the declaration, arguments
+  and requested program. The latter resolves the active publication before
+  entering native code. Pass `no` to use that program directly. An explicit
+  program must equal the current one, even if it was previously approved for
+  another declaration or an earlier version of the same caller. A mismatch
+  faults with `e.image` before arguments reach the native program.
   A float instance's machine form is the compiler applied
   to the function that returns the operator on its two parameters, and it is given only what
   its form would take: numbers of its layout, ints and integer layouts.
