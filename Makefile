@@ -1598,6 +1598,20 @@ LAYOUT_SED = -e '/^      (bind form.values$$/,/})$$/s/(tuple$$/(tuple planted/' 
 # A stage folder is made first, in a folder of its own under STAGE_BYTES, and what the line asks through the stage is asked of it.
 check-header: STAGED = env CK_IMAGES="$$staged" ./ck text
 check-header: ck
+	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	  { printf 'index\ngraph\n'; ls -f graph; } | ./ck text tools/kg.ck > "$$work/index"; cut -f1 "$$work/index" > "$$work/ids"; \
+	  cut -f1,3,4,6 "$$work/index" > "$$work/expected"; \
+	  awk -v OFS='\t' 'function emit(   i,dest,k) { for (i=1;i<=n;i++) { \
+	    dest=token[i]; sub(/#.*/,"",dest); k=addr SUBSEP rel[i]; \
+	    print addr,rel[i],position[k]+0,token[i],dest; position[k]++ }; n=0; addr="" } \
+	    FNR==1 || /^[[:space:]]*$$/ { emit() } /^n: / { addr=substr($$0,4); sub(/[[:space:]]+$$/,"",addr) } \
+	    /^(from|src|see|open|ans|re): / { key=$$1; sub(/:$$/,"",key); \
+	      for (j=2;j<=NF;j++) { rel[++n]=key; token[n]=$$j } } END { emit() }' \
+	    graph/*.kg >> "$$work/expected"; \
+	  ./ck text ground/claim-lookup.ck graph/load.ck < "$$work/ids" > "$$work/observed"; \
+	  LC_ALL=C sort "$$work/expected" > "$$work/reference"; LC_ALL=C sort "$$work/observed" > "$$work/actual"; \
+	  diff -u "$$work/reference" "$$work/actual"; \
+	  echo "graph: Form found every indexed claim and resolved every reference with its original locator and position"
 	@./ck text form/template-bindings.ck | cmp - nums/templates.ck
 	@set -eu; $(SAID) work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
 	  for words in yes no '0' '(list yes no 0)' '(let seed-value 4 seed-value)'; do \
