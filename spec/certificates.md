@@ -53,4 +53,11 @@ trust it. Some limit how long such a certificate may last: Apple's systems take 
 
 This code has not been audited, and its time is not shown to be independent of a secret.
 
-`ground/certificate.ck` holds a chain made with OpenSSL, trusted at a fixed time and refused for each single cause.
+A serial number is drawn from the operating system, so `x509.self-signed` runs outside any choice, as `crypto.random` does.
+
+## How it is held
+
+`ground/certificate.ck` holds certificates made with OpenSSL: a root with an RSA key, one with a P-384 key, authorities and leaves
+with P-256 keys. The chain is trusted at a fixed time, in order and mixed with others, and refused for each single
+cause with its text. Every truncation of a certificate is refused. A certificate written there reads back and is trusted by itself. Its
+random octets are fixed ones, since the program runs inside an outcome.
