@@ -1225,7 +1225,9 @@ check-live: ck
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
 	  for i in $$(seq 1 8); do printf 'trimmer %s' $$i >"$$work/own$$i"; printf '(id "%s" file)' "$$work/own$$i" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/own$$i.ck"; done; \
 	  for i in $$(seq 1 8); do CK_DIGESTS="$$work/many" ./ck run "$$work/own$$i.ck" >/dev/null & pids="$$pids $$!"; done; for p in $$pids; do wait $$p; done; \
-	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 100 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 95 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  for i in 1 2; do CK_DIGESTS="$$work/many" ./ck run "$$work/own1.ck" >/dev/null; printf 'more %s' $$i >"$$work/own1"; done; \
+	  [ ! -e "$$work/many/.ck-trim-due" ] && [ "$$(ls "$$work/many" | grep -c '^f')" = $$left ] && [ -s "$$work/many/.ck-written" ] || { echo "trim: a digest written after a trim asked for another look at the folder"; exit 1; }; \
 	  echo 'add(1,2)' >"$$work/little"; seq -f %.0f 4000000 200000 20000000 | xargs -P 8 -I{} sh -c 'CK_MEMORY_BYTES=$$1 perl -e "alarm 60; exec @ARGV" ./ck text nums/ask.ck <"$$0" >"$$0.$$1" 2>&1; echo "status $$?" >>"$$0.$$1"' "$$work/little" {}; \
 	  stopped=$$(grep -l '^status 142$$' "$$work"/little.* | sed 's/.*little[.]//' | tr '\n' ' '); [ -z "$$stopped" ] || { echo "memory: at the budgets $$stopped(bytes) a run of add(1,2) still walked after 60 s, where each alone ends within seconds"; exit 1; }; \
 	  crashed=$$(grep -l -e 'processor faulted' -e '^status [4-9]' -e '^status [0-9][0-9]' "$$work"/little.* | wc -l); unnamed=$$(cat "$$work"/little.* | grep '^region/rest.ck faulted' | grep -c -v '\[#2 '); \

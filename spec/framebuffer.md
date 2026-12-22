@@ -745,9 +745,13 @@ saves nothing, leans as the rows say. So a start whose recipes another tree comp
 their code, and the next process over the same cache enters it and answers by code.
 Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
 key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's
-budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). At the end of a run that wrote there,
-`region/trim.ck` takes the oldest out past it and notes each folder in the cell `"kept.trimmed"` with its budget, what
-it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
+budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). What is written there leaves the
+mark `.ck-trim-due`; for digests only the first write and one in 4096 after it do, counted in `.ck-written`. At its end
+a run takes the mark away, and the one that got it trims, so many runs at once look through a folder once. A trim that
+is killed waits for the next mark; one that ran out of room puts it back. Past the budget by more than sixteen of its
+oldest entry, `region/trim.ck` sums what the folder holds by age and takes the oldest out in a few passes, to between
+three quarters of the budget and the budget. A small excess goes entry by entry, and so do code and its lens, which
+leave together. It notes each folder in the cell `"kept.trimmed"` with its budget, what it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
 `"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).
