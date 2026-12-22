@@ -89,7 +89,7 @@ A search takes `%` and `_` as patterns, as Coherence Network does.
 
 | `sslmode` | What happens |
 | --- | --- |
-| absent, `disable`, `allow`, `prefer` | the connection is plain, so it belongs on a private network |
+| absent, `disable`, `allow`, `prefer` | the connection is plain, so it belongs on a private network. With `sslrootcert` beside it the start is refused, since nothing would be checked with that root |
 | `verify-full` | TLS; a trusted root has to have signed the certificate, and it has to name the host. `sslrootcert` names the file with the root; without it the machine's own roots are used |
 | `verify-ca` | TLS; a root of `sslrootcert` has to have signed the certificate, and its name is not looked at |
 | `require` | the same as `verify-ca` when `sslrootcert` is given, and refused at the start without it: TLS that trusts anyone hides that nobody was checked |
@@ -116,8 +116,8 @@ suites, as one held to FIPS rules does, is not reached: the greeting ends with `
 never sent: a server that insists on one ends the connection.
 
 What may come next is a table, `tls.turns`. A message that is not waited for, one that goes on past a change of keys, a
-record inside a message, and a record, message or greeting that is too long are refused with the alert of the
-standard. An end of the line without `close_notify` is told apart from a sound end. When the service behind
+record inside a message, a record, message or greeting that is too long, and a hello with more than 16 keys are refused
+with an alert of the standard. An end of the line without `close_notify` is told apart from a sound end. When the service behind
 `NETWORK_UPSTREAM` ends that way, the client of a half-given answer is not told that it is whole either: over HTTPS
 it gets no `close_notify`. Over plain HTTP nothing can tell it.
 
@@ -163,7 +163,8 @@ processes, not threads: each has its own nodes and its own database connection. 
 again after a second, and all of them end when the first one does.
 
 A run of `ck` stops now and then to compile what it walks most, which takes seconds. A worker that answers from the
-database does not, since a client would wait them out: the ciphers and curves are compiled before it takes the first one.
+database does not, since a client would wait them out: where the clients, the database or the other service speak TLS, the
+ciphers and curves are compiled before it takes the first one.
 
 One more worker holds the playground, since a method held in one request is there for the next. The
 others hand it the playground's requests over a port only this machine reaches.
