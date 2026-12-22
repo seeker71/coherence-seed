@@ -483,11 +483,26 @@ static void area_full(int a) {            /* how far memory goes follows the pro
 }
 /* The machine's account (share/account.ck): past 64 MiB what a process touched is its claim of bytes, which a growth waits on. */
 static uint64_t *account, *claim, mine, came;
+#ifdef __linux__
+static uint64_t linux_began(void) {   /* /proc/self/stat field 22, the same tick share.linux-started reads */
+  char b[512]; int fd = open("/proc/self/stat", O_RDONLY); ssize_t n = fd < 0 ? -1 : read(fd, b, sizeof b - 1); if (fd >= 0) close(fd);
+  if (n < 3) return 0; b[n] = 0; char *p = strchr(b, ')'); if (!p || p[1] != ' ' || p[2] == 'Z') return 0;
+  for (int f = 0, i = 2; p[i];) {
+    if (p[i] == ' ') { f++; i++; }
+    else if (f == 19) { uint64_t v = 0; while (p[i] >= '0' && p[i] <= '9') v = v * 10 + (uint64_t)(p[i++] - '0'); return v & 0xffffffffff; }
+    else i++;
+  } return 0;
+}
+#endif
 static int machine_gives(uint64_t growth) {
 #ifdef __APPLE__
   struct kinfo_proc kp; size_t n = sizeof kp; int asked[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() }, level = 0;   /* a row the account's processes see living */
   if (!came && !sysctl(asked, 4, &kp, &n, NULL, 0)) came = ((uint64_t)kp.kp_proc.p_starttime.tv_sec * 1000000 + (uint64_t)kp.kp_proc.p_starttime.tv_usec) & 0xffffffffff;
   if (!sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &(size_t){ sizeof level }, NULL, 0) && level & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
+#endif
+#ifdef __linux__
+  if (!came) came = linux_began();
+  { struct statvfs shm; if (!statvfs("/dev/shm", &shm) && growth > (uint64_t)shm.f_bavail * (uint64_t)shm.f_frsize) return 0; }   /* remaining tmpfs, named or unnamed; the default allowance stays half of f_blocks */
 #endif
   uint64_t held = mine + growth, none = 0, top, who, me = (uint64_t)getpid() << 42 | came << 2 | 2;
   if (held < (64u << 20) || (!account && !(account = everyone(getenv("CK_ACCOUNT") ? getenv("CK_ACCOUNT") : "/ck.account", 16384)))) { mine = held; return 1; }

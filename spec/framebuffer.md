@@ -102,7 +102,7 @@ starts and checks actual image entry.
   critical pressure. The retry allowance covers ten seconds of sleep. `fb show NAME waited` reports
   elapsed wait in nanoseconds, including scheduler delays beyond each sleep. Those delays do not
   consume the retry allowance. If growth is still refused, it faults `full`. The next reader releases
-  claims left by dead processes. Linux also checks free backing space for a named region. A finite address-space
+  claims left by dead processes. On Linux the default allowance is half of `/dev/shm` (`f_blocks`), and a growth is admitted only while that backing still has room (`f_bavail`), named or unnamed. A finite address-space
   limit lowers the allowance. Named framebuffers use the same reservation rule as private
   ones. Shared members retain the full handle range in their keyed tables so they can
   address other lanes. Only touched pages are charged. `CK_MEMORY_BYTES` names the allowance in
