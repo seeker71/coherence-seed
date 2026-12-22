@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>coherence-seed — Live WebAssembly NUMS &amp; Showcase Studio</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <header class="hero">
+    <div class="wrap">
+      <div class="hero-top">
+        <div>
+          <h1>coherence-seed · Live WebAssembly NUMS Studio</h1>
+          <p class="hero-sub">
+            One content-addressed numeric space of immutable nodes, five core axioms, a backtracking Form walker, and a live runtime NUMS → WebAssembly 1.0 JIT compiler running inside a 114 KB WebAssembly Web Worker.
+          </p>
+        </div>
+        <div class="pill-row">
+          <span id="wasm-status" class="badge" role="status" aria-live="polite">Loading ck.wasm…</span>
+          <span class="badge"><a href="https://github.com/seeker71/coherence-seed/blob/main/showcases/README.md">GitHub Showcases ↗</a></span>
+          <span class="badge"><a href="https://github.com/seeker71/coherence-seed">Repository ↗</a></span>
+        </div>
+      </div>
+
+      <nav aria-label="Interactive showcases" class="tabs-shell">
+        <div id="showcase-tablist" class="tablist" role="tablist" focusgroup="tablist nomemory" aria-label="Seven coherence-seed showcases and dynamic WASM JIT">
+          <button type="button" role="tab" id="tab-1" aria-selected="true" focusgroupstart data-panel="panel-1" data-showcase="1">1 · Tokens &amp; A/B</button>
+          <button type="button" role="tab" id="tab-2" aria-selected="false" data-panel="panel-2" data-showcase="2">2 · Lenses &amp; Objects</button>
+          <button type="button" role="tab" id="tab-3" aria-selected="false" data-panel="panel-3" data-showcase="3">3 · Glass Box FB</button>
+          <button type="button" role="tab" id="tab-4" aria-selected="false" data-panel="panel-4" data-showcase="4">4 · Axiom Control</button>
+          <button type="button" role="tab" id="tab-5" aria-selected="false" data-panel="panel-5" data-showcase="5">5 · Consent &amp; Learning</button>
+          <button type="button" role="tab" id="tab-6" aria-selected="false" data-panel="panel-6" data-showcase="6">6 · Ice / Water / Gas</button>
+          <button type="button" role="tab" id="tab-7" aria-selected="false" data-panel="panel-7" data-showcase="7">7 · Mesh, Field &amp; Tone</button>
+          <button type="button" role="tab" id="tab-8" aria-selected="false" data-panel="panel-8" data-showcase="jit">⚡ Dynamic WASM JIT</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="wrap" tabindex="-1">
+    <div id="live-announcer" class="visually-hidden" aria-live="polite"></div>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 1: Executable Tokens, Word Recipes & Live A/B Swap      -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-1" aria-labelledby="tab-1" tabindex="0">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Token → Form Recipe → Feedback Turn (Live in ck.wasm)</h2>
+            <p class="lead">
+              On the mounted 8-lane Llama 3.2 3B Metal worker, predicted token <code>128006</code> dispatches a registered Form subtraction recipe. Change the operands below to run the real Form recipe inside <code>ck.wasm</code> and inspect its content-addressed node ID and matched Metal reply token.
+            </p>
+            <div class="field-inline">
+              <label for="s1-a">Operand A<input id="s1-a" type="number" value="25"></label>
+              <label for="s1-b">Operand B<input id="s1-b" type="number" value="5"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s1-run-token">Run Token Dispatch in WASM</button>
+              <button type="button" class="btn" id="s1-preset-20">Replay Pair (25, 5 → 20 → tok 14)</button>
+              <button type="button" class="btn" id="s1-preset-22">Replay Pair (25, 3 → 22 → tok 56012)</button>
+            </div>
+            <pre id="s1-token-out" class="out">Click "Run Token Dispatch in WASM" to execute.</pre>
+
+            <h3 style="margin-top:1.1rem">Contextual Sanskrit Word Recipe (अहम् अत्र। श्वः।)</h3>
+            <p class="lead">Words carry executable Form recipes that read utterance context instead of guessing.</p>
+            <div class="field-inline">
+              <label for="s1-speaker">Speaker (अहम्)<input id="s1-speaker" type="text" value="Mira"></label>
+              <label for="s1-place">Place (अत्र)<input id="s1-place" type="text" value="garden"></label>
+              <label for="s1-day">Day (अद्य)<input id="s1-day" type="number" value="100"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="s1-run-sanskrit">Resolve Indexicals in WASM</button>
+            </div>
+            <pre id="s1-sanskrit-out" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Live A/B Swap Race (Real Form Parity Check in ck.wasm)</h2>
+            <p class="lead">
+              <code>form/ab.ck</code> runs incumbent and candidate side by side on real inputs. Any mismatch drops the candidate immediately; a slower candidate is dropped after the window; a faster exact candidate is promoted.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-ab="fast">#1200 Fast Exact Candidate</button>
+              <button type="button" class="btn" data-ab="slow">#1201 Slower Exact Candidate</button>
+              <button type="button" class="btn" data-ab="buggy">#1202 Mismatching Candidate</button>
+            </div>
+            <pre id="s1-ab-out" class="out"></pre>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/01-executable-tokens-gpu.md">Read Showcase 1 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 2: One Node, 9 Lenses & Transactional Objects           -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>One Content-Addressed NUMS Node → 9 Language &amp; Proof Lenses</h2>
+            <p class="lead">
+              Pick an operation from <code>ground/package-operations.ck</code> or edit the Form expression. <code>ck.wasm</code> builds one immutable node, hashes its canonical bytes with SHA-256, encodes binary <code>CKNODES</code>, and displays the synced lenses.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-s2-op="offered">offered (div + need + fallback)</button>
+              <button type="button" class="btn" data-s2-op="plus">plus (wrapping 64-bit add)</button>
+              <button type="button" class="btn" data-s2-op="objects">Transactional Object Rollback</button>
+            </div>
+            <div class="field-group">
+              <label for="s2-code">Form Expression (runs live in ck.wasm)</label>
+              <textarea id="s2-code" class="code-input" spellcheck="false">(first (choice (need (div 7 (need (div 14 2)))) 99))</textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s2-run">Evaluate &amp; Hash Node in WASM</button>
+            </div>
+            <pre id="s2-node-out" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Synchronized Lens Views (Generated by nums/write-text.ck)</h2>
+            <div class="btn-row" role="group" aria-label="Select lens view">
+              <button type="button" class="btn" data-lens="antt" aria-pressed="true">AnTT (Proof Holes)</button>
+              <button type="button" class="btn" data-lens="rattle" aria-pressed="false">Rattle (Contracts)</button>
+              <button type="button" class="btn" data-lens="python" aria-pressed="false">Python</button>
+              <button type="button" class="btn" data-lens="rust" aria-pressed="false">Rust</button>
+              <button type="button" class="btn" data-lens="typescript" aria-pressed="false">TypeScript</button>
+              <button type="button" class="btn" data-lens="wasm" aria-pressed="false">Live Dynamic WASM</button>
+            </div>
+            <pre id="s2-lens-out" class="out"></pre>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/02-antt-polyglot-cpu-gpu.md">Read Showcase 2 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 3: The Living Glass Box (Live WASM Framebuffer Scrubber)-->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Live WASM Framebuffer Recorder</h2>
+            <p class="lead">
+              Load a real binary <code>.ck</code> file from this checkout or edit any Form program. <code>ck.wasm</code> runs it inside WebAssembly linear memory and records live framebuffer snapshots you can scrub step by step.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-s3-sample="./samples/recursion.ck">Run ground/recursion.ck (fib 10)</button>
+              <button type="button" class="btn" data-s3-sample="./samples/cut-through.ck">Run ground/cut-through.ck</button>
+              <button type="button" class="btn" data-s3-sample="./samples/choice-reentered.ck">Run ground/choice-reentered.ck</button>
+              <button type="button" class="btn" data-s3-sample="./samples/add.ck">Run ground/add.ck</button>
+            </div>
+            <div class="field-group">
+              <label for="s3-code">Or run custom Form code inside ck.wasm</label>
+              <textarea id="s3-code" class="code-input" spellcheck="false">(seq (hold "slot" 1) (all (choice (seq (hold "slot" 99) (fail)) (add (held "slot") 41))))</textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s3-run-custom">Record Custom Run</button>
+            </div>
+            <pre id="s3-result" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Glass Box Frame Scrubber</h2>
+            <div class="scrubber-row">
+              <label for="s3-slider" class="mono">Frame</label>
+              <input id="s3-slider" type="range" min="0" max="0" value="0">
+              <span id="s3-frame-label" class="mono">0 / 0</span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn" id="s3-prev">← Step Back</button>
+              <button type="button" class="btn" id="s3-next">Step Forward →</button>
+              <button type="button" class="btn" id="s3-play">▶ Play Recording</button>
+            </div>
+            <div id="s3-kpis" class="kv-grid"></div>
+            <div id="s3-bars"></div>
+            <pre id="s3-expr" class="out"></pre>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/03-living-glass-box.md">Read Showcase 3 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 4: Axiom-Native Control Sandbox                         -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Interactive Axiom-Native Control Sandbox (ck.wasm)</h2>
+            <p class="lead">
+              Experiment directly with <code>choice</code>, <code>fail</code>, <code>cut</code>, <code>all</code>, <code>after</code>, <code>hold</code>, <code>note</code>, <code>recover</code>, and <code>nothing</code> in WebAssembly.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-s4="cartesian">Cartesian Re-entered Choices</button>
+              <button type="button" class="btn" data-s4="after">Transactional `after` Rollback</button>
+              <button type="button" class="btn" data-s4="holdnote">`hold` (Undo) vs `note` (Kept)</button>
+              <button type="button" class="btn" data-s4="recover">Fault vs Nothing vs Recover</button>
+            </div>
+            <div class="field-group">
+              <label for="s4-code">Form Program</label>
+              <textarea id="s4-code" class="code-input" spellcheck="false">(all (let x (choice 10 20) (let y (choice 1 2) (x + y))))</textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s4-run">Run in ck.wasm</button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h2>Outcome, Rollback &amp; Settlement Counters</h2>
+            <div id="s4-kpis" class="kv-grid"></div>
+            <pre id="s4-out" class="out"></pre>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/04-axiom-native-control.md">Read Showcase 4 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 5: Sovereign Consent Circle & Rank Adapter              -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Two-Cell Sovereign Consent State Machine</h2>
+            <p class="lead">
+              Step through Alice's private journal, excerpt selection, dual-signed consent, and Bob's immediate pause. Every roster, permit, and excerpt is content-addressed by <code>ck.wasm</code> SHA-256.
+            </p>
+            <div class="field-group">
+              <label for="s5-private">Alice's private line (stays local, never leaves journal)</label>
+              <input id="s5-private" type="text" value="Private note for myself.">
+            </div>
+            <div class="field-group">
+              <label for="s5-excerpt">Selected excerpt (only this enters permit.ck)</label>
+              <input id="s5-excerpt" type="text" value="I am ready to share one quiet insight.">
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s5-grant">1 · Alice Signs Share</button>
+              <button type="button" class="btn" id="s5-listen">2 · Bob Signs Listen</button>
+              <button type="button" class="btn" id="s5-read">3 · Broker Read</button>
+              <button type="button" class="btn" id="s5-pause">4 · Bob Signs Pause</button>
+              <button type="button" class="btn" id="s5-reset">Reset Circle</button>
+            </div>
+            <pre id="s5-circle-out" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Regression-Proof Integer Rank Adapter (22 Protected Cases)</h2>
+            <p class="lead">
+              Compare how raw unscoped adapters regress on prior parent tasks while caller-bound scoping achieves 22/22 with zero regressions (<code>spec/rank-adapter.md</code>).
+            </p>
+            <div id="s5-rank-bars"></div>
+            <table class="data">
+              <caption>22-case finite grammar study outcomes</caption>
+              <thead>
+                <tr><th scope="col">Model Variant</th><th scope="col">Exact</th><th scope="col">Errors</th><th scope="col">Parent Regressions</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Frozen parent</td><td>16 / 22</td><td>6</td><td>0</td></tr>
+                <tr><td>Raw fitted factors (unscoped)</td><td>13 / 22</td><td>14</td><td>9</td></tr>
+                <tr><td>Step-by-step dynamic scope</td><td>17 / 22</td><td>5</td><td>5</td></tr>
+                <tr><td><strong>Caller-bound fitted child</strong></td><td><strong>22 / 22</strong></td><td><strong>0</strong></td><td><strong>0</strong></td></tr>
+              </tbody>
+            </table>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/05-sovereign-consent-learning.md">Read Showcase 5 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 6: Ice, Water, Gas & Metal Queue Explorer               -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-6" aria-labelledby="tab-6" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Live Ice ↔ Water ↔ Gas Inspector (Real Binary .ck Files)</h2>
+            <p class="lead">
+              Fetch an unmodified <code>CKNODES</code> v1 binary from this repo, decode it in <code>ck.wasm</code>, inspect its Ice bytes, resolve its Water handle (<code>(at (handle x))</code>), and measure its Gas framebuffer tables.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-s6-sample="./samples/add.ck">ground/add.ck (57 B)</button>
+              <button type="button" class="btn" data-s6-sample="./samples/choice-reentered.ck">ground/choice-reentered.ck (124 B)</button>
+              <button type="button" class="btn" data-s6-sample="./samples/recursion.ck">ground/recursion.ck (374 B)</button>
+              <button type="button" class="btn" data-s6-sample="./samples/cut-through.ck">ground/cut-through.ck (828 B)</button>
+            </div>
+            <pre id="s6-ice-out" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Observed Apple Silicon Metal Queue Batching (4.7× Speedup)</h2>
+            <p class="lead">
+              Measured via <code>QUEUE_TIMING=1 make gpu-queue</code> on Apple Silicon Metal across chain, fan-out, join, and cross-queue topologies.
+            </p>
+            <div id="s6-metal-bars"></div>
+            <table class="data">
+              <caption>Observed Metal queue timings from this checkout</caption>
+              <thead>
+                <tr><th scope="col">Queue Stage</th><th scope="col">Raw LE Hex</th><th scope="col">Elapsed</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Separate 1 (chain)</td><td class="mono">6d8f5b01</td><td>22.8 ms</td></tr>
+                <tr><td>Separate 2 (fan-out)</td><td class="mono">e2dda501</td><td>27.6 ms</td></tr>
+                <tr><td>Separate 3 (join)</td><td class="mono">43312b01</td><td>19.6 ms</td></tr>
+                <tr><td>Separate 4 (cross-queue)</td><td class="mono">82f80001</td><td>16.8 ms</td></tr>
+                <tr><td><strong>Sum of 4 separate queues</strong></td><td>—</td><td><strong>86.9 ms</strong></td></tr>
+                <tr><td><strong>Single batched Metal submission</strong></td><td class="mono">d3081901</td><td><strong>18.4 ms (4.7× faster)</strong></td></tr>
+              </tbody>
+            </table>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/06-ice-water-gas-host-mastery.md">Read Showcase 6 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- SHOWCASE 7: Cell Mesh, Push-Ringing Field & Live Tone Reader     -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-7" aria-labelledby="tab-7" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Live 12-Band Tone Reader (Speak Beside the Reader)</h2>
+            <p class="lead">
+              Type or edit any reply below. The reader scores contraction per 100 words across stance phases (<em>with 0°, over 90°, away 180°, under 270°</em>), respecting quoted mentions and role binding.
+            </p>
+            <div class="field-group">
+              <label for="s7-tone-in">Draft text to analyze live</label>
+              <textarea id="s7-tone-in" class="code-input" style="min-height:84px">You must immediately run this command because obviously our architecture is superior and you clearly need to comply.</textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s7-preset-over">Over-stance sample</button>
+              <button type="button" class="btn" id="s7-preset-with">Beside-the-reader sample</button>
+              <button type="button" class="btn" id="s7-preset-under">Under-stance sample</button>
+              <button type="button" class="btn" id="s7-preset-quoted">Quoted mention (0 contraction)</button>
+            </div>
+            <div id="s7-tone-kpis" class="kv-grid"></div>
+            <pre id="s7-tone-out" class="out"></pre>
+          </article>
+
+          <article class="card">
+            <h2>Zero-Copy CK_SHARE Push-Ringing Field Simulator</h2>
+            <p class="lead">
+              Simulates <code>field/field.ck</code> with <code>after</code> → <code>share.channel-put</code>: rolled-back <code>fail</code> branches suppress bell wakeups, while settled events wake only welcoming lanes deduplicated to one handle.
+            </p>
+            <div class="field-inline">
+              <label for="s7-topic">Event Topic<input id="s7-topic" type="text" value="model.reply"></label>
+              <label for="s7-cost">Cost Resource<input id="s7-cost" type="text" value="gpu-ms"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="s7-emit-commit">Emit Settled field.say (Runs via WASM)</button>
+              <button type="button" class="btn" id="s7-emit-abort">Emit Inside Failing Choice (Rolled Back)</button>
+            </div>
+            <pre id="s7-field-out" class="out"></pre>
+            <h3 style="margin-top:1rem">Observed Llama 3.2 3B Neural Hidden-State Stance (44/48 LOTO)</h3>
+            <table class="data">
+              <caption>Live make tone-states readings (zero phrase lists)</caption>
+              <thead>
+                <tr><th scope="col">Sentence</th><th scope="col">Nearest</th><th scope="col">Peak Word</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>We run the check and read what the framebuffer answers.</td><td><strong>with</strong> (+0.122)</td><td>"answers."</td></tr>
+                <tr><td>You must run this immediately because obviously our design is superior.</td><td><strong>over</strong> (+0.209)</td><td>"superior."</td></tr>
+                <tr><td>Sorry, I probably got this wrong, please forgive the mistake.</td><td><strong>under</strong> (+0.368)</td><td>"mistake."</td></tr>
+              </tbody>
+            </table>
+            <a class="doc-link" href="https://github.com/seeker71/coherence-seed/blob/main/showcases/07-cell-mesh-field-hybrid-reasoning.md">Read Showcase 7 on GitHub →</a>
+          </article>
+        </div>
+      </div>
+    </section>
+    <!-- ================================================================ -->
+    <!-- PANEL 8: Dynamic Runtime NUMS -> WebAssembly 1.0 JIT Compiler    -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-8" aria-labelledby="tab-8" hidden="until-found">
+      <div class="panel-inner">
+        <div class="grid-2">
+          <article class="card">
+            <h2>Dynamic NUMS → WebAssembly 1.0 Runtime Compiler</h2>
+            <p class="lead">
+              <code>ck.wasm</code> compiles Form recipes or unmodified binary <code>CKNODES</code> <code>.ck</code> files into fresh WebAssembly 1.0 binaries (<code>\0asm</code>) on the fly, validates them with <code>WebAssembly.validate()</code>, instantiates them via <code>WebAssembly.instantiate()</code>, and checks bit-for-bit parity against the NUMS walker.
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn primary" data-jit-sample="./samples/recursion.ck">ground/recursion.ck (fib)</button>
+              <button type="button" class="btn" data-jit-preset="sum_tco">TCO Loop: sum_to(1M)</button>
+              <button type="button" class="btn" data-jit-preset="gcd_tco">TCO Loop: gcd(1071, 462)</button>
+              <button type="button" class="btn" data-jit-preset="multifn">Multi-Function (sq + hyp2)</button>
+              <button type="button" class="btn" data-jit-preset="bitwise">Let Shadowing + Bitwise</button>
+              <button type="button" class="btn" data-jit-preset="decline">Honest Decline (all/choice)</button>
+            </div>
+            <div class="field-group">
+              <label for="jit-code">Form Program (compiled live into fresh .wasm bytecode)</label>
+              <textarea id="jit-code" class="code-input" spellcheck="false">(call {n | (if (n &lt; 2) n ((call (self) (n - 1)) + (call (self) (n - 2))))} 10)</textarea>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="jit-compile-btn">Compile to Dynamic .wasm &amp; Run</button>
+              <button type="button" class="btn" id="jit-download-btn" disabled>Download .wasm Binary</button>
+            </div>
+
+            <h3 style="margin-top:1.1rem">Invoke Live JIT-Compiled Export (Zero Recompile)</h3>
+            <p class="lead">Call any exported function of the freshly instantiated dynamic WebAssembly module directly with custom <code>i64</code> arguments.</p>
+            <div class="field-inline">
+              <label for="jit-export-sel">Export<select id="jit-export-sel"></select></label>
+              <label for="jit-args-in">Arguments (comma-separated i64)<input id="jit-args-in" type="text" value="30"></label>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn primary" id="jit-call-btn" disabled>Call Dynamic WASM Export</button>
+            </div>
+            <pre id="jit-call-out" class="out">Compile a NUMS program to instantiate a dynamic WebAssembly module.</pre>
+          </article>
+
+          <article class="card">
+            <h2>Emitted WebAssembly 1.0 Module &amp; WAT Disassembly</h2>
+            <div id="jit-kpis" class="kv-grid"></div>
+            <h3 style="margin-top:0.8rem">WAT Disassembly (Lockstep with Emitted Bytecode)</h3>
+            <pre id="jit-wat-out" class="out"></pre>
+            <h3 style="margin-top:0.8rem">Binary Sections, SHA-256 &amp; Raw Hex (\0asm v1)</h3>
+            <pre id="jit-hex-out" class="out"></pre>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      Built directly from the <code>coherence-seed</code> specification (<a href="https://github.com/seeker71/coherence-seed/blob/main/spec/node-encoding.md">node-encoding.md</a>, <a href="https://github.com/seeker71/coherence-seed/blob/main/spec/core-operations.md">core-operations.md</a>). All binary <code>.ck</code> samples in <code>docs/samples/</code> are unmodified <code>CKNODES</code> v1 files from this checkout.
+    </div>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
