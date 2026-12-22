@@ -170,15 +170,24 @@ static void *h_region(const char *name, uint64_t n) {   /* the tables reserve ad
   }
 #endif
   char own[32]; int fd = -1;
-#ifdef __APPLE__   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
-  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped */
+#if defined(__APPLE__) || defined(__linux__)   /* Darwin takes 6.6 M instructions for each TiB mapped of no object and none for an object's, so a region */
+  if (!name) { snprintf(own, sizeof own, "/ck.own.%d", (int)getpid()); name = own; }   /* with no name is an object too, unlinked once mapped; Linux does the same so a nameless run and a named one touch the same pages */
 #endif
   if (name) { shm_unlink(name); if ((fd = shm_open(name, O_CREAT | O_EXCL | O_RDWR, 0600)) < 0 && name != own) return NULL; }
 #ifdef __CYGWIN__
   void *p = win_view(fd, n, 1, 1, NULL);
 #else
+#ifdef __linux__
+  /* A 48-bit process cannot place the substrate at region+2^43 when the region sits near 0x7f……; 2 TiB leaves that place inside the lower half. */
+  void *want = (void *)(uintptr_t)0x20000000000ULL;
+  int flags = MAP_SHARED | MAP_FIXED_NOREPLACE | MAP_NORESERVE | (fd < 0 ? MAP_ANON : 0);
+  void *p = fd >= 0 && ftruncate(fd, (off_t)n) ? MAP_FAILED
+    : mmap(want, n, PROT_READ | PROT_WRITE, flags, fd, 0);
+  if (p != MAP_FAILED && p != want) { munmap(p, (size_t)n); p = MAP_FAILED; errno = ENOMEM; }
+#else
   void *p = fd < 0 ? mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON | MAP_NORESERVE, -1, 0)
     : ftruncate(fd, (off_t)n) ? MAP_FAILED : mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+#endif
 #endif
   if (fd >= 0) { close(fd); if (p == MAP_FAILED || name == own) shm_unlink(name); }
   if (p == MAP_FAILED) { fprintf(stderr, "region %llu: %s\n", (unsigned long long)n, strerror(errno)); }
@@ -272,8 +281,8 @@ static uint64_t h_memory(void) {   /* the process's share of the machine's memor
   uint64_t available = size > 0 && pages > 0 ? (uint64_t)pages * (uint64_t)size / (1 + (uint64_t)(cpus > 0 ? cpus : 1)) : 0;
 #ifdef __linux__
   struct statvfs fs;
-  if (seen_name && !statvfs("/dev/shm", &fs)) {
-    uint64_t backing = (uint64_t)fs.f_bavail * fs.f_frsize / 2;
+  if (!statvfs("/dev/shm", &fs)) {
+    uint64_t backing = (uint64_t)fs.f_blocks * fs.f_frsize / 2;
     if (backing < available) available = backing;
   }
 #endif
@@ -474,11 +483,26 @@ static void area_full(int a) {            /* how far memory goes follows the pro
 }
 /* The machine's account (share/account.ck): past 64 MiB what a process touched is its claim of bytes, which a growth waits on. */
 static uint64_t *account, *claim, mine, came;
+#ifdef __linux__
+static uint64_t linux_began(void) {   /* /proc/self/stat field 22, the same tick share.linux-started reads */
+  char b[512]; int fd = open("/proc/self/stat", O_RDONLY); ssize_t n = fd < 0 ? -1 : read(fd, b, sizeof b - 1); if (fd >= 0) close(fd);
+  if (n < 3) return 0; b[n] = 0; char *p = strchr(b, ')'); if (!p || p[1] != ' ' || p[2] == 'Z') return 0;
+  for (int f = 0, i = 2; p[i];) {
+    if (p[i] == ' ') { f++; i++; }
+    else if (f == 19) { uint64_t v = 0; while (p[i] >= '0' && p[i] <= '9') v = v * 10 + (uint64_t)(p[i++] - '0'); return v & 0xffffffffff; }
+    else i++;
+  } return 0;
+}
+#endif
 static int machine_gives(uint64_t growth) {
 #ifdef __APPLE__
   struct kinfo_proc kp; size_t n = sizeof kp; int asked[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() }, level = 0;   /* a row the account's processes see living */
   if (!came && !sysctl(asked, 4, &kp, &n, NULL, 0)) came = ((uint64_t)kp.kp_proc.p_starttime.tv_sec * 1000000 + (uint64_t)kp.kp_proc.p_starttime.tv_usec) & 0xffffffffff;
   if (!sysctlbyname("kern.memorystatus_vm_pressure_level", &level, &(size_t){ sizeof level }, NULL, 0) && level & DISPATCH_MEMORYPRESSURE_CRITICAL) return 0;
+#endif
+#ifdef __linux__
+  if (!came) came = linux_began();
+  { struct statvfs shm; if (!statvfs("/dev/shm", &shm) && growth > (uint64_t)shm.f_bavail * (uint64_t)shm.f_frsize) return 0; }   /* remaining tmpfs, named or unnamed; the default allowance stays half of f_blocks */
 #endif
   uint64_t held = mine + growth, none = 0, top, who, me = (uint64_t)getpid() << 42 | came << 2 | 2;
   if (held < (64u << 20) || (!account && !(account = everyone(getenv("CK_ACCOUNT") ? getenv("CK_ACCOUNT") : "/ck.account", 16384)))) { mine = held; return 1; }
