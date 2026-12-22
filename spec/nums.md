@@ -1884,11 +1884,19 @@ The following paths run on that catalogue. The ground programs with the prefix
 
 `run.explain-code` takes an entry registered by `run.declare`. For a native
 program it returns a `nums.artifact` node. The entry stays fixed. Content
-identifies the source declaration. The semantic digest covers the declaration
-with the actual callees read by the compiler. It is conservative, so an
-equivalent rewrite can change it. The execution digest covers the target and
-program bytes. Input rows identify the subject and digest of each interface,
-implementation, computation, runtime and specialized result the compiler used.
+identifies the source declaration. The semantic digest covers the declaration and
+the actual callees read by the compiler. For the two-parameter word functions
+recognized below, meaning records the signature and operation on parameter slots.
+A single return block and a direct return agree. Only a symmetric rule permits
+reordering the slots. Other declarations retain their full structure.
+
+For each compiled callee the interface input identifies its signature, the
+implementation input identifies its exact declaration and the computation input
+identifies its meaning. An equivalent rewrite can preserve the computation input
+while invalidating code that used the earlier implementation. Execution identity
+still covers the host target and program bytes. Proof evidence is checked against
+the selected program, independently of semantic identity. `ground/profile-clock.ck`
+compares both source forms, operand orders, repeated slots and caller rollback.
 
 For a function with two integer parameters, `nums.word-goal` recognizes a
 direct return or a one-return block with no locals. Both operands may name
