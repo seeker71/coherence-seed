@@ -28,7 +28,7 @@ node = "(" node { space node } ")"        a composite: its blueprint, then its c
      | "(" "if" { node node } node ")"    conditions and what each gives, then what is left
      | "(" node { sign node } ")"         a chain of binary operations, such as (a + b * c)
      | "[" node [ space hex ] "]"         a leaf of any blueprint, its bytes in hex
-     | '"' bytes '"'                      a text leaf; \" is a quote, \\ a backslash, \n a line end
+     | '"' bytes '"'                      text with \" for a quote, \\ a backslash, \n a line feed and \r a carriage return
      | [ "-" ] digits                     an int leaf
      | "0x" hex                           an int leaf, written in hexadecimal
      | digits "n"                         a nat leaf
@@ -106,6 +106,8 @@ kept beside the node (graph node 5.2.4).
   `(bind e (join recipe (tuple (join quote (tuple v)))))`: each call answers v, and nothing reads it again. A name of its own that repeats an outer one hides it, and so does writing
   an argument by its number: then the recipe is read by itself, and an outer name it then uses is
   refused at the name that hid it (`shadow`), or at the number (`named`).
+  A cached position belongs to one name, ordered scope and generation of name
+  annotations. A miss searches the scope in order, including after a rollback.
 - `(let sum (add a b) twice (mul sum 2) (tuple sum twice))` gives two parts a name, each seen by
   what comes after it. It is two nodes of entry 100, one inside the other
   (`spec/core-operations.md`): a new name takes the next argument number, so sum is `$2` and

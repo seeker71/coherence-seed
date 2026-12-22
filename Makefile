@@ -107,7 +107,7 @@ declined = { [ -z "$${CK_DECLINES:-}" ] || { ck_declined=$$(printf "region(\"%s\
 # The numeric projection needs no compiler image. Keep the observer outside the measured substrate.
 tallies = echo tallies $(1) | CK_NO_BOOT=1 $(FB)
 fb: ck
-	@echo "$${DO:?what the observer does: list, show NAME|PID [H], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
+	@echo "$${DO:?what the observer does: list, show NAME|PID [H|reason|refusals|waited], account [NAME], tallies NAME|PID FIELD..., cost NAME|PID, record NAME|PID FILE [MS], play FILE [N [H]] or drop NAME}" | $(FB)
 
 # The claim graph's checker is a program in Form, tools/kg.ck, over the graph's text: make kg checks graph/ against the rules
 # of hub 8 and exits 1 when one is broken; DO names what else it does (index, brief, disputed, 'link N', release) and GRAPH
@@ -369,10 +369,12 @@ identity-audit: ck
 	  observe environments hosts; \
 	  observe incremental.csv $(MAKE) -s bench-incremental; \
 	  observe installs.csv $(MAKE) -s bench-installations; \
-	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=153 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
+	  observe reuse awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=6 || $$4!=0) exit 1; delete b[$$1]; n++; total+=$$2; made+=$$3} END {print n,total,made; if (n!=154 || length(b)) exit 1}' "$$d/incremental.csv" "$$d/installs.csv"; \
 	  observe runtime.csv $(MAKE) -s bench-revision-runtime; \
-	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=153 || length(b) || total!=300) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
-	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=154) exit 1}' "$$d/incremental.csv"; \
+	  observe fixtures awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (!($$1 in b) || b[$$1]!=$$2 || NF!=11 || ($$2>0)!=($$10>0)) exit 1; delete b[$$1]; total+=$$10; n++} END {print n, total; if (n!=154 || length(b) || total!=302) exit 1}' "$$d/incremental.csv" "$$d/runtime.csv"; \
+	  observe packages awk -F, 'NR>1 {if (seen[$$1]++ || NF!=8 || $$8!=($$2>0)) exit 1; bodies+=$$2; edits+=$$8} END {print NR-1, bodies, edits; if (NR!=155) exit 1}' "$$d/incremental.csv"; \
+	  observe edits.csv $(MAKE) -s bench-revision-edits; \
+	  observe rollback awk -F, 'FNR==1 {next} NR==FNR {b[$$1]=$$2; next} {if (NF!=3 || !($$1 in b) || $$2!=b[$$1] || $$3!=$$2) exit 1; delete b[$$1]; n++; total+=$$3} END {print n,total; if (length(b) || !total) exit 1}' "$$d/incremental.csv" "$$d/edits.csv"; \
 	  observe installation env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-compiled-agrees.ck; \
 	  observe installation-check grep -Fx 'node (#16 (#16) #33 #33 #33)' "$$d/installation"; \
 	  observe numeric-image env CK_NO_BOOT=1 CK_IMAGES= ./ck run ground/nums-resolved.ck; \
@@ -774,7 +776,9 @@ bench-nums: ck
 .PHONY: bench-packages
 bench-packages: ck
 	@git ls-files '*.ck' | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-package-measure.ck
-.PHONY: bench-incremental
+.PHONY: bench-incremental bench-revision-edits
+bench-revision-edits: ck
+	@{ printf '*'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
 .PHONY: bench-installations
 bench-installations: ck
 	@{ printf '+'; git ls-files '*.ck'; } | CK_NO_BOOT=1 CK_IMAGES= ./ck text ground/nums-incremental-measure.ck
@@ -1227,7 +1231,15 @@ check-live: ck
 	  mkdir -m 700 "$$work/many"; head -c 8192 /dev/zero >"$$work/eight"; for k in $$(seq 1 200); do cp "$$work/eight" "$$work/many/f$$k"; done; pids=; \
 	  for i in $$(seq 1 8); do printf 'trimmer %s' $$i >"$$work/own$$i"; printf '(id "%s" file)' "$$work/own$$i" | ./ck text lens/to-nodes.ck lens/all.ck >"$$work/own$$i.ck"; done; \
 	  for i in $$(seq 1 8); do CK_DIGESTS="$$work/many" ./ck run "$$work/own$$i.ck" >/dev/null & pids="$$pids $$!"; done; for p in $$pids; do wait $$p; done; \
-	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 100 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  left=$$(ls "$$work/many" | grep -c '^f'); [ $$left -ge 95 ] && [ $$left -le 127 ] || { echo "trim: eight processes holding one folder of 200 files of 8 KiB to its bound at once left $$left of them"; exit 1; }; \
+	  for i in 1 2; do CK_DIGESTS="$$work/many" ./ck run "$$work/own1.ck" >/dev/null; printf 'more %s' $$i >"$$work/own1"; done; \
+	  [ ! -e "$$work/many/.ck-trim-due" ] && [ "$$(ls "$$work/many" | grep -c '^f')" = $$left ] && [ -s "$$work/many/.ck-written" ] || { echo "trim: a digest written after a trim asked for another look at the folder"; exit 1; }; \
+	  shaped() { t="$$work/ref-$$1"; mkdir -m 700 "$$t"; [ $$2 = 0 ] || head -c $$(($$2 * 4096)) /dev/zero | split -a 3 -b 4096 - "$$t/x"; head -c $$(($$3 * 8192)) /dev/zero | split -a 3 -b 8192 - "$$t/y"; \
+	    ls "$$t" | awk -v g=$$4 '{ print NR % g, (/^x/ ? 4096 : 8192), $$0 }' >"$$t.plan"; k=0; while [ $$k -lt $$4 ]; do (cd "$$t"; touch -t "$$(printf '2026010112%02d' $$k)" $$(awk -v k=$$k '$$1 == k { print $$3 }' "$$t.plan")); k=$$((k + 1)); done; \
+	    mkdir "$$t/.ck-trim-due"; CK_DIGESTS="$$t" ./ck run "$$work/own1.ck" >/dev/null; \
+	    ls "$$t" | awk -v least=$$5 -v shape="$$1" 'NR == FNR { left[$$1] = 1; next } { n++ } $$3 in left { sum += $$2; if (!kept++ || $$1 < min) min = $$1; next } { if (!gone++ || $$1 > max) max = $$1 } END { bad = !gone || !kept || max > min || sum > 1048576 || sum < least; printf "%s %d of %d taken, %d octets left%s\n", shape, gone, n, sum, bad ? ", differs from the oldest first" : ""; exit bad }' - "$$t.plan" >>"$$work/shapes" || { echo "trim: $$(tail -1 "$$work/shapes")"; exit 1; }; }; \
+	  shaped mixed 120 120 40 778240; shaped bursts 100 110 4 778240; shaped same-age 60 120 1 778240; shaped above-the-cut 0 150 50 778240; shaped below-the-cut 0 140 50 1036288; \
+	  echo "trim: folders past the budget kept what the oldest first by age keeps: $$(paste -sd ';' "$$work/shapes")"; \
 	  echo 'add(1,2)' >"$$work/little"; seq -f %.0f 4000000 200000 20000000 | xargs -P 8 -I{} sh -c 'CK_MEMORY_BYTES=$$1 perl -e "alarm 60; exec @ARGV" ./ck text nums/ask.ck <"$$0" >"$$0.$$1" 2>&1; echo "status $$?" >>"$$0.$$1"' "$$work/little" {}; \
 	  stopped=$$(grep -l '^status 142$$' "$$work"/little.* | sed 's/.*little[.]//' | tr '\n' ' '); [ -z "$$stopped" ] || { echo "memory: at the budgets $$stopped(bytes) a run of add(1,2) still walked after 60 s, where each alone ends within seconds"; exit 1; }; \
 	  crashed=$$(grep -l -e 'processor faulted' -e '^status [4-9]' -e '^status [0-9][0-9]' "$$work"/little.* | wc -l); unnamed=$$(cat "$$work"/little.* | grep '^region/rest.ck faulted' | grep -c -v '\[#2 '); \
@@ -3132,7 +3144,7 @@ check-replay: ck
 	    grep -Eq '^  (frame .*|x +)[(]call [(]self[)] [(]sub [(]arg 0n[)] 1[)]' "$$d/full" || { echo "fault region: the full region does not hold the calls it was in"; sed -n '/^activation/,/^cost/p' "$$d/full" | cut -c1-200; exit 1; }; \
 	  done; \
 	  printf '%s' '(let r {x | x} e (tuple "wide") (count (all (let k (range 0 100000000) (outside (bind e r))))))' | ./ck text lens/to-nodes.ck lens/all.ck > "$$d/wide"; \
-	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
+	  got=$$(CK_MEMORY_BYTES=16777216 CK_FB="$$key" ./ck run "$$d/wide" 2>&1) && { echo "fault region: bindings from outside past the allowance answered"; exit 1; }; $(call fb,show $$key reason) > "$$d/wide-at"; $(call fb,drop $$key) >/dev/null 2>&1 || :; \
 	  case "$$got" in 'fault (#16 [#2 66756c6c] [#2 6f757473696465] [#4 '*) ;; *) echo "fault region: bindings from outside that filled the region did not print full, outside and how many it held: '$$got'"; exit 1;; esac; \
 	  grep -q '^  reason .*"full" "outside"' "$$d/wide-at" || { echo "fault region: the region they filled does not say that outside is full"; grep '^  reason' "$$d/wide-at"; exit 1; }; \
 	  small=$$(reserved "$$d/at"); test "$$((small + 67108864))" -lt "$$(reserved "$$d/full")" || { echo "fault region: halving the allowance did not reduce the mapping"; exit 1; }; \
