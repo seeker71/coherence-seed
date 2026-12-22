@@ -97,11 +97,12 @@
 # built with $(RUST_DRIVER): not optimized, with debug assertions, and so overflow checks, off as at opt-level 1, so
 # each answers as optimized code would.
 # Every stored node file under the tree, as a node: the closed world nums/kind-check.ck reads for the callers of a package.
-KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
+# The seed is left out: make header writes it, and the copies of the writers' recipes it holds call no package of their own.
+KIND_FILES = { printf '(list'; $(FIND_NODES) ! -path './nums/kinds.ck' ! -path './ice/seed.ck' -print | sed 's|^\./||' | LC_ALL=C sort | sed 's/.*/ "&"/' | tr -d '\n'; printf ')\n'; } | ./ck text lens/to-nodes.ck lens/all.ck
 # The kinds answer is kept under the digest of ck and every node file but nums/kinds.ck (the Makefile says why).
 KINDS_KEPT = $(if $(TURN),$(TURN_DIR)/kinds,$(CURDIR)/.ck-kinds-kept)
 KINDS_KEPT_BYTES := 33554432
-KINDS_KEY = { shasum -a 256 ck; $(FIND_NODES) ! -path './nums/kinds.ck' -print | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; } | shasum -a 256 | cut -c1-64
+KINDS_KEY = { shasum -a 256 ck; $(FIND_NODES) ! -path './nums/kinds.ck' ! -path './ice/seed.ck' -print | LC_ALL=C sort | tr '\n' '\0' | xargs -0 shasum -a 256; } | shasum -a 256 | cut -c1-64
 BASE_COUNTS = $(if $(TURN),$(TURN_DIR)/base-counts,$(CURDIR)/.ck-base-counts)
 BASE_COUNTS_BYTES := 1048576
 GO_CACHE = $(if $(TURN),$(TURN_DIR)/go-build,$(CURDIR)/.ck-go-build)
