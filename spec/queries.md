@@ -1,0 +1,101 @@
+# One query for any database
+
+A query is a tree made with `data/table.ck`; how it reads is told in [`network.md`](network.md), "Tables, queries and
+rows". It says nothing of a database. A database is a class that takes part in the interface `table.backend`:
+
+- `table.prepare` takes a question and makes it ready. What the database cannot do is refused here, by name.
+- `table.rows` takes a question that is ready, with the values it asks for, and gives rows as objects of its class.
+
+Three classes stand behind it, and the same query goes to each of them:
+
+| Class | Package | What it does |
+| --- | --- | --- |
+| `postgres.database` | `data/postgres.ck` | writes the query as SQL and lets the server answer |
+| `sqlite.database` | `sqlite/questions.ck` | walks the query over the trees of a SQLite file |
+| `answer.lists` | `data/answers.ck` | walks the query over lists in memory |
+
+```
+(seq
+  (step (read (file "data/all.ck")))
+  (part.load (read (file "ground/query-package.ck")))
+  (let
+    opened (sqlite.open "garden.db" no 1000)
+    garden-file (join sqlite.database (tuple opened))
+    height (quote (b.member-ref garden.plant garden.height))
+    tall (table.where (table.rows-of (garden.plants)) (table.above height 10))
+    rows (table.answers garden-file (table.question-of "tall" tall) (tuple) (tuple))
+    done (sqlite.close opened)
+    rows))
+```
+
+A server is given as `(postgres.database-at link "public")`, where `link` is what `network.linked` gives, and lists as
+an `answer.lists` of `answer.shelf`. Nothing else in the program changes.
+
+`data/all.ck` puts the packages into one layer. A method sees the names that its caller sees, so a method of a
+package loaded in a later layer than its caller does not find its own functions.
+
+## How a query is walked
+
+`data/answers.ck` holds the walk, once, for lists and for SQLite. A store gives a table as `answer.reading`: its
+columns, and the rows within some bounds. It may give more rows than that, since every condition is asked again. Another
+way to store rows is another such class. `data/values.ck` holds what the values do: their order, their sums, their
+times, patterns and JSON.
+
+`answer.workings` has a row for each operator of `table.operators`. It says which function works it out, or that it is
+refused: `exponential`, `logarithm`, and what a server alone knows, its size and its process.
+
+A file is reached in one of three ways, the first that helps: by row number; by the index whose first parts are bound to equal
+values, with a range on the next; or by reading every row. An index is used where its order is the order the question
+compares by: a whole index on plain columns, by octets, on a column whose affinity fits. For times, for JSON and
+for ranges of text in a UTF-16 file every row is read.
+
+A question holds the file's lock for reading as long as it takes. When the tables have changed since it was made ready, it is
+made ready again.
+
+## What the values mean
+
+The meaning is PostgreSQL's, and it is said in the query and not left to a server's settings:
+
+- Texts are compared and ordered by their octets. `table.as-database-orders` leaves an order to the rules of the
+  database; only PostgreSQL takes it.
+- A missing value comes last going up and first going down, or last both ways with `descending-known`. A comparison
+  with one is neither yes nor no.
+- A query whose rows are cut by a limit is ordered to the end by the key of its table, so that ties do not change places.
+- A fraction is a number of 64 bits, in every sum and product. A sum over no rows is missing and a count is 0.
+- Whole numbers are of 64 bits.
+- A time is a moment in UTC, to the microsecond. The link to PostgreSQL sets its zone and refuses a server that writes
+  in another encoding than UTF-8.
+- `contains` and `listed` look past capitals beyond ASCII too. A PostgreSQL database that does not, one of the locale `C` for
+  example, refuses the two. `postgres.database-at` asks the server which it is.
+
+A column of a SQLite file is read as the kind the query gives it: truth as 1 and 0, a time as text in ISO form or as
+PostgreSQL writes one, JSON as text. A stored value that is of another kind is a fault that names the table, the
+column, the kind and the row number. A kind the column's affinity cannot hold is refused before a row is read, and so are a
+view, a virtual table, a virtual column and a space other than `main`.
+
+## How it is known
+
+`ground/query-package.ck` holds 42 queries over made-up tables, with ties, missing values, capitals, `É`, patterns, an empty
+table and JSON. `ground/queries.ck` asks them of lists, of a file sqlite3 made and of a file written here, and compares
+the rows with those PostgreSQL 14 gave. It also compares pages read with and without an index, asks a question that was made
+ready before the index was there, and sees each refusal above, a wrong value found, and the file unchanged.
+
+PostgreSQL is not asked by any target. By hand, in a session on macOS, these were the same row for row:
+
+- the 42 queries, on PostgreSQL 14 with the locale `en_US`, and with `C` but for the two that use `contains` and `listed`; the servers'
+  zone was not UTC;
+- 1,050 queries made at random over the same tables, on PostgreSQL 14, on lists, and on files of sqlite3 with and without
+  indexes, one of them in UTF-16 and one with falling, partial and `NOCASE` indexes. All but two were the same: there a mean
+  over numbers past 2^53 differed in its last digit;
+- 400 fractions written by the short way and by the long one.
+
+A file with a log of sqlite3 beside it was read with the row that stood only in the log.
+
+## What is not covered
+
+- `as-json` needs PostgreSQL 16 and was not compared.
+- A join is the inner one. Nothing writes rows yet.
+- Whole rows are kept in memory for an order, a group or a limit.
+- A sum of fractions, and any mean, follows the order the rows are read in, so its last digit can differ between databases.
+- The letters of `contains` follow Unicode here and the server's locale in PostgreSQL. They were compared for Latin letters.
+- SQLite has no kind for a time. One stored as a number of seconds or days is refused.

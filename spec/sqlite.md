@@ -2,7 +2,8 @@
 
 The component packages in [`sqlite/`](../sqlite) read and write the files of SQLite. No library stands behind them:
 the pages, the trees, the records, the locks and the journal are Form's own, and sqlite3 opens the same files.
-This is the layer below queries: tables, rows and indexes.
+This is the layer below queries: tables, rows and indexes. `sqlite/questions.ck` asks a file typed queries, and
+[`queries.md`](queries.md) tells how; `data/all.ck` loads it.
 
 `sqlite/all.ck` loads the packages. `sqlite/quick.ck` loads them too and, on AArch64, compiles the four steps that a scan,
 a seek and a split of a page spend their time in; the answers are the same.

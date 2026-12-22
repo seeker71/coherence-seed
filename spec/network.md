@@ -101,6 +101,8 @@ RowsOf(GraphNodes()).Where(Equals(GraphNode.Type, Asks("type")))
   refused, both by the query and by the view.
 - **Null**: a member that may be null is declared so, `string?` in C# and BML, `str | None` in Python, and its column
   is `Nullable`. A class and a column that say different things about it are refused.
+- **Order**: a text is ordered by its octets, unless `as-database-orders` leaves it to the database. The routes that
+  Coherence Network orders by the rules of its database do so.
 - **Kinds**: text, whole number of 64 bits, fraction, truth, time and JSON. A fraction, a
   time and a JSON value keep the text the database wrote, so no digit is lost.
 - **Queries**: `where`, `order-by`, `limit` and `offset` on a select; `extended` adds columns worked out from a
@@ -116,7 +118,8 @@ RowsOf(GraphNodes()).Where(Equals(GraphNode.Type, Asks("type")))
 
 `data/table.ck` holds a query as a tree of these expressions and says nothing of SQL. `data/postgres.ck` goes through
 the tree and writes PostgreSQL's form of it. The type numbers, casts, JSON functions and the SQL of each operator are
-rows there and nowhere else, and an operator without a row is refused. Another database is another such package.
+rows there and nowhere else, and an operator without a row is refused. [`queries.md`](queries.md) tells how the same
+query is asked of a SQLite file and of lists in memory.
 Names are written in quotes, whatever they hold; one past PostgreSQL's 63 octets is refused.
 
 `postgres.objects-in` compares the columns an answer declares by number, name, type and form, and reads each value
@@ -129,8 +132,7 @@ other by the strict reader, and a run of values with nothing to quote is written
 way does, which `ground/network-form.ck` compares.
 
 There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
-out may be null is what its column says, and is seen when an answer is read, not before. A time comes in the zone
-the database is set to.
+out may be null is what its column says, and is seen when an answer is read, not before. A time comes in UTC.
 
 ## HTTPS and what is not NUMS
 
