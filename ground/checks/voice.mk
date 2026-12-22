@@ -5,7 +5,7 @@ define verify_render
   mkdir "$$work/private" "$$work/letters"; \
   printf '#32' >"$$work/none"; printf %s "$$work" >"$$work/location"; \
   cp "$$work/none" "$$work/private/authority"; cp "$$work/none" "$$work/private/listening"; \
-  $(call exchange_worker,g) \
+  $(call exchange_worker,g,$$work) \
   g channel location channel; g identity none genesis; \
   fmt='(voice.format 16000 1 voice.s16le)'; \
   turn='[bytes 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f]'; \

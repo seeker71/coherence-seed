@@ -91,9 +91,17 @@ resident-infer: ck
 	    model=$${RESIDENT_GGUF:-$${MEANING_GGUF:?set RESIDENT_GGUF to the manifest checkpoint}}; \
 	    printf %s "$$model" | ./ck run model/resident-gguf.ck >/dev/null; printf %s "$$model" >"$$work/model"; \
 	    $(RESIDENT_DEVICE_MASK); \
+	    printf %s "$$RESIDENT_LORA" >"$$work/adapter"; printf %s "$$LORA_SAMPLE" >"$$work/sample"; if test -n "$$RESIDENT_LORA$$LORA_SAMPLE"; then \
+	      printf %s "$$LORA_SCALE_MILLI" >"$$work/scale"; \
+	      ./ck text lora/library.ck <"$$RESIDENT_MANIFEST" >"$$work/given.metallib"; printf %s "$$work/given.metallib" >"$$work/path"; \
+	      ./ck text model/library-modules.ck 3<"$$work/path" >"$$work/modules.a"; \
+	      ./ck text lora/metal.ck >"$$work/lowrank.metal"; \
+	      xcrun -sdk macosx metal -std=macos-metal2.4 -c "$$work/lowrank.metal" -o "$$work/lowrank.air"; \
+	      xcrun -sdk macosx metallib "$$work/modules.a" "$$work/lowrank.air" -o "$$work/library.metallib"; \
+	      fi; \
 	    printf %s "$$work" >"$$work/source"; printf %s "$$work/rows" >"$$work/result"; printf %s "$$slots" >"$$work/slots"; \
 	    mkfifo "$$work/go" "$$work/events"; \
-	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec ./ck text model/resident-infer.ck) 5<"$$work/go" >"$$work/events" \
+	    (export CK_MEMORY_BYTES=$${CK_MEMORY_BYTES:-6442450944}; exec $(MODEL_GUARD) ./ck text model/resident-infer.ck) 5<"$$work/go" >"$$work/events" \
 	      3<"$$RESIDENT_MANIFEST" 4<"$$work/model" 6<"$$work/source" 7<"$$work/result" 8<"$$work/slots" & worker=$$!; \
 	    exec 7>"$$work/go" 8<"$$work/events"; \
 	    event() { IFS= read -r seen <&8 && test "$$seen" = "$$1" || { echo "resident worker: $${seen:-closed} (expected $$1)" >&2; return 1; }; }; event ready; \

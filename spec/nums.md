@@ -34,6 +34,8 @@ child is a list that keeps the public recipes, blueprints and constants reachabl
 expands module imports once per image and freezes the resulting graph in dependency order;
 a file that a statement of the initialization reads as data, such as a package handed to
 `part.load`, is read when the image is packed, since the image runs where there are no files.
+The packer follows initialization through `let` bindings, including module imports
+in their bodies. Quoted data remains untouched.
 The export list can carry arbitrary user data. Argument names and the lexicon live in the
 authoring lens. The `nums.image` method `image.then(dependency, application)` in
 `nums/images.ck` composes two manifests. Initialization runs in that order, and public
@@ -153,6 +155,37 @@ The macOS x86-64 process and a dynamically linked musl build in an x86-64 Linux 
 returned identical bytes. The port resolves read, write and its allocator from the process
 library. The replay included applying a template, executing its compiled procedure by ID,
 linking a class from BML and invoking its specialized method.
+
+### Folding integer constants on AArch64
+
+The compiler and Lean declaration replay call the same `ks.nat-primitive`
+in [the shared kernel](../nums/slots.ck). It takes a numeric operation
+identity. Lean names are decoded by `ks.lean-natural` in the replay
+package. The packed compiler needs no text for arithmetic or branch
+labels. The compiler’s `jit.natural-rules`
+table maps addition, subtraction, multiplication, division and remainder to
+their natural number operations. Only plain, nonnegative integer literals
+qualify. A negative difference, overflow, zero divisor or typed operand
+keeps the ordinary lowering. This matters for division by zero, which
+returns zero on naturals and signals a fault in NUMS word arithmetic.
+
+The AArch64 compiler records the mapping it reads, including a missing
+mapping, as a specialization input. Use `run.declare` with the
+`jit.natural-of` key to turn a mapping off with `no` or restore the
+operation in `jit.natural-rules`. An unknown key in this family or a
+different operation faults before the declaration era changes. A change
+can affect the native program without changing the semantic digest.
+
+`make bench-nums` compiles one loop twice. It removes the division mapping
+for the baseline and restores it for the optimized version. The loop sums
+`i * (4096 / 8)` for indices starting at zero. The folded stride lets
+the ordinary immediate selector replace the multiplication with a shift.
+The benchmark checks both programs against the evaluator on small inputs
+and checks every timed sum against the arithmetic series. It warms both
+programs, alternates which runs first, and reports code bytes, median
+nanoseconds and every pair of timings. Compilation is outside the timed
+interval. Each timed invocation checks the active program. The benchmark
+also checks that the old program is refused after the rule changes.
 
 ### Metal word maps
 
@@ -506,7 +539,7 @@ Stages in the submission share the allocations and one pipeline per distinct ent
 | `metal.specialization` | UTF-8 function name and an ordered list of `metal.constant-value` nodes |
 | `metal.constant-value` | Metal function constant index, Metal scalar data type and its native payload bytes |
 | `launch.view` | Zero-based input buffer index, byte offset |
-| `launch.inline` | An immutable byte leaf of 1–4,096 bytes, copied by Metal into this argument slot |
+| `launch.inline` | An immutable byte leaf of 1–4,096 bytes. A recorded turn copies it once, when its plan is recorded, into a buffer the plan's call list owns, and binds that buffer; a turn encoded directly has Metal copy it into the slot |
 | `launch.grid` | `launch.threads` or `launch.groups`, extent, threads per group, dynamic threadgroup bytes at index zero, buffer barrier before dispatch |
 | `launch.dimensions` | Positive X, Y and Z sizes for the extent or the threadgroup |
 
@@ -774,7 +807,12 @@ With the resident Metal bindings loaded, step `host/stream-image.ck` while build
 image and compose the returned service with the application using `image.then`. The
 builder compiles the stream word operations once. On startup, the service attaches each
 compiled entry when the host ABI, framebuffer version and bound recipe match the build.
-The image carries the portable recipes and can serve without loading the compiler.
+What a compiled entry's checks hold of where it runs (its callees' entries and recipes, the
+bindings it sees) is written again in the process that starts the image (`emit.relink`; the
+service's start steps the emitter's rows for it), so the code the image carries answers by code
+there. The check written again leaves out the process id that other code compares, since a start
+saved from that process keeps the same nodes and bindings, and its code answers in every process
+that enters it. The image carries the portable recipes and can serve without loading the compiler.
 For an interpreted session, step `host/streams-all.ck` after the Metal bindings.
 
 Construct `stream.decode-model` with the model ID,
@@ -1703,7 +1741,8 @@ The following paths run on that catalogue. The ground programs with the prefix
   instance node, and an integer of any Bits or TwosComplement width wraps at that width. An
   unsigned layout divides, shifts and compares as unsigned. For plain integers, package
   addition, subtraction and multiplication wrap at 64 bits. Generated Python and TypeScript
-  call the wrapping operations too. The TypeScript runtime uses bigint for wide results.
+  call the wrapping operations too. The TypeScript writer and runtime use bigint for literals and results
+  outside the contiguous range of exactly representable integers (−2⁵³ through 2⁵³).
   A logical right shift clears the bits above a signed operand's width before shifting.
   A floor quotient rounds toward negative infinity. A compound write stores the result
   of the corresponding operation on the target. Bitwise complement takes the target alone.
@@ -1811,6 +1850,12 @@ The following paths run on that catalogue. The ground programs with the prefix
   result register. At the outer boundary `run.attempt` restores the corresponding
   nothing or fault, including the distinction between `e.kind` and the text `"kind"`.
   A function's first call asks `run.compiler` and caches the code for that declaration.
+  Both `run.attempt` and `run.on-machine` take the declaration, arguments
+  and requested program. The latter resolves the active publication before
+  entering native code. Pass `no` to use that program directly. An explicit
+  program must equal the current one, even if it was previously approved for
+  another declaration or an earlier version of the same caller. A mismatch
+  faults with `e.image` before arguments reach the native program.
   A float instance's machine form is the compiler applied
   to the function that returns the operator on its two parameters, and it is given only what
   its form would take: numbers of its layout, ints and integer layouts.
@@ -1820,8 +1865,63 @@ The following paths run on that catalogue. The ground programs with the prefix
   x7 and its answer in x0 and x1, so two declarations that call each other stay in machine
   code. Between declarations an argument is converted to the callee's parameter as a slot
   converts it, a whole number extended by its own sign. A callee that
-  does not compile fails the whole leaf. `run.declare` counts the declarations of entries, and
-  code compiled before the newest one is compiled again at its next call.
+  does not compile fails the whole leaf. Both emitters record the declarations
+  they read, including absent targets. A program stays current within the
+  declaration era. After `run.declare`, `run.code-of` compares those reads to
+  live declarations. It reuses a matching program with its result layout
+  and refusal information, or compiles a new version. The history belongs to
+  the compiler and declaration in the running process. `ground/profile-clock.ck`
+  counts compiler calls across unrelated edits, callee replacement and rollback.
+  It also checks an indirect caller and a call whose missing target appears.
+
+`run.explain-code` takes an entry registered by `run.declare`. For a native
+program it returns a `nums.artifact` node. The entry stays fixed. Content
+identifies the source declaration. The semantic digest covers the declaration
+with the actual callees read by the compiler. It is conservative, so an
+equivalent rewrite can change it. The execution digest covers the target and
+program bytes. Input rows identify the subject and digest of each interface,
+implementation, computation, runtime and specialized result the compiler used.
+
+For a binary integer function returning an operation on its two parameter
+slots, `nums.word-goal` recognizes a direct return or a one-return block
+with no locals. Both operands may name the same slot. `nums.word-rules`
+describes addition, subtraction, multiplication, AND, OR, XOR and AND-NOT
+on machine words. The last operation clears the bits selected by the right
+operand. Only subtraction and AND-NOT require the original operand order.
+
+For these declarations `run.machine` checks the selected compiler's answer
+with `nums.word-proof`, including when the built-in compiler is selected.
+The verifier checks the code kind, target, length, entry and exit sequences,
+argument transfers, operation and result path. On AArch64 it accounts for
+the branch displacement past the operation. On x86-64 it recognizes both
+register and stack transfers. The verifier trusts the specified instruction
+fragments and calling convention. A replacement needs no reference emission.
+The artifact's proof input records the decoded operands and checked rule.
+Each proof request checks the full rule against the verifier's operation
+table and decodes the candidate again. A previous proof cannot authorize
+another program. The runtime reuses the approved publication on subsequent
+calls. The x86-64 block compiler indexes its own word target rules at load time.
+
+`ground/profile-clock.ck` tests both source forms, presents a mismatched proof
+and a rule with changed operand order requirements, disables reference emission
+for operand swaps and checks that the semantic id survives an accepted swap.
+It also presents a wrong operation, repeated operand and single-byte changes
+at every position with both emitters set to the same wrong implementation.
+
+For other declarations the host backend supplies reference bytes. The
+runtime requires exactly one matching replacement. A mismatch uses frames. The
+cache key includes the compiler and declaration. The runtime records approval
+of the exact publication, including its era, program and dependency history.
+A changed cache row faults before native entry. These checks assume trusted
+Form bindings and runtime state. They do not isolate an arbitrary Form program
+with authority to write that state. Verified addition separately accepts
+alternative encodings by checking the proof against the decoded instructions.
+
+For verified addition the semantic digest names the checked sum. The installer
+holds its artifact at `a64.wadd-evidence` after successful publication. A
+commuted addition keeps that semantic identity while its proof input and
+execution change. Rejection preserves the incumbent evidence. The evidence
+describes a check and does not authorize another installation.
 - `(r.cast value B rule)` compiles between integer layouts and hardware float layouts.
   The rounding and range rules are separate columns. Exact conversion checks the
   round trip. Truncation corrects a rounded magnitude that went too far. Saturation
@@ -1929,8 +2029,19 @@ the package and the evaluator for its methods. With `nums.search-direct`, the bo
 as NUMS. Form visits the selected expression at the point of use with the caller's slots
 and cut scope. With `nums.search-function`, the loader specializes the same operations for
 the whole body once. This is the default for a package loaded by `step`. Both modes share
-the operation table in `nums/search.ck`. Special handlers for slots, calls, members, literals
-and constructors are held under `(nums.search-expression blueprint)`. The signature and locals determine
+the operation table in `nums/search.ck`.
+
+Direct execution can reuse the lowering of one selected expression. The key
+contains the expression and its slot layout. The stored step identifies the
+rule and its value. Each use checks approval of that exact record and compares
+the live rule. A changed rule runs through the ordinary dispatcher. Restoring
+the previous rule makes its step usable again. Nested expressions stay delayed,
+so each consults its own rule when selected. Calls with computed targets and
+binary operations that can consult a constant reducer still lower on demand.
+Dependency collection during installation bypasses this cache.
+
+Special handlers for slots, calls, members, literals
+and constructors are held under `(nums.search-op blueprint)`. The signature and locals determine
 the places available to `r.parameter` and `r.local`. A scoped `r.local-decl` binds a
 value for its body. `r.choice`, `r.fail`, `r.commit` and `r.all` use Form's search. `r.throw` faults with its
 reason, and `r.outcome` is the try: it answers a list of `node` and its part's answer, or of `fault` and the reason, as
@@ -1938,6 +2049,189 @@ Form's `outcome` does (a writer writes it with the try of its language, `attempt
 `r.make` evaluates its fields as call arguments and constructs a value for each combination.
 The grammar package and the class installer in `nums/classes.ck` use this same representation.
 The ordinary NUMS frame engine serves procedural functions.
+
+### Optimizing generated Form plans
+
+The NUMS search compiler uses the same AnTT face reducer as kernel replay.
+It fixes the left operand of a meet or union to each endpoint and leaves
+the right operand symbolic. These results determine which arm returns a
+constant and which evaluates the right operand. The compiler specializes
+a lowering only when its derived template matches the installed blueprint.
+A known Boolean condition leaves only the selected arm in the plan. A
+single-arm choice retains the cut boundary. Dynamic conditions preserve
+operand order and short-circuit behavior.
+
+When both operands are integer constants, including literal leaves, the compiler tries the
+bounded natural evaluator used by Lean replay. The operation and its
+installed lowering must both match. Negative operands, a negative
+difference, overflow and zero divisors keep the original operation.
+A folded comparison can select an arm of a conditional. A constructor
+with a fixed shape and only literal or quoted fields becomes a single
+quoted value. Dynamic shapes retain their checks and dynamic fields
+retain their ordered combinations.
+
+Literal leaves take part in equality and negation so that the AnTT-derived
+branches can select an arm after folding. The Lean replay evaluator also
+reduces natural bitwise AND, OR and XOR. For the installed comparison
+templates the compiler emits primitive comparisons when evaluation order
+is preserved. Reversing two dynamic operands keeps the original helper.
+
+Both evaluators prepare a zero-argument body of fixed constructors, literals and leaves
+as data once, while the standard constructor and literal handlers are installed. Other
+direct expressions stay delayed. Preparation costs are measured separately.
+
+### Reusing plans during a build
+
+`nums.plan-revisions` takes a list of ordered function lists and a timing flag.
+Call it within one compilation environment. It returns one `nums.plan-version`
+per revision with plans in input order, the positions it compiled and the
+elapsed nanoseconds (zero with timing off). The key is the complete function
+node, including signature, locals and body. The compiler skips repeated
+adjacent versions when looking for occupied input keys. It clears those keys
+before use, compiles each distinct function once and restores the previous
+table on return. This covers duplicate declarations and rollback across a
+deletion. A direct call by entry keeps the entry in the plan.
+
+`nums.revise-search` takes an ordered list of search packages and the trusted
+content digest of that list. It checks the digest and requires the same ordered
+interface throughout the history, including method signatures. It compiles
+the history in one environment and installs the last package through
+`nums.load-search`. The loader rebuilds the entry guards and binds callers
+and callees in one layer. The temporary table supplies only locally compiled
+plans. The caller chooses the authorized history, including its head. A digest
+alone cannot establish that a program meets a specification or that the head
+is newer than another one.
+The loader holds the accepted history id at each declared entry. Within
+that environment the ordinary search loader refuses a package that would
+overwrite a protected entry. A later revision must repeat the same history or
+extend it by one package. Rollback appends a previously checked package.
+
+Installation also reuses plans across requests in the same running image.
+The compiler records each lowering rule it consults, including absent
+constant reducers and the slot table when used. It checks these reads
+against the rules loaded with the compiler before calling a handler.
+A later installation can reuse a plan when its complete function and
+recorded inputs still agree. A local approval covers the function,
+inputs, plan and previous versions. An unapproved cache row faults.
+A fresh process reconstructs these plans from the authorized source.
+The standalone timing operation keeps its own temporary index so a
+previous installation cannot warm a first build.
+
+The compiler shares the recipe for assembling a value across expressions
+of the same arity, constructor operation and slot table. It still lowers
+each field from its own source. A direct call to a named entry lowers its
+arguments in order. The first local follows the parameters and uses the
+same slot table as later locals.
+
+Load `nums/checkpoint.ck` to keep a compiler installation across processes.
+The owner gives it a private directory and calls
+`nums.initialize-search directory` once. Initialization refuses to reset an
+existing installation. The empty head authorizes no compiler.
+
+`nums.publish-search directory packages expected` takes a history and its
+independently approved digest. Under the directory lock it checks that the
+history repeats the approved head or extends it by one revision. It checks
+the packages in an isolated scope and writes their canonical numeric source
+under the full digest. After verifying the stored bytes, it replaces HEAD by
+atomic rename. Publication returns the owner's receipt, the pair
+`(tuple directory expected)`. Keep the latest receipt separately from
+the installation. A crash before the rename leaves the previous head
+in force. If the head changed before the receipt was saved, repeat the
+approved publication to recover the receipt.
+
+`nums.resume-search receipt` compares the receipt with HEAD under the
+directory lock before loading a package. It checks the selected history,
+compiles only its active revision and restores component dispatch. A
+stale receipt or a restored older directory fails before compilation.
+The owner supplies the current receipt. Restoring both the receipt and
+the directory to the same past state defeats this check. The lower-level
+`nums.save-search` and `nums.restore-search` operate on a single object
+with a supplied digest.
+
+For a compiler installation, load `nums/checkpoint.ck` first. Hold the
+receipt at `nums.boot-directory` before loading `nums/run.ck`. The
+installed compiler starts without its source checkout. With no installation
+configured the source bootstrap loads `nums/compile.ck`.
+
+`make identity-restart` interrupts a staging write, races two edits from
+one parent, checks the winning digest, refuses stale and damaged records,
+and appends a rollback. A fresh process checks that the edited function
+has an approved plan equal to fresh compilation while active and has no
+plan after rollback. A separate probe substitutes an unapproved literal
+handler. With a current receipt the compiler identifies the rejected rule
+before calling it. A stale receipt fails before the compiler reads that rule.
+The restored compiler builds and runs native addition in a tree without
+`nums/compile.ck`. A compilation report carries no permission to execute
+a retained native image.
+
+`make bench-incremental` compares the plans for every tracked search package
+with fresh compilation and checks a repeated package installation. It measures
+a repeated input and a revision with the
+first body replaced in each executable package. It checks which positions
+were compiled and fails on any difference. Timings exclude loading the
+packages and running the resulting plans.
+
+`make bench-revision-runtime` runs the package fixtures through an edit and
+rollback. A leading `+` on the file stream selects this mode. For each fixture
+the benchmark appends an unused integer local to the selected function. It
+checks the exact compilation positions, compares both resulting plans with
+fresh compilation and runs each against the ordinary eager answers. The
+revision column times execution of the edited plan. Direct execution and
+clean package compilation retain their usual columns.
+
+Startup builds common argument positions once, reads the blueprints once
+and specializes conditionals before lowering the class library. Argument
+and result guards are assembled directly. The compiler still checks caller
+slots against the signature, including positions outside the cached range.
+For parameters zero and one, `nums.search-child` checks the signature and
+quotes its own first or second argument node. Quoting `tree` or `layout`
+preserves the position without evaluating its value. The compiled agreement
+check compares these positions with independently encoded arguments and
+checks the exact fault at the signature boundary in both modes.
+
+### Measuring a complete package pass
+
+Run `make -s bench-packages` for a CSV file with times in nanoseconds.
+It reads the tracked node files and selects the
+`(b.instance b.package r.search)` blueprint.
+
+* **compile** lowers every function and concrete method into a Form plan.
+  File reads, installation and native code generation are outside the timer.
+* **resolve** runs the direct declaration resolver on each loaded package.
+* **direct** and **eager** each run every registered fixture sixteen
+  times. [The fixtures](../ground/nums-package-measure.ck) include small
+  accessors, boundary inputs and larger computations. A type-only package reports zero
+  bodies and zero placeholders for the invocation columns.
+
+The benchmark checks resolved declarations and compares ordered answers
+between the two evaluators. For the timing wrapper it compares the value
+without its timestamps. A missing fixture fails the run. Three digest
+columns identify the raw answers, generated plans and named answers by content.
+The named digest hashes the lens rendering of the ordered answers, recording
+a repeated value once with its multiplicity. This keeps references comparable
+when a definition acquires a new numeric identity.
+The fixtures column counts distinct registered cases for that package.
+The direct_setup_ns column sums the time to prepare the direct recipes.
+Add it to direct_ns for the preparation and execution cost of the batch.
+
+To compare the working tree with two local revisions, run
+
+```sh
+make -s bench-package-compare BENCH_BASE=ca587ac4 BENCH_PRIOR=e12fcf36 BENCH_RUNS=18 > timings.csv
+```
+
+Each group of six passes covers every ordering. Each version runs in a
+fresh process with its own packages, bootstrap and seed. The current
+compiler flags build historical bootstraps outside the timers. Changes
+to the bootstrap or package mix contribute to revision comparisons.
+The benchmark programs are resolved by name in each revision and
+checked through the lens. The comparison requires
+matching package paths, fixture counts and named answer identities. Plan identities may change.
+For each pass, sum the package times in each column. Use the startup time
+once per version and pass, as the same value appears on each package row.
+Startup measures loading the search compiler inside a fresh process.
+Compare medians of the pass totals. The individual fixtures sample runtime
+behavior and do not cover every API.
 
 `nums/classes.ck` derives constructors and method dispatch from the declared shape.
 A method must have the result and argument types of its interface with the concrete
@@ -2113,6 +2407,764 @@ The public lens also reads a thesis expression from stdin.
 ```sh
 printf 'nums/bml.ck\n10 - 3 - 2\n' | ./ck text nums/read.ck
 ```
+
+## Core terms from AnTT and Lean
+
+[`nums/core-terms.ck`](../nums/core-terms.ck) checks terms represented as
+numeric nodes. The entry names identify the constructors. Load the checker
+after `nums/search.ck` to use its judgments in a package. The standard
+evaluator loads [the shared index and arithmetic operations](../nums/slots.ck) so startup
+images can use them without importing text from the checker. The AArch64
+compiler uses `ks.slot-index` to select an argument or local before looking up
+its register. The two ranges stay distinct even when both use index zero.
+The same `ks.in-range` operation bounds projections and variables in the
+cubical checker and numeric references in `write.substitute`. When a package
+resolves a named function, its signature and local declarations determine
+the available slots. A missing name leaves a slot accessible by index.
+An extra name grants no access to another slot. A quoted reference remains data.
+The bootstrap evaluator still validates its own slots while loading the
+core. To ask the loaded package directly, use terms such as
+
+```
+(tt.check antt.term (quote (antt.lam (antt.variable 0))))
+(tt.check lean4.expr (quote (lean4.bvar 0)))
+(lean4.level-value (quote (lean4.imax (lean4.param "u") (lean4.zero)))
+  (quote (list (list (lean4.param "u") 3))))
+```
+
+These answer yes, no and zero. The nearest binder has index zero.
+`tt.rules` describes each constructor's result class and its children,
+including where a binder enters scope. The AnTT context distinguishes
+terms, dimensions, cofibrations and proofs. A record type extends that
+context one field at a time. Even a face that cannot hold has to contain
+well-formed raw terms.
+
+`tt.admit` also checks references against a list of
+`(tt.signature kind name arity)` rows and refuses unresolved Lean
+metavariables. The arity counts level arguments for globals and fields
+for AnTT constructors. A constructor carries its expected arity beside
+its fields. Names and IDs are nonempty text, record projections use
+positions, metadata uses key and literal pairs, and naturals fit the
+nonnegative signed word range. An extension admits up to 256 binders.
+
+`tt.reduce` takes one supported head step on a closed term. It substitutes
+under binders, projects records and handles equal endpoints for transport
+and homogeneous composition. It checks the raw result. The grammar alone
+cannot establish that a function accepts the argument's type or that a
+proof establishes its claim.
+
+### Measuring the grammar
+
+[`ground/core-terms.ck`](../ground/core-terms.ck) has a separate inventory
+from the implementation. Each [AnTT grammar row in section 3](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt/docs/kernel/raw-terms.md#3-the-formers)
+and each Lean 4.33.1 [Expr](https://github.com/leanprover/lean4/blob/v4.33.1/src/Lean/Expr.lean#L298-L469)
+and [Level](https://github.com/leanprover/lean4/blob/v4.33.1/src/Lean/Level.lean#L90-L96)
+constructor has a positive and a negative example. Both must answer
+explicitly as expected. A fault or missing answer fails the comparison.
+Extra AnTT variants and classes run separately from the denominator.
+Each result gives the group, passing pairs, total pairs and differences.
+
+```sh
+./ck run ground/core-terms.ck | sed 's/^node //' | ./ck text lens/show-canonical.ck lens/all.ck
+```
+
+The first groups measure raw constructors and scope. The groups that
+follow count individual comparisons by language and by behavior. Each
+generated group checks that every input gave an answer. The first
+difference faults with the input, observed outcome and expected result.
+The generator chooses the expected answers independently of `tt.rules`.
+For example, a variable at index *j* under *n* binders must satisfy
+*j* < *n*. An identity specialized to a universe must accept exactly
+the argument level specified by its domain.
+
+### Checking closed dependent terms
+
+`tt.typed` checks a term against a type. `tt.type-of` returns the universe
+index of a type. `tt.same` checks both terms against the supplied type and
+compares their reduced forms. The Boolean judgments return no on rejection.
+An unavailable level or a failed formation judgment gives no answer.
+
+```
+(tt.typed antt.term
+  (quote (antt.lam (antt.lam (antt.variable 0))))
+  (quote (antt.pi (antt.type 0) (antt.pi (antt.variable 0) (antt.variable 1)))))
+(tt.type-of lean4.expr
+  (quote (lean4.forallE "P" (lean4.sort (lean4.zero)) (lean4.bvar 0) lean4.default)))
+```
+
+These answer yes and zero. Both inputs pass the raw grammar before
+typing. The shared fragment has closed universes, dependent products,
+bound variables, lambdas, applications and lets. AnTT lambdas need an
+expected product or an ascription. Lean lambdas supply a domain. The
+checker erases Lean binder names, binder information and metadata when
+comparing terms. AnTT products take the maximum of their universe levels.
+Lean products in Prop stay in Prop regardless of the domain level.
+
+The context stores each domain in its original scope. Lookup shifts it
+past intervening binders. Application checks the argument, substitutes
+it into the codomain and contracts any lambda exposed by substitution.
+The ground program compares both projections of a two-argument function
+to detect variable capture. It also checks higher-order application,
+universe overflow and the distinction between raw and typed terms.
+
+`antt.face-value` evaluates closed interval equations and Boolean
+combinations under explicit assignments to face symbols. Each assignment
+is a pair of a symbol and a bit. It checks both branches even when one
+determines the answer. General entailment remains outside this evaluator.
+
+### Upstream kernel suites
+
+Run from the seed with a checkout of
+[Rattle](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt)
+and the sources and executable for
+[Lean 4.33.1](https://github.com/leanprover/lean4/tree/819816b2e0a3bf405af45ae5c7af2491d8f5bee6/tests).
+The target checks revisions and tracked changes. Use absolute paths.
+
+```sh
+make kernel-suites ANTT_ROOT=/path/to/rattle/antt LEAN_ROOT=/path/to/lean4 \
+  LEAN=/path/to/bin/lean LEAN_OBSERVER=/path/to/lean-observe \
+  LEAN_EXPORT=/path/to/lean-export-events
+```
+
+Each row has one vote. Read the tab-separated output for the files, verdicts
+and totals. Both ratios must reach nine tenths for the target to pass.
+Unsupported cases, incomplete translations, faults and disagreements all
+cost a vote. A broken reference installation stops the measurement.
+The target pins the SHA-256 of the sorted kernel and case names, separated
+by a tab with one pair per line in the C locale. It retries a failed or
+incomplete AnTT batch one file at a time. The batch has fifteen seconds
+and each retry has five. A timeout still costs that file its vote.
+
+* AnTT includes every tracked `.core.antt` in `fixtures/accept` and
+  `fixtures/reject`. Cargo runs the upstream fixture gate.
+  [The Form reader](../ground/antt-suite.ck) uses the BMF cursor to read
+  declarations independently of the expectation in the opening comment.
+  [NUMS](../nums/core-terms.ck) checks the declarations in order. A
+  rejection must match the error kind and declaration exactly. For a
+  normal-form header, NUMS reads the named value from the checked
+  environment. It prints global and local references, applications,
+  sealed names, interval and extension binders and higher constructors.
+  When applying a named function exposes a lambda, the reader drops
+  consumed binder names from the function's source prefix. Constructor metadata
+  identifies omitted parameters. The suite compares the result with the
+  sidecar byte for byte after removing final newlines. An unsupported
+  form or a missing result fails the file.
+  Each test listed by Cargo in `antt-judge`, `antt-proved*` and
+  `antt-core` also counts, including tests of the checker as a program.
+  These Rust tests are untranslated. Surface elaboration, editor tests
+  and benchmarks outside those kernels and the core checker are excluded.
+* Lean mixes kernel tests with other tests. The inventory takes the union
+  of tracked `tests/**/*.lean` files whose path or contents contain
+  `kernel` in any letter case and those containing the identifiers
+  `addDecl`, `addDeclCore`, `addDeclWithoutChecking`, `toKernelEnv`
+  or `ofExceptKernelException`. Comments, strings, package examples and
+  benchmarks count. Expected-output files, scripts and tests that use
+  the kernel only indirectly without these markers are outside this rule.
+  It can miss calls through aliases. [The Lean cases](../ground/lean-suite.ck)
+  exercise individual kernel operations by hand. These checks alone earn
+  no file credit. A positive file must run
+  with its own upstream guards. The suite requires silence unless the
+  file has a tracked `elab` transcript or a benchmark timing report
+  marked `.out.ignored`. It compares transcripts byte for byte and
+  checks timing reports in order,
+  allowing durations to vary. A file under `elab_fail` must
+  exit with status one and match its upstream diagnostic byte for byte
+  after Lean's `normalize_mvar_suffixes` step from `tests/util.sh`.
+  A file also needs complete declaration replay. Files outside the
+  supported observer flow count as failures.
+
+For `tests/elab`, stock Lean builds the module. For `tests/elab_fail`,
+both runs must exit with status one and reproduce the expected messages
+after the upstream normalization of metavariable numbers. The exporter
+reads the source header for imports when there is no saved module.
+A second build of the
+same Lean revision records each call to the kernel's declaration
+checker, including temporary declarations and examples absent from
+the saved module. Its transcript must match the stock run. The observer
+writes a numbered compacted declaration to `LEAN_DECLARATIONS` and
+records whether checking ran and returned normally. An unhandled
+direct query, unmatched unchecked attempt, rejection without a supported
+reason, missing sequence number or empty trace prevents credit. Each
+provisional addition needs its own byte-identical later checked addition.
+NUMS checks both in their respective environments. The observer
+records the name and error separately for duplicate declarations,
+metavariables, free variables, declaration and let type mismatches,
+invalid projections and nonpropositional theorems. It also records
+errors in mutual definition headers and unsafe or partial dependencies. The
+exporter receives the attempts without the reason files.
+Only read compacted data produced by the local observer in this invocation.
+
+The two external tools are separate from the bootstrap. The exporter
+uses lean4export v4.33.0 with the pinned Lean toolchain. It takes a
+module name or `--source` and the failing source path, followed by
+`--` and the ordered attempt files. Its NDJSON
+stream carries the Lean revision, interned names, universe levels and
+expressions, imported signatures, an ordered root list and local
+declarations. Each attempt names the earlier environment from which
+it starts. Zero means the initial imports. The observer records the
+identity of the kernel constant map and keeps it alive for the run.
+For an axiom it can record a cancellation request already present on
+entry. NUMS checks that input independently of the observed exception.
+The observer supplies no local typing judgments. Imported aliases,
+projection and constructor definitions, constructor indices and
+single-constructor layouts are trusted environment inputs.
+The exporter also supplies safe imported definitions whose bodies
+start with equality or a logical connective after removing lambdas.
+Local types and bodies come from the
+attempts. Unsupported blocks fail export.
+
+[The Form reader](../ground/lean-replay.ck) resolves backward references
+and checks the root inventory in order, including repeated temporary
+names. It reads natural literals in base 65536, retaining digits beyond
+the signed word range. [NUMS core](../nums/core-terms.ck)
+instantiates universe parameters simultaneously, checks the declared
+type and body and requires a proposition for a theorem. It adds a local
+signature only after checking the declaration. Definitions may unfold.
+Opaque and theorem bodies stay hidden. References to partial or unsafe
+members retain their declared types and safety restrictions after a
+mutual group closes. NUMS retains checked environments
+by attempt number. Temporary bindings are visible only on their branch.
+Missing, forward and rejected parents prevent replay. Temporary unsafe and partial definitions must check as
+opaque definitions. For mutual definitions NUMS checks all headers
+before making recursive signatures available to the bodies. The group
+enters the environment only if every body checks. For a recognized
+rejection the reader records the refusal without publishing a snapshot.
+Lean's imported `sorryAx` has its usual polymorphic
+type, including in recovery declarations. Checking a term that uses
+this axiom provides no axiom-free proof of its conclusion. Unsupported
+attempts stop replay. The gate compares one verdict
+per attempt, including the diagnostic and name for a rejection.
+It counts incomplete files as failures even if all their saved
+declarations passed.
+
+For supported monomorphic inductive declarations, NUMS checks the
+family and constructor telescopes before publishing any signature.
+A constructor type may not name a constant or projection under
+Lean's reserved `_nested` prefix. The exporter keeps unresolved
+references in the term without inventing signatures for them.
+A field of a predicate may live in a higher universe. The checker
+normalizes the result universe to recognize this case. For a closed
+nonindexed data type with nonrecursive fields, NUMS builds the
+dependent recursor from the checked constructor telescopes. It binds
+the motive, a method per constructor and the major premise, then
+reduces a constructor application by applying its method to its fields.
+For an empty monomorphic family, NUMS can abstract a telescope of
+dependent parameters. The parameters move under the motive when the
+checker constructs the major premise. A nonindexed family with one
+uniform parameter and fieldless constructors can also eliminate on
+a constructor. Its argument must agree with the recursor parameter
+before NUMS selects a method.
+A single nonrecursive constructor also supplies the layout for field
+projections. For a parameterized import NUMS instantiates the owner
+and constructor universes, then checks the field count and substitutes
+parameters and earlier projections into the selected field type.
+Other recursor names remain reserved and unusable.
+
+AnTT checks include dimension and proof binders, face restrictions,
+overlap of components, dependent fields and nominal record parameters.
+An extension binds its dimensions over both the family and its faces.
+Each face condition must use only those dimensions and admit a solution.
+Application instantiates all dimensions together. A neutral application
+keeps its boundary so later substitution can select a face. Conversion
+on a face restricts the comparison type along with both terms before
+comparing record projections, functions or paths.
+For two presentations of a boundary, NUMS checks that the union of
+each set of faces implies the other, then compares values on every
+intersection. A unary path contributes only the endpoints it specifies.
+For dependent products the comparison continues under the common
+domain, so a proof binder can restrict a later comparison.
+NUMS compares proof functions by applying them to the unique proof
+where the domain holds. A system of types must cover the context,
+have a common sort and agree on overlaps. When no single component
+applies yet, a later dimension substitution can select one.
+
+Record and data declarations bind universe parameters in source order.
+The declared universe bounds each field. An omitted constructor
+instance takes its levels from the expected family. Recursive references
+use the declaration's own levels. The last level of an eliminator
+belongs to its motive. Earlier levels instantiate the family and each
+constructor before checking the methods. For higher constructors with
+ordinary fields, NUMS introduces those fields before the dimensions
+and maps the boundary through earlier methods. It binds each recursive
+field beside its induction hypothesis. For a function field the
+hypothesis applies pointwise. A formal coercion transports the result
+of eliminating its operand in the motive. A formal composition moves
+the results of eliminating the cap and the tubes to a common endpoint.
+When a face equation exposes a constructor, NUMS resumes suspended
+transport on the restricted operand. Printing a coercion gives its
+line a fresh dimension and keeps the indices and operand in the
+outer scope.
+
+For consecutive applications, `tt.arguments` collects the arguments in
+source order. `tt.spine` checks each against its domain and substitutes
+into dependent codomains immediately. Consecutive lambda bodies can
+share one innermost-first substitution. The kernel comparison checks
+that result against successive single substitutions under binders.
+
+Point constructors recover parameters
+from the expected family and check their fields before comparing indices.
+For indexed families, `fcoe` checks that the parameters agree with
+their values at the source. `tcoe` checks the explicit indices in order,
+transporting earlier ones before computing the next index type. Both
+reduce at equal endpoints. Coercion in a data type with no parameters
+or indices preserves its argument. `ks.move-spine` moves constructor
+fields in order, using each running filler in later domains. Higher
+constructors use those fillers to correct their faces. For an indexed
+family the resulting coercion keeps the line of transported indices.
+On a plain sort, `ks.family-hcom` composes the fields when every
+tube visibly shares the cap's constructor. The written field type
+determines dependence before reduction can erase a reference. A variable cap or mismatched
+tube leaves the composition in place after the diagonal and total-face
+rules. Conversion between general indexed coercions and compositions
+remains incomplete.
+
+For a dependent function, transport moves the argument back to the
+source and instantiates the codomain along that moving argument.
+The normalizer keeps function and path operations intact until
+application so substitution can still make their endpoints coincide.
+For a path, transport exchanges the path and transport dimensions.
+It supplies each prescribed endpoint as a tube. An open line only
+needs the transported cap. Homogeneous composition acts pointwise
+on functions and paths. `ks.hcom-agree` compares the caps, checks
+coverage in both directions and compares all overlapping tube bodies
+under a fresh dimension. A redundant tube can agree with a split cover.
+
+When reading a higher constructor boundary, `ks.hit-expand` opens a
+recursive function field at a fresh argument. `ks.hit-coercion` checks
+the endpoints, sort, arity, uniform parameters and external indices
+before the face test, including inside a tube with an impossible face.
+For first-order data the eliminator checks its motive over the indices
+and scrutinee. Each recursive field binds an induction hypothesis in the
+method. Reduction selects the constructor's method and stays neutral on
+variables. Higher constructor checks include dimension arguments, repeated
+faces, agreement on overlaps and the sorts of inactive tubes. Elimination
+over higher constructors and full cubical conversion remain open.
+
+For `V`, the base type is checked throughout the cube. The other type
+and the equivalence are checked on the zero face. Introduction compares
+the forward image there, and projection can reduce after restriction.
+For a universe composite, `box` checks the sides on their overlaps and
+compares their transports with the cap. A stuck transport can still
+leave a case unsupported. Local definitions unfold during conversion.
+Symbol bounds and seal conditions admit conjunctions of earlier symbols
+and top. The checker keeps each symbol with the hypotheses it implies.
+A sealed constant stays neutral outside its face. Under that face the
+checker can expose the value and its type, including when the type
+determines whether application or path evaluation is legal. The reader
+currently handles seals with a single boundary clause.
+The AnTT reader lowers a chain of positional products to one record
+type, keeping a parenthesized product nested. Each field can name
+earlier fields. For applications with a common neutral head, conversion
+compares arguments at the successive parameter types, substituting
+each argument before comparing the next one.
+
+The AnTT reader scopes named universe parameters to the containing
+declaration. A polymorphic definition keeps the parameters in source
+order. A reference supplies the same number of level arguments and
+specializes the type and body together. Constructors keep their family
+even when it has no parameters. The checker compares dependent indices
+at their declared types. The cubical checker preserves symbolic successors and
+maxima in products and field telescopes. Mixed integer and symbolic
+maxima support concrete offsets through 64. Transport from zero to
+one across the defining dimension of a V type applies the forward map
+and transports the result in the base family. A constant neutral base
+still retains that coercion.
+
+The reader keeps quotes through tokenization and interprets a mark
+only when the name, `@` and decimal index touch. `ks.skip-name`
+skips nearer bindings of that spelling. It distinguishes a reference
+to a global from a mark beyond the scope. Escaped quoted names and
+ambiguous constructor names still have gaps.
+
+Record transport and composition build two prefixes in field order.
+The first holds the fillers at a variable dimension so later field
+types can depend on them. The second holds the endpoint values.
+Composition projects each tube at its own dimension and transports
+later components to the endpoint before composing them.
+When comparing checked path applications under matching projections,
+the path and dimension determine the result. Endpoint annotations can
+differ by record eta. A line constructor with two computed endpoints
+can use earlier methods to check its path method before reduction.
+
+Lean checks include dependent application, let types, symbolic universe
+bounds, some mutual declarations, projections, arithmetic, inductive telescopes
+and recursor name collisions. Natural literal reductions include bitwise
+operations and shifts within the exact range of the evaluator. For
+size-limited multiplication, powers and left shifts, the checker uses
+base-65536 digits and counts storage in 64-bit words. The suite verifies
+the byte limit against the upstream numeral test's setup script.
+
+During declaration replay, word-sized natural division by zero yields
+zero and the remainder is the dividend. NUMS reduces a closed
+`BitVec.ofFin` when the supplied finite bound agrees with the width
+and the value fits. A natural decision procedure reduces only for its
+corresponding comparison and operands. The arithmetic checker also
+evaluates constant modular subtraction and nonzero certificates used
+by Lean's commutative ring solver. It compares the proposed residue
+with the computed one. Symbolic polynomials remain outside these rules.
+
+`ks.lean-generalize` checks a goal before and after abstracting a
+discriminant. A match with a dependent result can require explicit
+transport when splitting changes its index.
+
+`ks.lean-decide` checks the sort of a closed proposition before
+reducing it. It handles natural comparisons, proof-independent
+quantification below a literal natural through 4096 and equality
+over a singleton `PUnit`. An opaque operand can leave a decision
+open. The comparison exercises the kernel terms. Lean's own guards
+check tactic diagnostics and proof caching.
+
+`ks.lean-reflect` reports the assumption introduced by a successful
+native decision. Rechecking a proof using that assumption retains it
+as a dependency. Existential natural multiples use a quotient witness
+checked against the original equation. `ks.lean-reprove` checks a
+replacement term at a declaration's type under a fresh name.
+
+For monomorphic data records, projection reduction follows the function
+spine through transparent definitions, beta steps and lets. A saturated
+constructor exposes just the selected field. The other arguments stay
+unevaluated. List constructor indices and natural Boolean equality can
+feed kernel reductions of shifts, masks and reflexivity proofs. Lean
+checks its own elaboration diagnostics and heartbeat limits.
+
+The `Nat.rec` reduction handles literal scrutinees through 512 and
+function-valued results. The Ackermann comparison uses nested natural
+recursors for the two equations and checks the resulting equality.
+Lean checks the simplifier and kernel counters in its own transcript.
+For the two-variable integer arithmetic comparison, NUMS enumerates
+pairs of right-hand sides. It checks divisibility by the determinant,
+charging a step per row and pair. A singular system, excessive word
+bounds or insufficient budget leaves the check open. Lean runs its
+own arithmetic solver with the fixture's budgets.
+
+The indexed singleton comparisons use specialized accessibility
+recursors with the original padding and index permutations. Reduction,
+application congruence and proof irrelevance compare each pair directly.
+The comparisons check a stuck recursive field and a stuck result sort
+separately. The projection example checks that a data field stays
+inaccessible through a proposition alias. Lean builds the full
+declarations and checks the upstream error guards.
+
+Refinement keeps earlier goals in order and inserts only new goals
+referenced by the replacement. Delayed assignment checks cover both
+the signature and body, including an assigned function applied to
+only some of its arguments. The comparison uses explicit proof
+arguments and imported instances after elaboration.
+
+For a private constant whose name has already been resolved,
+`ks.lean-alias` checks the alias at the same universe parameters.
+It refuses a name used at any universe instance and preserves the
+restriction on unsafe declarations. Lean handles module lookup,
+scope changes and compilation of the command.
+
+The constructor checker compares a nonrecursive field telescope
+with the result universe under a uniform sort parameter. For
+`noConfusionType`, the comparison starts after constructor selection.
+It constructs the diagonal continuation with equality at convertible
+field types and heterogeneous equality across different fibers.
+
+Nested declarations can resolve ordered delayed assignments and close
+over the variables their bodies and binder types use. The comparison
+supplies the pattern constructors for strict subterm checks. It does
+not infer a termination measure for a general recursive group.
+
+`ks.level-equivalent` compares normalized maxima by base and successor
+offset. Conditional `imax` components retain their argument structure.
+Lean reduces `imax 1 u` to `u` but rejects reassociating nested
+conditional maxima even when they agree at every concrete assignment.
+
+`ks.projection-register` checks a projection declaration before recording
+its abbreviation hint and reducibility. Class fields default to
+semireducible. Changing this status preserves the hint. `ks.share-common`
+unfolds marked abbreviations under binders and folds kernel projections
+to the registered functions unless folding is disabled. `ks.share-inc`
+reuses already admitted terms within the same environment and policy.
+
+`ks.nat-gcd` uses binary gcd on these digits and Euclidean division for
+small operands. Addition and truncated subtraction propagate carry and
+borrow. Division currently accepts operands fitting a nonnegative
+signed word. `ks.nat-law` compares closed natural expressions. It can
+factor a shared multiplier out of gcd, reduce two Mersenne operands
+using the gcd of their exponents, and recognize an odd product coprime
+to a power of two. This checks the large equations without allocating
+their full values. The upstream timing guard runs in Lean only.
+For subtraction, `ks.subtraction` compares digit arithmetic with
+the word evaluator. It checks the borrow across the UInt64 boundary
+separately from truncation at zero for small naturals.
+
+For string literals, BMF supplies Unicode scalar lists. Following
+[Lean's string literal proofs](https://github.com/leanprover/lean4/blob/819816b2e0a3bf405af45ae5c7af2491d8f5bee6/src/Lean/Meta/StringLitProof.lean),
+`ks.string-witness` locates a differing character or the end of a
+prefix. `ks.string-check` checks the projection, the direction of the
+prefix claim or reflexivity. Its bound measures positions visited by
+the projection. Lean checks its own unfolding threshold separately.
+
+The call-by-value benchmarks run with `TEST_BENCH=1`. Lean checks its
+generated proofs. NUMS checks the underlying computations using a
+bounded decision for prime powers, replay of the divisor filter and
+replay of merge trees down to individual list elements. For the
+imperative-language benchmark, `ks.imp-run` evaluates skip, assignment
+and sequence with a depth bound. It checks signed arithmetic for
+overflow and keeps exhaustion distinct from an unsupported operation.
+NUMS does not import Lean's tactic proof objects. A file still gets
+one verdict across all inputs.
+
+`ks.finite` checks bounded natural comparisons with a tail call and
+short-circuits on the first counterexample or witness. `ks.finite-fin`
+gets the bound from a literal `Fin` type. The Boolean match comparison
+checks both quantified theorems and the exclusion conditions for
+their patterns. `ks.match-proof` specializes constructor disjointness
+at the first unequal position. A condition must conclude `False`,
+even when the surrounding goal has more binders.
+
+`ks.float-decimal` converts nonnegative decimal significands with
+exponents from −400 through 400. `ks.float-op` adds or multiplies
+nonnegative finite binary64 encodings. Both paths round an exact ratio
+to nearest with even ties, including at the subnormal boundary.
+Negative encodings, nonfinite operands and overflow remain open.
+
+`ks.cbv-eval` separates conversion from kernel unfolding. An opaque
+call retains its arguments under both inline hints. A directed equation
+can rewrite the call after its two sides agree under kernel reduction
+on the declared pattern. The comparisons cover variable and literal
+patterns, stuck matches and projections. `ks.cbv-goal` permits kernel
+reflexivity for whole goals and keeps the conversion result for a
+decision or a rewrite on one side.
+
+`ks.zero-proof` checks the endpoints of additive identity rewrites
+by congruence under sums, equality and nondependent implications.
+`ks.zero-telescope` extends this comparison under natural lambda and
+universal binders. The simplifier benchmarks reconstruct the source
+and simplified terms at each upstream depth, including open bodies.
+Lean checks its own generated proof. NUMS checks the corresponding
+equality, without importing Lean's proof term. The oracle requires a
+kernel timing and a nonempty proof for each expected benchmark row.
+`ks.zero-congr` extends the comparison to applications and products.
+`ks.have-normal` tracks binder positions as it simplifies nondependent
+natural lets. A removed zero binding leaves a marker so a surviving
+reference to it blocks the reduction.
+
+`ks.imp-exec` shares sequencing, assignment and fuel accounting between
+checked integer execution and symbolic word execution. In the word
+fragment, `ks.word-exec` requires one input followed by local assignments
+and skips. Each value records a coefficient of the input and an offset,
+both modulo 2³². The final local must have coefficient one and offset
+zero. For the natural state benchmarks, `ks.state-loop` tracks displacement
+from the arbitrary starting state and checks guarded subtraction against
+the state before each addition.
+
+`ks.and-check` follows matching natural binders in a theorem and
+proof, then checks the shared tails, constructor arguments and
+reflexivity witnesses in a chain of conjunctions. The upstream
+benchmark runs with its tracked argument and expected output.
+`ks.exception-loop` checks the state and exception behavior of the
+get, throw and set example. Its Lean run builds the case and driver
+in a temporary module directory and requires zero residual obligations.
+
+`ks.affine-proof` checks signed linear combinations of equalities
+and order bounds. It checks both directions for equality and requires
+nonnegative weights on order bounds. `ks.linear-call` uses congruence
+when the function heads agree. The comparison supplies coefficients
+and represents repeated opaque applications by a common variable.
+Out-of-range products and overflowing sums cannot certify a goal.
+
+`ks.rat-derive` clears positive scalar denominators before calling
+the affine checker. It keeps the original variable indices and requires
+a nonzero multiplier to infer a strict order split from disequality.
+An identically zero difference contradicts a disequality.
+
+`ks.lean-mutual` handles unary families from Type to Type with one
+direct recursive field per constructor. It compares the parameters by
+conversion and returns the signatures as written. For nonrecursive
+families without parameters, constructor fields may use sorts, bound
+variables and function spaces within the declared universe.
+`ks.lean-uniform` visits recursive occurrences before reduction,
+including unused arguments and indices. `ks.nested-signature` checks
+unary nesting through supplied strictly positive type constructors.
+It checks a single signature. It does not generate nested recursors.
+
+For an applied record, `ks.applied-project` looks up the precise
+universe instance and substitutes the parameters behind preceding
+fields. A projection from a proposition must pass the proof check
+for every field up to and including the requested one. Conversion
+of projections compares the owner, index and receiver. Conversion
+of constants compares their universe arguments in order.
+
+`ks.lean-list-rule` reduces specialized length and structural recursion
+on lists. `ks.lean-iota` uses the registered constructor and arity for
+a specialized single-constructor eliminator. A neutral scrutinee
+leaves the elimination in place.
+
+`ks.lean-branch` checks definitions and theorems in order. A subsequent
+alternative starts from the original environment after a rejected
+declaration. An unsupported check stops the search.
+
+`ks.lean-structural` builds the history used by specialized natural and
+list recursors. A step can read results for earlier inputs through pair
+projections. The translation specializes the helper signatures and erases
+the type arguments of those pairs. `ks.lean-wf` reduces natural-valued
+recursion after erasing decrease proofs, checking strict descent on each
+call. Both evaluators bound literal natural inputs or initial measures
+at 256. A neutral measure keeps the application available for conversion.
+Declarations using `sorry` retain an explicit assumption in their
+translation. A successful check of such a declaration says nothing
+about the truth of the assumed proposition.
+`ks.lean-recover-goals` retains unsolved goals in the diagnostic and
+can construct a pending value with explicit `sorryAx` dependencies.
+It never extends the checked environment.
+
+`ks.lean-zeta-check` checks the input and output types and compares
+the proposed output with capture-avoiding let substitution under
+binders. A projection reduces on the saturated constructor of a
+matching nonparametric data record.
+
+Bit-vector literals reduce modulo their width, including width zero.
+`ks.bit-eval` evaluates primitive expressions under literal bindings.
+It handles arithmetic, comparisons, bit access, extraction, shifts,
+rotations and width changes on nonnegative immediate payloads through
+64 bits. Concatenating two words can also return a wide digit vector.
+Operations requiring an unsupported intermediate return `ks.open`.
+For identities involving two variables and only pointwise Boolean
+operations, `ks.bit-table` checks all four assignments at each bit.
+Array reductions read literal
+lists. `ks.lean-define` registers a checked transparent definition at a
+supplied universe instance. Conversion descends under paired binders
+and uses imported structure descriptions for empty-record equality.
+For a closed monomorphic partial block, NUMS checks the signatures before
+allowing recursive calls. It checks every body before returning the new
+environment. Safe declarations cannot use those partial constants.
+An exported partial constant becomes an unsafe axiom stub. Import checks
+its type in the receiving environment and preserves the safety flag.
+The module tests build the producer with Lean in a temporary directory
+and read its compiled interface from the consumer. NUMS models the
+interface as nodes. It does not decode Lean's binary module format.
+
+`ks.lean-axiom` checks cancellation on entry. The interrupt test sets
+the token before the declaration reaches the kernel. NUMS does not
+exercise the C++ exception path. `ks.local-eval` checks and reduces an
+expression with a temporary helper and returns the caller's original
+environment. The evaluation test checks Boolean and list case reduction
+and adds the persistent declaration to that original environment.
+
+`ks.stage-theorem` keeps unchecked syntax in a pending record outside
+the trusted context. `ks.replay-theorem` checks it in the receiving
+environment. `ks.replay-ctor` checks a nullary constructor against the
+original closed family's ordered signatures. The LeanChecker comparison
+builds each translated module with Lake and runs the upstream checker
+in a temporary copy. A rejection must match the expected exit code and
+diagnostic. NUMS compares the corresponding declaration and error kind.
+
+Local expression checking can resolve a free variable from the context.
+Global declarations reject free variables, including those hidden in
+annotations. For diagnostics, `ks.recover-decl` checks a failed opaque
+declaration with a local placeholder type from `sorryAx`, or a failed
+theorem with its declared type. Its recovery record retains the original
+error, the local branch and the assumptions introduced by recovery.
+The caller's environment stays unchanged. The comparison checks the
+recovered dependencies and the rejection independently of log timing.
+
+`ks.lean-instance-decl` takes a postponed class goal and candidate
+expressions in the context of a definition's first binder. It checks
+their inferred types in order and lifts the selected term under nested
+binders. The resulting declaration goes through `ks.lean-declare`.
+An unsolved class goal reports `lean.synthInstanceFailed`. Submitting
+the unresolved declaration directly fails the kernel closure check.
+The translator supplies the candidates and their type arguments.
+`ks.lean-apply` checks an instantiated rule against the goal. When the
+next premise is an instance binder it checks the supplied candidates
+in order and infers the type again after application. Missing
+instances make the rule inapplicable.
+
+For the deterministic timeout comparison `ks.lean-recurrence` counts
+the nodes of the recursive call tree while sharing the two most recent
+values. `ks.lean-fib-rfl` budgets a thousand unfoldings per unit and
+checks the witness and the claimed value if evaluation finishes.
+This models exhaustion on the upstream input. The unfolding count
+does not predict Lean's allocation counter on other inputs.
+
+The quotient preflight checks the equality signature, its reflexivity
+constructor and all four reserved names before any insertion.
+`ks.replay-quot` builds a local signature context in dependency order
+for `Eq`, `Eq.refl`, `Quot`, `Quot.mk` and the supplied soundness axiom.
+It uses the universe name `u` and does not install quotient reduction rules.
+The replacement-axiom comparison specializes natural number operations
+and checks the same proof with both types of `propext`. Application
+checking reports a mismatch for a function type where a constant type
+is expected after reduction.
+
+For derived theorems, `ks.realize-group` uses the first declared name
+as its key. The other names can belong to different namespaces.
+The first use returns the extended branch and its trace only after
+all declarations check. Reusing that
+branch suppresses a duplicate trace. The test supplies the branches
+explicitly and does not exercise Lean's asynchronous scheduler.
+The bit-vector tests check explicit proof terms after unfolding notation.
+They do not run Lean's tactic engine inside NUMS.
+
+`ks.lean-audit` checks a follow-up theorem in a local context with
+assumptions for definitions rejected for unresolved metavariables. It reports
+direct dependencies on those assumptions and exports no declarations.
+`ks.lean-depth` walks nested unary applications with constant domains and
+codomains. It uses the [pinned kernel's depth multiplier](https://github.com/leanprover/lean4/blob/819816b2e0a3bf405af45ae5c7af2491d8f5bee6/src/runtime/interrupt.cpp#L57-L81).
+The ordinary declaration checker has no general recursion budget yet.
+The family checker handles empty families, nullary constructors and
+the restricted constructor telescopes described above. It can report
+an invalid projection in a larger signature. General inductive admission,
+elaboration and tactic execution remain open. The local universe grid
+compares normalization and positive bounds against concrete assignments.
+It contributes no votes to the upstream suite. To inspect
+the NUMS package with its dependencies, run
+`printf '%s\n' nums/core-terms.ck nums/lang-python.ck | ./ck text nums/write-text.ck`.
+
+### Comparing kernel judgments
+
+The local grids above check examples against calculated answers.
+The separate [kernel comparison](../ground/kernel-cases.ck) sends
+the same NUMS trees to two upstream checkers. Build the
+[AnTT executable](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/antt)
+with `cargo build --locked -p antt` from its workspace. Use the
+[Lean 4.33.1 release](https://github.com/leanprover/lean4/releases/tag/v4.33.1).
+
+```sh
+make compare-kernels ANTT=/path/to/antt/target/debug/antt LEAN=/path/to/bin/lean
+./ck text ground/kernel-cases.ck
+```
+
+The second command shows the generated inputs and NUMS verdicts.
+The first runs AnTT on fresh core declarations with caching disabled.
+Lean receives expression objects in a definition passed directly to
+`Kernel.Environment.addDeclCore`. Each trial starts in the original
+environment. A parser failure, missing result, unexpected exception
+or checker disagreement fails the run. The native gate runs the NUMS
+side without requiring either external executable.
+
+The denominator for each language is the constructor inventory above.
+A row earns credit for an accepted declaration and a rejected neighbor
+that agree across all tested contexts. The same pair runs closed and
+under one and two additional binders in AnTT or lets in Lean. Repetitions
+add no credit. Unsupported rows stay in the denominator. The comparison
+requires at least four fifths in each language. The score describes
+these judgments only. It gives no estimate of the fraction of upstream
+programs, inference rules or libraries that NUMS can check.
+
+`tt.judge` takes the same inputs as `tt.typed` plus trusted
+`(tt.entry reference canonical-type)` rows. The comparison supplies a
+small signature corresponding to the AnTT declarations and Lean imports.
+This comparison assumes their types. The upstream suite exercises
+declaration checking separately. The Lean fragment includes literals, selected
+constant instances, pair projection and a declared level parameter.
+Open free variables and term and level metavariables have no positive
+declaration case here.
+
+AnTT checks dependent record formation and introduction, total subtype
+boundaries, systems with closed faces, interval and proof domains,
+unary extensions with empty boundaries, coercion, single-index transport
+in a constant family and composition, boxes and caps with empty tubes.
+`antt.dlam` introduces an interval function and `antt.elam` introduces
+an extension. They have different checking rules. General face contexts,
+nonempty tubes and V-types remain open. Conversion omits general eta,
+proof irrelevance and unfolding globals. The carry proof in
+`nums/antt.ck` remains a separate arithmetic judgment.
 
 ## Writing a package in a language
 

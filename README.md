@@ -294,12 +294,12 @@ the count, take the counter off again.
 printf '/ck.demo\n(held #1002)' | ./ck text region/ask.ck region/all.ck
 ```
 
-It can be told to make itself faster. Start a recursion that takes a quarter of a minute, and from
-a second terminal have it looked at and asked to compile what it is in most; it ends within a
-second.
+It can be told to make itself faster. Start a recursion bound to a name that takes some seconds,
+and from a second terminal have it asked to compile what it spends most steps in; it ends soon
+after, with the same answer.
 
 ```bash
-printf '(call {n | (if (lt n 2) n (add (call (self) (sub n 1)) (call (self) (sub n 2))))} 38)' | ./ck text lens/to-nodes.ck lens/all.ck > slow.ck
+printf '(seq (layer (bind demo.fib {n | (if (n < 2) n ((demo.fib (n - 1)) + (demo.fib (n - 2))))})) (demo.fib 36))' | ./ck text lens/to-nodes.ck lens/all.ck > slow.ck
 ```
 
 ```bash
@@ -310,8 +310,8 @@ CK_FB=/ck.demo ./ck run slow.ck
 printf /ck.demo | ./ck text region/warm.ck
 ```
 
-That looks at the run three hundred times, finds the recipes it is in most and asks it to compile
-them.
+That reads the bound recipes the run has spent the most steps in, `make ask
+Q='region("/ck.demo") saved("heaviest")'`, and asks it to compile them.
 
 ## Check it
 

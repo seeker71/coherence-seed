@@ -2,6 +2,7 @@ define verify_stewardship
 @set -eu; $(SAID) \
   stewardship_root=$(scratch_dir); \
   $(call fixture_worker,$$stewardship_root); \
+  $(call exchange_worker,g,$$stewardship_root) \
   for scene in normal before collected; do work="$$stewardship_root/$$scene"; mkdir "$$work"; \
   mkdir "$$work/private" "$$work/letters"; \
   printf '#32' > "$$work/none"; \
@@ -12,7 +13,6 @@ define verify_stewardship
   printf %s "$$2" > "$$work/mode"; \
   ./ck text "$$1.ck" 3<"$$work/mode" 4<"$$work/$${5:-none}" <"$$work/$$3" > "$$work/$$4"; \
   }; \
-  g() { case_value ground/circle-exchange "$$@"; }; \
   v() { case_value value/cases "$$@"; }; \
   change() { \
   g change "$$2" update "$$3"; \
@@ -20,9 +20,9 @@ define verify_stewardship
   }; \
   allow_scope() { \
   word "\"$$2\"" > "$$work/nonce"; \
-  g permit "$$1" permit nonce; \
+  g permit "$$1" @permit nonce; \
   g ticket "$$1" ticket nonce; \
-  change circle/authorize permit issued issued; \
+  change circle/authorize @permit issued issued; \
   change circle/listen ticket listened listened; \
   }; \
   post() { ./ck text value/post.ck 3<"$$work/channel" <"$$work/ticket"; }; \
@@ -107,8 +107,8 @@ define verify_stewardship
   test ! -e "$$original"; account B 32 0 0; \
   cp "$$work/none" "$$original"; disagreement none work-scope; \
   mv "$$work/collected" "$$original"; post | cmp - "$$work/service"; \
-  g open none opening; g silence opening silence; g decline opening refusal; \
-  v grant permit consent; v invitation work-scope invitation ticket; \
+  g open none @opening; g silence @opening silence; g decline @opening refusal; \
+  g materialize @permit permit; v grant permit consent; v invitation work-scope invitation ticket; \
   cp "$$work/private/listening" "$$work/before-stop"; change circle/listen none listened listened; \
   ./ck text circle/receive.ck 3<"$$work/channel" <"$$work/ticket" > "$$work/paused"; \
   ./ck text witness/observe.ck 3<"$$work/invitation" 4<"$$work/before-stop" 5<"$$work/private/listening" <"$$work/paused" > "$$work/stopped"; \
@@ -148,7 +148,7 @@ define verify_stewardship
   account A 0 7 0; \
   account B 36 0 7; \
   denied share.ungranted post; \
-  change circle/authorize permit issued issued; \
+  change circle/authorize @permit issued issued; \
   post > "$$work/gift-replay"; \
   kind gift-replay value.given; \
   account B 36 0 7; \

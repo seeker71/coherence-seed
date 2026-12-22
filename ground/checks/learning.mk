@@ -71,36 +71,36 @@ set -eu; $(SAID) \
   $(call fixture_worker,$$rounds); \
   digest() { fixture d "$$1"; }; \
   run() { printf %s "$$1" >"$$work/mode"; ./ck text ground/owned-study.ck 3<"$$work/mode" 4<"$$work/$${3:-none}" 5<"$$work/$${4:-none}" <"$$work/$$2"; }; \
-  g() { printf %s "$$1" >"$$work/mode"; ./ck text ground/circle-exchange.ck 3<"$$work/mode" 4<"$$work/$${4:-none}" <"$$work/$$2" >"$$work/$$3"; }; \
+  $(call exchange_worker,g,$$rounds) \
   change() { g change "$$2" update "$$3"; ./ck text "$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
   begin() { \
    work="$$rounds/$$1"; mkdir -p "$$work/private" "$$work/letters"; \
    printf '#32' >"$$work/none"; for a in authority listening adapter-authority; do cp "$$work/none" "$$work/private/$$a"; done; \
-   printf %s "$$work" >"$$work/location"; word "\"$$2\"" >"$$work/nonce"; g channel location channel; g identity none genesis; \
+   printf %s "$$work" >"$$work/location"; word "\"$$2\"" >"$$work/nonce"; g channel location channel; g identity none @genesis; \
   }; \
   admit() { \
   protocol=$$(digest "$$work/protocol"); word "(teach.material [bytes $$(digest "$$work/data")] \"$$work/letters\" [bytes $$parent] [bytes $$parent] [bytes $$protocol])" >"$$work/material"; \
-  ./ck text learning/source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/data" >"$$work/source"; g permit source granted nonce; g ticket source ticket nonce; \
+  ./ck text learning/source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/data" >"$$work/source"; g permit source @granted nonce; g ticket source ticket nonce; \
   ticket="$$work/ticket"; if test "$${1:-}" = mesh; then \
     $(verify_teaching_mesh); ticket="$$work/mesh/opened"; \
     if ./ck text learning/teach.ck 3<"$$work/channel" <"$$ticket" >"$$work/refusal"; then exit 1; fi; \
     test "$$(cat "$$work/refusal")" = "fault $$(word share.ungranted)"; test -z "$$(ls -A "$$work/letters")"; \
   fi; \
-  change circle/authorize granted genesis issued; change circle/listen ticket genesis listener; \
+  change circle/authorize @granted @genesis issued; change circle/listen ticket @genesis listener; \
   ./ck text learning/teach.ck 3<"$$work/channel" <"$$ticket" >"$$work/round"; \
   set -- "$$work/letters/"*; test "$$#" = 1; cp "$$1" "$$work/received"; g bytes received admitted; cmp "$$work/data" "$$work/admitted"; \
   }; \
   activate_artifact() { \
-  ./ck text learning/artifact-scope.ck 3<"$$work/plan" 4<"$$work/parent" 5<"$$work/fit" 6<"$$work/shuffled" <"$$work/round" >"$$work/derivative"; g permit derivative allowed nonce; \
-  cp "$$2" "$$work/letters/$$1.artifact"; change learning/allow allowed genesis approved; \
+  ./ck text learning/artifact-scope.ck 3<"$$work/plan" 4<"$$work/parent" 5<"$$work/fit" 6<"$$work/shuffled" <"$$work/round" >"$$work/derivative"; g permit derivative @allowed nonce; \
+  cp "$$2" "$$work/letters/$$1.artifact"; change learning/allow @allowed @genesis approved; \
   ./ck text learning/activate.ck 3<"$$work/channel" 4<"$$work/plan" 5<"$$work/parent" 6<"$$work/fit" 7<"$$work/shuffled" <"$$work/round" >"$$work/active"; \
   }; \
   listen_to_observations() { \
     ./ck text learning/intent-evaluation-source.ck 3<"$$work/channel" 4<"$$work/material" <"$$work/statements" >"$$work/source"; \
-    g permit source granted nonce; \
+    g permit source @granted nonce; \
     g ticket source ticket nonce; \
-    change circle/authorize granted genesis issued; \
-    change circle/listen ticket genesis listener; \
+    change circle/authorize @granted @genesis issued; \
+    change circle/listen ticket @genesis listener; \
   }
 endef
 
@@ -229,7 +229,7 @@ define verify_derivative
   printf '#32' > "$$work/none"; for register in authority listening adapter-authority; do cp "$$work/none" "$$work/private/$$register"; done; \
   printf %s "$$work" > "$$work/location"; printf '[#2 31]' > "$$work/nonce"; \
   case_value() { printf %s "$$2" > "$$work/mode"; ./ck text "ground/$$1.ck" 3<"$$work/mode" 4<"$$work/$${5:-none}" <"$$work/$$3" >"$$work/$$4"; }; \
-  g() { case_value circle-exchange "$$@"; }; \
+  $(call exchange_worker,g) \
   t() { case_value teaching-case "$$@"; }; \
   change() { g change "$$2" update "$$3"; ./ck text "$$1.ck" 3<"$$work/channel" <"$$work/update" >"$$work/$$4"; }; \
   begin() { ./ck text learning/teach.ck 3<"$$work/$${2:-channel}" <"$$work/$$1"; }; \

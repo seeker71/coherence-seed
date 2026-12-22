@@ -77,34 +77,51 @@ one adds a lens row and no rule, so no node written under version 1 becomes malf
 
 A node whose blueprint is not a catalogue entry is any leaf or any composite.
 
-**Where numbers come from.** Below 128 an entry is declared: the bootstrap's operations and the encoding's own, which a part
-names without a record (section 8). From 2^56 to 2^62 lie the packed coordinates of `spec/nums.md`. An entry that names a
-definition, a recipe or a lazy one bound in a node file, takes its number from what the definition is: the first seven bytes of
-its content identity (`form/content-name.ck`, the id of the recipe with what it calls named by their identities, a group that
-calls itself named whatever its order) and the low six bits of the eighth, added to 2^62, so it lies from 2^62 to 2^63 - 1 and
-is one number of the 63 bits a signed word holds. The word is a row beside it and no part of it: changing a word changes no
-number, and changing what a definition is changes its number and those of the definitions that call it. An entry that names no
-definition (a record's tag, an area, a blueprint), and a word whose definition is not written yet, has no content to derive
-from. It holds the number its spelling derives (`make mint`): the first six bytes of the id of the word's text, added to
-2^48, so it lies from 2^48 to 2^49 - 1, is the word's alone whatever else the lexicon holds, and two branches that mint the
-same word agree while two that mint other words do not meet. A minted word that names a definition holds it until `make
-settle` gives the definition the number of its content; any other keeps it. Two definitions whose content is the same (a
-recipe that answers 4, under two words) are one definition by content and have one number between them, so they keep theirs
-until their content tells them apart. Two branches that each add one of them under a word of their own have both moved to
-that number by the time they meet; a lexicon keeps one word for a number, since a view shows what was written, so the join
-names the two words as twins and a person keeps one word or gives one content what tells it apart. A definition whose content holds its own word as data (a quoted self-name, or a table
-that names the recipe reading it) keeps its number too, since no number could satisfy it, as does a word the files bind
-two ways (a part replaced as it loads), whose content is whichever binding came last, and an entry of the catalogue keeps
-its coordinate. `make settle` derives the numbers of the node files the Makefile
-lists as settled and of those it is given, once, renumbers every stored file into a stage and moves them in when each shows
-the same words there as before. One renumbering leaves nothing to move: a call names its callee by identity, so no number is
-read there, and a definition that quotes another holds the quoted number as data, so the derivation gives it the number it
-will hold after the move (what is quoted first, then what quotes it, in rounds of one run).
+**Stable references.** Below 128 an entry is declared by the bootstrap or the encoding.
+Numbers from 2^56 to 2^62 (exclusive) are packed coordinates. Existing definitions retain
+their assigned numbers, including the high range originally allocated from content.
+`make mint` allocates a new entry from the first six bytes of the initial word's text id
+plus 2^48. Allocation refuses a collision. Keep that number on rename. Editing a body
+does not change the entry, and two entries may have identical bodies.
 
-A word takes its content's number when its definition is written and settled; before that it has no content, and the lens
-needs a number to read the definition that names it. So the spelling's number is where a definition's word waits between
-`make mint` and `make settle`, and settled-held refuses a definition of the settled files left there. For an entry that names
-no definition it is the number for good.
+**Binding versions.** `make settle` reconstructs the numeric environment for SETTLED and
+PACKAGES and publishes it locally as `.ck-bindings` after checking its rows and lexicon.
+The snapshot is regenerable. Each `nums.binding-version` records the stable entry, the
+full id of its active recipe, the full dependency digest from `form/content-name.ck`,
+direct and quoted references and whether distinct bodies bind the entry. The dependency
+digest accounts for recursive groups. A quoted entry denotes the reference itself.
+Rows follow the last occurrence of each entry in the source manifest. Host loading
+order does not enter the environment id. This id does not prove that a
+replacement satisfies a contract or authorize its execution.
+
+Within a running process, Form remembers each binding and the references
+that entered its digest. When bindings change, it compares those inputs and
+walks the reverse references from changed entries. It clears a visited entry
+before following its callers, so cycles terminate. The next lookup rebuilds
+the affected recursive groups. A quoted reference keeps its number. A
+trailed marker distinguishes the current view from one undone by backtracking.
+Each enumeration computes positions relative to its requested starting point.
+
+Save the snapshot before an edit, run `make settle` again and use
+`make -s binding-delta BEFORE=path` to inspect additions, removals, body edits,
+dependency changes and changes of edges. A changed dependency digest alone cannot
+decide whether a particular compiled caller needs to be rebuilt. The answer depends
+on what its compiler consumed. `make identity-replay` exercises a NUMS argument-slot
+edit in a private tree and compares the delta with the two views and the bytes of
+all other tracked files.
+
+`make identity-audit` exercises a clean tracked revision on a Mac with both
+processor runners. The printed directory keeps the revision, a status log,
+replay and installation results, an incremental compilation CSV, and native
+and translated checks. The environment check compares the entire binary
+snapshot on the two processors, including dependency lists in order. A
+missing runner leaves that comparison incomplete. A successful run seals
+the files with a SHA-256 manifest. `make bench-installations` installs each
+package twice and compares both sets of plans with fresh compilation. The
+audit requires the same packages and body counts as the incremental run
+and no new compilations on the second installation. Installation timings
+include checking and binding the declarations.
+Run the full and deep repository gates separately.
 
 ## 5. Leaf rules
 

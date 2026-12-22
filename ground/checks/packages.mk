@@ -136,8 +136,8 @@ RUST_DEEP_DRIVER = rustc --edition 2021 -C opt-level=2 -C debug-assertions=off
 ends_started = ends() { for k in $$(pgrep -P $$1 2> /dev/null); do kill -STOP $$k 2> /dev/null && (ends $$k); kill -9 $$k 2> /dev/null || :; done; }; trap 'exit 1' HUP INT TERM
 
 # $(call stage_folder,FOLDER) makes FOLDER begin its starts with the stage's leaves and the passes (AArch64), as the full run
-# does for the targets Form's estimator says emit for.
-stage_folder = CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck" > /dev/null; CK_IMAGES=$(1) ./ck run ground/add.ck > /dev/null
+# does for the targets Form's estimator says emit for. A start of it that fails says which and what it said, as its last words.
+stage_folder = for staged in 1 2; do said=$$(if [ $$staged = 1 ]; then CK_NO_BOOT=1 CK_IMAGES=$(1) ./ck run ground/add.ck "$$(pwd -P)/form/stage.aarch64.ck" "$$(pwd -P)/form/passes.aarch64.ck"; else CK_IMAGES=$(1) ./ck run ground/add.ck; fi 2>&1) || { echo "stage: start $$staged of 2 of the folder $(1) (1: the stage's leaves and passes, walked; 2: entered through them) ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; }; done
 # Each writer layout needs its own stage image. Compile once with room for the compiler,
 # then let the 128 MiB stage load that code for the renders. Compare Java and Python
 # with the walker and check the framebuffer for calls answered by compiled code.
@@ -158,7 +158,7 @@ define verify_packages
   if $(packages_arm); then \
     mkdir "$$work/stage"; export CK_IMAGES="$$work/stage"; \
     ( export CK_MEMORY_BYTES=1073741824; $(call stage_folder,"$$CK_IMAGES"); \
-      printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck > /dev/null ); \
+      said=$$(printf 'nums/write.ck\nnums/lang-java.ck\n' | ./ck text nums/write-text.ck 2>&1) || { echo "stage: the Java render that compiles the writer into the stage folder ended with $$?, saying: $$(printf %s "$$said" | tail -c 600)"; exit 1; } ) || exit 1; \
     if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then export CK_MEMORY_BYTES=1073741824; else $(call stage_folder,"$$CK_IMAGES"); fi; \
   fi; \
   no_more() { [ "$$2" -lt 999999 ] || { echo "packages: the $$3 were not counted"; exit 1; }; printf '%s %s %s\n' "$$1" "$$2" "$$3" >> "$$work/counts"; }; \
@@ -176,7 +176,10 @@ define verify_packages
         cp ground/checks/packages.mk "$$bt/ground/checks/"; cp nums/queries.ck nums/compilers-apart.ck nums/libraries.ck "$$bt/nums/"; \
         cd "$$bt" || exit 1; \
         $(MAKE) --no-print-directory ck; \
-        PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
+        counts() { PACKAGES_COUNTS_TO="$$work/base.counts" $(MAKE) --no-print-directory TURN="$(TURN)" TURN_DIR="$(TURN_DIR)" held-back-packages; }; \
+        counts || { git -C "$(CURDIR)" show "$$base:nums/libraries.ck" | cmp -s - nums/libraries.ck && exit 1; \
+          echo "packages: $(BASE)'s nodes do not render under this tree's nums/libraries.ck, so they are counted under their own"; \
+          git -C "$(CURDIR)" show "$$base:nums/libraries.ck" > nums/libraries.ck; counts; } ) > "$$work/base.out" 2>&1 & based=$$!; fi; fi; fi; \
   compiled() { printf '%s\n%s\n' 'saved("compiled")' "$$1" | ./ck text nums/ask.ck; }; modules() { compiled "$$1" | awk -F'\t' '{ print $$1 ":" tolower($$2) }'; }; \
   mkfifo "$$work/turns"; exec 9<> "$$work/turns"; printf '%$(MUTANTS_AT_ONCE)s' '' >&9; \
   pool=; pooled() { dd bs=1 count=1 <&9 > /dev/null 2>&1; { ( "$$@" ) || : > "$$work/$$1.failed"; printf . >&9; } & pool="$$pool $$!"; }; \
@@ -197,13 +200,12 @@ define verify_packages
   printf '%s\nc d' "$$work/minted.ck" | ./ck text lens/mint.ck | cmp -s - "$$work/minted.ck" || { echo "a name the lexicon has was minted again"; exit 1; }; \
   printf 'lens/words.ck\n' | ./ck text lens/mint.ck | cmp -s - lens/words.ck || { echo "minting nothing changed lens/words.ck"; exit 1; }; \
   $(SETTLED_NUMBERED); \
-  printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "settled" && (length($$3) != 19 || $$3 < "4611686018427387904" || $$3 > "9223372036854775807") { bad = 1 } END { exit bad }' || { echo "a number derived from content lies outside 2^62 and 2^63"; exit 1; }; \
-  test -z "$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "settled" { print $$3 }' | sort | uniq -d)" || { echo "two definitions took one derived number"; exit 1; }; \
-  test "$$(./ck text lens/hands.ck | awk -F'\t' '$$1 == "json.peek" || $$1 == "root" { printf "%s: %s; ", $$1, $$3 }')" = "root: declared; json.peek: derived from its content; " || { echo "lens/hands.ck did not say how a declared and a derived row came by its number"; exit 1; }; \
+  test "$$(./ck text lens/hands.ck | awk -F'\t' '$$1 == "json.peek" || $$1 == "root" { printf "%s: %s; ", $$1, $$3 }')" = "root: declared; json.peek: permanent definition; " || { echo "lens/hands.ck did not say how a declared and a legacy row came by its number"; exit 1; }; \
   printf '%s\n%s\n%s\n%s' translation/json.ck -1 -2 '(bind json.peek' | ./ck text lens/replace.ck lens/all.ck > "$$work/json-edited.ck"; \
-  edited=$$(printf '%s\n' "$$work/json-edited.ck" | ./ck text lens/derive.ck); \
-  test "$$(printf '%s\n' "$$edited" | awk -F'\t' '$$1 == "json.peek" || $$1 == "json.digit?" { printf "%s %s ", $$1, $$4 }')" = "json.peek ok json.digit? settled " || { echo "an edit of json.peek did not move exactly the numbers of what it changes: $$(printf '%s\n' "$$edited" | awk -F'\t' '$$4 == "ok" { print $$1 }' | head -3 | tr '\n' ' ')"; exit 1; }; \
-  rebound() { printf '%s\n' "$$@" | ./ck text lens/derive.ck | awk -F'\t' '$$1 == "json.peek" { print $$2, $$4 }'; }; \
+  original=$$(printf '%s\n' translation/json.ck | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck); \
+  edited=$$(printf '%s\n' "$$work/json-edited.ck" | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck); \
+  { printf '%s\n' "$$original"; echo EDIT; printf '%s\n' "$$edited"; } | awk -F'\t' '/^EDIT$$/ { edit=1; next } !edit { e[$$1]="e" $$2; c[$$1]=$$3; d[$$1]=$$4; n++; next } { m++; if(e[$$1]!="e" $$2 || (c[$$1]!=$$3)!=($$1=="json.peek")) bad=1; if(d[$$1]!=$$4) { affected++; if($$1=="json.digit?") bad=1 } } END {exit bad || n!=m || affected<2}' || { echo "edited json.peek changed a reference or failed to invalidate its callers"; exit 1; }; \
+  rebound() { printf '%s\n' "$$@" | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck | awk -F'\t' '$$1 == "json.peek" { print $$2, $$5 }'; }; \
   test "$$(rebound "$$work/json-edited.ck" translation/json.ck)" = "$$(rebound translation/json.ck "$$work/json-edited.ck")" && rebound translation/json.ck "$$work/json-edited.ck" | grep -q ' rebound$$' || { echo "json.peek bound two ways in two files was not named rebound with the number it has, in either order"; exit 1; }; \
   if printf '%s\n(' "$$work/twice.ck" | ./ck text lens/mint.ck > /dev/null 2>&1; then echo "a name that cannot be a word was minted"; exit 1; fi; \
   printf '(bind lens.words {| (quote (list (lens.lexeme "a" root) (lens.lexeme "x" #500088685277468)))})' | ./ck text lens/to-nodes.ck lens/all.ck > "$$work/held.ck"; \
@@ -307,7 +309,7 @@ define verify_packages
   if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then (CK_FB=/ck.read.$$$$ CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/write.bml" > "$$work/read-back" 2>&1 || true) & fi; \
   sed 's/^    let MAY_FAIL: Int = 1;$$/    let MAY_FAIL: Int = 5;/' "$$work/write.bml" > "$$work/planted.bml"; \
   if cmp -s "$$work/write.bml" "$$work/planted.bml"; then echo "the plant in the BML of the writer changed nothing"; exit 1; fi; \
-  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then mkdir -p "$$work/cold/Library/Caches"; mkdir -m 700 "$$work/cold/digests" "$$work/cold/images"; (env -u CK_CODE HOME="$$work/cold" CK_DIGESTS="$$work/cold/digests" CK_IMAGES="$$work/cold/images" CK_MEMORY_BYTES=268435456 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
+  if [ -z "$${PACKAGES_COUNTS_TO:-}" ]; then mkdir -p "$$work/cold/Library/Caches"; mkdir -m 700 "$$work/cold/digests" "$$work/cold/images"; (env -u CK_CODE HOME="$$work/cold" CK_DIGESTS="$$work/cold/digests" CK_IMAGES="$$work/cold/images" CK_MEMORY_BYTES=335544320 ./ck run ground/writer-reads-back.ck < "$$work/planted.bml" > "$$work/read-back.planted" 2>&1 || true) & fi; \
   printf 'fault (#16)\n' > "$$work/planted"; echo 0 > "$$work/planted.rc"; \
   if answered "$$work/planted" > /dev/null; then echo "a fault was taken for an answer"; exit 1; fi; \
   : > "$$work/empty"; echo 0 > "$$work/empty.rc"; \
@@ -719,7 +721,8 @@ define verify_packages
     if grep -q '^import {[^}]*} from "\./bmf-items\.ts";$$' "$$work/copy.ts" && ! grep -q '^export function at(' "$$work/copy.ts"; then echo "a copy of a linked package was taken for an import of it"; exit 1; fi; \
     ./ck text nums/runtime-typescript.ck > "$$ts/form.ts"; \
     grep -q '^export function count' "$$ts/form.ts" && grep -q '^export function shl' "$$ts/form.ts" || { echo "the TypeScript runtime writer did not write the operations"; exit 1; }; \
-    errors=$$(cd "$$ts" && if deno check ./*.ts > check.out 2>&1; then echo 0; else sed 's/\x1b\[[0-9;]*m//g' check.out | sed -n 's/^Found \([0-9][0-9]*\) errors\{0,1\}\.$$/\1/p' | tail -1; fi); \
+    errors=$$(cd "$$ts" && if deno check ./*.ts > check.out 2>&1; then echo 0; else \
+      sed 's/\x1b\[[0-9;]*m//g' check.out | awk '/^Found [0-9]+ errors?\.$$/ { total=$$2 } /^TS[0-9]+ \[ERROR\]:/ { seen++ } /^error: Type checking failed\.$$/{ failed=1 } END { if(total) print total; else if(failed && seen==1) print seen }'; fi); \
     test -n "$${errors:-}" || { cat "$$ts/check.out"; echo "packages: the deno check errors in the TypeScript of the packages were not counted"; exit 1; }; \
     no_more deno-errors "$$errors" "deno check errors in the TypeScript of the packages"; \
     [ -n "$${PACKAGES_COUNTS_TO:-}" ] || test "$$errors" = 0 || { cat "$$ts/check.out"; echo "generated TypeScript modules failed to type-check"; exit 1; }; \
@@ -956,6 +959,7 @@ define verify_packages
   fi; \
   touch "$$work/counts"; if [ -n "$${PACKAGES_COUNTS_TO:-}" ]; then cp "$$work/counts" "$$PACKAGES_COUNTS_TO"; wait; exit 0; fi; \
   if [ -n "$$base" ] && [ -n "$$based" ]; then wait $$based || { status=$$?; tail -20 "$$work/base.out"; echo "packages: the run that counts $(BASE) ended with status $$status, and the lines above are all it said"; echo "packages: the counts of $(BASE) ($$short) were not asked: its packages did not hold under this check"; exit 1; }; \
+    grep '^packages: .* counted under their own$$' "$$work/base.out" || :; \
     mkdir -p "$(BASE_COUNTS)"; cp "$$work/base.counts" "$(BASE_COUNTS)/$$counted.$$$$" && mv "$(BASE_COUNTS)/$$counted.$$$$" "$(BASE_COUNTS)/$$counted"; \
     b=0; ls -t "$(BASE_COUNTS)" | while IFS= read -r f; do b=$$((b + $$(wc -c < "$(BASE_COUNTS)/$$f"))); [ $$b -le $(BASE_COUNTS_BYTES) ] || rm -f "$(BASE_COUNTS)/$$f"; done; fi; \
   while read -r name n what; do \
@@ -972,26 +976,23 @@ define verify_packages
   echo "packages: each package written in five languages, none faulting; each Java and C# names its own package and class, each Java documents every part, each TypeScript module exports"
 endef
 
-# Every definition of SETTLED has the number its content derives: the answer of lens/derive.ck, left in the shell's numbered, has
-# no row that settle would move (ok) and none whose derived number another holds (used). The packages check reads the rows further.
-SETTLED_NUMBERED = numbered=$$(printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 ./ck text lens/derive.ck) || { printf '%s\n' "$$numbered" | head -3; echo "settled: the numbers of SETTLED were not derived"; exit 1; }; \
-  stale=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$4 == "ok" || $$4 == "used" { print $$1 }'); \
-  test -z "$$stale" || { echo "a definition of SETTLED has not the number its content derives (make settle): $$(printf '%s\n' "$$stale" | head -3 | tr '\n' ' ')($$(printf '%s\n' "$$stale" | wc -l | tr -d ' ') in all)"; exit 1; }
+# Compare numeric references as strings. A shell number loses bits above 2^53.
+BINDINGS_VALID = printf '%s\n' "$$numbered" | awk -F'\t' 'NF != 5 || $$1 == "-" || $$2 !~ /^[0-9]+$$/ || seen["e" $$2]++ || names["w" $$1]++ || length($$3) != 64 || length($$4) != 64 || $$3 $$4 ~ /[^0-9a-f]/ || ($$5 != "bound" && $$5 != "rebound") { print "invalid binding", $$1; bad=1 } END { exit bad || !NR }'
+SETTLED_NUMBERED = snapshot=$$(printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck) || { echo "binding derivation failed"; exit 1; }; \
+  numbered="$$snapshot"; $(BINDINGS_VALID)
 
-# A word names a number that derives from content only while a definition of SETTLED holds it: lens/astray.ck names each word
-# whose number none holds, and each definition whose number no word names, which is what a merge that dropped a move leaves
-# (lens/derive.ck reads numbers and not words, so its rows alone answer that all is well). $(1) is the lexicon asked about.
+# Compare high-range references and the lexicon in both directions.
 ASTRAY = { printf '%s\n' $(1); printf '%s\n' "$$numbered" | awk -F'\t' '{ print $$2 }'; } | ./ck text lens/astray.ck
 WORDS_DERIVE = astray=$$($(call ASTRAY,lens/words.ck)) || { printf '%s\n' "$$astray" | head -3; echo "settled: the words were not held against the definitions"; exit 1; }; \
-  test -z "$$astray" || { echo "a word of lens/words.ck names a number that no longer derives from its content, or a definition has a number no word names (word, name, number):"; printf '%s\n' "$$astray" | head -8; exit 1; }
+  test -z "$$astray" || { echo "a word of lens/words.ck names a missing definition, or a definition has a number no word names (word, name, number):"; printf '%s\n' "$$astray" | head -8; exit 1; }
 
 # Each check plants its own small lexicons so simultaneous merges cannot change one another's input. json.peek's row is moved in a copy of the lexicon and must be named with the
 # definition it left. Two sides that each moved, added and removed words, the rows adjacent, merge to both sides' changes in
 # either order; the same word changed two ways, a word added at the number a word of the base holds, two words each side added
 # at one number derived from content (twins: one definition by content, named as such), a word one side removed and the other
 # moved, and a word written twice are each refused by name with OURS left as it was; and a joined file that holds a number no
-# word names is not stored. Definitions that quote ones whose numbers move (a lazy one, one quoting two in one list) and one that quotes those are derived once and
-# renumbered once, and a second derivation moves nothing. Two builders mint from one base, each in a branch of a git of its own: the same word, and one word each whose ids
+# word names is refused. Editing a quoted target preserves the reference. Two builders mint from one base,
+# one common word and one each whose ids
 # begin with the same three bytes (probe.b242 and probe.b1766, one number when a minted number was those bytes). One branch is
 # rebased onto the other through the driver make views names, and the lexicon it leaves holds every word of the base and each
 # new word once, at the number minting its name alone gives it. $(1) of WORD_N makes a word's number.
@@ -1000,7 +1001,9 @@ WORD_N = \#47000000000000000$(1)
 MERGE_AGAIN = $(MAKE)
 WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   peek=$$(printf '%s\n' "$$numbered" | awk -F'\t' '$$1 == "json.peek" { print $$2 }'); \
-  printf 'lens/words.ck\n%s 5000000000000000001\n' "$$peek" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/planted.ck"; \
+  printf '%s\n%s\n%s\n%s' lens/words.ck json.peek '\#5000000000000000001' '"json.peek"' | ./ck text lens/replace.ck lens/all.ck > "$$mw/planted.ck"; \
+  moved=$$(./ck text lens/continuity.ck < "$$mw/planted.ck"); \
+  test "$$moved" = "$$(printf 'json.peek\t5000000000000000001\t%s' "$$peek")" || { echo "settled: reassigned reference not identified: $$moved"; exit 1; }; \
   test "$$($(call ASTRAY,"$$mw/planted.ck"))" = "$$(printf 'word\tjson.peek\t5000000000000000001\nnumber\t-\t%s' "$$peek")" || { echo "settled: a word moved off its definition's number was not named with it"; exit 1; }; \
   view() { ./ck text lens/to-words.ck lens/all.ck < "$$1" | tr '\n' ' ' | tr -s ' '; }; \
   made() { printf '%s' "$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/$$1.ck"; }; \
@@ -1020,9 +1023,19 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   words taken "(lens.lexeme \"m\" $(call WORD_N,21)) $$a $$b $$c $$d $$g"; refused base ours taken '"are one definition by content (twins)'; \
   words onto "(lens.lexeme \"m\" $(call WORD_N,01)) $$a $$b $$c $$d $$g"; refused base base onto '"a" "one number with" "m"'; \
   made chain '(seq (bind \#281474976710700 {| 7771234}) (bind \#281474976710701 {| (quote \#281474976710700)}) (bind \#281474976710702 {| (\#281474976710701)}) (bind \#281474976710703 {| (tuple (quote \#281474976710701) (\#281474976710702))}) (bind \#281474976710704 (lazy (tuple (quote \#281474976710700) $$0))) (bind \#281474976710705 {x | (\#281474976710704 x)}) (bind \#281474976710706 {| (quote (list \#281474976710700 \#281474976710702))}))'; \
-  printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck > "$$mw/chain.rows"; test "$$(awk -F'\t' '$$4 == "ok"' "$$mw/chain.rows" | wc -l | tr -d ' ')" = 7 || { echo "settled: seven planted definitions were not all to move: $$(cat "$$mw/chain.rows")"; exit 1; }; \
-  printf '%s\n%s\n' "$$mw/chain.ck" "$$(awk -F'\t' '$$4 == "ok" { printf "%s %s ", $$2, $$3 }' "$$mw/chain.rows")" | ./ck text lens/renumber.ck lens/all.ck > "$$mw/chained.ck"; \
-  test "$$(printf '%s\n' "$$mw/chained.ck" | ./ck text lens/derive.ck | awk -F'\t' '{ print $$4 }' | sort -u)" = settled || { echo "settled: what quotes a moving definition moved again after one renumbering"; exit 1; }; \
+  printf '%s\n' "$$mw/chain.ck" | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck > "$$mw/chain.rows"; \
+  view "$$mw/chain.ck" | sed 's/7771234/7771235/' | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/edited.ck"; \
+  printf '%s\n' "$$mw/edited.ck" | ./ck text lens/derive.ck | ./ck text lens/binding-rows.ck > "$$mw/edited.rows"; \
+  awk -F'\t' 'NR==FNR { a["e" $$2]=$$0; next } { k="e" $$2; if(!(k in a) || (a[k]!=$$0)!=(k=="e281474976710700")) bad=1; delete a[k] } END {for(k in a) bad=1; exit bad || FNR!=7}' "$$mw/chain.rows" "$$mw/edited.rows" || { echo "editing a definition changed the meaning of its quoted identity"; exit 1; }; \
+  made aliases '(seq (bind json.peek {| 3}) (bind json.digit? {| 3}))'; \
+  made single '(bind json.peek {| 3})'; made empty '(list)'; \
+  for f in single aliases; do printf '%s\n' "$$mw/$$f.ck" | ./ck text lens/derive.ck > "$$mw/$$f.env"; done; \
+  delta() { printf '(list "%s" "%s")' "$$mw/$$1" "$$mw/$$2" | ./ck text lens/to-nodes.ck lens/all.ck > "$$mw/paths" && ./ck text nums/binding-delta.ck < "$$mw/paths" > "$$mw/delta"; }; \
+  delta single.env aliases.env; view "$$mw/delta" | grep -qF '(list (nums.binding-change json.digit? nums.binding-added))' || { echo "alias addition lost"; exit 1; }; \
+  delta aliases.env single.env; view "$$mw/delta" | grep -qF '(list (nums.binding-change json.digit? nums.binding-removed))' || { echo "alias removal lost"; exit 1; }; \
+  delta aliases.env aliases.env; view "$$mw/delta" | grep -qF '(list))' || { echo "equal environments differ"; exit 1; }; \
+  made duplicate "$$(view "$$mw/aliases.env" | sed 's/json.digit?/json.peek/')"; \
+  if delta duplicate.ck empty.ck || delta empty.ck duplicate.ck || delta chain.ck empty.ck; then echo "a duplicate reference or malformed environment passed"; exit 1; fi; \
   words gone "$$a $$c $$d $$g"; words moved "$$a $$b2 $$c $$d $$g"; refused base gone moved '(list "b" "changed two ways'; \
   words twice "$$a $$b $$c $$d $$g (list \"a\" $(call WORD_N,31))"; refused base ours twice 'written twice'; \
   p='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; q='"a-line-long-enough-to-stand-alone-in-the-view-of-a-file"'; made plain "(tuple 1 $$p 3 $$q 5)"; made near "(tuple 10 $$p 3 $$q 5)"; made far "(tuple 1 $$p 3 $$q 50)"; made held "(tuple 1 $$p 3 $$q 50 $(call WORD_N,99))"; made want "(tuple 10 $$p 3 $$q 50)"; \
@@ -1038,30 +1051,41 @@ WORDS_PLANTED = mw=$(scratch_dir); trap 'rm -rf "$$mw"' EXIT; \
   alone=$$({ ./ck text lens/to-words.ck lens/all.ck < "$$mw/base.ck"; for w in probe.b242 probe.b1766 same.word; do printf '%s\n%s' "$$mw/base.ck" "$$w" | ./ck text lens/mint.ck | ./ck text lens/to-words.ck lens/all.ck | grep -F "\"$$w\""; done; } | pairs); \
   test "$$(./ck text lens/to-words.ck lens/all.ck < "$$g/lens/words.ck" | pairs)" = "$$alone" || { echo "settled: two builders' minted words met or moved in a rebase: $$(view "$$g/lens/words.ck")"; exit 1; }
 
-# The same question beside make check's flows, and before the full and deep runs: each definition of SETTLED has the number
-# its content derives, each word of such a number is held by a definition, and no stored file holds a number no word names.
+# Reconstruct binding versions, check uniqueness and verify references beside the ground flows.
 # Deriving takes most of a minute of one core, so a tree that held is noted under the digest of ck, every node file, the list
 # SETTLED and these recipes, beside the kept kinds, and is not derived again while they are as they were.
-settled-held: ck
+# Check the prior allocation even on a cache hit. A matching current lexicon and
+# current graph alone cannot detect a coordinated rewrite of both.
+IDENTITY_BASE ?= $(BASE)
+binding-continuity: ck
+	@set -e; $(SAID) base=$$(git rev-parse -q --verify "$(IDENTITY_BASE)^{commit}" 2>/dev/null || true); \
+	  if [ -n "$$base" ]; then \
+	    work=$(scratch_dir); trap 'rm -rf "$$work"' EXIT; \
+	    git show "$$base:lens/words.ck" > "$$work/prior"; \
+	    ./ck text lens/continuity.ck < "$$work/prior" > "$$work/moved" || { head -c 240 "$$work/moved"; exit 1; }; \
+	    if [ -s "$$work/moved" ]; then echo "settled: existing names changed identity since $$base (word, previous entry, current entry)"; cat "$$work/moved"; exit 1; fi; \
+	  elif [ "$(IDENTITY_BASE)" != origin/main ]; then echo "settled: could not resolve $(IDENTITY_BASE)"; exit 1; \
+	  else echo "settled: no prior revision $(IDENTITY_BASE) available to compare"; fi
+
+.PHONY: binding-continuity
+settled-held: ck binding-continuity
 	@set -e; $(SAID) key=$$({ $(KINDS_KEY); echo '$(SETTLED)'; shasum -a 256 Makefile ground/checks/packages.mk; } | shasum -a 256 | cut -c1-64); kept="$(KINDS_KEPT)/settled.$$key"; \
-	  if [ -f "$$kept" ]; then touch "$$kept"; echo "settled: each definition of SETTLED has the number its content derives (as derived before at this content)"; exit 0; fi; \
+	  if [ -f "$$kept" ]; then touch "$$kept"; echo "settled: stable references have unique bindings and complete digests (as derived before at this content)"; exit 0; fi; \
 	  $(SETTLED_NUMBERED); $(WORDS_DERIVE); \
 	  stale=$$({ printf '%s\n' 'saved("words-lacking")'; $(NODE_FILES) | grep -v '^nums/kinds.ck$$'; } | ./ck text nums/ask.ck | $(STALE_NUMBERS)); \
 	  test -z "$$stale" || { echo "a stored file holds a number no word names, which a word held before it moved:"; printf '%s\n' "$$stale" | head -8; exit 1; }; \
 	  $(WORDS_PLANTED); \
-	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: each definition of SETTLED has the number its content derives"
+	  mkdir -p "$(KINDS_KEPT)"; : > "$$kept"; echo "settled: stable references have unique bindings and complete digests"
 
-# A number derived from content is the same on every host: each runnable processor of this machine derives every definition
-# of SETTLED (lens/derive.ck), and the rows, each with its kind and its number, are the same bytes. A package one processor's
-# host loads and another's does not would give a definition that calls into it another number on each. Deep, for the
-# processor emulated beside the native one. On a host with one processor there is nothing to set beside it: not run.
+# Compare all binding and digest rows on every runnable processor.
 settled-hosts: ck
 	@set -eu; $(SAID) d=$(scratch_dir); trap 'rm -rf "$$d"' EXIT; work="$$d"; ran=; \
 	  [ "$$(uname -s)" = Darwin ] || { echo "settled hosts: one processor on this host, nothing to derive beside it: not run"; exit 0; }; \
 	  for cpu in arm64 x86_64; do arch -$$cpu /usr/bin/true 2>/dev/null || continue; $(darwin_test_runner); \
 	    printf '%s\n' $(SETTLED) | CK_MEMORY_BYTES=2147483648 "$$runner" text lens/derive.ck > "$$d/rows.$$cpu" || { head -3 "$$d/rows.$$cpu"; echo "settled hosts: $$cpu did not derive SETTLED"; exit 1; }; \
-	    LC_ALL=C sort "$$d/rows.$$cpu" > "$$d/sorted.$$cpu"; ran="$$ran $$cpu"; done; \
+	    "$$runner" text lens/binding-rows.ck < "$$d/rows.$$cpu" > "$$d/view.$$cpu"; test -s "$$d/view.$$cpu"; LC_ALL=C sort "$$d/view.$$cpu" > "$$d/sorted.$$cpu"; ran="$$ran $$cpu"; done; \
 	  set -- $$ran; [ $$# -gt 1 ] || { echo "settled hosts: one processor runs here, nothing to derive beside it: not run"; exit 0; }; \
-	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '$$3 != $$6 || $$4 != $$7 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
-	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 derive another number or kind for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
-	  echo "settled hosts: $$1 and $$2 derive the same number and kind for each of the $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"
+	  differ() { LC_ALL=C join -t "$$(printf '\t')" "$$d/sorted.$$1" "$$d/sorted.$$2" | awk -F'\t' '("e" $$2 != "e" $$6) || $$3 != $$7 || $$4 != $$8 || $$5 != $$9 { print ($$4 == $$7), $$1 " (" $$4 "/" $$7 ")" }' | sort -s -k1,1 | cut -d' ' -f2-; }; \
+	  cmp -s "$$d/sorted.$$1" "$$d/sorted.$$2" || { echo "settled hosts: $$1 and $$2 differ in references or digests for $$(differ "$$1" "$$2" | head -4 | tr '\n' ' ')($$(differ "$$1" "$$2" | wc -l | tr -d ' ') in all)"; exit 1; }; \
+	  cmp "$$d/rows.$$1" "$$d/rows.$$2" || { echo "settled hosts: complete environments differ, including edge lists and order"; exit 1; }; \
+	  echo "settled hosts: $$1 and $$2 reconstruct matching references and digests for all $$(wc -l < "$$d/sorted.$$1" | tr -d ' ') definitions of SETTLED"

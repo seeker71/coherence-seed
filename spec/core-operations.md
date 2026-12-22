@@ -329,6 +329,16 @@ node, its index entry and publication marks on both CPUs.
 
 The generated x86-64 word backend preserves the callee-saved registers and restores RSP on
 each return. [AMD64 calling convention](https://gitlab.com/x86-psABIs/x86-64-ABI/-/blob/master/x86-64-ABI/low-level-sys-info.tex)
+A fail frame is laid out as the entry's own (handler, RBP, R14, R15, with R14 at it), so every exit of the
+leaf lands in the nearest handler, which takes a fail as its own and passes any other exit on. It writes
+the first of a choice's alternatives in such a frame, an `all` of up to six alternatives as the list of
+those that answered, and a larger `all` as a generator: each answer of its choices, ranges, lets and calls
+goes to the rest of the expression once (the continuation AArch64's `emit.gen` takes) and is added through
+the serve's gathered, which then makes the list. `held`, `join`, `tuple`, `pack`, `fault` and a quoted node
+are asks of the walker's serve. A recipe whose own answers are more than one stays with the walker:
+x86-64 code keeps its range counters and frames on the machine stack, so it is not suspended. `x64.takes?`
+(`form/floor-x86.ck`) asks whether a recipe and everything it calls are of those kinds before it
+is compiled, and `x64.told` gives the handle mask its arguments need.
 
 An integer of up to eight bytes travels as its value. Every other argument travels as a
 node handle. The low byte of the argument-count word gives the count, and the following bits
@@ -418,9 +428,14 @@ inside a code leaf or a host function a program called. A bad address, an instru
 none, a recursion in machine code that runs off its stack: each is a fault like the others,
 caught by `recover` and seen by `outcome`, and the run goes on (`ground/crash-is-a-fault.ck`). A
 fault of the processor anywhere else, in the bootstrap's own code, ends the process.
+When a bound recipe has a faster implementation, a processor fault in that speculative
+call follows the same rollback as a decline. The walker gets the original arguments.
+An explicit native call still reports `crash`, even when inlined, so recovery cannot
+replay that call.
 
 `full` is the fault of an area of the region that has no room for what is asked of it; its reason
-is `(list "full" name)`, the area's name beside it. All areas draw on the run's host memory allowance (see `spec/framebuffer.md`). Where a `recover` catches a fault, the frames,
+is `(list "full" name)`, the area's name beside it. The answer line of a run that ended so says how many the area held
+as well, `(list "full" name n)`, printed in the allowance's spare. All areas draw on the run's host memory allowance (see `spec/framebuffer.md`). Where a `recover` catches a fault, the frames,
 the gathered values, the activations and the choices of the body that faulted are given back, and
 the handler takes the frame of the `recover` itself, so the program goes on in the room it had
 (`ground/full-is-a-fault.ck` asks a thousand calls deep for a room larger than memory, twice, and
@@ -579,6 +594,8 @@ reader goes through the text once, numbers each node it opens, checks each leaf'
 and names the first rule broken; the printer numbers what it opens and writes `^k` for what it
 has closed. `form/id.ck` is entries 78 and 87: SHA-256 written over the bits of integers, the
 canonical bytes of a node, and the id as the one of the other, kept once computed.
+On AArch64 the seed and the running compiler both take `digest.vector` of `form/digest.aarch64.ck`, which
+hashes whole blocks with the SHA-256 instructions; `make check-native` holds that the seed's leaf is that one.
 On x86-64 the seed and the running compiler both use `form/digest.x86-64.ck`.
 It puts a guarded loop before the scalar `digest.blocks` routine. The loop
 checks the text bounds and CPU support for SSSE3, SSE4.1 and SHA. It reads
@@ -678,6 +695,13 @@ outcome, runs each one, and answers the list of those that ended otherwise, whic
 all is well. A row can name the ABIs that execute its witness and give an alternative
 witness and expected outcome for another ABI. `ground/for-host.ck` picks the first applicable
 row. This lets the native-code and substrate checks use the emitter for the running CPU.
+The programs it runs meet in one process, so a name one binds stays for the next. Before any
+answer it reads every program it will run and faults `(list "one name bound by two programs" e
+a b)` when two of them bind an entry e that is neither bound nor an operation when they meet.
+A ground's own names are words the lexicon numbers (`make mint NAMES=ground.square`), not
+numbers chosen by hand; `saved("bare-names-by-file")` over `ground/*.ck` names a program that binds one,
+and `make ground-together` holds that it names none.
+A start noting `"grounds"`, a list of paths or rows, runs only those.
 `ground/observe.ck` answers the same list filled with what the programs do now: the
 node to store when an expected outcome is meant to change.
 
@@ -796,7 +820,9 @@ givings back: `CK_LIVE=16` gives back at every sixteenth, which moves the nodes 
 and is how a holder the forwarding misses is found, and `CK_LIVE=0` never gives back this way,
 which is the engine to compare against. A program's answer is the same at every setting.
 
-Three things stay where they are. What the start made lies below a floor and is never moved.
+Three things stay where they are. A private walker protects the completed part of the start
+and collects temporary nodes while loading each new file, normally when the node
+population grows by an eighth. The program keeps the completed start below its collection floor.
 `handle` lifts the floor above the node it is asked of, so a handle kept as a number names the same
 node afterwards: the head keeps the highest handle given, by the walker or by code, and each giving
 back starts above it. So that the floor lifts over nothing but what the run holds, a lone process asked a
@@ -915,15 +941,29 @@ hand under `seed-run` (`FLOOR.md`).
 What the eight registers cannot carry is carried by the package `host/` (graph node 5.14.60): a
 host function is a row with a slot for each value, and one machine-code leaf, the berth, lays
 integers, floats, addresses and varying values where the host's calling convention wants them
-and brings back a float, an integer or no result. `host/all.ck` loads it, and `host.open`, given
-the `symbol` word and where the rooms lie, takes the one room the berth lives in. An address
+and brings back the result the row names. `host/all.ck` loads it, and `host.open`, given
+the `symbol` word and where the rooms lie, takes the first room for the berth. An address
 slot takes an `int` as the address it is, or a text or bytes leaf of at most 127 bytes, copied
 for the length of the call; each register class and the stack take eight values, a call sixteen
 in all. An Objective-C message is a row too: its selector, a slot for each value after the
 receiver and the selector, and the kind of its result; `host.send` lays them after the two
-slots of the `objc_msgSend` row and reads a one-byte truth as yes or no. A structure of more
-than two words goes by reference, as the convention says: the caller lays it in a room and
+slots of the `objc_msgSend` row and reads a one-byte truth as yes or no.
+For a structure passed by reference, the caller lays it in a room and
 passes `host.room-address` of it. `host.room-bytes` answers bytes of a room as a leaf.
+
+A result kind of `host.word-pair` or `host.float-pair` reads both result registers in
+order as a list of two words or two doubles. For a structure the ABI returns in memory,
+`(host.call-into row values room)` takes a `host.none` row and a room the caller has
+sized and aligned for the result. AAPCS64 passes the address in x8. System V AMD64
+places it before the declared arguments. The ordinary slot checks include that extra
+argument. These rules apply to the result. Declare input slots according to their ABI.
+
+The target word marks a berth busy through the call and its result reader. A nested
+call uses the next idle berth. A new depth takes one room that later calls can reuse.
+A fault clears the target before it reaches the caller. `ground/host-parameters.ck`
+checks nested reads, cleanup on a reader fault, both register pairs and a six-double
+structure with a guard word after the output.
+
 Opening the host records the region-relative origin of room payloads. Both operations
 use `host.room-offset` to locate the same bytes. `host.leaf-layout` locates immutable
 payloads from the live node and byte tables. The native boundary adds the region's
@@ -1059,10 +1099,13 @@ the program's own bindings:
   outside and manage its own bindings there, as the watcher and the emitter do when a running
   program is asked to load them (`spec/framebuffer.md`).
 
-The limit an activation runs under holds both counts, the program's own bindings and the ones
-from outside, and whether what is bound under it is the program's own: 18 bits for the program's own and 12 for
-those from outside. As many can be bound from outside at once as the area `outside` holds, 4,095; one more is a
-fault, `full`. `ground/from-outside.ck` holds a diagnostic
+The limit an activation runs under is a word of 64 bits that holds both counts, the program's own bindings and
+the ones from outside, and whether what is bound under it is the program's own; `region/layout.ck` names how many
+bits each count takes (`fb.program-bits`, `fb.outside-bits`). The layout reserves the areas `bindings` and `outside`
+below what those bits allow, so a run binds as many as its memory allowance holds, and one more is the fault
+`full` with the area and how many it held. A binding is found without a scan: the word of its entry in
+`bound-by-node`, also 64 bits, names the newest of each kind (`ground/bindings-found.ck` reads it beside `bound`,
+past a quarter of a million of the program's own and thousands from outside, and checks that both areas fit their bits). `ground/from-outside.ck` holds a diagnostic
 that sees one use of `add` when the program binds it and both when it is bound from outside, a
 binding kept through a fail, a release, and two outside bindings of one entry with the newer
 running on the older, a layer of two that call each other, and an implementation whose own
@@ -1281,6 +1324,8 @@ undoes it.
 none; for an e that is not bound, nothing with `unbound`. The choice of what walked
 (`form/walked.ck`) asks it of each recipe the ledger names.
 The last word of the walked ledger header (offset 16) accumulates the steps of evicted rows modulo 2⁶⁴. A replacement starts at zero. This preserves the aggregate across evictions, without retaining individual keys.
+A full ledger gives up its coolest row: a recipe weighed by its walked steps, a start by the steps of its whole life, so a
+claim, which sets a start's steps back to zero, does not throw out the row that holds its claims and costs.
 
 `(fast e no)` takes that binding's faster form away and answers the code it took, or no when it had none: from then on
 the recipe runs wherever the binding runs, and no fail gives the code back. The fence heals with
@@ -1329,7 +1374,7 @@ bits and the incoming carry. `antt.check` checks the claim and every row
 against both expressions, the bitwise full adder and the small integer sum.
 Each row determines both the low bit and the next carry. Equal incoming
 carries therefore give equal next carries and output bits. Starting at zero
-and discarding the last carry gives equality modulo 2⁶⁴. `math.wadd` runs that
+and discarding the last carry gives equality modulo 2⁶⁴. `math.wrapping-add` runs that
 recurrence as a reference.
 
 The lifting of the bit rule to a word, the instruction meanings, the primitive
@@ -1337,7 +1382,12 @@ operations and the evaluator are trusted here. This is a specialized checker.
 It does not check arbitrary AnTT terms, other emitters, or unrestricted calls
 to `fast` and `native`. [The native comparison](../ground/verified-wadd.ck)
 reads the binding's execution and decline counters across separate starts.
-It also supplies a retained leaf with a valid storage record for the wrong sum.
+The retained candidate key includes the stable entry, interface, bound recipe
+and host target. Proof changes leave those bytes available for checking.
+Changing a carry-table value causes refusal before entry even with intact
+correct code. Restoring the proof permits reuse. The comparison also replaces
+the native implementation, rolls back through the checker and supplies a
+retained leaf with a valid storage record for the wrong sum.
 
 ## Entries 113 to 117: rooms, bytes changed in place
 
@@ -1466,6 +1516,11 @@ under entry 52. What it knows:
   caller's own implementation sees it, and only if it too can be compiled. A call in the last
   position is a jump when nothing has overflowed before it, so a recursion written as a loop
   runs as a loop, to any depth.
+
+- the Float32 words `nums/f32.ck` marks `op.vector` (`f32.add`, `f32.sub`, `f32.mul`, `f32.div`, `f32.lt`,
+  `f32.widen` and `f32.fma`, three operands rounded once, a NaN made canonical as the walker makes it) as
+  the processor's own instructions on AArch64. A unit any of whose definitions uses one is compiled
+  whole on the form tier.
 
 For any other node the emitter emits a byte that `pack` refuses, so a recipe is compiled whole or
 not at all, and what is not compiled stays on the walker.

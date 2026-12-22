@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "make -s -C \"$(git rev-parse --show-toplevel)\" mesh-arrive TOOL=codex"
+          }
+        ]
+      }
+    ]
+  }
+}

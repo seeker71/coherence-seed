@@ -4,7 +4,7 @@ define verify_resume
   $(call fixture_worker,$$work); \
   printf '#32' >"$$work/none"; printf '[#2 31]' >"$$work/one"; printf '[#2 32]' >"$$work/two"; printf '[#2 63616c6c6572]' >"$$work/caller"; printf '[#2 6775657374]' >"$$work/other"; printf %s "$$work" >"$$work/location"; \
   value() { printf %s "$$2" >"$$work/mode"; ./ck text "ground/$$1.ck" 3<"$$work/mode" 4<"$$work/$${5:-none}" <"$$work/$$3" >"$$work/$$4"; }; \
-  g() { value circle-exchange "$$@"; }; \
+  $(call exchange_worker,g,$$work) \
   c() { value continuation-case "$$@"; }; \
   run() { ./ck text "continuation/$$1.ck" 3<"$$work/channel" 4<"$$work/$${3:-caller}" 5<"$$work/$${4:-none}" <"$$work/$${2:-job}"; }; \
   control() { g change "$$2" change "$$3"; ./ck text "circle/$$1.ck" 3<"$$work/channel" <"$$work/change" >"$$work/$$4"; }; \
@@ -13,11 +13,11 @@ define verify_resume
   for scene in normal orphan repaired; do \
     mkdir "$$work/$$scene"; destination="$$work/$$scene"; mkdir "$$destination/private" "$$destination/letters"; printf %s "$$destination" >"$$work/location"; g channel location channel; \
     cp "$$work/none" "$$destination/private/authority"; cp "$$work/none" "$$destination/private/listening"; \
-    g identity none genesis; c first channel first-scope; c second channel second-scope; \
+    g identity none @genesis; c first channel first-scope; c second channel second-scope; \
     g permit first-scope first-permit one; g ticket first-scope first-ticket one; g permit second-scope second-permit two; g ticket second-scope second-ticket two; \
     refused share.different ./ck text continuation/action.ck 3<"$$work/second-ticket" <"$$work/first-scope"; \
     ./ck text continuation/action.ck 3<"$$work/first-ticket" <"$$work/first-scope" >"$$work/first-action"; ./ck text continuation/action.ck 3<"$$work/second-ticket" <"$$work/second-scope" >"$$work/second-action"; c pair first-action actions second-action; \
-    control authorize first-permit genesis owner-a; control listen first-ticket genesis listener-a; \
+    control authorize first-permit @genesis owner-a; control listen first-ticket @genesis listener-a; \
     cp "$$destination/private/authority" "$$work/a-owner"; cp "$$destination/private/listening" "$$work/a-listener"; cp "$$work/none" "$$work/b-owner"; cp "$$work/none" "$$work/b-listener"; \
     run plan actions >"$$work/job"; c location job head-label; head_file="$$destination/private/$$(cat "$$work/head-label")"; \
     if test "$$scene" = repaired; then \
@@ -86,9 +86,9 @@ define verify_resume
   clock_call() { word "$$2" >"$$work/now"; ./ck text "continuation/$$1.ck" ground/broker-clock.ck 3<"$$work/channel" 4<"$$work/caller" 5<"$$work/$${3:-none}" 7<"$$work/now" <"$$work/job"; }; \
   for scene in allowed expired; do \
     mkdir "$$work/$$scene" "$$work/$$scene/private" "$$work/$$scene/letters"; printf %s "$$work/$$scene" >"$$work/location"; g channel location channel; \
-    cp "$$work/none" "$$work/$$scene/private/authority"; cp "$$work/none" "$$work/$$scene/private/listening"; g identity none genesis; \
+    cp "$$work/none" "$$work/$$scene/private/authority"; cp "$$work/none" "$$work/$$scene/private/listening"; g identity none @genesis; \
     c first channel first-scope; c second channel second-scope; g permit first-scope first-permit one; g ticket first-scope first-ticket one; g ticket second-scope second-ticket two; \
-    word '(list 100 110)' >"$$work/window"; c finite first-permit timed-permit window; control authorize timed-permit genesis owner-a; control listen first-ticket genesis listener-a; \
+    word '(list 100 110)' >"$$work/window"; c finite first-permit timed-permit window; control authorize timed-permit @genesis owner-a; control listen first-ticket @genesis listener-a; \
     for slot in first second; do ./ck text continuation/action.ck 3<"$$work/$$slot-ticket" <"$$work/$$slot-scope" >"$$work/$$slot-action"; done; \
     c pair first-action actions second-action; run plan actions >"$$work/job"; clock_call begin 99 >"$$work/early"; c cause early cause; test "$$(cat "$$work/cause")" = "$$(word share.early)"; \
     refused care.unchanged clock_call wake 99; clock_call wake 100 >"$$work/edge"; \

@@ -98,10 +98,11 @@ starts and checks actual image entry.
   leaving room for other work: a share of the machine, not the free pages of one moment, which a
   neighbour's passing spike can empty. Past 64 MiB a process claims what it has touched as a row of
   bytes in the machine's account (`share/account.ck`, `/ck.account` or `CK_ACCOUNT`), and each
-  megabyte of growth past that waits, up to ten seconds, while the living claims with it would pass
-  the machine's memory or, on macOS, the host says its memory is critical. The lane's `waited` holds
-  for how long, growing as it waits; a growth still refused then faults `full`. A row of a process
-  gone is given back by the next process that reads the rows. Linux also checks free backing space for a named region. A finite address-space
+  megabyte of growth waits if the claims together would exceed physical memory or macOS reports
+  critical pressure. The retry allowance covers ten seconds of sleep. `fb show NAME waited` reports
+  elapsed wait in nanoseconds, including scheduler delays beyond each sleep. Those delays do not
+  consume the retry allowance. If growth is still refused, it faults `full`. The next reader releases
+  claims left by dead processes. Linux also checks free backing space for a named region. A finite address-space
   limit lowers the allowance. Named framebuffers use the same reservation rule as private
   ones. Shared members retain the full handle range in their keyed tables so they can
   address other lanes. Only touched pages are charged. `CK_MEMORY_BYTES` names the allowance in
@@ -274,7 +275,7 @@ table, by the layout's rows, and the member part after them.
 
 | Area | Records | Holds |
 | --- | --- | --- |
-| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, or code they wrote running only those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
+| nodes | node | every node: blueprint, writer, where its content id lies once asked for, whether it is a composite, whether it is settled, whether our writers vouch for it (read from their files, the exact derived recipe in the seed, or code they wrote using those), its child or byte count and where its payload is; the table lies in the process's lane of the substrate |
 | leaf-bytes, children | bytes, words | the payloads of leaves and composites, in the lane; each leaf starts at a 4-byte boundary, so a device binds it where it lies |
 | by-content, by-id | words | the working index: the two indexes over the nodes not yet settled; they can be rebuilt from the nodes |
 | frames | frame | the walker's continuations |
@@ -284,7 +285,7 @@ table, by the layout's rows, and the member part after them.
 | gathered | gathered | answers collected by `all` |
 | born-code | code | which code leaves have a runnable copy, and where. The region ground follows each code handle and checks that the extents are ordered, disjoint and inside the emitted bytes |
 | bindings | binding | which entries a program has given a new implementation, oldest first, each naming the one before it for the same entry, and the code that is its faster form when it has one |
-| bound-by-node | words | for each node, its newest binding; it can be rebuilt from the bindings |
+| bound-by-node | words | for each node, its newest binding of the program in the low 18 bits and its newest from outside above them, each one's `prev` the one before; it can be rebuilt from the bindings |
 | outside | binding | what was bound from outside the run: seen by every layer of the program, and not undone by a fail |
 | cells | words | for each node used as a cell, the node it holds |
 | trail | trail | while a choice is open, what a cell held before each change, so a fail puts it back; and, kept, the last note per cell on a restored path, faster forms and born code, so a fail leaves them and keeps what they hold |
@@ -463,7 +464,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
   emitter keeps what it found in notes), but the handles the compiling gives name nodes below
   where the two starts part. The walker's leaves name nodes by handle, all of them made before
   the key of the first leaf (`walk.go`), so a start that holds them, compiled or entered kept,
-  gives that key's handle (`form/walk.ck`): a member joins on its first start beside a maker in
+  gives that key's handle before choosing between a kept leaf and compilation
+  (`form/walk.ck`). This fixes the shared prefix before either path can collect its
+  temporary nodes. A member joins on its first start beside a maker in
   either order, and one whose start read the host below that key is refused. Once begun, a fault or a full inside it ends the process. The lane-0 member's own nodes, the
   door's among them, are in the substrate like any other.
 - **Leaving.** The head's member part holds the node adopt was given, where no program writes; the
@@ -590,7 +593,9 @@ per table: lanes, nodes, leaf-bytes, children, ids, by-content and by-id.
 The walker's registers are fields of the machine record: its mode, the node being evaluated, the
 value in hand, the reason, the running activation, the continuation, and `at`, the program node now
 running. `at` is the writer stamped on whatever is made next. `step` counts the walker's steps and
-serves as the region's clock.
+serves as the region's clock. The machine keeps two 32-bit flags in one word. `loose` tells the
+walker that compiled code may need to run again to recover a missing reason. `in_native` marks
+an inlined native call so a processor fault there reaches the fault handler directly.
 
 ## The region describes itself
 
@@ -709,11 +714,30 @@ bindings added after startup, steps handed to the ledger and total walked steps.
 overlap the startup phases. Handed steps come from eligible startup bindings used by the program.
 On arm64 the stage installs `walked.rule`. The ledger records the implementation ID, so a
 replacement recipe starts with its own count. A run that enters an image claims a due rebuild
-under the ledger lock. A run that loads startup files can also choose code. Both paths check
-whether the start can be saved before compiling. They restore the prior state if saving fails
-during the choice. On x86_64 the ledger leaf runs directly, while the automatic stage is absent.
-A chooser with a measured handoff uses the observed image cost. The lean tier compares walked
-work since compilation with compiling the recipe and saving the image, in walked steps.
+under the ledger lock only when the entire start matches. A longer start walks first and
+earns its own handoffs. The chooser gets the steps recorded at the claim plus the cost of
+the compiler tiers, its final build and the check of the build it reads back. The walker
+checks that work at sampling points. While compiled code runs between samples, it checks
+processor time as it returns temporary nodes.
+The chooser checks that the start can be saved and restores its checkpoint if it runs out
+of work or saving fails. A claim that finds no compiler kept for its tree compiles one inside
+the start, writes it out, and reads it back held to its probe before it checks that the compiler
+compiles itself to the same code. The check then runs code a writer vouches for, and the start
+is saved. If a claim wrote shared compiler code but still could not keep the start, the ledger
+makes it due once more. On x86_64 the seed holds a ledger leaf that `x64.floor` writes, and the chooser runs by the same rule:
+`form/keep.ck` compiles there through `x64.floor` each root that `x64.takes?` finds it can write, in no tiers and with no lean.
+A chooser measures the processor time spent saving the start and compiling each recipe. A
+claim made on a busy machine excludes time spent waiting for the CPU. The lean tier compares walked
+work since compilation with compiling the recipe and saving the image, in walked steps. Lean code
+holds the pid of the process that made it, so a start that leaned is not saved; a start's chooser
+leans only where `walked.lean-heat` asks, and the chooser inside a run (`walked.during`), which
+saves nothing, leans as the rows say. So a start whose recipes another tree compiled is saved with
+their code, and the next process over the same cache enters it and answers by code.
+Every tree on the machine shares its compilers in `CK_CODE`, otherwise `code` beside `images`, each under its whole
+key as `compiler-<key>-code` and `-lens`, so no tree writes over another's. `region/rest.ck` states each kept folder's
+budget (`rest.digests-bytes`, `rest.code-bytes`, `rest.once-bytes`). At the end of a run that wrote there,
+`region/trim.ck` takes the oldest out past it and notes each folder in the cell `"kept.trimmed"` with its budget, what
+it held and what it took out: `make ask Q='region("/ck.name") cell("kept.trimmed")'`.
 
 Which way the start's own leaves came is in three cells, `"start.walk.go"`, `"start.walk.restore"` and `"start.digest.main"`:
 `"kept"` when the leaf was read from the kept code, `"made"` when this start compiled it (`form/walk.ck`, `form/digest.ck`).
@@ -825,8 +849,8 @@ the node walked and `raised`, the most the cells came to while it ran: the level
 `crest` if a give-back inside the ask lowered them from higher (the ask sets the crest to where it began). The asker,
 once answered, writes the level the run is left at. So a running region shows what being asked cost:
 `make ask Q='region("/ck.demo") area("asks") {.ticket, .steps, .raised, .left}'` (a plain `(1 + 2)` walks 31 steps, a
-lent one some 39,000, for the copy of the run's binding records it keeps and writes back, and a lent load of
-`region/all.ck` 2.6 million). A give-back ends each of the four tables keyed by handle where the nodes now end, so that level falls once the ask's
+lent one some 4,100: it keeps the run's binding records as pieces of sixteen, and after the walk writes back only a piece
+that moved; a lent load of `region/all.ck` 2.6 million). A give-back ends each of the four tables keyed by handle where the nodes now end, so that level falls once the ask's
 nodes are gone; a member of a named substrate ends them past the last key it still holds, not below, and so keeps what it
 holds at a sibling lane's handles. Alone, a cell keyed past the end can still hold a value, which the next nodes born there
 would read. A page wholly past a table's end is no longer charged and goes back to the host
@@ -877,12 +901,13 @@ The looking and the asking go together in `region/warm.ck`:
 printf /ck.demo | ./ck text region/warm.ck
 ```
 
-It asks the run to load the emitter, looks at it three hundred times, and asks it to compile the
-three recipes it was in most, saying what became of each. Where a recipe is what an entry is
-bound to, it asks for the entry by name, so the code becomes that binding's faster form and
-every definition that calls the entry runs it. Nothing is put on the run's calls: what
-is hot is seen from outside, and the run is only asked to do what the looking found. The same
-recursion, looked at from half a second in, ended at 1.3 s.
+It reads `saved("heaviest")` of the run's region, the bound recipes by the walker's own steps
+(`binding.steps`, so nothing is sampled), and asks the run to compile the three it spent the most
+steps in, by entry, so the code becomes that binding's faster form and every later call of the
+entry runs it, saying what became of each. A run that ends while it is asked is said so, not
+faulted. Nothing is put on the run's calls: the run is only asked to do what its own counts found.
+check-live grounds it: a run of `ground/warm-live.ck`, with its own chooser held off, has no code
+until it is asked, and its later rounds answer by code what it walked.
 
 ## Frames, recording and replay
 
@@ -1054,7 +1079,7 @@ in it was complete when its count was read.
   indexes of frames, links, activations, arguments, choice points, gathered values, born code,
   trails, room trails, held-back calls, notes, values in hand, and the nodes the reader opened and
   the children it gathers, so a composite has at most 2^32 − 1 children and a call as many values; the limit word, 2^18 − 1 of the program's
-  own bindings and 4,095 from outside; the offset of born code, 4 GiB of it; and the floor, pages of
+  own bindings and 4,095 from outside (the area `outside` reserves room for 3,185); the offset of born code, 4 GiB of it; and the floor, pages of
   16 KiB, so the stack lies within the region's first 64 TiB. The native stack is the layout's
   row, capped by the larger of the stack share and the stack minimum. The minimum itself
   is capped at half the allowance. The reservation is charged in full.

@@ -45,7 +45,7 @@ The build reads the existing native graph through its own lens. It preserves the
 
 An independent greedy llama.cpp decoder agreed at both positions. A separate control using feedback tokens 128006 and 128007 gave the same next token, 9125, on both histories. The replay establishes a causal difference for the two table rows. The model's vocabulary has one reviewed action in this fixture. General tool selection, open-ended text input and shared scheduling across clients require additional evidence.
 
-Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary from the GGUF's own `tokenizer.ggml.tokens` record, one piece of the file at a time (`(file p (list at n))`), and binds each token's bytes to its id. It faults unless the GGUF names Llama 3's split (`tokenizer.ggml.pre` is `llama-bpe`), and splits a text that way: contractions, letters after at most one character that is no letter, digit or line end, up to three digits, other characters, line ends and spaces, over the Unicode classes of `translation/unicode-categories.ck`. It maps each byte to the vocabulary's alphabet and merges the adjacent pair whose token has the lowest id until none is left. The merge records are not read: merging by lowest id gives the ids llama.cpp gives from them on the texts below. `make resident-tokens` holds the result against the ids llama.cpp's tokenizer (`llama-tokenize --no-escape`) gives forty texts in English, German, Greek, Russian, Arabic digits, Japanese, Chinese, emoji, code and runs of spaces, tabs and line ends. It answers the vocabulary's size, the texts and the tokens it covered. The next section gives a text's ids to the worker. Form host decode (`model/host-decode.ck`) checks the offer, scans the scores once and indexes the winning token or node directly. Equal maxima choose the first offer. The Form Metal path shares the score list with host decode. The ground program checks both answers against `model.step`. The resident Metal worker uses the image path below.
+Text becomes this model's token ids in Form. `model/bpe.ck` reads the vocabulary from the GGUF's own `tokenizer.ggml.tokens` record, one piece of the file at a time (`(file p (list at n))`), and binds each token's bytes to its id. It accepts `llama-bpe` and [Qwen's `qwen35`](qwen.md) with single digits. The Llama split uses contractions, letters after at most one character that is no letter, digit or line end, up to three digits, other characters, line ends and spaces, over the Unicode classes of `translation/unicode-categories.ck`. It maps each byte to the vocabulary's alphabet and merges the adjacent pair whose token has the lowest id until none is left. The merge records are not read: merging by lowest id gives the ids llama.cpp gives from them on the texts below. `make resident-tokens` holds the result against the ids llama.cpp's tokenizer (`llama-tokenize --no-escape`) gives forty texts in English, German, Greek, Russian, Arabic digits, Japanese, Chinese, emoji, code and runs of spaces, tabs and line ends. It answers the vocabulary's size, the texts and the tokens it covered. The next section gives a text's ids to the worker. Form host decode (`model/host-decode.ck`) checks the offer, scans the scores once and indexes the winning token or node directly. Equal maxima choose the first offer. The Form Metal path shares the score list with host decode. The ground program checks both answers against `model.step`. The resident Metal worker uses the image path below.
 
 ```sh
 RESIDENT_GGUF="$HOME/models/form-llama-vital-ground-q4_k_m.gguf" make resident-tokens
@@ -65,7 +65,7 @@ For an external embedding encoder set `RELAY_GGUF` to its checkpoint. The peer d
 
 `model/text-image.ck` builds an image from the same manifest with a frame for every position of any number of texts, up to eight streams a batch. Consecutive texts can share a stream when the earlier token sequence is a strict prefix of the next. The image names each turn and lane that must return a state. A batch starts again at position 0; the mask hides the cache rows of the batch before it. It tokenizes the texts in Form with `model/bpe.ck`, after the BOS id the GGUF names, and takes the lanes, the cache's cells and the readbacks of each stream's token from the manifest. Each frame writes every stream's position, its cache row and the token at that position, and no mask: the batch's first stage, `causal_mask_f16`, writes every lane's mask on the device from the positions where their leaf is bound, so the CPU does no work for it a turn (`model/input-frame.ck` refuses a manifest whose batch does not begin so). A stream whose text has ended repeats its last position, which writes the same cache row again. The builder holds its frames for positions 0 and 1 against the ones the manifest was made with, byte for byte, and otherwise refuses with the first reason it finds: another file mapped, no text, or a text longer than the cache (256 positions).
 
-`model/text-states.ck` mounts the model and runs one turn a position. On each requested turn it reads the selected stream's next token and its 3,072 Float32 values of allocation 256: the last layer's output after the final RMS norm and its weight, which the output projection reads. llama.cpp's `llama-debug --embeddings --pooling last --embd-normalize -1`, on its Metal backend, gives that state for a text, and without `--embeddings` its logits, whose largest names the next token. Its processor backend gives values 0.15 to 0.22 away from its Metal one on these texts, so the reference is the Metal one. `ground/resident-states-rows.ck` keeps, for each text, that next token and 48 of those values (every 64th, as integers of 1/1024 truncated toward zero). `make resident-states` gives the eight texts of `ground/resident-states-rows.ck` in order, in reverse and the first again, three batches, and `ground/resident-states.ck` holds what comes back against those rows. A text agrees when it gives 48 values, its next token is the same, each value is within 51 of the reference (0.05), and its values are nearer its own reference than any other text's that differs from it. A value of NaN, infinity, or 2⁵³ or more in size faults, and one smaller than 1/1024 is 0. The tolerance holds for these texts. On texts of one or two words the next token still agreed, but values were up to 0.08 away. On each requested turn the image also reads back the positions and the mask, and the check holds the device mask to the causal mask of those positions, cell by cell, on turns whose lanes stand at different positions. While the turns run, the worker is asked through its region which inputs it holds bound (`ground/asked-worker.ck`), and the mask's view is not among them. The check answers the texts, the values, the turns whose mask it read, how many of them had lanes at different positions, and the cells it held. A mask kernel mutated to `<`, a flipped cell or a mask given as an input is refused. A swapped pair of references, or a changed word in one text, is named as the texts that differ.
+`model/text-states.ck` mounts the model and runs one turn a position. On each requested turn it reads the selected stream's next token and its 3,072 Float32 values of allocation 256: the last layer's output after the final RMS norm and its weight, which the output projection reads. llama.cpp's `llama-debug --embeddings --pooling last --embd-normalize -1`, on its Metal backend with Q4_K's `d / 16` taken as a float, the format's weight (one line of its `dequantize_q4_K`), gives that state for a text, and without `--embeddings` its logits, whose largest names the next token. Its processor backend gives values 0.15 to 0.22 away from its Metal one on these texts, so the reference is the Metal one. Its Metal backend as released, with that scale rounded to a half, gives values 0.06 to 0.10 away from the format's on these texts; this tree's kernels give values within 0.02 of the format's, and the library made outside within 0.02 of the released backend. `ground/resident-states-rows.ck` keeps, for each text, that next token and 48 of those values (every 64th, as integers of 1/1024 truncated toward zero). `make resident-states` gives the eight texts of `ground/resident-states-rows.ck` in order, in reverse and the first again, three batches, and `ground/resident-states.ck` holds what comes back against those rows. A text agrees when it gives 48 values, its next token is the same, each value is within 51 of the reference (0.05), and its values are nearer its own reference than any other text's that differs from it. A value of NaN, infinity, or 2⁵³ or more in size faults, and one smaller than 1/1024 is 0. The tolerance holds for these texts. On texts of one or two words the next token still agreed, but values were up to 0.08 away. On each requested turn the image also reads back the positions and the mask, and the check holds the device mask to the causal mask of those positions, cell by cell, on turns whose lanes stand at different positions. While the turns run, the worker is asked through its region which inputs it holds bound (`ground/asked-worker.ck`), and the mask's view is not among them. The check answers the texts, the values, the turns whose mask it read, how many of them had lanes at different positions, and the cells it held. A mask kernel mutated to `<`, a flipped cell or a mask given as an input is refused. A swapped pair of references, or a changed word in one text, is named as the texts that differ.
 
 ```sh
 RESIDENT_MANIFEST="$HOME/Library/Caches/coherence-seed/55b5b95-resident-metal/single-bos/manifest-device-mask.ck" \
@@ -81,6 +81,95 @@ before them. The Metal door's send refuses `setArgument:atIndex:` past what an
 invocation's selector takes before the host is called, with a fault naming the
 send, the invocation's selector and the counts given and taken
 (`ground/metal-holds.ck`).
+
+## A late command and a turn's CPU form
+
+A run sets its own deadline in `metal.until`. A command whose deadline has passed is not committed: the
+run notes a `late` row with entry `commit` and status 0 in `metal.events`, and the device never sees it.
+Metal cannot stop a command once it is committed, so a committed command that outlives its deadline runs
+to its end. The run takes no answer from it. It notes a `late` row with entry `device` and the command's
+status, keeps the command in `metal.outstanding`, and keeps the GPU claim of its turn. A mounted model is
+kept too, because the turn failed only by time. `metal.reap` asks each kept command its status, releases
+the finished ones with a `returned` row, and gives back the claims once none is left (`metal.settle`).
+
+A turn of a mounted model has a CPU form when every stage's kernel has a row in `metal.cpu-forms`.
+A row names the kernel, its form and the bound, in units in the last place, within which the form's
+answer counts as the kernel's. Every kernel of `nums/matvec-source.ck` has one, with bound 0:
+`metal.copy-words`, `metal.causal-mask`, `metal.f16-rows` for `matvec_rows` and `metal.q8-rows` for
+`form_q8_0_matvec_wide_f32`. They are written in Form, with the exact floats of `nums/f32.ck`
+(`f32.fma` rounds once), and follow the device's arithmetic: this machine's GPU flushes every
+Float32 subnormal, operand and result, to a zero of its sign, and `simd_sum` adds neighbouring lanes,
+then neighbouring pairs, up to 32. Both were measured against the kernel and are held by the ground.
+`nums/decoder-source.ck` writes the 3B decoder's Q4_K and Q6_K projections, `kernel_mul_mv_mma_q4_K_f32_nt4_rt1`
+and `kernel_mul_mv_mma_q6_K_f32_nt4_rt1`, under the names of the library made outside this tree, so
+`make resident-manifest` links them in place of its modules. Their block structs are emitted from the
+rows of `gguf.blocks` (`nums/gguf-blocks.ck`): each part's size, where each code's bits lie, and where
+each group's scale and minimum lie. The same rows give `metal.gguf-weights`, which `metal.mma-rows`
+reads for the CPU forms `metal.q4k-mma` and `metal.q6k-mma`, with bound 0. They also write
+`metal.block-weight`: `gguf.code-node` and `gguf.scale-node` make, from each kind's row, the node that
+reads one weight from its block with nothing looked up while it runs, and the weights' halves and
+fused steps are the hardware's (`f32.fma` is an op.vector word, flushed as the GPU flushes). When
+`metal.cpu-ready` compiles `metal.fast-sum`, it notes `metal.fast-rows`, and `metal.mma-rows` reads each
+row's blocks through that compiled code, in the kernel's order, about 20 ns a weight a token. They follow the kernel's
+order, measured on this GPU: each simdgroup takes every eighth chunk of 64, a chunk is eight 8×8
+multiplies, a multiply is one fused chain over its eight products, and the simdgroups' sums are added
+from zero in order. `metal.fused` is that fused step in exact integers, with flushed inputs. Weights
+are the format's: for Q4_K, the half `d` and `dmin` read as floats, `d × scale × code − dmin × min`;
+for Q6_K, `d × scale × (code − 32)`. The library made outside rounds Q4_K's `d / 16` to a half for
+the high codes, which moves the weight whenever `d` is below 2⁻¹⁰; that is 8,766,842 of the 3B file's
+9,461,760 Q4_K blocks. llama.cpp takes the format's weights on its other paths (`kernel_mul_mv_q4_K_f32`,
+which it runs for a few tokens). The other eleven kernels of a 3B turn have no source here, but each
+has a CPU form written from what it does, so a whole 3B turn has one. A run can try another form by noting its own rows in `metal.cpu-forms`. The CPU form reads each
+input where it lies in the region and writes the station's own buffers in place, so nothing is
+staged. It answers through the same readback as the device. When the
+turn's command was not committed in time, or the device declined it, the CPU form answers and a
+`fallback` row says so. While `metal.trial` is held, each turn runs both ways. The readback places are
+filled with 0xa5 before the CPU form runs, and the two answers are compared. Each trial adds to
+`metal.trials`: turns, turns that answered the same, bytes compared, and nanoseconds on the device and on
+the CPU. Each also adds a `metal.trial-cost` row to `metal.trial-costs`: the CPU turn's nanoseconds by the
+clock, its microseconds of the processor, the load average of the last minute when it ended, and whether it
+agreed. A held count in `metal.trial` is spent one a turn. While the CPU form runs, `metal.cpu-stage` holds
+the stage it is at. A fault of the CPU form is kept as `metal.trial-fault`, and the device's answer stands. The answers are the same when their bytes are, or, for a turn whose largest stated bound is
+above 0, when each Float32 word is within that many units in the last place. A difference is a
+`trial` row. The cheaper form that answered the same is kept as a
+`metal.turn-chosen` row of `metal.turn-choices`, naming the plan and the model mounted (its identity, so its
+library), and later turns of that plan on that model run in it; another model with the same stages learns its own.
+
+What a turn costs is held in the worker's region as `metal.turn-costs`, a `metal.turn-cost` row: turns,
+command buffers, copies made inside turns, copies made once when a plan was recorded, inputs copied into
+place and readbacks copied out. Any shell asks it while the worker runs:
+`printf '/ck.resident.N\n(held metal.turn-costs)' | ./ck text region/ask.ck region/all.ck`. Each turn is one
+command buffer, and nothing is copied inside it: a recorded plan's argument bytes and constants are bound
+from a buffer its call list owns, its inputs are led to where their leaves lie and its readbacks are read
+where they were written. `make resident-states` and `ground/matvec-pair.ck` hold that.
+
+`make resident-states` also runs one whole 3B turn on the CPU. Before the turns, it asks the worker to
+compile its CPU forms and hold `metal.trial` for one turn. The worker's image steps `form/compile.ck`
+before `metal.startup`, because a definition sees only the bindings made before its layer. Stepping the
+compiler through an ask would bind `compile` from outside, and every faster form would step aside while
+something watches. After the turns, it asks for `metal.trials` and `metal.trial-costs`, and refuses a CPU turn that
+did not answer the GPU's bytes. Its last line gives both rows, so the time the CPU turn took is read there.
+
+`ground/matvec-pair.ck` checks these paths on a mounted copy model. A turn past its deadline is answered
+by the CPU form, a `late commit` row and a `fallback` row are written, and the device answers the next
+turn. Another turn's committed command waits behind an enqueued command that is not yet committed: it cannot run before
+that one, and its deadline passes. The run says `metal.late`, keeps the claim while the command runs, and gives the claim
+back after the `returned` row. The trial covers four grid sizes and seven input values, the values at each
+byte's edges. A planted short CPU form gives one difference. Each other form runs under the trial
+against its kernel: `matvec_rows` over halves and floats at their edges (zeros of both signs,
+subnormals, the smallest normals, the largest finite values, infinities, NaN), one product to a row
+and then mixed sums; the Q8_0 projection over those scales, the codes −128, −1, 0, 1 and 127 and those
+inputs, in eleven rows, so the last threadgroup is half full; the mask over positions −1, 0, the last
+and first cells past the end, and the extremes of an int. A planted form of `matvec_rows` that does
+not flush gives one difference, and one a unit in the last place off gives one at bound 0 and none at
+bound 1. A decoder turn of three stages (mask, Q8_0 projection, Float16 projection to eight logits)
+made late answers through the CPU forms with the device's bytes and so its token, and its trial says
+the time each way. The Q4_K and Q6_K kernels run against their CPU forms over halves and floats at
+their edges, codes and scales set from every byte value, in 33 rows of 256 and in one row of 768 for
+eight tokens, so a last group is half full. When `DECODER_OUTSIDE` names a manifest whose library was
+made outside this tree, the same turns run on its modules of those names: Q6_K answers the same, and
+Q4_K answers as the CPU form with `d / 16` taken as a half (`matvec.half-scaled`) and differs from
+the format's.
 
 ## Fractional Q8_0 projection
 

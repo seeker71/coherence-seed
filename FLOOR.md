@@ -33,26 +33,32 @@ On Darwin, Form queries CPU and process counters, disk I/O, Metal device allocat
 
 A running program can be offered a new implementation of one of its entries, by an ask from outside or from
 inside the run: load `form/ab.ck` and call `(ab.offer (quote e) recipe n)`; e may be a recipe value called
-through `(call (self))`, tried through a binding of the value itself. Each later call of e runs the candidate
-with its own name bound to itself, its notes held and taken back, and then the implementation in place, on the
-same arguments; the implementation's own calls of e run as itself. Every answer the implementation in place gives
-is compared with the candidate’s answer at that place, up to 256. Both sides must give the same number
-of answers and note the same cells with the same final values. Private trial keys have their own blueprint.
+through `(call (self))` or through a name, tried through a binding of the value itself. Each later call of e runs
+the candidate with its own name bound to itself, its notes held and taken back, and then the implementation in place,
+on the same arguments, both where the caller stands; the implementation's own calls of e run as itself, not as
+further trials. Every answer the implementation in place gives is compared with the candidate’s answer at that place,
+up to 256, and the caller sees only the implementation's answers until a verdict: a call that opened no choice
+commits its own trial, and one that may answer again holds the trial open until its caller asks no more. Both sides
+must give the same number of answers, and at each answer the cells the candidate had noted by then must hold
+what the implementation has noted, counted from the end of the trial's own work for the answer before. Private trial keys have their own blueprint.
 The sampler follows the entry’s binding chain and checks live outside bindings. The cell `"ab"` holds
-a row for each entry with both implementations, calls compared and the first call that answered otherwise
-with its arguments, and each side's steps and clock nanoseconds to its first answer. Each side counts steps in
+a row for each entry with both implementations, calls compared, the first call that answered otherwise
+with its arguments and why (the answer at its place, how many each gave, the cell, or the steps or clock that
+decided), and each side's steps and clock nanoseconds to its first answer. Each side counts steps in
 its binding and transitively named callees once per binding, summed over calls where both sides walked.
 Darwin uses the raw monotonic clock. A candidate that differs is dropped at that call. After n calls
 that answered the same, it is bound in place of the one before when it walked fewer steps; where the steps are
 equal it is kept only when it was the faster of the two in at least three of every four calls, each timed
-beside the other, and dropped otherwise.
+beside the other, and dropped otherwise. Each verdict is a `field.event` of topic `ab.verdict` that gives the row; in a
+member of a named substrate it rings the lane of every interest of a `field.lane` cell that welcomes it.
 `make ask Q='region("/ck.name") saved("ab")'` reads the rows while the run goes. `fb.cell-whole` looks up
 the key in the content index and checks the key and value against their lanes' settled counts. It retries
 once if a collection has moved the nodes. A value still settling or a collection in progress gives no answer.
-`ground/ab-trial.ck` holds six outcomes in one run, among them a candidate
-that differs only through its own recursion, a generator whose second answer differs and a candidate whose
-notes do not stand; `make check-live` offers three from a second process to a running program and reads them
-from its region once the run has decided them. What is open is the group `ab` of `floor/records.ck`.
+`ground/ab-trial.ck` holds its outcomes in one run: among them a candidate that differs only through its
+own recursion, generators kept for fewer steps, refused at the answer that differed after a choice, for their
+cost or for one answer more, a recursive recipe value kept with its recursion run as the incumbent, and a cell
+that heard each verdict once; `make check-live` offers three from a second process to a running program that is
+a member of a substrate, and a watcher in another lane sleeps until each verdict rings it. What is open is the group `ab` of `floor/records.ck`.
 An ask sent through `region/lend.ck` is lent what it loads: the run takes back every binding and note the ask
 made when it ends, and writes back the counts of each of its own bindings the ask walked through, in Form. So an ask can load `region/all.ck` and the lens, some thousand bindings, into a run that has neither and
 read its own recipes in words without changing them; `make check-live` does so twice and finds the run's own
@@ -71,7 +77,9 @@ The cold walker, restore and digest leaves come from `ice/start.ck` on arm64 and
 `ice/start-x86.ck` on x86_64. Keys include the target and sources. The loader checks
 content IDs and compiles on a miss. Where both targets run on Darwin, `make header`
 regenerates both archives. `check-native` compares the cold answers with a fresh
-compile and tests recovery from a damaged leaf.
+compile and tests recovery from a damaged leaf on the host's processor and, on a
+Mac, at the same time on the other one, which Rosetta translates. The two digest
+messages of 0 to 320 bytes alike in the same walked steps.
 
 A run also asks the chooser while it runs. Once the start is over, every 4,096 steps the walker evaluates
 what the cell `walked.during` holds (`form/walked.ck`). Printing the answer and trimming the cache
@@ -301,6 +309,10 @@ the stack runs low.
 The release harness uses `CK_READS` to record file dependencies and `CK_WALKED` to collect execution counters from processes that have ended. A running or completed check exposes its outcomes through the region named in `.ck-run`. Run `make -s ask Q="region(\"$(cat .ck-run)\") saved(\"run-processes\")"` to see each finished process as the check proceeds. The normal release check can reuse a verdict while its recorded inputs still match. [Framebuffer](spec/framebuffer.md) · [Check commands](AGENTS.md#before-a-commit)
 
 The flows that use `fixture_worker` keep a Form process for successive lens and digest requests. They share the startup image of `ground/fixture-start.ck` within a suite run. It loads the reader and printer and asks the JIT for the digit operations once. Each worker has private files for its input and reply. For a stored node request it writes the binary node and its names directly to the destination before acknowledging the request. It reads the named file again for every display or digest request. `make flow-signed-controls` compares alternating requests with standalone commands. The worker ends when its flow closes the request pipe.
+
+Circle checks keep one exchange worker for each sequential flow. An argument or result named with an initial `@` stays in the worker’s region as a node. A file input is read again on each request. The worker writes a file only for a consumer that needs one, then acknowledges the request. `make flow-exchange` compares the identity of a retained proposal with the identity after a file round trip.
+
+The circle worker loads the compiler, the local inbox and the exchange bindings in order. The suite shares the saved start. The reader comparison runs separately so the start can be saved before any calls to the compiled predicates. It checks decimal and lowercase hexadecimal digits over every byte and the end marker. The reference takes the low byte of a difference using subtraction and masking as defined by [Rattle’s x86 scalar model](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/x86/lean/X86/Arith/Scalar.lean).
 
 With `CK_IMAGES` set, route replay and the ground receipt writer can restore their JSON predicates from a saved start. Each request still reads its own inputs. The JSON start asks the JIT for the space and digit predicates. The route comparison checks the installed predicates for every byte and the end marker. Its reference uses byte subtraction modulo 256 for the digits and a 64-bit mask with bits 9, 10, 13 and 32 set for spaces. The arithmetic follows Rattle’s x86 scalar operations in [Lean](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/x86/lean/X86/Arith/Scalar.lean) and [AnTT](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/x86-model/x86/antt/X86/Arith/Scalar.antt). The comparison runs in Form.
 
