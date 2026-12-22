@@ -905,8 +905,7 @@ static H CK_LEAF_ABI mki(int64_t v) {
  * and what follows the records lies beside it. The canonical print is read and written in form/read.ck and form/print.ck. */
 static const uint8_t NODES_MAGIC[8] = { 'C', 'K', 'N', 'O', 'D', 'E', 'S', '\n' };
 #define LE4(p) ((uint32_t)(p)[0] | (uint32_t)(p)[1] << 8 | (uint32_t)(p)[2] << 16 | (uint32_t)(p)[3] << 24)
-static int vouching;                      /* the bytes read are those of a file our writers' rows are read from */
-static H read_nodes(const uint8_t *b, uint64_t len, Status *why) {
+static H read_nodes(const uint8_t *b, uint64_t len, Status *why, int vouching) {   /* vouching: the bytes are those of a file our writers' rows are read from */
   uint64_t count = len >= 20 ? LE4(b + 12) : 0, size = len >= 20 ? LE4(b + 16) : 0, at = 20; H x = 0; nopen = 0;
   if (len < 8 || memcmp(b, NODES_MAGIC, 8)) { *why = S_SYNTAX; return 0; }
   if (len < 20 || LE4(b + 8) != 1 || size > len - 20 || !count || count > size / 9) { *why = S_SHORT; return 0; }
@@ -1402,10 +1401,8 @@ static int owned = 1;                     /* the code running was called as its 
 static uint8_t vouched[16][32]; static uint64_t vsize[16]; static int nvouched;   /* the ids and sizes of the files their rows are read from: a node read from one is trusted */
 static char vname[16][64]; static uint8_t strange[16][32]; static uint16_t odd, said;   /* the path the seed names each by, bytes read by that name it does not vouch for, and which were said */
 static void stranger(const char *path, H leaf) {   /* a file read by the name of one the seed vouches for, whose bytes are not those it vouches for */
-  size_t pn = strlen(path);
-  for (int i = 0; i < nvouched; i++) { size_t vn = strlen(vname[i]);
-    if (pn < vn || strcmp(path + pn - vn, vname[i]) || (pn > vn && path[pn - vn - 1] != '/')) continue;
-    if (nd[leaf].n != vsize[i] || memcmp(idof(leaf), vouched[i], 32)) { memcpy(strange[i], idof(leaf), 32); odd |= (uint16_t)(1u << i); } }
+  for (int i = 0; i < nvouched; i++)     /* the path as the seed names it: a file of another tree is that tree's, and is not said */
+    if (!strcmp(path, vname[i]) && (nd[leaf].n != vsize[i] || memcmp(idof(leaf), vouched[i], 32))) { memcpy(strange[i], idof(leaf), 32); odd |= (uint16_t)(1u << i); }
 }
 static void untrusted(H x) {             /* nodes read from those bytes run as no writer's, and slower: said once a file */
   for (int i = 0; i < nvouched; i++) if ((odd & ~said & 1u << i) && !memcmp(idof(x), strange[i], 32)) { said |= (uint16_t)(1u << i);
@@ -1437,8 +1434,8 @@ static void read_cell(H key, uint32_t env) {
   if (USED(A_FOREIGN_CELLS, key) && fcell[key] && clean(env)) { if (coding) foreign++; else stray(env); }
 }
 static int vouches(H w, uint32_t env) {   /* a writer's (pack code ..) node, in a row read from its files, with nothing else run since that row began */
-  int ok = w && nd[w].comp && nd[w].bp == E(PACK) && foreign != UINT32_MAX && act[env].since == foreign && nd[recipe_of(act[env].recipe)].trusted;
-  for (int i = 0; w && nd[w].comp && nd[w].n && KID(w, 0) == E(CODE) && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) { if (act[env].since == UINT32_MAX) fb->me.unclean++; else fb->me.moved++; } return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
+  int ok = w && nd[w].bp == E(PACK) && foreign != UINT32_MAX && act[env].since == foreign && nd[recipe_of(act[env].recipe)].trusted;
+  for (int i = 0; w && i < nwriters; i++) if (!memcmp(idof(w), writers[i], 32)) { if (!ok && nd[w].bp == E(PACK)) ++*(act[env].since == UINT32_MAX ? &fb->me.unclean : &fb->me.moved); return ok; }   /* a writer's pack not vouched: called from a step no writer took, or foreign moved since (rows of the region) */
   return 0;
 }
 /* Kind 5 carries the reason for nothing. A loose failure lacks that reason and declines. */
@@ -1536,7 +1533,7 @@ static Status landed(void *fn, int64_t *arg, H leaf, int own, uint64_t base) {
   arg[6] = (int64_t)(intptr_t)fb;         /* every call of code carries the region's address as its seventh argument */
   suspended = 0;
   int made = nd[leaf].trusted, was = making;       /* code given as bytes */
-  if (!made) { stray(W->env); fb->me.unvouched++; }   /* landings of code no writer vouched for: a row of the region */
+  if (!made) stray(W->env);                /* code a program runs that no writer vouched for */
   fb->me.taken += reading && !made;       /* can read anything: a start that runs it is not saved. Code a writer wrote from nodes, here, in an image or read back by base.leaf, may */
   Stood stands = stood(); uint64_t rooms_n = stands.rooms;         /* code that declines is run again by the walker: what */
   if (!(arg[7] & (1ULL << (8 + LEAF_ARGS)))) { who->began = stands; who->gathered = ncoll; } /* it marked is put back first */
@@ -1746,8 +1743,8 @@ static void parts(long long op, const H *a, uint32_t c, int own) {
   if (op == READ || op == FILE_OP) {       /* a leaf's bytes as stored nodes to read, or as the path of a file; (file path request) is a local peer's answer, read as a file is: a fail does not unsend it */
     if (nd[x].comp || (c >= 2 && (op == READ || nd[l].comp))) { fault(S_KIND); return; }
     uint64_t m = ntext; int kept; char *s = cstr(talloc((size_t)nd[x].n + 1), x), kp_[PATH_MAX];
-    if (op == READ) { for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
-      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why))) { W->reason = notice(why); } if (!vouching) untrusted(x); vouching = 0; }
+    if (op == READ) { int vouching = 0; for (int i = 0; i < nvouched && !vouching; i++) vouching = nd[x].n == vsize[i] && !memcmp(idof(x), vouched[i], 32);
+      if (!(W->v = read_nodes((uint8_t *)s, nd[x].n, &why, vouching))) { W->reason = notice(why); } if (!vouching) untrusted(x); }
     else if (c == 1 && (kept = kept_file(s, kp_))) {   /* kept code is no read of the start */
       struct stat st; int64_t got = -1;
       if (kept > 0 && !stat(kp_, &st) && S_ISREG(st.st_mode) && st.st_size > 0 && (uint64_t)st.st_size + 16 <= byte_limit(A_TEXT) - ntext) {
@@ -1880,7 +1877,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     word_store(p, w, 0, (uint64_t)v);
     h->by = W->at; h->writes++; W->v = op == CAS ? mki((int64_t)found) : a[3]; return;
   }
-  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || vouches(node, env); return; }
+  if (op >= BLUEPRINT && op < DIV) { parts(op, a, c, !!(act[env].lim & OWN)); if (op == PACK && W->v) nd[W->v].trusted |= W->at == E(PACK) || (code_target(W->v) && vouches(node, env)); return; }
   if (op == ENCODE || op == DECODE) {             /* the encoding's section 2, forwards and backwards */
     if (!a[0]) { nothing_as(S_NOTHING_IN); return; }
     if (op == ENCODE) { uint64_t mark = ntext; size_t len; uint8_t *cb = cbytes(a[0], &len); W->v = mk(0, E(BYTES), cb, len, &why); ntext = mark; return; }
@@ -1942,6 +1939,7 @@ static void base(long long op, H *a, uint32_t c, uint32_t env, H node) {
     if (r && c == 1) { W->v = truth(B(r)->fast != 0); return; }
     if (!r || !a[1]) { nothing_as(r ? S_NOTHING_IN : S_UNBOUND); return; }
     if (!is_recipe(B(r)->impl) || (a[1] != E(NO) && !code_target(entered(a[1], &at)))) { fault(S_KIND); return; }   /* (fast e no) takes it away */
+    if (choosing && a[1] != E(NO) && !nd[entered(a[1], &at)].trusted) { fb->me.unvouched++; W->v = E(NO); return; }   /* a start is given only code a writer vouched for: what none did it walks, and the region counts each */
     W->v = a[1] != E(NO) ? E(YES) : B(r)->fast ? B(r)->fast : E(NO); B(r)->fast = a[1] == E(NO) ? 0 : a[1]; kept(E(FAST), r, B(r)->fast); return;   /* and answers the code it took, or no */
   }
   if (op == BOUND) { uint32_t of = c == 2 ? bound(a[1], 0, ~0ull) : 0;
@@ -2169,7 +2167,7 @@ static void walk(H x0) {                 /* ends with mode M_DONE; outcome is 'n
       if (n > fb->a[A_ASKED].cap) n = 0;
       room(A_ASKED, n);
       N(A_ANSWERED) = 1;
-      why = S_ID; q = read_nodes((uint8_t *)fb + fb->a[A_ASKED].off, n, &why);   /* records, on the numeric port too, read where the asker wrote them once taken: an id names only what the run already holds */
+      why = S_ID; q = read_nodes((uint8_t *)fb + fb->a[A_ASKED].off, n, &why, 0);   /* records, on the numeric port too, read where the asker wrote them once taken: an id names only what the run already holds */
       if (q && nd[q].comp && nd[q].bp == E(LIST) && nd[q].n == 2 && is_recipe(KID(q, 0))) { w = KID(q, 0); q = KID(q, 1); } else if (q) { why = S_KIND; q = 0; }   /* a writer and a node */
       if (!q) { p = notice(why); q = mk(1, E(FAULT), &p, 1, &why); }
       ntext = mark; q = mk(1, E(OUTSIDE), &q, 1, &why); q = mk(1, E(OUTCOME), &q, 1, &why);
@@ -2466,7 +2464,7 @@ static H notice(Status status) { if (!numeric_io) return txt(SAYS(status));
 }
 static H file_node(const char *path) {      /* a node file: its records */
   size_t len; Status why; uint8_t *b = load(path, &len);
-  H x = read_nodes(b, len, &why);
+  H x = read_nodes(b, len, &why, 0);
   if (!x) { say("refused ", SAYS(why)); exit(1); }
   read_seen(path, 0, 0, 0, x); return x;                  /* a start file is checked by the node it reads to */
 }
@@ -2600,7 +2598,7 @@ static void show(int fd, const char *word, H v) {
   answering = 1; Status why; if (v && v == full_at[full]) { H p[3] = { KID(v, 0), KID(v, 1), mki((int64_t)AR(full)->n) }; v = mk(1, E(LIST), p, 3, &why); }   /* full: the area and how much it held */
   char path[PATH_MAX]; size_t len; Machine m = *W; uint64_t later = nafter, was = top; H q[2] = { 0, v ? mk(1, E(QUOTE), &v, 1, &why) : 0 }, t;
   beside(path, "form/print.ck"); uint8_t *b = load(path, &len);
-  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why))) run(q[0]);
+  nafter = 0; top = 0; if ((q[0] = read_nodes(b, len, &why, 0))) run(q[0]);
   if (q[0] && q[1] && W->outcome == 'n') { q[0] = W->v; run(mk(1, E(CALL), q, 2, &why)); }
   t = q[0] && q[1] && W->outcome == 'n' && !nd[W->v].comp ? W->v : 0; m.ncode = W->ncode; m.ids = W->ids; *W = m; nafter = later; top = was; answering = 0;
   if (!t) die("form/print.ck beside the executable did not print the answer");
@@ -2609,7 +2607,7 @@ static void show(int fd, const char *word, H v) {
 /* region/rest.ck, run: its recipes. The file and the bytes it gave are kept, for the saver's check. */
 static H rest_read;
 static H rest_load(void) {
-  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
+  size_t len; Status why; uint8_t *b = load(rest_path, &len); H r = read_nodes(b, len, &why, 0), p[2] = { txt(rest_path), mk(0, E(BYTES), b, len, &why) };
   for (uint32_t i = 0; i < nbind; i++) { long long n = catn(bd[i].entry); if (n >= 0 && n < SEEDED) bykey[bd[i].entry] &= ~PM; }   /* the saver runs on the bootstrap's operations, whatever the start bound over them; the region is put back after */
   rest_read = mk(1, E(LIST), p, 2, &why); if (r) run(r);
   return r && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 3 ? W->v : 0;
@@ -2632,7 +2630,7 @@ static void kept_trimmed(void) {
   for (int i = 0; i < 3; i++) if (trim_path(path, dirs[i]) && !lstat(path, &mark) && S_ISDIR(mark.st_mode)) kept_due |= 1u << i;
   if (!kept_due || spent() || !rest_path || snprintf(path, sizeof path, "%sregion/trim.ck", home) >= (int)sizeof path || access(path, R_OK)) return;
   Machine m = *W; hidden = nbind; top = OWN | PM; H seed = facts(), v = rest_load(), h = v ? rest_call(v, 2, &seed, 1) : 0;
-  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why) : 0;
+  uint8_t *data = h ? load(path, &len) : NULL; H t = h ? read_nodes(data, len, &why, 0) : 0;
   if (t) run(t);
   t = t && W->outcome == 'n' && nd[W->v].comp && nd[W->v].n == 1 ? W->v : 0;
   for (int i = 0; t && i < 3; i++) if ((kept_due & (1u << i)) && *dirs[i]) {
@@ -2795,7 +2793,7 @@ static int64_t ck_freeze(int64_t value, int64_t status, uint8_t *out, int64_t ca
  * or answers the number the process leaves with. A request is run here, alone, since a choice open under it refuses the host. */
 static int port(int status, H why) {
   char path[PATH_MAX]; size_t len; Status w; int64_t rc = 2; beside(path, "ice/port.ck");
-  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
+  uint8_t *data = load(path, &len); H code = read_nodes(data, len, &w, 0), r = code ? turn((H[]){ code, why ? mki(status) : E(NO), why ? why : E(NO), E(NO) }, 4) : 0;
   if (!code) die("the port beside the executable, ice/port.ck, is not records");
   while (r && nd[r].comp && nd[r].bp == E(LIST) && !why) {
     run(KID(r, 0)); H v = W->outcome == 'n' ? W->v : W->reason;
@@ -2822,16 +2820,13 @@ static char seed_path[PATH_MAX];
 static void sow(int seen) {
   size_t len; Status why; beside(seed_path, "ice/seed.ck");   /* read_seen keeps it */
   if (!*home || access(seed_path, R_OK)) die("no seed beside the executable, ice/seed.ck");
-  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why), k = catalogue(REST_TOLD); int64_t v = 0;
+  uint8_t *b = load(seed_path, &len); H x = read_nodes(b, len, &why, 1), k = catalogue(REST_TOLD); int64_t v = 0;   /* the seed is what make header wrote from the writers: each node it holds is theirs */
   if (!x || !nd[x].comp || nd[x].bp != E(LIST) || nd[x].n < 2 || !geti(KID(x, 0), &v) || v != FB_VERSION || !nd[KID(x, 1)].comp) die("the seed beside the executable, ice/seed.ck, is not records of its rows, or was made for another layout");
   int was = reading; reading = seen; read_seen(seed_path, 0, 0, 0, x); reading = was; touch(A_CELLS, k); held[k] = KID(x, 1);
   for (uint32_t i = 2; i < nd[x].n; i++) { H r = KID(x, i);      /* each row: a cell and the leaf it holds */
     if (!nd[r].comp || nd[r].n != 2 || !KID(r, 0)) die("a row of the seed, ice/seed.ck, is not a cell and its leaf");
     H c = KID(r, 0), d = KID(r, 1);
-    if (c == E(RECIPE)) {   /* An exact derived recipe, interned alongside its source rows. */
-      if (!is_recipe(d)) die("a derived recipe of the seed is not a recipe");
-      nd[d].trusted = 1;
-    } else if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
+    if (c == E(PACK) || c == E(CALL)) {   /* a row of a writer: the id of its (pack code ..) node; of an entry point (call): the id of a */
       int w = c == E(PACK), *had = w ? &nwriters : &nentries;   /* writer's recipe that stays its own whoever calls it */
       if (nd[d].comp || nd[d].n != 32 || *had == 8) die(w ? "a writer row of the seed, ice/seed.ck, is not the id of a node" : "an entry row of the seed, ice/seed.ck, is not the id of a node");
       if (!seen) memcpy((w ? writers : entries)[(*had)++], bytes + nd[d].off, 32);
