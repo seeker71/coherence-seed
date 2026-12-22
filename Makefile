@@ -330,7 +330,7 @@ identity-restart: ck
 	  current=$$(./ck text "$$work/path"); test "$$current" != "$$original"; \
 	  test "$$current" = "$$(./ck text ground/nums-publish.ck < "$$work/slot.$$winner")"; \
 	  observed '#33'; cold; \
-	  program '(fault "lowered before approval")' > "$$work/lower"; reject "$$work/lower"; cp "$$work/refusal" "$$work/lowered"; \
+	  program '(fault (tuple e.image (quote (nums.search-op r.literal))))' > "$$work/lower"; reject "$$work/lower"; cp "$$work/refusal" "$$work/lowered"; \
 	  reject "$$work/watch" < "$$receipt"; cmp "$$work/refusal" "$$work/lowered"; \
 	  refuse_prior() { reject "$$work/watch" < "$$1"; cmp "$$work/expected" "$$work/refusal"; }; \
 	  mv "$$receipt" "$$work/approved"; cp "$$work/prior-receipt" "$$receipt"; refuse_prior "$$receipt"; \

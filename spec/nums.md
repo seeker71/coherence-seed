@@ -2142,12 +2142,14 @@ configured the source bootstrap loads `nums/compile.ck`.
 
 `make identity-restart` interrupts a staging write, races two edits from
 one parent, checks the winning digest, refuses stale and damaged records,
-and appends a rollback. A probe sees the edited literal lowered while it is
-active and skipped after rollback. The restored compiler builds and runs
-native addition in a tree without `nums/compile.ck`.
-
-Each call starts fresh so a changed lowering can take effect. A compilation
-report carries no permission to execute a retained native image.
+and appends a rollback. A fresh process checks that the edited function
+has an approved plan equal to fresh compilation while active and has no
+plan after rollback. A separate probe substitutes an unapproved literal
+handler. With a current receipt the compiler identifies the rejected rule
+before calling it. A stale receipt fails before the compiler reads that rule.
+The restored compiler builds and runs native addition in a tree without
+`nums/compile.ck`. A compilation report carries no permission to execute
+a retained native image.
 
 `make bench-incremental` compares the plans for every tracked search package
 with fresh compilation and checks a repeated package installation. It measures
