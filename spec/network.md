@@ -28,6 +28,9 @@ A list takes a `limit` from 1 to 500 (50 without one) and an `offset`, and `/api
 to 87600. The `selection_weight` of an idea is its share among all the ideas that match the request, not only those
 of one page; for one idea asked for by itself it is 1. A stored value that is no number, date or yes-or-no counts as absent.
 
+For local routes, `OPTIONS` returns 204 with the allowed methods and no body. Browser preflights
+allow any origin and the `Content-Type` header. They require no query or evaluation.
+
 The statements are those of Coherence Network's own native routes. The paths under `/api/ideas/` that another
 service answers, such as `/api/ideas/progress`, are rows of `network.elsewhere`, looked at before `{idea_id}`. Every other request, of any method, is handed to
 the service `NETWORK_UPSTREAM` names, so one address answers for both. Without that setting it is answered 404.
