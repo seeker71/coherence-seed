@@ -40,7 +40,7 @@ subject and its key, is trusted without another above it, when it is that very o
 - A list of purposes has to name servers. One that says any purpose is not taken for that.
 - A critical extension that is not understood refuses the certificate. So do limits on names, critical or not.
 - A chain is 16 certificates at most, a path nine, and 32 links are tried.
-- An RSA key has 2048 to 8192 bits.
+- An RSA key has 2048 to 4096 bits.
 
 Not covered: revocation, IPv6 addresses, names in letters beyond ASCII (they are looked for as `xn--`), certificate policies,
 transparency logs, and keys other than P-256, P-384 and RSA.
