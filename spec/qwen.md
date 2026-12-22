@@ -261,3 +261,111 @@ matching caps and no reused prefixes. The seed's `prefill_ms` includes the first
 prediction. `decode_ms` covers subsequent passes, including the end marker if
 reached. `wall_ms` covers both and excludes tokenization, queueing and client
 startup. Measure the client separately for end-to-end latency.
+
+## Offline compiler work on Apple silicon
+
+`make -s local-work-check` compiles signed and unsigned quotient expressions
+and compares native answers and dynamic fault outcomes with the walker. It
+also checks signed divide instructions so a correct delegated answer cannot
+pass for native lowering. This comparison needs no model weights.
+
+`make -s local-work` runs one bounded repair under a macOS network denial.
+It expects a trusted tree with the open tail-only quotient item in
+`compiler-coverage` and the matching AArch64 emitter. To reproduce it after
+the change, point `LOCAL_WORK_TREE` at a trusted pre-fix checkout containing
+`floor/records.ck` and `form/base.aarch64.ck`. The compiler input executes
+locally. The network restriction does not isolate the filesystem.
+
+Form routes planning and review as reasoning, diagnosis and editing as code.
+The plan chooses the probe order. The editor proposes a disjunction of
+conjunctions over tail position, numerator shape and divisor ranges. Form
+checks the scope and allowed conditions, builds the guard as nodes and
+compiles the candidate in a separate process. A rejected edit gets one
+retry. Review and native comparisons must both pass. The printed directory
+retains requests, routing scores, replies, timing logs, failed attempts and
+the candidate. Inspect the candidate through the lens before adoption.
+The job leaves the checkout untouched.
+
+Set `LOCAL_WORK_RESUME` to a trusted receipts directory to reuse a completed
+reply when the request bytes match. A `.reused` file points to its source.
+The job recompiles both inputs and repeats the comparison. The cold load
+reserve and live memory guard still apply to new requests.
+
+Use `LOCAL_WORK_REVIEW=compact` to request the smaller Llama reviewer
+when memory is constrained. With `LOCAL_WORK_REPLAY=1`, all requests must
+match saved replies. No model is loaded. Both compilations run again and
+must reproduce every reported field except elapsed time. The original
+timings remain in the prompts and the new timings go into the fresh reports.
+
+### Choosing a compiler repair
+
+Run `make -s local-work-next` on Apple silicon with local Qwen Q4 and
+Llama Q4 installed. This target denies network access and starts a fresh
+job. It reads open compiler parts, offers the supported quotient patterns
+to Qwen and asks for a gap, operation, numerator shape, constants and
+input. Form validates the test, builds a recipe and checks that it
+reproduces a missing instruction. The walker supplies the expected answer.
+
+Qwen receives the baseline measurements and proposes an additional
+condition for the quotient branch in `base.node`. The condition describes
+an opcode or family, a numerator pattern and a divisor class. Form accepts
+only combinations proven safe for that gap. An invalid test or rejected
+edit gets one revision. Model text never becomes a shell command.
+
+The worker compiles the candidate, checks the proposed test and a fresh
+case against the walker, and runs the existing division and fault checks.
+A family rule also has to work for the sibling operation. Llama reviews
+the measured result. The job keeps the candidate and all decisions in its
+printed directory. A verified result is ready for inspection. The worker
+does not install it or close the tracker item. Missing operations outside
+this editing vocabulary stay in the tracker.
+
+The picker and editor try Qwen for up to 24 seconds of preflight, then try
+Llama if its own memory check passes. Each revision tries Qwen again.
+The compact model selects a numbered test. Form checks its proposed guards
+individually, saves each decision and requires exactly one eligible guard from the
+choices. Its clarification uses a single Y or N. The job waits for a
+stable memory reserve before each call. A memory stop ends the run and
+keeps the receipts.
+
+The control keeps the operation fixed and changes one operand. The editor
+must identify the differing field before its guard is built. A review
+without a clear verdict triggers one clarification. Rejection stops
+the run. For a receipt-only run, set `LOCAL_WORK_REPLAY=1` and point
+`LOCAL_WORK_RESUME` at the saved directory. This requires byte-identical
+requests and repeats the native compilations.
+
+With replay disabled, `LOCAL_WORK_RESUME` reuses exact completed requests
+and runs the rest locally. `LOCAL_WORK_COMPACT=1` selects Llama for editing
+and clarification as well. This saves wired memory but can produce invalid
+edits. The guard and reference comparisons are the same in both modes.
+A Qwen Q4 launch requires 12 quiet samples with more than 80 GiB of free
+plus inactive memory and at most 5.5 GiB wired. These are launch estimates.
+The runtime memory guard continues to check system pressure during inference.
+
+### Publishing a checked repair
+
+On Apple silicon, `make -s local-work-next LOCAL_WORK_APPLY=1` uses the
+same picker as a proposal. The worker records each open compiler part
+in `inventory.tsv` and labels parts without an edit capability unavailable.
+Qwen selects from the available entries. Publication requires a family
+rule. Form checks the cross product of its operations and operand shapes
+against the walker and requires the expected machine instruction in each
+case. It removes the covered item or keeps the remaining scope in the
+tracker. The broader group stays open.
+
+The worker stages the compiler and tracker in a private copy of the tracked
+working files, regenerates the seed and runs `local-work-check`,
+`check-full COLD=1` and `kg`. Cold mode runs every full target without
+reusing verdicts. It uses the normal timing calibration and budget. The
+engine and host fixtures run independently under one native check.
+Inference denies network access. The checks permit local fixtures and
+deny external IP connections. The worker verifies source hashes before
+replacing the compiler, seed and tracker. A failed check leaves them
+unchanged. Publication neither commits nor pushes.
+
+For replay after installation, point `LOCAL_WORK_TREE` at the saved
+`prior` directory and `LOCAL_WORK_RESUME` at the receipts, and set
+`LOCAL_WORK_REPLAY=1`. Historical loop and quotient proposals use
+`LOCAL_WORK_SCOPE=apply` and `LOCAL_WORK_SCOPE=proposal` respectively.
+Replay cannot publish.
