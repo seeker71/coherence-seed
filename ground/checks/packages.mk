@@ -838,7 +838,7 @@ define verify_packages
     pooled mutate allforgets '/export function all</,/^}/ s/rewind(entry);/void 0;/'; \
     pooled mutate attemptforgets '/export function attempt/,/^}/ s/rewind(entry);/void 0;/'; \
     pooled mutate holdshared 's/if (holdsShared) {/if (false) {/'; \
-    pooled mutate noteundone 's/notes\.set(structure(key), { value, order: ++written });/hold(key, value);/'; \
+    pooled mutate noteundone 's/notes\.set(structure(key), { value, order: ++writeOrder });/hold(key, value);/'; \
     pooled mutate heldolder 's/held_\.order > noted\.order/held_.order < noted.order/'; \
     pooled mutate rewindrooms 's/^  roomsEnd = to\.rooms;$$/  void 0;/'; \
     pooled mutate rewindbinds 's/^  if (hooks !== undefined) hooks\.state = to\.bindings;$$/  void 0;/'; \
