@@ -39,6 +39,8 @@ the digest by RFC 6979 with HMAC-SHA-256.
 
 The first call asks for the steps as code. Code compiled once is kept in the user's cache for later processes.
 Where there is no compiler the walker runs the same steps and gives the same answer, only slowly.
+Code that stops midway leaves what it wrote in the room. So the room is copied before a step that cannot
+start again, and put back before the walker takes that step.
 
 ## What to know before relying on it
 
@@ -47,13 +49,14 @@ Where there is no compiler the walker runs the same steps and gives the same ans
 - **Its timing is not proven constant.** The ladder and the sum of points take the same steps for every secret,
   exchange and choose by arithmetic, and read every row of the table. Nobody has measured the compiled code for it,
   and the walker makes no promise.
-- **Secrets are wiped only in part.** The working room is written over with zero after a shared secret, a public
-  key and a signature. The secret itself, the nonce and other leaves stay in the nodes of the process until it ends.
+- **Secrets are wiped only in part.** The working room and its copy are written over with zero after a shared secret, a
+  public key and a signature. The secret itself, the nonce and other leaves stay in the nodes of the process until it ends.
 - **Checking takes public values.** It branches on them freely.
 
 ## How it is held
 
 `ground/curve.ck` compares the package with examples of RFC 7748 and RFC 6979 and with RSA signatures made by
 another library, one for each kind. It alters signatures, digests and keys, and gives the refused values above.
-Then it runs the steps as code and on the walker and compares what they leave. It answers the names of the parts
+Then it runs the steps as code, and on the walker after code that wrote into the room and stopped, and compares
+both with known points. It answers the names of the parts
 that do not hold. `make check-native` runs it on each processor the host has.
