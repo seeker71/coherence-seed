@@ -375,6 +375,7 @@ local-route local-ask: ck
 	  if test "$@" = local-route; then route plan; echo; exit; fi; \
 	  choose() { route "$$1" >"$$t/choice" || { cat "$$t/choice" >&2; exit 1; }; read -r model place others <"$$t/choice" || test -n "$$place"; }; \
 	  choose select; \
+	  if test "$$place" = computed; then cat "$$t/answer"; echo; exit; fi; \
 	  if test "$$model" = unavailable; then cat "$$t/plan" >&2; echo " No eligible local model" >&2; exit 1; fi; \
 	  if test "$$LOCAL_REPLAY_ONLY" != 1 && test -s "$$t/hint"; then \
 	    $(MAKE) -s qwen-ask <"$$t/hint" >"$$t/vote" || { echo 'Router vote failed' >&2; cat "$$t/vote" >&2; printf '{"text":""}' >"$$t/vote"; }; \

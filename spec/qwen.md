@@ -102,6 +102,14 @@ worker. The long-context rule is a conservative routing heuristic.
 
 ### Calibrate locally
 
+For a plain prompt beginning with `Calculate` or `Compute`, Form can
+answer a complete integer expression directly. It supports nonnegative
+decimal operands, addition, subtraction, multiplication and exact division
+with ordinary precedence. It bounds every intermediate magnitude at
+one billion. A pin, a different task, unsupported syntax or a request
+for explanation leaves the request with the model router. A computed
+answer has source `computed` and never contributes a model grade.
+
 Run one worker at a time under the memory guard. Choose a label from
 `make -s local-route`. Keep the log if the guard interrupts a run.
 
