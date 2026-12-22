@@ -50,13 +50,14 @@ start again, and put back before the walker takes that step.
   exchange and choose by arithmetic, and read every row of the table. Nobody has measured the compiled code for it,
   and the walker makes no promise.
 - **Secrets are wiped only in part.** The working room and its copy are written over with zero after a shared secret, a
-  public key and a signature. The secret itself, the nonce and other leaves stay in the nodes of the process until it ends.
+  public key and a signature, and after a secret that is refused. The secret itself, the nonce and other leaves stay in the nodes of the process until it ends.
 - **Checking takes public values.** It branches on them freely.
 
 ## How it is held
 
 `ground/curve.ck` compares the package with examples of RFC 7748 and RFC 6979 and with RSA signatures made by
 another library, one for each kind. It alters signatures, digests and keys, and gives the refused values above.
+It reads the working room after a refused secret and finds it empty.
 Then it runs the steps as code, and on the walker after code that wrote into the room and stopped, and compares
 both with known points. It answers the names of the parts
 that do not hold. `make check-native` runs it on each processor the host has.
