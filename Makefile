@@ -328,13 +328,16 @@ identity-restart: ck
 	  until [ -s "$$work/prefix" ]; do kill -0 "$$writer"; spins=$$((spins+1)); test "$$spins" -lt 3000; sleep .02; done; \
 	  wait "$$reader"; reader=; kill -KILL "$$writer"; wait "$$writer" 2>/dev/null && exit 1; writer=; exec 3>&-; rm "$$part"; \
 	  cmp "$$checkpoint" "$$work/good"; \
-	  restored() { got=$$("$$runner" run "$$work/read" < "$$receipt"); test "$$got" = 'node [#4 40]' || { echo "$$got"; exit 1; }; }; \
+	  expect_restart() { label=$$1; want=$$2; shift 2; status=0; got=$$("$$@" < "$$receipt") || status=$$?; \
+	    if [ "$$status" -ne 0 ] || [ "$$got" != "$$want" ]; then \
+	      printf 'identity-restart %s with %s exited %s, expected %s, received <%s>\n' "$$label" "$$runner" "$$status" "$$want" "$$got" >&2; exit 1; fi; }; \
+	  restored() { expect_restart restore 'node [#4 40]' "$$runner" run "$$work/read"; }; \
 	  runner=./ck; restored; \
 	  mkdir "$$work/cold"; git ls-files '*.ck' | grep -v -x 'nums/compile.ck' > "$$work/nodes"; \
 	  tar -cf "$$work/tree.tar" -T "$$work/nodes"; tar -xf "$$work/tree.tar" -C "$$work/cold"; \
-	  cold() { cp "$$runner" "$$work/cold/ck"; got=$$(cd "$$work/cold" && test ! -e nums/compile.ck && ./ck run ground/nums-cold.ck < "$$receipt") || { echo "$$got"; exit 1; }; \
-	    test "$$got" = 'node (#16 [#4 40] [#4 2a])' || { echo "$$got"; exit 1; }; }; \
-	  observed() { got=$$("$$runner" run ground/nums-restart.ck < "$$receipt"); test "$$got" = "node (#16 $$1 [#4 40])" || { echo "$$got"; exit 1; }; }; \
+	  cold() { cp "$$runner" "$$work/cold/next"; mv "$$work/cold/next" "$$work/cold/ck"; \
+	    (cd "$$work/cold"; test ! -e nums/compile.ck; expect_restart cold 'node (#16 [#4 40] [#4 2a])' ./ck run ground/nums-cold.ck); }; \
+	  observed() { expect_restart history "node (#16 $$1 [#4 40])" "$$runner" run ground/nums-restart.ck; }; \
 	  cp -R "$$owner" "$$work/prior"; cp "$$receipt" "$$work/prior-receipt"; \
 	  publish 31 > "$$work/out.31" & one=$$!; publish 32 > "$$work/out.32" & two=$$!; \
 	  if wait $$one; then winner=31; loser=32; ! wait $$two || exit 1; else winner=32; loser=31; wait $$two; fi; \
