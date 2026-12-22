@@ -124,8 +124,9 @@ strictly. A null where none may be, a length that does not fit, text that is not
 makes the whole answer lost, and the route answers 503.
 
 `data/json.ck` writes objects as JSON when the answer leaves. The database has judged a stored JSON value
-sound, so only its two ends are looked at here. A page of 500 rows takes a worker about a quarter of a
-second, many times what the database takes to find them.
+sound, so only its two ends are looked at here. A time in the usual spelling is judged eight octets at a time and any
+other by the strict reader, and a run of values with nothing to quote is written at once. Both answer what the strict
+way does, which `ground/network-form.ck` compares.
 
 There is no insert, update or delete, and no other way to join than the inner one. Whether what an expression works
 out may be null is what its column says, and is seen when an answer is read, not before. A time comes in the zone
